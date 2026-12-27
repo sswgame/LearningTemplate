@@ -13,32 +13,32 @@ using namespace sw;
 SW_TEST_CASE( MarkupTokenTest, ReadsTokensInOrder )
 {
     const string_view   markup = "a[color=#ff0000]b[/color][[c [1] [";
-    vector<MarkupToken> listToken;
+    vector<MarkupToken> tokens;
     size_t              offset = 0;
     MarkupToken         token{};
     while ( MarkupToken::read( markup, offset, token ) )
     {
-        listToken.push_back( token );
+        tokens.push_back( token );
     }
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listToken.size() ) );
-    SW_EXPECT_TRUE( listToken[0]._type == MarkupTokenType::Text && listToken[0]._text == "a" );
-    SW_EXPECT_TRUE( listToken[1]._type == MarkupTokenType::OpenTag && listToken[1]._name == "color" && listToken[1]._value == "#ff0000" );
-    SW_EXPECT_TRUE( listToken[2]._type == MarkupTokenType::Text && listToken[2]._text == "b" );
-    SW_EXPECT_TRUE( listToken[3]._type == MarkupTokenType::CloseTag && listToken[3]._name == "color" );
-    SW_EXPECT_TRUE( listToken[4]._type == MarkupTokenType::EscapedBracket );
-    SW_EXPECT_TRUE( listToken[5]._type == MarkupTokenType::Text && listToken[5]._text == "c [1] [" );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( tokens.size() ) );
+    SW_EXPECT_TRUE( tokens[0]._type == MarkupTokenType::Text && tokens[0]._text == "a" );
+    SW_EXPECT_TRUE( tokens[1]._type == MarkupTokenType::OpenTag && tokens[1]._name == "color" && tokens[1]._value == "#ff0000" );
+    SW_EXPECT_TRUE( tokens[2]._type == MarkupTokenType::Text && tokens[2]._text == "b" );
+    SW_EXPECT_TRUE( tokens[3]._type == MarkupTokenType::CloseTag && tokens[3]._name == "color" );
+    SW_EXPECT_TRUE( tokens[4]._type == MarkupTokenType::EscapedBracket );
+    SW_EXPECT_TRUE( tokens[5]._type == MarkupTokenType::Text && tokens[5]._text == "c [1] [" );
     SW_EXPECT_EQUAL( markup.size(), offset );
 }
 
 /** @brief [MarkupTokenTest] 태그 열은 이름 · 순서만 본다(값은 뺀다) — 번역 검사의 근거 */
 SW_TEST_CASE( MarkupTokenTest, ComparesTagSequences )
 {
-    vector<string> listTag;
-    MarkupToken::collectTagSequence( "[b]x[/b][color=red]y[/color]", listTag );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listTag.size() ) );
-    SW_EXPECT_EQUAL( string( "b" ), listTag[0] );
-    SW_EXPECT_EQUAL( string( "/b" ), listTag[1] );
-    SW_EXPECT_EQUAL( string( "color" ), listTag[2] );
+    vector<string> tags;
+    MarkupToken::collectTagSequence( "[b]x[/b][color=red]y[/color]", tags );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( tags.size() ) );
+    SW_EXPECT_EQUAL( string( "b" ), tags[0] );
+    SW_EXPECT_EQUAL( string( "/b" ), tags[1] );
+    SW_EXPECT_EQUAL( string( "color" ), tags[2] );
     SW_EXPECT_TRUE( MarkupToken::hasSameTags( "[b]Start[/b]", "[b]시작[/b]" ) );
     SW_EXPECT_TRUE( MarkupToken::hasSameTags( "[color=red]a[/color]", "[color=blue]b[/color]" ) );
     SW_EXPECT_FALSE( MarkupToken::hasSameTags( "[b]Start[/b]", "시작" ) );

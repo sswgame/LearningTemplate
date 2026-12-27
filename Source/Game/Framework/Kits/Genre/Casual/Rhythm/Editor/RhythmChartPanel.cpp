@@ -59,7 +59,7 @@ namespace sw::editor
         static constexpr float32         kTapMarkRatio    = 0.25f;                                    ///< 탭 노트 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
         static constexpr int32           kDefaultSnap     = 4;                                        ///< 처음 맞춤 걸음(한 박을 넷으로 — 16 분음표)
         /** @brief 고를 수 있는 맞춤 걸음(한 박을 나누는 수)입니다. 3 · 6 은 셋잇단이다. */
-        static constexpr int32 kArrSnapDivision[] = { 1, 2, 3, 4, 6, 8 };
+        static constexpr int32 kSnapDivisions[] = { 1, 2, 3, 4, 6, 8 };
 
         /** @brief 레인의 빈 자리를 누른 자리입니다(박은 맞춘 값). */
         struct LanePress
@@ -89,26 +89,26 @@ namespace sw::editor
          */
         struct LaneTrack final : IEditorTimelineTrackSource
         {
-            const vector<RhythmNoteRow>&   _listNote;
-            const vector<RhythmTimingRow>& _listTiming;
-            const vector<float32>&         _listMeasureBeat;
+            const vector<RhythmNoteRow>&   _notes;
+            const vector<RhythmTimingRow>& _timings;
+            const vector<float32>&         _measureBeats;
             optional<uint32>               _selectedNote;
             optional<uint32>               _selectedTiming;
             int32                          _laneCount;
-            vector<uint32>                 _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
-            vector<uint32>                 _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
-            vector<uint32>                 _listRowKeyTiming{};   ///< 지금 행의 키 → 빠르기 표지 번호
-            optional<uint32>               _pressedNote{};        ///< 누른 노트(고른다)
-            optional<uint32>               _pressedTiming{};      ///< 누른 빠르기 표지(고른다)
-            optional<LanePress>            _place{};              ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
-            optional<TimingPress>          _placeTiming{};        ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
-            optional<NoteDrag>             _drag{};               ///< 롱노트를 끌어 놓았다
-            float32                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
+            vector<uint32>                 _rowKeyNotes{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
+            vector<uint32>                 _rowSectionNotes{}; ///< 지금 행의 구간 → 노트 번호
+            vector<uint32>                 _rowKeyTimings{};   ///< 지금 행의 키 → 빠르기 표지 번호
+            optional<uint32>               _pressedNote{};     ///< 누른 노트(고른다)
+            optional<uint32>               _pressedTiming{};   ///< 누른 빠르기 표지(고른다)
+            optional<LanePress>            _place{};           ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
+            optional<TimingPress>          _placeTiming{};     ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
+            optional<NoteDrag>             _drag{};            ///< 롱노트를 끌어 놓았다
+            float32                        _keysDelta{ 0.0f }; ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
 
-            LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32>& selectedNote, const optional<uint32>& selectedTiming )
-                : _listNote{ model.getNoteRows() }
-                , _listTiming{ model.getTimingRows() }
-                , _listMeasureBeat{ listMeasureBeat }
+            LaneTrack( const RhythmChartEditModel& model, const vector<float32>& measureBeats, const optional<uint32>& selectedNote, const optional<uint32>& selectedTiming )
+                : _notes{ model.getNoteRows() }
+                , _timings{ model.getTimingRows() }
+                , _measureBeats{ measureBeats }
                 , _selectedNote{ selectedNote }
                 , _selectedTiming{ selectedTiming }
                 , _laneCount{ model.getLaneCount() }
@@ -132,39 +132,39 @@ namespace sw::editor
                     ImGui::Text( "%d", row );
             }
 
-            void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
+            void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) override
             {
-                _listRowKeyNote.clear();
-                _listRowSectionNote.clear();
-                _listRowKeyTiming.clear();
+                _rowKeyNotes.clear();
+                _rowSectionNotes.clear();
+                _rowKeyTimings.clear();
                 if ( isTimingRow( row ) )
                 {
                     const RhythmTimingType type = getTimingType( row );
-                    for ( uint32 timing = 0; timing < static_cast<uint32>( _listTiming.size() ); ++timing )
+                    for ( uint32 timing = 0; timing < static_cast<uint32>( _timings.size() ); ++timing )
                     {
-                        if ( _listTiming[timing]._type != type )
+                        if ( _timings[timing]._type != type )
                             continue;
                         const bool bSelected = _selectedTiming.has_value() && *_selectedTiming == timing;
-                        outListKey.emplace_back( static_cast<float64>( _listTiming[timing]._beat ), bSelected );
-                        _listRowKeyTiming.push_back( timing );
+                        outKeys.emplace_back( static_cast<float64>( _timings[timing]._beat ), bSelected );
+                        _rowKeyTimings.push_back( timing );
                     }
                     return;
                 }
                 const uint32 color = ImGui::GetColorU32( ImGuiCol_PlotHistogram );
-                for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
+                for ( uint32 note = 0; note < static_cast<uint32>( _notes.size() ); ++note )
                 {
-                    const RhythmNoteRow& item = _listNote[note];
+                    const RhythmNoteRow& item = _notes[note];
                     if ( item._lane != row )
                         continue;
                     if ( item._bLong )
                     {
-                        outListSection.emplace_back( static_cast<float64>( item._beat ), static_cast<float64>( item._endBeat ), color, nullptr, isSelected( note ) );
-                        _listRowSectionNote.push_back( note );
+                        outSections.emplace_back( static_cast<float64>( item._beat ), static_cast<float64>( item._endBeat ), color, nullptr, isSelected( note ) );
+                        _rowSectionNotes.push_back( note );
                     }
                     else
                     {
-                        outListKey.emplace_back( static_cast<float64>( item._beat ), isSelected( note ) );
-                        _listRowKeyNote.push_back( note );
+                        outKeys.emplace_back( static_cast<float64>( item._beat ), isSelected( note ) );
+                        _rowKeyNotes.push_back( note );
                     }
                 }
             }
@@ -182,7 +182,7 @@ namespace sw::editor
                     const float32 x = area.computeX( static_cast<float64>( beat ) );
                     pDrawList->AddLine( ImVec2( x, area._top ), ImVec2( x, area._bottom ), beatColor );
                 }
-                for ( const float32 measureBeat : _listMeasureBeat )
+                for ( const float32 measureBeat : _measureBeats )
                 {
                     const float64 beat     = static_cast<float64>( measureBeat );
                     const bool    bVisible = area._viewBegin <= beat && beat <= area._viewEnd;
@@ -200,14 +200,14 @@ namespace sw::editor
                     EditorAutomationTags::recordRectFormat( float2{ area.computeX( static_cast<float64>( beat ) ), area._top }, float2{ area.computeX( static_cast<float64>( beat + 1 ) ), area._bottom },
                                                             "rhythmChart.cell.%#.%#", row, beat );
                 }
-                for ( const uint32 timing : _listRowKeyTiming )
+                for ( const uint32 timing : _rowKeyTimings )
                 {
-                    const float32 x = area.computeX( static_cast<float64>( _listTiming[timing]._beat ) );
+                    const float32 x = area.computeX( static_cast<float64>( _timings[timing]._beat ) );
                     EditorAutomationTags::recordRectFormat( float2{ x - halfMark, area._top }, float2{ x + halfMark, area._bottom }, "rhythmChart.timingKey.%#", timing );
                 }
-                for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
+                for ( uint32 note = 0; note < static_cast<uint32>( _notes.size() ); ++note )
                 {
-                    const RhythmNoteRow& item = _listNote[note];
+                    const RhythmNoteRow& item = _notes[note];
                     if ( item._lane != row )
                         continue;
                     if ( item._bLong )
@@ -228,19 +228,19 @@ namespace sw::editor
             {
                 if ( isTimingRow( row ) )
                 {
-                    const bool bTimingKey = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _listRowKeyTiming.size();
+                    const bool bTimingKey = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _rowKeyTimings.size();
                     if ( bTimingKey )
-                        _pressedTiming = _listRowKeyTiming[static_cast<size_t>( press._keyIndex )];
+                        _pressedTiming = _rowKeyTimings[static_cast<size_t>( press._keyIndex )];
                     else
                         _placeTiming = TimingPress{ getTimingType( row ), static_cast<float32>( press._time ) };
                     return;
                 }
-                const bool bKey     = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _listRowKeyNote.size();
-                const bool bSection = 0 <= press._sectionIndex && static_cast<size_t>( press._sectionIndex ) < _listRowSectionNote.size();
+                const bool bKey     = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _rowKeyNotes.size();
+                const bool bSection = 0 <= press._sectionIndex && static_cast<size_t>( press._sectionIndex ) < _rowSectionNotes.size();
                 if ( bKey )
-                    _pressedNote = _listRowKeyNote[static_cast<size_t>( press._keyIndex )];
+                    _pressedNote = _rowKeyNotes[static_cast<size_t>( press._keyIndex )];
                 else if ( bSection )
-                    _pressedNote = _listRowSectionNote[static_cast<size_t>( press._sectionIndex )];
+                    _pressedNote = _rowSectionNotes[static_cast<size_t>( press._sectionIndex )];
                 else
                     _place = LanePress{ row, static_cast<float32>( press._time ) };
             }
@@ -250,10 +250,10 @@ namespace sw::editor
 
             void onSectionMoved( int32 /*row*/, int32 sectionIndex, EditorTimelineDragTarget target, float64 delta ) override
             {
-                const bool bSection = 0 <= sectionIndex && static_cast<size_t>( sectionIndex ) < _listRowSectionNote.size();
+                const bool bSection = 0 <= sectionIndex && static_cast<size_t>( sectionIndex ) < _rowSectionNotes.size();
                 if ( bSection == false )
                     return;
-                _drag = NoteDrag{ _listRowSectionNote[static_cast<size_t>( sectionIndex )], static_cast<float32>( delta ), target };
+                _drag = NoteDrag{ _rowSectionNotes[static_cast<size_t>( sectionIndex )], static_cast<float32>( delta ), target };
             }
 
             void recordRowMark( int32 row ) const override
@@ -311,7 +311,7 @@ namespace sw::editor
         EditorTimelineState  _timelineState;       ///< 레인 시간축의 끌기 · 입력 칸 상태
         RhythmChartViewRange _view;                ///< 보이는 박 범위(보기 상태)
         EditorTextFieldDraft _musicDraft;          ///< 음악 경로 칸의 초안
-        vector<float32>      _listMeasureBeat;     ///< 보이는 범위의 마디선 박(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        vector<float32>      _measureBeats;        ///< 보이는 범위의 마디선 박(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
         string               _previewMusic;        ///< 미리 듣기가 내는 음악(`*.music.xml` 에셋 경로, 보기 상태)
         string               _previewChartPath;    ///< `_previewMusic` 의 처음 값을 정한 채보 경로 — 다른 채보를 열면 다시 정한다
         optional<uint32>     _selectedNote;        ///< 고른 노트. 없으면 비어 있다
@@ -339,7 +339,7 @@ namespace sw::editor
         , _timelineState{}
         , _view{}
         , _musicDraft{}
-        , _listMeasureBeat{}
+        , _measureBeats{}
         , _previewMusic{}
         , _previewChartPath{}
         , _selectedNote{}
@@ -403,7 +403,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kSnapColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##rhythmSnap", preview.c_str() ) )
         {
-            for ( const int32 division : kArrSnapDivision )
+            for ( const int32 division : kSnapDivisions )
             {
                 const ScopedEditorID                   idScope( division );
                 fixed_string<constant::buffer::kMax16> label;
@@ -521,7 +521,7 @@ namespace sw::editor
             if ( bOutOfView )
                 _view.scroll( _previewBeat - _view._begin, totalBeats );
         }
-        _model.getChart().fillMeasureLineBeats( static_cast<float32>( _view._end ), _listMeasureBeat );
+        _model.getChart().fillMeasureLineBeats( static_cast<float32>( _view._end ), _measureBeats );
 
         EditorTimeline timeline;
         timeline._pID              = "##rhythmLanes";
@@ -533,7 +533,7 @@ namespace sw::editor
         timeline._labelWidth       = EditorWidth::columns( kLabelColumns );
         timeline._pTimeLabelFormat = "%.2f";
         timeline._pMark            = "rhythmChart.ruler";
-        LaneTrack                  track{ _model, _listMeasureBeat, _selectedNote, _selectedTiming };
+        LaneTrack                  track{ _model, _measureBeats, _selectedNote, _selectedTiming };
         const EditorTimelineResult rulerResult = timeline.drawRuler( _timelineState );
         const EditorTimelineResult trackResult = timeline.drawTracks( _timelineState, track );
         for ( const EditorTimelineResult* pResult : { &rulerResult, &trackResult } )

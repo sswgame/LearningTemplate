@@ -51,7 +51,7 @@ namespace sw
                     NeedStressDef gallop{};
                     gallop._input = getGallopName();
                     gallop._rate  = def._gallopCoreDrainPerHour;
-                    need._listStress.push_back( gallop );
+                    need._stresses.push_back( gallop );
                     if ( outCatalog.addNeed( need ) == false )
                         return false;
                 }
@@ -219,7 +219,7 @@ namespace sw
 
     bool WesternHorse::isCareActivity( const hashed_string& activityID )
     {
-        for ( const utf8* pCareActivity : kArrCareActivity )
+        for ( const utf8* pCareActivity : kCareActivities )
         {
             if ( activityID == hashed_string( pCareActivity ) )
                 return true;
@@ -264,7 +264,7 @@ namespace sw
         _breedCount  = 0;
         _bond        = BondValue{};
         _bondXPCarry = 0.0f;
-        _listAbility.clear();
+        _abilityList.clear();
         _hoursSinceBrush = _pCatalog->getBondExperience()._brushCooldownHours;
         applyBondLevel( getBondLevel() );
         return true;
@@ -295,7 +295,7 @@ namespace sw
 
     bool WesternHorse::hasAbility( const hashed_string& abilityID ) const
     {
-        return VectorUtil::contains( _listAbility, abilityID );
+        return VectorUtil::contains( _abilityList, abilityID );
     }
 
     float32 WesternHorse::getHealthCore() const
@@ -308,9 +308,9 @@ namespace sw
         return _needs.getValue( WesternHorseInternal::getStaminaName() );
     }
 
-    void WesternHorse::pollEvents( vector<WesternHorseEvent>& outListEvent )
+    void WesternHorse::pollEvents( vector<WesternHorseEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void WesternHorse::serializeState( StateIO& io )
@@ -340,13 +340,13 @@ namespace sw
 
     bool WesternHorse::hasUnlockedAbilities() const
     {
-        if ( VectorUtil::findDuplicate( _listAbility ) != nullptr )
+        if ( VectorUtil::findDuplicate( _abilityList ) != nullptr )
             return false;
         const int32 bondLevel = getBondLevel();
-        for ( const hashed_string& ability : _listAbility )
+        for ( const hashed_string& ability : _abilityList )
         {
             const bool bUnlocked = ContainerUtil::containsIf( _pCatalog->getBondLevels(), [bondLevel, &ability]( const WesternBondLevelDef& bond )
-            { return bond._level <= bondLevel && VectorUtil::contains( bond._listUnlock, ability ); } );
+            { return bond._level <= bondLevel && VectorUtil::contains( bond._unlocks, ability ); } );
             if ( bUnlocked == false )
                 return false;
         }
@@ -358,9 +358,9 @@ namespace sw
         const int32 progressLevel = _pCatalog->getBondCurve().computeLevel( _bond._value );
         if ( _pCatalog->getBondLevels().empty() )
             return progressLevel;
-        const vector<WesternBondLevelDef>& listBond = _pCatalog->getBondLevels();
-        const int32                        index    = MathUtil::clamp( progressLevel - 1, 0, static_cast<int32>( listBond.size() ) - 1 );
-        return listBond[static_cast<size_t>( index )]._level;
+        const vector<WesternBondLevelDef>& bonds = _pCatalog->getBondLevels();
+        const int32                        index = MathUtil::clamp( progressLevel - 1, 0, static_cast<int32>( bonds.size() ) - 1 );
+        return bonds[static_cast<size_t>( index )]._level;
     }
 
     void WesternHorse::applyBondLevel( int32 level )
@@ -373,11 +373,11 @@ namespace sw
                 break;
             staminaBonus = bond._staminaBonus;
             healthBonus  = bond._healthBonus;
-            for ( const hashed_string& unlock : bond._listUnlock )
+            for ( const hashed_string& unlock : bond._unlocks )
             {
                 if ( hasAbility( unlock ) )
                     continue;
-                _listAbility.push_back( unlock );
+                _abilityList.push_back( unlock );
                 WesternHorseEvent event;
                 event._type    = WesternHorseEvent::Type::AbilityUnlocked;
                 event._ability = unlock;

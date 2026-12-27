@@ -47,9 +47,9 @@ namespace sw
         PROPERTY()
         hashed_string _heldArea{}; ///< 끼어든 동안 머문 지역
         PROPERTY()
-        vector<ScheduleInterruptionSaveState> _listInterruption{};
+        vector<ScheduleInterruptionSaveState> _interruptions{};
         PROPERTY()
-        vector<TagID> _listTag{}; ///< 지금 태그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
+        vector<TagID> _tagList{}; ///< 지금 태그(세이브 글은 표 철자, 표에 없는 이름은 로드 오류)
         PROPERTY()
         float3 _originPosition{};
         PROPERTY()
@@ -101,13 +101,13 @@ namespace sw
         PROPERTY()
         hashed_string _weather{};
         PROPERTY()
-        vector<NPCScheduleSaveState> _listNPC{};
+        vector<NPCScheduleSaveState> _npcs{};
         PROPERTY()
-        vector<string> _listBrokenAppointment{}; ///< 오늘 깨진 약속
+        vector<string> _brokenAppointments{}; ///< 오늘 깨진 약속
         PROPERTY()
-        vector<string> _listMetAppointment{}; ///< 오늘 모인 약속 — 빠지면 불러온 뒤 끼어들기에서 돌아온 참가자가 "모임" 을 다시 낸다
+        vector<string> _metAppointments{}; ///< 오늘 모인 약속 — 빠지면 불러온 뒤 끼어들기에서 돌아온 참가자가 "모임" 을 다시 낸다
         PROPERTY()
-        vector<ScheduleReservationSaveState> _listReservation{};
+        vector<ScheduleReservationSaveState> _reservations{};
         PROPERTY()
         int32 _minute{ 0 }; ///< 0 일 0:00 부터 센 분
         PROPERTY()

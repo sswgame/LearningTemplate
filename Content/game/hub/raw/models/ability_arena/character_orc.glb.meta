@@ -1,5 +1,5 @@
 <AssetMeta _guid="6268897c88e5487a5900c7d08b13fc31" _source="character_orc.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="9deba0b6b9ccc92386ad59e3b326a763" />
 		<AssetImportOutput _name="/animation/attack-kick-left.animclip" _guid="0b5a9b04d31b886474d7dc2ebac58b9c" />
 		<AssetImportOutput _name="/animation/attack-kick-right.animclip" _guid="065ebd23d0e5cd228a329970de37997b" />
@@ -36,5 +36,5 @@
 		<AssetImportOutput _name="/character_orc.animset.xml" _guid="a91f5b4b2b4383a07d7d65f2bc1968fb" />
 		<AssetImportOutput _name="/materials/colormap.material" _guid="14723f8677b9e86ab95c271ef5c347ad" />
 		<AssetImportOutput _name="/rigs/character_orc.skeleton.xml" _guid="b6e49311dd98dc4e933bae2012860fc2" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

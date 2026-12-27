@@ -92,6 +92,6 @@ namespace sw
          * @details 셰이더가 실제로 쓰는 바인딩만 그룹에 든다. 바인드 그룹은 그 번호마다 정확히 한 항목이어야 하고, Tint 는 쓰지 않는 자원을 내보내지 않으므로
          *          이 목록이 곧 레이아웃의 항목이다. 번호 뒤의 선언을 읽지 못하면(모르는 형식) 오류다. 레이아웃을 짐작해 짓지 않는다.
          */
-        [[nodiscard]] static expected<void> collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outListBinding );
+        [[nodiscard]] static expected<void> collectBindings( string_view wgsl, vector<WebGPUShaderBinding>& outBindings );
     };
 } // namespace sw

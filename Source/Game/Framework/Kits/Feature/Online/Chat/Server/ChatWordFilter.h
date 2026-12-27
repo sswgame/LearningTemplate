@@ -31,7 +31,7 @@ namespace sw
         /** @brief 건너뛸 글자 파일을 읽습니다. 파일이 없거나 줄이 `U+XXXX` 가 아니면 오류를 남기고 false 이며 목록은 비어 있습니다. */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& path );
         /** @brief 건너뛸 글자를 바로 정합니다(테스트 · 도구). */
-        void setIgnored( vector<uint32> listCodepoint );
+        void setIgnored( vector<uint32> codepoints );
 
         /** @brief 정규화한 글자 하나입니다. 건너뛸 글자이면 0 입니다. */
         uint32 normalize( uint32 codepoint ) const;
@@ -39,7 +39,7 @@ namespace sw
         uint64 computeTextHash( string_view text ) const;
 
     private:
-        vector<uint32> _listIgnored; ///< 정렬해 둔다(이진 탐색)
+        vector<uint32> _ignoredList; ///< 정렬해 둔다(이진 탐색)
     };
 
     // 금칙어 필터입니다. 아호-코라식 자동자(코드 포인트 단위)로 글을 한 번 훑어 걸린 구간을 가리거나 거절합니다.
@@ -72,7 +72,7 @@ namespace sw
         ChatWordFilter();
 
         /** @brief 낱말 목록으로 자동자를 만들고 들어간 낱말 수를 반환합니다. 빈 낱말, 건너뛸 글자만 있는 낱말, 잘못된 UTF-8 낱말은 버립니다. 정규화는 @p normalizer 를 복사해 둔다. */
-        int32 initialize( const vector<string>& listWord, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
+        int32 initialize( const vector<string>& words, ChatFilterMode mode, const ChatTextNormalizer& normalizer );
         /**
          * @brief 텍스트 파일(한 줄에 낱말 하나, `#` 으로 시작하면 주석, UTF-8)을 읽어 `initialize` 합니다.
          * @return 파일을 읽지 못하면 false 를 반환하고 낱말 0개(거르지 않음)로 둡니다. 운영 서버는 기동할 때 이것을 오류로 다룹니다.
@@ -86,7 +86,7 @@ namespace sw
         /** @brief 자동자 노드입니다. 0번이 루트입니다. */
         struct Node
         {
-            unordered_map<uint32, int32> _mapChild{};
+            unordered_map<uint32, int32> _childMap{};
             int32                        _fail{ 0 };
             int32                        _matchLength{ 0 }; ///< 여기서 끝나는 가장 긴 낱말의 길이이다. 정규화한 코드 포인트 수이며 실패 링크에서도 물려받는다
         };
@@ -96,7 +96,7 @@ namespace sw
         void            computeFailLinks();
 
     private:
-        vector<Node>       _listNode;
+        vector<Node>       _nodes;
         ChatTextNormalizer _normalizer;
         int32              _wordCount;
         ChatFilterMode     _mode;
@@ -148,7 +148,7 @@ namespace sw
          */
         [[nodiscard]] bool acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now );
         /** @brief 계정이 떠났을 때 반복 기록을 지웁니다. */
-        void remove( AccountID accountID ) { _mapAccountToHistory.erase( accountID ); }
+        void remove( AccountID accountID ) { _accountToHistory.erase( accountID ); }
 
     private:
         static constexpr uint32 kHistorySize = 4;
@@ -163,7 +163,7 @@ namespace sw
         /** @brief 계정 하나의 최근 글 링 버퍼입니다. 가득 차면 가장 오래된 글을 덮습니다. */
         using History = RingBuffer<SentText, kHistorySize>;
 
-        unordered_map<AccountID, History> _mapAccountToHistory;
+        unordered_map<AccountID, History> _accountToHistory;
         ChatSpamConfig                    _settings;
         ChatTextNormalizer                _normalizer;
     };

@@ -107,26 +107,26 @@ namespace sw::editor
         return true;
     }
 
-    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput )
+    uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& byteList, uint64 hash, vector<AbsolutePath>& outInputs )
     {
         // 바깥 파일은 `"uri"` 칸으로만 가리킨다. 그 글자가 없는 원본(대개 GLB)은 문서를 다시 파싱하지 않는다 — 스탬프 대조가 원본마다 이 해시를 잰다.
         static constexpr string_view kURIKey = "\"uri\"";
-        const string_view            text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+        const string_view            text{ reinterpret_cast<const utf8*>( byteList.data() ), byteList.size() };
         if ( text.find( kURIKey ) == string_view::npos )
             return Hasher{ hash }.finish(); // 섞을 파일이 없을 때 아래 길이 내는 값과 같다
         const cgltf_options params = makeParams();
         cgltf_data*         pData  = nullptr;
-        if ( ModelImportGeometry::parseDocument( params, listByte, sourcePath.str(), pData ) != cgltf_result_success )
+        if ( ModelImportGeometry::parseDocument( params, byteList, sourcePath.str(), pData ) != cgltf_result_success )
         {
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다
         }
         const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 뿌리 밖 원본의 이미지는 텍스처 원본이 아니다(곁 파일로 섞는다)
         Hasher             hasher{ hash };
-        const auto         mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
+        const auto         mixFile = [&hasher, &outInputs]( const AbsolutePath& path )
         {
             if ( path.empty() == false )
-                outListInput.push_back( path );
+                outInputs.push_back( path );
             vector<uint8> fileBytes;
             const bool    bRead    = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
             const size_t  fileSize = bRead ? fileBytes.size() : 0; // 못 읽은 파일도 길이 0 을 넣어 파일마다 경계가 남는다
@@ -164,9 +164,9 @@ namespace sw::editor
         return quaternion{ value._x, -value._y, -value._z, value._w };
     }
 
-    float4x4 ModelImportUtil::convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[kMatrixFloatCount] )
+    float4x4 ModelImportUtil::convertMatrixToEngineSpace( const float32 ( &columnMajorArray )[kMatrixFloatCount] )
     {
-        float4x4 matrix{ arrColumnMajor };
+        float4x4 matrix{ columnMajorArray };
         matrix._12 = -matrix._12;
         matrix._13 = -matrix._13;
         matrix._14 = -matrix._14;
@@ -190,9 +190,9 @@ namespace sw::editor
         return pAccessor != nullptr && cgltf_accessor_read_float( pAccessor, index, pOutValue, count ) != 0;
     }
 
-    bool ModelImportUtil::unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outListValue )
+    bool ModelImportUtil::unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outValues )
     {
-        outListValue.clear();
+        outValues.clear();
         if ( pAccessor == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFAccessorMissing", "glTF accessor is missing" );
@@ -205,11 +205,11 @@ namespace sw::editor
             return false;
         }
         const cgltf_size floatCount = pAccessor->count * componentCount;
-        outListValue.resize( floatCount );
-        if ( floatCount > 0 && cgltf_accessor_unpack_floats( pAccessor, outListValue.data(), floatCount ) != floatCount )
+        outValues.resize( floatCount );
+        if ( floatCount > 0 && cgltf_accessor_unpack_floats( pAccessor, outValues.data(), floatCount ) != floatCount )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFAccessorElementsCould", "glTF accessor (%# elements) could not be read", static_cast<uint32>( pAccessor->count ) );
-            outListValue.clear();
+            outValues.clear();
             return false;
         }
         return true;
@@ -254,13 +254,13 @@ namespace sw::editor
         return sideFolder.join( fileName );
     }
 
-    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem )
+    string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStemSet )
     {
         // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
-        const auto isTaken = [&inoutUniqueUsedStem]( string_view candidate )
-        { return inoutUniqueUsedStem.count( StringUtil::toLower( candidate ) ) != 0; };
+        const auto isTaken = [&inoutUsedStemSet]( string_view candidate )
+        { return inoutUsedStemSet.count( StringUtil::toLower( candidate ) ) != 0; };
         const string stem = isTaken( baseStem ) ? EditorNaming::makeNumbered( baseStem, "_", 1, isTaken ) : string{ baseStem };
-        inoutUniqueUsedStem.insert( StringUtil::toLower( stem ) );
+        inoutUsedStemSet.insert( StringUtil::toLower( stem ) );
         return stem;
     }
 
@@ -276,10 +276,10 @@ namespace sw::editor
 
     string ModelImportUtil::formatMaterialNumber( float32 value )
     {
-        utf8 arrText[constant::buffer::kMax32]{};
-        if ( formatInto( arrText, sizeof( arrText ), "%.6g", static_cast<float64>( value ) + 0.0 ).isTruncated() )
-            SW_LOW_LEVEL_FATAL( "number text does not fit %u bytes", static_cast<uint32>( sizeof( arrText ) ) );
-        return string( arrText );
+        utf8 texts[constant::buffer::kMax32]{};
+        if ( formatInto( texts, sizeof( texts ), "%.6g", static_cast<float64>( value ) + 0.0 ).isTruncated() )
+            SW_LOW_LEVEL_FATAL( "number text does not fit %u bytes", static_cast<uint32>( sizeof( texts ) ) );
+        return string( texts );
     }
 
     string ModelImportUtil::formatMaterialColor( const float4& color )

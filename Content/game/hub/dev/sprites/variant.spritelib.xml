@@ -1,10 +1,10 @@
 <!-- 바탕 위에 라벨 하나만 다른 칸으로 바꾼 변형 — 같은 클립이 다른 그림이 된다. -->
 <SpriteLibrary _base="guid:91ceefba1a994d4f5beac39a05733e03">
-	<_listCategory>
+	<_categories>
 		<SpriteLibraryCategory _name="Body">
-			<_listLabel>
+			<_labels>
 				<SpriteLibraryLabel _name="Idle" _uvRect="0.5,0.5,0.5,0.5" />
-			</_listLabel>
+			</_labels>
 		</SpriteLibraryCategory>
-	</_listCategory>
+	</_categories>
 </SpriteLibrary>

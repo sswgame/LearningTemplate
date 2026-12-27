@@ -116,19 +116,19 @@ namespace sw
          *        덮였던 미니게임은 씬 복원 전에 다시 켜고, 결과(@p resultName)는 복원 뒤에 `onFinished` 로 넘긴다.
          * @return 칸이 없거나, 다른 진입 · 나가기가 맵을 기다리는 중이거나, 씬 요청이 거절되면 알리고 false 입니다(거절이면 칸은 그대로다).
          */
-        [[nodiscard]] bool leave( const hashed_string& resultName = hashed_string{}, vector<MinigameResultValue> listValue = {} );
+        [[nodiscard]] bool leave( const hashed_string& resultName = hashed_string{}, vector<MinigameResultValue> values = {} );
         /** @brief 세이브 봉투의 머리에 실을 칸 스택을 씁니다(`MinigameStack::writeSaveState`). 미니게임 밖이면 빈 바이트입니다. 쓰지 못하면 false 입니다. */
         [[nodiscard]] bool writeSaveState( vector<uint8>& outBytes ) const { return _stack.writeSaveState( outBytes ); }
-        /** @brief 지금 켜진 칸이 세이브의 @p listFrame 과 같고 기다리는 맵이 없으면 true 입니다 — 씬을 다시 열지 않고 되살린다. */
-        bool isInSavedMinigame( const vector<MinigameSavedFrame>& listFrame ) const;
+        /** @brief 지금 켜진 칸이 세이브의 @p frames 과 같고 기다리는 맵이 없으면 true 입니다 — 씬을 다시 열지 않고 되살린다. */
+        bool isInSavedMinigame( const vector<MinigameSavedFrame>& frames ) const;
         /** @brief 같은 미니게임 안에서 세이브를 되살린 뒤 칸의 돌아올 자리를 세이브의 것으로 바꿉니다(`isInSavedMinigame` 인 목록만). */
-        void applySavedMinigame( vector<MinigameSavedFrame> listFrame );
+        void applySavedMinigame( vector<MinigameSavedFrame> frames );
         /**
-         * @brief 세이브의 칸 스택(@p listFrame, 비지 않는다)으로 바꾸고 맨 위 미니게임을 켠 뒤 세이브의 씬 @p scenePath 를 엽니다. 씬이 선 뒤(졌으면 nullptr) @p onLoaded 를 부릅니다.
+         * @brief 세이브의 칸 스택(@p frames, 비지 않는다)으로 바꾸고 맨 위 미니게임을 켠 뒤 세이브의 씬 @p scenePath 를 엽니다. 씬이 선 뒤(졌으면 nullptr) @p onLoaded 를 부릅니다.
          * @param onActivated 그 씬이 활성이 된 자리(내용이 시작하기 앞)에서 세이브를 되살릴 함수입니다(`GameSceneSubsystem::SceneActivatedFunction`).
          * @return 정의를 읽지 못하거나 검사 · 깊이 한도 · 넷 세션에 걸리거나, 다른 진입 · 나가기가 맵을 기다리거나, 켜기 · 씬 요청이 지면 알리고 false 입니다 — 지금 칸은 그대로다.
          */
-        [[nodiscard]] bool travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded,
+        [[nodiscard]] bool travelToSavedMinigame( vector<MinigameSavedFrame> frames, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded,
                                                   uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated );
         /** @brief @p scenePath 를 이 흐름의 요청으로 맡깁니다 — 칸 스택을 둔 채 씬을 다시 연다(받아들임 알림이 장치 밖 이동으로 보지 않게). @p onActivated 는 `GameSceneSubsystem::requestSceneLoad` 로 그대로 넘긴다. */
         [[nodiscard]] bool requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated = {} );
@@ -166,7 +166,7 @@ namespace sw
         bool enterFirstMinigame();
 
         /** @brief 넘기지 못한 결과를 되살린 세이브의 것으로 바꿉니다(지금 것은 그 진행이 번 것이 아니다). `SaveGameSubsystem` 가 부릅니다. */
-        void setPendingResults( vector<MinigamePendingResult> listResult ) { _stack.setResults( std::move( listResult ) ); }
+        void setPendingResults( vector<MinigamePendingResult> results ) { _stack.setResults( std::move( results ) ); }
         /** @brief 미니게임이 끝날 때(돌아올 자리를 복원한 뒤) 결과를 받는 함수 목록입니다. 구독은 돌려받은 `Subscription` 이 풉니다. */
         FinishedDelegate& onFinished() { return _onFinished; }
 
@@ -176,7 +176,7 @@ namespace sw
          */
         [[nodiscard]] bool isServerWorldReady() const;
         /** @brief 서버의 하위 레벨 미니게임을 보고 있으면 true 입니다(클라이언트) — 그 안의 디렉터는 이 피어의 판을 끝내지 않는다. */
-        bool isObserving() const { return _listObserved.empty() == false; }
+        bool isObserving() const { return _observedList.empty() == false; }
         /** @brief 켜진(맨 위) 미니게임입니다. 없거나, 덮인 것을 다시 켜지 못했거나, 서버의 것을 보고 있으면 nullptr 입니다. */
         const MinigameDef* findActiveDefinition() const;
         /**
@@ -208,10 +208,10 @@ namespace sw
          */
         [[nodiscard]] static string findMinigameOfMap( string_view packRoot, string_view sceneID );
         /**
-         * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
+         * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outPortals 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
          * @details 정의마다 들어갈 때와 같은 검사를 한다. 검사에서 진 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다. 정의 파일 하나라도 읽지 못하거나 두 팩의 이름 · 자리가 겹치면 입구가 없다.
          */
-        void collectPortals( vector<MinigameDef>& outListPortal ) const;
+        void collectPortals( vector<MinigameDef>& outPortals ) const;
         /** @brief 하위 레벨을 사물 @p anchor 의 변환(위치는 절대, 월드 원점을 더한다)에 얹는 자리입니다. 트리거 · 개발 명령이 쓴다. 장면 컴포넌트가 없으면 nullopt 입니다. */
         static optional<SubLevelPlacement> makeAnchorPlacement( const GameObject& anchor );
         /**
@@ -318,7 +318,7 @@ namespace sw
         /** @brief 하위 레벨 @p returnPoint 를 바탕 씬이 아직 활성이면 뺍니다. */
         static void removeSubLevel( const MinigameSubLevelReturn& returnPoint );
         /** @brief 맨 위 미니게임의 열린 디렉터들이 모은 결과 값입니다 — 하위 레벨이면 그 하위 레벨의 디렉터만, 씬 전환이면 활성 씬의 디렉터 모두. */
-        void collectDirectorResults( vector<MinigameResultValue>& outListValue ) const;
+        void collectDirectorResults( vector<MinigameResultValue>& outValues ) const;
         /** @brief 결과를 넘깁니다(`onFinished`). */
         void deliverResult( const MinigameResult& result );
         /** @brief 활성 씬에서 받을 결과가 남았고 씬이 바뀌는 중이 아니면 넘깁니다. 이동 중에 넘기면 곧 버릴 씬이 받는다. */
@@ -350,7 +350,7 @@ namespace sw
         MinigameReplicationServer     _replicationServer;    ///< 서버 역할의 처리기
         MinigameReplicationClient     _replicationClient;    ///< 클라이언트 역할의 처리기
         Subscription                  _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
-        vector<ObservedMinigame>      _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
+        vector<ObservedMinigame>      _observedList;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
         NetPeerRole                   _replicationRole;      ///< `_replicationHandler` 의 역할
         uint32                        _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
         uint32                        _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)

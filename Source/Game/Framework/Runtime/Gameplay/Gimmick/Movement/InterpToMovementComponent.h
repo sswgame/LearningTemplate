@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class InterpToMovementComponent
-     * @brief 플레이 시작 자리에서 경유점(`_listWaypoint`, 시작 자리 기준 오프셋)을 차례로 지나는 바닥입니다. 자리는 틱 번호의 순수 함수입니다(`computeOffset`).
+     * @brief 플레이 시작 자리에서 경유점(`_waypoints`, 시작 자리 기준 오프셋)을 차례로 지나는 바닥입니다. 자리는 틱 번호의 순수 함수입니다(`computeOffset`).
      * @details 결정: 움직이는 바닥 위 캐릭터의 예측이 서버와 어긋나지 않으려면, 바닥이 "지금까지 쌓은 시간" 이 아니라 "이 틱의 자리" 로 정해져야 한다.
      *          쌓은 시간은 프레임 수 · 멈춤 · 접속 시점에 따라 갈라지지만, 틱의 함수는 같은 틱이면 어디서 다시 돌려도 같다(되감아 다시 시뮬레이션해도 같다).
      *          틱 길이는 월드 서버 틱(`NetClock::kTickStep`) 하나다. 바닥마다 길이를 두면 서버(월드 시계)와 클라이언트(조종 틱)의 시각이 갈린다.
@@ -58,11 +58,11 @@ namespace sw
          * @brief 시작 자리 기준 오프셋입니다. 0 초에 시작 자리(오프셋 0)에서 경유점을 차례로 `segmentSeconds` 씩 지납니다. @p loopMode 가 Loop 이면 끝에서 시작 자리로 돌아오고(고리),
          *        PingPong 이면 끝에서 되돌아가고, Once 이면 마지막 경유점에 머뭅니다. 경유점이 없거나 구간 시간이 0 이하이면 0 입니다.
          */
-        static float3 computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds );
+        static float3 computeOffset( const vector<float3>& waypoints, Duration segmentSeconds, LoopMode loopMode, float64 seconds );
         /** @brief @p seconds 동안 돈 요(라디안, 한 바퀴 안)입니다. */
         static float32 computeTurn( Radians turnRate, float64 seconds );
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
-        void setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode );
+        void setPath( const vector<float3>& waypoints, Duration segment, LoopMode loopMode );
         /** @brief 바닥 시각 @p seconds(서버 틱 × `NetClock::kTickStep`, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. */
         void applySeconds( float64 seconds );
         /** @brief 바닥 시각 @p seconds 의 자세입니다(씬 자리) — 시각의 순수 함수라 서버 · 예측 · 다시 돌리기 · 원격 표시가 같은 값을 얻습니다. 시작하지 않았으면 false 입니다. */
@@ -75,7 +75,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )
-        vector<float3> _listWaypoint{};
+        vector<float3> _waypoints{};
         PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints", Units = s )
         Duration _segment{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )

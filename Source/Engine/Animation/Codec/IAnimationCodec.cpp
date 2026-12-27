@@ -24,23 +24,23 @@ namespace sw
                 // 코덱은 상태가 없다 — 표가 인스턴스를 든다(코덱마다 정적 접근자를 두지 않는다).
                 static const RawAnimationCodec s_rawCodec;
                 static const ACLAnimationCodec s_aclCodec;
-                static const auto              s_arrCodec = EnumArray<AnimationCodecID, const IAnimationCodec*>::makeKeyed( {
+                static const auto              s_codecs = EnumArray<AnimationCodecID, const IAnimationCodec*>::makeKeyed( {
                     {AnimationCodecID::Raw, &s_rawCodec},
                     {AnimationCodecID::ACL, &s_aclCodec},
                 } );
-                return s_arrCodec;
+                return s_codecs;
             }
 
             /** @brief 모델 공간 행렬로 가상 정점 하나를 옮깁니다. */
             static float3 transformVirtualVertex( const float4x4& model, uint32 vertexIndex, float32 shellDistance )
             {
-                const float3 arrOffset[kVirtualVertexCount] = {
+                const float3 offsets[kVirtualVertexCount] = {
                     float3{},
                     float3{ shellDistance, 0.0f, 0.0f },
                     float3{ 0.0f, shellDistance, 0.0f },
                     float3{ 0.0f, 0.0f, shellDistance }
                 };
-                return float3::transform( arrOffset[vertexIndex], model );
+                return float3::transform( offsets[vertexIndex], model );
             }
         };
     } // namespace
@@ -70,12 +70,12 @@ namespace sw
         outAlpha            = frame - static_cast<float32>( outFirst );
     }
 
-    void AnimationCodecBlock::copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock )
+    void AnimationCodecBlock::copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outBlocks )
     {
-        outListBlock.clear(); // 마지막 블록의 남는 바이트를 0 으로 둔다
-        outListBlock.resize( ( byteCount + sizeof( AnimationCodecBlock ) - 1 ) / sizeof( AnimationCodecBlock ) );
+        outBlocks.clear(); // 마지막 블록의 남는 바이트를 0 으로 둔다
+        outBlocks.resize( ( byteCount + sizeof( AnimationCodecBlock ) - 1 ) / sizeof( AnimationCodecBlock ) );
         if ( byteCount > 0 )
-            Memory::copy( outListBlock.data(), pData, byteCount );
+            Memory::copy( outBlocks.data(), pData, byteCount );
     }
 
     const IAnimationCodec* AnimationCodecRegistry::findCodec( AnimationCodecID id )
@@ -111,14 +111,14 @@ namespace sw
             return 0.0f;
 
         // 블롭은 16 바이트 정렬이어야 한다. 정렬된 사본에서 측정한다.
-        vector<AnimationCodecBlock> listBlock;
-        AnimationCodecBlock::copyAligned( pBytes, byteCount, listBlock );
-        const uint8* pAligned = reinterpret_cast<const uint8*>( listBlock.data() );
+        vector<AnimationCodecBlock> blocks;
+        AnimationCodecBlock::copyAligned( pBytes, byteCount, blocks );
+        const uint8* pAligned = reinterpret_cast<const uint8*>( blocks.data() );
 
         Pose             rawPose;
         Pose             codecPose;
-        vector<float4x4> listRawModel;
-        vector<float4x4> listCodecModel;
+        vector<float4x4> rawModels;
+        vector<float4x4> codecModels;
         float32          maxError   = 0.0f;
         const uint32     probeCount = rawClip._sampleCount > 1 ? ( rawClip._sampleCount - 1 ) * 2 + 1 : 1;
         const float32    probeSpan  = 0.5f / MathUtil::max( rawClip._sampleRate, 1.0f );
@@ -128,14 +128,14 @@ namespace sw
             rawClip.sample( time, rawPose );
             if ( codec.sample( pAligned, byteCount, time, codecPose, nullptr ) == false )
                 return MathUtil::kMaxFloat;
-            rawPose.computeModelSpace( rawClip._listTrackParent, listRawModel );
-            codecPose.computeModelSpace( rawClip._listTrackParent, listCodecModel );
-            for ( size_t trackIndex = 0; trackIndex < listRawModel.size() && trackIndex < listCodecModel.size(); ++trackIndex )
+            rawPose.computeModelSpace( rawClip._trackParents, rawModels );
+            codecPose.computeModelSpace( rawClip._trackParents, codecModels );
+            for ( size_t trackIndex = 0; trackIndex < rawModels.size() && trackIndex < codecModels.size(); ++trackIndex )
             {
                 for ( uint32 vertexIndex = 0; vertexIndex < IAnimationCodecInternal::kVirtualVertexCount; ++vertexIndex )
                 {
-                    const float3 rawVertex   = IAnimationCodecInternal::transformVirtualVertex( listRawModel[trackIndex], vertexIndex, shellDistance );
-                    const float3 codecVertex = IAnimationCodecInternal::transformVirtualVertex( listCodecModel[trackIndex], vertexIndex, shellDistance );
+                    const float3 rawVertex   = IAnimationCodecInternal::transformVirtualVertex( rawModels[trackIndex], vertexIndex, shellDistance );
+                    const float3 codecVertex = IAnimationCodecInternal::transformVirtualVertex( codecModels[trackIndex], vertexIndex, shellDistance );
                     maxError                 = MathUtil::max( maxError, float3::getDistance( rawVertex, codecVertex ) );
                 }
             }

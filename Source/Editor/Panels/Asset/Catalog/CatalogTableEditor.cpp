@@ -59,19 +59,19 @@ namespace sw::editor
     } // namespace
 
     CatalogTableEditor::CatalogTableEditor()
-        : _listCurve{}
-        , _listGradient{}
+        : _curves{}
+        , _gradients{}
         , _curveKey{}
         , _childKey{}
-        , _listProbeCurve{}
-        , _mapRowHasCurve{}
+        , _probeCurves{}
+        , _rowHasCurveMap{}
         , _pProbeDocument{ nullptr }
         , _probeGeneration{ 0 }
         , _cellText{}
-        , _listSample{}
-        , _listGradientColor{}
+        , _samples{}
+        , _gradientColors{}
         , _visibleRow{}
-        , _listChildSection{}
+        , _childSections{}
         , _curveOwner{}
         , _childOwner{}
         , _graphCurveLabel{}
@@ -115,55 +115,55 @@ namespace sw::editor
         bool bFirstCurveButton = true;
         bool bFirstVariantRow  = true;
         _visibleRow.sync( inoutDocument, _rowFilter.c_str() );
-        const vector<CatalogDocument::Group>& listGroup = inoutDocument.getGroups();
-        for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
+        const vector<CatalogDocument::Group>& groups = inoutDocument.getGroups();
+        for ( size_t groupIndex = 0; groupIndex < groups.size(); ++groupIndex )
         {
-            drawGroup( inoutDocument, listGroup[groupIndex], _visibleRow.get( groupIndex ), groupIndex == 0, bFirstCell, bFirstCurveButton, bFirstVariantRow );
+            drawGroup( inoutDocument, groups[groupIndex], _visibleRow.get( groupIndex ), groupIndex == 0, bFirstCell, bFirstCurveButton, bFirstVariantRow );
         }
         drawCurvePopup( inoutDocument );
         drawChildPopup( inoutDocument );
         return applyPending( inoutDocument );
     }
 
-    void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& inoutbFirstCell,
-                                        bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
+    void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& visibleRows, bool bFirstGroup, bool& bInOutFirstCell,
+                                        bool& bInOutFirstCurveButton, bool& bInOutFirstVariantButton )
     {
         const ScopedEditorID                    idScope( group._name.c_str() );
         StringBuilder<constant::buffer::kMax64> subtitle;
-        if ( listVisibleRow.size() == group._listRow.size() )
-            subtitle.appendFormat( "%# rows", group._listRow.size() );
+        if ( visibleRows.size() == group._rows.size() )
+            subtitle.appendFormat( "%# rows", group._rows.size() );
         else
-            subtitle.appendFormat( "%# / %# rows", listVisibleRow.size(), group._listRow.size() );
+            subtitle.appendFormat( "%# / %# rows", visibleRows.size(), group._rows.size() );
         EditorWidgets::drawSectionHeader( group._name.c_str(), subtitle.c_str() );
         if ( group._duplicateID.empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "Two rows share the id '%s' - the loader refuses this", group._duplicateID.c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( listVisibleRow.size() ) ) };
+        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( visibleRows.size() ) ) };
         // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
         const float32             spacing     = ImGui::GetStyle().ItemSpacing.x;
         const float32             actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
                                                 EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * CatalogTableEditorInternal::kActionButtonGapCount;
-        vector<EditorTableColumn> listTableColumn;
-        listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
-        listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
-        for ( const string& column : group._listColumn )
+        vector<EditorTableColumn> tableColumns;
+        tableColumns.reserve( group._columns.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
+        tableColumns.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
+        for ( const string& column : group._columns )
         {
-            listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+            tableColumns.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
         }
-        listTableColumn.push_back( EditorTableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
-        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##CatalogRows", listTableColumn, kTableFlags, outerSize ) )
+        tableColumns.push_back( EditorTableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##CatalogRows", tableColumns, kTableFlags, outerSize ) )
         {
             ImGui::TableSetupScrollFreeze( 1, 1 );
             ImGui::TableHeadersRow();
 
-            EditorVirtualList virtualList( static_cast<int32>( listVisibleRow.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( visibleRows.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    drawRow( document, group, listVisibleRow[static_cast<size_t>( rowPosition )], rowPosition, bFirstGroup, inoutbFirstCell, inoutbFirstCurveButton, inoutbFirstVariantButton );
+                    drawRow( document, group, visibleRows[static_cast<size_t>( rowPosition )], rowPosition, bFirstGroup, bInOutFirstCell, bInOutFirstCurveButton, bInOutFirstVariantButton );
                 }
             }
         }
@@ -174,8 +174,8 @@ namespace sw::editor
             EditorAutomationTags::record( "catalog.addrow.first" );
     }
 
-    void CatalogTableEditor::drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell,
-                                      bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
+    void CatalogTableEditor::drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& bInOutFirstCell,
+                                      bool& bInOutFirstCurveButton, bool& bInOutFirstVariantButton )
     {
         const ScopedEditorID idScope( elementIndex );
         ImGui::TableNextRow();
@@ -202,28 +202,28 @@ namespace sw::editor
             if ( rowPosition == 0 && bFirstGroup )
                 EditorAutomationTags::record( "catalog.children.open" );
             // 시나리오가 "물려받는 첫 행" 을 고를 수 있게 한다.
-            if ( inoutbFirstVariantButton && document.getParsed().getElement( elementIndex ).findAttribute( DataInheritance::kBaseAttribute ).has_value() )
+            if ( bInOutFirstVariantButton && document.getParsed().getElement( elementIndex ).findAttribute( DataInheritance::kBaseAttribute ).has_value() )
             {
                 EditorAutomationTags::record( "catalog.children.open.variant" );
-                inoutbFirstVariantButton = false;
+                bInOutFirstVariantButton = false;
             }
         }
 
-        for ( size_t columnIndex = 0; columnIndex < group._listColumn.size(); ++columnIndex )
+        for ( size_t columnIndex = 0; columnIndex < group._columns.size(); ++columnIndex )
         {
             ImGui::TableSetColumnIndex( static_cast<int32>( columnIndex ) + 1 );
-            drawCell( document, elementIndex, group._listColumn[columnIndex], inoutbFirstCell, EditorWidth::fill() );
-            inoutbFirstCell = false;
+            drawCell( document, elementIndex, group._columns[columnIndex], bInOutFirstCell, EditorWidth::fill() );
+            bInOutFirstCell = false;
         }
 
         const CatalogXMLElement& element = document.getParsed().getElement( elementIndex );
-        ImGui::TableSetColumnIndex( static_cast<int32>( group._listColumn.size() ) + 1 );
-        if ( element._listChild.empty() )
+        ImGui::TableSetColumnIndex( static_cast<int32>( group._columns.size() ) + 1 );
+        if ( element._children.empty() )
             ImGui::TextDisabled( "-" );
         else
-            ImGui::Text( "%d", static_cast<int32>( element._listChild.size() ) );
-        const bool bHovered = bCanCreateVariant == false && element._listChild.empty() == false && ImGui::IsItemHovered();
-        if ( element._listChild.empty() == false && acquireRowHasCurve( document, elementIndex ) )
+            ImGui::Text( "%d", static_cast<int32>( element._children.size() ) );
+        const bool bHovered = bCanCreateVariant == false && element._children.empty() == false && ImGui::IsItemHovered();
+        if ( element._children.empty() == false && acquireRowHasCurve( document, elementIndex ) )
         {
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
             {
@@ -231,15 +231,15 @@ namespace sw::editor
                 _openCurvePopup.request();
                 _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
             }
-            if ( inoutbFirstCurveButton )
+            if ( bInOutFirstCurveButton )
                 EditorAutomationTags::record( "catalog.curves.open" );
-            inoutbFirstCurveButton = false;
+            bInOutFirstCurveButton = false;
         }
         if ( bHovered )
         {
             if ( const ScopedEditorPopup tooltip = EditorInputGUI::beginTooltip() )
             {
-                for ( const int32 childIndex : element._listChild )
+                for ( const int32 childIndex : element._children )
                 {
                     ImGui::TextUnformatted( document.getParsed().getElement( childIndex )._name.c_str() );
                 }
@@ -252,16 +252,16 @@ namespace sw::editor
     {
         if ( _pProbeDocument != &document || _probeGeneration != document.getGeneration() )
         {
-            _mapRowHasCurve.clear();
+            _rowHasCurveMap.clear();
             _pProbeDocument  = &document;
             _probeGeneration = document.getGeneration();
         }
-        const auto found = _mapRowHasCurve.find( elementIndex );
-        if ( found != _mapRowHasCurve.end() )
+        const auto found = _rowHasCurveMap.find( elementIndex );
+        if ( found != _rowHasCurveMap.end() )
             return found->second;
-        CatalogCurve::collectCurves( document.getParsed(), elementIndex, _listProbeCurve );
-        const bool bHasCurve = _listProbeCurve.empty() == false;
-        _mapRowHasCurve.emplace( elementIndex, bHasCurve );
+        CatalogCurve::collectCurves( document.getParsed(), elementIndex, _probeCurves );
+        const bool bHasCurve = _probeCurves.empty() == false;
+        _rowHasCurveMap.emplace( elementIndex, bHasCurve );
         return bHasCurve;
     }
 
@@ -358,12 +358,12 @@ namespace sw::editor
         if ( _childKey.matches( document, _childOwner ) == false )
         {
             if ( _childOwner.has_value() )
-                document.collectChildSections( *_childOwner, _listChildSection );
+                document.collectChildSections( *_childOwner, _childSections );
             else
-                _listChildSection.clear();
+                _childSections.clear();
             _childKey.store( document, _childOwner );
         }
-        if ( _listChildSection.empty() )
+        if ( _childSections.empty() )
         {
             EditorWidgets::drawEmptyHint( document.getInheritanceError().empty() ? SW_LOCKEY( "EditorCatalog", "NoChildRules" ) : document.getInheritanceError().c_str() );
         }
@@ -373,7 +373,7 @@ namespace sw::editor
             bool                    bFirstCell   = true;
             bool                    bFirstAdd    = true;
             bool                    bFirstRemove = true;
-            for ( const CatalogChildSection& section : _listChildSection )
+            for ( const CatalogChildSection& section : _childSections )
             {
                 drawChildSection( section, bFirstCell, bFirstAdd, bFirstRemove );
             }
@@ -387,7 +387,7 @@ namespace sw::editor
         }
     }
 
-    void CatalogTableEditor::drawChildSectionActions( const CatalogChildSection& section, bool& inoutbFirstAdd )
+    void CatalogTableEditor::drawChildSectionActions( const CatalogChildSection& section, bool& bInOutFirstAdd )
     {
         // 구조체 칸은 하나뿐이라 더할 것이 없다.
         if ( section._type == CatalogChildSectionType::Field )
@@ -396,9 +396,9 @@ namespace sw::editor
         { _pending = CatalogTableEditModel{ type, _childOwner.value(), section._name, string(), section._ownerPath }; };
         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "AddChild" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::AddChildNode, _childOwner.value(), section._name, section._keyAttribute, section._ownerPath };
-        if ( inoutbFirstAdd )
+        if ( bInOutFirstAdd )
             EditorAutomationTags::record( "catalog.children.add" );
-        inoutbFirstAdd = false;
+        bInOutFirstAdd = false;
         if ( section._type != CatalogChildSectionType::Whole || section._bHasParent == false )
             return;
         // 규칙에 없는 칸: 물려받는다 · 적어서 바꾼다 · 비운다 가운데 하나다.
@@ -409,7 +409,7 @@ namespace sw::editor
                 groupEdit( CatalogTableEditModel::Type::InheritChildGroup );
         }
         const bool bInherited = section._bOverridden == false && section._bCleared == false;
-        if ( bInherited && section._listNode.empty() == false )
+        if ( bInherited && section._nodes.empty() == false )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "OverrideInherited" ) } ) )
@@ -424,7 +424,7 @@ namespace sw::editor
         }
     }
 
-    void CatalogTableEditor::drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove )
+    void CatalogTableEditor::drawChildSection( const CatalogChildSection& section, bool& bInOutFirstCell, bool& bInOutFirstAdd, bool& bInOutFirstRemove )
     {
         const ScopedEditorID idScope( section._title.c_str() );
         const utf8*          pState = nullptr;
@@ -433,34 +433,34 @@ namespace sw::editor
         else if ( section._bOverridden && section._bHasParent )
             pState = SW_LOCKEY( "EditorCatalog", "ChildOverridden" );
         StringBuilder<constant::buffer::kMax64> subtitle;
-        subtitle.appendFormat( "%# rows", section._listNode.size() );
+        subtitle.appendFormat( "%# rows", section._nodes.size() );
         EditorWidgets::drawSectionHeader( section._title.c_str(), pState != nullptr ? pState : subtitle.c_str() );
-        drawChildSectionActions( section, inoutbFirstAdd );
-        if ( section._listNode.empty() == false && section._listColumn.empty() == false )
+        drawChildSectionActions( section, bInOutFirstAdd );
+        if ( section._nodes.empty() == false && section._columns.empty() == false )
         {
             const bool                bActions    = section._type != CatalogChildSectionType::Field;
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-            vector<EditorTableColumn> listTableColumn;
-            listTableColumn.reserve( section._listColumn.size() + 1 );
+            vector<EditorTableColumn> tableColumns;
+            tableColumns.reserve( section._columns.size() + 1 );
             if ( bActions )
-                listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
-            for ( const string& column : section._listColumn )
+                tableColumns.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
+            for ( const string& column : section._columns )
             {
-                listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+                tableColumns.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
             }
-            if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) ) } ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##ChildRows", tableColumns, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._nodes.size() ) ) } ) )
             {
                 ImGui::TableSetupScrollFreeze( bActions ? 1 : 0, 1 );
                 ImGui::TableHeadersRow();
-                for ( size_t nodeIndex = 0; nodeIndex < section._listNode.size(); ++nodeIndex )
+                for ( size_t nodeIndex = 0; nodeIndex < section._nodes.size(); ++nodeIndex )
                 {
-                    drawChildNode( section, section._listNode[nodeIndex], static_cast<int32>( nodeIndex ), inoutbFirstCell, inoutbFirstRemove );
+                    drawChildNode( section, section._nodes[nodeIndex], static_cast<int32>( nodeIndex ), bInOutFirstCell, bInOutFirstRemove );
                 }
             }
         }
     }
 
-    void CatalogTableEditor::drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& inoutbFirstCell, bool& inoutbFirstRemove )
+    void CatalogTableEditor::drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& bInOutFirstCell, bool& bInOutFirstRemove )
     {
         const ScopedEditorID idScope( nodePosition );
         ImGui::TableNextRow();
@@ -498,15 +498,15 @@ namespace sw::editor
                 }
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     nodeEdit( CatalogTableEditModel::Type::RemoveChildNode );
-                if ( inoutbFirstRemove )
+                if ( bInOutFirstRemove )
                     EditorAutomationTags::record( "catalog.children.remove" );
-                inoutbFirstRemove = false;
+                bInOutFirstRemove = false;
             }
         }
         const int32 firstColumn = bActions ? 1 : 0;
-        for ( size_t cellIndex = 0; cellIndex < node._listCell.size(); ++cellIndex )
+        for ( size_t cellIndex = 0; cellIndex < node._cellList.size(); ++cellIndex )
         {
-            const CatalogChildCell& cell = node._listCell[cellIndex];
+            const CatalogChildCell& cell = node._cellList[cellIndex];
             ImGui::TableSetColumnIndex( firstColumn + static_cast<int32>( cellIndex ) );
             const ScopedEditorID idScope2( cell._column.c_str() );
             const bool           bReadOnly = bLocked || ( cell._bKey && node._bInherited );
@@ -520,12 +520,12 @@ namespace sw::editor
                 // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(메뉴의 Unset 과 같은 조건 · 같은 편집).
                 string         committed;
                 const bool     bCanUnset = cell._bWritten && cell._bKey == false;
-                const CellEdit cellEdit  = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, bCanUnset, bCanUnset, committed );
+                const CellEdit cellEdit  = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), bInOutFirstCell, bCanUnset, bCanUnset, committed );
                 if ( cellEdit == CellEdit::Commit )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::SetChildCell, _childOwner.value(), cell._column, committed, node._path };
                 if ( cellEdit == CellEdit::Unset )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
-                inoutbFirstCell = false;
+                bInOutFirstCell = false;
             }
         }
     }
@@ -557,14 +557,14 @@ namespace sw::editor
         EditorWidgets::dummy( EditorSize::measured( width, height ) );
         ImDrawList* pDrawList  = ImGui::GetWindowDrawList();
         const ImU32 frameColor = ImGui::ColorConvertFloat4ToU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
-        if ( CatalogCurve::sampleGradient( _listCurve, gradient, kSegmentCount + 1, _listGradientColor ) == false )
+        if ( CatalogCurve::sampleGradient( _curves, gradient, kSegmentCount + 1, _gradientColors ) == false )
         {
             pDrawList->AddRect( origin, ImVec2{ origin.x + width, origin.y + height }, frameColor ); // 네 채널 중 키가 없는 것이 있다 - 띠 대신 빈 틀만 보인다
             return;
         }
         const auto toColor = [this]( uint32 index )
         {
-            const float4& color = _listGradientColor[index];
+            const float4& color = _gradientColors[index];
             return ImGui::ColorConvertFloat4ToU32( ImVec4{ color._x, color._y, color._z, color._w } );
         };
         for ( uint32 segment = 0; segment < kSegmentCount; ++segment )
@@ -584,7 +584,7 @@ namespace sw::editor
         ImGui::TextUnformatted( curve._label.c_str() );
         // 미리보기를 누르면 위 그래프가 이 곡선을 연다 — 키는 그래프에서 끌어 고친다(아래 칸은 숫자로 고치는 길).
         const FloatCurve preview = CatalogCurve::makeFloatCurve( curve );
-        if ( preview._listKey.empty() == false )
+        if ( preview._keys.empty() == false )
         {
             if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( CatalogTableEditorInternal::kCurvePreviewLines ) ) )
             {
@@ -600,7 +600,7 @@ namespace sw::editor
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoKeysYet" ) );
         }
-        for ( const CatalogCurveKey& key : curve._listKey )
+        for ( const CatalogCurveKey& key : curve._keys )
         {
             const ScopedEditorID idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.
@@ -627,7 +627,7 @@ namespace sw::editor
     void CatalogTableEditor::drawCurveGraph()
     {
         // 그래프는 곡선 하나를 크게 연다(언리얼 Curve Editor · 유니티 Curve 창처럼 키를 끌어 고친다). 놓을 때 한 번 문서에 적는다 — 끌기 하나가 되돌리기 한 단계다.
-        const CatalogCurve* pCurve = _graphCurveLabel.empty() ? nullptr : CatalogCurve::findByLabel( _listCurve, _graphCurveLabel );
+        const CatalogCurve* pCurve = _graphCurveLabel.empty() ? nullptr : CatalogCurve::findByLabel( _curves, _graphCurveLabel );
         if ( pCurve == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "PickACurvePreviewToEditItInTheGraph" ) );
@@ -657,20 +657,20 @@ namespace sw::editor
         if ( _curveKey.matches( document, _curveOwner ) == false )
         {
             if ( _curveOwner.has_value() )
-                CatalogCurve::collectCurves( document.getParsed(), *_curveOwner, _listCurve );
+                CatalogCurve::collectCurves( document.getParsed(), *_curveOwner, _curves );
             else
-                _listCurve.clear();
-            CatalogCurve::collectGradients( _listCurve, _listGradient );
+                _curves.clear();
+            CatalogCurve::collectGradients( _curves, _gradients );
             _curveKey.store( document, _curveOwner );
         }
-        if ( _listCurve.empty() )
+        if ( _curves.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoCurvesUnderThisRow" ) );
         }
         else
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "EditAKeySTimeValueAndInterpolation" ) );
-            for ( const CatalogGradient& gradient : _listGradient )
+            for ( const CatalogGradient& gradient : _gradients )
             {
                 ImGui::TextUnformatted( gradient._label.c_str() );
                 drawGradientBar( gradient );
@@ -678,7 +678,7 @@ namespace sw::editor
             drawCurveGraph();
             ImGui::Separator();
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##curveList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } );
-            for ( const CatalogCurve& curve : _listCurve )
+            for ( const CatalogCurve& curve : _curves )
             {
                 drawCurveBlock( document, curve );
             }

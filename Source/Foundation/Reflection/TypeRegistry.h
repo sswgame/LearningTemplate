@@ -230,20 +230,20 @@ namespace sw
         /** @brief 자손 찾기의 뿌리 타입 집합입니다. 정의는 TypeRegistry.cpp 다 — 등록 길(차가운 경로)만 쓰므로 헤더가 unordered_set 을 끌지 않게 숨겼다. */
         struct TypeInvalidationRoots;
         /**
-         * @brief @p roots 의 타입이거나 그 자손인 살아 있는 타입을 @p outListType 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
+         * @brief @p roots 의 타입이거나 그 자손인 살아 있는 타입을 @p outTypes 에 더합니다(잠금 안). 부모 이름을 걸어 올라가 본다 — 타입 수 × 사슬 깊이.
          * @details 상속 캐시를 비우고 다시 짓는 범위다. 예전에는 등록 한 번마다 모든 타입을 비워 무관한 키트 하나가 오를 때도 모든 상속 목록이
          *          다시 지어졌다(밖에서 든 `const PropertyInfo*` 가 매달리고 등록이 O(타입²)). 언리얼도 클래스를 다시 올릴 때 그 자식 클래스만 다시 잇는다.
          */
-        void collectAffectedLocked( const TypeInvalidationRoots& roots, vector<TypeInfo*>& outListType ) const SW_REQUIRES_LOCK( _mutex );
+        void collectAffectedLocked( const TypeInvalidationRoots& roots, vector<TypeInfo*>& outTypes ) const SW_REQUIRES_LOCK( _mutex );
         /**
-         * @brief @p listType 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
+         * @brief @p types 의 부모 포인터 · 조상 표 · 상속 목록을 독점 잠금 안에서 새 값으로 바꿉니다(상속 목록은 새 판을 지어 원자 교체 — `TypeInheritedPropertySlot`).
          * @details 이것들을 쓰는 쪽은 이 함수 하나다(레지스트리 타입). 읽기(캐스트 · 사슬 걷기 · 상속 목록)는 잠금 없이 원자값만 보고, 비는 틈이 없다.
          */
         FUNCTION( DevOnly )
-        void relinkAffectedLocked( const vector<TypeInfo*>& listType ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief @p listType 의 사슬 순환 · 필드 해시 충돌을 알립니다(잠금 밖 — 로그 리스너가 레지스트리를 다시 잠근다). 링크 · 표 · 상속 목록 · 판정은 `relinkAffectedLocked` 가 이미 바꿨다. */
+        void relinkAffectedLocked( const vector<TypeInfo*>& types ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p types 의 사슬 순환 · 필드 해시 충돌을 알립니다(잠금 밖 — 로그 리스너가 레지스트리를 다시 잠근다). 링크 · 표 · 상속 목록 · 판정은 `relinkAffectedLocked` 가 이미 바꿨다. */
         FUNCTION( DevOnly )
-        void rebuildAffected( const vector<TypeInfo*>& listType ) const SW_EXCLUDES_LOCK( _mutex );
+        void rebuildAffected( const vector<TypeInfo*>& types ) const SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 타입 · enum 이름 하나를 해시 표(`_wireTypeNameIndex`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
          * @details 로그는 잠금 밖에서 남긴다(`reportWireTypeNameClash`) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
@@ -251,10 +251,10 @@ namespace sw
         void assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, WireTypeCategory category, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p type 가 아니면 남의 항목이라 두고 false 입니다. */
         bool removeWireTypeNameLocked( const hashed_string& name, WireTypeCategory category ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief @p listType 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
-        static void reportHiddenBaseProperties( const vector<TypeInfo*>& listType );
-        /** @brief @p listType 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
-        static void reportFieldNameHashClashes( const vector<TypeInfo*>& listType );
+        /** @brief @p types 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
+        static void reportHiddenBaseProperties( const vector<TypeInfo*>& types );
+        /** @brief @p types 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
+        static void reportFieldNameHashClashes( const vector<TypeInfo*>& types );
 
         /** @brief 살아 있는 타입입니다(`forEachType`). 부르는 쪽이 잠금 밖에서 돈다 — 방문 안에서 레지스트리를 다시 찾아도 잠금이 겹치지 않고, 포인터는 레지스트리 수명 동안 산다(묘비). */
         vector<const TypeInfo*> collectAliveTypes() const;
@@ -267,31 +267,31 @@ namespace sw
         PROPERTY( Transient )
         mutable shared_mutex _mutex;
         /**
-         * @brief FQN 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_mapAliasToFqn`
+         * @brief FQN 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_aliasToFqn`
          *        으로 이 항목을 가리킵니다. `const TypeInfo*` 를 키로 쓰는 쪽(컴포넌트 풀 등)이
          *        이름을 무엇으로 조회했느냐에 따라 다른 포인터를 받으면 안 됩니다. 값은 커져도 옮기지 않고, 모듈을 해제해도 지우지 않고
-         *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 FQN 을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_listRetiredClassType` 으로 물린다.
+         *        `_castHeader._bAlive` 를 내립니다(묘비). 같은 FQN 을 다시 등록하면 새 객체로 바꾸고 옛 것은 `_retiredClassTypes` 으로 물린다.
          */
         PROPERTY( Transient )
-        unordered_map<hashed_string, unique_ptr<TypeInfo>> _mapFqnToClassType SW_GUARDED_BY( _mutex );
+        unordered_map<hashed_string, unique_ptr<TypeInfo>> _fqnToClassType SW_GUARDED_BY( _mutex );
         /**
          * @brief 다시 등록되어 물러난 옛 판입니다(죽은 채 내용 그대로). 잠금 없이 든 포인터로 읽던 스레드가 끝까지 온전한 내용을 보도록 레지스트리가 사는 동안 지우지 않는다.
          * @details 핫 리로드 한 번에 그 모듈의 타입 수만큼 는다(재등록은 개발 중에만 일어난다). 그 모듈을 내리면 내용만 비운다(`unregisterTypesByModule`).
          */
-        vector<unique_ptr<TypeInfo>> _listRetiredClassType SW_GUARDED_BY( _mutex );
-        /** @brief 짧은 이름과 별칭에서 FQN 으로 가는 맵입니다. 조회는 여기를 거쳐 `_mapFqnToClassType` 한 곳으로 모입니다. */
-        unordered_map<hashed_string, hashed_string> _mapAliasToFqn SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<TypeInfo>> _retiredClassTypes SW_GUARDED_BY( _mutex );
+        /** @brief 짧은 이름과 별칭에서 FQN 으로 가는 맵입니다. 조회는 여기를 거쳐 `_fqnToClassType` 한 곳으로 모입니다. */
+        unordered_map<hashed_string, hashed_string> _aliasToFqn SW_GUARDED_BY( _mutex );
         /**
-         * @brief FQN 하나당 살아 있는 EnumInfo 하나입니다(옮기지 않음, 지우지 않음. TypeInfo 와 같은 규칙 — 다시 등록하면 새 객체, 옛 것은 `_listRetiredEnum`).
+         * @brief FQN 하나당 살아 있는 EnumInfo 하나입니다(옮기지 않음, 지우지 않음. TypeInfo 와 같은 규칙 — 다시 등록하면 새 객체, 옛 것은 `_retiredEnums`).
          * @details 이 맵은 밀집 배열이라 값으로 보관하면 enum 이 하나 더 등록되어 배열이 커질 때 모든 EnumInfo 가 옮겨져 `findEnum` 이 반환한
          *          포인터가 죽는다(워커가 씬을 만드는 동안 모듈이 로드되는 경우). 짧은 이름과 별칭도 복사본이 아니라 같은 객체를 가리킨다.
          *          복사본이면 핫 리로드로 열거자가 늘어도 별칭 쪽이 이전 목록으로 답한다.
          */
-        unordered_map<hashed_string, unique_ptr<EnumInfo>> _mapFqnToEnum SW_GUARDED_BY( _mutex );
+        unordered_map<hashed_string, unique_ptr<EnumInfo>> _fqnToEnum SW_GUARDED_BY( _mutex );
         /** @brief 다시 등록되어 물러난 옛 EnumInfo 입니다(내용 그대로). 든 포인터의 읽기가 끝까지 온전하도록 레지스트리가 사는 동안 지우지 않는다. */
-        vector<unique_ptr<EnumInfo>> _listRetiredEnum SW_GUARDED_BY( _mutex );
-        /** @brief FQN, 짧은 이름, 별칭에서 `_mapFqnToEnum` 의 객체로 가는 맵입니다. 모듈을 해제하면 여기서만 지웁니다. */
-        unordered_map<hashed_string, EnumInfo*> _mapNameToEnum SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<EnumInfo>> _retiredEnums SW_GUARDED_BY( _mutex );
+        /** @brief FQN, 짧은 이름, 별칭에서 `_fqnToEnum` 의 객체로 가는 맵입니다. 모듈을 해제하면 여기서만 지웁니다. */
+        unordered_map<hashed_string, EnumInfo*> _nameToEnum SW_GUARDED_BY( _mutex );
         /**
          * @brief 타입 · enum 이름(FQN · 짧은 이름 · 별칭)의 32 비트 해시 → 이름 표입니다(`findWireTypeNameByHash`). 바이너리 태그가 이 해시를 싣는다.
          * @details 공용 충돌 검사 색인이라 같은 해시의 다른 이름은 들지 않고 등록이 오류를 남긴다(`Reflection.TypeNameHashClash`) — 예전 표는 나중 것이 조용히 이겼다.
@@ -299,12 +299,12 @@ namespace sw
          */
         NameHashIndex<uint32, WireTypeEntry> _wireTypeNameIndex SW_GUARDED_BY( _mutex );
         /** @brief 타입 FQN 마다 붙인 에디터 메타데이터 묶음입니다(`attachEditorMetadata`). 배포 구성은 비어 있다. */
-        unordered_map<hashed_string, unique_ptr<TypeEditorMetadataSet>> _mapTypeEditorMetadata SW_GUARDED_BY( _mutex );
+        unordered_map<hashed_string, unique_ptr<TypeEditorMetadataSet>> _typeEditorMetadataMap SW_GUARDED_BY( _mutex );
         /** @brief 열거형 FQN 마다 붙인 에디터 메타데이터입니다. */
-        unordered_map<hashed_string, unique_ptr<EnumEditorMetadata>> _mapEnumEditorMetadata SW_GUARDED_BY( _mutex );
+        unordered_map<hashed_string, unique_ptr<EnumEditorMetadata>> _enumEditorMetadataMap SW_GUARDED_BY( _mutex );
         /** @brief 다시 등록되어 물러난 묶음입니다(옛 정보 사본이 가리킬 수 있어 지우지 않는다). */
-        vector<unique_ptr<TypeEditorMetadataSet>> _listRetiredTypeEditorMetadata SW_GUARDED_BY( _mutex );
-        vector<unique_ptr<EnumEditorMetadata>> _listRetiredEnumEditorMetadata    SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<TypeEditorMetadataSet>> _retiredTypeEditorMetadataList SW_GUARDED_BY( _mutex );
+        vector<unique_ptr<EnumEditorMetadata>> _retiredEnumEditorMetadataList    SW_GUARDED_BY( _mutex );
         /** @brief 모든 타입 공급자가 등록을 끝냈는지 나타냅니다(`markAllModuleTypesRegistered`). 기동 스레드가 쓰고 씬을 읽는 쪽이 읽습니다. */
         atomic<bool> _bAllModuleTypesRegistered;
         /** @brief 상속 캐시를 비운 타입 수의 누계입니다(`getInheritedCacheInvalidations`). 잠금 안에서 더하고 아무 데서나 읽는다. */

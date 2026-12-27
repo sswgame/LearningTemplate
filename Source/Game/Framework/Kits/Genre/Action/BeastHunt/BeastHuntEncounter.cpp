@@ -47,7 +47,7 @@ namespace sw
             static int32 computeSharpnessTotal( const BeastHuntWeaponDef& weapon )
             {
                 int32 total = 0;
-                for ( const BeastHuntSharpnessDef& level : weapon._listSharpness )
+                for ( const BeastHuntSharpnessDef& level : weapon._sharpnesses )
                 {
                     total += level._points;
                 }
@@ -107,12 +107,12 @@ namespace sw
         _traps                           = rules._traps;
         _tranqBombs                      = rules._tranqBombs;
         _wires                           = rules._wires;
-        _bAlerted                        = pDef->_listWaypoint.empty();
+        _bAlerted                        = pDef->_waypoints.empty();
         for ( const BeastHuntElementDef& element : catalog.getElements() )
         {
-            _listElementAmmo.push_back( element._ammo );
-            _listGauge.push_back( 0.0f );
-            _listElementProcCount.push_back( 0 );
+            _elementAmmoList.push_back( element._ammo );
+            _gauges.push_back( 0.0f );
+            _elementProcCounts.push_back( 0 );
         }
 
         HealthRules allyRules = HealthRules::fromMaxHealth( rules._allyHealth );
@@ -122,12 +122,12 @@ namespace sw
             if ( ally._health.initialize( allyRules ) == false )
                 return false;
             ally._position = float2{ -Internal::kAllySpacing, ( static_cast<float32>( index ) - 1.0f ) * Internal::kAllySpacing };
-            _listAlly.push_back( std::move( ally ) );
+            _allyList.push_back( std::move( ally ) );
         }
         const BeastHuntSeasonDef* const pSeason = findSeason();
         _rivalDelay.start( pDef->_rival._delay.scaledBy( pSeason != nullptr ? pSeason->_rivalDelayScale : 1.0f ) );
-        if ( pDef->_listAttack.empty() == false )
-            _interval.start( pDef->_listAttack.front()._interval );
+        if ( pDef->_attacks.empty() == false )
+            _interval.start( pDef->_attacks.front()._interval );
         return true;
     }
 
@@ -135,10 +135,10 @@ namespace sw
     {
         const BeastHuntMonsterDef* const pDef         = catalog.findMonster( _monster );
         const bool                       bShape       = pDef != nullptr && 0 <= _weapon && _weapon < static_cast<int32>( catalog.getWeapons().size() ) &&
-                                                        static_cast<int32>( _listAlly.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._listPart.size();
+                                                        static_cast<int32>( _allyList.size() ) <= catalog.getRules()._maxAllies && _strike.getPartCount() == pDef->_strike._parts.size();
         const size_t                     elementCount = catalog.getElements().size();
-        const bool                       bGauge       = _listGauge.size() == elementCount && _listElementProcCount.size() == elementCount;
-        const bool                       bElement     = _listElementAmmo.size() == elementCount && bGauge;
+        const bool                       bGauge       = _gauges.size() == elementCount && _elementProcCounts.size() == elementCount;
+        const bool                       bElement     = _elementAmmoList.size() == elementCount && bGauge;
         const bool                       bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
         const bool                       bTool        = bElement && bChoice;
         const bool                       bGear        = 0 <= _loadout && _loadout < static_cast<int32>( catalog.getLoadouts().size() ) && 0 <= _meal && _meal < static_cast<int32>( catalog.getMeals().size() );
@@ -163,7 +163,7 @@ namespace sw
         HealthRules allyRules   = HealthRules::fromMaxHealth( catalog.getRules()._allyHealth );
         if ( _quarry.replaceSettings( quarryRules ) == false || _hunter.replaceSettings( hunterRules ) == false )
             return false;
-        for ( BeastHuntAlly& ally : _listAlly )
+        for ( BeastHuntAlly& ally : _allyList )
         {
             if ( ally._health.replaceSettings( allyRules ) == false )
                 return false;
@@ -186,13 +186,13 @@ namespace sw
     {
         const BeastHuntLoadoutDef& loadout = _pCatalog->getLoadouts()[static_cast<size_t>( _loadout )];
         StatBlock                  points;
-        for ( const hashed_string& armorID : loadout._listArmor )
+        for ( const hashed_string& armorID : loadout._armors )
         {
             points.merge( _pCatalog->findArmor( armorID )->_points );
         }
         for ( const BeastHuntSetDef& set : _pCatalog->getSets() )
         {
-            CountTierUtil::forEachReached( set._listBonus, _pCatalog->countSetPieces( loadout, set._id ), [&points]( const BeastHuntSetBonusDef& bonus )
+            CountTierUtil::forEachReached( set._bonuses, _pCatalog->countSetPieces( loadout, set._id ), [&points]( const BeastHuntSetBonusDef& bonus )
             { points.merge( bonus._points ); } );
         }
         if ( _bMealActive )
@@ -420,14 +420,14 @@ namespace sw
     {
         const BeastHuntWeaponDef& weapon = *findWeapon();
         int32                     count  = 0;
-        for ( const BeastHuntMoveDef& move : weapon._listMove )
+        for ( const BeastHuntMoveDef& move : weapon._moveList )
         {
             count += move._type == type ? 1 : 0;
         }
         if ( count == 0 )
             return nullptr;
         int32 order = type == BeastHuntMoveType::Combo ? _combo % count : 0;
-        for ( const BeastHuntMoveDef& move : weapon._listMove )
+        for ( const BeastHuntMoveDef& move : weapon._moveList )
         {
             if ( move._type != type )
                 continue;
@@ -495,15 +495,15 @@ namespace sw
         const HitZone         zone   = bJump ? HitZone::High : findZone( _hunterPosition );
         const optional<int32> aimed  = _swing == BeastHuntMoveType::Focus ? _strike.findWoundedPart( findMonster()->_strike, zone ) : nullopt;
         float32               damage = move._damage * ( 1.0f + _effects._attack );
-        if ( weapon._listSharpness.empty() == false )
+        if ( weapon._sharpnesses.empty() == false )
         {
-            const BeastHuntSharpnessDef& level = weapon._listSharpness[static_cast<size_t>( findSharpnessLevel() )];
+            const BeastHuntSharpnessDef& level = weapon._sharpnesses[static_cast<size_t>( findSharpnessLevel() )];
             damage *= level._scale;
             bool               bBounce = false;
             const StrikeRules& strike  = findMonster()->_strike;
-            for ( size_t index = 0; index < strike._listPart.size() && index < _strike.getPartCount(); ++index )
+            for ( size_t index = 0; index < strike._parts.size() && index < _strike.getPartCount(); ++index )
             {
-                const BodyPartDef& part = strike._listPart[index];
+                const BodyPartDef& part = strike._parts[index];
                 if ( part._zone != zone || _strike.getPart( index )._bSevered == SW_TRUE )
                     continue;
                 bBounce = part._damageScale < level._minHitzone;
@@ -571,14 +571,14 @@ namespace sw
         _woundBursts += result._bWoundBurst == SW_TRUE ? 1 : 0;
         if ( result._bWoundBurst == SW_TRUE && aimedPart.has_value() )
         {
-            const hashed_string& woundTable = def._strike._listPart[static_cast<size_t>( *aimedPart )]._woundTable;
+            const hashed_string& woundTable = def._strike._parts[static_cast<size_t>( *aimedPart )]._woundTable;
             if ( woundTable.empty() == false )
                 rollHaul( woundTable );
         }
         if ( event._bSevered == SW_TRUE )
         {
             _tailPosition = Internal::clampToArena( _quarryPosition - _quarryFacing * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
-            if ( result._partIndex.has_value() && def._strike._listPart[static_cast<size_t>( *result._partIndex )]._name == def._heavy._part )
+            if ( result._partIndex.has_value() && def._strike._parts[static_cast<size_t>( *result._partIndex )]._name == def._heavy._part )
             {
                 _bHeavyDropped = true;
                 _heavyPosition = _tailPosition;
@@ -665,7 +665,7 @@ namespace sw
         const optional<int32> part = _strike.findCarvePart( def._strike, bBody );
         if ( part.has_value() )
         {
-            rollHaul( def._strike._listPart[static_cast<size_t>( *part )]._carveTable );
+            rollHaul( def._strike._parts[static_cast<size_t>( *part )]._carveTable );
             _strike.consumeCarve( *part );
             ++_carveCount;
         }
@@ -684,16 +684,16 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        const BeastHuntRules& rules      = _pCatalog->getRules();
-        const float2          right      = _quarryFacing.perpendicularRight();
-        const float2          arrStand[] = {
+        const BeastHuntRules& rules    = _pCatalog->getRules();
+        const float2          right    = _quarryFacing.perpendicularRight();
+        const float2          stands[] = {
             _quarryPosition + right * Internal::kAllyStand,
             _quarryPosition - right * Internal::kAllyStand,
             _quarryPosition - _quarryFacing * Internal::kAllyStand,
         };
-        for ( size_t index = 0; index < _listAlly.size(); ++index )
+        for ( size_t index = 0; index < _allyList.size(); ++index )
         {
-            BeastHuntAlly& ally = _listAlly[index];
+            BeastHuntAlly& ally = _allyList[index];
             ally._health.update( frameTime );
             if ( ally._health.isAlive() == false )
             {
@@ -702,7 +702,7 @@ namespace sw
                     ally._health.respawn();
                 continue;
             }
-            const float2 move   = ( arrStand[index % SW_COUNT_OF( arrStand )] - ally._position ).normalizedOr( float2::Zero, Internal::kArriveDistance );
+            const float2 move   = ( stands[index % SW_COUNT_OF( stands )] - ally._position ).normalizedOr( float2::Zero, Internal::kArriveDistance );
             ally._position      = Internal::clampToArena( ally._position + move * ( rules._hunterSpeed * frameTime.count() ) );
             const bool bHold    = _mood == BeastHuntMonsterState::Sleep || _mood == BeastHuntMonsterState::TurfWar;
             const bool bInReach = float2::getDistance( ally._position, _quarryPosition ) <= Internal::kAllyStand + Internal::kQuarryRadius;
@@ -849,9 +849,9 @@ namespace sw
             _quarryPosition = _quarryPosition + _quarryFacing * MathUtil::min( step * Internal::kLimpScale, toNest.getLength() );
             return;
         }
-        if ( updatePatrol( frameTime ) || def._listAttack.empty() )
+        if ( updatePatrol( frameTime ) || def._attacks.empty() )
             return;
-        const BeastHuntAttackDef& attack = def._listAttack[static_cast<size_t>( _attackCursor ) % def._listAttack.size()];
+        const BeastHuntAttackDef& attack = def._attacks[static_cast<size_t>( _attackCursor ) % def._attacks.size()];
         if ( _windup.isActive() )
         {
             // 예고 동안에는 돌지 않는다
@@ -867,7 +867,7 @@ namespace sw
         float2     target   = _hunterPosition;
         const bool bVisible = _hunter.isAlive() && _bDiving == false;
         float32    distance = bVisible ? float2::getDistance( _hunterPosition, _quarryPosition ) : Internal::kNoTarget;
-        for ( const BeastHuntAlly& ally : _listAlly )
+        for ( const BeastHuntAlly& ally : _allyList )
         {
             const float32 allyDistance = float2::getDistance( ally._position, _quarryPosition );
             if ( ally._health.isAlive() && allyDistance < distance )
@@ -891,14 +891,14 @@ namespace sw
         using Internal = BeastHuntEncounterInternal;
 
         const BeastHuntMonsterDef& def    = *findMonster();
-        const BeastHuntAttackDef&  attack = def._listAttack[static_cast<size_t>( _attackCursor ) % def._listAttack.size()];
+        const BeastHuntAttackDef&  attack = def._attacks[static_cast<size_t>( _attackCursor ) % def._attacks.size()];
         AreaShape                  shape;
         shape._type                             = AreaShapeType::Sector;
         shape._radius                           = attack._reach + Internal::kQuarryRadius;
         shape._halfAngle                        = attack._halfAngle;
         const BeastHuntSeasonDef* const pSeason = findSeason();
         const float32                   damage  = attack._damage * _rage.getDamageScale( def._rage ) * ( pSeason != nullptr ? pSeason->_damageScale : 1.0f );
-        for ( BeastHuntAlly& ally : _listAlly )
+        for ( BeastHuntAlly& ally : _allyList )
         {
             if ( ally._health.isAlive() == false || shape.containsAt( _quarryPosition, _quarryFacing, ally._position ) == false )
                 continue;
@@ -942,7 +942,7 @@ namespace sw
         {
             for ( int32 count = 0; count < stack._count; ++count )
             {
-                _listHaul.push_back( stack._itemID );
+                _hauls.push_back( stack._itemID );
             }
         }
     }
@@ -1006,7 +1006,7 @@ namespace sw
         }
         // 속성 탄은 원거리 무기에만 있다
         if ( command._bElement && findWeapon()->isRanged() )
-            _element = ( _element + 1 ) % ( static_cast<int32>( _listElementAmmo.size() ) + 1 );
+            _element = ( _element + 1 ) % ( static_cast<int32>( _elementAmmoList.size() ) + 1 );
     }
 
     void BeastHuntEncounter::evade()
@@ -1061,9 +1061,9 @@ namespace sw
     void BeastHuntEncounter::lootWater()
     {
         const BeastHuntWaterDef& water = *_pCatalog->findWater( _water );
-        if ( water._table.empty() || VectorUtil::contains( _listLootedWater, _water ) )
+        if ( water._table.empty() || VectorUtil::contains( _lootedWaterList, _water ) )
             return;
-        _listLootedWater.push_back( _water );
+        _lootedWaterList.push_back( _water );
         rollHaul( water._table );
     }
 
@@ -1099,23 +1099,23 @@ namespace sw
         if ( bLoaded == false || _quarry.isAlive() == false )
             return;
         const size_t index = static_cast<size_t>( _element - 1 );
-        --_listElementAmmo[index];
+        --_elementAmmoList[index];
         float32 scale = 1.0f;
-        for ( const BeastHuntWeaknessDef& weakness : findMonster()->_listWeakness )
+        for ( const BeastHuntWeaknessDef& weakness : findMonster()->_weaknesses )
         {
             if ( weakness._element == pElement->_id )
                 scale = weakness._scale;
         }
-        _listGauge[index] += pElement->_gaugePerHit * scale;
-        if ( _listGauge[index] >= getElementThreshold() )
+        _gauges[index] += pElement->_gaugePerHit * scale;
+        if ( _gauges[index] >= getElementThreshold() )
             triggerElement( *pElement );
     }
 
     void BeastHuntEncounter::triggerElement( const BeastHuntElementDef& element )
     {
         const size_t index = static_cast<size_t>( _element - 1 );
-        _listGauge[index]  = 0.0f;
-        ++_listElementProcCount[index];
+        _gauges[index]     = 0.0f;
+        ++_elementProcCounts[index];
         ++_elementProcs;
         const bool     bWet     = findWaterAt( _quarryPosition ) != nullptr;
         const Duration duration = bWet ? element._duration.scaledBy( element._wetScale ) : element._duration;
@@ -1150,21 +1150,21 @@ namespace sw
             return false;
         const BeastHuntMonsterDef& def   = *findMonster();
         bool                       bSeen = float2::getDistance( _hunterPosition, _quarryPosition ) <= def._sightRange;
-        for ( const BeastHuntAlly& ally : _listAlly )
+        for ( const BeastHuntAlly& ally : _allyList )
         {
             bSeen = bSeen || float2::getDistance( ally._position, _quarryPosition ) <= def._sightRange;
         }
-        if ( bSeen || def._listWaypoint.empty() )
+        if ( bSeen || def._waypoints.empty() )
         {
             _bAlerted = true;
             return false;
         }
-        const size_t                index    = static_cast<size_t>( _patrolCursor ) % def._listWaypoint.size();
-        const BeastHuntWaypointDef& waypoint = def._listWaypoint[index];
+        const size_t                index    = static_cast<size_t>( _patrolCursor ) % def._waypoints.size();
+        const BeastHuntWaypointDef& waypoint = def._waypoints[index];
         const float2                toPoint  = float2{ waypoint._x, waypoint._z } - _quarryPosition;
         if ( toPoint.getLength() <= Internal::kArriveDistance )
         {
-            _patrolCursor = static_cast<int32>( ( index + 1 ) % def._listWaypoint.size() );
+            _patrolCursor = static_cast<int32>( ( index + 1 ) % def._waypoints.size() );
             return true;
         }
         _quarryFacing   = toPoint.normalized();
@@ -1175,12 +1175,12 @@ namespace sw
     int32 BeastHuntEncounter::getElementAmmo() const
     {
         const size_t index = static_cast<size_t>( _element - 1 );
-        return _element > 0 && index < _listElementAmmo.size() ? _listElementAmmo[index] : 0;
+        return _element > 0 && index < _elementAmmoList.size() ? _elementAmmoList[index] : 0;
     }
 
     float32 BeastHuntEncounter::getElementGauge() const
     {
-        return findElement() != nullptr ? _listGauge[static_cast<size_t>( _element - 1 )] : 0.0f;
+        return findElement() != nullptr ? _gauges[static_cast<size_t>( _element - 1 )] : 0.0f;
     }
 
     float32 BeastHuntEncounter::getElementThreshold() const
@@ -1188,7 +1188,7 @@ namespace sw
         const BeastHuntElementDef* const pElement = findElement();
         if ( pElement == nullptr )
             return 0.0f;
-        const int32 procs = _listElementProcCount[static_cast<size_t>( _element - 1 )];
+        const int32 procs = _elementProcCounts[static_cast<size_t>( _element - 1 )];
         return pElement->_threshold + pElement->_thresholdGrowth * static_cast<float32>( procs );
     }
 
@@ -1230,14 +1230,14 @@ namespace sw
     int32 BeastHuntEncounter::findSharpnessLevel() const
     {
         const BeastHuntWeaponDef* const pWeapon = findWeapon();
-        if ( pWeapon == nullptr || pWeapon->_listSharpness.empty() )
+        if ( pWeapon == nullptr || pWeapon->_sharpnesses.empty() )
             return 0;
         const int32 used  = BeastHuntEncounterInternal::computeSharpnessTotal( *pWeapon ) - _sharpness;
-        const int32 count = static_cast<int32>( pWeapon->_listSharpness.size() );
+        const int32 count = static_cast<int32>( pWeapon->_sharpnesses.size() );
         int32       edge  = 0;
         for ( int32 index = 0; index < count; ++index )
         {
-            edge += pWeapon->_listSharpness[static_cast<size_t>( index )]._points;
+            edge += pWeapon->_sharpnesses[static_cast<size_t>( index )]._points;
             if ( used < edge )
                 return index;
         }

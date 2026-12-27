@@ -123,7 +123,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RepeatedElement, Name = "item" )
-        vector<RigTargetParams> _listTarget{};
+        vector<RigTargetParams> _targets{};
     };
 
     /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
@@ -219,7 +219,7 @@ namespace sw
         /** @brief 대상 번호입니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryGetTarget( const hashed_string& name, uint32& outTarget ) const;
         /** @brief 본 목록을 번호로 바꿉니다. @p bChain 이면 사슬의 각 본이 다음 본의 조상인지 검사합니다. */
-        [[nodiscard]] bool findBones( const vector<hashed_string>& listName, vector<uint32>& outListBone, bool bChain ) const;
+        [[nodiscard]] bool findBones( const vector<hashed_string>& names, vector<uint32>& outBones, bool bChain ) const;
     };
 
     /** @brief 출력 이름을 푼 자리입니다(`RigOutputPin::find`). */
@@ -239,7 +239,7 @@ namespace sw
         bool        _bIndexed{ false };
 
         /** @brief @p output 이 가리키는 핀과 원소입니다. 표에 없는 이름 · 번호가 아닌 꼬리면 값이 없다(원소 수 검사는 노드가 한다). */
-        [[nodiscard]] SW_API static optional<RigOutputPinRef> find( span<const RigOutputPin> listPin, string_view output );
+        [[nodiscard]] SW_API static optional<RigOutputPinRef> find( span<const RigOutputPin> pins, string_view output );
     };
 
     /**
@@ -274,7 +274,7 @@ namespace sw
         /** @brief 워커에서 포즈를 고칩니다. */
         virtual void evaluate( RigEvaluateContext& context ) = 0;
         /** @brief 쓰는 본을 모읍니다(가중치 섞기와 진단에 씁니다). 바인딩한 뒤에 호출합니다. */
-        virtual void collectWrittenBones( vector<uint32>& inoutListBone ) const = 0;
+        virtual void collectWrittenBones( vector<uint32>& inoutBones ) const = 0;
         /** @brief 실행 상태를 버립니다(순간이동이나 다시 켤 때). */
         virtual void reset() {}
         /** @brief 월드 자리로 든 시뮬레이션 상태를 @p delta 만큼 옮깁니다(월드 원점 이동). */

@@ -22,22 +22,22 @@ namespace sw::editor
 
     bool PropertyGridFavorites::contains( string_view key ) const
     {
-        return _uniqueKey.count( key ) > 0;
+        return _keySet.count( key ) > 0;
     }
 
     bool PropertyGridFavorites::add( string_view key )
     {
         if ( key.empty() || contains( key ) )
             return false;
-        return _uniqueKey.insert( string{ key } ).second;
+        return _keySet.insert( string{ key } ).second;
     }
 
     bool PropertyGridFavorites::remove( string_view key )
     {
-        const auto it = _uniqueKey.find( key ); // 글 키 지우기(`erase( key )`)의 이종 판은 std 에서 C++23 이라 찾아서 지운다
-        if ( it == _uniqueKey.end() )
+        const auto it = _keySet.find( key ); // 글 키 지우기(`erase( key )`)의 이종 판은 std 에서 C++23 이라 찾아서 지운다
+        if ( it == _keySet.end() )
             return false;
-        _uniqueKey.erase( it );
+        _keySet.erase( it );
         return true;
     }
 
@@ -53,8 +53,8 @@ namespace sw::editor
         // 인스펙터가 컴포넌트마다 프레임마다 묻는다(`hasAnyForTypeOrBase`) — 접두 글을 힙에 짓지 않는다(`containsMethod` 와 같다).
         StringBuilder<constant::buffer::kMax512> prefix;
         prefix.appendFormat( "%#.", typeName );
-        const auto it = _uniqueKey.lower_bound( prefix.view() );
-        return it != _uniqueKey.end() && string_view{ *it }.substr( 0, prefix.view().size() ) == prefix.view();
+        const auto it = _keySet.lower_bound( prefix.view() );
+        return it != _keySet.end() && string_view{ *it }.substr( 0, prefix.view().size() ) == prefix.view();
     }
 
     string PropertyGridFavorites::makePropertyKey( const TypeInfo& type, const PropertyInfo& prop )
@@ -114,7 +114,7 @@ namespace sw::editor
     string PropertyGridFavorites::toText() const
     {
         string text;
-        for ( const string& key : _uniqueKey )
+        for ( const string& key : _keySet )
         {
             text += key;
             text += '\n';
@@ -124,7 +124,7 @@ namespace sw::editor
 
     void PropertyGridFavorites::fromText( string_view text )
     {
-        _uniqueKey.clear();
+        _keySet.clear();
         for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             (void)add( line ); // 중복은 add 가 거른다
@@ -133,7 +133,7 @@ namespace sw::editor
 
     bool PropertyGridFavorites::loadFromFile( const AbsolutePath& filePath )
     {
-        _uniqueKey.clear();
+        _keySet.clear();
         if ( filePath.empty() )
             return false;
         string text;

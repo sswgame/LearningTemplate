@@ -70,11 +70,11 @@ namespace sw
     /** @struct UIPaintPass @brief 순회 한 번이 모은 목록과, 다시 쓰는 배치기 · 칠하기 도구입니다(`UIPaintScratch` 가 쥔다). */
     struct UIPaintPass
     {
-        vector<UIPaintRepaintItem>           _listRepaint{}; ///< 그리기 순서(부모가 자식보다 앞)
-        vector<UIPaintAppendItem>            _listAppend{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
-        vector<UITextLayoutRequest>          _listRequest{};
-        vector<unique_ptr<UITextLayoutSlot>> _listLayoutSlot{};          ///< 번호 = `engine::getParallelScratchSlot()`
-        vector<unique_ptr<UIPaintWorker>>    _listWorker{};              ///< 번호 = `engine::getParallelScratchSlot()`
+        vector<UIPaintRepaintItem>           _repaints{}; ///< 그리기 순서(부모가 자식보다 앞)
+        vector<UIPaintAppendItem>            _appends{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
+        vector<UITextLayoutRequest>          _requests{};
+        vector<unique_ptr<UITextLayoutSlot>> _layoutSlots{};             ///< 번호 = `engine::getParallelScratchSlot()`
+        vector<unique_ptr<UIPaintWorker>>    _workers{};                 ///< 번호 = `engine::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
 
         /**
@@ -83,7 +83,7 @@ namespace sw
          */
         void runRequest( const UITextLayoutRequest& request, bool bMeasure )
         {
-            UITextLayoutSlot& slot = *_listLayoutSlot[engine::getParallelScratchSlot()];
+            UITextLayoutSlot& slot = *_layoutSlots[engine::getParallelScratchSlot()];
             if ( bMeasure == false )
             {
                 request.run( slot._engine );
@@ -105,23 +105,23 @@ namespace sw
             const uint32 callerSlot  = engine::getParallelScratchSlot();
             uint64       bodyNanos   = 0;
             uint64       callerNanos = 0;
-            for ( size_t slotIndex = 0; slotIndex < _listLayoutSlot.size(); ++slotIndex )
+            for ( size_t slotIndex = 0; slotIndex < _layoutSlots.size(); ++slotIndex )
             {
-                UITextLayoutSlot& slot = *_listLayoutSlot[slotIndex];
+                UITextLayoutSlot& slot = *_layoutSlots[slotIndex];
                 bodyNanos += slot._bodyNanos;
                 if ( slotIndex == callerSlot )
                     callerNanos = slot._bodyNanos;
                 slot._bodyNanos = 0;
             }
             const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
-            SW_PROFILE_COUNT( "UI.TextLayout.Requests", _listRequest.size() );
+            SW_PROFILE_COUNT( "UI.TextLayout.Requests", _requests.size() );
             SW_PROFILE_COUNT( "UI.TextLayout.bodyMicros", bodyNanos / nanosPerMicro );
             SW_PROFILE_COUNT( "UI.TextLayout.callerBodyMicros", callerNanos / nanosPerMicro );
         }
     };
 
     UIPaintScratch::UIPaintScratch()
-        : _listPaintOrderByDepth{}
+        : _paintOrdersByDepth{}
         , _paintOrderDepth{ 0 }
         , _pPass{}
         , _pScheduleClock{ nullptr }
@@ -235,8 +235,8 @@ namespace sw
         if ( context._pScratch->_pPass == nullptr )
             context._pScratch->_pPass = make_unique<UIPaintPass>();
         UIPaintPass& pass = *context._pScratch->_pPass;
-        pass._listRepaint.clear();
-        pass._listAppend.clear();
+        pass._repaints.clear();
+        pass._appends.clear();
         Widget* pRoot = tree.getRoot();
         if ( pRoot != nullptr )
         {
@@ -247,7 +247,7 @@ namespace sw
         repaintWidgets( context, pass, output._targetSize );
         {
             SW_PROFILE_SCOPE( "Job.UI.Paint.Append" );
-            for ( const UIPaintAppendItem& item : pass._listAppend )
+            for ( const UIPaintAppendItem& item : pass._appends )
             {
                 output.appendDrawList( *item._pList, item._opacity );
             }
@@ -256,17 +256,17 @@ namespace sw
         outCanvas.appendDrawList( output );
         tree._bPaintOutputStale = SW_FALSE;
         // 그리기와 스타일 목록은 이번 순회가 다 봤다(안 보이는 위젯 아래는 비트가 남아 다시 보일 때 칠한다).
-        tree._listPaintDirty.clear();
-        tree._listStyleDirty.clear();
+        tree._paintDirtyList.clear();
+        tree._styleDirtyList.clear();
         // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위 비움 뒤에 무효화해야 목록과 트리의 "바뀜" 표시가 남는다.
-        for ( const UIPaintRepaintItem& item : pass._listRepaint )
+        for ( const UIPaintRepaintItem& item : pass._repaints )
         {
             if ( item._deferredGlyphCount == 0 )
                 continue;
             painter.addDeferredGlyphCount( item._deferredGlyphCount );
             item._pWidget->invalidate( WidgetDirty::kPaint );
         }
-        return static_cast<uint32>( pass._listRepaint.size() );
+        return static_cast<uint32>( pass._repaints.size() );
     }
 
     void UIPaintContext::prepareText( const UIPaintContext& context, UIPaintPass& pass )
@@ -275,46 +275,46 @@ namespace sw
             return;
         {
             SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout" );
-            pass._listRequest.clear();
+            pass._requests.clear();
             // 모으기는 직렬이다 — 글 해석과 면 열기(`prepareTextLayout`)는 공유 상태를 고친다. 연 연쇄는 요청에 실려 본문이 글꼴 서비스에서 다시 찾지 않는다.
-            for ( const UIPaintRepaintItem& item : pass._listRepaint )
+            for ( const UIPaintRepaintItem& item : pass._repaints )
             {
                 const TextWidget*   pText = castTo<TextWidget>( item._pWidget );
                 UITextLayoutRequest request{};
                 if ( pText == nullptr || pText->prepareTextLayout( context, request ) == false )
                     continue;
-                pass._listRequest.push_back( std::move( request ) );
+                pass._requests.push_back( std::move( request ) );
             }
-            if ( pass._listRequest.empty() == false )
+            if ( pass._requests.empty() == false )
             {
                 FontSubsystem& fontSubsystem = context._pTextLayout->getFontSubsystem();
                 if ( pass._pFontSubsystem != &fontSubsystem )
                 {
-                    pass._listLayoutSlot.clear();
+                    pass._layoutSlots.clear();
                     pass._pFontSubsystem = &fontSubsystem;
                 }
                 const uint32 slotCount = engine::getParallelScratchSlotCount();
-                while ( pass._listLayoutSlot.size() < slotCount )
+                while ( pass._layoutSlots.size() < slotCount )
                 {
-                    pass._listLayoutSlot.push_back( make_unique<UITextLayoutSlot>( fontSubsystem ) );
+                    pass._layoutSlots.push_back( make_unique<UITextLayoutSlot>( fontSubsystem ) );
                 }
                 const bool bMeasure = FrameProfilerSubsystem::isEngineEnabled();
                 {
                     // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
                     SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
                     // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-                    engine::parallelFor( span<UITextLayoutRequest>( pass._listRequest ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                    engine::parallelFor( span<UITextLayoutRequest>( pass._requests ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
                                          [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
                     { pass.runRequest( request, bMeasure ); } );
                 }
                 if ( bMeasure )
                     pass.recordLayoutBodyTime();
-                pass._listRequest.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
+                pass._requests.clear(); // 위젯이 든 글을 가리키는 값은 이 호출 밖에 남기지 않는다
             }
         }
         // 글리프 캐시(래스터화 순서 · LRU · 시간 예산)는 호출 순서에 결과가 달려 있어 그리기 순서로 여기서 고친다. 병렬 칠하기는 읽기만 한다.
         SW_PROFILE_SCOPE( "Job.UI.Paint.Glyphs" );
-        for ( const UIPaintRepaintItem& item : pass._listRepaint )
+        for ( const UIPaintRepaintItem& item : pass._repaints )
         {
             if ( const TextWidget* pText = castTo<TextWidget>( item._pWidget ) )
                 pText->prepareGlyphs( context );
@@ -323,19 +323,19 @@ namespace sw
 
     void UIPaintContext::repaintWidgets( const UIPaintContext& context, UIPaintPass& pass, const float2& targetSize )
     {
-        if ( pass._listRepaint.empty() )
+        if ( pass._repaints.empty() )
             return;
         SW_PROFILE_SCOPE( "Job.UI.Paint.Repaint" );
         const uint32 slotCount = engine::getParallelScratchSlotCount();
-        while ( pass._listWorker.size() < slotCount )
+        while ( pass._workers.size() < slotCount )
         {
-            pass._listWorker.push_back( make_unique<UIPaintWorker>() );
+            pass._workers.push_back( make_unique<UIPaintWorker>() );
         }
         // 본문이 읽는 것은 위젯 트리와 문맥 · 만들어 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
-        engine::parallelFor( span<UIPaintRepaintItem>( pass._listRepaint ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+        engine::parallelFor( span<UIPaintRepaintItem>( pass._repaints ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
                              [&context, &pass, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
         {
-            CanvasPainter& painter = pass._listWorker[engine::getParallelScratchSlot()]->_painter;
+            CanvasPainter& painter = pass._workers[engine::getParallelScratchSlot()]->_painter;
             painter.restoreState( item._state );
             const uint32      deferredBefore = painter.getDeferredGlyphCount();
             WidgetPaintCache& cache          = *item._pWidget->_paintCache;
@@ -393,8 +393,8 @@ namespace sw
         }
         const float32 opacity = parentOpacity * MathUtil::saturate( widget.computeEffectiveOpacity() );
         if ( bSelfDirty )
-            pass._listRepaint.push_back( UIPaintRepaintItem{ &widget, painter.captureState(), 0 } );
-        pass._listAppend.push_back( UIPaintAppendItem{ &cache._under, opacity } );
+            pass._repaints.push_back( UIPaintRepaintItem{ &widget, painter.captureState(), 0 } );
+        pass._appends.push_back( UIPaintAppendItem{ &cache._under, opacity } );
 
         PanelWidget* const pPanel = widget.asPanel();
         if ( pPanel != nullptr && pPanel->getChildCount() > 0 )
@@ -412,14 +412,14 @@ namespace sw
                 // 바깥 배열이 재귀 중에 커지면 안쪽 목록이 옮겨지므로 참조를 들고 있지 않고 매번 인덱스로 읽는다.
                 UIPaintScratch& scratch = *context._pScratch; // `paint` 가 입구에서 확인했다
                 const uint32    depth   = scratch._paintOrderDepth;
-                if ( scratch._listPaintOrderByDepth.size() <= depth )
-                    scratch._listPaintOrderByDepth.resize( depth + 1 );
-                pPanel->collectPaintOrder( scratch._listPaintOrderByDepth[depth] );
-                const uint32 orderCount = static_cast<uint32>( scratch._listPaintOrderByDepth[depth].size() );
+                if ( scratch._paintOrdersByDepth.size() <= depth )
+                    scratch._paintOrdersByDepth.resize( depth + 1 );
+                pPanel->collectPaintOrder( scratch._paintOrdersByDepth[depth] );
+                const uint32 orderCount = static_cast<uint32>( scratch._paintOrdersByDepth[depth].size() );
                 ++scratch._paintOrderDepth;
                 for ( uint32 order = 0; order < orderCount; ++order )
                 {
-                    const uint32 index = scratch._listPaintOrderByDepth[depth][order];
+                    const uint32 index = scratch._paintOrdersByDepth[depth][order];
                     collectChild( *pPanel->getChild( index ), context, painter, pass, opacity, bChildForce, bAtlasChanged );
                 }
                 --scratch._paintOrderDepth;
@@ -450,7 +450,7 @@ namespace sw
                 painter.popClip();
         }
 
-        pass._listAppend.push_back( UIPaintAppendItem{ &cache._over, opacity } );
+        pass._appends.push_back( UIPaintAppendItem{ &cache._over, opacity } );
         painter.setAnchor( previousAnchor );
         widget._dirtyFlags &= ~Internal::kClearBits;
     }

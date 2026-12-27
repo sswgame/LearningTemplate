@@ -37,70 +37,70 @@ namespace sw::editor
         string       _text;
     };
 
-    /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused`). */
+    /** @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본 하나입니다(`AssetImportSummary::_overwriteRefusedList`). */
     struct AssetOverwriteRefusal
     {
-        string               _assetPath;  ///< 원본 에셋 id
-        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
+        string               _assetPath; ///< 원본 에셋 id
+        vector<AbsolutePath> _targets;   ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
     };
 
     /**
      * @struct AssetImportSummary
-     * @brief 일괄 임포트 한 번의 결과입니다. `_listProblem` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
+     * @brief 일괄 임포트 한 번의 결과입니다. `_problems` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
      */
     struct AssetImportSummary
     {
         /** @brief 사람이 읽을 수 있는 한 줄 메시지의 목록입니다. CheckOnly 는 어긋남을, Apply 는 임포트하지 못한 것을 담습니다. */
-        vector<string> _listProblem;
+        vector<string> _problems;
         /** @brief 취소로 보지 않은 원본(에셋 경로)입니다(`AssetImportControl`). 스탬프 줄은 그대로다. */
-        vector<string> _listSkippedPath;
+        vector<string> _skippedPaths;
         /** @brief 이번에 본 원본(에셋 경로 — 규칙을 고르는 경로)의 정렬한 목록입니다. 뒤에 원본 전체를 보는 일(죽은 규칙)이 트리를 다시 훑지 않는다. */
-        vector<string> _listSourcePath;
+        vector<string> _sourcePaths;
         /**
          * @brief 아직 쓰지 않은 원본 `.meta` 산출물 표입니다(`importAll` · `importSources` 의 Apply 가 모은다). 쓰는 길은 `writePendingMeta` 하나다.
          * @details 커밋하는 파일이라 테스트 · 자동 실행(`-unattended` · `-scenario`)이 고치면 저장소가 더러워진다. 사람이 돌린 실행(`App --import-*` · 에디터 핫 리로드 · 콘솔 명령)만 쓴다.
          *          쓰지 않아도 읽는 쪽은 같은 GUID 를 얻는다(`AssetMeta::findOutputGUID`). 표가 모자라면 `--check-*` 가 알린다.
          */
-        vector<AssetMetaPendingWrite> _listPendingMeta;
+        vector<AssetMetaPendingWrite> _pendingMetas;
         /**
-         * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_listProblem` 에도 한 줄로 있다.
+         * @brief 제 산출물이 아닌 파일을 덮게 되어 임포트하지 않은 원본입니다. 같은 일이 `_problems` 에도 한 줄로 있다.
          * @details 언리얼 임포트의 덮어쓰기 확인 자리다. 에디터는 확인 창이 묻고 덮으라는 답이면 `AssetImportPipeline::removeOverwriteTargets` 뒤 다시 임포트한다.
          *          `App --import-*` 는 묻지 않고 그 파일을 로그 줄로 남겨 실패한다 — 명령줄에서 묻는 일은 `py -3 -m Scripts import-assets` 가 한다.
          */
-        vector<AssetOverwriteRefusal> _listOverwriteRefused;
+        vector<AssetOverwriteRefusal> _overwriteRefusedList;
         uint32                        _sourceCount;
         uint32                        _importedCount;
 
         AssetImportSummary()
-            : _listProblem{}
-            , _listSkippedPath{}
-            , _listSourcePath{}
-            , _listPendingMeta{}
-            , _listOverwriteRefused{}
+            : _problems{}
+            , _skippedPaths{}
+            , _sourcePaths{}
+            , _pendingMetas{}
+            , _overwriteRefusedList{}
             , _sourceCount{ 0 }
             , _importedCount{ 0 }
         {
         }
 
-        bool isClean() const { return _listProblem.empty(); }
+        bool isClean() const { return _problems.empty(); }
 
-        /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_listSourcePath`)은 종류마다 따로라 더하지 않는다. */
+        /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_sourcePaths`)은 종류마다 따로라 더하지 않는다. */
         void append( AssetImportSummary other );
-        /** @brief 대기 중인 `.meta` 를 쓰고 비웁니다(자동 실행도 쓴다). 쓰지 못한 것은 `_listProblem` 에 더한다. */
+        /** @brief 대기 중인 `.meta` 를 쓰고 비웁니다(자동 실행도 쓴다). 쓰지 못한 것은 `_problems` 에 더한다. */
         void writePendingMeta();
 
         /** @brief 시작하지 못한 임포트의 요약입니다(문제 한 줄 — 예: DDC 설정을 읽지 못했다). */
         static AssetImportSummary makeFailed( string problem )
         {
             AssetImportSummary summary;
-            summary._listProblem.push_back( std::move( problem ) );
+            summary._problems.push_back( std::move( problem ) );
             return summary;
         }
     };
 
     /**
      * @struct AssetImportControl
-     * @brief 부른 쪽이 도는 일괄 임포트를 멈추고 진행을 읽는 자리입니다. 임포트 도중인 원본은 끝까지 가고, 남은 원본은 건너뛴다(`AssetImportSummary::_listSkippedPath`).
+     * @brief 부른 쪽이 도는 일괄 임포트를 멈추고 진행을 읽는 자리입니다. 임포트 도중인 원본은 끝까지 가고, 남은 원본은 건너뛴다(`AssetImportSummary::_skippedPaths`).
      */
     struct AssetImportControl
     {
@@ -119,17 +119,17 @@ namespace sw::editor
     /** @brief 바뀐 원본 하나와 그 결과입니다(`AssetSourceBatch`, 임포트 잡 결과 `EditorAssetImportResult` 의 원소). */
     struct AssetSourceBatchItem
     {
-        string               _relativePath{};        ///< 콘텐츠 루트 기준 원본 경로
-        bool                 _bRan{ false };         ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
-        bool                 _bHandled{ false };     ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
-        vector<AbsolutePath> _listOverwriteTarget{}; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_listOverwriteRefused`) — 있으면 임포트하지 않았다
+        string               _relativePath{};     ///< 콘텐츠 루트 기준 원본 경로
+        bool                 _bRan{ false };      ///< 임포터가 보았다(취소로 건너뛰었으면 false — 부른 쪽이 다시 요청한다)
+        bool                 _bHandled{ false };  ///< 임포터가 원본으로 처리했다 — 임포트했거나 임포트하지 않는다고 알렸다(false 면 부른 쪽이 캐시를 다시 읽어야 한다)
+        vector<AbsolutePath> _overwriteTargets{}; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_overwriteRefusedList`) — 있으면 임포트하지 않았다
     };
 
     /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */
     struct AssetSourceBatchEntry
     {
-        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_listItem` 의 번호
-        vector<string> _listSourcePath; ///< 콘텐츠 루트 기준
+        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_itemList` 의 번호
+        vector<string> _sourcePaths;    ///< 콘텐츠 루트 기준
     };
 
     /** @brief 임포터가 묶음의 파일 하나를 어떻게 보는지입니다(`AssetSourceBatch::collectSourceEntries`). */
@@ -148,19 +148,19 @@ namespace sw::editor
      */
     struct AssetSourceBatch
     {
-        vector<AssetSourceBatchItem> _listItem;
+        vector<AssetSourceBatchItem> _itemList;
         const AssetPaths&            _assetPaths;   ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*               _pTaskManager; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
         AssetImportControl           _control;
-        vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportPipeline::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
+        vector<AbsolutePath>         _digestPaths; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportPipeline::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
 
         // 경로 상태는 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
         AssetSourceBatch( const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
-            : _listItem{}
+            : _itemList{}
             , _assetPaths{ assetPaths }
             , _pTaskManager{ pTaskManager }
             , _control{}
-            , _listDigestPath{}
+            , _digestPaths{}
         {
         }
 
@@ -171,17 +171,17 @@ namespace sw::editor
         template <typename TPickSource>
         [[nodiscard]] vector<AssetSourceBatchEntry> collectSourceEntries( TPickSource&& pickSource )
         {
-            vector<AssetSourceBatchEntry> listEntry;
-            for ( size_t itemIndex = 0; itemIndex < _listItem.size(); ++itemIndex )
+            vector<AssetSourceBatchEntry> entries;
+            for ( size_t itemIndex = 0; itemIndex < _itemList.size(); ++itemIndex )
             {
-                AssetSourceBatchItem& item = _listItem[itemIndex];
+                AssetSourceBatchItem& item = _itemList[itemIndex];
                 const AssetSourcePick pick = pickSource( string_view{ item._relativePath } );
                 item._bRan                 = true;
                 item._bHandled             = pick != AssetSourcePick::NotSource;
                 if ( pick == AssetSourcePick::Source )
-                    listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
+                    entries.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
             }
-            return listEntry;
+            return entries;
         }
         /** @brief 위와 같되 @p pfnIsSource 가 true 인 줄이 모두 임포트할 원본입니다. */
         [[nodiscard]] vector<AssetSourceBatchEntry> collectSourceEntries( bool ( *pfnIsSource )( string_view ) )
@@ -198,8 +198,8 @@ namespace sw::editor
      */
     struct AssetImportInputList
     {
-        vector<AbsolutePath> _listFile;    ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
-        vector<string>       _listAssetID; ///< 에셋 입력의 참조 글(`guid:<32자>` 또는 에셋 id)
+        vector<AbsolutePath> _fileList; ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
+        vector<string>       _assetIDs; ///< 에셋 입력의 참조 글(`guid:<32자>` 또는 에셋 id)
 
         /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetIndex`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */
         void addAsset( string_view reference );
@@ -253,7 +253,7 @@ namespace sw::editor
          * @brief 임포트 결과 파일(절대 경로) 목록입니다. 기본은 결과 파일 하나입니다(있으면). 임포트가 쓰는 파일을 모두 담는다(`computeImportedHash` 가 이 목록을 섞는다).
          * @details DDC 가 이 파일들을 (이름, 바이트) 한 덩어리로 담고 히트에서 그대로 되살린다. 빠진 파일은 히트 뒤에 없다.
          */
-        virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
+        virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outPaths ) const;
         /**
          * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
          * @details 모델이 해당한다. 꺼낸 이미지 원본(`Content/<x>/raw/textures/<모델>/…`)은 곁 `.meta` 가 쓰임을 선언해야 텍스처로 임포트되는데, DDC 덩어리는 이미지 바이트만 들고 서술은 들지 않는다.
@@ -293,11 +293,11 @@ namespace sw::editor
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
          *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
          *          남기면 지운 원본의 결과가 커밋에 남아, 지운 원본을 아직 가리키는 칸이 참조 검사에 걸리지 않는다. 스탬프는 내용이 바뀔 때만 쓴다.
-         *          원본 `.meta` 의 산출물 표는 쓰지 않고 `AssetImportSummary::_listPendingMeta` 에 모은다(부른 쪽이 `writePendingMeta` 를 부른다).
+         *          원본 `.meta` 의 산출물 표는 쓰지 않고 `AssetImportSummary::_pendingMetas` 에 모은다(부른 쪽이 `writePendingMeta` 를 부른다).
          *
          *          원본 파일은 병렬로 임포트하고 합치기는 직렬로 한다. 모든 원본 폴더의 파일을 한 목록으로 모아 사슬(같은 결과 자리에 쓰는 파일의 묶음)을 만든 뒤 사슬 단위로 작업 시스템(@p pTaskManager)과
          *          나눠 돌고(해시 계산 · 대조 · 임포트가 한 파일의 일이고 큰 원본부터다), `IAssetSourceImporter::hasOrderDependency` 인 원본은 나머지가 모두 끝난 둘째 단계에서 병렬로 돈다.
-         *          파일마다 결과가 자기 칸에 담기고 요약(`_listProblem` 의 순서 · 카운터)과 스탬프 표는 파일 순서대로 합치므로, 결과 바이트 · 스탬프 · 요약은 직렬로 돌 때와 같다.
+         *          파일마다 결과가 자기 칸에 담기고 요약(`_problems` 의 순서 · 카운터)과 스탬프 표는 파일 순서대로 합치므로, 결과 바이트 · 스탬프 · 요약은 직렬로 돌 때와 같다.
          *          작업 시스템이 없으면(테스트 하니스 · 서비스 연결 전) 이 스레드가 사슬을 파일 순서대로 돈다. 임포터 로그의 줄 순서만 병렬로 돌 때 파일 사이에서 섞인다.
          * @param contentRoot `Content/` 의 절대 경로
          *
@@ -312,7 +312,7 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager );
 
         /**
-         * @brief @p listAssetPath(콘텐츠 루트 기준, 구분자 · 대소문자 무시)의 원본만 스탬프와 대조하고 어긋났으면 임포트합니다(Apply). 에디터 핫 리로드가 바뀐 원본만 임포트하는 길입니다.
+         * @brief @p assetPathList(콘텐츠 루트 기준, 구분자 · 대소문자 무시)의 원본만 스탬프와 대조하고 어긋났으면 임포트합니다(Apply). 에디터 핫 리로드가 바뀐 원본만 임포트하는 길입니다.
          * @details 루트 전체를 훑는 `importAll` 은 비용이 바뀐 파일 수가 아니라 원본 수에 비례한다. 이쪽은 범위 안 원본이 든 원본 폴더만 목록을 내고 범위 밖 원본은 읽지 않는다.
          *          스탬프를 쓰는 길은 `importAll` 과 같은 한 곳이다(에디터가 임포트한 것과 `App --import-*` 가 임포트한 것이 같은 판정을 받는다). 범위 밖 원본의 스탬프 줄은 그대로 둔다.
          *          지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다. 사슬과 순서 의존은 범위 안 원본끼리만 따진다.
@@ -321,14 +321,14 @@ namespace sw::editor
          *          DDC(@p derivedDataCache)는 `importAll` 과 같이 쓴다. 원본 `.meta` 의 산출물 표도 `importAll` 과 같이 대기 줄로 모은다.
          * @param pControl 취소 · 진행(빌림). nullptr 이면 끝까지 돈다.
          */
-        [[nodiscard]] static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath,
+        [[nodiscard]] static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& assetPathList,
                                                                TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl = nullptr );
 
         /**
-         * @brief 핫 리로드 묶음의 @p listEntry 원본을 한 번에 임포트하고(`importSources`) 항목마다 결과를 적습니다. 문제는 오류로 남깁니다. 워커에서 불린다.
+         * @brief 핫 리로드 묶음의 @p entries 원본을 한 번에 임포트하고(`importSources`) 항목마다 결과를 적습니다. 문제는 오류로 남깁니다. 워커에서 불린다.
          * @details 원본이 든 루트(`Content/` · 작업 도메인)마다 한 번 돈다. DDC 설정을 읽지 못하면 오류를 남기고 처리한 것으로 적는다(다시 읽을 결과가 없다).
          */
-        static void importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IAssetSourceImporter& importer );
+        static void importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& entries, const IAssetSourceImporter& importer );
 
         /**
          * @brief 원본 id @p path 가 원본 폴더 @p rawFolderName 아래의 파일인지입니다. 원본 도메인 줄은 `raw/…`(작업 도메인 사본은 `scratch/raw/…`), 팩 포함 줄(음성)은 콘텐츠 id 를 받는다.
@@ -387,18 +387,18 @@ namespace sw::editor
          */
         [[nodiscard]] static AssetWriteResult replaceMetaText( const AbsolutePath& metaPath, string_view readText, string_view text );
         /**
-         * @brief 덮어쓰기를 허락받은 파일 @p listTarget(`AssetOverwriteRefusal::_listTarget`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
+         * @brief 덮어쓰기를 허락받은 파일 @p targets(`AssetOverwriteRefusal::_targets`)과 그 곁 `.meta` 를 지웁니다. 다시 임포트하면 그 자리는 산출물이 된다.
          * @details 곁 `.meta` 를 남기면 새 산출물이 자기 정체성을 든 손 에셋으로 보여 다시 거절된다. 못 지운 파일은 오류 로그로 남긴다.
          * @return 모두 지웠으면 true 입니다.
          */
-        [[nodiscard]] static bool removeOverwriteTargets( const vector<AbsolutePath>& listTarget );
+        [[nodiscard]] static bool removeOverwriteTargets( const vector<AbsolutePath>& targets );
 
         /**
-         * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outListRecord 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
+         * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outRecords 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
          *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
          * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
          */
-        static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outListRecord );
+        static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outRecords );
     };
 
     /**
@@ -418,10 +418,10 @@ namespace sw::editor
         /** @brief 기록 파일 @p digestPath 하나를 다시 읽어 그 파일의 짝을 바꿉니다. 원본 폴더는 장부가 든 줄로 안다. 없어진 파일이면 그 짝을 지웁니다. */
         void refreshRecord( const AbsolutePath& digestPath );
         /**
-         * @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다).
+         * @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outSources 에 더합니다(자기 자신은 넣지 않는다).
          * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetIndex` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
          */
-        void findDependents( string_view assetPath, vector<string>& outListSource ) const;
+        void findDependents( string_view assetPath, vector<string>& outSources ) const;
         /** @brief `build` 를 한 번 마쳤으면 true 입니다. */
         bool isBuilt() const { return _bBuilt != SW_FALSE; }
 
@@ -429,11 +429,11 @@ namespace sw::editor
         /** @brief 기록 파일 @p recordKey 의 짝을 역참조에서 빼고 지웁니다. */
         void removeRecord( const string& recordKey );
         /** @brief 입력 열쇠 @p inputKey(소문자 경로 · GUID 참조 글)의 원본들을 겹치지 않게 더합니다. */
-        void appendDependents( const string& inputKey, vector<string>& outListSource ) const;
+        void appendDependents( const string& inputKey, vector<string>& outSources ) const;
 
     private:
-        unordered_map<string, vector<pair<string, string>>> _mapFileRecord; ///< 기록 파일(소문자 디스크 경로) → (원본, 입력) 짝
-        unordered_map<string, vector<string>>               _mapDependent;  ///< 입력(에셋 id) → 원본들(에셋 id)
+        unordered_map<string, vector<pair<string, string>>> _fileRecordMap; ///< 기록 파일(소문자 디스크 경로) → (원본, 입력) 짝
+        unordered_map<string, vector<string>>               _dependentMap;  ///< 입력(에셋 id) → 원본들(에셋 id)
         uint8                                               _bBuilt   : 1;
         [[maybe_unused]] uint8                              _reserved : 7;
     };

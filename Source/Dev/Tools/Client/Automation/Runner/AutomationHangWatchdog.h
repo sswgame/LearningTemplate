@@ -122,8 +122,8 @@ namespace sw
     private:
         SeqlockCell<AutomationHangPayload, SeqlockWriters::Single> _snapshot; ///< 게임 스레드가 갱신하고 감시 스레드가 읽는다(서로 기다리지 않는다)
         Settings                                                   _settings;
-        utf8                                                       _arrResultName[AutomationHangPayload::kResultBytes];      ///< `TimedOut`(`start` 가 채운다)
-        utf8                                                       _arrFailureTypeName[AutomationHangPayload::kResultBytes]; ///< `Hang`(`start` 가 채운다)
+        utf8                                                       _resultNames[AutomationHangPayload::kResultBytes];      ///< `TimedOut`(`start` 가 채운다)
+        utf8                                                       _failureTypeNames[AutomationHangPayload::kResultBytes]; ///< `Hang`(`start` 가 채운다)
         thread                                                     _thread;
         atomic<uint32>                                             _state;
     };

@@ -78,7 +78,7 @@ namespace sw
         static constexpr uint32 kChunkSize      = 1u << kChunkShift;   /**< 청크 하나의 엔트리 수(1024) */
         static constexpr uint32 kChunkMask      = kChunkSize - 1u;     /**< 청크 안 오프셋 마스크 */
         static constexpr uint32 kMaxChunks      = 1024;                /**< 최대 청크 수(총 1,048,576개). 65,536개 정도면 파일 하나가 채울 수 있다 */
-        static constexpr uint32 kNumShards      = 32;                  /**< 해시로 나눈 락 샤드 수 */
+        static constexpr uint32 kShardCount     = 32;                  /**< 해시로 나눈 락 샤드 수 */
         static constexpr size_t kArenaBlockSize = size_t{ 64 } * 1024; /**< 문자열 아레나 블록 크기(64KB) */
 
         /** @brief NameType_None 인덱스인 빈 이름으로 둡니다. */
@@ -101,8 +101,8 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit hashed_string( const array<value_type, U>& arrText ) noexcept
-            : hashed_string{ intern( arrText.data() ) } {}
+        explicit hashed_string( const array<value_type, U>& texts ) noexcept
+            : hashed_string{ intern( texts.data() ) } {}
 
         /**
          * @brief 리터럴 배열을 intern 하고 그 인덱스를 가집니다. 암시적 변환이라 `isActionDown( "Jump" )` 처럼 쓸 수 있습니다.
@@ -317,7 +317,7 @@ namespace sw
         struct DeclaredNameTable
         {
             mutable shared_mutex                               _mutex;
-            unordered_map<uint64, DeclaredNameEntry> _mapEntry SW_GUARDED_BY( _mutex );
+            unordered_map<uint64, DeclaredNameEntry> _entryMap SW_GUARDED_BY( _mutex );
         };
         /**
          * @brief 종류 키 @p domainKey(종류 이름의 `hashed_string::computeHash`, 0 이 아니다)의 선언 표입니다. 처음 묻는 키는 빈 자리를 잡는다. 풀이 서지 않았으면 nullptr 입니다.

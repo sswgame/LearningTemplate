@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="HousingWorkbench">
 	<GameObject _schemaVersion="0" _name="HousingWorkbench" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
 			                _localRotation="0,0,0"
 			                _localScale="1,1,1"
@@ -16,6 +16,6 @@
 			               _boundsRadius="1.732"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

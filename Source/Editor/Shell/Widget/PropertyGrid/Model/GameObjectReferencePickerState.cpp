@@ -59,13 +59,13 @@ namespace sw::editor
                 return nullptr;
             }
 
-            /** @brief 행 @p rowID 의 참조 값과 그 프로퍼티(@p outpProp)입니다. 행이 없거나 참조 칸이 아니면 nullptr 입니다. */
-            static const GameObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& outpProp )
+            /** @brief 행 @p rowID 의 참조 값과 그 프로퍼티(@p pOutProp)입니다. 행이 없거나 참조 칸이 아니면 nullptr 입니다. */
+            static const GameObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& pOutProp )
             {
                 MutableObjectAddress instance{ nullptr };
-                if ( model.findRowValue( rowID, instance, outpProp ) == false )
+                if ( model.findRowValue( rowID, instance, pOutProp ) == false )
                     return nullptr;
-                return outpProp->getValuePointer<GameObjectReference>( instance.get() );
+                return pOutProp->getValuePointer<GameObjectReference>( instance.get() );
             }
         };
     } // namespace
@@ -74,7 +74,7 @@ namespace sw::editor
         : _preview{}
         , _currentText{}
         , _noneText{}
-        , _listScene{}
+        , _scenes{}
         , _bWarn{ SW_FALSE }
     {
     }
@@ -139,7 +139,7 @@ namespace sw::editor
 
     void GameObjectReferencePickerState::gatherScenes( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& inoutChoices )
     {
-        inoutChoices._listScene.clear();
+        inoutChoices._scenes.clear();
         const PropertyInfo*        pProp  = nullptr;
         const GameObjectReference* pValue = GameObjectReferencePickerStateInternal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
@@ -148,8 +148,8 @@ namespace sw::editor
         {
             if ( scene == nullptr || scene->getObjectManager() == nullptr )
                 continue;
-            inoutChoices._listScene.push_back( GameObjectReferenceScene{} );
-            collectSceneChoices( *scene, *pValue, inoutChoices._listScene.back() );
+            inoutChoices._scenes.push_back( GameObjectReferenceScene{} );
+            collectSceneChoices( *scene, *pValue, inoutChoices._scenes.back() );
         }
     }
 
@@ -164,8 +164,8 @@ namespace sw::editor
         if ( GameObjectReference::resolveInScene( scene, current, currentID ) == GameObjectResolveResult::Resolved )
             outRow._currentObjectID = currentID;
         scene.getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&outRow]( GameObject* pObject )
-        { outRow._listChoice.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
-        VectorUtil::sort( outRow._listChoice, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
+        { outRow._choiceList.push_back( GameObjectReferenceChoice{ string( pObject->getName().c_str() ), pObject->getObjectID() } ); } );
+        VectorUtil::sort( outRow._choiceList, []( const GameObjectReferenceChoice& lhs, const GameObjectReferenceChoice& rhs )
         { return lhs._label < rhs._label; } );
     }
 

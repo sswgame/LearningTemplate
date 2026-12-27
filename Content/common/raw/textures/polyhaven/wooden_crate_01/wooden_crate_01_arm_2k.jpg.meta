@@ -1,9 +1,9 @@
 <AssetMeta _guid="856cfe3b341d6462932a3119a26c8770" _source="wooden_crate_01_arm_2k.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;wooden_crate_01_nor_gl_2k.jpg&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="7e9c258caadece1cdb9c2ac69b2656db" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

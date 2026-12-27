@@ -38,7 +38,7 @@ namespace sw
             static constexpr const utf8* kDataName    = "Data";
             static constexpr const utf8* kDependsName = "Depends";
 
-            static constexpr AssetSuffix kArrAssetSuffix[] = {
+            static constexpr AssetSuffix kAssetSuffixes[] = {
                 { ContentPackManifest::kFileSuffix, AssetSuffixRole::Plain },
             };
 
@@ -54,7 +54,7 @@ namespace sw
     } // namespace
 
     /** @brief 매니페스트도 에셋 종류다. 쿠킹하지 않고 팩에 그대로 담는다. */
-    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDesc{ "contentpack", ContentPackManifestInternal::kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kArrAssetSuffix ) ), {}, 0, {} } );
+    SW_ASSET_TYPE( ContentPackManifest, AssetTypeDesc{ "contentpack", ContentPackManifestInternal::kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( ContentPackManifestInternal::kAssetSuffixes ) ), {}, 0, {} } );
 
     string ContentPackManifest::makeAssetID( string_view packRoot )
     {
@@ -91,7 +91,7 @@ namespace sw
                     return unexpected( Error{ ErrorType::InvalidArgument, "a <Depends> line of the pack manifest needs pack=\"...\" and nothing else", sourceName } );
                 if ( manifest.hasDependency( line._pack ) )
                     return unexpected( Error{ ErrorType::AlreadyExists, "the pack manifest lists one dependency twice", line._pack } );
-                manifest._listDependency.push_back( std::move( line ) );
+                manifest._dependencies.push_back( std::move( line ) );
                 continue;
             }
             if ( child.isNamed( Internal::kDataName ) == false )
@@ -121,7 +121,7 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "a folder of the pack manifest must stay inside the pack", line._folder } );
             }
             entry._folder = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( line._folder ).str() );
-            manifest._listEntry.push_back( std::move( entry ) );
+            manifest._entryList.push_back( std::move( entry ) );
         }
         return manifest;
     }
@@ -139,7 +139,7 @@ namespace sw
     {
         if ( AssetPaths::isDLCPack( packRoot ) != ( _dlcAppID != 0 ) )
             return unexpected( Error{ ErrorType::InvalidArgument, "dlcAppID=\"<스토어 AppID>\" 는 DLC 팩(dlc/<이름>)의 매니페스트에 꼭 적고 다른 팩에는 적지 않는다 - 없으면 사지 않은 플레이어에게도 붙는다(팩)", packRoot } );
-        for ( const ContentPackDependency& dependency : _listDependency )
+        for ( const ContentPackDependency& dependency : _dependencies )
         {
             if ( AssetPaths::isDLCPack( dependency._pack ) == false )
                 continue;
@@ -184,7 +184,7 @@ namespace sw
 
     const ContentPackEntry* ContentPackManifest::findEntry( string_view type, string_view owner ) const
     {
-        for ( const ContentPackEntry& entry : _listEntry )
+        for ( const ContentPackEntry& entry : _entryList )
         {
             if ( entry._type == type && entry._owner == owner )
                 return &entry;
@@ -194,7 +194,7 @@ namespace sw
 
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
-        return ContainerUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
+        return ContainerUtil::containsIf( _dependencies, [packRoot]( const ContentPackDependency& dependency )
         { return isSamePackRoot( dependency._pack, packRoot ); } );
     }
 
@@ -205,119 +205,119 @@ namespace sw
 
     expected<ContentPackList> ContentPackList::load( string_view gamePackRoot )
     {
-        vector<string> listDLCPackRoot;
+        vector<string> dlcPackRoots;
         if ( ContentPackManifest::isSamePackRoot( gamePackRoot, constant::path::kGamePack ) )
         {
-            vector<string> listContentRoot;
-            if ( ContentPackManifest::collectContentPackRoots( listContentRoot ) == false )
+            vector<string> contentRoots;
+            if ( ContentPackManifest::collectContentPackRoots( contentRoots ) == false )
                 return unexpected( Error{ ErrorType::NotFound, "쿠킹본을 읽는데 팩 매니저가 없어 게임에 붙은 DLC 팩을 모른다", gamePackRoot } );
-            listDLCPackRoot = selectDLCPackRoots( listContentRoot );
+            dlcPackRoots = selectDLCPackRoots( contentRoots );
         }
-        return loadWith( gamePackRoot, listDLCPackRoot, []( string_view packRoot )
+        return loadWith( gamePackRoot, dlcPackRoots, []( string_view packRoot )
         { return ContentPackManifest::load( packRoot ); } );
     }
 
-    vector<string> ContentPackList::selectDLCPackRoots( const vector<string>& listPackRoot )
+    vector<string> ContentPackList::selectDLCPackRoots( const vector<string>& packRoots )
     {
-        vector<string> listDLCPackRoot;
-        for ( const string& packRoot : listPackRoot )
+        vector<string> dlcPackRoots;
+        for ( const string& packRoot : packRoots )
         {
             if ( AssetPaths::isDLCPack( packRoot ) )
-                listDLCPackRoot.push_back( packRoot );
+                dlcPackRoots.push_back( packRoot );
         }
-        VectorUtil::sort( listDLCPackRoot );
-        return listDLCPackRoot;
+        VectorUtil::sort( dlcPackRoots );
+        return dlcPackRoots;
     }
 
-    bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState )
+    bool ContentPackList::appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutStates )
     {
         const string root = PathUtil::trimTrailingSlashes( packRoot );
         if ( root.empty() || contains( root ) )
             return false;
-        ContentPackListEntry& entry = _listPack.emplace_back();
+        ContentPackListEntry& entry = _packs.emplace_back();
         entry._packRoot             = root;
-        inoutListState.push_back( PackLoadState{ bAutomationOnly, false } );
+        inoutStates.push_back( PackLoadState{ bAutomationOnly, false } );
         return true;
     }
 
-    expected<void> ContentPackList::finishLoad( const vector<PackLoadState>& listState )
+    expected<void> ContentPackList::finishLoad( const vector<PackLoadState>& states )
     {
-        for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
+        for ( size_t packIndex = 0; packIndex < _packs.size(); ++packIndex )
         {
-            if ( listState[packIndex]._bMissing )
+            if ( states[packIndex]._bMissing )
                 continue;
-            const expected<void> valid = _listPack[packIndex]._manifest.validateForPack( _listPack[packIndex]._packRoot );
+            const expected<void> valid = _packs[packIndex]._manifest.validateForPack( _packs[packIndex]._packRoot );
             if ( valid.has_value() == false )
                 return unexpected( valid.error() );
-            const uint32 dlcAppID = _listPack[packIndex]._manifest.getDLCAppID();
+            const uint32 dlcAppID = _packs[packIndex]._manifest.getDLCAppID();
             for ( size_t earlierIndex = 0; dlcAppID != 0 && earlierIndex < packIndex; ++earlierIndex )
             {
-                if ( _listPack[earlierIndex]._manifest.getDLCAppID() != dlcAppID )
+                if ( _packs[earlierIndex]._manifest.getDLCAppID() != dlcAppID )
                     continue;
-                Error error{ ErrorType::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _listPack[earlierIndex]._packRoot };
-                error.appendDetail( ", " ).appendDetail( _listPack[packIndex]._packRoot );
+                Error error{ ErrorType::AlreadyExists, "두 DLC 팩이 같은 dlcAppID 를 적었다 - 하나를 사면 둘 다 붙는다(팩, 팩)", _packs[earlierIndex]._packRoot };
+                error.appendDetail( ", " ).appendDetail( _packs[packIndex]._packRoot );
                 return unexpected( error );
             }
-            for ( const ContentPackDependency& dependency : _listPack[packIndex]._manifest.getDependencies() )
+            for ( const ContentPackDependency& dependency : _packs[packIndex]._manifest.getDependencies() )
             {
                 const string root = PathUtil::trimTrailingSlashes( dependency._pack );
-                for ( size_t targetIndex = 0; targetIndex < _listPack.size(); ++targetIndex )
+                for ( size_t targetIndex = 0; targetIndex < _packs.size(); ++targetIndex )
                 {
-                    if ( ContentPackManifest::isSamePackRoot( _listPack[targetIndex]._packRoot, root ) == false )
+                    if ( ContentPackManifest::isSamePackRoot( _packs[targetIndex]._packRoot, root ) == false )
                         continue;
-                    if ( listState[targetIndex]._bMissing && dependency._bAutomationOnly == false )
+                    if ( states[targetIndex]._bMissing && dependency._bAutomationOnly == false )
                         return unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest", root } ); // 다른 줄이 자동화 전용으로 적었어도 이 줄은 그 팩이 꼭 있어야 한다
-                    const bool bTargetAutomationOnly = listState[targetIndex]._bMissing || _listPack[targetIndex]._manifest.isAutomationOnly();
+                    const bool bTargetAutomationOnly = states[targetIndex]._bMissing || _packs[targetIndex]._manifest.isAutomationOnly();
                     if ( bTargetAutomationOnly != dependency._bAutomationOnly )
                     {
-                        Error error{ ErrorType::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _listPack[packIndex]._packRoot };
+                        Error error{ ErrorType::InvalidArgument, "a <Depends automationOnly> line must match the automationOnly of that pack's manifest (pack, dependency)", _packs[packIndex]._packRoot };
                         error.appendDetail( ", " ).appendDetail( root );
                         return unexpected( error );
                     }
                 }
             }
         }
-        vector<ContentPackListEntry> listKept;
-        for ( size_t packIndex = 0; packIndex < _listPack.size(); ++packIndex )
+        vector<ContentPackListEntry> keptList;
+        for ( size_t packIndex = 0; packIndex < _packs.size(); ++packIndex )
         {
-            if ( listState[packIndex]._bMissing == false )
-                listKept.push_back( std::move( _listPack[packIndex] ) );
+            if ( states[packIndex]._bMissing == false )
+                keptList.push_back( std::move( _packs[packIndex] ) );
         }
-        _listPack = std::move( listKept );
+        _packs = std::move( keptList );
         return {};
     }
 
     vector<string> ContentPackList::collectPackRoots() const
     {
-        vector<string> listPackRoot;
-        listPackRoot.reserve( _listPack.size() );
-        for ( const ContentPackListEntry& pack : _listPack )
+        vector<string> packRoots;
+        packRoots.reserve( _packs.size() );
+        for ( const ContentPackListEntry& pack : _packs )
         {
-            listPackRoot.push_back( pack._packRoot );
+            packRoots.push_back( pack._packRoot );
         }
-        return listPackRoot;
+        return packRoots;
     }
 
     vector<string> ContentPackList::collectGameOwnedPackRoots() const
     {
-        vector<string> listPackRoot;
-        for ( const ContentPackListEntry& pack : _listPack )
+        vector<string> packRoots;
+        for ( const ContentPackListEntry& pack : _packs )
         {
             if ( isSharedPack( pack._packRoot ) == false )
-                listPackRoot.push_back( pack._packRoot );
+                packRoots.push_back( pack._packRoot );
         }
-        return listPackRoot;
+        return packRoots;
     }
 
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
-        return ContainerUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
+        return ContainerUtil::containsIf( constant::path::kSharedPacks, [packRoot]( const utf8* pShared )
         { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
-        return ContainerUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
+        return ContainerUtil::containsIf( _packs, [packRoot]( const ContentPackListEntry& pack )
         { return ContentPackManifest::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
@@ -331,7 +331,7 @@ namespace sw
         };
         optional<ContentPackTypeMatch> shared;
         optional<ContentPackTypeMatch> owned;
-        for ( const ContentPackListEntry& pack : _listPack )
+        for ( const ContentPackListEntry& pack : _packs )
         {
             const ContentPackEntry* const pShared      = pack._manifest.findEntry( type, {} );
             const ContentPackEntry* const pOwned       = owner.empty() ? nullptr : pack._manifest.findEntry( type, owner );
@@ -361,8 +361,8 @@ namespace sw
 
     expected<vector<string>> ContentPackList::resolveTypeInEveryPack( string_view type ) const
     {
-        vector<string> listAssetID;
-        for ( const ContentPackListEntry& pack : _listPack )
+        vector<string> assetIDs;
+        for ( const ContentPackListEntry& pack : _packs )
         {
             for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
             {
@@ -377,27 +377,27 @@ namespace sw
                 expected<string> assetID = ContentPackManifestInternal::resolveEntry( pack._packRoot, entry );
                 if ( assetID.has_value() == false )
                     return unexpected( assetID.error() );
-                listAssetID.push_back( std::move( *assetID ) );
+                assetIDs.push_back( std::move( *assetID ) );
             }
         }
-        return listAssetID;
+        return assetIDs;
     }
 
-    bool ContentPackManifest::collectContentPackRoots( vector<string>& outListPackRoot )
+    bool ContentPackManifest::collectContentPackRoots( vector<string>& outPackRoots )
     {
-        outListPackRoot.clear();
+        outPackRoots.clear();
         if ( AssetIO::getContentSource() == ContentSource::Cooked )
         {
             const PackManager* const pPacks = engine::findSubsystem<PackManager>();
             if ( pPacks == nullptr )
                 return false;
-            outListPackRoot = pPacks->getMountedDomainsByPriority();
+            outPackRoots = pPacks->getMountedDomainsByPriority();
             return true;
         }
-        outListPackRoot.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        outPackRoots.assign( std::begin( constant::path::kSharedPacks ), std::end( constant::path::kSharedPacks ) );
         for ( string& domain : AssetPaths::collectProjectDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) )
         {
-            outListPackRoot.push_back( std::move( domain ) );
+            outPackRoots.push_back( std::move( domain ) );
         }
         return true;
     }
@@ -415,15 +415,15 @@ namespace sw
         public:
             ContentPackTypeSource()
                 : _mutex{}
-                , _mapGUID{}
-                , _listFolder{}
+                , _guidMap{}
+                , _folders{}
                 , _builtDiskDomainGeneration{ 0 }
-                , _listAddedPackRoot{}
-                , _mapPackList{}
+                , _addedPackRoots{}
+                , _packListMap{}
                 , _packListEpoch{ 0 }
                 , _packListDiskDomainGeneration{ 0 }
                 , _bDirty{ SW_TRUE }
-                , _listWatch{}
+                , _watches{}
             {
             }
 
@@ -441,8 +441,8 @@ namespace sw
                     ScopedLock<mutex> lock{ _mutex };
                     if ( generation != _packListDiskDomainGeneration )
                         clearPackListsLocked( generation );
-                    const auto found = _mapPackList.find( key );
-                    if ( found != _mapPackList.end() )
+                    const auto found = _packListMap.find( key );
+                    if ( found != _packListMap.end() )
                         return found->second;
                     epoch = _packListEpoch;
                 }
@@ -452,7 +452,7 @@ namespace sw
                 shared_ptr<const ContentPackList> pList = sw::make_shared<ContentPackList>( std::move( *list ) );
                 ScopedLock<mutex>                 lock{ _mutex };
                 if ( epoch == _packListEpoch )
-                    _mapPackList.insert_or_assign( key, pList );
+                    _packListMap.insert_or_assign( key, pList );
                 return pList;
             }
 
@@ -465,20 +465,20 @@ namespace sw
                 ScopedLock<mutex>         lock{ _mutex };
                 if ( _bDirty || generation != _builtDiskDomainGeneration )
                 {
-                    vector<string> listDiskDomain;
-                    assetPaths.collectMountedDiskDomains( listDiskDomain );
-                    rebuildLocked( listDiskDomain, generation );
+                    vector<string> diskDomains;
+                    assetPaths.collectMountedDiskDomains( diskDomains );
+                    rebuildLocked( diskDomains, generation );
                 }
                 if ( guid.has_value() )
                 {
-                    const auto found = _mapGUID.find( *guid );
-                    if ( found != _mapGUID.end() )
+                    const auto found = _guidMap.find( *guid );
+                    if ( found != _guidMap.end() )
                     {
                         outDeclaration = found->second;
                         return true;
                     }
                 }
-                for ( const pair<string, AssetTypeDeclaration>& folder : _listFolder )
+                for ( const pair<string, AssetTypeDeclaration>& folder : _folders )
                 {
                     if ( PathUtil::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
@@ -493,32 +493,32 @@ namespace sw
 
             void invalidate() override
             {
-                vector<string> listPackRoot;
+                vector<string> packRoots;
                 {
                     ScopedLock<mutex> lock{ _mutex };
-                    _bDirty      = SW_TRUE;
-                    listPackRoot = _listAddedPackRoot;
+                    _bDirty   = SW_TRUE;
+                    packRoots = _addedPackRoots;
                     clearPackListsLocked( _packListDiskDomainGeneration );
                 }
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
-                _listWatch.clear();
+                _watches.clear();
                 IDirectoryWatcher* const pWatch = engine::findSubsystem<IDirectoryWatcher>();
-                vector<string>           listContentPack;
-                if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( listContentPack ) == false )
+                vector<string>           contentPacks;
+                if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( contentPacks ) == false )
                     return;
-                listPackRoot.insert( listPackRoot.end(), listContentPack.begin(), listContentPack.end() );
-                for ( const string& packRoot : listPackRoot )
+                packRoots.insert( packRoots.end(), contentPacks.begin(), contentPacks.end() );
+                for ( const string& packRoot : packRoots )
                 {
                     Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ContentPackTypeSource::markDirty, this ) );
                     if ( watch.isActive() )
-                        _listWatch.push_back( std::move( watch ) );
+                        _watches.push_back( std::move( watch ) );
                 }
             }
 
             void addPackRoot( string_view packRoot ) override
             {
                 ScopedLock<mutex> lock{ _mutex };
-                VectorUtil::addUnique( _listAddedPackRoot, packRoot );
+                VectorUtil::addUnique( _addedPackRoots, packRoot );
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
             }
@@ -526,7 +526,7 @@ namespace sw
             void removePackRoot( string_view packRoot ) override
             {
                 ScopedLock<mutex> lock{ _mutex };
-                (void)VectorUtil::removeIf( _listAddedPackRoot, [packRoot]( const string& added )
+                (void)VectorUtil::removeIf( _addedPackRoots, [packRoot]( const string& added )
                 { return added == packRoot; } );
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
@@ -543,22 +543,22 @@ namespace sw
             /** @brief 들고 있던 팩 목록을 버리고 세대를 올립니다(잠금 안). @p diskDomainGeneration 은 그 뒤 목록이 기대는 디스크 도메인 세대다. */
             void clearPackListsLocked( uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
             {
-                _mapPackList.clear();
+                _packListMap.clear();
                 ++_packListEpoch;
                 _packListDiskDomainGeneration = diskDomainGeneration;
             }
 
             /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
-            void rebuildLocked( const vector<string>& listDiskDomain, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
+            void rebuildLocked( const vector<string>& diskDomains, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
             {
-                _mapGUID.clear();
-                _listFolder.clear();
-                vector<string> listPackRoot;
-                if ( ContentPackManifest::collectContentPackRoots( listPackRoot ) == false )
+                _guidMap.clear();
+                _folders.clear();
+                vector<string> packRoots;
+                if ( ContentPackManifest::collectContentPackRoots( packRoots ) == false )
                     SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared kinds are unknown" );
-                listPackRoot.insert( listPackRoot.end(), listDiskDomain.begin(), listDiskDomain.end() );
-                listPackRoot.insert( listPackRoot.end(), _listAddedPackRoot.begin(), _listAddedPackRoot.end() );
-                for ( const string& packRoot : listPackRoot )
+                packRoots.insert( packRoots.end(), diskDomains.begin(), diskDomains.end() );
+                packRoots.insert( packRoots.end(), _addedPackRoots.begin(), _addedPackRoots.end() );
+                for ( const string& packRoot : packRoots )
                 {
                     const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
                     if ( manifest.has_value() == false )
@@ -572,7 +572,7 @@ namespace sw
                         AssetTypeDeclaration declaration{ packRoot, entry._owner, entry._type };
                         if ( entry._guid.has_value() == false )
                         {
-                            _listFolder.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            _folders.emplace_back( PathUtil::joinPath( PathUtil::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
                             continue;
                         }
                         // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
@@ -582,7 +582,7 @@ namespace sw
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' (kind '%#') that lies outside the pack - the line is ignored", packRoot, *assetID, entry._type );
                             continue;
                         }
-                        if ( _mapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )
+                        if ( _guidMap.emplace( *entry._guid, std::move( declaration ) ).second == false )
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
                     }
                 }
@@ -592,15 +592,15 @@ namespace sw
 
         private:
             mutable mutex                                                                 _mutex;
-            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _mapGUID               SW_GUARDED_BY( _mutex );
-            mutable vector<pair<string, AssetTypeDeclaration>> _listFolder                SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable unordered_map<AssetGUID, AssetTypeDeclaration> _guidMap               SW_GUARDED_BY( _mutex );
+            mutable vector<pair<string, AssetTypeDeclaration>> _folders                   SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
-            vector<string> _listAddedPackRoot                                             SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
-            mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
+            vector<string> _addedPackRoots                                                SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
+            mutable unordered_map<string, shared_ptr<const ContentPackList>> _packListMap SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
             mutable uint64 _packListEpoch                                                 SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
             mutable uint64 _packListDiskDomainGeneration                                  SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`
             mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
-            vector<Subscription>                                                          _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
+            vector<Subscription>                                                          _watches; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
         };
     } // namespace
 

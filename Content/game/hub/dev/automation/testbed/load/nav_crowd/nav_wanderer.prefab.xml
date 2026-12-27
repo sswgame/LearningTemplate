@@ -1,12 +1,12 @@
 <Prefab formatVersion="0" name="NavWanderer">
 	<!-- 내비 부하의 떠돌이 하나 — 무대(nav_crowd_load)의 60 m 상자 안에서 멈출 때마다 둘레 6 m 안의 새 목적지로 걷는다. 상자는 벤치 격자가 1 천을 세우는 자리(z 0 ~ 60)와 같다. -->
 	<GameObject _schemaVersion="0" _name="NavWanderer" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 			<NavMeshAgentComponent _localID="1184447121065519204" _agentType="Humanoid" _maxSpeed="3.5" _maxAcceleration="10" _stoppingDistance="0.3" _radius="0" _separationWeight="2" _avoidanceQuality="Medium" _turnRate="8" _driveMode="Transform" _bUpdateRotation="true" />
 			<NavWanderComponent _localID="8431040420214590177" _homeCenter="0,0,30">
 				<_wander _homeHalfExtent="30" _wanderRadius="6" _seed="7" _asyncPathInterval="4" />
 			</NavWanderComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

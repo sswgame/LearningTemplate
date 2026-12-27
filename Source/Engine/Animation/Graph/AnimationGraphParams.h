@@ -73,7 +73,7 @@ namespace sw
         PROPERTY()
         AnimationBlendSpaceNotifyMode _notify{ AnimationBlendSpaceNotifyMode::All };
         PROPERTY( ChildElement, Required, NonEmpty, ItemElement = "sample", Name = "samples" )
-        vector<AnimationGraphSampleParams> _listSample{};
+        vector<AnimationGraphSampleParams> _samples{};
     };
 
     /** @brief `<node>` 입니다. 빈 `<blend_space/>` · `<pose_node/>` 는 적지 않은 것이다(차이 파일이 물려받은 것을 비운다). */
@@ -161,16 +161,16 @@ namespace sw
         PROPERTY()
         string _entry{};
         PROPERTY( ChildElement, ItemElement = "parameter", Name = "parameters" )
-        vector<AnimationGraphParameterParams> _listParameter{};
+        vector<AnimationGraphParameterParams> _parameterList{};
         PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
-        vector<AnimationGraphNodeParams> _listNode{};
+        vector<AnimationGraphNodeParams> _nodes{};
         PROPERTY( ChildElement, ItemElement = "link", Name = "links" )
-        vector<AnimationGraphLinkParams> _listLink{};
+        vector<AnimationGraphLinkParams> _linkList{};
         PROPERTY( ChildElement, ItemElement = "bone_mask", Name = "bone_masks" )
-        vector<AnimationGraphBoneMaskParams> _listBoneMask{};
+        vector<AnimationGraphBoneMaskParams> _boneMasks{};
         PROPERTY( ChildElement, ItemElement = "layer", Name = "layers" )
-        vector<AnimationGraphLayerDef> _listLayer{};
+        vector<AnimationGraphLayerDef> _layers{};
         PROPERTY( ChildElement, ItemElement = "comment", Name = "comments" )
-        vector<GraphCommentBox> _listComment{};
+        vector<GraphCommentBox> _comments{};
     };
 } // namespace sw

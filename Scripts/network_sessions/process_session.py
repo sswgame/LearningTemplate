@@ -465,7 +465,7 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def make_config_entry(self, prefix: str, clock: Callable[[], float]) -> dict:
-        """서버 설정 `_mapCache` 의 한 줄 - 이 서버를 가리키고 키에 `<prefix>:` 를 붙인다. 만료는 그 서버들이 읽는 시계 @p clock(초, `MultiProcessSession.clock`)으로 잰다."""
+        """서버 설정 `_cacheMap` 의 한 줄 - 이 서버를 가리키고 키에 `<prefix>:` 를 붙인다. 만료는 그 서버들이 읽는 시계 @p clock(초, `MultiProcessSession.clock`)으로 잰다."""
         self.state.clock = clock
         return {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{self.server_address[1]}?prefix={prefix}:"}
 

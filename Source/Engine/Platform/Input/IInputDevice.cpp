@@ -56,14 +56,14 @@ namespace sw
                     if ( btn != GamepadButton::Count )
                     {
                         // 앞면 버튼(A · B · X · Y 열거자 순)의 스타일별 표기. 닌텐도 배치는 Xbox 기준으로 A/B, X/Y 위치가 서로 뒤바뀐다.
-                        static constexpr const utf8* kArrPlayStationFace[] = { "X", "Circle", "Square", "Triangle" };
-                        static constexpr const utf8* kArrSwitchFace[]      = { "B", "A", "Y", "X" };
-                        const size_t                 faceIndex             = static_cast<size_t>( btn );
-                        const bool                   bFaceButton           = faceIndex < SW_COUNT_OF( kArrSwitchFace );
+                        static constexpr const utf8* kPlayStationFaces[] = { "X", "Circle", "Square", "Triangle" };
+                        static constexpr const utf8* kSwitchFaces[]      = { "B", "A", "Y", "X" };
+                        const size_t                 faceIndex           = static_cast<size_t>( btn );
+                        const bool                   bFaceButton         = faceIndex < SW_COUNT_OF( kSwitchFaces );
                         if ( bFaceButton && device == InputGlyphStyle::GamepadPlayStation )
-                            return kArrPlayStationFace[faceIndex];
+                            return kPlayStationFaces[faceIndex];
                         if ( bFaceButton && device == InputGlyphStyle::GamepadSwitch )
-                            return kArrSwitchFace[faceIndex];
+                            return kSwitchFaces[faceIndex];
                         return getEnumName( btn );
                     }
                 }
@@ -95,27 +95,27 @@ namespace sw
                 {
                     case BindingType::SingleSlot:
                     {
-                        if ( isKeyboardOrMouseSlot( binding._arrSlot[0] ) == false )
+                        if ( isKeyboardOrMouseSlot( binding._slots[0] ) == false )
                             return {};
-                        const string glyph = slotToGlyph( binding._arrSlot[0], device );
+                        const string glyph = slotToGlyph( binding._slots[0], device );
                         if ( glyph == "?" )
                             return {};
                         return formatGlyph( "[ %# ]", glyph );
                     }
                     case BindingType::Axis1DComposite:
                     {
-                        if ( isKeyboardOrMouseSlot( binding._arrSlot[0] ) == false )
+                        if ( isKeyboardOrMouseSlot( binding._slots[0] ) == false )
                             return {};
-                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
+                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
                     }
                     case BindingType::Vector2DComposite:
                     {
-                        return formatGlyph( "[ %#%#%#%# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ), slotToGlyph( binding._arrSlot[2], device ),
-                                            slotToGlyph( binding._arrSlot[3], device ) );
+                        return formatGlyph( "[ %#%#%#%# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ), slotToGlyph( binding._slots[2], device ),
+                                            slotToGlyph( binding._slots[3], device ) );
                     }
                     case BindingType::Chord:
                     {
-                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
+                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
                     }
                     case BindingType::MouseDelta2D:
                     {
@@ -127,18 +127,18 @@ namespace sw
                     }
                     case BindingType::VirtualJoystick2D:
                     {
-                        return formatGlyph( "[ Drag %# ]", slotToGlyph( binding._arrSlot[0], device ) );
+                        return formatGlyph( "[ Drag %# ]", slotToGlyph( binding._slots[0], device ) );
                     }
                     case BindingType::Shortcut:
                     {
                         StringBuilder<constant::buffer::kMax128> builder;
                         builder.append( "[ " );
-                        for ( const ModifierKey::Info& info : ModifierKey::kArrInfo )
+                        for ( const ModifierKey::Info& info : ModifierKey::kInfos )
                         {
                             if ( ( binding._modifierMask & info._bit ) != 0 )
                                 builder.appendFormat( "%# + ", info._pGlyph );
                         }
-                        builder.appendFormat( "%# ]", slotToGlyph( binding._arrSlot[0], device ) );
+                        builder.appendFormat( "%# ]", slotToGlyph( binding._slots[0], device ) );
                         return builder.toString();
                     }
                     case BindingType::AnyKey:
@@ -162,9 +162,9 @@ namespace sw
                 {
                     case BindingType::SingleSlot:
                     {
-                        if ( binding._arrSlot[0]._deviceType != InputDeviceType::Gamepad )
+                        if ( binding._slots[0]._deviceType != InputDeviceType::Gamepad )
                             return {};
-                        const string glyph = slotToGlyph( binding._arrSlot[0], device );
+                        const string glyph = slotToGlyph( binding._slots[0], device );
                         if ( glyph == "?" )
                             return {};
                         return formatGlyph( "[ %# ]", glyph );
@@ -175,7 +175,7 @@ namespace sw
                     }
                     case BindingType::Chord:
                     {
-                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
+                        return formatGlyph( "[ %# + %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
                     }
                     case BindingType::AnyKey:
                     {
@@ -187,9 +187,9 @@ namespace sw
                     }
                     case BindingType::Axis1DComposite:
                     {
-                        if ( binding._arrSlot[0]._deviceType != InputDeviceType::Gamepad )
+                        if ( binding._slots[0]._deviceType != InputDeviceType::Gamepad )
                             return {};
-                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
+                        return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._slots[0], device ), slotToGlyph( binding._slots[1], device ) );
                     }
                     default: // 키보드와 마우스 전용 종류(2D 합성 · 마우스 이동 · 휠 · 가상 조이스틱 · 단축키)는 게임패드 표기가 없다
                     {
@@ -308,18 +308,18 @@ namespace sw
         return {};
     }
 
-    void InputUserDevices::pairDevices( vector<InputUserDevices>& inoutListUser, const vector<uint32>& listConnectedPad )
+    void InputUserDevices::pairDevices( vector<InputUserDevices>& inoutUsers, const vector<uint32>& connectedPads )
     {
-        for ( const uint32 padIndex : listConnectedPad )
+        for ( const uint32 padIndex : connectedPads )
         {
             InputUserDevices* pUnpaired = nullptr;
             bool              bTaken    = false;
-            for ( size_t index = 0; index < inoutListUser.size(); ++index )
+            for ( size_t index = 0; index < inoutUsers.size(); ++index )
             {
-                InputUserDevices& user = inoutListUser[index];
+                InputUserDevices& user = inoutUsers[index];
                 if ( user._padIndex.has_value() )
                     bTaken = bTaken || *user._padIndex == padIndex;
-                else if ( pUnpaired == nullptr || pUnpaired == &inoutListUser.front() )
+                else if ( pUnpaired == nullptr || pUnpaired == &inoutUsers.front() )
                     pUnpaired = &user; // 사용자 0 은 키보드 · 마우스가 있으므로 맨 뒤다
             }
             if ( bTaken == false && pUnpaired != nullptr )

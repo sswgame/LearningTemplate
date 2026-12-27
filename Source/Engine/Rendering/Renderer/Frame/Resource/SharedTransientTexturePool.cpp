@@ -10,45 +10,45 @@ namespace sw
     uint32 SharedTransientTexturePool::allocate( IRHIDevice& device, const RHITextureDesc& desc, const void* pHolder, const utf8* pDebugName )
     {
         uint32 freeIndex = constant::invalid_index::kUint32;
-        for ( uint32 index = 0; index < _listEntry.size(); ++index )
+        for ( uint32 index = 0; index < _entryList.size(); ++index )
         {
-            Entry& entry = _listEntry[index];
-            if ( entry._listHolder.empty() )
+            Entry& entry = _entryList[index];
+            if ( entry._holders.empty() )
             {
                 freeIndex = index;
                 continue;
             }
-            if ( isSameDesc( entry._desc, desc ) && VectorUtil::addUnique( entry._listHolder, pHolder ) )
+            if ( isSameDesc( entry._desc, desc ) && VectorUtil::addUnique( entry._holders, pHolder ) )
                 return index;
         }
         Entry created;
         created._desc = desc;
         if ( created._texture.ensure( device, desc, pDebugName ) == RHITextureEnsureResult::Failed )
             return constant::invalid_index::kUint32;
-        created._listHolder.push_back( pHolder );
+        created._holders.push_back( pHolder );
         if ( freeIndex == constant::invalid_index::kUint32 )
         {
-            freeIndex = static_cast<uint32>( _listEntry.size() );
-            _listEntry.push_back( std::move( created ) );
+            freeIndex = static_cast<uint32>( _entryList.size() );
+            _entryList.push_back( std::move( created ) );
         }
         else
         {
-            _listEntry[freeIndex] = std::move( created );
+            _entryList[freeIndex] = std::move( created );
         }
         return freeIndex;
     }
 
     void SharedTransientTexturePool::release( IRHIDevice* pDevice, uint32 index, const void* pHolder )
     {
-        if ( index >= _listEntry.size() )
+        if ( index >= _entryList.size() )
             return;
-        Entry& entry = _listEntry[index];
-        for ( size_t holderIndex = 0; holderIndex < entry._listHolder.size(); ++holderIndex )
+        Entry& entry = _entryList[index];
+        for ( size_t holderIndex = 0; holderIndex < entry._holders.size(); ++holderIndex )
         {
-            if ( entry._listHolder[holderIndex] != pHolder )
+            if ( entry._holders[holderIndex] != pHolder )
                 continue;
-            VectorUtil::removeAt( entry._listHolder, holderIndex );
-            if ( entry._listHolder.empty() )
+            VectorUtil::removeAt( entry._holders, holderIndex );
+            if ( entry._holders.empty() )
                 entry._texture.release( pDevice );
             return;
         }
@@ -58,9 +58,9 @@ namespace sw
     uint32 SharedTransientTexturePool::getLiveCount() const
     {
         uint32 count{ 0 };
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
-            count += entry._listHolder.empty() ? 0u : 1u;
+            count += entry._holders.empty() ? 0u : 1u;
         }
         return count;
     }

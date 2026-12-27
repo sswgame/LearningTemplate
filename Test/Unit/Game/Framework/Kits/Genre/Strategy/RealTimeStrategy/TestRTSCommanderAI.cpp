@@ -59,7 +59,7 @@ namespace
         RTSCatalog          _catalog;
         optional<RTSSimulation> _world;
         Wallet              _wallet;
-        Wallet              _arrOtherWallet[3];
+        Wallet              _otherWallets[3];
         RTSCommanderAI      _ai;
         RTSCommanderAIRules _settings;
         RTSCommanderUnits   _units;
@@ -76,11 +76,11 @@ namespace
             s_thinkCount = 0;
             if ( test::RTSTestWorld::loadUnits( _catalog, kCommanderUnitXML ) == false || RTSSimulation::tryEmplace( _world, _catalog, 48, 48 ) == false )
                 return false;
-            _wallet.add( _world->getSettings()._listResource.front(), 1000 );
+            _wallet.add( _world->getSettings()._resources.front(), 1000 );
             (void)_world->addPlayer( 0, _wallet, float3{ 6.0f, 0.0f, 6.0f } );
-            (void)_world->addPlayer( 0, _arrOtherWallet[0], float3{ 8.0f, 0.0f, 8.0f } );   // 같은 팀 - 가장 가깝지만 적이 아니다
-            (void)_world->addPlayer( 1, _arrOtherWallet[1], float3{ 25.0f, 0.0f, 25.0f } ); // 가까운 적
-            (void)_world->addPlayer( 1, _arrOtherWallet[2], float3{ 42.0f, 0.0f, 42.0f } ); // 먼 적
+            (void)_world->addPlayer( 0, _otherWallets[0], float3{ 8.0f, 0.0f, 8.0f } );   // 같은 팀 - 가장 가깝지만 적이 아니다
+            (void)_world->addPlayer( 1, _otherWallets[1], float3{ 25.0f, 0.0f, 25.0f } ); // 가까운 적
+            (void)_world->addPlayer( 1, _otherWallets[2], float3{ 42.0f, 0.0f, 42.0f } ); // 먼 적
             _units._workerID                = CatalogKey<RTSUnitDef>{ kWorker };
             _units._depotID                 = CatalogKey<RTSUnitDef>{ kDepot };
             _units._supplyID                = CatalogKey<RTSUnitDef>{ kSupply };
@@ -134,7 +134,7 @@ namespace
         size_t countProduction( RTSUnitID unitID ) const
         {
             const RTSUnit* pUnit = _world->findUnit( unitID );
-            return pUnit != nullptr ? pUnit->_listProduction.size() : 0;
+            return pUnit != nullptr ? pUnit->_productions.size() : 0;
         }
 
         RTSEvent makeAttackEvent( const float3& position, int32 player = 0 ) const
@@ -370,8 +370,8 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::Build );
     SW_EXPECT_TRUE( pOrder->_buildID == Rig::kSupply );
     const RTSUnit* pBuilder = rig._world->findUnit( pFirst != nullptr ? workerID : spareID );
-    SW_REQUIRE_EQUAL( size_t( 2 ), pBuilder->_listOrder.size() );
-    SW_EXPECT_TRUE( pBuilder->_listOrder.back()._type == RTSOrderType::Gather );
+    SW_REQUIRE_EQUAL( size_t( 2 ), pBuilder->_orders.size() );
+    SW_EXPECT_TRUE( pBuilder->_orders.back()._type == RTSOrderType::Gather );
 
     rig.think();
     SW_EXPECT_TRUE( ( rig.findOrder( workerID ) != nullptr ) != ( rig.findOrder( spareID ) != nullptr ) ); // 또 시키지 않는다

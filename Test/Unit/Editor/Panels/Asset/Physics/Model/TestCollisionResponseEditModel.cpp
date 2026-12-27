@@ -37,24 +37,24 @@ namespace
         {
             return R"(<!-- 시험 표 -->
 <PhysicsSettings _maxBodyCount="64" _maxBodyPairCount="64" _maxContactCount="64" _tempAllocatorBytes="65536" _maxDebrisBodyCount="8" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-	<_listChannel>
+	<_channelList>
 		<CollisionChannelDef _name="Solid" _type="Object" _defaultResponse="Block" />
 		<CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Ignore" />
-	</_listChannel>
-	<_listProfile>
+	</_channelList>
+	<_profiles>
 		<CollisionProfileDef _name="Wall" _objectChannel="Solid" />
 		<CollisionProfileDef _name="Glass" _objectChannel="Solid">
-			<_listResponse>
+			<_responses>
 				<CollisionResponseDef _channel="Look" _response="Block" />
-			</_listResponse>
+			</_responses>
 		</CollisionProfileDef>
-	</_listProfile>
-	<_listMaterial>
+	</_profiles>
+	<_materials>
 		<PhysicsMaterialDef _name="Default" />
-	</_listMaterial>
-	<_listGroundQueryLayer>
+	</_materials>
+	<_groundQueryLayers>
 		<item>Wall</item>
-	</_listGroundQueryLayer>
+	</_groundQueryLayers>
 </PhysicsSettings>
 )";
         }
@@ -129,7 +129,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
     SW_EXPECT_LOG( "CollisionResponseEditModel.UndoSnapshotUnreadable" );
     SW_EXPECT_FALSE( model.applyText( "<PhysicsSettings><_when" ) );
     SW_EXPECT_EQUAL( before, model.captureText() );
-    SW_EXPECT_EQUAL( size_t( 2 ), model.getPhysicsSettings()._listProfile.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getPhysicsSettings()._profiles.size() );
 }
 
 SW_TEST_FILE_END()

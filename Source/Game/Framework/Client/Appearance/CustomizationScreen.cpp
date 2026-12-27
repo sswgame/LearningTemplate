@@ -34,20 +34,20 @@ namespace sw
     {
         struct CustomizationScreenInternal
         {
-            static constexpr const utf8* kParamKeyPrefix     = "Customization.Param.";
-            static constexpr const utf8* kOptionKeyPrefix    = "Customization.Option.";
-            static constexpr const utf8* kArrChannelSuffix[] = { ".r", ".g", ".b" };
-            static constexpr const utf8* kArrChannelLabel[]  = { "R", "G", "B" };
-            static constexpr float32     kRowSpacing         = 12.0f;
-            static constexpr float32     kLabelWidth         = 180.0f;
-            static constexpr float32     kControlWidth       = 220.0f;
+            static constexpr const utf8* kParamKeyPrefix    = "Customization.Param.";
+            static constexpr const utf8* kOptionKeyPrefix   = "Customization.Option.";
+            static constexpr const utf8* kChannelSuffixes[] = { ".r", ".g", ".b" };
+            static constexpr const utf8* kChannelLabels[]   = { "R", "G", "B" };
+            static constexpr float32     kRowSpacing        = 12.0f;
+            static constexpr float32     kLabelWidth        = 180.0f;
+            static constexpr float32     kControlWidth      = 220.0f;
 
             static constexpr const utf8* kMarkKeyPrefix   = "Customization.Mark.";
             static constexpr const utf8* kMarkRowPrefix   = "Mark.";
-            static constexpr const utf8* kArrMarkSuffix[] = { ".u", ".v", ".size", ".angle" };
-            static constexpr const utf8* kArrMarkLabel[]  = { "Customization.MarkField.U", "Customization.MarkField.V", "Customization.MarkField.Size", "Customization.MarkField.Angle" };
-            static constexpr float32     kArrMarkMin[]    = { 0.0f, 0.0f, 0.05f, -180.0f };
-            static constexpr float32     kArrMarkMax[]    = { 1.0f, 1.0f, 0.5f, 180.0f };
+            static constexpr const utf8* kMarkSuffixes[]  = { ".u", ".v", ".size", ".angle" };
+            static constexpr const utf8* kMarkLabels[]    = { "Customization.MarkField.U", "Customization.MarkField.V", "Customization.MarkField.Size", "Customization.MarkField.Angle" };
+            static constexpr float32     kMarkMinArray[]  = { 0.0f, 0.0f, 0.05f, -180.0f };
+            static constexpr float32     kMarkMaxArray[]  = { 1.0f, 1.0f, 0.5f, 180.0f };
             static constexpr float32     kDefaultMarkSize = 0.15f;
 
             /** @brief @p appearance 의 지금 선택에 든 층 @p layer 를 @p outValue 에 담습니다. 없으면 false 입니다. */
@@ -55,7 +55,7 @@ namespace sw
             {
                 AppearanceSelection selection;
                 appearance.captureSelection( selection );
-                const SkinLayerValue* const pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._listSkinLayer, layer );
+                const SkinLayerValue* const pValue = VectorUtil::findBy<&SkinLayerValue::_layer>( selection._skinLayerList, layer );
                 if ( pValue == nullptr )
                     return false;
                 outValue = *pValue;
@@ -71,8 +71,8 @@ namespace sw
 
             static float32* findChannel( float4& color, int32 channel )
             {
-                float32* const arrChannel[] = { &color._x, &color._y, &color._z };
-                return arrChannel[channel];
+                float32* const channels[] = { &color._x, &color._y, &color._z };
+                return channels[channel];
             }
 
             static void setSlotWidth( Widget& widget, float32 width )
@@ -87,8 +87,8 @@ namespace sw
 
     CustomizationScreen::CustomizationScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
-        , _listRow{}
-        , _listSubscription{}
+        , _rows{}
+        , _subscriptions{}
         , _wardrobe{}
         , _baseline{}
         , _user{}
@@ -111,8 +111,8 @@ namespace sw
         endPreview(); // 다시 겨누면 앞 미리보기가 기준(`_baseline`)에 섞이지 않게
         _wardrobe = WeakRef<WardrobeComponent>{ wardrobe };
         _user     = user;
-        _listSubscription.clear();
-        _listRow.clear();
+        _subscriptions.clear();
+        _rows.clear();
 
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         if ( pAppearance == nullptr )
@@ -135,7 +135,7 @@ namespace sw
         }
         pRows->clearChildren();
         const CustomizationValueSet values = readValues( *pAppearance, *pSchema );
-        for ( const CustomizationParamDef& param : pSchema->_listParameter )
+        for ( const CustomizationParamDef& param : pSchema->_parameterList )
         {
             addRows( *pRows, param, values );
         }
@@ -151,42 +151,42 @@ namespace sw
         const CustomizationValue* const pValue     = values.findValue( param._name );
         const CustomizationValue        value      = pValue != nullptr ? *pValue : param.makeDefaultValue();
         const string                    label      = Internal::makeKey( Internal::kParamKeyPrefix, param._name );
-        const bool                      bSwatch    = param._type == CustomizationType::Color && param._listSwatch.empty() == false;
+        const bool                      bSwatch    = param._type == CustomizationType::Color && param._swatches.empty() == false;
         const bool                      bFreeColor = param._type == CustomizationType::Color && bSwatch == false;
-        const size_t                    rowIndex   = _listRow.size();
+        const size_t                    rowIndex   = _rows.size();
 
         if ( CustomizationParamDef::isOptionType( param._type ) || bSwatch )
         {
-            vector<string> listChoice;
+            vector<string> choices;
             uint32         selected = constant::invalid_index::kUint32;
             if ( bSwatch )
             {
-                for ( uint32 index = 0; index < param._listSwatch.size(); ++index )
+                for ( uint32 index = 0; index < param._swatches.size(); ++index )
                 {
-                    listChoice.push_back( SW_LOCALIZED_MESSAGE( "Customization", "Swatch" ).addInteger( "index", index + 1 ).addInteger( "count", static_cast<int64>( param._listSwatch.size() ) ).str() );
-                    if ( unorm8x4::fromFloat4( param._listSwatch[index] ).toFloat4() == value._number )
+                    choices.push_back( SW_LOCALIZED_MESSAGE( "Customization", "Swatch" ).addInteger( "index", index + 1 ).addInteger( "count", static_cast<int64>( param._swatches.size() ) ).str() );
+                    if ( unorm8x4::fromFloat4( param._swatches[index] ).toFloat4() == value._number )
                         selected = index;
                 }
             }
             else
             {
-                for ( uint32 index = 0; index < param._listOption.size(); ++index )
+                for ( uint32 index = 0; index < param._optionList.size(); ++index )
                 {
-                    listChoice.push_back( Internal::makeKey( Internal::kOptionKeyPrefix, param._listOption[index]._name ) );
-                    if ( param._listOption[index]._name == value._option )
+                    choices.push_back( Internal::makeKey( Internal::kOptionKeyPrefix, param._optionList[index]._name ) );
+                    if ( param._optionList[index]._name == value._option )
                         selected = index;
                 }
             }
             unique_ptr<RotatorWidget> rotator = make_unique<RotatorWidget>();
-            rotator->setChoices( listChoice );
+            rotator->setChoices( choices );
             rotator->setSelectedIndex( selected );
-            _listSubscription.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, rowIndex]( uint32 index )
+            _subscriptions.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, rowIndex]( uint32 index )
             { onChoiceChanged( rowIndex, index ); } ) ) );
             addRow( panel, label, string( param._name.c_str() ), std::move( rotator ), Row{ nullptr, param._name, kNoChannel } );
             return;
         }
 
-        const int32 channelCount = bFreeColor ? static_cast<int32>( SW_COUNT_OF( Internal::kArrChannelSuffix ) ) : 1;
+        const int32 channelCount = bFreeColor ? static_cast<int32>( SW_COUNT_OF( Internal::kChannelSuffixes ) ) : 1;
         for ( int32 channel = 0; channel < channelCount; ++channel )
         {
             const float32            minValue = bFreeColor ? 0.0f : param._min;
@@ -195,12 +195,12 @@ namespace sw
             unique_ptr<SliderWidget> slider   = make_unique<SliderWidget>();
             slider->setRange( minValue, maxValue, ( maxValue - minValue ) * kSliderStepFraction );
             slider->setValue( bFreeColor ? *Internal::findChannel( number, channel ) : number._x );
-            const size_t sliderRow = _listRow.size();
-            _listSubscription.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
+            const size_t sliderRow = _rows.size();
+            _subscriptions.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
             { onSliderChanged( sliderRow, newValue ); } ) ) );
             StringBuilder<constant::buffer::kMax128> name;
-            name.appendFormat( "%#%#", param._name.c_str(), bFreeColor ? Internal::kArrChannelSuffix[channel] : "" );
-            const string rowLabel = bFreeColor ? SW_LOCALIZED_MESSAGE( "Customization", "Channel" ).addKey( "name", label ).addText( "channel", Internal::kArrChannelLabel[channel] ).str() : label;
+            name.appendFormat( "%#%#", param._name.c_str(), bFreeColor ? Internal::kChannelSuffixes[channel] : "" );
+            const string rowLabel = bFreeColor ? SW_LOCALIZED_MESSAGE( "Customization", "Channel" ).addKey( "name", label ).addText( "channel", Internal::kChannelLabels[channel] ).str() : label;
             addRow( panel, rowLabel, string( name.view() ), std::move( slider ), Row{ nullptr, param._name, bFreeColor ? channel : kNoChannel } );
         }
     }
@@ -222,25 +222,25 @@ namespace sw
             unique_ptr<RotatorWidget> rotator = make_unique<RotatorWidget>();
             rotator->setChoices( { Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "Off" ) ), Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "On" ) ) } );
             rotator->setSelectedIndex( bPlaced ? 1u : 0u );
-            const size_t toggleRow = _listRow.size();
-            _listSubscription.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, toggleRow]( uint32 selected )
+            const size_t toggleRow = _rows.size();
+            _subscriptions.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, toggleRow]( uint32 selected )
             { onMarkToggled( toggleRow, selected ); } ) ) );
             addRow( panel, Internal::makeKey( Internal::kMarkKeyPrefix, layer._id ), rowName, std::move( rotator ), Row{ nullptr, layer._id, kNoChannel, SW_TRUE } );
 
-            const float32 arrValue[] = { value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() };
-            for ( int32 field = 0; field < static_cast<int32>( SW_COUNT_OF( Internal::kArrMarkSuffix ) ); ++field )
+            const float32 valueArray[] = { value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() };
+            for ( int32 field = 0; field < static_cast<int32>( SW_COUNT_OF( Internal::kMarkSuffixes ) ); ++field )
             {
-                const float32            minValue = Internal::kArrMarkMin[field];
-                const float32            maxValue = Internal::kArrMarkMax[field];
+                const float32            minValue = Internal::kMarkMinArray[field];
+                const float32            maxValue = Internal::kMarkMaxArray[field];
                 unique_ptr<SliderWidget> slider   = make_unique<SliderWidget>();
                 slider->setRange( minValue, maxValue, ( maxValue - minValue ) * kSliderStepFraction );
-                slider->setValue( arrValue[field] );
-                const size_t sliderRow = _listRow.size();
-                _listSubscription.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
+                slider->setValue( valueArray[field] );
+                const size_t sliderRow = _rows.size();
+                _subscriptions.push_back( slider->getOnValueChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( float32 )>, [this, sliderRow]( float32 newValue )
                 { onMarkSliderChanged( sliderRow, newValue ); } ) ) );
                 StringBuilder<constant::buffer::kMax128> name;
-                name.appendFormat( "%#%#", rowName.c_str(), Internal::kArrMarkSuffix[field] );
-                addRow( panel, string( Internal::kArrMarkLabel[field] ), string( name.view() ), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
+                name.appendFormat( "%#%#", rowName.c_str(), Internal::kMarkSuffixes[field] );
+                addRow( panel, string( Internal::kMarkLabels[field] ), string( name.view() ), std::move( slider ), Row{ nullptr, layer._id, field, SW_TRUE } );
             }
         }
     }
@@ -255,7 +255,7 @@ namespace sw
         control->setName( hashed_string( widgetName ) );
         Internal::setSlotWidth( *label, Internal::kLabelWidth );
         Internal::setSlotWidth( *control, Internal::kControlWidth );
-        _listRow.push_back( Row{ control.get(), row._parameter, row._channel, row._bMark } );
+        _rows.push_back( Row{ control.get(), row._parameter, row._channel, row._bMark } );
         (void)line->addChild( std::move( label ) );
         (void)line->addChild( std::move( control ) );
         (void)panel.addChild( std::move( line ) );
@@ -265,24 +265,24 @@ namespace sw
     {
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         const CustomizationSchemaDef* const pSchema     = pAppearance != nullptr ? findSchema( *pAppearance ) : nullptr;
-        const CustomizationParamDef* const  pParam      = pSchema != nullptr ? pSchema->findParameter( _listRow[rowIndex]._parameter ) : nullptr;
+        const CustomizationParamDef* const  pParam      = pSchema != nullptr ? pSchema->findParameter( _rows[rowIndex]._parameter ) : nullptr;
         if ( pParam == nullptr )
             return;
         const bool bOption  = CustomizationParamDef::isOptionType( pParam->_type );
-        const bool bInRange = selected < ( bOption ? pParam->_listOption.size() : pParam->_listSwatch.size() );
+        const bool bInRange = selected < ( bOption ? pParam->_optionList.size() : pParam->_swatches.size() );
         if ( bInRange == false )
             return;
-        const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_listOption[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_listSwatch[selected] );
+        const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_optionList[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_swatches[selected] );
         if ( bApplied )
             _bEdited = SW_TRUE;
         if ( bApplied && bOption )
-            (void)GameSound::postEvent( pParam->_listOption[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
+            (void)GameSound::postEvent( pParam->_optionList[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
         refreshEnabled();
     }
 
     void CustomizationScreen::onSliderChanged( size_t rowIndex, float32 value )
     {
-        const Row&                          row         = _listRow[rowIndex];
+        const Row&                          row         = _rows[rowIndex];
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         const CustomizationSchemaDef* const pSchema     = pAppearance != nullptr ? findSchema( *pAppearance ) : nullptr;
         if ( pSchema == nullptr )
@@ -313,7 +313,7 @@ namespace sw
         using Internal                                  = CustomizationScreenInternal;
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         const AppearanceDatabase* const     pDatabase   = pAppearance != nullptr ? pAppearance->findDatabase() : nullptr;
-        const hashed_string                 layerID     = _listRow[rowIndex]._parameter;
+        const hashed_string                 layerID     = _rows[rowIndex]._parameter;
         const SkinLayerDef* const           pLayer      = pDatabase != nullptr ? pDatabase->getSkinLayers().findLayer( layerID ) : nullptr;
         if ( pLayer == nullptr )
             return;
@@ -326,14 +326,14 @@ namespace sw
 
     void CustomizationScreen::onMarkSliderChanged( size_t rowIndex, float32 value )
     {
-        const Row&                          row         = _listRow[rowIndex];
+        const Row&                          row         = _rows[rowIndex];
         CharacterAppearanceComponent* const pAppearance = findAppearance();
         SkinLayerValue                      current;
         if ( pAppearance == nullptr || CustomizationScreenInternal::tryGetMark( *pAppearance, row._parameter, current ) == false )
             return;
-        float32 arrValue[]     = { current._offset._x, current._offset._y, current._scale._x, current._rotation.degrees() };
-        arrValue[row._channel] = value;
-        if ( pAppearance->placeSkinLayer( row._parameter, arrValue[0], arrValue[1], arrValue[2], arrValue[3] ) )
+        float32 valueArray[]     = { current._offset._x, current._offset._y, current._scale._x, current._rotation.degrees() };
+        valueArray[row._channel] = value;
+        if ( pAppearance->placeSkinLayer( row._parameter, valueArray[0], valueArray[1], valueArray[2], valueArray[3] ) )
             _bEdited = SW_TRUE;
     }
 
@@ -392,7 +392,7 @@ namespace sw
         if ( pSchema == nullptr )
             return;
         const CustomizationValueSet values = readValues( *pAppearance, *pSchema );
-        for ( const Row& row : _listRow )
+        for ( const Row& row : _rows )
         {
             if ( row._bMark == SW_TRUE )
             {

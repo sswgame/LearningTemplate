@@ -101,11 +101,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "days" )
-        vector<hashed_string> _listWeekday{};
+        vector<hashed_string> _weekdays{};
         PROPERTY( Name = "seasons" )
-        vector<hashed_string> _listSeason{};
+        vector<hashed_string> _seasons{};
         PROPERTY( Name = "weathers" )
-        vector<hashed_string> _listWeather{};
+        vector<hashed_string> _weatherList{};
     };
 
     /** @brief 날 · 주 목록의 한 구간입니다(`12` 는 하루, `5:9` 는 5 부터 9 까지). */
@@ -130,15 +130,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "days" )
-        vector<hashed_string> _listDay{};
+        vector<hashed_string> _days{};
         PROPERTY( Name = "seasons" )
-        vector<hashed_string> _listSeason{};
+        vector<hashed_string> _seasons{};
         PROPERTY( Name = "weathers" )
-        vector<hashed_string> _listWeather{};
+        vector<hashed_string> _weatherList{};
         PROPERTY( Name = "daysOfSeason" )
-        vector<ScheduleDayRange> _listDayOfSeason{};
+        vector<ScheduleDayRange> _daysOfSeason{};
         PROPERTY( Name = "weeks" )
-        vector<ScheduleDayRange> _listWeek{};
+        vector<ScheduleDayRange> _weeks{};
         PROPERTY()
         hashed_string _fromSeason{}; ///< 날짜 범위의 시작이다. 계절과 날은 함께 적는다
         PROPERTY( Min = 0 )
@@ -148,13 +148,13 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _toDay{ 0 };
         PROPERTY( Name = "phases" )
-        vector<DayPhase> _listPhase{};
+        vector<DayPhase> _phases{};
         PROPERTY()
         string _flags{};
         PROPERTY( Name = "tags" )
-        vector<string> _listTag{};
+        vector<string> _tagList{};
         PROPERTY( Name = "notTags" )
-        vector<string> _listNotTag{};
+        vector<string> _notTags{};
         PROPERTY()
         optional<int32> _minAffinity{};
         PROPERTY()
@@ -170,7 +170,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<DayPhase> _listPhase{};
+        vector<DayPhase> _phases{};
     };
 
     /** @brief 수 목록을 받는 조건의 칸입니다(`dayOfSeason(1, 2, 5)`, `week(1, 3)`). */
@@ -180,7 +180,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<int32> _listValue{};
+        vector<int32> _valueList{};
     };
 
     /** @brief 계절을 넘나드는 날짜 범위의 칸입니다(`date(fromSeason=Spring, fromDay=20, toSeason=Summer, toDay=5)`). 날이 0 이면 그쪽 한계가 없습니다. */
@@ -218,7 +218,7 @@ namespace sw
      */
     struct SW_GAME_API ScheduleCondition
     {
-        vector<ScheduleConditionClauseExpr> _listClause{}; ///< 적은 절만 든다. 비면 늘 참이다
+        vector<ScheduleConditionClauseExpr> _clauses{}; ///< 적은 절만 든다. 비면 늘 참이다
 
         /**
          * @brief 조건 속성(`ScheduleConditionParams`)을 모두 읽습니다. 다른 속성은 원소의 칸 구조체를 읽는 쪽이 검사한다. 이름 표에 없는 이름은 경고합니다(데이터 검사가 잡는다).
@@ -226,7 +226,7 @@ namespace sw
          */
         [[nodiscard]] bool load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName );
 
-        bool                    isEmpty() const { return _listClause.empty(); }
+        bool                    isEmpty() const { return _clauses.empty(); }
         ScheduleConditionResult evaluate( const ScheduleConditionContext& context ) const;
         bool                    matches( const ScheduleConditionContext& context ) const { return evaluate( context ).isPassed(); }
     };

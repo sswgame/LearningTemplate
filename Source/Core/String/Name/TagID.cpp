@@ -58,9 +58,9 @@ namespace sw
         return *tag;
     }
 
-    bool TagRegistry::containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent )
+    bool TagRegistry::containsSelfOrDescendant( const vector<TagID>& tags, TagID parent )
     {
-        return TagNameTable::containsSelfOrDescendant( listTag, parent.getID() );
+        return TagNameTable::containsSelfOrDescendant( tags, parent.getID() );
     }
 
     TagID TagRegistry::getParent( TagID tag )
@@ -73,9 +73,9 @@ namespace sw
         return TagNameTable::getCount();
     }
 
-    void TagRegistry::collectAll( vector<TagID>& outListTag )
+    void TagRegistry::collectAll( vector<TagID>& outTags )
     {
-        TagNameTable::collectAll( outListTag );
+        TagNameTable::collectAll( outTags );
     }
 
     expected<void> TagRegistry::remove( TagID tag )

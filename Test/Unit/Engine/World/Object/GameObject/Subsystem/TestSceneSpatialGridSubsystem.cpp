@@ -33,9 +33,9 @@ namespace
         return pScene;
     }
 
-    bool contains( const vector<Component*>& listKey, const Component* pKey )
+    bool contains( const vector<Component*>& keys, const Component* pKey )
     {
-        for ( const Component* pFound : listKey )
+        for ( const Component* pFound : keys )
         {
             if ( pFound == pKey )
                 return true;
@@ -60,10 +60,10 @@ SW_TEST_CASE( SceneSpatialGridTest, IncrementalUpdateTouchesOnlyMovedEntries )
     grid.requireCellSize( kTestLayer, 4.0f );
     SW_REQUIRE_TRUE( grid.isActive( kTestLayer ) ); // 앞 버퍼는 바로 짓는다
 
-    vector<Component*> listKey;
-    grid.query( kTestLayer, 9.0f, -1.0f, 11.0f, 1.0f, listKey );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listKey.size() );
-    SW_EXPECT_TRUE( listKey[0] == pB );
+    vector<Component*> keys;
+    grid.query( kTestLayer, 9.0f, -1.0f, 11.0f, 1.0f, keys );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), keys.size() );
+    SW_EXPECT_TRUE( keys[0] == pB );
 
     SW_EXPECT_EQUAL( static_cast<uint64>( 3 ), runGridFrame( grid ) ); // 뒤 버퍼는 처음 짓는다
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), runGridFrame( grid ) ); // 두 버퍼 모두 맞았다
@@ -73,11 +73,11 @@ SW_TEST_CASE( SceneSpatialGridTest, IncrementalUpdateTouchesOnlyMovedEntries )
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), runGridFrame( grid ) ); // 다른 버퍼(B) 몫 — 버퍼마다 자기가 본 번호로 고른다
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), runGridFrame( grid ) );
 
-    grid.query( kTestLayer, -100.0f, -1.0f, 100.0f, 1.0f, listKey );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listKey.size() );
-    SW_EXPECT_TRUE( listKey[0] == pA && listKey[1] == pB && listKey[2] == pC ); // 올린 순서다
-    grid.query( kTestLayer, 29.0f, -1.0f, 31.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( listKey.size() == 1 && listKey[0] == pA );
+    grid.query( kTestLayer, -100.0f, -1.0f, 100.0f, 1.0f, keys );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), keys.size() );
+    SW_EXPECT_TRUE( keys[0] == pA && keys[1] == pB && keys[2] == pC ); // 올린 순서다
+    grid.query( kTestLayer, 29.0f, -1.0f, 31.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( keys.size() == 1 && keys[0] == pA );
 }
 
 /**
@@ -100,14 +100,14 @@ SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
     (void)runGridFrame( grid );
     (void)runGridFrame( grid );
 
-    vector<Component*> listKey;
+    vector<Component*> keys;
     pSource->setLocalPosition( float3{ 30.0f, 0.0f, 0.0f } );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), runGridFrame( grid ) ); // 두 층의 뒤 버퍼
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), runGridFrame( grid ) );
     for ( const SpatialGridLayerDesc* pLayer : { &kTestLayer, &secondLayer } )
     {
-        grid.query( *pLayer, 29.0f, -1.0f, 31.0f, 1.0f, listKey );
-        SW_EXPECT_TRUE( contains( listKey, pSource ) );
+        grid.query( *pLayer, 29.0f, -1.0f, 31.0f, 1.0f, keys );
+        SW_EXPECT_TRUE( contains( keys, pSource ) );
     }
 
     grid.remove( first );
@@ -116,8 +116,8 @@ SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
     pSource->setLocalPosition( float3{ 60.0f, 0.0f, 0.0f } );
     (void)runGridFrame( grid );
     (void)runGridFrame( grid );
-    grid.query( secondLayer, 59.0f, -1.0f, 61.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pSource ) );
+    grid.query( secondLayer, 59.0f, -1.0f, 61.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pSource ) );
 
     // 소스가 항목보다 먼저 사라진다 — 칸의 주인만 견주므로 놓은 컴포넌트를 읽지 않는다.
     manager.destroyGameObject( &pSource->getOwner() );
@@ -125,8 +125,8 @@ SW_TEST_CASE( SceneSpatialGridTest, EntriesOfOneSourceMoveTogether )
     grid.remove( second );
     (void)runGridFrame( grid );
     (void)runGridFrame( grid );
-    grid.query( secondLayer, -100.0f, -100.0f, 100.0f, 100.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    grid.query( secondLayer, -100.0f, -100.0f, 100.0f, 100.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 }
 
 /** @brief [SceneSpatialGridTest] 일을 넘긴 뒤 마치기 전에는 질의가 앞 버퍼(옛 자리)를 보고, 마친 뒤에 새 자리를 본다 */
@@ -142,17 +142,17 @@ SW_TEST_CASE( SceneSpatialGridTest, QueriesReadFrontBufferUntilJobCompletes )
 
     pMover->setLocalPosition( float3{ 50.0f, 0.0f, 0.0f } );
     grid.update( GameSeconds{ 1.0f / 60.0f } ); // 뒤 버퍼는 새 자리다(워커가 없으면 지금 맞춘다)
-    vector<Component*> listKey;
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listKey.size() ); // 틱이 읽는 앞 버퍼는 그대로다
-    grid.query( kTestLayer, 49.0f, -1.0f, 51.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    vector<Component*> keys;
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), keys.size() ); // 틱이 읽는 앞 버퍼는 그대로다
+    grid.query( kTestLayer, 49.0f, -1.0f, 51.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 
     grid.completeFrameJob();
-    grid.query( kTestLayer, 49.0f, -1.0f, 51.0f, 1.0f, listKey );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listKey.size() );
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    grid.query( kTestLayer, 49.0f, -1.0f, 51.0f, 1.0f, keys );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), keys.size() );
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 }
 
 /** @brief [SceneSpatialGridTest] 더하고 뺀 항목은 앞 버퍼에서 바로 보이고 사라지며, 뺀 칸은 두 버퍼에서 빠진 뒤 새 세대로 다시 쓴다 */
@@ -165,15 +165,15 @@ SW_TEST_CASE( SceneSpatialGridTest, AddAndRemoveAreVisibleImmediately )
     grid.addLayerReader( kTestLayer );
     grid.requireCellSize( kTestLayer, 2.0f );
     SlotHandle         first = grid.add( kTestLayer, *pFirst, *pFirst, 0.0f );
-    vector<Component*> listKey;
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pFirst ) );
+    vector<Component*> keys;
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pFirst ) );
 
     const SlotHandle stale = first;
     grid.remove( first );
     SW_EXPECT_FALSE( first.isValid() );
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 
     (void)runGridFrame( grid ); // 뒤 버퍼에서도 빼고 칸을 놓는다
     const SlotHandle second = grid.add( kTestLayer, *pSecond, *pSecond, 0.0f );
@@ -183,8 +183,8 @@ SW_TEST_CASE( SceneSpatialGridTest, AddAndRemoveAreVisibleImmediately )
     grid.remove( staleCopy ); // 옛 핸들은 새 주인을 빼지 않는다
     (void)runGridFrame( grid );
     (void)runGridFrame( grid );
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( listKey.size() == 1 && listKey[0] == pSecond );
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( keys.size() == 1 && keys[0] == pSecond );
 }
 
 /**
@@ -200,15 +200,15 @@ SW_TEST_CASE( SceneSpatialGridTest, InactiveOwnerIsLeftOutOfQueries )
     grid.requireCellSize( kTestLayer, 4.0f );
     SW_REQUIRE_TRUE( grid.isActive( kTestLayer ) );
 
-    vector<Component*> listKey;
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pPooled ) );
+    vector<Component*> keys;
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pPooled ) );
     pPooled->getOwner().setActive( false );
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_FALSE( contains( listKey, pPooled ) );
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_FALSE( contains( keys, pPooled ) );
     pPooled->getOwner().setActive( true );
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pPooled ) );
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pPooled ) );
 }
 
 /**
@@ -232,9 +232,9 @@ SW_TEST_CASE( SceneSpatialGridTest, LayerDoesNotReadDescriptorAfterCreation )
     (void)runGridFrame( grid );
 
     SW_REQUIRE_TRUE( grid.isActive( unloadedLayer ) );
-    vector<Component*> listKey;
-    grid.query( unloadedLayer, -1.0f, 19.0f, 1.0f, 21.0f, listKey ); // XZ 평면의 새 자리
-    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+    vector<Component*> keys;
+    grid.query( unloadedLayer, -1.0f, 19.0f, 1.0f, 21.0f, keys ); // XZ 평면의 새 자리
+    SW_EXPECT_TRUE( contains( keys, pPoint ) );
 }
 
 /**
@@ -252,9 +252,9 @@ SW_TEST_CASE( SceneSpatialGridTest, LayerIsKeyedByNameAndTakesNewValuesWhenUnuse
     grid.addLayerReader( firstLoad );
     grid.requireCellSize( firstLoad, 4.0f );
     SW_REQUIRE_TRUE( grid.isActive( secondLoad ) );
-    vector<Component*> listKey;
-    grid.query( secondLoad, -1.0f, 9.0f, 1.0f, 11.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+    vector<Component*> keys;
+    grid.query( secondLoad, -1.0f, 9.0f, 1.0f, 11.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pPoint ) );
 
     // 모듈이 내려가 사용자가 모두 떠난 뒤 같은 이름이 다른 평면으로 다시 온다.
     grid.remove( entry );
@@ -263,8 +263,8 @@ SW_TEST_CASE( SceneSpatialGridTest, LayerIsKeyedByNameAndTakesNewValuesWhenUnuse
     entry = grid.add( reloaded, *pPoint, *pPoint, 0.5f );
     grid.addLayerReader( reloaded );
     SW_REQUIRE_TRUE( grid.isActive( reloaded ) );
-    grid.query( reloaded, -1.0f, 4.0f, 1.0f, 6.0f, listKey ); // XY 평면의 자리(y = 5)
-    SW_EXPECT_TRUE( contains( listKey, pPoint ) );
+    grid.query( reloaded, -1.0f, 4.0f, 1.0f, 6.0f, keys ); // XY 평면의 자리(y = 5)
+    SW_EXPECT_TRUE( contains( keys, pPoint ) );
 }
 
 /**
@@ -284,17 +284,17 @@ SW_TEST_CASE( SceneSpatialGridTest, OriginShiftRefreshesTheFrontBuffer )
 
     pOccupant->setLocalPosition( float3{ 0.0f, 0.0f, 0.0f } ); // 씬이 루트를 (−1000, 0, −500) 옮겼다
     grid.onWorldOriginShifted( float3{ -1000.0f, 0.0f, -500.0f } );
-    vector<Component*> listKey;
-    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pOccupant ) ); // 같은 프레임의 질의가 새 자리를 본다
-    grid.query( kTestLayer, 999.0f, 499.0f, 1001.0f, 501.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() );
+    vector<Component*> keys;
+    grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pOccupant ) ); // 같은 프레임의 질의가 새 자리를 본다
+    grid.query( kTestLayer, 999.0f, 499.0f, 1001.0f, 501.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() );
 
     for ( uint32 frame = 0; frame < 2; ++frame ) // 앞뒤가 두 번 바뀌어도 새 자리다(뒤 버퍼는 바뀐 월드 변경 번호로 다음 일이 고친다)
     {
         (void)runGridFrame( grid );
-        grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, listKey );
-        SW_EXPECT_TRUE( contains( listKey, pOccupant ) );
+        grid.query( kTestLayer, -1.0f, -1.0f, 1.0f, 1.0f, keys );
+        SW_EXPECT_TRUE( contains( keys, pOccupant ) );
     }
 }
 
@@ -311,12 +311,12 @@ SW_TEST_CASE( SceneSpatialGridTest, RefreshedFrontBufferSeesRestoredPlaces )
     grid.requireCellSize( kTestLayer, 4.0f );
 
     pOccupant->setLocalPosition( float3{ 200.0f, 0.0f, 50.0f } );
-    vector<Component*> listKey;
-    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, listKey );
-    SW_EXPECT_TRUE( listKey.empty() ); // 아직 등록한 자리다
+    vector<Component*> keys;
+    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, keys );
+    SW_EXPECT_TRUE( keys.empty() ); // 아직 등록한 자리다
     grid.refreshFrontBuffer();
-    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, listKey );
-    SW_EXPECT_TRUE( contains( listKey, pOccupant ) );
+    grid.query( kTestLayer, 199.0f, 49.0f, 201.0f, 51.0f, keys );
+    SW_EXPECT_TRUE( contains( keys, pOccupant ) );
 }
 
 SW_TEST_FILE_END()

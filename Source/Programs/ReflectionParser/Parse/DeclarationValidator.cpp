@@ -23,18 +23,18 @@ namespace sw
             static string makeUnitList()
             {
                 string text;
-                StringUtil::appendJoined( text, kArrReflectUnit, ", ", []( const ReflectUnit& unit )
+                StringUtil::appendJoined( text, kReflectUnits, ", ", []( const ReflectUnit& unit )
                 { return unit._pName; } );
                 return text;
             }
 
             /** @brief 검증 함수(`void fn( ValidationContext& )`)가 그 이름으로 선언됐는지 봅니다. */
-            static bool isValidatorDeclared( const vector<ParsedMethodSignature>& listMethodSignature, const string_view name )
+            static bool isValidatorDeclared( const vector<ParsedMethodSignature>& methodSignatures, const string_view name )
             {
-                for ( const ParsedMethodSignature& signature : listMethodSignature )
+                for ( const ParsedMethodSignature& signature : methodSignatures )
                 {
-                    const bool bMatchesValidationSignature = signature._name == name && signature._listParameterTypeName.size() == 1 &&
-                                                             signature._listParameterTypeName[0] == annotation::kValidationContextTypeName;
+                    const bool bMatchesValidationSignature = signature._name == name && signature._parameterTypeNames.size() == 1 &&
+                                                             signature._parameterTypeNames[0] == annotation::kValidationContextTypeName;
                     if ( bMatchesValidationSignature )
                         return true;
                 }
@@ -42,11 +42,11 @@ namespace sw
             }
 
             /** @brief 이름이 같은 메서드 중 인자 수가 @p maxParameterCount 이하인 첫 것입니다. 없으면 nullptr 입니다. */
-            static const ParsedMethodSignature* findMethodSignature( const vector<ParsedMethodSignature>& listMethodSignature, const string_view name, const size_t maxParameterCount )
+            static const ParsedMethodSignature* findMethodSignature( const vector<ParsedMethodSignature>& methodSignatures, const string_view name, const size_t maxParameterCount )
             {
-                for ( const ParsedMethodSignature& signature : listMethodSignature )
+                for ( const ParsedMethodSignature& signature : methodSignatures )
                 {
-                    if ( signature._name == name && signature._listParameterTypeName.size() <= maxParameterCount )
+                    if ( signature._name == name && signature._parameterTypeNames.size() <= maxParameterCount )
                         return &signature;
                 }
                 return nullptr;
@@ -62,7 +62,7 @@ namespace sw
             /** @brief 열거자 목록에서 이름(대소문자 무시)이 같은 열거자입니다. 없으면 nullptr 입니다. */
             static const ParsedEnumeratorInfo* findEnumeratorIgnoreCase( const ParsedEnumInfo& enumInfo, const string_view name )
             {
-                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
+                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._enumerators )
                 {
                     if ( StringUtil::equals( enumerator._name, name, TextCase::IgnoreCase ) )
                         return &enumerator;
@@ -92,7 +92,7 @@ namespace sw
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
             static bool hasInheritParent( const ParsedTypeInfo& type )
             {
-                return ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
+                return ContainerUtil::containsIf( type._propertyList, []( const ParsedPropertyInfo& prop )
                 { return prop._bInheritParent == SW_TRUE; } );
             }
         };
@@ -112,24 +112,24 @@ namespace sw
         return false;
     }
 
-    bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
+    bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& methodSignatures )
     {
         bool bValid = true;
-        if ( type._readValidate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._readValidate ) == false )
+        if ( type._readValidate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( methodSignatures, type._readValidate ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTReadValidateNeeds", type._site,
                                     "REFLECT( ReadValidate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].", type._readValidate,
                                     type._fullyQualifiedName, type._readValidate );
             bValid = false;
         }
-        for ( ParsedPropertyInfo& prop : type._listProperty )
+        for ( ParsedPropertyInfo& prop : type._propertyList )
         {
             if ( prop._repNotify.empty() )
                 continue;
             const string                 owner           = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
-            const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( listMethodSignature, prop._repNotify, 1 );
-            const bool                   bTakesOld       = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
-            const bool                   bOldTypeDiffers = bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName;
+            const ParsedMethodSignature* pSignature      = DeclarationValidatorInternal::findMethodSignature( methodSignatures, prop._repNotify, 1 );
+            const bool                   bTakesOld       = pSignature != nullptr && pSignature->_parameterTypeNames.size() == 1;
+            const bool                   bOldTypeDiffers = bTakesOld && pSignature->_parameterTypeNames[0] != prop._typeName;
             if ( pSignature == nullptr || bOldTypeDiffers )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepNotifyNeeds", type._site, "PROPERTY( RepNotify = %# ) on '%#' needs a method of the same type named '%#' taking nothing or the old "
@@ -146,7 +146,7 @@ namespace sw
     bool DeclarationValidator::validatePropertyFlags( const ParsedTypeInfo& type )
     {
         bool bValid = true;
-        for ( const ParsedPropertyInfo& prop : type._listProperty )
+        for ( const ParsedPropertyInfo& prop : type._propertyList )
         {
             const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
             // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
@@ -239,7 +239,7 @@ namespace sw
                                         "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );
                 bValid = false;
             }
-            // 혼자 적은 `CustomState` 는 이 목록에 오지 않는다(개발 구성 칸은 `_listDevProperty`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
+            // 혼자 적은 `CustomState` 는 이 목록에 오지 않는다(개발 구성 칸은 `_devProperties`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
             if ( prop._bCustomState == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCustomStateWithKey", type._site,
@@ -268,15 +268,15 @@ namespace sw
 
     bool DeclarationValidator::validatePropertyRedirects( const ParsedTypeInfo& type )
     {
-        bool                              bValid       = true;
-        const vector<ParsedPropertyInfo>& listProperty = type._listProperty;
-        vector<string_view>               listSeenAlias{};
-        for ( const ParsedPropertyInfo& prop : listProperty )
+        bool                              bValid     = true;
+        const vector<ParsedPropertyInfo>& properties = type._propertyList;
+        vector<string_view>               seenAliases{};
+        for ( const ParsedPropertyInfo& prop : properties )
         {
-            for ( const string& alias : prop._listAlias )
+            for ( const string& alias : prop._aliases )
             {
                 const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
-                for ( const ParsedPropertyInfo& other : listProperty )
+                for ( const ParsedPropertyInfo& other : properties )
                 {
                     if ( StringUtil::equals( alias, other._name, TextCase::IgnoreCase ) )
                     {
@@ -285,7 +285,7 @@ namespace sw
                         bValid = false;
                     }
                 }
-                for ( const string_view seen : listSeenAlias )
+                for ( const string_view seen : seenAliases )
                 {
                     if ( StringUtil::equals( alias, seen, TextCase::IgnoreCase ) )
                     {
@@ -294,7 +294,7 @@ namespace sw
                         bValid = false;
                     }
                 }
-                listSeenAlias.push_back( alias );
+                seenAliases.push_back( alias );
             }
         }
         return bValid;
@@ -302,15 +302,15 @@ namespace sw
 
     bool DeclarationValidator::validateEnumeratorRedirects( const ParsedEnumInfo& enumInfo )
     {
-        bool                                      bValid       = true;
-        const vector<pair<string, string>>* const arrList[]    = { &enumInfo._listValueAlias, &enumInfo._listRemovedEnumerator };
-        const utf8* const                         arrKeyName[] = { "ValueAlias", "Removed" };
-        vector<string_view>                       listSeenOld{};
-        for ( size_t listIndex = 0; listIndex < SW_COUNT_OF( arrList ); ++listIndex )
+        bool                                      bValid     = true;
+        const vector<pair<string, string>>* const lists[]    = { &enumInfo._valueAliases, &enumInfo._removedEnumerators };
+        const utf8* const                         keyNames[] = { "ValueAlias", "Removed" };
+        vector<string_view>                       seenOldList{};
+        for ( size_t listIndex = 0; listIndex < SW_COUNT_OF( lists ); ++listIndex )
         {
-            for ( const auto& [oldName, targetName] : *arrList[listIndex] )
+            for ( const auto& [oldName, targetName] : *lists[listIndex] )
             {
-                const utf8* const pKey = arrKeyName[listIndex];
+                const utf8* const pKey = keyNames[listIndex];
                 if ( oldName.empty() || targetName.empty() )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMExpectsOld", enumInfo._site, "ENUM( %# ) on '%#' expects \"Old:Target\", got '%#:%#'.", pKey, enumInfo._fullyQualifiedName, oldName,
@@ -332,7 +332,7 @@ namespace sw
                                             pKey, oldName, targetName, enumInfo._fullyQualifiedName, pCurrent->_name );
                     bValid = false;
                 }
-                for ( const string_view seen : listSeenOld )
+                for ( const string_view seen : seenOldList )
                 {
                     if ( StringUtil::equals( seen, oldName, TextCase::IgnoreCase ) )
                     {
@@ -341,7 +341,7 @@ namespace sw
                         bValid = false;
                     }
                 }
-                listSeenOld.push_back( oldName );
+                seenOldList.push_back( oldName );
             }
         }
         return bValid;
@@ -349,13 +349,13 @@ namespace sw
 
     bool DeclarationValidator::validateEnumeratorTexts( const ParsedEnumInfo& enumInfo )
     {
-        const bool bAnyText = ContainerUtil::containsIf( enumInfo._listEnumerator, []( const ParsedEnumeratorInfo& enumerator )
+        const bool bAnyText = ContainerUtil::containsIf( enumInfo._enumerators, []( const ParsedEnumeratorInfo& enumerator )
         { return enumerator._text.empty() == false; } );
         if ( bAnyText == false )
             return true;
         bool                bValid = true;
-        vector<string_view> listSeenText{};
-        for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
+        vector<string_view> seenTexts{};
+        for ( const ParsedEnumeratorInfo& enumerator : enumInfo._enumerators )
         {
             const bool bEndMarker = enumerator._name == enumInfo._countEnumerator;
             if ( bEndMarker && enumerator._text.empty() )
@@ -369,13 +369,13 @@ namespace sw
                 continue;
             }
             // 글은 철자 그대로 견준다(`tryParseEnumText`). 같은 글이 둘이면 되읽을 열거자가 정해지지 않는다.
-            if ( VectorUtil::contains( listSeenText, string_view( enumerator._text ) ) )
+            if ( VectorUtil::contains( seenTexts, string_view( enumerator._text ) ) )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORTextRepeated", enumInfo._site, "'%#' gives the text '%#' to two enumerators - ENUMERATOR( Text ) is one spelling per enumerator.",
                                         enumInfo._fullyQualifiedName, enumerator._text );
                 bValid = false;
             }
-            listSeenText.push_back( enumerator._text );
+            seenTexts.push_back( enumerator._text );
         }
         return bValid;
     }
@@ -383,7 +383,7 @@ namespace sw
     bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view site, const string_view owner )
     {
         // `Meta` 의 `Units` 는 철자 검사를 받지 않으므로 표에 없는 글자(`HP`)만 받는다 — 표에 있는 단위는 `Units = …` 로 적는다.
-        for ( const auto& [key, value] : prop._listCustomMeta )
+        for ( const auto& [key, value] : prop._customMetas )
         {
             if ( key == "Units" && ReflectUnit::findUnit( value ) != nullptr )
             {
@@ -414,7 +414,7 @@ namespace sw
                                         "PROPERTY( Units = deg ) on '%#' - an angle authored in degrees is a Radians or EulerAngles property (text in degrees, value in radians).", owner );
                 return false;
             }
-            for ( const auto& [key, value] : prop._listCustomMeta )
+            for ( const auto& [key, value] : prop._customMetas )
             {
                 if ( key == "Units" )
                 {
@@ -471,10 +471,10 @@ namespace sw
         if ( DeclarationValidatorInternal::isDurationValue( prop, valueType ) == false )
             return true;
         // 낱말 첫 글자가 대문자라 꼬리 비교만으로 낱말 경계가 맞는다(`_bonus` 는 걸리지 않고 `<이름>Us` 는 걸린다).
-        constexpr string_view kArrUnitWord[] = { "Seconds", "Second", "Secs", "Sec", "Milliseconds", "Millis", "Ms", "Minutes", "Hours", "Microseconds", "Us", "Nanoseconds", "Ns" };
+        constexpr string_view kUnitWords[] = { "Seconds", "Second", "Secs", "Sec", "Milliseconds", "Millis", "Ms", "Minutes", "Hours", "Microseconds", "Us", "Nanoseconds", "Ns" };
         for ( const string_view name : { string_view( prop._memberName ), string_view( prop._name ) } )
         {
-            for ( const string_view unitWord : kArrUnitWord )
+            for ( const string_view unitWord : kUnitWords )
             {
                 if ( name.size() <= unitWord.size() + 1 || StringUtil::endsWith( name, unitWord ) == false )
                     continue;

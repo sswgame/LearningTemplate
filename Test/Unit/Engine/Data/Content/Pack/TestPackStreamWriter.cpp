@@ -37,21 +37,21 @@ namespace
         /** @brief 빈 항목 · 작은 항목 · 블록 여럿을 걸치는 항목, 합이 쓰기 창을 여러 번 넘는 목록입니다. */
         static vector<pair<string, vector<uint8>>> makeEntries()
         {
-            vector<pair<string, vector<uint8>>> listEntry;
-            listEntry.emplace_back( "empty.txt", vector<uint8>{} );
-            listEntry.emplace_back( "maps/town.xml", makeBytes( 1, 7 ) );
-            listEntry.emplace_back( "maps/deep/cave.xml", makeBytes( 2, PackTestUtil::kBlockSize ) );         // 블록 경계에 꼭 맞는다
-            listEntry.emplace_back( "textures/big.dds", makeBytes( 3, 3 * PackTestUtil::kBlockSize + 123 ) ); // 블록 넷, 마지막이 짧다
-            listEntry.emplace_back( "textures/huge.dds", makeBytes( 4, 2 * PackTestUtil::kWriteWindowBytes ) );
+            vector<pair<string, vector<uint8>>> entries;
+            entries.emplace_back( "empty.txt", vector<uint8>{} );
+            entries.emplace_back( "maps/town.xml", makeBytes( 1, 7 ) );
+            entries.emplace_back( "maps/deep/cave.xml", makeBytes( 2, PackTestUtil::kBlockSize ) );         // 블록 경계에 꼭 맞는다
+            entries.emplace_back( "textures/big.dds", makeBytes( 3, 3 * PackTestUtil::kBlockSize + 123 ) ); // 블록 넷, 마지막이 짧다
+            entries.emplace_back( "textures/huge.dds", makeBytes( 4, 2 * PackTestUtil::kWriteWindowBytes ) );
             for ( uint32 index = 0; index < 40; ++index )
             {
                 string path = "data/item";
                 path.push_back( static_cast<utf8>( '0' + index / 10 ) );
                 path.push_back( static_cast<utf8>( '0' + index % 10 ) );
                 path += ".xml";
-                listEntry.emplace_back( path, makeBytes( 10 + index, 1000 + index * 97 ) );
+                entries.emplace_back( path, makeBytes( 10 + index, 1000 + index * 97 ) );
             }
-            return listEntry;
+            return entries;
         }
     };
     using Util = PackWriterTestUtil;
@@ -60,15 +60,15 @@ namespace
 SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
 {
     const AbsolutePath                             packPath  = test::makeScratchPath( "SwPackWriterTest.pack" );
-    const vector<pair<string, vector<uint8>>> listEntry = Util::makeEntries();
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ), listEntry ) );
+    const vector<pair<string, vector<uint8>>> entries = Util::makeEntries();
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ), entries ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), reader.getFileCount() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( entries.size() ), reader.getFileCount() );
     SW_EXPECT_TRUE( reader.getMountDomain() == "game/test" );
     SW_EXPECT_EQUAL( PackTestUtil::kBlockSize, static_cast<uint32>( reader.getHeader()._blockSize ) ); // 묶음 칸은 참조로 넘기지 않는다
-    for ( const pair<string, vector<uint8>>& entry : listEntry )
+    for ( const pair<string, vector<uint8>>& entry : entries )
     {
         vector<uint8> bytes;
         SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
@@ -89,18 +89,18 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     }
     vector<uint8> other = shared;
     other.back() ^= 1;
-    vector<pair<string, vector<uint8>>> listEntry{
+    vector<pair<string, vector<uint8>>> entries{
         {"a.bin", shared},
         {"b.bin", shared},
         {"c.bin",  other},
         {"d.bin", shared}
     };
-    VectorUtil::sort( listEntry, []( const auto& left, const auto& right )
+    VectorUtil::sort( entries, []( const auto& left, const auto& right )
     { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
 
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test" ) ).has_value() );
-    for ( const pair<string, vector<uint8>>& entry : listEntry )
+    for ( const pair<string, vector<uint8>>& entry : entries )
     {
         SW_REQUIRE_TRUE( writer.append( entry.first, PackEntryStorage::Blocks, entry.second ).has_value() );
     }
@@ -108,17 +108,17 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
-    unordered_set<uint64> uniqueOffset;
-    for ( const pair<string, vector<uint8>>& entry : listEntry )
+    unordered_set<uint64> offsetSet;
+    for ( const pair<string, vector<uint8>>& entry : entries )
     {
         vector<uint8> bytes;
         PackFileEntry fileEntry;
         SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
         SW_REQUIRE_TRUE( reader.getFileEntry( entry.first, fileEntry ) );
-        uniqueOffset.insert( fileEntry._dataOffset );
+        offsetSet.insert( fileEntry._dataOffset );
     }
-    SW_EXPECT_EQUAL( size_t( 2 ), uniqueOffset.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), offsetSet.size() );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -162,12 +162,12 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
 SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
 {
     const AbsolutePath                       packPath  = test::makeScratchPath( "SwPackWriterHash.pack" );
-    vector<pair<string, vector<uint8>>> listEntry = Util::makeEntries();
-    VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
+    vector<pair<string, vector<uint8>>> entries = Util::makeEntries();
+    VectorUtil::sort( entries, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
     { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ) ).has_value() );
-    for ( pair<string, vector<uint8>>& entry : listEntry )
+    for ( pair<string, vector<uint8>>& entry : entries )
     {
         SW_REQUIRE_TRUE( writer.append( entry.first, PackEntryStorage::Blocks, std::move( entry.second ) ).has_value() );
     }
@@ -179,7 +179,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
     SW_EXPECT_EQUAL( ContentHash::computeBytesHash( fileBytes ), result->_contentHash );
     SW_EXPECT_EQUAL( static_cast<uint64>( fileBytes.size() ), result->_fileSize );
     SW_EXPECT_TRUE( result->_indexOffset < result->_fileSize );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), result->_stats._entryCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( entries.size() ), result->_stats._entryCount );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
@@ -188,14 +188,14 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
 {
     const AbsolutePath packPath   = test::makeScratchPath( "SwPackWriterSlot.pack" );
     const string       keptPath   = "data/kept.xml";
-    const auto         writeSlots = [&packPath]( const vector<string>& listPath, uint8 fill ) -> optional<PackWriteResult>
+    const auto         writeSlots = [&packPath]( const vector<string>& paths, uint8 fill ) -> optional<PackWriteResult>
     {
-        vector<pair<string, vector<uint8>>> listEntry;
-        for ( const string& path : listPath )
+        vector<pair<string, vector<uint8>>> entries;
+        for ( const string& path : paths )
         {
-            listEntry.emplace_back( path, vector<uint8>( size_t{ 3 } * kPackSectorAlignment, fill ) );
+            entries.emplace_back( path, vector<uint8>( size_t{ 3 } * kPackSectorAlignment, fill ) );
         }
-        VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
+        VectorUtil::sort( entries, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
         { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
         PackWriterDesc desc    = PackTestUtil::makeDesc( "game/test" );
         desc._layoutMode       = PackLayoutMode::Slot;
@@ -203,9 +203,9 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
         desc._maxHolePercent   = 25;
         PackStreamWriter writer;
         expected<void>   step = writer.open( packPath, desc );
-        for ( size_t index = 0; index < listEntry.size() && step.has_value(); ++index )
+        for ( size_t index = 0; index < entries.size() && step.has_value(); ++index )
         {
-            step = writer.append( listEntry[index].first, PackEntryStorage::Blocks, std::move( listEntry[index].second ) );
+            step = writer.append( entries[index].first, PackEntryStorage::Blocks, std::move( entries[index].second ) );
         }
         if ( step.has_value() == false )
             return nullopt;

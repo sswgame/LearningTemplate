@@ -141,11 +141,11 @@ namespace sw
         REFLECT_BODY( DevOnly );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RhythmChart>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".chart.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RhythmChart.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "RhythmChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RhythmChart", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         RhythmChart();
 
@@ -166,9 +166,9 @@ namespace sw
         float32 computeNoteY( float32 noteBeat, float32 currentTime, float32 hiSpeed, RhythmScrollMode mode = RhythmScrollMode::ConstantSpeed ) const;
 
         /** @brief 박 0 부터 @p endBeat 까지 마디선의 박을 채웁니다(변박을 반영하며 기본은 4박입니다). */
-        void fillMeasureLineBeats( float32 endBeat, vector<float32>& outListBeat ) const;
+        void fillMeasureLineBeats( float32 endBeat, vector<float32>& outBeats ) const;
 
-        const vector<RhythmNote>& getNotes() const { return _listNote; }
+        const vector<RhythmNote>& getNotes() const { return _notes; }
         const string&             getTitle() const { return _title; }
         const string&             getArtist() const { return _artist; }
         int32                     getLevel() const { return _level; }
@@ -182,13 +182,13 @@ namespace sw
         /** @brief 에셋 경로의 악보를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RhythmChart>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        void               makeTimingPoints( const vector<RhythmBpmChange>& listBpmChange, const vector<RhythmStop>& listStop );
+        void               makeTimingPoints( const vector<RhythmBpmChange>& bpmChanges, const vector<RhythmStop>& stops );
 
     private:
-        vector<RhythmNote> _listNote;
+        vector<RhythmNote> _notes;
         PROPERTY( Transient )
-        vector<RhythmTimingPoint>   _listTimingPoint; ///< 박 순서이며 곧 시각 순서이다
-        vector<RhythmMeasureChange> _listMeasureChange;
+        vector<RhythmTimingPoint>   _timingPoints; ///< 박 순서이며 곧 시각 순서이다
+        vector<RhythmMeasureChange> _measureChanges;
         string                      _title;
         string                      _artist;
         float32                     _offset;

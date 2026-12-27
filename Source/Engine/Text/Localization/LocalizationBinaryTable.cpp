@@ -37,7 +37,7 @@ namespace sw
         const expected<uint64> keyHash = _keyIndex.add( key );
         if ( keyHash.has_value() == false )
             return unexpected( keyHash.error() );
-        _mapText[*keyHash] = string( text );
+        _textMap[*keyHash] = string( text );
         return {};
     }
 
@@ -48,21 +48,21 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _culture.size() ) );
         outBytes.insert( outBytes.end(), _culture.begin(), _culture.end() );
         uint32 blobBytes = 0;
-        for ( const auto& [hash, text] : _mapText )
+        for ( const auto& [hash, text] : _textMap )
         {
             blobBytes += static_cast<uint32>( text.size() );
         }
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _mapText.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _textMap.size() ) );
         ByteOrderCodec::appendUint32( outBytes, blobBytes );
         uint32 offset = 0;
-        for ( const auto& [hash, text] : _mapText )
+        for ( const auto& [hash, text] : _textMap )
         {
             ByteOrderCodec::appendUint64( outBytes, hash );
             ByteOrderCodec::appendUint32( outBytes, offset );
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
             offset += static_cast<uint32>( text.size() );
         }
-        for ( const auto& [hash, text] : _mapText )
+        for ( const auto& [hash, text] : _textMap )
         {
             outBytes.insert( outBytes.end(), text.begin(), text.end() );
         }
@@ -103,7 +103,7 @@ namespace sw
         ByteReader   table{ pData + reader.getOffset(), static_cast<size_t>( tableBytes ) };
         const uint8* pBlob = pData + reader.getOffset() + tableBytes;
 
-        map<uint64, string> mapText;
+        map<uint64, string> textMap;
         for ( uint32 entryIndex = 0; entryIndex < entryCount; ++entryIndex )
         {
             const uint64 hash   = table.readUint64();
@@ -111,10 +111,10 @@ namespace sw
             const uint32 length = table.readUint32();
             if ( ByteReader::isRangeInside( offset, length, blobBytes ) == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "locres text is out of range" } );
-            mapText[hash] = string( reinterpret_cast<const utf8*>( pBlob + offset ), length );
+            textMap[hash] = string( reinterpret_cast<const utf8*>( pBlob + offset ), length );
         }
         _culture = std::move( culture );
-        _mapText = std::move( mapText );
+        _textMap = std::move( textMap );
         _keyIndex.clear(); // 읽은 표에는 키 글이 없다
         return {};
     }

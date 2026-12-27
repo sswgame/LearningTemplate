@@ -131,16 +131,16 @@ namespace sw
         string _name;
 
         PROPERTY( MaxCount = 4 )
-        vector<int16> _listValue;
+        vector<int16> _valueList;
 
         PROPERTY()
-        array<uint8, 3> _arrByte{};
+        array<uint8, 3> _byteArray{};
 
         PROPERTY()
         LayoutSamplePoint _point;
 
         PROPERTY( MaxCount = 2 )
-        vector<LayoutSampleStat> _listStat;
+        vector<LayoutSampleStat> _stats;
 
         LayoutSample()
             : _bFirst{ 0 }
@@ -174,7 +174,7 @@ namespace sw
         float3 _position{ 0.0f, 0.0f, 0.0f };
 
         PROPERTY()
-        vector<int32> _listCache; ///< 길이가 없어 전체 스키마는 적격이 아니다
+        vector<int32> _caches; ///< 길이가 없어 전체 스키마는 적격이 아니다
     };
 
     /** @brief 범위가 있는 시간 길이 칸입니다. 경계는 `Units`(ms)로 적고, 스키마는 int64 나노초로 싣는다(`LayoutSerializerTest.DurationRangeIsInTheDeclaredUnit`). */
@@ -207,7 +207,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        array<int32, 3> _arrValue{};
+        array<int32, 3> _valueArray{};
     };
 
     /** @brief 열거자로 색인하는 배열 칸입니다 — 머리(스키마 해시) 뒤의 본문은 원소 수가 같은 고정 배열과 한 비트도 다르지 않아야 한다. 해시는 타입 · 칸 철자를 섞어 다르다. */
@@ -217,6 +217,6 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        EnumArray<LayoutSampleMode, int32> _arrValue{};
+        EnumArray<LayoutSampleMode, int32> _valueArray{};
     };
 } // namespace sw

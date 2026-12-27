@@ -3,7 +3,7 @@
 	<gameObjects>
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
 					                                   _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                                   _starterLevel="10"
@@ -36,7 +36,7 @@
 					                                   _seed="7"
 					                                   _resultHold="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
 						<_walkSettings _moveSpeed="4" _min="-6,-3" _max="16,3" />
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="MoveUsed"></entry>
 							<entry key="NoPp">MonsterCollectorRefused</entry>
 							<entry key="Missed">MonsterCollectorMissed</entry>
@@ -66,18 +66,18 @@
 							<entry key="Escaped">MonsterCollectorEscaped</entry>
 							<entry key="EscapeFailed">MonsterCollectorRefused</entry>
 								<entry key="TraitTriggered">MonsterCollectorStat</entry>
-						</_arrEventSound>
-						<_listStarter>
+						</_eventSounds>
+						<_starters>
 							<item>sprout</item>
 							<item>twig</item>
-						</_listStarter>
-						<_listTrainerFoe>
+						</_starters>
+						<_trainerFoes>
 							<item>dummy</item>
-						</_listTrainerFoe>
-						<_listTwinFoe>
+						</_trainerFoes>
+						<_twinFoes>
 							<item>crusher</item>
 							<item>crusher</item>
-						</_listTwinFoe>
+						</_twinFoes>
 					</MonsterCollectorGameModeComponent>
 					<MonsterCollectorViewComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
@@ -105,7 +105,7 @@
 					                                 _foeColor="1,0.5,0.2,1"
 					                                 _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -2,7 +2,7 @@
  * @file ModulesViewModel.h
  * @brief 모듈 창의 모델 — 카탈로그 · 해석, 종류 · 켜짐 필터, 고른 모듈, 켜고 끄기 미리보기(함께 꺼지고 켜지는 모듈), 프로젝트 매니페스트 고쳐 쓰기. ImGui 를 모릅니다.
  * @details 패널(`ModulesPanel`)은 표 · 상세 · 확인 창을 그리고 검색 글 · 팝업 열기만 든다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
- *          (언리얼 Plugins 창이 `IPluginManager` 데이터와 Slate 화면을 나누는 것과 같다). 쓰는 곳은 `Source/Game/Samples/<활성 게임>/SWGame.module.json` 의 `_listModuleOverride` 이고,
+ *          (언리얼 Plugins 창이 `IPluginManager` 데이터와 Slate 화면을 나누는 것과 같다). 쓰는 곳은 `Source/Game/Samples/<활성 게임>/SWGame.module.json` 의 `_moduleOverrides` 이고,
  *          적용은 Build(매니페스트가 구성 의존이라 ninja 가 다시 구성한다) 뒤 다시 시작이다.
  *          미리보기는 모듈 표의 `resolve` 명령(빌드가 쓰는 생성기)을 다시 돌려 얻는다 — 해석 규칙은 C++ 에 없다.
  */
@@ -48,7 +48,7 @@ namespace sw::editor
     {
     public:
         /** @brief 표에 보이는 종류 순서입니다. */
-        static constexpr ModuleType kArrTypeOrder[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };
+        static constexpr ModuleType kTypeOrders[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };
 
         ModulesViewModel();
 
@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
         string findInactiveReason( const string& name ) const;
         /** @brief 카탈로그의 모듈마다 한 줄입니다(매니페스트 순서). */
-        const vector<ModuleRow>& getRows() const { return _listRow; }
+        const vector<ModuleRow>& getRows() const { return _rows; }
 
         // ------------------------------------------------------------------------------
         // 2) 필터 · 고름
@@ -80,7 +80,7 @@ namespace sw::editor
         /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
         bool matchesStateFilter( bool bActive ) const;
         /**
-         * @brief `kArrTypeOrder[typeIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
+         * @brief `kTypeOrders[typeIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
          * @details 검색 글 · 켜짐 필터 · 줄(`applyModuleTable`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
          */
         const vector<const ModuleRow*>& syncShownRows( uint32 typeIndex, string_view filterText );
@@ -114,8 +114,8 @@ namespace sw::editor
         bool                               hasPending() const { return _pendingModule.empty() == false; }
         const string&                      getPendingModule() const { return _pendingModule; }
         bool                               isPendingEnabled() const { return _bPendingEnabled; }
-        const vector<ModuleInactiveEntry>& getNewlyInactive() const { return _listNewlyInactive; }
-        const vector<string>&              getNewlyActive() const { return _listNewlyActive; }
+        const vector<ModuleInactiveEntry>& getNewlyInactive() const { return _newlyInactiveList; }
+        const vector<string>&              getNewlyActive() const { return _newlyActiveList; }
         /** @brief 이 실행에서 매니페스트를 고쳤으면 true 입니다 — 빌드 · 다시 시작 띠를 보인다. */
         bool hasChangedSinceStart() const { return _bChangedSinceStart; }
 
@@ -125,18 +125,18 @@ namespace sw::editor
     private:
         ModuleCatalog               _catalog;
         ModuleResolution            _resolution;
-        vector<ModuleRow>           _listRow;                                   ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
-        vector<const ModuleRow*>    _arrShownRow[SW_COUNT_OF( kArrTypeOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
-        string                      _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
-        ModuleStateFilter           _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
+        vector<ModuleRow>           _rows;                                  ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
+        vector<const ModuleRow*>    _shownRows[SW_COUNT_OF( kTypeOrders )]; ///< 종류마다 거른 줄(`syncShownRows`)
+        string                      _shownFilterText;                       ///< 거른 줄을 지은 때의 검색 글
+        ModuleStateFilter           _shownStateFilter;                      ///< 거른 줄을 지은 때의 켜짐 필터
         uint32                      _shownRebuildCount;
         string                      _loadError;
         string                      _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
         string                      _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
         int32                       _typeFilter;     ///< 보일 종류(`ModuleType` 값, -1 은 전부)
         ModuleStateFilter           _stateFilter;
-        vector<ModuleInactiveEntry> _listNewlyInactive;
-        vector<string>              _listNewlyActive;
+        vector<ModuleInactiveEntry> _newlyInactiveList;
+        vector<string>              _newlyActiveList;
         uint8                       _bPendingEnabled    : 1;
         uint8                       _bChangedSinceStart : 1; ///< 이 실행에서 매니페스트를 고쳤다 — 빌드 · 다시 시작 띠를 보인다
         uint8                       _bLoaded            : 1; ///< 카탈로그를 한 번 읽었다

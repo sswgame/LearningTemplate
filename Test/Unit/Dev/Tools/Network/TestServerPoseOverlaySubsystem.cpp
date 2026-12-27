@@ -32,8 +32,8 @@ namespace
 /** @brief [ServerPoseOverlaySubsystemTest] 쓴 글을 되읽으면 이름(공백 포함) · 위치 · 회전 · 상자가 그대로고, 없는 묶음은 없는 채다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
 {
-    vector<AuthorityPose> listPose;
-    listPose.push_back( ServerPoseOverlayTestUtil::makePose( "Plain", float3{ 1.0f, -2.0f, 3.5f } ) );
+    vector<AuthorityPose> poses;
+    poses.push_back( ServerPoseOverlayTestUtil::makePose( "Plain", float3{ 1.0f, -2.0f, 3.5f } ) );
     AuthorityPose full = ServerPoseOverlayTestUtil::makePose( "Guard Tower 2", float3{ 4.0f, 5.0f, 6.0f } );
     full._bHasRotation = true;
     full._rotation     = float4{ 0.0f, 0.5f, 0.0f, 0.25f };
@@ -42,72 +42,72 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
         float3{ 4.0f, 6.0f, 6.0f }
     };
     full._boxHalfExtent = float3{ 0.5f, 1.0f, 0.5f };
-    listPose.push_back( full );
+    poses.push_back( full );
 
     string text;
-    ServerPoseOverlaySubsystem::writePoses( listPose, text );
-    vector<AuthorityPose> listRead;
-    ServerPoseOverlaySubsystem::parsePoses( text, listRead );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRead.size() );
-    SW_EXPECT_EQUAL( string( "Plain" ), listRead[0]._name );
-    SW_EXPECT_NEAR( 3.5f, listRead[0]._position._value._z, 1.0e-4f );
-    SW_EXPECT_FALSE( listRead[0]._bHasRotation );
-    SW_EXPECT_FALSE( listRead[0]._bHasBox );
-    SW_EXPECT_EQUAL( string( "Guard Tower 2" ), listRead[1]._name );
-    SW_EXPECT_NEAR( 5.0f, listRead[1]._position._value._y, 1.0e-4f );
-    SW_REQUIRE_TRUE( listRead[1]._bHasRotation );
-    SW_EXPECT_NEAR( 0.5f, listRead[1]._rotation._y, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.25f, listRead[1]._rotation._w, 1.0e-4f );
-    SW_REQUIRE_TRUE( listRead[1]._bHasBox );
-    SW_EXPECT_NEAR( 6.0f, listRead[1]._boxCenter._value._y, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, listRead[1]._boxHalfExtent._y, 1.0e-4f );
+    ServerPoseOverlaySubsystem::writePoses( poses, text );
+    vector<AuthorityPose> reads;
+    ServerPoseOverlaySubsystem::parsePoses( text, reads );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, reads.size() );
+    SW_EXPECT_EQUAL( string( "Plain" ), reads[0]._name );
+    SW_EXPECT_NEAR( 3.5f, reads[0]._position._value._z, 1.0e-4f );
+    SW_EXPECT_FALSE( reads[0]._bHasRotation );
+    SW_EXPECT_FALSE( reads[0]._bHasBox );
+    SW_EXPECT_EQUAL( string( "Guard Tower 2" ), reads[1]._name );
+    SW_EXPECT_NEAR( 5.0f, reads[1]._position._value._y, 1.0e-4f );
+    SW_REQUIRE_TRUE( reads[1]._bHasRotation );
+    SW_EXPECT_NEAR( 0.5f, reads[1]._rotation._y, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.25f, reads[1]._rotation._w, 1.0e-4f );
+    SW_REQUIRE_TRUE( reads[1]._bHasBox );
+    SW_EXPECT_NEAR( 6.0f, reads[1]._boxCenter._value._y, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, reads[1]._boxHalfExtent._y, 1.0e-4f );
 }
 
 /** @brief [ServerPoseOverlaySubsystemTest] 위치 셋이 없거나 이름이 없는 줄 · 빈 줄은 건너뛰고 나머지는 읽는다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, BrokenLinesAreSkipped )
 {
-    vector<AuthorityPose> listRead;
-    listRead.push_back( AuthorityPose{} ); // 지난 값은 비운다
-    ServerPoseOverlaySubsystem::parsePoses( "Crate 1 2\n\n1 2 3\nBarrel 7 8 9\r\nDoor x 2 3\n", listRead );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRead.size() );
-    SW_EXPECT_EQUAL( string( "Barrel" ), listRead[0]._name );
-    SW_EXPECT_NEAR( 9.0f, listRead[0]._position._value._z, 1.0e-4f );
+    vector<AuthorityPose> reads;
+    reads.push_back( AuthorityPose{} ); // 지난 값은 비운다
+    ServerPoseOverlaySubsystem::parsePoses( "Crate 1 2\n\n1 2 3\nBarrel 7 8 9\r\nDoor x 2 3\n", reads );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, reads.size() );
+    SW_EXPECT_EQUAL( string( "Barrel" ), reads[0]._name );
+    SW_EXPECT_NEAR( 9.0f, reads[0]._position._value._z, 1.0e-4f );
 }
 
 /** @brief [ServerPoseOverlaySubsystemTest] 차이는 이름이 같은 쌍만, 거리가 큰 순서이고, 회전 · 상자 차이는 두 쪽에 다 있을 때만 잰다 */
 SW_TEST_CASE( ServerPoseOverlaySubsystemTest, DeltasPairByNameFarthestFirst )
 {
-    vector<AuthorityPose> listLocal;
-    listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{} ) );
-    listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{} ) );
-    listLocal.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyLocal", float3{} ) );
-    listLocal[1]._bHasRotation = true; // 단위 회전
+    vector<AuthorityPose> localList;
+    localList.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{} ) );
+    localList.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{} ) );
+    localList.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyLocal", float3{} ) );
+    localList[1]._bHasRotation = true; // 단위 회전
 
-    vector<AuthorityPose> listServer;
-    listServer.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{ 1.0f, 0.0f, 0.0f } ) );
-    listServer.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{ 0.0f, 3.0f, 4.0f } ) );
-    listServer.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyServer", float3{} ) );
-    listServer[0]._bHasRotation = true; // 로컬에 회전이 없다
-    listServer[1]._bHasRotation = true;
-    listServer[1]._rotation     = float4{ 0.0f, 0.70710678f, 0.0f, 0.70710678f }; // Y 90 도
-    listServer[1]._bHasBox      = true;
+    vector<AuthorityPose> servers;
+    servers.push_back( ServerPoseOverlayTestUtil::makePose( "Near", float3{ 1.0f, 0.0f, 0.0f } ) );
+    servers.push_back( ServerPoseOverlayTestUtil::makePose( "Far", float3{ 0.0f, 3.0f, 4.0f } ) );
+    servers.push_back( ServerPoseOverlayTestUtil::makePose( "OnlyServer", float3{} ) );
+    servers[0]._bHasRotation = true; // 로컬에 회전이 없다
+    servers[1]._bHasRotation = true;
+    servers[1]._rotation     = float4{ 0.0f, 0.70710678f, 0.0f, 0.70710678f }; // Y 90 도
+    servers[1]._bHasBox      = true;
 
-    vector<AuthorityDelta> listDelta;
-    ServerPoseOverlaySubsystem::sortByName( listLocal ); // 짝 맞추기는 이름 순 두 목록을 병합으로 걷는다
-    ServerPoseOverlaySubsystem::sortByName( listServer );
-    ServerPoseOverlaySubsystem::computeDeltas( listLocal, listServer, listDelta );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDelta.size() );
-    SW_EXPECT_EQUAL( string( "Far" ), listDelta[0]._name );
-    SW_EXPECT_NEAR( 5.0f, listDelta[0]._distance, 1.0e-4f );
-    SW_EXPECT_NEAR( 90.0f, listDelta[0]._angleDegrees, 0.05f );
-    SW_EXPECT_TRUE( listDelta[0]._bHasServerBox );
-    SW_EXPECT_FALSE( listDelta[0]._bHasBoxPair );
-    SW_EXPECT_EQUAL( string( "Near" ), listDelta[1]._name );
-    SW_EXPECT_NEAR( 1.0f, listDelta[1]._distance, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, listDelta[1]._angleDegrees, 1.0e-4f );
+    vector<AuthorityDelta> deltas;
+    ServerPoseOverlaySubsystem::sortByName( localList ); // 짝 맞추기는 이름 순 두 목록을 병합으로 걷는다
+    ServerPoseOverlaySubsystem::sortByName( servers );
+    ServerPoseOverlaySubsystem::computeDeltas( localList, servers, deltas );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, deltas.size() );
+    SW_EXPECT_EQUAL( string( "Far" ), deltas[0]._name );
+    SW_EXPECT_NEAR( 5.0f, deltas[0]._distance, 1.0e-4f );
+    SW_EXPECT_NEAR( 90.0f, deltas[0]._angleDegrees, 0.05f );
+    SW_EXPECT_TRUE( deltas[0]._bHasServerBox );
+    SW_EXPECT_FALSE( deltas[0]._bHasBoxPair );
+    SW_EXPECT_EQUAL( string( "Near" ), deltas[1]._name );
+    SW_EXPECT_NEAR( 1.0f, deltas[1]._distance, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, deltas[1]._angleDegrees, 1.0e-4f );
 
     string report;
-    ServerPoseOverlaySubsystem::writeReport( listDelta, report );
+    ServerPoseOverlaySubsystem::writeReport( deltas, report );
     SW_EXPECT_TRUE( StringUtil::startsWith( report, "Far " ) );
     SW_EXPECT_TRUE( StringUtil::contains( report, "\nNear " ) );
     SW_EXPECT_TRUE( StringUtil::contains( report, " server " ) );
@@ -122,13 +122,13 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, CollectsNamedTransformsInNameOrder
     (void)manager.createGameObject( hashed_string( "Logic" ) ); // 트랜스폼이 없다
     manager.beginPlay();
 
-    vector<AuthorityPose> listPose;
-    ServerPoseOverlaySubsystem::collectPoses( manager, listPose );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listPose.size() );
-    SW_EXPECT_EQUAL( string( "Alpha" ), listPose[0]._name );
-    SW_EXPECT_EQUAL( string( "Zed" ), listPose[1]._name );
-    SW_EXPECT_NEAR( 2.0f, listPose[1]._position._value._x, 1.0e-4f );
-    SW_EXPECT_TRUE( listPose[1]._bHasRotation );
+    vector<AuthorityPose> poses;
+    ServerPoseOverlaySubsystem::collectPoses( manager, poses );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, poses.size() );
+    SW_EXPECT_EQUAL( string( "Alpha" ), poses[0]._name );
+    SW_EXPECT_EQUAL( string( "Zed" ), poses[1]._name );
+    SW_EXPECT_NEAR( 2.0f, poses[1]._position._value._x, 1.0e-4f );
+    SW_EXPECT_TRUE( poses[1]._bHasRotation );
 
     const ServerPoseOverlaySubsystem overlay;
     string                           text;

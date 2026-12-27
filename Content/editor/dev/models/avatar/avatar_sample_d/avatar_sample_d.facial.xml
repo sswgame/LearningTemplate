@@ -1,103 +1,103 @@
 <FacialRig>
-	<_listExpression>
+	<_expressions>
 		<FacialPose _name="neutral">
-			<_listTarget />
+			<_targets />
 		</FacialPose>
 		<FacialPose _name="aa">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target29" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="ih">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target30" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="ou">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target31" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="ee">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target32" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="oh">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target33" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="blink">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target12" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="blinkLeft">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target14" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="blinkRight">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target13" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="angry">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target0" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="relaxed">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target1" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="happy">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target2" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="sad">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target3" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="Surprised">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target4" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="Extra">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target20" _weight="1" />
 				<FacialTargetWeight _target="target40" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
-	</_listExpression>
-	<_listViseme>
+	</_expressions>
+	<_visemes>
 		<FacialPose _name="sil">
-			<_listTarget />
+			<_targets />
 		</FacialPose>
 		<FacialPose _name="AA">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target29" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="EE">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target32" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
 		<FacialPose _name="OO">
-			<_listTarget>
+			<_targets>
 				<FacialTargetWeight _target="target31" _weight="1" />
-			</_listTarget>
+			</_targets>
 		</FacialPose>
-	</_listViseme>
+	</_visemes>
 	<_blink>
-		<_listTarget>
+		<_targets>
 			<item>target12</item>
-		</_listTarget>
+		</_targets>
 	</_blink>
 </FacialRig>

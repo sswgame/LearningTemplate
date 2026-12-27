@@ -55,15 +55,15 @@ namespace sw
         outPlan._moveCell    = unit._cell;
 
         GridReachability reach;
-        vector<int2>     listStand;
+        vector<int2>     stands;
         if ( unit._bMoved == SW_FALSE )
         {
             field.computeMoveRange( unitIndex, reach );
-            reach.collectReachable( listStand );
+            reach.collectReachable( stands );
         }
         else
         {
-            listStand.push_back( unit._cell );
+            stands.push_back( unit._cell );
         }
         if ( unit._bAttacked == SW_TRUE )
             return true; // 이미 공격했으므로 제자리에서 끝낸다
@@ -71,13 +71,13 @@ namespace sw
         int32        bestScore = SRPGCommanderAIInternal::kNoScore;
         int32        bestCost  = 0;
         SRPGForecast forecast;
-        for ( const int2& stand : listStand )
+        for ( const int2& stand : stands )
         {
             const int32 cost       = unit._bMoved == SW_FALSE ? reach.getCost( stand ) : 0;
             const bool  bAfterMove = unit._bMoved == SW_TRUE || stand != unit._cell;
-            for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( unit._listWeapon.size() ); ++weaponIndex )
+            for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( unit._weaponList.size() ); ++weaponIndex )
             {
-                if ( unit._listWeapon[static_cast<size_t>( weaponIndex )]->isMap() )
+                if ( unit._weaponList[static_cast<size_t>( weaponIndex )]->isMap() )
                     continue;
                 for ( int32 targetIndex = 0; targetIndex < static_cast<int32>( field.getUnits().size() ); ++targetIndex )
                 {
@@ -102,7 +102,7 @@ namespace sw
         // 공격할 대상이 없으면 가장 가까운 적에게 다가간다(거리가 같으면 덜 걷는 셀을 고른다).
         int32 bestDistance = field.computeNearestHostileDistance( unit, unit._cell );
         bestCost           = 0;
-        for ( const int2& stand : listStand )
+        for ( const int2& stand : stands )
         {
             const int32 distance = field.computeNearestHostileDistance( unit, stand );
             const int32 cost     = unit._bMoved == SW_FALSE ? reach.getCost( stand ) : 0;

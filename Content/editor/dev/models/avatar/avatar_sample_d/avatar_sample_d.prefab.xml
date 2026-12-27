@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="avatar_sample_d">
 	<GameObject _schemaVersion="0" _name="avatar_sample_d" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
 			                       _localID="1"
 			                       _bActive="true"
@@ -124,6 +124,6 @@
 			                       _localID="21"
 			                       _bActive="true"
 			                       _rigPath="guid:43b7c296cf42faf53313fa2ed88eeacc" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

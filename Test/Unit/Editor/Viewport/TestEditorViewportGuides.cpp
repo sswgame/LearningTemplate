@@ -24,7 +24,7 @@ SW_TEST_CASE( EditorViewportGuidesTest, OrientationCubeHandleIsFoundBeforeDrawin
     const float2           xHandle{ layout._center._x + EditorViewportGuides::kOrientationCubeRadius * 0.78f, layout._center._y };
     const optional<uint32> found = layout.findHandleAt( xHandle );
     SW_REQUIRE_TRUE( found.has_value() );
-    const EditorViewportGuides::OrientationCubeHandle& handle = layout._arrHandle[*found];
+    const EditorViewportGuides::OrientationCubeHandle& handle = layout._handles[*found];
     SW_EXPECT_EQUAL( 0u, handle._axisIndex );
     SW_EXPECT_NEAR( -90.0f, handle._targetRotation._y, 1e-4f );
     SW_EXPECT_FALSE( layout.findHandleAt( float2{ 10.0f, 10.0f } ).has_value() );
@@ -37,13 +37,13 @@ SW_TEST_CASE( EditorViewportGuidesTest, OrientationCubeHandleIsFoundBeforeDrawin
 SW_TEST_CASE( EditorViewportGuidesTest, OrientationCubeFollowsCameraAxes )
 {
     const EditorViewportGuides::OrientationCubeLayout layout = EditorViewportGuides::computeOrientationCube( float2{ 0.0f, 0.0f }, float2{ 400.0f, 300.0f }, 0.0f, float3{ 0.0f, 0.0f, 0.0f } );
-    for ( const EditorViewportGuides::OrientationCubeHandle& handle : layout._arrHandle )
+    for ( const EditorViewportGuides::OrientationCubeHandle& handle : layout._handles )
     {
         if ( handle._axisIndex == 2 ) // +Y
             SW_EXPECT_TRUE( handle._position._y < layout._center._y );
     }
     // 손잡이는 깊이 오름차순이라 마지막이 맨 앞이다.
-    SW_EXPECT_EQUAL( 5u, layout._arrHandle[EditorViewportGuides::kOrientationAxisCount - 1]._axisIndex ); // -Z
+    SW_EXPECT_EQUAL( 5u, layout._handles[EditorViewportGuides::kOrientationAxisCount - 1]._axisIndex ); // -Z
 }
 
 SW_TEST_FILE_END()

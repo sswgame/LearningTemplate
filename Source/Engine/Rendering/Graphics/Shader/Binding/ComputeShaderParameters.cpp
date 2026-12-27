@@ -45,9 +45,9 @@ namespace sw
     ComputeShaderBindings::ComputeShaderBindings()
         : _pParameter{ nullptr }
         , _count{ 0 }
-        , _arrSlot{}
+        , _slots{}
     {
-        for ( uint8& slot : _arrSlot )
+        for ( uint8& slot : _slots )
         {
             slot = kAbsentSlot;
         }
@@ -97,14 +97,14 @@ namespace sw
                 continue;
             }
             // UAV 서수는 RW 버퍼와 RW 텍스처를 다 받는다. 같은 이름이 두 자리에 오면 뒤 것이 앞 레지스터를 덮어 한쪽이 걸리지 않는다.
-            if ( outBindings._arrSlot[found] != kAbsentSlot )
+            if ( outBindings._slots[found] != kAbsentSlot )
             {
                 SW_LOG_ERROR_ID( "ComputeShaderBindings.DuplicateParameter", "Compute shader '%#' declares '%#' at register %# and %# - one table entry cannot bind both, the PSO is not used",
-                                 label, slot._name.c_str(), static_cast<uint32>( outBindings._arrSlot[found] ), slot._registerIndex );
+                                 label, slot._name.c_str(), static_cast<uint32>( outBindings._slots[found] ), slot._registerIndex );
                 bResolved = false;
                 continue;
             }
-            outBindings._arrSlot[found] = static_cast<uint8>( slot._registerIndex );
+            outBindings._slots[found] = static_cast<uint8>( slot._registerIndex );
         }
         if ( bResolved == false )
         {
@@ -142,7 +142,7 @@ namespace sw
         commands.setComputePipelineState( pso );
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
-            const uint8  slot  = _arrSlot[ordinal];
+            const uint8  slot  = _slots[ordinal];
             const uint32 value = pValue[ordinal]._value;
             if ( slot == kAbsentSlot || value == static_cast<uint32>( kInvalidDescriptorIndex ) )
                 continue;

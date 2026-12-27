@@ -23,7 +23,7 @@ namespace sw
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
-        , _listRefusedProgressFile{}
+        , _refusedProgressFiles{}
     {
     }
 
@@ -137,15 +137,15 @@ namespace sw
 
     bool PlayerStatsSubsystem::isProgressFileRefused( string_view fileName ) const
     {
-        return VectorUtil::contains( _listRefusedProgressFile, string( fileName ) );
+        return VectorUtil::contains( _refusedProgressFiles, string( fileName ) );
     }
 
     void PlayerStatsSubsystem::recordProgressRead( string_view fileName, bool bRead )
     {
         const string name( fileName );
-        (void)VectorUtil::removeSingle( _listRefusedProgressFile, name );
+        (void)VectorUtil::removeSingle( _refusedProgressFiles, name );
         if ( bRead == false )
-            _listRefusedProgressFile.push_back( name );
+            _refusedProgressFiles.push_back( name );
     }
 
     void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode )
@@ -157,13 +157,13 @@ namespace sw
 
     void PlayerStatsSubsystem::discardRefusedProgress( const GameModeComponent& gameMode )
     {
-        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( findProgressFileName( gameMode ) ) );
+        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( findProgressFileName( gameMode ) ) );
     }
 
     void PlayerStatsSubsystem::discardRefusedStats()
     {
-        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kStatsCloudFile ) );
-        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( kAchievementsCloudFile ) );
+        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( kStatsCloudFile ) );
+        (void)VectorUtil::removeSingle( _refusedProgressFiles, string( kAchievementsCloudFile ) );
     }
 
     string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )

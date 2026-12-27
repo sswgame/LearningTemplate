@@ -14,7 +14,7 @@ namespace sw::editor
     /** @brief 히스토리 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct HistoryViewState
     {
-        vector<string> _listLabel{};         ///< 명령 이름(1 번 단계부터). 이름이 없는 명령은 "Command"
+        vector<string> _labels{};            ///< 명령 이름(1 번 단계부터). 이름이 없는 명령은 "Command"
         size_t         _currentIndex{ 0 };   ///< 지금 위치(0 은 처음 상태, n 은 n 번 단계까지 실행)
         bool           _bAvailable{ false }; ///< 되돌리기 스택이 있다
         bool           _bCanUndo{ false };

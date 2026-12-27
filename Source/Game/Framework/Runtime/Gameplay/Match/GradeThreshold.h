@@ -25,10 +25,10 @@ namespace sw
         float32 _min{ 0.0f };
 
         /** @brief @p score 가 닿은 문턱 가운데 가장 높은 줄입니다. 어디에도 닿지 않으면 nullptr 입니다. 가중 평균의 부동소수 오차로 문턱 바로 아래가 되지 않게 느슨한 엡실론을 둔다. */
-        static const GradeThreshold* find( const vector<GradeThreshold>& listThreshold, float32 score )
+        static const GradeThreshold* find( const vector<GradeThreshold>& thresholds, float32 score )
         {
             const GradeThreshold* pBest = nullptr;
-            for ( const GradeThreshold& threshold : listThreshold )
+            for ( const GradeThreshold& threshold : thresholds )
             {
                 const bool bHigher = pBest == nullptr || threshold._min > pBest->_min;
                 if ( score + MathUtil::kLooseEpsilon >= threshold._min && bHigher )

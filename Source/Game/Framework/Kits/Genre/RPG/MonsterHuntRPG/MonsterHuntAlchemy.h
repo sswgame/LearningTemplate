@@ -41,7 +41,7 @@ namespace sw
         AlreadyActive,  ///< 같은 변이 혼합물이 이미 돌고 있다
     };
 
-    /** @brief 지금 돌고 있는 효과 하나입니다(연금술의 상태 칸 `_listEffect` 원소 — 아이템이 카탈로그에 있는지는 연금술의 손 본문이 본다). */
+    /** @brief 지금 돌고 있는 효과 하나입니다(연금술의 상태 칸 `_effectList` 원소 — 아이템이 카탈로그에 있는지는 연금술의 손 본문이 본다). */
     REFLECT()
     struct MonsterHuntActiveEffect
     {
@@ -122,9 +122,9 @@ namespace sw
         PROPERTY( RuntimeState )
         Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )
-        vector<ChargeEntry> _listCharge{};
+        vector<ChargeEntry> _chargeList{};
         PROPERTY( RuntimeState )
-        vector<MonsterHuntActiveEffect> _listEffect{};
+        vector<MonsterHuntActiveEffect> _effectList{};
         const MonsterHuntCatalog*       _pCatalog;
         const RecipeCatalog*            _pRecipeCatalog;
         const ItemCatalog*              _pItemCatalog;

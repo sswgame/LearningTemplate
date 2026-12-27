@@ -82,9 +82,9 @@ namespace sw
         /** @brief 본의 보정입니다. 없으면 nullptr 입니다. */
         const BoneProportionEntry* findBone( const hashed_string& bone ) const;
         /** @brief 보정들입니다. */
-        const vector<BoneProportionEntry>& getEntries() const { return _listEntry; }
+        const vector<BoneProportionEntry>& getEntries() const { return _entryList; }
         /** @brief 모두 비웁니다. */
-        void clear() { _listEntry.clear(); }
+        void clear() { _entryList.clear(); }
         /**
          * @brief 본 배열의 지금 로컬 변환(애니메이션이 정한 것) 위에 보정을 겹치고 모델 변환을 다시 계산합니다.
          * @details 매 프레임 애니메이션 평가 뒤, 스키닝 앞에서 부릅니다(가산 층이라 애니메이션과 겹친다). 배열에 없는 본은 건너뜁니다.
@@ -102,7 +102,7 @@ namespace sw
         BoneProportionEntry& getOrCreateEntry( const hashed_string& bone );
 
     private:
-        vector<BoneProportionEntry> _listEntry;
+        vector<BoneProportionEntry> _entryList;
     };
 
     /** @brief 축의 한쪽(양쪽 또는 음쪽) 끝에서 적용하는 모프와 본 비율입니다. */
@@ -113,7 +113,7 @@ namespace sw
 
         PROPERTY()
         hashed_string               _morph{};
-        vector<BoneProportionEntry> _listBone{};
+        vector<BoneProportionEntry> _boneList{};
     };
 
     /** @brief 체형 축 하나(슬라이더)입니다. 값이 `_max` 면 양쪽이 1, `_min` 이면 음쪽이 1 입니다(0 은 기본 체형). */
@@ -186,18 +186,18 @@ namespace sw
         /** @brief 이름의 축입니다. 없으면 nullptr 입니다. */
         const BodyShapeAxis* findAxis( const hashed_string& name ) const;
         /** @brief 축들입니다. */
-        const vector<BodyShapeAxis>& getAxes() const { return _listAxis; }
+        const vector<BodyShapeAxis>& getAxes() const { return _axes; }
         /**
          * @brief 이 스켈레톤이 일부러 받지 않는 채널(`<Unsupported name/>`)인지 반환합니다. 이런 채널 값은 `evaluate` 가 오류 없이 버린다.
          * @details 아이템은 뼈가 아니라 채널 이름(`Bust.Compression`)에 값을 적는다. 채널을 본 · 모프로 옮기는 매핑은 스켈레톤마다 이 파일이 가진다 —
          *          같은 아이템이 사람 · 작은 몸 · 짐승 스켈레톤에 그대로 맞는다. 매핑도 선언도 없는 채널은 오류다(조용히 건너뛰지 않는다).
          */
         bool                         isUnsupported( const hashed_string& axis ) const;
-        const vector<hashed_string>& getUnsupported() const { return _listUnsupported; }
+        const vector<hashed_string>& getUnsupported() const { return _unsupportedList; }
         /** @brief 발 들림 축 이름입니다(`footLiftAxis`). 비어 있으면 없다. */
         const hashed_string& getFootLiftAxis() const { return _params._footLiftAxis; }
         /** @brief 축 값들에서 발 들림(m)을 구합니다. 발 들림 축이 없으면 0, 값이 없으면 그 축의 기본값이고 범위로 묶습니다. */
-        float32 computeFootLift( vector_reference<const BodyShapeValue> listValue ) const;
+        float32 computeFootLift( vector_reference<const BodyShapeValue> values ) const;
         /**
          * @brief 축이 적은 모프 이름과 본 이름이 몸 형상(@p pBody)과 본 배열(@p pBones)에 있는지 검사합니다(널이면 그쪽은 건너뜁니다).
          * @return 없는 이름이 있으면 @p outIssues 에 문제를 더하고 false 를 반환합니다.
@@ -207,7 +207,7 @@ namespace sw
          * @brief 축 값들을 모프 가중치와 본 비율로 풉니다. 적지 않은 축은 기본값, 범위 밖은 범위로 묶습니다.
          * @return 모르는 축 이름이 있으면 @p outIssues 에 문제를 더하고 false 입니다(아는 축은 그래도 풉니다).
          */
-        bool evaluate( vector_reference<const BodyShapeValue> listValue, vector<BodyMorphWeight>& outListMorphWeight, BoneProportion& outProportion,
+        bool evaluate( vector_reference<const BodyShapeValue> values, vector<BodyMorphWeight>& outMorphWeights, BoneProportion& outProportion,
                        ValidationContext& outIssues ) const;
 
     private:
@@ -217,8 +217,8 @@ namespace sw
         BodyShapeAxisSide  readSide( const XMLNode& node, CharacterDataReader& reader );
 
     private:
-        vector<BodyShapeAxis> _listAxis;
-        vector<hashed_string> _listUnsupported; ///< 이 스켈레톤이 받지 않는다고 선언한 채널
+        vector<BodyShapeAxis> _axes;
+        vector<hashed_string> _unsupportedList; ///< 이 스켈레톤이 받지 않는다고 선언한 채널
         BodyShapeSetParams    _params;
     };
 

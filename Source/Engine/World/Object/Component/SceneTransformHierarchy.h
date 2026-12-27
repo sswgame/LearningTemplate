@@ -39,7 +39,7 @@ namespace sw
      *          로컬 값이 바뀐 슬롯의 뒤처리는 한 곳에서 한다(`applyLocalChange`). 잎 루트(부모도 자식도 없는 루트)는 컴포넌트를 거치지 않고 슬롯에서
      *          바로 합성하고, 계층이 있는 것은 더티를 표시해 루트를 올린 뒤 플러시가 아래로 내려가며 합성한다. 틱 뒤 적용과 배치 쓰기가 같은 함수를 쓴다.
      *
-     *          플러시는 더티 루트만 순회한다. 더러워진 노드는 자기 루트를 `_listDirtyRoot` 에 한 번만 올린다
+     *          플러시는 더티 루트만 순회한다. 더러워진 노드는 자기 루트를 `_dirtyRoots` 에 한 번만 올린다
      *          (`queueDirtyRoot` 이며, 루트의 `_bQueuedDirtyRoot` 가 중복을 막는다). 루트 전부를 돌며 더티인지 물으면 루트마다
      *          캐시 미스가 한 번씩 생기므로, 8000 개 중 10 개만 움직여도 8000 개를 다 건드린다. 언리얼이
      *          `MarkRenderTransformDirty` 로 더티 컴포넌트를 목록에 올리고 그 목록만 보내는 것과 같은 구조다.
@@ -159,9 +159,9 @@ namespace sw
         /** @brief 현재 더티 세대입니다. 플러시가 이 값을 따라잡으면 할 일이 없습니다. */
         uint64 getGeneration() const { return _dirtyGeneration.load( std::memory_order_relaxed ); }
         /** @brief 플러시할 루트가 하나라도 있으면 true 입니다. 목록만 보고 판단하며 루트를 순회하지 않습니다. */
-        bool hasDirty() const { return _listDirtyRoot.empty() == false; }
+        bool hasDirty() const { return _dirtyRoots.empty() == false; }
         /** @brief 지금 플러시를 기다리는 루트 수입니다. */
-        size_t getDirtyRootCount() const { return _listDirtyRoot.size(); }
+        size_t getDirtyRootCount() const { return _dirtyRoots.size(); }
 
         /** @brief 더티 루트의 월드 캐시를 계층 순서로 갱신하고 목록을 비웁니다. 루트 수가 임계값을 넘으면 병렬로 처리합니다. */
         void flush();
@@ -193,10 +193,10 @@ namespace sw
         /** @brief 스레드 슬롯 하나가 병렬 틱 중에 혼자 쓰는 목록들입니다. 틱이 끝나면 게임 스레드가 모아 적용한다. */
         struct ThreadScratch
         {
-            vector<SceneComponent*>     _listDirtyRoot;   ///< 워커가 올린 더티 루트(`mergeQueuedDirtyRoots` 가 본 목록으로 옮긴다)
-            vector<SceneTransformWrite> _listWrite;       ///< 다른 오브젝트의 컴포넌트에 쓴 건
-            vector<TickWriteKey>        _listWriteKey;    ///< `_listWrite` 와 같은 위치의 순서 키
-            vector<uint32>              _listPendingSlot; ///< 슬롯에 바로 쓴 컴포넌트의 트랜스폼 슬롯 번호
+            vector<SceneComponent*>     _dirtyRoots;   ///< 워커가 올린 더티 루트(`mergeQueuedDirtyRoots` 가 본 목록으로 옮긴다)
+            vector<SceneTransformWrite> _writes;       ///< 다른 오브젝트의 컴포넌트에 쓴 건
+            vector<TickWriteKey>        _writeKeys;    ///< `_writes` 와 같은 위치의 순서 키
+            vector<uint32>              _pendingSlots; ///< 슬롯에 바로 쓴 컴포넌트의 트랜스폼 슬롯 번호
         };
 
         /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount()`)만큼 스크래치를 잡고 워커가 볼 포인터 · 개수를 맞춥니다(게임 스레드, 병렬 구간 밖). */
@@ -245,24 +245,24 @@ namespace sw
 
     private:
         /** @brief 이번 플러시가 순회할 루트입니다. 더러워진 노드가 자기 루트를 한 번씩 올립니다. */
-        vector<SceneComponent*> _listDirtyRoot;
+        vector<SceneComponent*> _dirtyRoots;
         /** @brief 스레드 슬롯마다의 스크래치입니다. `engine::getParallelScratchSlotCount()` 크기입니다(`prepareThreadScratch`). */
-        vector<ThreadScratch> _listThreadScratch;
+        vector<ThreadScratch> _threadScratchList;
         /// @brief 워커가 자기 스크래치를 찾는 포인터와 개수입니다. 바깥 컨테이너를 워커가 인덱싱하면 레이스 탐지기가 쓰기로 계산합니다. `prepareThreadScratch` 가 맞춥니다.
         ThreadScratch* _pThreadScratch;
         uint32         _threadScratchCount;
         /** @brief 이번 적용에서 비어 있지 않은 스레드 슬롯입니다. 적용 잡의 입력이고, 할당을 재사용합니다. */
-        vector<uint32> _listActiveScratchSlot;
+        vector<uint32> _activeScratchSlots;
         /** @brief 위 슬롯 목록들을 이어 붙였을 때 각 목록의 시작 번호입니다(마지막 값은 전체 수). 할당을 재사용합니다. */
-        vector<uint32> _listActiveScratchStart;
+        vector<uint32> _activeScratchStarts;
         /** @brief 틱 큐의 건을 (대상, 쓴 오브젝트, 순번)으로 정렬한 것입니다. 할당을 재사용합니다. */
-        vector<OrderedTickWrite> _listOrderedWrite;
+        vector<OrderedTickWrite> _orderedWrites;
         /** @brief 정렬한 틱 큐를 잡으로 나눈 경계입니다. 대상 경계에서만 자릅니다. 마지막 값은 전체 건수입니다. */
-        vector<uint32> _listWriteGroupStart;
+        vector<uint32> _writeGroupStarts;
         /** @brief 배치를 대상 버킷으로 나눈 건 번호입니다. 버킷마다 배열 순서를 유지합니다. 프레임마다 비우고 다시 채우며 할당은 재사용합니다. */
-        vector<vector<uint32>> _listBatchBucket;
+        vector<vector<uint32>> _batchBuckets;
         /** @brief 스레드 슬롯마다 하나씩 재사용하는 DFS 스택입니다. `engine::getParallelScratchSlotCount()` 크기입니다. */
-        vector<FlushStack> _listScratchStack;
+        vector<FlushStack> _scratchStacks;
         /**
          * @brief 트랜스폼이 바뀔 때마다 오르는 세대입니다. 바깥에서 "무엇이 바뀌었나"를 싸게 확인하는 변경 카운터입니다.
          * @details 플러시가 할 일이 있는지는 이 값이 아니라 더티 루트 목록으로 판단한다.

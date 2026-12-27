@@ -174,7 +174,7 @@ namespace sw
          * @brief 격자를 굽기가 읽는 RGBA8 픽셀(해상도²)로 씁니다(비우고 채움). R · G = 0.5 + 이동 ÷ (2 × @p offsetRange)(범위 밖은 끝에서 자른다), B = 묽음, A = 255.
          * @details 굽기 셰이더(`layer_bake.hlsl`)가 같은 식으로 푼다 — 범위는 `TextureLayerBakeConstants::kSmearOffsetRange` 를 넘긴다. 행은 v 가 커지는 쪽(텍스처 위 = v 0)이다.
          */
-        void makeTexturePixels( float32 offsetRange, vector<uint8>& outListPixel ) const;
+        void makeTexturePixels( float32 offsetRange, vector<uint8>& outPixels ) const;
 
     private:
         /** @brief 칸 번호입니다. */
@@ -182,8 +182,8 @@ namespace sw
         void   apply( const float2& uv, const float2& displacement, float32 radius, float32 dilution );
 
     private:
-        vector<float2>  _listOffset;
-        vector<float32> _listDilution;
+        vector<float2>  _offsets;
+        vector<float32> _dilutions;
         uint32          _revision;
         uint16          _resolution;
         uint8           _bDirty;
@@ -211,7 +211,7 @@ namespace sw
         /** @brief 섞기 한 번입니다. 결과 = lerp(아래, 섞은 색, 덮임). */
         static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode );
         /** @brief 이 값 위에 층들을 차례로(앞이 아래) 합친 값입니다. */
-        SkinSurfaceSample composite( span<const SkinLayerSample> listLayer ) const;
+        SkinSurfaceSample composite( span<const SkinLayerSample> layers ) const;
     };
 
     /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`*.skinlayers.xml`)를 읽습니다. */

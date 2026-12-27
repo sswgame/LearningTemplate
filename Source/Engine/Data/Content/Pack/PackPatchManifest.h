@@ -58,14 +58,14 @@ namespace sw
     /** @brief 두 빌드 사이의 차이입니다. 두 목록 모두 경로 사전순으로 정렬돼 있습니다. */
     struct SW_API PackDelta
     {
-        vector<string> _listChangedPath{}; ///< 새로 생겼거나 내용이 바뀐 경로(패치 팩에 담는다)
-        vector<string> _listRemovedPath{}; ///< 목표 빌드에 없는 경로(패치 목록의 지움으로 적는다)
+        vector<string> _changedPaths{}; ///< 새로 생겼거나 내용이 바뀐 경로(패치 팩에 담는다)
+        vector<string> _removedPaths{}; ///< 목표 빌드에 없는 경로(패치 목록의 지움으로 적는다)
 
         /**
-         * @brief 기본 빌드 @p listBase 에서 목표 빌드 @p listTarget 로 가는 차이를 셉니다.
+         * @brief 기본 빌드 @p bases 에서 목표 빌드 @p targets 로 가는 차이를 셉니다.
          * @details 한 목록 안에 같은 경로가 두 번 있으면 오류를 남기고 false 다(어느 쪽이 맞는지 정할 수 없다). 결과는 경로 사전순이다(같은 입력이면 같은 패치).
          */
-        [[nodiscard]] static bool compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta );
+        [[nodiscard]] static bool compute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta );
     };
 
     /**
@@ -86,7 +86,7 @@ namespace sw
     struct SW_API PackBuildRecord
     {
         string                   _build{};                          ///< 빌드 번호(글 그대로 비교한다). `None` 이면 비어 있다
-        vector<PackContentEntry> _listEntry{};                      ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
+        vector<PackContentEntry> _entryList{};                      ///< 전체 가상 경로 + 내용 해시(경로 사전순). `None` 이면 비어 있다
         PackPatchMode            _patching{ PackPatchMode::Chain }; ///< 이 빌드가 패치 사슬을 쓰는가. 파일에는 늘 명시한다
 
         static constexpr FormatDesc  kFormat{ "SWPB" };             ///< 빌드 기록 파일의 바이트 형식
@@ -111,12 +111,12 @@ namespace sw
      */
     struct SW_API PackPatchManifest
     {
-        string         _fromBuild{};       ///< 이 패치를 얹을 수 있는 빌드
-        string         _toBuild{};         ///< 얹은 뒤의 빌드
-        string         _packFileName{};    ///< 패치 팩 파일 이름(목록 파일과 같은 폴더)
-        vector<string> _listRemovedPath{}; ///< 지운 경로(가상 상대 경로)
-        string         _indexSHA256Hex{};  ///< 패치 팩 색인 구역의 SHA-256. 서명하지 않은 목록은 비어 있다
-        string         _signatureHex{};    ///< 목록 내용의 ES256 서명. 서명하지 않은 목록은 비어 있다
+        string         _fromBuild{};      ///< 이 패치를 얹을 수 있는 빌드
+        string         _toBuild{};        ///< 얹은 뒤의 빌드
+        string         _packFileName{};   ///< 패치 팩 파일 이름(목록 파일과 같은 폴더)
+        vector<string> _removedPaths{};   ///< 지운 경로(가상 상대 경로)
+        string         _indexSHA256Hex{}; ///< 패치 팩 색인 구역의 SHA-256. 서명하지 않은 목록은 비어 있다
+        string         _signatureHex{};   ///< 목록 내용의 ES256 서명. 서명하지 않은 목록은 비어 있다
 
         static constexpr FormatDesc  kFormat{ "SWPP" };         ///< 패치 목록 파일의 바이트 형식
         static constexpr string_view kExtension = ".packpatch"; ///< 패치 목록 파일의 이름 끝
@@ -133,7 +133,7 @@ namespace sw
          * @brief 설치된 빌드 @p installedBuild 에서 시작해 이어지는 모든 패치의 순서와 마지막 빌드를 정합니다. 목록이 비어 있으면 빈 순서이고 마지막 빌드는 설치된 빌드입니다.
          * @details 갈림(한 빌드에서 시작하는 패치가 둘 이상) · 고리 · 설치된 빌드에서 닿지 않는 패치(사슬 밖에 남음)는 오류를 남기고 false 다 — 닿지 않는 패치를 조용히 버리지 않는다.
          */
-        [[nodiscard]] static bool orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild );
+        [[nodiscard]] static bool orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& manifests, vector<size_t>& outOrders, string& outLatestBuild );
 
         /**
          * @brief 색인 요약과 서명 글의 꼴을 봅니다. 둘이 함께 있거나 함께 없어야 하고, 있으면 소문자 16 진 64 자 · 128 자여야 합니다. 목록을 읽을 때(`readFromBytes`) 부른다.

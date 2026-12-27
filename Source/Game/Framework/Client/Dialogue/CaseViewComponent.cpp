@@ -41,16 +41,16 @@ namespace sw
             static string resolve( const string& text ) { return LocalizedText::resolveNow( text ); }
 
             /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 `CaseViewComponent` 의 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
-            static void addRow( vector<PanelRow>& outListRow, string label, const utf8* pCommand = nullptr, const hashed_string& id = hashed_string{}, int32 argument = 0 )
+            static void addRow( vector<PanelRow>& outRows, string label, const utf8* pCommand = nullptr, const hashed_string& id = hashed_string{}, int32 argument = 0 )
             {
-                outListRow.push_back( PanelRow{ std::move( label ), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
+                outRows.push_back( PanelRow{ std::move( label ), id, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
             }
 
             /** @brief 법정 기록의 @p index 번째 증거 id 입니다. 없는 자리면 빈 글입니다. */
             static string_view findClue( const DialogueRunnerComponent& runner, int32 index )
             {
-                const vector<ClueEntry>& listClue = runner.getRecord().getEvidence().getClues();
-                return VectorUtil::isValidIndex( listClue, index ) ? listClue[static_cast<size_t>( index )]._id.view() : string_view{};
+                const vector<ClueEntry>& clues = runner.getRecord().getEvidence().getClues();
+                return VectorUtil::isValidIndex( clues, index ) ? clues[static_cast<size_t>( index )]._id.view() : string_view{};
             }
 
             static string join( string_view head, const string& tail )
@@ -100,12 +100,12 @@ namespace sw
 
     bool CaseViewComponent::pickRow( int32 row )
     {
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
+        vector<PanelRow> rows;
+        populateRows( rows );
+        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
         if ( bInRange == false )
             return false;
-        const PanelRow& picked = listRow[static_cast<size_t>( row )];
+        const PanelRow& picked = rows[static_cast<size_t>( row )];
         return picked._command.empty() == false && submit( picked._command, picked._id, picked._argument );
     }
 
@@ -287,17 +287,17 @@ namespace sw
 
     uint32 CaseViewComponent::countRows() const
     {
-        vector<PanelRow>         listRow;
+        vector<PanelRow>         rows;
         DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr )
             return 0;
         if ( _page == CaseViewPage::Actions )
-            populateActionRows( *pRunner, listRow );
+            populateActionRows( *pRunner, rows );
         else if ( _page == CaseViewPage::Record )
-            populateRecordRows( *pRunner, listRow );
+            populateRecordRows( *pRunner, rows );
         else
             return static_cast<uint32>( pRunner->getRecord().getBacklog().size() ) + 1;
-        return static_cast<uint32>( listRow.size() );
+        return static_cast<uint32>( rows.size() );
     }
 
     bool CaseViewComponent::isObjectOn( GameObjectHandle handle ) const
@@ -312,7 +312,7 @@ namespace sw
         const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr )
             return false;
-        const CaseInspectModel* pModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, pRunner->getInspected() );
+        const CaseInspectModel* pModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _models, pRunner->getInspected() );
         return pModel != nullptr && isObjectOn( pModel->_object );
     }
 
@@ -358,7 +358,7 @@ namespace sw
         GameObject* const pLines = resolveObject( _speedLines );
         if ( pLines != nullptr && pLines->isActiveSelf() != runner.isShouting() )
             pLines->setActive( runner.isShouting() );
-        for ( const CaseInspectModel& model : _listModel )
+        for ( const CaseInspectModel& model : _models )
         {
             GameObject* pObject = resolveObject( model._object );
             if ( pObject == nullptr )
@@ -421,67 +421,67 @@ namespace sw
         _bMenuFailed                                       = _menu.isHeld() == false; // 못 연 문서를 틱마다 다시 열지 않는다(오류는 연 쪽이 남겼다)
     }
 
-    void CaseViewComponent::populateRows( vector<PanelRow>& outListRow )
+    void CaseViewComponent::populateRows( vector<PanelRow>& outRows )
     {
         using Internal = CaseViewComponentInternal;
-        outListRow.clear();
+        outRows.clear();
         const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr )
             return;
         if ( _page == CaseViewPage::Actions )
         {
-            populateActionRows( *pRunner, outListRow );
+            populateActionRows( *pRunner, outRows );
             return;
         }
         if ( _page == CaseViewPage::Record )
         {
-            populateRecordRows( *pRunner, outListRow );
+            populateRecordRows( *pRunner, outRows );
             return;
         }
-        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
         for ( const DialogueRunnerLine& line : pRunner->getRecord().getBacklog() )
         {
-            Internal::addRow( outListRow, Internal::join( Internal::resolve( line._speaker ), Internal::resolve( line._text ) ) );
+            Internal::addRow( outRows, Internal::join( Internal::resolve( line._speaker ), Internal::resolve( line._text ) ) );
         }
     }
 
-    void CaseViewComponent::populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    void CaseViewComponent::populateActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const
     {
-        using Internal                     = CaseViewComponentInternal;
-        const DialogueRunnerState state    = runner.getState();
-        const vector<ClueEntry>&  listClue = runner.getRecord().getEvidence().getClues();
-        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "CourtRecord" ), "openPage", hashed_string( "Record" ) );
-        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Log" ), "openPage", hashed_string( "Log" ) );
+        using Internal                  = CaseViewComponentInternal;
+        const DialogueRunnerState state = runner.getState();
+        const vector<ClueEntry>&  clues = runner.getRecord().getEvidence().getClues();
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CourtRecord" ), "openPage", hashed_string( "Record" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Log" ), "openPage", hashed_string( "Log" ) );
 
         if ( state == DialogueRunnerState::WaitingForChoice )
         {
-            const vector<string>& listChoice = runner.getCurrentChoices();
-            for ( size_t index = 0; index < listChoice.size(); ++index )
+            const vector<string>& choices = runner.getCurrentChoices();
+            for ( size_t index = 0; index < choices.size(); ++index )
             {
-                Internal::addRow( outListRow, Internal::resolve( listChoice[index] ), "choose", hashed_string{}, static_cast<int32>( index ) );
+                Internal::addRow( outRows, Internal::resolve( choices[index] ), "choose", hashed_string{}, static_cast<int32>( index ) );
             }
             return;
         }
         if ( state == DialogueRunnerState::ShowingDialogue )
         {
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Next" ), "confirm" );
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Auto" ), "setMode", hashed_string( "Auto" ) );
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "SkipRead" ), "setMode", hashed_string( "Skip" ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Next" ), "confirm" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Auto" ), "setMode", hashed_string( "Auto" ) );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "SkipRead" ), "setMode", hashed_string( "Skip" ) );
             const DialogueAssetNode* pNode = runner.getGraph().findNode( runner.getCurrentNodeID() );
             if ( pNode == nullptr || pNode->_type != DialogueAssetNodeType::Statement )
                 return;
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Press" ), "press" );
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "PreviousStatement" ), "rewind" );
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "HoldForComparison" ), "mark" );
-            Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Compare" ), "contrast" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Press" ), "press" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "PreviousStatement" ), "rewind" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "HoldForComparison" ), "mark" );
+            Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Compare" ), "contrast" );
             if ( pNode->_tellTo > pNode->_tellFrom )
             {
-                Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "WatchForTic" ), "perceive" );
-                Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "CatchTic" ), "catchTic" );
+                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "WatchForTic" ), "perceive" );
+                Internal::addRow( outRows, SW_LOCKEYREF( "Case", "CatchTic" ), "catchTic" );
             }
-            for ( const ClueEntry& clue : listClue )
+            for ( const ClueEntry& clue : clues )
             {
-                Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Present" ).addText( "name", Internal::getEvidenceName( runner, clue._id ) ).str(), "present", clue._id );
+                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Present" ).addText( "name", Internal::getEvidenceName( runner, clue._id ) ).str(), "present", clue._id );
             }
             return;
         }
@@ -489,82 +489,82 @@ namespace sw
         const ForensicComponent* pForensic = getOwner().getComponent<ForensicComponent>();
         if ( const ForensicTest* pTest = pForensic != nullptr ? pForensic->findActive() : nullptr )
         {
-            Internal::addRow( outListRow, Internal::resolve( pTest->_name ) );
+            Internal::addRow( outRows, Internal::resolve( pTest->_name ) );
             for ( int32 cell = 0; cell < pTest->_width * pTest->_height; ++cell )
             {
                 // 칸 줄: 도구 이름(열거자의 보일 글)과 칸 자리. 드러난 칸은 표가 붙은 글이다.
                 LocalizedMessage label = VectorUtil::contains( pForensic->getRevealed(), cell ) ? SW_LOCALIZED_MESSAGE( "Case", "ForensicCellShown" ) : SW_LOCALIZED_MESSAGE( "Case", "ForensicCell" );
                 label.addKey( "type", LocalizedText::makeEnumKey( pTest->_type ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
-                Internal::addRow( outListRow, label.str(), "applyTest", hashed_string{}, cell );
+                Internal::addRow( outRows, label.str(), "applyTest", hashed_string{}, cell );
             }
-            for ( const hashed_string& candidate : pTest->_listCandidate )
+            for ( const hashed_string& candidate : pTest->_candidates )
             {
-                Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Match" ).addText( "name", candidate.c_str() ).str(), "matchTest", candidate );
+                Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Match" ).addText( "name", candidate.c_str() ).str(), "matchTest", candidate );
             }
         }
         const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>();
         if ( pInvestigation != nullptr )
         {
-            for ( const InvestigationLocation& location : pInvestigation->_listLocation )
+            for ( const InvestigationLocation& location : pInvestigation->_locations )
             {
                 if ( location._id != pInvestigation->getLocation() )
-                    Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "GoTo" ).addText( "name", Internal::resolve( location._name ) ).str(), "move", location._id );
+                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "GoTo" ).addText( "name", Internal::resolve( location._name ) ).str(), "move", location._id );
             }
-            vector<const InvestigationSpot*> listSpot;
-            pInvestigation->collectOpenSpots( listSpot );
-            for ( const InvestigationSpot* pSpot : listSpot )
+            vector<const InvestigationSpot*> spots;
+            pInvestigation->collectOpenSpots( spots );
+            for ( const InvestigationSpot* pSpot : spots )
             {
                 const string     name    = Internal::resolve( pSpot->_name );
                 LocalizedMessage examine = pInvestigation->isExamined( pSpot->_id ) ? SW_LOCALIZED_MESSAGE( "Case", "ExamineDone" ) : SW_LOCALIZED_MESSAGE( "Case", "Examine" );
-                Internal::addRow( outListRow, examine.addText( "name", name ).str(), "examine", pSpot->_id );
-                const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_listReaction, pSpot->_id ) != nullptr;
-                for ( size_t index = 0; bPerson && index < listClue.size(); ++index )
+                Internal::addRow( outRows, examine.addText( "name", name ).str(), "examine", pSpot->_id );
+                const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_reactions, pSpot->_id ) != nullptr;
+                for ( size_t index = 0; bPerson && index < clues.size(); ++index )
                 {
-                    const string label = SW_LOCALIZED_MESSAGE( "Case", "Show" ).addText( "spot", name ).addText( "evidence", Internal::getEvidenceName( runner, listClue[index]._id ) ).str();
-                    Internal::addRow( outListRow, label, "showClue", pSpot->_id, static_cast<int32>( index ) );
+                    const string label = SW_LOCALIZED_MESSAGE( "Case", "Show" ).addText( "spot", name ).addText( "evidence", Internal::getEvidenceName( runner, clues[index]._id ) ).str();
+                    Internal::addRow( outRows, label, "showClue", pSpot->_id, static_cast<int32>( index ) );
                 }
             }
-            for ( const InvestigationDeduction& logic : pInvestigation->_listLogic )
+            for ( const InvestigationDeduction& logic : pInvestigation->_logics )
             {
-                const optional<size_t> second = VectorUtil::findIndexBy<&ClueEntry::_id>( listClue, logic._second );
+                const optional<size_t> second = VectorUtil::findIndexBy<&ClueEntry::_id>( clues, logic._second );
                 if ( second.has_value() && runner.getRecord().getEvidence().hasClue( logic._first ) )
                 {
                     const string label = SW_LOCALIZED_MESSAGE( "Case", "Connect" ).addText( "first", Internal::getEvidenceName( runner, logic._first ) ).addText( "second", Internal::getEvidenceName( runner, logic._second ) ).str();
-                    Internal::addRow( outListRow, label, "connectClue", logic._first, static_cast<int32>( *second ) );
+                    Internal::addRow( outRows, label, "connectClue", logic._first, static_cast<int32>( *second ) );
                 }
             }
         }
         if ( pForensic != nullptr )
         {
-            for ( const ForensicTest& test : pForensic->_listTest )
+            for ( const ForensicTest& test : pForensic->_tests )
             {
                 if ( pForensic->isSolved( test._id ) == false )
-                    Internal::addRow( outListRow, SW_LOCALIZED_MESSAGE( "Case", "Analyze" ).addText( "name", Internal::resolve( test._name ) ).str(), "beginTest", test._id );
+                    Internal::addRow( outRows, SW_LOCALIZED_MESSAGE( "Case", "Analyze" ).addText( "name", Internal::resolve( test._name ) ).str(), "beginTest", test._id );
             }
         }
     }
 
-    void CaseViewComponent::populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    void CaseViewComponent::populateRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outRows ) const
     {
         using Internal = CaseViewComponentInternal;
-        Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
+        Internal::addRow( outRows, SW_LOCKEYREF( "Case", "Back" ), "openPage", hashed_string( "Actions" ) );
         for ( const ClueEntry& clue : runner.getRecord().getEvidence().getClues() )
         {
             const DialogueRecordItem* pEvidence = runner.getGraph().findRecordItem( clue._id );
             if ( pEvidence == nullptr )
                 continue;
-            Internal::addRow( outListRow, Internal::resolve( pEvidence->_name ) );
-            if ( static_cast<size_t>( clue._revision ) < pEvidence->_listDescription.size() )
-                Internal::addRow( outListRow, Internal::resolve( pEvidence->_listDescription[static_cast<size_t>( clue._revision )] ) );
-            const bool bModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, clue._id ) != nullptr;
+            Internal::addRow( outRows, Internal::resolve( pEvidence->_name ) );
+            if ( static_cast<size_t>( clue._revision ) < pEvidence->_descriptions.size() )
+                Internal::addRow( outRows, Internal::resolve( pEvidence->_descriptions[static_cast<size_t>( clue._revision )] ) );
+            const bool bModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _models, clue._id ) != nullptr;
             if ( bModel == false )
                 continue;
-            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "ExamineIn3D" ) ), "inspect", clue._id );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "ExamineIn3D" ) ), "inspect", clue._id );
             if ( clue._id != runner.getInspected() )
                 continue;
-            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "TurnSideways" ) ), "rotate", clue._id, 0 );
-            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "Tilt" ) ), "rotate", clue._id, 1 );
-            Internal::addRow( outListRow, Internal::makeSubRow( SW_LOCKEYREF( "Case", "LookCloser" ) ), "look", clue._id );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "TurnSideways" ) ), "rotate", clue._id, 0 );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "Tilt" ) ), "rotate", clue._id, 1 );
+            Internal::addRow( outRows, Internal::makeSubRow( SW_LOCKEYREF( "Case", "LookCloser" ) ), "look", clue._id );
         }
     }
 
@@ -593,9 +593,9 @@ namespace sw
         if ( const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>() )
         {
             fold( pInvestigation->countRemaining() );
-            for ( size_t index = 0; index < pInvestigation->_listLocation.size(); ++index )
+            for ( size_t index = 0; index < pInvestigation->_locations.size(); ++index )
             {
-                fold( pInvestigation->_listLocation[index]._id == pInvestigation->getLocation() ? index + 1 : 0 );
+                fold( pInvestigation->_locations[index]._id == pInvestigation->getLocation() ? index + 1 : 0 );
             }
         }
         if ( const ForensicComponent* pForensic = getOwner().getComponent<ForensicComponent>() )

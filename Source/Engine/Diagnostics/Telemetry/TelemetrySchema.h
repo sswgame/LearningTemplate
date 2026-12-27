@@ -65,7 +65,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<TelemetryFieldDef> _listField{}; ///< `<Field>` 자식(칸이 아니다)
+        vector<TelemetryFieldDef> _fieldList{}; ///< `<Field>` 자식(칸이 아니다)
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -126,7 +126,7 @@ namespace sw
         void               clear();
 
         const TelemetryEventDef*         findEvent( const hashed_string& eventID ) const;
-        const vector<TelemetryEventDef>& getEvents() const { return _listEvent; }
+        const vector<TelemetryEventDef>& getEvents() const { return _events; }
         const TelemetryPipelineSettings& getSettings() const { return _settings; }
         int32                            getVersion() const { return _version; }
 
@@ -134,7 +134,7 @@ namespace sw
         [[nodiscard]] bool loadRoot( const XMLNode& root, ValidationContext& context );
 
     private:
-        vector<TelemetryEventDef> _listEvent;
+        vector<TelemetryEventDef> _events;
         TelemetryPipelineSettings _settings;
         int32                     _version;
     };

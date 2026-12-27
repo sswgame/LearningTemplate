@@ -20,11 +20,11 @@ namespace sw
         /** @brief @p deltaTime 초를 흘려 @p window 초가 지난 것을 닫습니다. */
         void advance( float32 deltaTime, float32 window )
         {
-            for ( Open& open : _listOpen )
+            for ( Open& open : _openList )
             {
                 open._age += deltaTime;
             }
-            (void)VectorUtil::removeIf( _listOpen, [window]( const Open& open )
+            (void)VectorUtil::removeIf( _openList, [window]( const Open& open )
             { return open._age > window; } );
         }
 
@@ -34,9 +34,9 @@ namespace sw
          */
         [[nodiscard]] bool record( uint32 target, uint32 attacker )
         {
-            for ( size_t index = 0; index < _listOpen.size(); ++index )
+            for ( size_t index = 0; index < _openList.size(); ++index )
             {
-                Open& open = _listOpen[index];
+                Open& open = _openList[index];
                 if ( open._target != target )
                     continue;
                 if ( open._attacker == attacker )
@@ -44,26 +44,26 @@ namespace sw
                     open._age = 0.0f;
                     return false;
                 }
-                VectorUtil::removeAt( _listOpen, index );
+                VectorUtil::removeAt( _openList, index );
                 return true;
             }
-            VectorUtil::pushKeepingLast( _listOpen, Open{ target, attacker, 0.0f }, kMaxOpen );
+            VectorUtil::pushKeepingLast( _openList, Open{ target, attacker, 0.0f }, kMaxOpen );
             return false;
         }
 
-        void clear() { _listOpen.clear(); }
+        void clear() { _openList.clear(); }
 
         /** @brief 열어 둔 대상을 상태에 싣습니다. 상한을 넘는 목록은 거절합니다. */
         template <typename TStateIO>
         void serializeState( TStateIO& io )
         {
-            io.list( _listOpen, kOpenBytes, [&io]( Open& open )
+            io.list( _openList, kOpenBytes, [&io]( Open& open )
             {
                 io.value( open._target );
                 io.value( open._attacker );
                 io.value( open._age );
             } );
-            io.validate( _listOpen.size() <= kMaxOpen );
+            io.validate( _openList.size() <= kMaxOpen );
         }
 
     private:
@@ -76,6 +76,6 @@ namespace sw
             float32 _age{ 0.0f };
         };
 
-        vector<Open> _listOpen{};
+        vector<Open> _openList{};
     };
 } // namespace sw

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 살에 박힘 — 저주파가 둔하게 밀고 천천히 걷힌다. -->
 <HapticEffectDef>
-	<_listKey>
+	<_keys>
 		<HapticKeyDef _time="0" _low="0.9" _high="0.2" />
 		<HapticKeyDef _time="0.08" _low="0.5" _high="0.15" />
 		<HapticKeyDef _time="0.22" _low="0" _high="0" />
-	</_listKey>
+	</_keys>
 </HapticEffectDef>

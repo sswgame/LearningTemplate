@@ -153,7 +153,7 @@ namespace sw
         /** @brief 접속한 모두의 진행 쓰기를 맡기고 라우터에서 뗍니다. 두 번 불러도 됩니다. */
         virtual void shutdown() = 0;
         /** @brief 들인 접속의 아바타를 아바타 번호 차례로 채웁니다(먼저 비운다). */
-        virtual void collectAvatars( vector<HubAvatarSession>& outListSession ) const = 0;
+        virtual void collectAvatars( vector<HubAvatarSession>& outSessions ) const = 0;
         /** @brief 서버가 움직인 폰의 자리를 아바타에 옮깁니다(`HubSimulation::moveAvatar`). 규칙이 받지 않으면 부르는 쪽이 폰을 되돌린다. */
         virtual HubActionResult moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) = 0;
     };
@@ -185,7 +185,7 @@ namespace sw
         void update();
 
         /** @brief 세션 대상의 `Server` 함수를 부릅니다. 보내지 못하면 0 입니다(`RemoteCallClient::callServer`). */
-        uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
+        uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments );
 
         bool                       isActive() const { return _bActive != SW_FALSE; }
         const HubPlayerController& getPlayerController() const { return _agent; }
@@ -195,9 +195,9 @@ namespace sw
         HubPlayerController            _agent;
         RemoteCallClient               _remoteCalls;
         MMOClientView                  _view;
-        vector<RemoteCallRejectedBody> _listRejectScratch;
-        vector<MMOClientEvent>         _listEventScratch;
-        vector<Subscription>           _listSubscription;
+        vector<RemoteCallRejectedBody> _rejectScratchList;
+        vector<MMOClientEvent>         _eventScratchList;
+        vector<Subscription>           _subscriptions;
         Subscription                   _targetSubscription; ///< 원격 호출 대상 `_agent` 의 등록
         uint8                          _bActive;
     };

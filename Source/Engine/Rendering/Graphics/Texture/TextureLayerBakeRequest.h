@@ -53,12 +53,12 @@ namespace sw
         string                        _surfaceTarget{}; ///< 결과 표면 덮어쓰기(r 거칠기 · g 거칠기 무게 · b 금속 · a 금속 무게)
         string                        _albedoScratch{}; ///< 번갈아 쓰는 작업 타깃(결과와 같은 크기 · 포맷)
         string                        _surfaceScratch{};
-        vector<TextureLayerBakeLayer> _listLayer{};
+        vector<TextureLayerBakeLayer> _layers{};
 
         /** @brief 층 굽기 PSO 의 서술입니다 — 층 굽기 셰이더 @p shaderPath, 타깃 둘(알베도 · 표면 덮어쓰기)을 같은 포맷 @p targetFormat 으로. */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const string& shaderPath, RHIFormat targetFormat );
         /** @brief 그리기 횟수입니다(층이 없으면 밑을 옮기는 한 번). */
-        uint32 getDrawCount() const { return _listLayer.empty() ? 1u : static_cast<uint32>( _listLayer.size() ); }
+        uint32 getDrawCount() const { return _layers.empty() ? 1u : static_cast<uint32>( _layers.size() ); }
         /** @brief 그리기 @p drawIndex 가 결과 타깃에 쓰는지입니다 — 마지막 그리기가 결과에 떨어지게 뒤에서부터 번갈아 짚는다. */
         bool writesResult( uint32 drawIndex ) const { return ( ( getDrawCount() - 1u - drawIndex ) % 2u ) == 0u; }
     };
@@ -104,15 +104,15 @@ namespace sw
         static constexpr uint32  kBlendMultiply    = SW_LAYER_BAKE_BLEND_MULTIPLY;
         static constexpr uint32  kBlendOverlay     = SW_LAYER_BAKE_BLEND_OVERLAY;
 
-        uint32 _arrDword[kRootDwordCount]{};
+        uint32 _dwords[kRootDwordCount]{};
 
-        uint32& at( RootDword dword ) { return _arrDword[static_cast<uint32>( dword )]; }
-        uint32  at( RootDword dword ) const { return _arrDword[static_cast<uint32>( dword )]; }
+        uint32& at( RootDword dword ) { return _dwords[static_cast<uint32>( dword )]; }
+        uint32  at( RootDword dword ) const { return _dwords[static_cast<uint32>( dword )]; }
         /** @brief 텍스처 칸 @p slot(0 .. `kTextureCount` − 1)입니다. 그리는 쪽이 백엔드의 텍스처 번호를 채운다. */
         uint32& getTextureSlot( uint32 slot )
         {
             SW_ASSERT( slot < kTextureCount );
-            return _arrDword[static_cast<uint32>( RootDword::SourceAlbedo ) + slot];
+            return _dwords[static_cast<uint32>( RootDword::SourceAlbedo ) + slot];
         }
 
         /** @brief 층 값을 담습니다(텍스처 칸은 그대로 둔다). */

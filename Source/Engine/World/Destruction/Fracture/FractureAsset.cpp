@@ -87,7 +87,7 @@ namespace sw
                 FractureGraph& graph = inoutAsset._graph;
                 if ( io.isReading() )
                     graph._leafCount = counts._leaf;
-                elements( io, graph._listNode, counts._node, []( StateIO& entryIO, FractureNode& node )
+                elements( io, graph._nodes, counts._node, []( StateIO& entryIO, FractureNode& node )
                 {
                     entryIO.value( node._centroid );
                     entryIO.value( node._volume );
@@ -98,15 +98,15 @@ namespace sw
                     entryIO.value( node._leafCount );
                     entryIO.valueAs<uint32>( node._depth );
                 } );
-                elements( io, graph._listChildNode, counts._child, []( StateIO& entryIO, uint32& child )
+                elements( io, graph._childNodes, counts._child, []( StateIO& entryIO, uint32& child )
                 { entryIO.value( child ); } );
-                elements( io, graph._listLink, counts._link, []( StateIO& entryIO, FractureLink& link )
+                elements( io, graph._linkList, counts._link, []( StateIO& entryIO, FractureLink& link )
                 {
                     entryIO.value( link._leafA );
                     entryIO.value( link._leafB );
                     entryIO.value( link._area );
                 } );
-                elements( io, inoutAsset._listPiece, counts._leaf, []( StateIO& entryIO, FracturePiece& piece )
+                elements( io, inoutAsset._pieces, counts._leaf, []( StateIO& entryIO, FracturePiece& piece )
                 {
                     entryIO.value( piece._boundsMin );
                     entryIO.value( piece._boundsMax );
@@ -116,28 +116,28 @@ namespace sw
                     entryIO.value( piece._hullPointCount );
                 } );
                 // 탄젠트는 싣지 않는다. 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
-                elements( io, inoutAsset._listVertex, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
+                elements( io, inoutAsset._vertexList, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
                 {
-                    for ( float32& value : vertex._arrPosition )
+                    for ( float32& value : vertex._positionArray )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._arrNormal )
+                    for ( float32& value : vertex._normalArray )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._arrUV )
+                    for ( float32& value : vertex._uvArray )
                     {
                         entryIO.value( value );
                     }
-                    for ( float32& value : vertex._arrColor )
+                    for ( float32& value : vertex._colorArray )
                     {
                         entryIO.value( value );
                     }
                 } );
-                elements( io, inoutAsset._listTriangleSlot, counts._vertex / 3, []( StateIO& entryIO, uint8& slot )
+                elements( io, inoutAsset._triangleSlots, counts._vertex / 3, []( StateIO& entryIO, uint8& slot )
                 { entryIO.value( slot ); } );
-                elements( io, inoutAsset._listHullPoint, counts._hull, []( StateIO& entryIO, float3& point )
+                elements( io, inoutAsset._hullPoints, counts._hull, []( StateIO& entryIO, float3& point )
                 { entryIO.value( point ); } );
             }
         };
@@ -145,22 +145,22 @@ namespace sw
 
     vector_reference<const MeshVertex> FractureAsset::getPieceVertices( uint32 piece ) const
     {
-        if ( piece >= _listPiece.size() )
+        if ( piece >= _pieces.size() )
             return {};
-        return vector_reference<const MeshVertex>{ _listVertex.data() + _listPiece[piece]._firstVertex, _listPiece[piece]._vertexCount };
+        return vector_reference<const MeshVertex>{ _vertexList.data() + _pieces[piece]._firstVertex, _pieces[piece]._vertexCount };
     }
 
     vector_reference<const float3> FractureAsset::getPieceHull( uint32 piece ) const
     {
-        if ( piece >= _listPiece.size() )
+        if ( piece >= _pieces.size() )
             return {};
-        return vector_reference<const float3>{ _listHullPoint.data() + _listPiece[piece]._firstHullPoint, _listPiece[piece]._hullPointCount };
+        return vector_reference<const float3>{ _hullPoints.data() + _pieces[piece]._firstHullPoint, _pieces[piece]._hullPointCount };
     }
 
     uint32 FractureAsset::countTriangles( FractureSurfaceSlot slot ) const
     {
         uint32 count = 0;
-        for ( const uint8 value : _listTriangleSlot )
+        for ( const uint8 value : _triangleSlots )
         {
             if ( value == static_cast<uint8>( slot ) )
                 ++count;
@@ -173,50 +173,50 @@ namespace sw
         _graph.validate( context );
         if ( context.hasError() )
             return;
-        if ( _listPiece.size() != _graph._leafCount )
+        if ( _pieces.size() != _graph._leafCount )
         {
             context.addError( "FractureAsset.Invalid", "piece count differs from leaf count" );
             return;
         }
-        if ( _listVertex.size() % 3 != 0 || _listTriangleSlot.size() * 3 != _listVertex.size() )
+        if ( _vertexList.size() % 3 != 0 || _triangleSlots.size() * 3 != _vertexList.size() )
         {
             context.addError( "FractureAsset.Invalid", "triangle slots do not match the vertex list" );
             return;
         }
         // 누적은 64 비트이고 조각마다 목록 안인지 본다 — 32 비트 합은 돌아서 42 억 정점짜리 조각이 정점 3 개 목록과 "맞았다".
         uint64 expectedVertex = 0;
-        for ( const FracturePiece& piece : _listPiece )
+        for ( const FracturePiece& piece : _pieces )
         {
             const bool bInvalidPieceVertexRange = piece._firstVertex != expectedVertex || piece._vertexCount % 3 != 0 || piece._vertexCount == 0 ||
-                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _listVertex.size() ) == false;
+                                                  ByteReader::isRangeInside( piece._firstVertex, piece._vertexCount, _vertexList.size() ) == false;
             if ( bInvalidPieceVertexRange )
             {
                 context.addError( "FractureAsset.Invalid", "piece vertex ranges must be contiguous triangle lists" );
                 return;
             }
             expectedVertex += piece._vertexCount;
-            if ( ByteReader::isRangeInside( piece._firstHullPoint, piece._hullPointCount, _listHullPoint.size() ) == false || piece._hullPointCount < 3 )
+            if ( ByteReader::isRangeInside( piece._firstHullPoint, piece._hullPointCount, _hullPoints.size() ) == false || piece._hullPointCount < 3 )
             {
                 context.addError( "FractureAsset.Invalid", "piece hull out of range or too small" );
                 return;
             }
         }
-        if ( expectedVertex != _listVertex.size() )
+        if ( expectedVertex != _vertexList.size() )
         {
             context.addError( "FractureAsset.Invalid", "vertex list longer than the pieces" );
             return;
         }
         const bool bNonFiniteShape = _boundsMin.isFinite() == false || _boundsMax.isFinite() == false ||
-                                     ContainerUtil::containsIf( _listHullPoint, []( const float3& point )
+                                     ContainerUtil::containsIf( _hullPoints, []( const float3& point )
         { return point.isFinite() == false; } ) ||
-                                     ContainerUtil::containsIf( _listVertex, []( const MeshVertex& vertex )
+                                     ContainerUtil::containsIf( _vertexList, []( const MeshVertex& vertex )
         { return vertex.getPosition().isFinite() == false; } );
         if ( bNonFiniteShape )
         {
             context.addError( "FractureAsset.Invalid", "non-finite bounds, vertex or hull point" );
             return;
         }
-        for ( const uint8 slot : _listTriangleSlot )
+        for ( const uint8 slot : _triangleSlots )
         {
             if ( slot >= static_cast<uint8>( FractureSurfaceSlot::Count ) )
             {
@@ -229,10 +229,10 @@ namespace sw
     void FractureAsset::clear()
     {
         _graph.clear();
-        _listPiece.clear();
-        _listVertex.clear();
-        _listTriangleSlot.clear();
-        _listHullPoint.clear();
+        _pieces.clear();
+        _vertexList.clear();
+        _triangleSlots.clear();
+        _hullPoints.clear();
         _boundsMin = float3{};
         _boundsMax = float3{};
         _seed      = 0;
@@ -243,11 +243,11 @@ namespace sw
         outBytes.clear();
         FractureAssetInternal::Counts counts;
         counts._leaf   = _graph._leafCount;
-        counts._node   = static_cast<uint32>( _graph._listNode.size() );
-        counts._child  = static_cast<uint32>( _graph._listChildNode.size() );
-        counts._link   = static_cast<uint32>( _graph._listLink.size() );
-        counts._vertex = static_cast<uint32>( _listVertex.size() );
-        counts._hull   = static_cast<uint32>( _listHullPoint.size() );
+        counts._node   = static_cast<uint32>( _graph._nodes.size() );
+        counts._child  = static_cast<uint32>( _graph._childNodes.size() );
+        counts._link   = static_cast<uint32>( _graph._linkList.size() );
+        counts._vertex = static_cast<uint32>( _vertexList.size() );
+        counts._hull   = static_cast<uint32>( _hullPoints.size() );
         Archive archive;
         archive.writeFormatHeader( kFormat );
         {

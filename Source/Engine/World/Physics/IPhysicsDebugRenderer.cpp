@@ -47,19 +47,19 @@ namespace sw
 
             static void drawBox( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float3& half, const float4& color )
             {
-                float3 arrCorner[8];
+                float3 corners[8];
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
                 {
                     const float3 local{ ( cornerIndex & 1u ) != 0 ? half._x : -half._x, ( cornerIndex & 2u ) != 0 ? half._y : -half._y,
                                         ( cornerIndex & 4u ) != 0 ? half._z : -half._z };
-                    arrCorner[cornerIndex] = frame.transformPosition( local );
+                    corners[cornerIndex] = frame.transformPosition( local );
                 }
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
                 {
                     for ( uint32 bit = 1; bit < 8; bit <<= 1 )
                     {
                         if ( ( cornerIndex & bit ) == 0 )
-                            renderer.drawLine( arrCorner[cornerIndex], arrCorner[cornerIndex | bit], color );
+                            renderer.drawLine( corners[cornerIndex], corners[cornerIndex | bit], color );
                     }
                 }
             }
@@ -69,14 +69,14 @@ namespace sw
             {
                 const PhysicsBodyRecord<TDimension>* const pRecord        = scene.findBody( body );
                 const bool                                 bNothingToDraw = pRecord == nullptr || pRecord->_bEnabled == false;
-                if ( bNothingToDraw || pRecord->_pListShape == nullptr )
+                if ( bNothingToDraw || pRecord->_pShapes == nullptr )
                     return;
                 typename TDimension::Vector   position{};
                 typename TDimension::Rotation rotation{};
                 if ( scene.getBodyTransform( body, position, rotation ) == false )
                     return;
                 const float4 color = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( pRecord->_type ), scene.isBodySleeping( body ), pRecord->_bTrigger );
-                for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pListShape )
+                for ( const typename TDimension::ShapeDesc& shape : *pRecord->_pShapes )
                 {
                     if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
                         IPhysicsDebugRenderer::drawShape3D( renderer, shape, position, rotation, color );
@@ -142,8 +142,8 @@ namespace sw
                 IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisX, axisY, shape._radius, color );
                 IPhysicsDebugRendererInternal::drawCircle( renderer, frame, top, axisZ, axisY, shape._radius, color );
                 IPhysicsDebugRendererInternal::drawCircle( renderer, frame, bottom, axisZ, axisY, shape._radius, color );
-                const float3 arrSide[4] = { axisX, -axisX, axisZ, -axisZ };
-                for ( const float3& side : arrSide )
+                const float3 sides[4] = { axisX, -axisX, axisZ, -axisZ };
+                for ( const float3& side : sides )
                 {
                     renderer.drawLine( frame.transformPosition( top + side * shape._radius ), frame.transformPosition( bottom + side * shape._radius ), color );
                 }
@@ -154,13 +154,13 @@ namespace sw
                 // 껍질의 면은 백엔드가 만든다. 점 사이의 별 모양(중심에서 각 점)으로 부피만 보이게 한다.
                 const PhysicsShapeGeometry geometry = PhysicsMeshShapeCache::acquireGeometry( shape );
                 float3                     center{};
-                for ( const float3& point : geometry._listPoint )
+                for ( const float3& point : geometry._pointList )
                 {
                     center += point;
                 }
-                if ( geometry._listPoint.empty() == false )
-                    center = center * ( 1.0f / static_cast<float32>( geometry._listPoint.size() ) );
-                for ( const float3& point : geometry._listPoint )
+                if ( geometry._pointList.empty() == false )
+                    center = center * ( 1.0f / static_cast<float32>( geometry._pointList.size() ) );
+                for ( const float3& point : geometry._pointList )
                 {
                     renderer.drawLine( frame.transformPosition( center ), frame.transformPosition( point ), color );
                 }
@@ -169,18 +169,18 @@ namespace sw
             case PhysicsShapeType3D::TriangleMesh:
             {
                 const PhysicsShapeGeometry geometry   = PhysicsMeshShapeCache::acquireGeometry( shape );
-                const size_t               pointCount = geometry._listPoint.size();
-                for ( size_t index = 0; index + 2 < geometry._listIndex.size(); index += 3 )
+                const size_t               pointCount = geometry._pointList.size();
+                for ( size_t index = 0; index + 2 < geometry._indexList.size(); index += 3 )
                 {
-                    const uint32 indexA           = geometry._listIndex[index];
-                    const uint32 indexB           = geometry._listIndex[index + 1];
-                    const uint32 indexC           = geometry._listIndex[index + 2];
+                    const uint32 indexA           = geometry._indexList[index];
+                    const uint32 indexB           = geometry._indexList[index + 1];
+                    const uint32 indexC           = geometry._indexList[index + 2];
                     const bool   bIndexOutOfRange = indexA >= pointCount || indexB >= pointCount || indexC >= pointCount;
                     if ( bIndexOutOfRange )
                         continue;
-                    const float3 pointA = frame.transformPosition( geometry._listPoint[indexA] );
-                    const float3 pointB = frame.transformPosition( geometry._listPoint[indexB] );
-                    const float3 pointC = frame.transformPosition( geometry._listPoint[indexC] );
+                    const float3 pointA = frame.transformPosition( geometry._pointList[indexA] );
+                    const float3 pointB = frame.transformPosition( geometry._pointList[indexB] );
+                    const float3 pointC = frame.transformPosition( geometry._pointList[indexC] );
                     renderer.drawLine( pointA, pointB, color );
                     renderer.drawLine( pointB, pointC, color );
                     renderer.drawLine( pointC, pointA, color );
@@ -225,12 +225,12 @@ namespace sw
             case PhysicsShapeType2D::Polygon:
             case PhysicsShapeType2D::Chain:
             {
-                const size_t pointCount = shape._listPoint.size();
+                const size_t pointCount = shape._pointList.size();
                 const bool   bClosed    = shape._type == PhysicsShapeType2D::Polygon || shape._bLoop;
                 for ( size_t index = 0; index + 1 < pointCount + ( bClosed ? 1 : 0 ); ++index )
                 {
-                    const float2& pointA = shape._listPoint[index];
-                    const float2& pointB = shape._listPoint[( index + 1 ) % pointCount];
+                    const float2& pointA = shape._pointList[index];
+                    const float2& pointB = shape._pointList[( index + 1 ) % pointCount];
                     renderer.drawLine( frame.transformPosition( float3::fromPlanar( pointA ) ), frame.transformPosition( float3::fromPlanar( pointB ) ), color );
                 }
                 break;

@@ -85,15 +85,15 @@ SW_TEST_CASE( RHIDeviceReleaseTest, UnconfirmedIdleAbandonsCompletions )
     {
         test::FakeRHIDevice device;
         device._bIdleConfirmed = bIdle;
-        vector<RHIFrameCompletion> listResult;
+        vector<RHIFrameCompletion> results;
         uint32                     releasedCount{ 0 };
-        device.enqueueFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&listResult]( RHIFrameCompletion result )
-        { listResult.push_back( result ); } ) );
+        device.enqueueFrameCompletion( SW_DELEGATE_LAMBDA( RHIFrameCompletionDelegate, [&results]( RHIFrameCompletion result )
+        { results.push_back( result ); } ) );
         device.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [&releasedCount]()
         { ++releasedCount; } ) );
         device.waitIdle( RHIWaitIdleReason::Tool );
-        SW_REQUIRE_EQUAL( listResult.size(), static_cast<size_t>( 1 ) );
-        SW_EXPECT_TRUE( listResult[0] == ( bIdle != SW_FALSE ? RHIFrameCompletion::Completed : RHIFrameCompletion::Abandoned ) );
+        SW_REQUIRE_EQUAL( results.size(), static_cast<size_t>( 1 ) );
+        SW_EXPECT_TRUE( results[0] == ( bIdle != SW_FALSE ? RHIFrameCompletion::Completed : RHIFrameCompletion::Abandoned ) );
         SW_EXPECT_EQUAL( 1u, releasedCount );
         SW_EXPECT_EQUAL( 0u, device.getPendingReleaseCount() );
     }

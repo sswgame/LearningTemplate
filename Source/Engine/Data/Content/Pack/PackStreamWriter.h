@@ -183,14 +183,14 @@ namespace sw
         AtomicFileWriter                     _file;
         AbsolutePath                         _packPath;
         shared_ptr<ICompressionCodec>        _pCodec; ///< 쓰는 동안 레지스트리가 그 종류를 바꿔도 이 팩의 코덱은 산다
-        vector<PendingEntry>                 _listPending;
+        vector<PendingEntry>                 _pendingList;
         uint64                               _pendingBytes;
-        vector<PackFileEntryOnDisk>          _listDiskEntry;
-        vector<PackBlockEntryOnDisk>         _listBlock;
-        vector<PackDigest>                   _listBlockDigest; ///< `_pDigestProvider` 가 있을 때만 — 블록마다 저장 바이트의 SHA-256
+        vector<PackFileEntryOnDisk>          _diskEntries;
+        vector<PackBlockEntryOnDisk>         _blockList;
+        vector<PackDigest>                   _blockDigests; ///< `_pDigestProvider` 가 있을 때만 — 블록마다 저장 바이트의 SHA-256
         vector<uint8>                        _stringPoolBytes;
-        unordered_map<uint64, StoredPayload> _mapStoredPayload; ///< 저장 바이트의 해시 → 처음 쓴 자리(`Sorted` 배치만)
-        unordered_map<uint64, PreviousSlot>  _mapPreviousSlot;  ///< 비어 있으면 모든 쓰기가 덧붙이기다
+        unordered_map<uint64, StoredPayload> _storedPayloadMap; ///< 저장 바이트의 해시 → 처음 쓴 자리(`Sorted` 배치만)
+        unordered_map<uint64, PreviousSlot>  _previousSlotMap;  ///< 비어 있으면 모든 쓰기가 덧붙이기다
         uint64                               _payloadEnd;       ///< 페이로드 구역의 끝(다음 덧붙이기 자리 앞)
         uint64                               _usedPayloadBytes; ///< 이번 빌드 항목이 차지한 페이로드(섹터 정렬) — 슬롯 배치의 빈 자리 판정
         uint64                               _contentHash;      ///< 덧붙인 바이트의 내용 해시 상태

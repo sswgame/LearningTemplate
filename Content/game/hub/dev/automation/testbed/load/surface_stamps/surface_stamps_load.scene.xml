@@ -7,33 +7,33 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,14,-10" _localRotation="0.9,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="57.29578" _nearZ="0.1" _farZ="200" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="40" _shadowDistance="120" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,1,20" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:5897ace58e4dc0fde236a56ef05a47b7" _boundsRadius="15" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="StampLoad">
 			<GameObject _schemaVersion="0" _name="StampLoad" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SurfaceTrailLoadComponent _localID="4406973184267451093" _fieldHalfExtent="8" _walkRadius="0.3" _walkSpeed="1.5">
 						<_trail _shape="Trail" _size="0.25,0.25" _depth="0.05" _rimHeight="0.015" _rimWidth="0.06" _fillSpeed="0.004" />
 					</SurfaceTrailLoadComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -27,14 +27,14 @@ namespace
         /** @brief 아랫줄 가운데가 걸린 자리(원점)에서 +Z 로 벗어난 거리(m)입니다. */
         static float32 computeBottomZ( const ClothComponent& cloth )
         {
-            const vector<float3>& listVertex = cloth.getVertices();
+            const vector<float3>& vertices = cloth.getVertices();
             const size_t          columns    = cloth.getColumnCount();
-            if ( listVertex.size() < columns )
+            if ( vertices.size() < columns )
                 return 0.0f;
             float32 sum = 0.0f;
             for ( size_t column = 0; column < columns; ++column )
             {
-                sum += listVertex[listVertex.size() - columns + column]._z;
+                sum += vertices[vertices.size() - columns + column]._z;
             }
             return sum / static_cast<float32>( columns );
         }

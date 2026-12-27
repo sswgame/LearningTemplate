@@ -38,42 +38,42 @@ namespace
         [[nodiscard]] static LipSyncSettings makeSettings()
         {
             LipSyncSettings settings;
-            settings._listViseme.push_back( makeViseme( "sil", float3{ 0.0f, 0.0f, 0.0f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::None ) );
-            settings._listViseme.push_back( makeViseme( "aa", float3{ 0.6f, 0.3f, 0.1f }, float2{ 700.0f, 1200.0f }, LipSyncConsonant::None ) );
-            settings._listViseme.push_back( makeViseme( "pp", float3{ 0.3f, 0.3f, 0.3f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::Plosive ) );
-            settings._listViseme.push_back( makeViseme( "ss", float3{ 0.0f, 0.1f, 0.9f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::Fricative ) );
+            settings._visemes.push_back( makeViseme( "sil", float3{ 0.0f, 0.0f, 0.0f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::None ) );
+            settings._visemes.push_back( makeViseme( "aa", float3{ 0.6f, 0.3f, 0.1f }, float2{ 700.0f, 1200.0f }, LipSyncConsonant::None ) );
+            settings._visemes.push_back( makeViseme( "pp", float3{ 0.3f, 0.3f, 0.3f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::Plosive ) );
+            settings._visemes.push_back( makeViseme( "ss", float3{ 0.0f, 0.1f, 0.9f }, float2{ 0.0f, 0.0f }, LipSyncConsonant::Fricative ) );
             settings._fallbackViseme = hashed_string( "aa" );
             return settings;
         }
 
-        static void appendSine( vector<float32>& inoutListSample, float32 hz, float32 amplitude, size_t count, uint32 sampleRate = kSampleRate )
+        static void appendSine( vector<float32>& inoutSamples, float32 hz, float32 amplitude, size_t count, uint32 sampleRate = kSampleRate )
         {
-            const size_t begin = inoutListSample.size();
+            const size_t begin = inoutSamples.size();
             for ( size_t index = 0; index < count; ++index )
             {
-                inoutListSample.push_back( amplitude * MathUtil::sin( 2.0f * MathUtil::kPi * hz * static_cast<float32>( begin + index ) / static_cast<float32>( sampleRate ) ) );
+                inoutSamples.push_back( amplitude * MathUtil::sin( 2.0f * MathUtil::kPi * hz * static_cast<float32>( begin + index ) / static_cast<float32>( sampleRate ) ) );
             }
         }
 
         /** @brief 정해진 씨앗의 잡음입니다(실행마다 같다). */
-        static void appendNoise( vector<float32>& inoutListSample, float32 amplitude, size_t count )
+        static void appendNoise( vector<float32>& inoutSamples, float32 amplitude, size_t count )
         {
             uint32 state = 12345u;
             for ( size_t index = 0; index < count; ++index )
             {
                 state = state * 1664525u + 1013904223u;
-                inoutListSample.push_back( amplitude * ( static_cast<float32>( state >> 8 ) / 8388608.0f - 1.0f ) );
+                inoutSamples.push_back( amplitude * ( static_cast<float32>( state >> 8 ) / 8388608.0f - 1.0f ) );
             }
         }
 
         /** @brief 임펄스 열을 두 공명기에 차례로 통과시킨 합성 모음입니다 — 답을 아는 포먼트 측정 입력입니다. */
         [[nodiscard]] static vector<float32> makeVowel( uint32 sampleRate, float32 firstHz, float32 secondHz, size_t count )
         {
-            vector<float32> listSample( count, 0.0f );
+            vector<float32> samples( count, 0.0f );
             const size_t    period = sampleRate / 120u;
             for ( size_t index = 0; index < count; index += period )
             {
-                listSample[index] = 1.0f;
+                samples[index] = 1.0f;
             }
             for ( const float32 hz : { firstHz, secondHz } )
             {
@@ -82,7 +82,7 @@ namespace
                 const float64 a2     = -radius * radius;
                 float64       y1     = 0.0;
                 float64       y2     = 0.0;
-                for ( float32& sample : listSample )
+                for ( float32& sample : samples )
                 {
                     const float64 output = static_cast<float64>( sample ) + a1 * y1 + a2 * y2;
                     y2                   = y1;
@@ -90,17 +90,17 @@ namespace
                     sample               = static_cast<float32>( output );
                 }
             }
-            return listSample;
+            return samples;
         }
 
-        [[nodiscard]] static float32 readWeight( const VisemeTrack& track, uint32 frame, uint32 viseme ) { return track._listWeight[static_cast<size_t>( frame ) * track.getVisemeCount() + viseme]; }
+        [[nodiscard]] static float32 readWeight( const VisemeTrack& track, uint32 frame, uint32 viseme ) { return track._weights[static_cast<size_t>( frame ) * track.getVisemeCount() + viseme]; }
 
         [[nodiscard]] static VisemeTrack makeTrack()
         {
             VisemeTrack track;
             track._frameRate  = 10.0f;
-            track._listViseme = { hashed_string( "sil" ), hashed_string( "aa" ) };
-            track._listWeight = { 1.0f, 0.0f, 0.0f, 1.0f };
+            track._visemes = { hashed_string( "sil" ), hashed_string( "aa" ) };
+            track._weights = { 1.0f, 0.0f, 0.0f, 1.0f };
             return track;
         }
     };
@@ -135,25 +135,25 @@ SW_TEST_CASE( LipSyncTest, SettingsValidateRefusesEachBrokenField )
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsListViseme" );
         LipSyncSettings settings = LipSyncTestUtil::makeSettings();
-        settings._listViseme.resize( 1 );
+        settings._visemes.resize( 1 );
         SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme" ); // 이름이 겹친다
         LipSyncSettings settings      = LipSyncTestUtil::makeSettings();
-        settings._listViseme[2]._name = hashed_string( "aa" );
+        settings._visemes[2]._name = hashed_string( "aa" );
         SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme2" ); // F1 > F2
         LipSyncSettings settings           = LipSyncTestUtil::makeSettings();
-        settings._listViseme[1]._formantHz = float2{ 1200.0f, 700.0f };
+        settings._visemes[1]._formantHz = float2{ 1200.0f, 700.0f };
         SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.LipSyncSettingsViseme3" ); // 모음에 자음 단서
         LipSyncSettings settings           = LipSyncTestUtil::makeSettings();
-        settings._listViseme[1]._consonant = LipSyncConsonant::Plosive;
+        settings._visemes[1]._consonant = LipSyncConsonant::Plosive;
         SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "test" ) );
     }
     {
@@ -176,19 +176,19 @@ SW_TEST_CASE( LipSyncTest, TrackSampleInterpolatesAndEndsAtZero )
     SW_EXPECT_EQUAL( track.getFrameCount(), 2u );
     SW_EXPECT_NEAR( track.getDuration().toSecondsFloat32(), 0.2f, 1e-5f );
 
-    vector<float32> listWeight;
-    track.sample( 0.05f, listWeight ); // 두 프레임의 한가운데
-    SW_REQUIRE_EQUAL( listWeight.size(), size_t{ 2 } );
-    SW_EXPECT_NEAR( listWeight[0], 0.5f, 1e-5f );
-    SW_EXPECT_NEAR( listWeight[1], 0.5f, 1e-5f );
+    vector<float32> weights;
+    track.sample( 0.05f, weights ); // 두 프레임의 한가운데
+    SW_REQUIRE_EQUAL( weights.size(), size_t{ 2 } );
+    SW_EXPECT_NEAR( weights[0], 0.5f, 1e-5f );
+    SW_EXPECT_NEAR( weights[1], 0.5f, 1e-5f );
 
-    track.sample( 0.15f, listWeight ); // 마지막 프레임은 다음이 없어 그대로다
-    SW_EXPECT_NEAR( listWeight[1], 1.0f, 1e-5f );
+    track.sample( 0.15f, weights ); // 마지막 프레임은 다음이 없어 그대로다
+    SW_EXPECT_NEAR( weights[1], 1.0f, 1e-5f );
 
-    track.sample( 0.25f, listWeight ); // 끝을 지났다
-    SW_EXPECT_EQUAL( listWeight[1], 0.0f );
-    track.sample( -1.0f, listWeight );
-    SW_EXPECT_EQUAL( listWeight[0], 0.0f );
+    track.sample( 0.25f, weights ); // 끝을 지났다
+    SW_EXPECT_EQUAL( weights[1], 0.0f );
+    track.sample( -1.0f, weights );
+    SW_EXPECT_EQUAL( weights[0], 0.0f );
 }
 
 SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
@@ -197,8 +197,8 @@ SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
     VisemeTrack       parsed;
     SW_REQUIRE_TRUE( parsed.loadFromDetachedText( track.toXML(), "test" ) );
     SW_EXPECT_EQUAL( parsed._frameRate, track._frameRate );
-    SW_EXPECT_TRUE( parsed._listViseme == track._listViseme );
-    SW_EXPECT_TRUE( parsed._listWeight == track._listWeight );
+    SW_EXPECT_TRUE( parsed._visemes == track._visemes );
+    SW_EXPECT_TRUE( parsed._weights == track._weights );
 
     const AbsolutePath path = test::makeScratchPath( "line.visemes.xml" );
     SW_REQUIRE_TRUE( track.saveToFile( path ) );
@@ -216,17 +216,17 @@ SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndKeepsThePreviousTrack )
     const uint32 frameCount  = track.getFrameCount();
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackFrameRate" );
-        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"0\"><_listViseme><item>sil</item></_listViseme><_listFrame><Frame>1</Frame></_listFrame></VisemeTrack>", "test" ) );
+        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"0\"><_visemes><item>sil</item></_visemes><_frames><Frame>1</Frame></_frames></VisemeTrack>", "test" ) );
         SW_EXPECT_EQUAL( track.getVisemeCount(), visemeCount );
         SW_EXPECT_EQUAL( track.getFrameCount(), frameCount );
     }
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackNeedsLists" );
-        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_listViseme></_listViseme><_listFrame></_listFrame></VisemeTrack>", "test" ) );
+        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_visemes></_visemes><_frames></_frames></VisemeTrack>", "test" ) );
     }
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackFrameMust" );
-        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_listViseme><item>sil</item><item>aa</item></_listViseme><_listFrame><Frame>1</Frame></_listFrame></VisemeTrack>", "test" ) );
+        SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_visemes><item>sil</item><item>aa</item></_visemes><_frames><Frame>1</Frame></_frames></VisemeTrack>", "test" ) );
         SW_EXPECT_EQUAL( track.getVisemeCount(), visemeCount );
     }
 }
@@ -258,30 +258,30 @@ SW_TEST_CASE( LipSyncTest, OpennessMapsRmsBetweenSilenceAndFull )
 
 SW_TEST_CASE( LipSyncTest, RmsReadsTheWindowAroundTheTime )
 {
-    vector<float32> listSample( 1600, 0.0f );
-    for ( size_t index = 800; index < listSample.size(); ++index )
+    vector<float32> samples( 1600, 0.0f );
+    for ( size_t index = 800; index < samples.size(); ++index )
     {
-        listSample[index] = 0.5f;
+        samples[index] = 0.5f;
     }
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 0.02f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
-    SW_EXPECT_NEAR( VisemeTrack::computeRms( listSample, 16000, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.5f, 1e-5f );
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f ); // 끝 뒤
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, -1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 0, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( samples, 16000, 0.02f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_NEAR( VisemeTrack::computeRms( samples, 16000, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.5f, 1e-5f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( samples, 16000, 1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f ); // 끝 뒤
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( samples, 16000, -1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( samples, 0, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
     SW_EXPECT_EQUAL( VisemeTrack::computeRms( {}, 16000, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
 }
 
 SW_TEST_CASE( LipSyncTest, FormantsOfASyntheticVowelAreFound )
 {
     float2                formantHz;
-    const vector<float32> listSample = LipSyncTestUtil::makeVowel( LipSyncTestUtil::kSampleRate, 700.0f, 1800.0f, 1024 );
-    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) );
+    const vector<float32> samples = LipSyncTestUtil::makeVowel( LipSyncTestUtil::kSampleRate, 700.0f, 1800.0f, 1024 );
+    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( samples.data(), samples.size(), LipSyncTestUtil::kSampleRate, formantHz ) );
     SW_EXPECT_NEAR( formantHz._x, 700.0f, 100.0f );
     SW_EXPECT_NEAR( formantHz._y, 1800.0f, 150.0f );
 
     // 높은 표본율은 솎아서 같은 답을 낸다.
-    const vector<float32> listHighRate = LipSyncTestUtil::makeVowel( 48000, 700.0f, 1800.0f, 3072 );
-    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( listHighRate.data(), listHighRate.size(), 48000, formantHz ) );
+    const vector<float32> highRates = LipSyncTestUtil::makeVowel( 48000, 700.0f, 1800.0f, 3072 );
+    SW_REQUIRE_TRUE( VisemeTrack::tryComputeFormants( highRates.data(), highRates.size(), 48000, formantHz ) );
     SW_EXPECT_NEAR( formantHz._x, 700.0f, 100.0f );
     SW_EXPECT_NEAR( formantHz._y, 1800.0f, 150.0f );
 }
@@ -289,12 +289,12 @@ SW_TEST_CASE( LipSyncTest, FormantsOfASyntheticVowelAreFound )
 SW_TEST_CASE( LipSyncTest, FormantsNeedEnoughSamples )
 {
     float2                formantHz;
-    const vector<float32> listSample( 16, 0.5f );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 차수보다 짧다
+    const vector<float32> samples( 16, 0.5f );
+    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( samples.data(), samples.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 차수보다 짧다
     SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( nullptr, 1024, LipSyncTestUtil::kSampleRate, formantHz ) );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSample.data(), listSample.size(), 0, formantHz ) );
-    const vector<float32> listSilence( 1024, 0.0f );
-    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( listSilence.data(), listSilence.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 자기상관이 0 이다
+    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( samples.data(), samples.size(), 0, formantHz ) );
+    const vector<float32> silences( 1024, 0.0f );
+    SW_EXPECT_FALSE( VisemeTrack::tryComputeFormants( silences.data(), silences.size(), LipSyncTestUtil::kSampleRate, formantHz ) ); // 자기상관이 0 이다
 }
 
 SW_TEST_CASE( LipSyncTest, AnalyzeWithNothingKeepsTheNamesAndNoFrames )
@@ -334,10 +334,10 @@ SW_TEST_CASE( LipSyncTest, AnalyzeSilenceIsAllSilenceViseme )
 SW_TEST_CASE( LipSyncTest, AnalyzeLowToneIsAVowelNotAPlosive )
 {
     const LipSyncSettings settings = LipSyncTestUtil::makeSettings();
-    vector<float32>       listSample;
-    LipSyncTestUtil::appendSine( listSample, 300.0f, 0.5f, 3000 );
+    vector<float32>       samples;
+    LipSyncTestUtil::appendSine( samples, 300.0f, 0.5f, 3000 );
     VisemeTrack track;
-    VisemeTrack::analyze( listSample, LipSyncTestUtil::kSampleRate, settings, track );
+    VisemeTrack::analyze( samples, LipSyncTestUtil::kSampleRate, settings, track );
     SW_REQUIRE_TRUE( track.getFrameCount() >= 3 );
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
@@ -350,10 +350,10 @@ SW_TEST_CASE( LipSyncTest, AnalyzeLowToneIsAVowelNotAPlosive )
 SW_TEST_CASE( LipSyncTest, AnalyzeNoiseBurstIsAPlosiveThenAFricative )
 {
     const LipSyncSettings settings = LipSyncTestUtil::makeSettings();
-    vector<float32>       listSample;
-    LipSyncTestUtil::appendNoise( listSample, 0.6f, size_t{ 533 } * 4 );
+    vector<float32>       samples;
+    LipSyncTestUtil::appendNoise( samples, 0.6f, size_t{ 533 } * 4 );
     VisemeTrack track;
-    VisemeTrack::analyze( listSample, LipSyncTestUtil::kSampleRate, settings, track );
+    VisemeTrack::analyze( samples, LipSyncTestUtil::kSampleRate, settings, track );
     SW_REQUIRE_TRUE( track.getFrameCount() >= 3 );
     SW_EXPECT_TRUE( LipSyncTestUtil::readWeight( track, 0, LipSyncTestUtil::kPlosive ) > LipSyncTestUtil::readWeight( track, 0, LipSyncTestUtil::kHiss ) );
     SW_EXPECT_TRUE( LipSyncTestUtil::readWeight( track, 2, LipSyncTestUtil::kHiss ) > LipSyncTestUtil::readWeight( track, 2, LipSyncTestUtil::kPlosive ) );
@@ -363,10 +363,10 @@ SW_TEST_CASE( LipSyncTest, AnalyzeNoiseBurstIsAPlosiveThenAFricative )
 SW_TEST_CASE( LipSyncTest, AnalyzeWeightsSumToOneAndFollowOpenness )
 {
     const LipSyncSettings settings = LipSyncTestUtil::makeSettings();
-    vector<float32>       listSample;
-    LipSyncTestUtil::appendSine( listSample, 300.0f, 0.191f, 5000 ); // RMS 0.135 - 무음과 최대의 한가운데
+    vector<float32>       samples;
+    LipSyncTestUtil::appendSine( samples, 300.0f, 0.191f, 5000 ); // RMS 0.135 - 무음과 최대의 한가운데
     VisemeTrack track;
-    VisemeTrack::analyze( listSample, LipSyncTestUtil::kSampleRate, settings, track );
+    VisemeTrack::analyze( samples, LipSyncTestUtil::kSampleRate, settings, track );
     SW_REQUIRE_TRUE( track.getFrameCount() >= 3 );
     for ( uint32 frame = 0; frame < track.getFrameCount(); ++frame )
     {

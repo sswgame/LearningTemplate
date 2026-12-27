@@ -76,10 +76,10 @@ namespace sw
                 return s_api;
             }
 
-            /** @brief 뿌리 창의 CARDINAL 속성을 @p outListValue 에 담습니다. 없으면 false 입니다. */
-            static bool readCardinals( Display* pDisplay, Window root, Atom property, int64 maxLongs, vector<int64>& outListValue )
+            /** @brief 뿌리 창의 CARDINAL 속성을 @p outValues 에 담습니다. 없으면 false 입니다. */
+            static bool readCardinals( Display* pDisplay, Window root, Atom property, int64 maxLongs, vector<int64>& outValues )
             {
-                outListValue.clear();
+                outValues.clear();
                 Atom        type       = 0;
                 int32       format     = 0;
                 uint64      itemCount  = 0;
@@ -91,7 +91,7 @@ namespace sw
                 {
                     // 32 비트 형식의 속성은 Xlib 이 `long` 배열로 돌려준다.
                     const long* pValue = reinterpret_cast<const long*>( pData );
-                    outListValue.assign( pValue, pValue + itemCount );
+                    outValues.assign( pValue, pValue + itemCount );
                 }
                 if ( pData != nullptr )
                     XFree( pData );
@@ -101,43 +101,43 @@ namespace sw
             /** @brief 지금 데스크톱의 작업 영역을 읽습니다. 창 관리자가 없거나(Xvfb) 적지 않았으면 false 입니다 - 뺄 패널을 알 길이 없어 작업 영역은 모니터 전체다. */
             static bool readDesktopWorkArea( Display* pDisplay, Window root, Atom workAreaAtom, WindowMonitorRect& outArea )
             {
-                vector<int64> listValue;
-                if ( readCardinals( pDisplay, root, workAreaAtom, kMaxWorkAreaLongs, listValue ) == false )
+                vector<int64> values;
+                if ( readCardinals( pDisplay, root, workAreaAtom, kMaxWorkAreaLongs, values ) == false )
                     return false;
                 // 현재 데스크톱을 적지 않는 창 관리자는 데스크톱이 하나다.
-                vector<int64> listDesktop;
-                const int64   desktopIndex = readCardinals( pDisplay, root, XInternAtom( pDisplay, "_NET_CURRENT_DESKTOP", 0 ), 1, listDesktop ) && listDesktop.empty() == false ? listDesktop[0] : 0;
-                return WindowMonitor::tryParseNetWorkArea( listValue, desktopIndex, outArea );
+                vector<int64> desktops;
+                const int64   desktopIndex = readCardinals( pDisplay, root, XInternAtom( pDisplay, "_NET_CURRENT_DESKTOP", 0 ), 1, desktops ) && desktops.empty() == false ? desktops[0] : 0;
+                return WindowMonitor::tryParseNetWorkArea( values, desktopIndex, outArea );
             }
 
             /** @brief RandR 의 모드 표를 값으로 옮깁니다. 비월 주사 모드는 옵션 메뉴에 내지 않는다(Win32 도 DM_INTERLACED 를 고르지 않는 것이 보통이고 창 크기로는 같은 값이다). */
-            static void readModeTable( const XRRScreenResources& resources, vector<WindowMonitorMode>& outListMode )
+            static void readModeTable( const XRRScreenResources& resources, vector<WindowMonitorMode>& outModes )
             {
-                outListMode.clear();
+                outModes.clear();
                 for ( int32 index = 0; index < resources.nmode; ++index )
                 {
                     const XRRModeInfo& mode = resources.modes[index];
                     if ( ( mode.modeFlags & RR_Interlace ) != 0 )
                         continue;
-                    outListMode.push_back( WindowMonitorMode{
+                    outModes.push_back( WindowMonitorMode{
                         static_cast<uint64>( mode.id ), int2{ static_cast<int32>( mode.width ), static_cast<int32>( mode.height ) }
                     } );
                 }
             }
 
             /** @brief 모니터의 첫 출력이 내는 해상도를 적습니다. 지금 크기는 모드에 없어도(가상 출력 · `--scale`) 늘 선택지다. */
-            static void readResolutions( Display* pDisplay, const X11RandrAPI& api, XRRScreenResources* pResources, const vector<WindowMonitorMode>& listMode, const XRRMonitorInfo& source, WindowMonitor& outMonitor )
+            static void readResolutions( Display* pDisplay, const X11RandrAPI& api, XRRScreenResources* pResources, const vector<WindowMonitorMode>& modeList, const XRRMonitorInfo& source, WindowMonitor& outMonitor )
             {
-                outMonitor._listResolution.push_back( outMonitor._area._size );
+                outMonitor._resolutions.push_back( outMonitor._area._size );
                 if ( pResources == nullptr || source.noutput <= 0 )
                     return;
                 XRROutputInfo* const pOutput = api._pfnGetOutputInfo( pDisplay, pResources, source.outputs[0] );
                 if ( pOutput == nullptr )
                     return;
-                vector<uint64> listModeID;
+                vector<uint64> modeIDs;
                 for ( int32 index = 0; index < pOutput->nmode; ++index )
                 {
-                    listModeID.push_back( static_cast<uint64>( pOutput->modes[index] ) );
+                    modeIDs.push_back( static_cast<uint64>( pOutput->modes[index] ) );
                 }
                 bool bSwapAxes = false;
                 if ( pOutput->crtc != 0 )
@@ -150,7 +150,7 @@ namespace sw
                     }
                 }
                 api._pfnFreeOutputInfo( pOutput );
-                outMonitor.appendModeResolutions( listMode, listModeID, bSwapAxes );
+                outMonitor.appendModeResolutions( modeList, modeIDs, bSwapAxes );
             }
         };
     } // namespace
@@ -212,27 +212,27 @@ namespace sw
         _bRandrAvailable = SW_FALSE;
     }
 
-    bool X11Monitors::consumeEvent( void* pEvent, bool& outbChanged ) const
+    bool X11Monitors::consumeEvent( void* pEvent, bool& bOutChanged ) const
     {
-        outbChanged            = false;
+        bOutChanged            = false;
         XEvent&    event       = *static_cast<XEvent*>( pEvent );
         const bool bRandrEvent = _bRandrAvailable && ( event.type == _randrEventBase + RRScreenChangeNotify || event.type == _randrEventBase + RRNotify );
         if ( bRandrEvent )
         {
             X11MonitorsInternal::getAPI()._pfnUpdateConfiguration( &event ); // Xlib 이 든 screen 크기(`DisplayWidth`)도 맞춘다
-            outbChanged = true;
+            bOutChanged = true;
             return true;
         }
         if ( event.type != PropertyNotify || event.xproperty.window != static_cast<Window>( _root ) )
             return false;
-        outbChanged = event.xproperty.atom == static_cast<Atom>( _workAreaAtom );
+        bOutChanged = event.xproperty.atom == static_cast<Atom>( _workAreaAtom );
         return true;
     }
 
-    void X11Monitors::read( float32 contentScale, vector<WindowMonitor>& outListMonitor ) const
+    void X11Monitors::read( float32 contentScale, vector<WindowMonitor>& outMonitors ) const
     {
         using Internal = X11MonitorsInternal;
-        outListMonitor.clear();
+        outMonitors.clear();
         Display* const pXDisplay = static_cast<Display*>( _pDisplay );
         if ( pXDisplay == nullptr )
             return;
@@ -244,9 +244,9 @@ namespace sw
             int32                     monitorCount = 0;
             XRRMonitorInfo* const     pMonitors    = api._pfnGetMonitors( pXDisplay, root, 1, &monitorCount ); // 1 == True(활성 모니터만). X11MacroUndef.h 가 True 매크로를 지운다.
             XRRScreenResources* const pResources   = api._pfnGetScreenResourcesCurrent( pXDisplay, root );
-            vector<WindowMonitorMode> listMode;
+            vector<WindowMonitorMode> modeList;
             if ( pResources != nullptr )
-                Internal::readModeTable( *pResources, listMode );
+                Internal::readModeTable( *pResources, modeList );
             for ( int32 index = 0; index < monitorCount; ++index )
             {
                 const XRRMonitorInfo& source = pMonitors[index];
@@ -264,8 +264,8 @@ namespace sw
                     int2{source.width, source.height}
                 };
                 monitor._bPrimary = source.primary != 0;
-                Internal::readResolutions( pXDisplay, api, pResources, listMode, source, monitor );
-                outListMonitor.push_back( std::move( monitor ) );
+                Internal::readResolutions( pXDisplay, api, pResources, modeList, source, monitor );
+                outMonitors.push_back( std::move( monitor ) );
             }
             if ( pResources != nullptr )
                 api._pfnFreeScreenResources( pResources );
@@ -277,7 +277,7 @@ namespace sw
         const int32 screen = DefaultScreen( pXDisplay );
         const int2  screenSize{ DisplayWidth( pXDisplay, screen ), DisplayHeight( pXDisplay, screen ) };
         const bool  bScreenHasSize = screenSize._x > 0 && screenSize._y > 0;
-        if ( outListMonitor.empty() && bScreenHasSize )
+        if ( outMonitors.empty() && bScreenHasSize )
         {
             WindowMonitor monitor;
             monitor._name = "screen";
@@ -285,13 +285,13 @@ namespace sw
                 int2{ 0, 0 },
                 screenSize
             };
-            monitor._listResolution.push_back( screenSize );
-            outListMonitor.push_back( std::move( monitor ) );
+            monitor._resolutions.push_back( screenSize );
+            outMonitors.push_back( std::move( monitor ) );
         }
 
         WindowMonitorRect desktopWorkArea;
         const bool        bHasWorkArea = Internal::readDesktopWorkArea( pXDisplay, root, static_cast<Atom>( _workAreaAtom ), desktopWorkArea );
-        for ( WindowMonitor& monitor : outListMonitor )
+        for ( WindowMonitor& monitor : outMonitors )
         {
             monitor._workArea     = monitor._area;
             monitor._contentScale = contentScale;
@@ -299,7 +299,7 @@ namespace sw
                 monitor.clipWorkArea( desktopWorkArea );
             monitor.normalizeResolutions();
         }
-        WindowMonitor::orderPrimaryFirst( outListMonitor );
+        WindowMonitor::orderPrimaryFirst( outMonitors );
     }
 } // namespace sw
 #endif

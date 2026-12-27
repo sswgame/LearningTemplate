@@ -29,24 +29,24 @@ namespace sw
         mutex                  _mutex;
         IRHIDevice* _pDevice   SW_GUARDED_BY( _mutex ); ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
         const uint32           _sizeBytes;
-        RHIBufferHandle        _arrBuffer[kSlotCount] SW_GUARDED_BY( _mutex ){};
-        uint64                 _arrTag[kSlotCount] SW_GUARDED_BY( _mutex ){};
-        SlotState              _arrSlotState[kSlotCount] SW_GUARDED_BY( _mutex ){}; ///< 칸마다 `SlotState`(0 = Free)
-        vector<uint8> _latest  SW_GUARDED_BY( _mutex ){};                           ///< 가장 최근에 도착한 내용
-        vector<uint8> _scratch SW_GUARDED_BY( _mutex ){};                           ///< 읽는 그릇 — 성공하면 `_latest` 와 맞바꾼다
+        RHIBufferHandle        _buffers[kSlotCount] SW_GUARDED_BY( _mutex ){};
+        uint64                 _tags[kSlotCount] SW_GUARDED_BY( _mutex ){};
+        SlotState              _slotStates[kSlotCount] SW_GUARDED_BY( _mutex ){}; ///< 칸마다 `SlotState`(0 = Free)
+        vector<uint8> _latest  SW_GUARDED_BY( _mutex ){};                         ///< 가장 최근에 도착한 내용
+        vector<uint8> _scratch SW_GUARDED_BY( _mutex ){};                         ///< 읽는 그릇 — 성공하면 `_latest` 와 맞바꾼다
         uint64 _latestTag      SW_GUARDED_BY( _mutex ){ 0 };
         uint8 _bHasLatest      SW_GUARDED_BY( _mutex ){ SW_FALSE };
         uint8 _bFresh          SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
         uint8 _bSignalPending  SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
         /** @brief 만든 버퍼로 상태를 세웁니다 — 크기는 이 뒤로 바뀌지 않고(const), 장치 · 버퍼는 `shutdown` 이 잠금 아래에서 비운다. */
-        State( IRHIDevice* pDevice, uint32 sizeBytes, const RHIBufferHandle ( &arrBuffer )[kSlotCount] )
+        State( IRHIDevice* pDevice, uint32 sizeBytes, const RHIBufferHandle ( &buffers )[kSlotCount] )
             : _mutex{}
             , _pDevice{ pDevice }
             , _sizeBytes{ sizeBytes }
         {
             for ( uint32 slot = 0; slot < kSlotCount; ++slot )
             {
-                _arrBuffer[slot] = arrBuffer[slot];
+                _buffers[slot] = buffers[slot];
             }
         }
 
@@ -61,31 +61,31 @@ namespace sw
             ScopedLock<mutex>       lock{ _mutex };
             if ( result != RHIFrameCompletion::Completed )
             {
-                _arrSlotState[slot] = SlotState::Blocked;
+                _slotStates[slot] = SlotState::Blocked;
                 return;
             }
             releaseBlocked();
             if ( _pDevice == nullptr )
             {
-                _arrSlotState[slot] = SlotState::Free;
+                _slotStates[slot] = SlotState::Free;
                 return;
             }
             _scratch.resize( _sizeBytes ); // 같은 크기면 할당 · 채우기 없음 — 완료마다 새 벡터를 만들던 것(맞바꾼 옛 `_latest` 가 다음 읽기의 그릇이 된다)
-            if ( _pDevice->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, _scratch.data() ) == false )
+            if ( _pDevice->readReadbackBuffer( _buffers[slot], _sizeBytes, _scratch.data() ) == false )
             {
-                _arrSlotState[slot] = SlotState::Blocked;
+                _slotStates[slot] = SlotState::Blocked;
                 // 장치를 잃었으면 `RHI.DeviceLost` 가 이미 알렸다. 손실 직전 프레임의 `Completed` 가 손실 뒤에 와서 읽기가 지는 것은 그 결과라 다시 경고하지 않는다.
                 if ( _pDevice->isDeviceLost() )
                     return;
-                SW_LOG_WARNING_ID( "AsyncBufferReadback.FailedReadBackSlot", "Failed to read back slot %# (tag %#); the previous value stays", slot, _arrTag[slot] );
+                SW_LOG_WARNING_ID( "AsyncBufferReadback.FailedReadBackSlot", "Failed to read back slot %# (tag %#); the previous value stays", slot, _tags[slot] );
                 return;
             }
-            _arrSlotState[slot] = SlotState::Free;
+            _slotStates[slot] = SlotState::Free;
             // 통지 순서는 요청 순서와 같지만, 더 새 내용이 이미 도착해 있으면 덮지 않는다.
-            if ( _bHasLatest != SW_FALSE && _arrTag[slot] < _latestTag )
+            if ( _bHasLatest != SW_FALSE && _tags[slot] < _latestTag )
                 return;
             _latest.swap( _scratch );
-            _latestTag  = _arrTag[slot];
+            _latestTag  = _tags[slot];
             _bHasLatest = SW_TRUE;
             _bFresh     = SW_TRUE;
         }
@@ -101,7 +101,7 @@ namespace sw
 
         void releaseBlocked() SW_REQUIRES_LOCK( _mutex )
         {
-            for ( SlotState& rState : _arrSlotState )
+            for ( SlotState& rState : _slotStates )
             {
                 if ( rState == SlotState::Blocked )
                     rState = SlotState::Free;
@@ -122,20 +122,20 @@ namespace sw
         readbackDesc._type         = RHIBufferType::Readback;
         readbackDesc._elementSize  = elementSize;
         readbackDesc._elementCount = elementCount;
-        RHIBufferHandle arrBuffer[kSlotCount]{};
+        RHIBufferHandle buffers[kSlotCount]{};
         for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
-            arrBuffer[slot] = pDevice->createBuffer( RHIResourceCreateKey{}, readbackDesc );
-            if ( arrBuffer[slot] != nullptr )
+            buffers[slot] = pDevice->createBuffer( RHIResourceCreateKey{}, readbackDesc );
+            if ( buffers[slot] != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "AsyncBufferReadback.FailedCreateReadbackBuffer", "Failed to create readback buffer %# (%# x %# bytes)", slot, elementSize, elementCount );
             for ( uint32 made = 0; made < slot; ++made )
             {
-                pDevice->releaseHandle( arrBuffer[made] );
+                pDevice->releaseHandle( buffers[made] );
             }
             return false;
         }
-        _pState       = make_shared<State>( pDevice, elementSize * elementCount, arrBuffer );
+        _pState       = make_shared<State>( pDevice, elementSize * elementCount, buffers );
         _elementCount = elementCount;
         return true;
     }
@@ -146,18 +146,18 @@ namespace sw
             return;
         // 잠금 안에서는 장치 · 버퍼를 꺼내 비우고, 장치 호출(버퍼 지우기)은 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
         IRHIDevice*     pDevice = nullptr;
-        RHIBufferHandle arrBuffer[kSlotCount]{};
+        RHIBufferHandle buffers[kSlotCount]{};
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
             pDevice           = _pState->_pDevice;
             _pState->_pDevice = nullptr; // 이미 등록된 콜백은 도착해도 읽지 않는다
             for ( uint32 slot = 0; slot < kSlotCount; ++slot )
             {
-                arrBuffer[slot]           = _pState->_arrBuffer[slot];
-                _pState->_arrBuffer[slot] = nullptr;
+                buffers[slot]           = _pState->_buffers[slot];
+                _pState->_buffers[slot] = nullptr;
             }
         }
-        for ( const RHIBufferHandle buffer : arrBuffer )
+        for ( const RHIBufferHandle buffer : buffers )
         {
             if ( buffer != nullptr && pDevice != nullptr )
                 pDevice->releaseHandle( buffer ); // 백엔드가 GPU 가 쓰는 동안은 지우지 않는다(지연 해제)
@@ -180,7 +180,7 @@ namespace sw
             bool bAnyInFlight = false;
             for ( uint32 index = 0; index < kSlotCount; ++index )
             {
-                const State::SlotState state = _pState->_arrSlotState[index];
+                const State::SlotState state = _pState->_slotStates[index];
                 if ( state == State::SlotState::Free && slot == kSlotCount )
                     slot = index;
                 bAnyInFlight = bAnyInFlight || state == State::SlotState::InFlight;
@@ -199,9 +199,9 @@ namespace sw
                 }
                 return false;
             }
-            _pState->_arrSlotState[slot] = State::SlotState::InFlight;
-            _pState->_arrTag[slot]       = tag;
-            target                       = _pState->_arrBuffer[slot];
+            _pState->_slotStates[slot] = State::SlotState::InFlight;
+            _pState->_tags[slot]       = tag;
+            target                     = _pState->_buffers[slot];
         }
         commands.transitionBuffer( source, RHIBufferState::CopySource );
         commands.copyBufferToReadback( source, target, _pState->_sizeBytes );

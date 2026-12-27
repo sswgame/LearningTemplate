@@ -113,7 +113,7 @@ namespace sw::editor
                     return false;
                 void*                    pInstance = root.get();
                 unique_ptr<PropertyInfo> pOwned;
-                for ( const PropertyPathNode& node : path._listNode )
+                for ( const PropertyPathNode& node : path._nodes )
                 {
                     if ( node._step == PropertyPathStep::Field )
                     {

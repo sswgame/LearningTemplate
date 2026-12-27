@@ -122,8 +122,8 @@ namespace sw
         template <typename... TArgs>
         static constexpr bool matches( const utf8* pLayout, bool bWhole = true )
         {
-            const Type arrType[] = { getType<TArgs>()..., Type::Text }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
-            size_t     index     = 0;
+            const Type types[] = { getType<TArgs>()..., Type::Text }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
+            size_t     index   = 0;
             for ( ; *pLayout != '\0'; ++pLayout )
             {
                 if ( *pLayout != '%' )
@@ -131,7 +131,7 @@ namespace sw
                 if ( index == sizeof...( TArgs ) )
                     return bWhole == false;
                 ++pLayout;
-                if ( canHold( *pLayout, arrType[index] ) == false )
+                if ( canHold( *pLayout, types[index] ) == false )
                     return false;
                 ++index;
             }
@@ -145,13 +145,13 @@ namespace sw
         template <typename... TArgs>
         static constexpr bool hasBoundedText( const utf8* pLayout )
         {
-            const Type arrType[] = { getType<TArgs>()..., Type::Hex }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
-            size_t     index     = 0;
+            const Type types[] = { getType<TArgs>()..., Type::Hex }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
+            size_t     index   = 0;
             for ( ; *pLayout != '\0' && index < sizeof...( TArgs ); ++pLayout )
             {
                 if ( *pLayout != '%' )
                     continue;
-                const bool bTextColumn = arrType[index] == Type::Text && pLayout[1] == 's';
+                const bool bTextColumn = types[index] == Type::Text && pLayout[1] == 's';
                 if ( bTextColumn && pLayout[2] != '\0' )
                     return true;
                 ++pLayout;

@@ -161,7 +161,7 @@ SW_TEST_CASE( PackUtilTest, ShaderPairDefinesSameFunctions )
 {
     const string text = test::EngineShaderText::read( "common/pack.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
-    const utf8* const arrSignature[] = {
+    const utf8* const signatures[] = {
         "static uint PackUtil::extractBits( uint value, uint offset, uint count )",
         "static uint PackUtil::insertBits( uint value, uint field, uint offset, uint count )",
         "static uint PackUtil::packUnorm8x4( float4 value )",
@@ -180,7 +180,7 @@ SW_TEST_CASE( PackUtilTest, ShaderPairDefinesSameFunctions )
         "static float2 PackUtil::unpackHalf2x16( uint packed )",
         "static float3 PackUtil::unpackRGB9E5( uint packed )",
     };
-    for ( const utf8* pSignature : arrSignature )
+    for ( const utf8* pSignature : signatures )
     {
         SW_EXPECT_TRUE( text.find( pSignature ) != string::npos );
     }

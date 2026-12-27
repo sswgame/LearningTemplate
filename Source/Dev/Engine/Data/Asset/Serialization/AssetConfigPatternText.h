@@ -17,8 +17,8 @@ namespace sw
     /** @brief 키 길이 가리키는 객체 하나의 패턴 글입니다. */
     struct AssetConfigPatternValues
     {
-        vector<string> _listPattern;
-        vector<string> _listWithin; ///< 같은 객체의 담기 패턴(키가 없으면 비어 있다)
+        vector<string> _patterns;
+        vector<string> _withinList; ///< 같은 객체의 담기 패턴(키가 없으면 비어 있다)
     };
 
     /**

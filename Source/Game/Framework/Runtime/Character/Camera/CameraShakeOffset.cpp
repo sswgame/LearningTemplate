@@ -48,7 +48,7 @@ namespace sw
     }
 
     CameraImpulseListener::CameraImpulseListener()
-        : _listImpulse{}
+        : _impulses{}
     {
     }
 
@@ -59,7 +59,7 @@ namespace sw
         CameraImpulse impulse;
         impulse._def    = def;
         impulse._origin = origin;
-        _listImpulse.push_back( impulse );
+        _impulses.push_back( impulse );
     }
 
     void CameraImpulseListener::addRequest( const CameraShakeRequest& request )
@@ -74,7 +74,7 @@ namespace sw
 
     void CameraImpulseListener::applyWorldOffset( const float3& delta )
     {
-        for ( CameraImpulse& impulse : _listImpulse )
+        for ( CameraImpulse& impulse : _impulses )
         {
             impulse._origin += delta;
         }
@@ -83,18 +83,18 @@ namespace sw
     void CameraImpulseListener::step( float32 deltaTime )
     {
         const float32 elapsed = MathUtil::max( 0.0f, deltaTime );
-        for ( CameraImpulse& impulse : _listImpulse )
+        for ( CameraImpulse& impulse : _impulses )
         {
             impulse._elapsed += elapsed;
         }
-        VectorUtil::removeIf( _listImpulse, []( const CameraImpulse& impulse )
+        VectorUtil::removeIf( _impulses, []( const CameraImpulse& impulse )
         { return impulse.isFinished(); } );
     }
 
     CameraShakeOffset CameraImpulseListener::computeOffset( const float3& listenerPosition ) const
     {
         CameraShakeOffset sum{};
-        for ( const CameraImpulse& impulse : _listImpulse )
+        for ( const CameraImpulse& impulse : _impulses )
         {
             sum += impulse.computeOffset( listenerPosition );
         }
@@ -120,7 +120,7 @@ namespace sw
     }
 
     CameraFieldOfViewKickListener::CameraFieldOfViewKickListener()
-        : _listKick{}
+        : _kicks{}
     {
     }
 
@@ -131,24 +131,24 @@ namespace sw
             return;
         CameraFieldOfViewKick kick;
         kick._def = def;
-        _listKick.push_back( kick );
+        _kicks.push_back( kick );
     }
 
     void CameraFieldOfViewKickListener::step( float32 deltaTime )
     {
         const float32 elapsed = MathUtil::max( 0.0f, deltaTime );
-        for ( CameraFieldOfViewKick& kick : _listKick )
+        for ( CameraFieldOfViewKick& kick : _kicks )
         {
             kick._elapsed += elapsed;
         }
-        VectorUtil::removeIf( _listKick, []( const CameraFieldOfViewKick& kick )
+        VectorUtil::removeIf( _kicks, []( const CameraFieldOfViewKick& kick )
         { return kick.isFinished(); } );
     }
 
     float32 CameraFieldOfViewKickListener::computeScale() const
     {
         float32 scale = 1.0f;
-        for ( const CameraFieldOfViewKick& kick : _listKick )
+        for ( const CameraFieldOfViewKick& kick : _kicks )
         {
             scale += kick._def._amount * kick.computeEnvelope();
         }

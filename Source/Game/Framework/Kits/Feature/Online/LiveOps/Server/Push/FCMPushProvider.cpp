@@ -28,12 +28,12 @@ namespace sw
                 JSONDocument document{ TextCase::Exact };
                 if ( document.parse( body, "fcm.error" ) == false )
                     return string{};
-                const JSONValue listDetail = document.getRoot().get( "error" ).get( "details" );
-                if ( listDetail.isArray() == false )
+                const JSONValue details = document.getRoot().get( "error" ).get( "details" );
+                if ( details.isArray() == false )
                     return string{};
-                for ( size_t index = 0; index < listDetail.size(); ++index )
+                for ( size_t index = 0; index < details.size(); ++index )
                 {
-                    const JSONValue detail = listDetail.at( index );
+                    const JSONValue detail = details.at( index );
                     if ( detail.has( "errorCode" ) )
                         return detail.get( "errorCode" ).asString();
                 }
@@ -45,7 +45,7 @@ namespace sw
     FCMPushProvider::FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
         , _sendURL{ std::move( settings._sendURL ) }
-        , _listWaiting{}
+        , _waitingList{}
         , _pHTTPClient{ pHTTPClient }
         , _requestTimeout{ settings._requestTimeout }
     {
@@ -156,7 +156,7 @@ namespace sw
             submitSend( deliveryID, bodyBytes );
             return;
         }
-        Waiting& waiting    = _listWaiting.emplace_back();
+        Waiting& waiting    = _waitingList.emplace_back();
         waiting._deliveryID = deliveryID;
         waiting._bodyBytes  = std::move( bodyBytes );
         if ( _tokenSource.request( now ) == false )
@@ -170,16 +170,16 @@ namespace sw
         request._url     = _sendURL;
         request._timeout = _requestTimeout;
         request._bodyBytes.assign( bodyBytes.data(), bodyBytes.size() );
-        request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
+        request._headers.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
+        request._headers.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 
     void FCMPushProvider::flushWaiting( ServiceAccountTokenSource::ResponseResult serviceResult )
     {
-        vector<Waiting> listWaiting;
-        listWaiting.swap( _listWaiting );
-        for ( const Waiting& waiting : listWaiting )
+        vector<Waiting> waitingList;
+        waitingList.swap( _waitingList );
+        for ( const Waiting& waiting : waitingList )
         {
             if ( serviceResult == ServiceAccountTokenSource::ResponseResult::Granted )
                 submitSend( waiting._deliveryID, waiting._bodyBytes );
@@ -202,9 +202,9 @@ namespace sw
     void FCMPushProvider::update( UnixMilliseconds now )
     {
         _pHTTPClient->update();
-        vector<HTTPClientResponse> listResponse;
-        (void)_pHTTPClient->pollResponses( listResponse );
-        for ( const HTTPClientResponse& response : listResponse )
+        vector<HTTPClientResponse> responses;
+        (void)_pHTTPClient->pollResponses( responses );
+        for ( const HTTPClientResponse& response : responses )
         {
             const ServiceAccountTokenSource::ResponseResult serviceResult = _tokenSource.handleResponse( response, now );
             if ( serviceResult != ServiceAccountTokenSource::ResponseResult::None )

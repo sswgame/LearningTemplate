@@ -62,7 +62,7 @@ namespace sw
      *          보이는 시간은 준 길이, 0 이면 읽기 시간 max( 최소 표시 시간, 글자 수 × 글자당 시간 ) 이다. 음성이 낸 줄은 그 음성이 끝날 때까지도 남는다
      *          (언리얼 Dialogue Wave 자막이 소리 길이를 따르는 것과 같다 — 짧은 음성도 읽을 시간은 준다).
      *          사용자 설정은 매 프레임 읽는다. `gv_subtitles` 를 끄면 화면은 닫지만 줄은 계속 받고 시간도 흐른다(켜면 지금 줄부터 보인다).
-     *          `gv_subtitleSize` 는 문서에 적힌 글 크기에 설정의 `_arrSizeScale` 배율을 곱하고, `gv_subtitleBackgroundOpacity` 는 줄 바탕의 알파다.
+     *          `gv_subtitleSize` 는 문서에 적힌 글 크기에 설정의 `_sizeScales` 배율을 곱하고, `gv_subtitleBackgroundOpacity` 는 줄 바탕의 알파다.
      *          텍스트는 현지화 키 · 메시지 · 원문이고 글 위젯이 그릴 때 푼다 — 푼 글을 들면 보이는 동안 언어를 바꿔도 그대로다. 길이가 늘어나는 언어(의사 문화권 qps-ploc)는 문서의 최대 폭에서 접힌다.
      *          게임 스레드에서만 쓴다.
      */
@@ -106,7 +106,7 @@ namespace sw
          * @brief 음성 이벤트의 자막 신호(`AudioEngine::takeSubtitleCues`)를 받은 순서대로 올립니다. 키째 들고 표시 시간은 읽기 시간이며, 음성이 나는 동안은 남습니다.
          * @details 엔진 프레임이 UI 갱신 직전에 부른다. 자막 데이터의 기준은 이벤트 라이브러리(`AudioClipEntry::_subtitleKey`, `AudioEventDef::_subtitleSpeakerKey`)다.
          */
-        void postAudioCues( const vector<AudioSubtitleCue>& listCue );
+        void postAudioCues( const vector<AudioSubtitleCue>& cues );
         /** @brief 음성이 낸 줄마다 그 음성이 아직 나는지 @p pAudio 에 물어 둡니다. 오디오가 없으면(nullptr) 모두 끝난 것으로 봅니다. 엔진 프레임이 프레임마다 부릅니다. */
         void refreshVoiceState( const AudioEngine* pAudio );
         /** @brief 게임이 멈췄는지 받습니다. 멈춘 동안 줄의 시간이 선다(멈추지 않는 버스의 음성이 낸 줄은 흐른다) — 시퀀스 · 게임 소리와 같은 시계다. 엔진 프레임이 `update` 앞에 부릅니다. */
@@ -122,11 +122,11 @@ namespace sw
         float32 computeSizeScale( int32 sizeSetting ) const;
 
         /** @brief 지금 보이는(시간이 흐르는) 줄 수입니다. 설정이 꺼져 있어도 셉니다. */
-        uint32 getActiveLineCount() const { return static_cast<uint32>( _listActive.size() ); }
+        uint32 getActiveLineCount() const { return static_cast<uint32>( _activeList.size() ); }
         /** @brief 지금 보이는 줄 @p index(0 = 가장 오래된 것)입니다. */
-        const UISubtitleLine& getActiveLine( uint32 index ) const { return _listActive[index]; }
+        const UISubtitleLine& getActiveLine( uint32 index ) const { return _activeList[index]; }
         /** @brief 대기열의 줄 수입니다. */
-        uint32 getQueuedLineCount() const { return static_cast<uint32>( _listQueued.size() ); }
+        uint32 getQueuedLineCount() const { return static_cast<uint32>( _queuedList.size() ); }
         /** @brief 자막 화면입니다(열려 있지 않으면 무효 핸들). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
         /** @brief 보이는 줄의 마지막 배치 결과(글 크기 · 접힌 줄 수 · 넘침)입니다. 화면이 없으면 빈 결과입니다. */
@@ -164,11 +164,11 @@ namespace sw
         SubtitleSink              _subtitleSink;
         ISubtitleSink::TextFilter _textFilter{};            ///< 게임이 건 글 거르개(`ISubtitleSink::setTextFilter`)
         SubtitleSettings          _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
-        vector<hashed_string>     _listSlotName;            ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
+        vector<hashed_string>     _slotNames;               ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
         UISubsystem*              _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription              _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
-        vector<UISubtitleLine>    _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).
-        vector<UISubtitleLine>    _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
+        vector<UISubtitleLine>    _activeList;              ///< 보이는 줄입니다(오래된 것이 앞).
+        vector<UISubtitleLine>    _queuedList;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
         UIBrush                   _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
         float32                   _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
         float32                   _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.

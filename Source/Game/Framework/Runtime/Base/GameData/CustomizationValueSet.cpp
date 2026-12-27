@@ -10,12 +10,12 @@ namespace sw
 {
     CustomizationValue* CustomizationValueSet::findMutableValue( const hashed_string& parameter )
     {
-        return VectorUtil::findBy<&CustomizationValue::_parameter>( _listValue, parameter );
+        return VectorUtil::findBy<&CustomizationValue::_parameter>( _valueList, parameter );
     }
 
     const CustomizationValue* CustomizationValueSet::findValue( const hashed_string& parameter ) const
     {
-        return VectorUtil::findBy<&CustomizationValue::_parameter>( _listValue, parameter );
+        return VectorUtil::findBy<&CustomizationValue::_parameter>( _valueList, parameter );
     }
 
     void CustomizationValueSet::setValue( const CustomizationValue& value )
@@ -26,7 +26,7 @@ namespace sw
         if ( pValue != nullptr )
             *pValue = value;
         else
-            _listValue.push_back( value );
+            _valueList.push_back( value );
     }
 
     void CustomizationValueSet::setNumber( const hashed_string& parameter, float32 value )
@@ -55,14 +55,14 @@ namespace sw
 
     bool CustomizationValueSet::removeValue( const hashed_string& parameter )
     {
-        return VectorUtil::removeSingleBy<&CustomizationValue::_parameter>( _listValue, parameter ) != 0;
+        return VectorUtil::removeSingleBy<&CustomizationValue::_parameter>( _valueList, parameter ) != 0;
     }
 
     void CustomizationValueSet::overlay( const CustomizationValueSet& other )
     {
-        if ( _listValue.empty() )
+        if ( _valueList.empty() )
             _schemaVersion = other._schemaVersion;
-        for ( const CustomizationValue& value : other._listValue )
+        for ( const CustomizationValue& value : other._valueList )
         {
             setValue( value );
         }
@@ -72,9 +72,9 @@ namespace sw
     {
         // 판을 찍지 않은 값은 지금 판의 값이다 — 찍은 값과 판을 견주지 않는다(편집기 되돌리기 · 장비 비교가 판 찍기만으로 달라지지 않게)
         const bool bVersionsMatch = _schemaVersion == other._schemaVersion || _schemaVersion.has_value() == false || other._schemaVersion.has_value() == false;
-        if ( _listValue.size() != other._listValue.size() || bVersionsMatch == false )
+        if ( _valueList.size() != other._valueList.size() || bVersionsMatch == false )
             return false;
-        for ( const CustomizationValue& value : _listValue )
+        for ( const CustomizationValue& value : _valueList )
         {
             const CustomizationValue* pOther = other.findValue( value._parameter );
             if ( pOther == nullptr || ( *pOther == value ) == false )
@@ -86,9 +86,9 @@ namespace sw
     void CustomizationValueSet::validateRead( ValidationContext& context ) const
     {
         // 조회 · 바꾸기는 이름마다 첫 값만 본다 — 겹친 이름의 뒤 값은 `setValue` 가 닿지 않은 채 남고 `isEquivalent` 가 방향마다 다른 답을 낸다.
-        if ( VectorUtil::containsBy<&CustomizationValue::_parameter>( _listValue, hashed_string{} ) )
+        if ( VectorUtil::containsBy<&CustomizationValue::_parameter>( _valueList, hashed_string{} ) )
             context.addError( "CustomizationValueSet.EmptyParameter", "customization value set holds a value without a parameter name" );
-        if ( const CustomizationValue* const pRepeated = VectorUtil::findDuplicateBy<&CustomizationValue::_parameter>( _listValue ) )
+        if ( const CustomizationValue* const pRepeated = VectorUtil::findDuplicateBy<&CustomizationValue::_parameter>( _valueList ) )
             context.addError( "CustomizationValueSet.RepeatedParameter", "customization value set holds the parameter '%#' twice", pRepeated->_parameter.c_str() );
     }
 } // namespace sw

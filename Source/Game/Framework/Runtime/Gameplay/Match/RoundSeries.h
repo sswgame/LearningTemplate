@@ -61,7 +61,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        vector<int32> _listPlacementPoint{}; ///< 순위 점수([0] 이 1 위). 비어 있으면 1 위만 1 점(선승제)이고, 목록보다 낮은 순위는 0 점이다
+        vector<int32> _placementPoints{}; ///< 순위 점수([0] 이 1 위). 비어 있으면 1 위만 1 점(선승제)이고, 목록보다 낮은 순위는 0 점이다
         PROPERTY( Min = 1 )
         int32 _winScore{ 1 }; ///< 먼저 이만큼 모으면 우승한다
         PROPERTY( Min = 0 )
@@ -101,12 +101,12 @@ namespace sw
         /** @brief 한 스텝 진행합니다. 라운드 중이면 라운드 시간을, 대기 중이면 대기 시간을 셉니다. */
         RoundSeriesStepResult step();
         /** @brief 라운드 점수(참가자 순서)로 순위를 매기고 순위 점수를 누적합니다. */
-        [[nodiscard]] RoundSeriesResult reportRound( const vector<int32>& listRoundScore );
+        [[nodiscard]] RoundSeriesResult reportRound( const vector<int32>& roundScores );
         /** @brief 이긴 쪽 하나는 1 위이고 나머지는 2 위입니다. @p winner 가 `kNoWinner` 이면 무승부 라운드이며 모두 1 위입니다. */
         [[nodiscard]] RoundSeriesResult reportRoundWinner( int32 winner );
 
         /** @brief 라운드 점수로 매긴 순위(1 부터)입니다. 1 에 나보다 점수가 높은 참가자 수를 더한 값이며, 같은 점수는 같은 순위입니다. 범위 밖이면 0 입니다. */
-        static int32 computeRank( const vector<int32>& listRoundScore, int32 participant );
+        static int32 computeRank( const vector<int32>& roundScores, int32 participant );
         /** @brief 순위 @p rank 가 받는 점수입니다. */
         int32 getPlacementPoint( int32 rank ) const;
 
@@ -120,7 +120,7 @@ namespace sw
         int32 getIntermissionTicksRemaining() const { return _intermissionTicksRemaining; }
         /** @brief 우승자입니다. 끝나지 않았거나 무승부이면 `kNoWinner` 입니다. */
         int32 getWinner() const { return _winner; }
-        int32 getParticipantCount() const { return static_cast<int32>( _listTotal.size() ); }
+        int32 getParticipantCount() const { return static_cast<int32>( _totals.size() ); }
         int32 getTotal( int32 participant ) const;
         /** @brief 읽은 우승자가 참가자 안에 있는지 봅니다(`REFLECT( ReadValidate )`). */
         void validateState( ValidationContext& context ) const;
@@ -132,7 +132,7 @@ namespace sw
     private:
         RoundSeriesRules _settings;
         PROPERTY( MaxCount = kMaxParticipantCount )
-        vector<int32> _listTotal{}; ///< 참가자마다 총점
+        vector<int32> _totals{}; ///< 참가자마다 총점
         PROPERTY( Min = 0 )
         int32 _roundIndex{ 0 };
         PROPERTY( Min = 0 )

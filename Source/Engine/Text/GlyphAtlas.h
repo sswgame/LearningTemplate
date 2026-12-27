@@ -97,11 +97,11 @@ namespace sw
         void clearPage( uint32 page );
 
         /**
-         * @brief 지난 호출 뒤 바뀐 구간들을 바이트 사본과 함께 @p outListUpload 뒤에 붙이고 비웁니다(게임 스레드가 패킷을 채울 때). 붙인 것이 있으면 한 묶음 번호를 매깁니다.
+         * @brief 지난 호출 뒤 바뀐 구간들을 바이트 사본과 함께 @p outUploads 뒤에 붙이고 비웁니다(게임 스레드가 패킷을 채울 때). 붙인 것이 있으면 한 묶음 번호를 매깁니다.
          * @details 업로드는 차분이라 한 묶음이라도 렌더러에 닿지 않으면 거울이 영영 어긋난다(그 구간의 글자가 빈칸으로 남는다). 그래서 묶음마다 번호를 붙이고,
          *          렌더러가 건너뛴 번호를 보면 `requestFullUpload` 로 전체를 다시 청한다 — 패킷이 어느 길에서 버려지든 다음 묶음에서 스스로 맞는다.
          */
-        void takeUploads( vector<GlyphAtlasUpload>& outListUpload );
+        void takeUploads( vector<GlyphAtlasUpload>& outUploads );
         /** @brief 다음 `takeUploads` 가 모든 페이지를 통째로 내게 합니다. 렌더 스레드가 부르는 유일한 함수입니다(원자 표시만 한다). */
         void requestFullUpload() { _bFullUploadRequested.store( true, std::memory_order_release ); }
 
@@ -112,7 +112,7 @@ namespace sw
         /** @brief 페이지 한 변(텍셀)입니다. 글리프 UV 는 이 값으로 나눈다. */
         uint32 getPageSize() const { return _layout._pageSize; }
         /** @brief 지금 페이지 수입니다. */
-        uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
+        uint32 getPageCount() const { return static_cast<uint32>( _pages.size() ); }
         /** @brief 페이지를 비울 때마다 오릅니다. 칠해 둔 글자 사각형이 이 값과 다르면 다시 칠합니다. */
         uint32 getGeneration() const { return _generation; }
 
@@ -127,8 +127,8 @@ namespace sw
         struct Page
         {
             vector<uint8>          _bytes{};                    ///< 페이지 바이트(0 = 가장 먼 바깥)
-            vector<SkylineNode>    _listSkyline{};              ///< 스카이라인 마디(x 순)
-            vector<GlyphAtlasRect> _listDirty{};                ///< 이번 프레임에 쓴 구간(업로드 때 하나로 합치지 않는다)
+            vector<SkylineNode>    _skylines{};                 ///< 스카이라인 마디(x 순)
+            vector<GlyphAtlasRect> _dirtyList{};                ///< 이번 프레임에 쓴 구간(업로드 때 하나로 합치지 않는다)
             uint64                 _lastUsedFrame{ 0 };         ///< 마지막으로 쓴 프레임입니다.
             uint8                  _bWholePageDirty{ SW_TRUE }; ///< 페이지 전체를 올려야 하는지 나타냅니다(새 페이지, 비운 페이지).
         };
@@ -141,7 +141,7 @@ namespace sw
         [[nodiscard]] static bool findFitHeight( const Page& page, uint32 pageSize, size_t nodeIndex, uint32 width, uint32 height, uint32& outY );
 
     private:
-        vector<Page>     _listPage;
+        vector<Page>     _pages;
         GlyphAtlasLayout _layout;
         GlyphFieldType   _type;
         uint32           _generation;

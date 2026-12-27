@@ -63,7 +63,7 @@ namespace sw
         uint32 _depthHeight{ 0 };
         uint32 _mipCount{ 0 };   ///< 0 이면 피라미드가 없다(깊이 크기 0)
         uint32 _texelCount{ 0 }; ///< 모든 밉의 원소 수 — 버퍼 용량
-        Mip    _arrMip[kMaxMipCount]{};
+        Mip    _mips[kMaxMipCount]{};
 
         /**
          * @brief 깊이 사각형 @p depthWidth x @p depthHeight 의 피라미드 배치를 만듭니다. 1 x 1 에 닿거나(그리고 `kTileMip` 까지 있거나) 상한에 닿으면 멈춘다.

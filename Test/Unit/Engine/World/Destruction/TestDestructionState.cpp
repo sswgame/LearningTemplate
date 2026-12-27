@@ -24,7 +24,7 @@ namespace
     /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
     struct DestructionStateTestAccess
     {
-        static constexpr const utf8* kLinkLoadField = "_listLinkLoad";
+        static constexpr const utf8* kLinkLoadField = "_linkLoads";
 
         static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return test::ReflectedFieldRead::readReference<vector<float32>>( state, kLinkLoadField )[link]; }
     };
@@ -36,12 +36,12 @@ namespace
         static constexpr float32 kGravity    = 9.81f;
 
         /** @brief 잎과 그 위 루트 하나뿐인 그래프입니다(루트 깊이 0, 잎 깊이 1, 부피 1). */
-        static FractureGraph makeFlatGraph( uint32 leafCount, const vector<FractureLink>& listLink )
+        static FractureGraph makeFlatGraph( uint32 leafCount, const vector<FractureLink>& links )
         {
             FractureGraph graph;
             graph._leafCount = leafCount;
-            graph._listLink  = listLink;
-            FractureGraph::normalizeLinks( graph._listLink );
+            graph._linkList  = links;
+            FractureGraph::normalizeLinks( graph._linkList );
             for ( uint32 leaf = 0; leaf < leafCount; ++leaf )
             {
                 FractureNode node;
@@ -51,14 +51,14 @@ namespace
                 node._firstLeaf = leaf;
                 node._leafCount = 1;
                 node._depth     = 1;
-                graph._listNode.push_back( node );
-                graph._listChildNode.push_back( leaf );
+                graph._nodes.push_back( node );
+                graph._childNodes.push_back( leaf );
             }
             FractureNode root;
             root._volume     = static_cast<float32>( leafCount );
             root._childCount = leafCount;
             root._leafCount  = leafCount;
-            graph._listNode.push_back( root );
+            graph._nodes.push_back( root );
             return graph;
         }
 
@@ -70,14 +70,14 @@ namespace
                                                         {1, 2, 1.0f},
                                                         {2, 3, 1.0f}
             } );
-            graph._listNode.pop_back();
-            graph._listChildNode.clear();
+            graph._nodes.pop_back();
+            graph._childNodes.clear();
             for ( uint32 leaf = 0; leaf < 4; ++leaf )
             {
-                graph._listNode[leaf]._parent = leaf < 2 ? 4 : 5;
-                graph._listNode[leaf]._depth  = 2;
+                graph._nodes[leaf]._parent = leaf < 2 ? 4 : 5;
+                graph._nodes[leaf]._depth  = 2;
             }
-            graph._listChildNode = { 0, 1, 2, 3, 4, 5 };
+            graph._childNodes = { 0, 1, 2, 3, 4, 5 };
             for ( uint32 cluster = 0; cluster < 2; ++cluster )
             {
                 FractureNode node;
@@ -88,14 +88,14 @@ namespace
                 node._firstLeaf  = cluster * 2;
                 node._leafCount  = 2;
                 node._depth      = 1;
-                graph._listNode.push_back( node );
+                graph._nodes.push_back( node );
             }
             FractureNode root;
             root._volume     = 4.0f;
             root._firstChild = 4;
             root._childCount = 2;
             root._leafCount  = 4;
-            graph._listNode.push_back( root );
+            graph._nodes.push_back( root );
             return graph;
         }
 
@@ -103,7 +103,7 @@ namespace
         static DestructionProfile makeProfile( float32 threshold = 1000.0f )
         {
             DestructionProfile profile;
-            profile._listStrainThreshold = { threshold };
+            profile._strainThresholds = { threshold };
             profile._root._density            = 1.0f;
             profile._link._strength       = 1.0e6f;
             profile._link._supportStrength    = 1.0e6f;
@@ -122,21 +122,21 @@ namespace
         struct CraftedGroup
         {
             uint32         _id;
-            vector<uint64> _listNodeStep;
+            vector<uint64> _nodeSteps;
         };
 
         /** @brief 끊김 없음 · 변형 없음에 그룹만 정해 쓴 스냅샷입니다. 첫 값은 `writeSnapshot` 과 같은 순서입니다. */
-        static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& listGroup, float32 nodeStrain = 0.0f )
+        static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& groups, float32 nodeStrain = 0.0f )
         {
             BitWriter writer;
             StateFormatDesc{ "SWDS" }.write( writer ); // 파괴 상태 스냅샷의 머리다
             writer.writeFloat( kGravity );
-            writer.writeVarUint( graph._listNode.size() );
-            writer.writeVarUint( graph._listLink.size() );
+            writer.writeVarUint( graph._nodes.size() );
+            writer.writeVarUint( graph._linkList.size() );
             writer.writeVarUint( graph._leafCount );
             writer.writeVarUint( 0u );
             writer.writeVarUint( nextGroupID );
-            for ( size_t bit = 0; bit < graph._listNode.size() + graph._listLink.size() + graph._leafCount; ++bit )
+            for ( size_t bit = 0; bit < graph._nodes.size() + graph._linkList.size() + graph._leafCount; ++bit )
             {
                 writer.writeBits( 0u, 1 );
             }
@@ -147,14 +147,14 @@ namespace
                 writer.writeFloat( nodeStrain );
             }
             writer.writeVarUint( 0u );
-            writer.writeVarUint( listGroup.size() );
-            for ( const CraftedGroup& group : listGroup )
+            writer.writeVarUint( groups.size() );
+            for ( const CraftedGroup& group : groups )
             {
                 writer.writeVarUint( group._id );
                 writer.writeVarUint( 0u );
                 writer.writeBits( 0u, 1 );
-                writer.writeVarUint( group._listNodeStep.size() );
-                for ( const uint64 step : group._listNodeStep )
+                writer.writeVarUint( group._nodeSteps.size() );
+                for ( const uint64 step : group._nodeSteps )
                 {
                     writer.writeVarUint( step );
                 }
@@ -165,7 +165,7 @@ namespace
         /** @brief 무거운 꼭대기 잎 하나가 길이 1 ~ @p pathCount 인 경로들로 앵커(잎 0)에 매달린 그래프입니다. 꼭대기와 잇는 연결만 약합니다. 꼭대기 번호는 마지막 잎입니다. */
         static FractureGraph makeHangingGraph( uint32 pathCount )
         {
-            vector<FractureLink> listLink;
+            vector<FractureLink> links;
             uint32               nextLeaf = 1;
             const uint32         top      = 1 + pathCount * ( pathCount - 1 ) / 2;
             for ( uint32 length = 1; length <= pathCount; ++length )
@@ -173,15 +173,15 @@ namespace
                 uint32 previous = 0;
                 for ( uint32 step = 0; step + 1 < length; ++step )
                 {
-                    listLink.push_back( FractureLink{ previous, nextLeaf, kStrongArea } );
+                    links.push_back( FractureLink{ previous, nextLeaf, kStrongArea } );
                     previous = nextLeaf++;
                 }
-                listLink.push_back( FractureLink{ previous, top, 0.1f } );
+                links.push_back( FractureLink{ previous, top, 0.1f } );
             }
-            FractureGraph graph = makeFlatGraph( top + 1, listLink );
+            FractureGraph graph = makeFlatGraph( top + 1, links );
             for ( uint32 leaf = 0; leaf < top; ++leaf )
             {
-                graph._listNode[leaf]._volume = 1.0e-4f; // 꼭대기 무게만 보이게 한다
+                graph._nodes[leaf]._volume = 1.0e-4f; // 꼭대기 무게만 보이게 한다
             }
             return graph;
         }
@@ -207,8 +207,8 @@ SW_TEST_CASE( DestructionStateTest, InitializeMakesOneGroupWithTheRootActive )
     SW_EXPECT_EQUAL( state.getActiveNodeOfLeaf( 3 ), 6u );
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 3 ), 1u );
 
-    const vector<uint8> listAnchor{ 0, 0, 1 };
-    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
+    const vector<uint8> anchors{ 0, 0, 1 };
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, anchors );
     SW_EXPECT_TRUE( state.getGroups()[0]._bAnchored == SW_TRUE );
     SW_EXPECT_TRUE( state.isLeafAnchored( 2 ) );
     SW_EXPECT_FALSE( state.isLeafAnchored( 3 ) ); // 목록이 짧으면 나머지는 앵커가 아니다
@@ -251,7 +251,7 @@ SW_TEST_CASE( DestructionStateTest, BreakNodeOpensAnActiveClusterAndKeepsTheGrou
     SW_EXPECT_EQUAL( state.getActiveNodeOfLeaf( 2 ), 5u );
     SW_REQUIRE_EQUAL( state.getGroups().size(), size_t{ 1 } );
     SW_EXPECT_EQUAL( state.getGroups()[0]._id, 1u );
-    SW_EXPECT_TRUE( ( state.getGroups()[0]._listNode == vector<uint32>{ 4, 5 } ) );
+    SW_EXPECT_TRUE( ( state.getGroups()[0]._nodes == vector<uint32>{ 4, 5 } ) );
 
     SW_EXPECT_FALSE( state.breakNode( 6, change ) ); // 이미 갈라졌다
 }
@@ -262,8 +262,8 @@ SW_TEST_CASE( DestructionStateTest, BreakLinkSplitsTheGroupWithNewIDs )
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    const vector<uint8> listAnchor{ 1, 0, 0, 0 };
-    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
+    const vector<uint8> anchors{ 1, 0, 0, 0 };
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, anchors );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.breakLink( 1, change ) ); // 한 몸이다
@@ -275,8 +275,8 @@ SW_TEST_CASE( DestructionStateTest, BreakLinkSplitsTheGroupWithNewIDs )
     SW_REQUIRE_TRUE( state.breakLink( 1, change ) );
     SW_EXPECT_EQUAL( change._brokenLinkCount, 1u );
     SW_EXPECT_EQUAL( change._overloadedLinkCount, 0u );
-    SW_EXPECT_TRUE( ( change._listRemovedGroup == vector<uint32>{ 1 } ) );
-    SW_EXPECT_TRUE( ( change._listCreatedGroup == vector<uint32>{ 2, 3 } ) );
+    SW_EXPECT_TRUE( ( change._removedGroups == vector<uint32>{ 1 } ) );
+    SW_EXPECT_TRUE( ( change._createdGroups == vector<uint32>{ 2, 3 } ) );
     SW_EXPECT_TRUE( state.isLinkBroken( 1 ) );
     SW_EXPECT_TRUE( state.findGroup( 1 ) == nullptr );
 
@@ -301,8 +301,8 @@ SW_TEST_CASE( DestructionStateTest, DetachLeafOpensAncestorsAndDropsItsAnchor )
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
     DestructionState    state;
-    const vector<uint8> listAnchor{ 0, 1, 0, 0 };
-    state.initialize( graph, Util::makeProfile(), Util::kGravity, listAnchor );
+    const vector<uint8> anchors{ 0, 1, 0, 0 };
+    state.initialize( graph, Util::makeProfile(), Util::kGravity, anchors );
 
     DestructionChange change;
     SW_EXPECT_FALSE( state.detachLeaf( 99, change ) );
@@ -363,8 +363,8 @@ SW_TEST_CASE( DestructionStateTest, StrongHitCascadesDownToTheLeaf )
     SW_EXPECT_TRUE( state.isNodeBroken( 0 ) );
     SW_EXPECT_TRUE( state.isLinkBroken( 0 ) );
     SW_EXPECT_EQUAL( change._brokenLinkCount, 1u );
-    SW_EXPECT_TRUE( ( change._listRemovedGroup == vector<uint32>{ 1 } ) );
-    SW_EXPECT_TRUE( ( change._listCreatedGroup == vector<uint32>{ 2, 3 } ) );
+    SW_EXPECT_TRUE( ( change._removedGroups == vector<uint32>{ 1 } ) );
+    SW_EXPECT_TRUE( ( change._createdGroups == vector<uint32>{ 2, 3 } ) );
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 0 ), 2u );
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 1 ), 3u );
     SW_EXPECT_EQUAL( state.getGroupOfLeaf( 3 ), 3u );
@@ -429,8 +429,8 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
                                                             {1, 2, 1.0f}
     } );
     DestructionState    chainState;
-    const vector<uint8> listChainAnchor{ 1, 0, 0 };
-    chainState.initialize( chain, Util::makeProfile(), Util::kGravity, listChainAnchor );
+    const vector<uint8> chainAnchors{ 1, 0, 0 };
+    chainState.initialize( chain, Util::makeProfile(), Util::kGravity, chainAnchors );
     SW_REQUIRE_TRUE( chainState.breakNode( 3, change ) );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( chainState, 1 ), gravity, 1.0e-3f );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( chainState, 0 ), 2.0f * gravity, 1.0e-3f );
@@ -441,8 +441,8 @@ SW_TEST_CASE( DestructionStateTest, SupportCarriesWeightTowardTheAnchor )
                                                              {1, 2, 3.0f}
     } );
     DestructionState    sharedState;
-    const vector<uint8> listSharedAnchor{ 1, 1, 0 };
-    sharedState.initialize( shared, Util::makeProfile(), Util::kGravity, listSharedAnchor );
+    const vector<uint8> sharedAnchors{ 1, 1, 0 };
+    sharedState.initialize( shared, Util::makeProfile(), Util::kGravity, sharedAnchors );
     SW_REQUIRE_TRUE( sharedState.breakNode( 3, change ) );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( sharedState, 0 ), 0.25f * gravity, 1.0e-3f );
     SW_EXPECT_NEAR( DestructionStateTestAccess::getLinkLoad( sharedState, 1 ), 0.75f * gravity, 1.0e-3f );
@@ -467,13 +467,13 @@ SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
     SW_EXPECT_EQUAL( falling.getGroups().size(), size_t{ 1 } );
 
     DestructionState    anchored;
-    const vector<uint8> listAnchor{ 1, 0 };
-    anchored.initialize( graph, profile, Util::kGravity, listAnchor );
+    const vector<uint8> anchors{ 1, 0 };
+    anchored.initialize( graph, profile, Util::kGravity, anchors );
     change.clear();
     SW_REQUIRE_TRUE( anchored.breakNode( 2, change ) );
     SW_EXPECT_EQUAL( change._overloadedLinkCount, 1u );
     SW_EXPECT_EQUAL( change._brokenLinkCount, 1u );
-    SW_EXPECT_TRUE( ( change._listCreatedGroup == vector<uint32>{ 2, 3 } ) );
+    SW_EXPECT_TRUE( ( change._createdGroups == vector<uint32>{ 2, 3 } ) );
     SW_EXPECT_TRUE( anchored.findGroup( anchored.getGroupOfLeaf( 0 ) )->_bAnchored == SW_TRUE );
     SW_EXPECT_TRUE( anchored.findGroup( anchored.getGroupOfLeaf( 1 ) )->_bAnchored == SW_FALSE );
 }
@@ -488,11 +488,11 @@ SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsThe
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     DestructionProfile profile = Util::makeProfile();
     profile._link._supportStrength  = gravity; // 약한 연결이 버티는 하중은 꼭대기 무게의 1/10 이다
-    vector<uint8> listAnchor( graph._leafCount, 0 );
-    listAnchor[0] = 1;
+    vector<uint8> anchors( graph._leafCount, 0 );
+    anchors[0] = 1;
 
     DestructionState state;
-    state.initialize( graph, profile, Util::kGravity, listAnchor );
+    state.initialize( graph, profile, Util::kGravity, anchors );
     DestructionChange change;
     SW_REQUIRE_TRUE( state.breakNode( graph.getRootNode(), change ) );
 
@@ -512,10 +512,10 @@ SW_TEST_CASE( DestructionStateTest, GroupMassUsesActiveNodeVolumes )
     FractureGraph graph          = Util::makeFlatGraph( 2, {
                                                       { 0, 1, 1.0f }
     } );
-    graph._listNode[0]._volume   = 1.0f;
-    graph._listNode[1]._volume   = 3.0f;
-    graph._listNode[2]._volume   = 4.0f;
-    graph._listNode[2]._centroid = float3{ 0.75f, 0.0f, 0.0f };
+    graph._nodes[0]._volume   = 1.0f;
+    graph._nodes[1]._volume   = 3.0f;
+    graph._nodes[2]._volume   = 4.0f;
+    graph._nodes[2]._centroid = float3{ 0.75f, 0.0f, 0.0f };
     DestructionProfile profile   = Util::makeProfile();
     profile._root._density            = 2.0f;
     DestructionState state;
@@ -538,11 +538,11 @@ SW_TEST_CASE( DestructionStateTest, HashFollowsTheEventsAndResetRestores )
 {
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
-    const vector<uint8> listAnchor{ 1, 0, 0, 0 };
+    const vector<uint8> anchors{ 1, 0, 0, 0 };
     DestructionState    first;
     DestructionState    second;
-    first.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
-    second.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
+    first.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, anchors );
+    second.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, anchors );
     const uint64 hashStart = first.computeStateHash();
     SW_EXPECT_EQUAL( second.computeStateHash(), hashStart );
 
@@ -561,7 +561,7 @@ SW_TEST_CASE( DestructionStateTest, HashFollowsTheEventsAndResetRestores )
     SW_EXPECT_EQUAL( first.getEventCount(), 0u );
     change.clear();
     SW_REQUIRE_TRUE( first.applyDamage( Util::makeHit( 0, 30.0f ), change ) );
-    SW_EXPECT_TRUE( ( change._listCreatedGroup == vector<uint32>{ 2, 3 } ) ); // 번호도 처음부터
+    SW_EXPECT_TRUE( ( change._createdGroups == vector<uint32>{ 2, 3 } ) ); // 번호도 처음부터
 }
 
 // 스냅샷을 읽은 쪽은 쓴 쪽과 같은 해시이고, 쌓인 변형까지 넘어가 뒤따르는 사건도 같은 결과를 낸다.
@@ -569,9 +569,9 @@ SW_TEST_CASE( DestructionStateTest, SnapshotCarriesTheStateAndFollowingEventsMat
 {
     using Util                = DestructionStateTestUtil;
     const FractureGraph graph = Util::makeTwoLevelGraph();
-    const vector<uint8> listAnchor{ 0, 0, 0, 1 };
+    const vector<uint8> anchors{ 0, 0, 0, 1 };
     DestructionState    source;
-    source.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
+    source.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, anchors );
     DestructionChange change;
     (void)source.applyDamage( Util::makeHit( 0, 30.0f ), change );
     (void)source.applyDamage( Util::makeHit( 2, 4.0f ), change );
@@ -580,7 +580,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotCarriesTheStateAndFollowingEventsMat
     source.writeSnapshot( bytes );
 
     DestructionState target;
-    target.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, listAnchor );
+    target.initialize( graph, Util::makeProfile( 10.0f ), Util::kGravity, anchors );
     SW_REQUIRE_TRUE( target.readSnapshot( bytes.data(), bytes.size() ) );
     SW_EXPECT_EQUAL( target.computeStateHash(), source.computeStateHash() );
     SW_EXPECT_EQUAL( target.getEventCount(), 2u );
@@ -597,7 +597,7 @@ SW_TEST_CASE( DestructionStateTest, SnapshotCarriesTheStateAndFollowingEventsMat
     (void)source.applyDamage( Util::makeHit( 2, 7.0f ), sourceChange );
     (void)target.applyDamage( Util::makeHit( 2, 7.0f ), targetChange );
     SW_EXPECT_EQUAL( target.computeStateHash(), source.computeStateHash() );
-    SW_EXPECT_TRUE( targetChange._listCreatedGroup == sourceChange._listCreatedGroup );
+    SW_EXPECT_TRUE( targetChange._createdGroups == sourceChange._createdGroups );
 }
 
 // 잘린 바이트 · 다른 그래프는 받지 않고, 실패해도 상태는 그대로다.

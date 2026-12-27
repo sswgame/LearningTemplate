@@ -86,7 +86,7 @@ namespace sw
         /** @brief 열린 판의 창고입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
         const Inventory&                   requirePantry() const { return _pantry.value( SW_FUNCTION_SIGNATURE ); }
         const RestaurantRules&             getSettings() const { return _settings; }
-        const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
+        const vector<CatalogKey<ItemDef>>& getIngredients() const { return _ingredients; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )
         RestaurantPhase getPhase() const { return _phase; }
         /** @brief 오늘이 몇째 날인지입니다(1 부터). */
@@ -151,7 +151,7 @@ namespace sw
         FUNCTION( Watch = "Restaurant.EarliestExpiry", Tooltip = "Days left of the earliest expiring batch of the first ingredient" )
         optional<int32> findFirstEarliestExpiry() const;
         /** @brief 남긴 이익 합을 돈으로 냅니다. */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -179,7 +179,7 @@ namespace sw
         PROPERTY( Category = "Market", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
         hashed_string _shop{};
         PROPERTY( Category = "Market", DisplayName = "Ingredients", Tooltip = "Item ids the player can buy, in the order they are chosen" )
-        vector<CatalogKey<ItemDef>> _listIngredient{};
+        vector<CatalogKey<ItemDef>> _ingredients{};
         PROPERTY( Category = "Market", DisplayName = "Buy Count", Tooltip = "Items bought per purchase", Min = 1 )
         int32 _buyCount{ 5 };
         PROPERTY( Category = "Market", DisplayName = "Pantry Slots", Min = 1 )
@@ -187,7 +187,7 @@ namespace sw
         PROPERTY( Category = "Market", DisplayName = "Start Gold", Min = 0 )
         int32 _startGold{ 200 };
         PROPERTY( Category = "Kitchen", DisplayName = "Stations", Tooltip = "Cooking stations of the kitchen, one entry per station (list a kind twice for two)" )
-        vector<hashed_string> _listStation{};
+        vector<hashed_string> _stations{};
         PROPERTY( Category = "Kitchen", DisplayName = "Station Price", Tooltip = "Gold for one more station of a kind", Min = 0 )
         int32 _stationPrice{ 0 };
         PROPERTY( Category = "Business", DisplayName = "Reputation", Tooltip = "Faction catalog of the guests' reputation; empty = reputation without tiers" )
@@ -213,7 +213,7 @@ namespace sw
         PROPERTY( Category = "Business", DisplayName = "Target Profit", Min = 0 )
         int32 _targetProfit{ 100 };
         PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventType Sounds", Tooltip = "Sound event per RestaurantEventType; an empty value is silent (every key must be written)" )
-        EnumArray<RestaurantEventType, hashed_string> _arrEventSound;
+        EnumArray<RestaurantEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Buy Sound" )
         hashed_string _buySound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Station Sound" )
@@ -239,7 +239,7 @@ namespace sw
         PROPERTY( CustomState )
         optional<RestaurantSimulation> _simulation; ///< 판을 열 때 짓는다
         PROPERTY( Transient )
-        vector<RestaurantEvent> _listEvent;
+        vector<RestaurantEvent> _events;
         PROPERTY( RuntimeState )
         int64 _totalProfit{ 0 };
         PROPERTY( RuntimeState, Min = 1, Watch = "Restaurant.Day", Tooltip = "Business day (1 = first)" )

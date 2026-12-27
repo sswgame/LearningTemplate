@@ -25,12 +25,12 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
 {
     const TypeInfo* const pType = ReflectedDevEntryTestComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
-    ReflectedDevEntrySubsystem::collectEntries( *pType, true, listEntry );
-    SW_REQUIRE_EQUAL( size_t{ 7 }, listEntry.size() );
+    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> entries;
+    ReflectedDevEntrySubsystem::collectEntries( *pType, true, entries );
+    SW_REQUIRE_EQUAL( size_t{ 7 }, entries.size() );
     uint32 commandCount = 0;
     uint32 watchCount   = 0;
-    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
+    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : entries )
     {
         SW_EXPECT_TRUE( pEntry->_bComponent == SW_TRUE );
         SW_EXPECT_FALSE( pEntry->_help.empty() );
@@ -158,10 +158,10 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, LocalStoreWatchesFollowTheWallCloc
 {
     const TypeInfo* const pType = SaveGameSubsystem::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> listEntry;
-    ReflectedDevEntrySubsystem::collectEntries( *pType, false, listEntry );
+    vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> entries;
+    ReflectedDevEntrySubsystem::collectEntries( *pType, false, entries );
     uint32 wallWatchCount = 0;
-    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : listEntry )
+    for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : entries )
     {
         const bool bStoreWatch = pEntry->_name == "Save.Written" || pEntry->_name == "Save.Loaded" || pEntry->_name == "Save.Blocked";
         if ( bStoreWatch && pEntry->_bWallClock == SW_TRUE )

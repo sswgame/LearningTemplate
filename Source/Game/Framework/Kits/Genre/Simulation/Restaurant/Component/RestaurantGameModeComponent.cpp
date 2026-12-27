@@ -41,7 +41,7 @@ namespace sw
         , _reputation{}
         , _pantry{}
         , _simulation{}
-        , _listEvent{}
+        , _events{}
     {
     }
 
@@ -61,17 +61,17 @@ namespace sw
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
         const ShopDef* const pShop    = _pShops->find( _shop );
-        const bool           bHasMenu = _listIngredient.empty() == false && _pCatalog->getDishes().empty() == false;
+        const bool           bHasMenu = _ingredients.empty() == false && _pCatalog->getDishes().empty() == false;
         if ( pShop == nullptr || bHasMenu == false )
         {
-            SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _listIngredient.size(),
+            SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _ingredients.size(),
                              _pCatalog->getDishes().size(), _shop.c_str() );
             return false;
         }
         for ( const DishDef& dish : _pCatalog->getDishes() )
         {
             const RecipeDef* const pRecipe = _pRecipes->find( dish._recipeID );
-            if ( pRecipe == nullptr || pRecipe->_listTagInput.empty() )
+            if ( pRecipe == nullptr || pRecipe->_tagInputs.empty() )
                 continue;
             // 식재료 원가 장부(`_stock`)는 id 로만 뺀다. 넘기면 태그 재료 없이 요리가 나간다
             SW_LOG_ERROR_ID( "Restaurant.TagInputUnsupported", "[Restaurant] 요리 '%#' 의 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", dish._id.c_str(), pRecipe->_id.c_str() );
@@ -88,7 +88,7 @@ namespace sw
         RestaurantSimulation& simulation = _simulation.emplace( makeSimulation( pShop->_currency ) );
         if ( _startGold > 0 )
             _wallet.add( simulation.getCurrency(), _startGold );
-        for ( const hashed_string& station : _listStation )
+        for ( const hashed_string& station : _stations )
         {
             simulation.setStationCount( station, simulation.countStations( station ) + 1 );
         }
@@ -152,7 +152,7 @@ namespace sw
     bool RestaurantGameModeComponent::submitBuy( int32 ingredientIndex )
     {
         const bool                       bMarketOpen = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
-        const CatalogKey<ItemDef>* const pIngredient = bMarketOpen ? VectorUtil::findAt( _listIngredient, ingredientIndex ) : nullptr;
+        const CatalogKey<ItemDef>* const pIngredient = bMarketOpen ? VectorUtil::findAt( _ingredients, ingredientIndex ) : nullptr;
         if ( pIngredient == nullptr )
             return false;
         const hashed_string& itemID = pIngredient->key();
@@ -217,10 +217,10 @@ namespace sw
         if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
             return false;
         RestaurantSimulation&      simulation = requireSimulation();
-        const vector<StaffMember>& listStaff  = simulation.getStaff();
-        for ( int32 staffIndex = static_cast<int32>( listStaff.size() ) - 1; staffIndex >= 0; --staffIndex )
+        const vector<StaffMember>& staffs     = simulation.getStaff();
+        for ( int32 staffIndex = static_cast<int32>( staffs.size() ) - 1; staffIndex >= 0; --staffIndex )
         {
-            const StaffMember& staff = listStaff[static_cast<size_t>( staffIndex )];
+            const StaffMember& staff = staffs[static_cast<size_t>( staffIndex )];
             if ( staff._bHired == SW_FALSE )
                 continue;
             if ( simulation.countHiredStaff( staff._role ) <= 1 )
@@ -246,7 +246,7 @@ namespace sw
     bool RestaurantGameModeComponent::submitSupply( int32 ingredientIndex )
     {
         const bool                       bSupplyOpen = isStarted() && _phase == RestaurantPhase::Prepare && _supplyDay != _day;
-        const CatalogKey<ItemDef>* const pIngredient = bSupplyOpen ? VectorUtil::findAt( _listIngredient, ingredientIndex ) : nullptr;
+        const CatalogKey<ItemDef>* const pIngredient = bSupplyOpen ? VectorUtil::findAt( _ingredients, ingredientIndex ) : nullptr;
         if ( pIngredient == nullptr )
             return false;
         const int32 addedCount = requireSimulation().addIngredient( pIngredient->key(), _supplyCount, 0 );
@@ -275,14 +275,14 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullopt;
-        return _simulation->getMarket().computeBuyPrice( _shop, _listIngredient.front().key() ); // 열린 판은 재료가 하나 이상이다
+        return _simulation->getMarket().computeBuyPrice( _shop, _ingredients.front().key() ); // 열린 판은 재료가 하나 이상이다
     }
 
     optional<int32> RestaurantGameModeComponent::findFirstEarliestExpiry() const
     {
         if ( isStarted() == false )
             return nullopt;
-        return _simulation->getStock().findEarliestExpiry( _listIngredient.front().key() );
+        return _simulation->getStock().findEarliestExpiry( _ingredients.front().key() );
     }
 
     bool RestaurantGameModeComponent::submitNextDay()
@@ -328,11 +328,11 @@ namespace sw
 
     void RestaurantGameModeComponent::reportEvents()
     {
-        _listEvent.clear();
-        requireSimulation().pollEvents( _listEvent );
-        for ( const RestaurantEvent& event : _listEvent )
+        _events.clear();
+        requireSimulation().pollEvents( _events );
+        for ( const RestaurantEvent& event : _events )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            getSoundQueue().queueEvent( _eventSounds[event._type] );
             if ( event._type == RestaurantEvent::Type::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );
             else if ( event._type == RestaurantEvent::Type::IngredientSpoiled )
@@ -350,9 +350,9 @@ namespace sw
             closeDay();
     }
 
-    void RestaurantGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
+    void RestaurantGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outValues ) const
     {
-        MinigameResultValue::addMoney( outListValue, _totalProfit );
+        MinigameResultValue::addMoney( outValues, _totalProfit );
     }
 
     void RestaurantGameModeComponent::serializeGameState( StateIO& io )

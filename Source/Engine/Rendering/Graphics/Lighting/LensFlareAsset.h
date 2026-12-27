@@ -68,15 +68,15 @@ namespace sw
         /** @brief 렌즈 플레어 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".lensflare.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LensFlareAsset.cpp` 의 공유 캐시 줄 — 파일을 고치면 다시 읽고, `SharedAssetRef` 로 쥔 수집기가 새 판을 본다). */
-        static constexpr AssetTypeDesc kAssetType{ "LensFlareAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LensFlareAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 원소 목록입니다(비면 읽기 오류). */
         PROPERTY()
-        vector<LensFlareElement> _listElement;
+        vector<LensFlareElement> _elements;
         /** @brief 화면 가장자리에서 줄어드는 폭(NDC 의 비율, 0 이면 가장자리에서 바로 꺼진다)입니다. */
         PROPERTY( Required, Min = 0, Max = 1 )
         float32 _edgeFade{ 0.0f };

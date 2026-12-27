@@ -126,7 +126,7 @@ namespace sw
         int32                        getStamina() const;
         int32                        getDayStarted() const { return _dayStarted; }
         int32                        getSelectedSeedIndex() const { return _selectedSeedIndex; }
-        const vector<hashed_string>& getSeeds() const { return _listSeed; }
+        const vector<hashed_string>& getSeeds() const { return _seeds; }
         const CropCatalog&           getCropCatalog() const { return *_pCropCatalog; }
         /** @brief 정산 · 씨앗 값 · 시작 돈이 쓰는 작물 카탈로그의 통화입니다. 판이 열리기 전이면 비어 있습니다. */
         hashed_string    getCurrency() const;
@@ -142,7 +142,7 @@ namespace sw
         [[nodiscard]] bool tryGetTargetTile( int32& outX, int32& outY ) const;
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
-        void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void                    collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
         /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */
         [[nodiscard]] bool tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const;
 
@@ -271,9 +271,9 @@ namespace sw
         PROPERTY( CustomState )
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
         PROPERTY( Transient )
-        vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
+        vector<hashed_string> _seeds; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( Transient )
-        vector<hashed_string> _listButtonName; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        vector<hashed_string> _buttonNames; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )

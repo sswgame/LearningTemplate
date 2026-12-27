@@ -106,8 +106,8 @@ namespace sw
         uint32                          getCount() const { return _count; }
 
     private:
-        hashed_string _arrName[kCapacity]{};
-        float32       _arrValue[kCapacity]{};
+        hashed_string _nameArray[kCapacity]{};
+        float32       _valueArray[kCapacity]{};
         uint32        _count{ 0 };
     };
 

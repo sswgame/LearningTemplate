@@ -26,7 +26,7 @@ namespace sw
             return false;
         const size_t sampleCount = static_cast<size_t>( _resolution ) * _resolution;
         const size_t cellCount   = static_cast<size_t>( _resolution - 1 ) * ( _resolution - 1 );
-        return _listHeight.size() == sampleCount && ( _listHoleCell.empty() || _listHoleCell.size() == cellCount );
+        return _heights.size() == sampleCount && ( _holeCells.empty() || _holeCells.size() == cellCount );
     }
 
     bool HeightfieldAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
@@ -45,18 +45,18 @@ namespace sw
         }
         const size_t   sampleCount = static_cast<size_t>( resolution ) * resolution;
         const size_t   cellCount   = ( flags & kFlagHoleMask ) != 0u ? static_cast<size_t>( resolution - 1 ) * ( resolution - 1 ) : 0u;
-        vector<uint16> listHeight;
-        vector<uint8>  listHoleCell;
-        const bool     bBodyRead = reader.readPodList( listHeight, sampleCount ) && reader.readPodList( listHoleCell, cellCount ) && reader.isFullyRead();
+        vector<uint16> heights;
+        vector<uint8>  holeCells;
+        const bool     bBodyRead = reader.readPodList( heights, sampleCount ) && reader.readPodList( holeCells, cellCount ) && reader.isFullyRead();
         if ( bBodyRead == false )
         {
             SW_LOG_ERROR_ID( "HeightfieldAsset.BytesResolutionNeeds", "'%#' has %# bytes - resolution %# needs %#", sourceName, static_cast<uint64>( bytes.size() ), resolution,
                              static_cast<uint64>( Internal::kHeaderBytes + sampleCount * 2 + cellCount ) );
             return false;
         }
-        _resolution   = resolution;
-        _listHeight   = std::move( listHeight );
-        _listHoleCell = std::move( listHoleCell );
+        _resolution = resolution;
+        _heights    = std::move( heights );
+        _holeCells  = std::move( holeCells );
         return true;
     }
 
@@ -76,17 +76,17 @@ namespace sw
     {
         using Internal = HeightfieldAssetInternal;
         outBytes.clear();
-        const bool bHoles = _listHoleCell.empty() == false;
-        outBytes.reserve( Internal::kHeaderBytes + _listHeight.size() * 2 + _listHoleCell.size() );
+        const bool bHoles = _holeCells.empty() == false;
+        outBytes.reserve( Internal::kHeaderBytes + _heights.size() * 2 + _holeCells.size() );
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint32( outBytes, _resolution );
         ByteOrderCodec::appendUint32( outBytes, bHoles ? kFlagHoleMask : 0u );
-        for ( const uint16 height : _listHeight )
+        for ( const uint16 height : _heights )
         {
             outBytes.push_back( static_cast<uint8>( height & 0xFFu ) );
             outBytes.push_back( static_cast<uint8>( height >> 8 ) );
         }
-        outBytes.insert( outBytes.end(), _listHoleCell.begin(), _listHoleCell.end() );
+        outBytes.insert( outBytes.end(), _holeCells.begin(), _holeCells.end() );
     }
 
     bool HeightfieldAsset::saveToFile( const AbsolutePath& absPath ) const

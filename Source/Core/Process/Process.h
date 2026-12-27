@@ -36,15 +36,15 @@ namespace sw
     {
 
         string         _executable;
-        vector<string> _listArgument;
+        vector<string> _arguments;
         uint8          _bSearchPath : 1; ///< true 면 `_executable` 은 검색 경로에서 찾을 이름, false 면 절대 경로다
         /** @brief 빈 명령입니다(띄우면 실패한다). */
         ProcessCommand();
 
         /** @brief 절대 경로 @p executable 을 그대로 띄우는 명령입니다(검색하지 않는다). 인자 목록을 반드시 함께 받는다 - `launch( "a b c" )` 가 컴파일되지 않게. */
-        [[nodiscard]] static ProcessCommand at( const AbsolutePath& executable, vector<string> listArgument );
+        [[nodiscard]] static ProcessCommand at( const AbsolutePath& executable, vector<string> arguments );
         /** @brief 이름 @p executableName(`git` · `py`)을 검색 경로(PATH)에서 찾아 띄우는 명령입니다. 이름에 구분자가 있으면 띄울 때 실패한다(경로는 `at`). */
-        [[nodiscard]] static ProcessCommand fromSearchPath( string_view executableName, vector<string> listArgument );
+        [[nodiscard]] static ProcessCommand fromSearchPath( string_view executableName, vector<string> arguments );
         /**
          * @brief 검색 경로 글 @p searchPath(플랫폼 구분자 — Windows `;`, 그 밖 `:`)의 칸마다 @p fileName 을 붙여 @p isExecutableFile 이 참인 첫 경로를 돌려줍니다. 없으면 빈 글입니다.
          * @details 절대 경로 칸만 본다. 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이라 거기 심은 실행 파일이 PATH 의 것보다 먼저 돈다(Go `os/exec.LookPath` 가 1.19 부터 거절하는 자리).
@@ -52,14 +52,14 @@ namespace sw
          */
         [[nodiscard]] static string findInSearchPath( string_view fileName, string_view searchPath, bool ( *isExecutableFile )( const string& path ) );
         /**
-         * @brief 엔진 실행 파일(App · Server) @p executablePath 를 @p listArgument 로 띄우는 명령입니다. @p parent 가 자동화 실행이면 `-unattended` 를 더합니다(이미 있으면 그대로).
+         * @brief 엔진 실행 파일(App · Server) @p executablePath 를 @p arguments 로 띄우는 명령입니다. @p parent 가 자동화 실행이면 `-unattended` 를 더합니다(이미 있으면 그대로).
          * @details 자동화 실행(`-unattended` · `-scenario` — `CommandLine::isAutomatedRun`)의 자식도 자동화 실행이어야 한다. 빠지면 자식이 사람의 실행으로 떠
          *          사용자 설정을 읽고 사양으로 품질을 골라(WSL 의 클라이언트가 low) 서버와 합성이 갈렸고, 사람의 설정 · 세이브를 건드렸다.
          *          엔진 자식은 이것으로만 만든다 — 엔진 자식에 `at` 을 직접 부르는 모양은 린트(code-patterns 의 engineChildCommand)가 막고, 자기 자신을 띄울 때는
          *          `FileUtil::getExecutablePath()` 를 넘긴다(File 은 위 층이라 여기서 부르지 않는다). 엔진이 아닌 도구(Tracy · tint · 편집기)는 그 예외 표에 까닭과 함께 있다.
          * @return 경로가 비었으면 빈 명령입니다 — 띄우기가 실패로 알린다.
          */
-        [[nodiscard]] static ProcessCommand forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> listArgument );
+        [[nodiscard]] static ProcessCommand forEngineChild( const CommandLine& parent, const AbsolutePath& executablePath, vector<string> arguments );
 
         /** @brief 실행 파일을 포함해 CommandLineToArgvW 규칙으로 인용한 명령줄입니다. Windows 가 `CreateProcessW` 에 넘기는 글이고, 양쪽 모두 로그에 씁니다. */
         [[nodiscard]] string toCommandLine() const;
@@ -120,7 +120,7 @@ namespace sw
          * @details `launch` 만 받는다 — `launchDetached` 는 비어 있지 않으면 거절한다(조용히 무시하지 않는다). 이름이 비었거나 `=` 를 품으면 launch 가 실패합니다.
          *          부모 프로세스의 환경은 바뀌지 않는다(`Process::trySetEnvironment` 은 부모 전체에 새고 다른 스레드가 읽는다).
          */
-        vector<ProcessEnvironmentEntry> _listEnvironment{};
+        vector<ProcessEnvironmentEntry> _environments{};
         /** @brief 아직 도는 자식을 놓을 때 할 일입니다(`ProcessReleaseMode`). `launchDetached` 는 쓰지 않는다(놓을 자식이 없다). */
         ProcessReleaseMode _releaseMode{ ProcessReleaseMode::WaitForExit };
     };
@@ -229,11 +229,11 @@ namespace sw
          */
         bool isRunning() const;
         /**
-         * @brief @p listProcess 가운데 하나라도 끝나거나 @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다 — 종료 코드는 `waitForExit`).
+         * @brief @p processes 가운데 하나라도 끝나거나 @p timeout 이 지날 때까지 잠듭니다. 끝난 것이 있으면 true 입니다(거두지 않는다 — 종료 코드는 `waitForExit`).
          * @details 여러 자식을 시한과 함께 지켜보는 쪽(`AutomationPerBackend`)이 `isRunning` 을 간격마다 묻지 않게 한다. Windows 는 프로세스 핸들을 함께 기다리고(64 개까지),
          *          POSIX 는 자식마다 pidfd 를 열어 `poll` 한다. 띄우지 않았거나 이미 거둔 것이 섞여 있으면 바로 true, 빈 목록이면 기다릴 것이 없어 바로 false 다.
          */
-        [[nodiscard]] static bool waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout );
+        [[nodiscard]] static bool waitForAnyExit( const vector<const Process*>& processes, Duration timeout );
 
         /**
          * @brief 프로세스 ID 를 반환합니다. 시작하기 전에는 0 입니다.
@@ -355,7 +355,7 @@ namespace sw
         [[nodiscard]] static bool trySetEnvironment( string_view name, string_view value );
         /** @brief 변수 @p name 을 지웁니다(없던 변수도 true). 이름이 비었거나 `=` 를 품었거나 OS 가 거절하면 false 입니다. */
         [[nodiscard]] static bool tryUnsetEnvironment( string_view name );
-        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_listEnvironment`)가 이것 하나로 본다. */
+        /** @brief 두 OS 가 모두 받는 환경 변수 이름(비지 않고 `=` 가 없다)이면 true 입니다. 읽기 · 정하기 · 지우기와 자식 환경 덮어쓰기(`ProcessParams::_environments`)가 이것 하나로 본다. */
         [[nodiscard]] static bool isValidEnvironmentName( string_view name );
 
         /**

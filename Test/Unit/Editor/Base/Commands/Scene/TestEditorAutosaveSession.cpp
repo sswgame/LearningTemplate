@@ -44,14 +44,14 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
     SW_REQUIRE_TRUE( fileSessionB.open( sessionsRoot ).has_value() );
 
     const Session                sessionA{ fileSessionA.getID() };
-    sw::vector<sw::AbsolutePath> listRecoveredFolder;
-    SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_EXPECT_TRUE( listRecoveredFolder.empty() );
+    sw::vector<sw::AbsolutePath> recoveredFolders;
+    SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, recoveredFolders ) );
+    SW_EXPECT_TRUE( recoveredFolders.empty() );
     const sw::AbsolutePath copyA = Internal::writeCopy( root, sessionA );
 
     const Session sessionB{ fileSessionB.getID() };
-    SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_EXPECT_TRUE( listRecoveredFolder.empty() ); // A 는 살아 있다 — 복구 후보가 아니다
+    SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, recoveredFolders ) );
+    SW_EXPECT_TRUE( recoveredFolders.empty() ); // A 는 살아 있다 — 복구 후보가 아니다
     sessionB.removeOwned( root, sessionsRoot );
 
     SW_EXPECT_TRUE( sw::FileUtil::exists( copyA ) );
@@ -98,19 +98,19 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
 
     const Session                endedSession{ endedFileSession.getID() };
-    sw::vector<sw::AbsolutePath> listRecoveredFolder;
-    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    sw::vector<sw::AbsolutePath> recoveredFolders;
+    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
     endedFileSession.close(); // 주인 에디터가 끝났다(크래시면 커널이 잠금을 푸는 것과 같다)
 
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
     const Session recoveringSession{ recoveringFileSession.getID() };
-    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_REQUIRE_TRUE( listRecoveredFolder.size() == 1 );
-    SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( listRecoveredFolder[0].str(), endedSession.makeFolder( root ).str() ) );
+    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, recoveredFolders ) );
+    SW_REQUIRE_TRUE( recoveredFolders.size() == 1 );
+    SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( recoveredFolders[0].str(), endedSession.makeFolder( root ).str() ) );
     sw::string ownerID;
-    SW_REQUIRE_TRUE( Session::readOwner( listRecoveredFolder[0], ownerID ) );
+    SW_REQUIRE_TRUE( Session::readOwner( recoveredFolders[0], ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
     SW_EXPECT_TRUE( sw::FileUtil::exists( endedCopy ) ); // 넘겨받기는 사본을 지우지 않는다 — 복구 후보다
     SW_EXPECT_FALSE( sw::FileUtil::isFolder( sessionsRoot.join( endedSession._sessionID ) ) ); // 넘겨줄 기록이 없어진 끝난 파일 세션은 거뒀다
@@ -133,8 +133,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
     const Session                endedSession{ endedFileSession.getID() };
-    sw::vector<sw::AbsolutePath> listRecoveredFolder;
-    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    sw::vector<sw::AbsolutePath> recoveredFolders;
+    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     (void)Internal::writeCopy( root, endedSession );
     endedFileSession.close();
 
@@ -148,16 +148,16 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
     sw::FileSession::recoverAbandoned( sessionsRoot, [&]( const sw::AbsolutePath& /*endedSessionFolder*/ )
     {
         ++holdCount; // 이 회수자가 끝난 세션을 쥔 동안 B 가 연다
-        sw::vector<sw::AbsolutePath> listHeldOut;
-        SW_EXPECT_TRUE( sessionB.open( root, sessionsRoot, listHeldOut ) );
-        SW_EXPECT_TRUE( listHeldOut.empty() );
+        sw::vector<sw::AbsolutePath> heldOutList;
+        SW_EXPECT_TRUE( sessionB.open( root, sessionsRoot, heldOutList ) );
+        SW_EXPECT_TRUE( heldOutList.empty() );
     } );
     SW_REQUIRE_EQUAL( 1u, holdCount );
 
-    SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listRecoveredFolder.size() );
-    SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_EXPECT_TRUE( listRecoveredFolder.empty() ); // 주인이 A 다
+    SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, recoveredFolders ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, recoveredFolders.size() );
+    SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, recoveredFolders ) );
+    SW_EXPECT_TRUE( recoveredFolders.empty() ); // 주인이 A 다
     sw::string ownerID;
     SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == sessionA._sessionID );
@@ -176,8 +176,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
     sw::FileSession        endedFileSession;
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
     const Session                endedSession{ endedFileSession.getID() };
-    sw::vector<sw::AbsolutePath> listRecoveredFolder;
-    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    sw::vector<sw::AbsolutePath> recoveredFolders;
+    SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFile( endedSession.makeFolder( root ).join( Session::kOwnerFileName ) ).has_value() );
     endedFileSession.close();
@@ -185,8 +185,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
     const Session recoveringSession{ recoveringFileSession.getID() };
-    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRecoveredFolder.size() );
+    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, recoveredFolders ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, recoveredFolders.size() );
     sw::string ownerID;
     SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
@@ -210,8 +210,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     SW_REQUIRE_TRUE( liveFileSession.open( sessionsRoot ).has_value() );
     SW_REQUIRE_TRUE( endedFileSession.open( sessionsRoot ).has_value() );
     const Session                liveSession{ liveFileSession.getID() };
-    sw::vector<sw::AbsolutePath> listRecoveredFolder;
-    SW_REQUIRE_TRUE( liveSession.open( root, sessionsRoot, listRecoveredFolder ) );
+    sw::vector<sw::AbsolutePath> recoveredFolders;
+    SW_REQUIRE_TRUE( liveSession.open( root, sessionsRoot, recoveredFolders ) );
     const sw::AbsolutePath liveCopy = Internal::writeCopy( root, liveSession );
     // 끝난 세션의 기록에 살아 있는 세션의 폴더가 남았다
     const sw::AbsolutePath endedRecord = endedFileSession.getFolder().join( Session::kRecordFileName );
@@ -223,8 +223,8 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
     const Session recoveringSession{ recoveringFileSession.getID() };
-    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    SW_EXPECT_TRUE( listRecoveredFolder.empty() );
+    SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, recoveredFolders ) );
+    SW_EXPECT_TRUE( recoveredFolders.empty() );
     sw::string ownerID;
     SW_REQUIRE_TRUE( Session::readOwner( liveSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == liveSession._sessionID );

@@ -44,9 +44,9 @@ namespace sw
             }
 
             /** @brief 멤버(이름 · 형식 · 오프셋) 한 줄을 들여 적습니다. */
-            static void appendMembers( const vector<ShaderVariableInfo>& listMember, vector<string>& outList )
+            static void appendMembers( const vector<ShaderVariableInfo>& members, vector<string>& outList )
             {
-                for ( const ShaderVariableInfo& member : listMember )
+                for ( const ShaderVariableInfo& member : members )
                 {
                     StringBuilder<constant::buffer::kMax256> line;
                     line.appendFormat( "    %# %# @%#", member._name.c_str(), member.describeType().c_str(), member._offset );
@@ -56,11 +56,11 @@ namespace sw
         };
     } // namespace
 
-    void RenderDebugRegistrySubsystem::publishGraphs( vector<RenderGraphSnapshot> listGraph )
+    void RenderDebugRegistrySubsystem::publishGraphs( vector<RenderGraphSnapshot> graphs )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listGraph = std::move( listGraph );
+            _graphs = std::move( graphs );
         }
         _graphSerial.fetch_add( 1, std::memory_order_release );
     }
@@ -68,7 +68,7 @@ namespace sw
     void RenderDebugRegistrySubsystem::copyGraphs( vector<RenderGraphSnapshot>& outList ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outList = _listGraph;
+        outList = _graphs;
     }
 
     void RenderDebugRegistrySubsystem::setFrameDebugger( const FrameDebuggerSettings& settings )
@@ -86,7 +86,7 @@ namespace sw
     void RenderDebugRegistrySubsystem::copyDrawEvents( vector<FrameDebugDrawEvent>& outList ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outList = _listEvent;
+        outList = _events;
     }
 
     RenderFrameStats RenderDebugRegistrySubsystem::getStats() const
@@ -95,7 +95,7 @@ namespace sw
         return _stats;
     }
 
-    void RenderDebugRegistrySubsystem::beginFrame( const vector<hashed_string>& listPassOrder )
+    void RenderDebugRegistrySubsystem::beginFrame( const vector<hashed_string>& passOrders )
     {
         const FrameDebuggerSettings settings     = getFrameDebugger();
         const bool                  bStatsWanted = _statsWantedFrames.load( std::memory_order_acquire ) > 0;
@@ -103,25 +103,25 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _frameMutex };
             _frameSettings = settings;
-            _mapPass.clear();
-            _mapMesh.clear();
-            _mapMaterial.clear();
-            for ( uint32& count : _arrGroupBreak )
+            _passMap.clear();
+            _meshMap.clear();
+            _materialMap.clear();
+            for ( uint32& count : _groupBreaks )
             {
                 count = 0;
             }
-            _mapPSOBinding.clear();
-            _listFrameEvent.clear();
+            _psoBindingMap.clear();
+            _frameEvents.clear();
             _frameDrawCount       = 0;
             _frameTriangleCount   = 0;
             _frameShadowViewCount = 0;
             _stopOrder            = nullopt;
             if ( settings._bEnabled != SW_FALSE )
             {
-                for ( uint32 order = 0; order < static_cast<uint32>( listPassOrder.size() ); ++order )
+                for ( uint32 order = 0; order < static_cast<uint32>( passOrders.size() ); ++order )
                 {
-                    _mapPass[listPassOrder[order]]._order = order;
-                    if ( string_view{ listPassOrder[order].c_str() } == settings._stopPass )
+                    _passMap[passOrders[order]]._order = order;
+                    if ( string_view{ passOrders[order].c_str() } == settings._stopPass )
                         _stopOrder = order;
                 }
             }
@@ -139,7 +139,7 @@ namespace sw
     bool RenderDebugRegistrySubsystem::recordDraw( hashed_string passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount )
     {
         ScopedLock<mutex>      lock{ _frameMutex };
-        PassFrame&             pass      = _mapPass[passName];
+        PassFrame&             pass      = _passMap[passName];
         const uint32           drawIndex = pass._drawCount++;
         const optional<uint32> passOrder = pass._order;
         const bool             bAllowed  = _frameSettings._bEnabled == SW_FALSE || _stopOrder.has_value() == false ||
@@ -166,28 +166,28 @@ namespace sw
         if ( pLayout != nullptr )
         {
             // 같은 PSO 의 드로우가 많다 — 바인딩 글은 프레임 안에서 PSO 마다 한 번 만든다.
-            auto it = _mapPSOBinding.find( pso );
-            if ( it == _mapPSOBinding.end() )
+            auto it = _psoBindingMap.find( pso );
+            if ( it == _psoBindingMap.end() )
             {
-                vector<string> listBinding;
-                describeBindings( *pLayout, listBinding );
-                it = _mapPSOBinding.emplace( pso, sw::make_shared<const vector<string>>( std::move( listBinding ) ) ).first;
+                vector<string> bindings;
+                describeBindings( *pLayout, bindings );
+                it = _psoBindingMap.emplace( pso, sw::make_shared<const vector<string>>( std::move( bindings ) ) ).first;
             }
-            event._pListBinding = it->second;
+            event._pBindings = it->second;
         }
-        _listFrameEvent.push_back( std::move( event ) );
+        _frameEvents.push_back( std::move( event ) );
         return bAllowed;
     }
 
     void RenderDebugRegistrySubsystem::recordBatch( uint64 meshHash, string_view meshName, string_view materialName, uint64 triangleCount )
     {
         ScopedLock<mutex> lock{ _frameMutex };
-        RenderBatchStats& mesh = _mapMesh[meshHash];
+        RenderBatchStats& mesh = _meshMap[meshHash];
         if ( mesh._batchCount == 0 )
             mesh._name = meshName.empty() ? string( "(generated)" ) : string( meshName );
         ++mesh._batchCount;
         mesh._triangleCount += triangleCount;
-        RenderBatchStats& material = _mapMaterial[hashed_string( materialName )];
+        RenderBatchStats& material = _materialMap[hashed_string( materialName )];
         if ( material._batchCount == 0 )
             material._name = string( materialName );
         ++material._batchCount;
@@ -199,7 +199,7 @@ namespace sw
         if ( reason == DrawGroupBreak::None )
             return;
         ScopedLock<mutex> lock{ _frameMutex };
-        ++_arrGroupBreak[static_cast<uint32>( reason )];
+        ++_groupBreaks[static_cast<uint32>( reason )];
     }
 
     void RenderDebugRegistrySubsystem::recordShadowViews( uint32 viewCount )
@@ -218,7 +218,7 @@ namespace sw
         {
         }
 
-        vector<FrameDebugDrawEvent> listEvent;
+        vector<FrameDebugDrawEvent> events;
         RenderFrameStats            stats{};
         bool                        bPublishEvents = false;
         {
@@ -226,74 +226,74 @@ namespace sw
             stats._drawCount       = _frameDrawCount;
             stats._triangleCount   = _frameTriangleCount;
             stats._shadowViewCount = _frameShadowViewCount;
-            for ( const auto& [passName, pass] : _mapPass )
+            for ( const auto& [passName, pass] : _passMap )
             {
                 if ( pass._issuedCount > 0 )
-                    stats._listPass.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
+                    stats._passList.push_back( RenderPassStats{ passName.c_str(), pass._issuedCount, pass._triangleCount } );
             }
-            for ( const auto& [meshHash, mesh] : _mapMesh )
+            for ( const auto& [meshHash, mesh] : _meshMap )
             {
-                stats._listMesh.push_back( mesh );
+                stats._meshes.push_back( mesh );
             }
-            for ( const auto& [materialName, material] : _mapMaterial )
+            for ( const auto& [materialName, material] : _materialMap )
             {
-                stats._listMaterial.push_back( material );
+                stats._materials.push_back( material );
             }
             for ( uint32 reason = 0; reason < static_cast<uint32>( DrawGroupBreak::Count ); ++reason )
             {
-                stats._arrGroupBreak[reason] = _arrGroupBreak[reason];
+                stats._groupBreaks[reason] = _groupBreaks[reason];
             }
             bPublishEvents = _frameSettings._bEnabled != SW_FALSE;
             if ( bPublishEvents )
             {
-                listEvent = std::move( _listFrameEvent );
-                _listFrameEvent.clear();
+                events = std::move( _frameEvents );
+                _frameEvents.clear();
             }
         }
         // 병렬 기록 워커가 패스마다 따로 적었다 — 실행 순서 · 패스 안 번호로 다시 줄 세운다(그래프에 없는 패스는 끝).
-        VectorUtil::sort<SortStability::Stable>( listEvent, []( const FrameDebugDrawEvent& lhs, const FrameDebugDrawEvent& rhs )
+        VectorUtil::sort<SortStability::Stable>( events, []( const FrameDebugDrawEvent& lhs, const FrameDebugDrawEvent& rhs )
         { return lhs._passOrder != rhs._passOrder ? lhs._passOrder < rhs._passOrder : lhs._drawIndex < rhs._drawIndex; } );
-        VectorUtil::sort( stats._listPass, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
+        VectorUtil::sort( stats._passList, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._passName < rhs._passName; } );
         const auto heavierFirst = []( const RenderBatchStats& lhs, const RenderBatchStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._name < rhs._name; };
-        VectorUtil::sort( stats._listMesh, heavierFirst );
-        VectorUtil::sort( stats._listMaterial, heavierFirst );
+        VectorUtil::sort( stats._meshes, heavierFirst );
+        VectorUtil::sort( stats._materials, heavierFirst );
         {
             ScopedLock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;
             _stats        = std::move( stats );
             if ( bPublishEvents )
-                _listEvent = std::move( listEvent );
+                _events = std::move( events );
         }
         if ( bPublishEvents )
             _drawEventSerial.fetch_add( 1, std::memory_order_release );
     }
 
-    optional<uint32> RenderDebugRegistrySubsystem::findStopEvent( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& settings )
+    optional<uint32> RenderDebugRegistrySubsystem::findStopEvent( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& settings )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( listEvent.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( events.size() ); ++index )
         {
-            if ( listEvent[index]._passName == settings._stopPass && listEvent[index]._drawIndex == settings._stopDraw )
+            if ( events[index]._passName == settings._stopPass && events[index]._drawIndex == settings._stopDraw )
                 return index;
         }
         return nullopt;
     }
 
-    FrameDebuggerSettings RenderDebugRegistrySubsystem::stepStop( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& current, int32 delta )
+    FrameDebuggerSettings RenderDebugRegistrySubsystem::stepStop( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& current, int32 delta )
     {
-        if ( listEvent.empty() )
+        if ( events.empty() )
             return current;
-        const int32            lastIndex = static_cast<int32>( listEvent.size() ) - 1;
-        const optional<uint32> found     = findStopEvent( listEvent, current );
+        const int32            lastIndex = static_cast<int32>( events.size() ) - 1;
+        const optional<uint32> found     = findStopEvent( events, current );
         int32                  index     = 0;
         if ( found.has_value() )
             index = MathUtil::clamp( static_cast<int32>( *found ) + delta, 0, lastIndex );
         else
             index = delta >= 0 ? 0 : lastIndex;
         FrameDebuggerSettings next = current;
-        next._stopPass             = listEvent[static_cast<size_t>( index )]._passName;
-        next._stopDraw             = listEvent[static_cast<size_t>( index )]._drawIndex;
+        next._stopPass             = events[static_cast<size_t>( index )]._passName;
+        next._stopDraw             = events[static_cast<size_t>( index )]._drawIndex;
         next._bEnabled             = SW_TRUE;
         return next;
     }
@@ -312,15 +312,15 @@ namespace sw
             if ( slot._arrayCount > 1 )
                 line.appendFormat( " [%#]", slot._arrayCount );
             outList.emplace_back( line.view() );
-            RenderDebugRegistrySubsystemInternal::appendMembers( slot._type == ShaderBindingType::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
+            RenderDebugRegistrySubsystemInternal::appendMembers( slot._type == ShaderBindingType::ConstantBuffer ? slot._cbMembers : slot._elementMembers, outList );
         }
     }
 
-    void RenderDebugRegistrySubsystem::publishBufferList( vector<RenderBufferEntry> listEntry )
+    void RenderDebugRegistrySubsystem::publishBufferList( vector<RenderBufferEntry> entries )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listBuffer = std::move( listEntry );
+            _buffers = std::move( entries );
         }
         _bufferListSerial.fetch_add( 1, std::memory_order_release );
     }
@@ -328,7 +328,7 @@ namespace sw
     void RenderDebugRegistrySubsystem::copyBufferList( vector<RenderBufferEntry>& outList ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outList = _listBuffer;
+        outList = _buffers;
     }
 
     uint32 RenderDebugRegistrySubsystem::requestBufferRead( const string& name, uint32 slot )

@@ -63,7 +63,7 @@ namespace sw
             /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUDeformPool::rebuildSkinInstanceRows` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
             static uint64 getLevelVertexCount( const MeshLODTable& levels, uint32 lodIndex )
             {
-                return levels._listVertexCount[MathUtil::min( static_cast<size_t>( lodIndex ), levels._listVertexCount.size() - 1 )];
+                return levels._vertexCounts[MathUtil::min( static_cast<size_t>( lodIndex ), levels._vertexCounts.size() - 1 )];
             }
 
             /** @brief 이 사본이 변형 풀 예산에 드는 스킨 칸이면 true 입니다. */
@@ -79,27 +79,27 @@ namespace sw
 
     void MeshLODTable::assign( const Mesh& mesh )
     {
-        _listError.clear();
-        _listVertexCount.clear();
-        _listVertexCount.push_back( mesh.getVertexCount() );
+        _errors.clear();
+        _vertexCounts.clear();
+        _vertexCounts.push_back( mesh.getVertexCount() );
         for ( const MeshLOD& lod : mesh.getLODs() )
         {
-            _listError.push_back( lod._error );
-            _listVertexCount.push_back( lod._vertexCount );
+            _errors.push_back( lod._error );
+            _vertexCounts.push_back( lod._vertexCount );
         }
     }
 
     uint32 MeshLODTable::selectLOD( float32 allowedError ) const
     {
-        return static_cast<uint32>( std::upper_bound( _listError.begin(), _listError.end(), allowedError ) - _listError.begin() );
+        return static_cast<uint32>( std::upper_bound( _errors.begin(), _errors.end(), allowedError ) - _errors.begin() );
     }
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _views{}
-        , _listChangedSlot{}
-        , _listChangedFresh{}
-        , _listFreshSlot{}
+        , _changedSlots{}
+        , _changedFreshList{}
+        , _freshSlots{}
         , _copyGeneration{ 0 }
         , _copyReloadEpoch{ 0 }
         , _skinnedSlotCount{ 0 }
@@ -108,7 +108,7 @@ namespace sw
         , _bGPUSelectionActive{ SW_FALSE }
         , _bViewCutRequested{ SW_FALSE }
         , _job{ "MeshLODSubsystem", &MeshLODSubsystem::runSelectJob }
-        , _listImpostorDraw{}
+        , _impostorDraws{}
     {
     }
 
@@ -137,7 +137,7 @@ namespace sw
 
     const MeshLODSubsystem::ImpostorDraw* MeshLODSubsystem::acquireImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint )
     {
-        for ( const unique_ptr<ImpostorDraw>& pDraw : _listImpostorDraw )
+        for ( const unique_ptr<ImpostorDraw>& pDraw : _impostorDraws )
         {
             if ( pDraw->_meshID == mesh.getContentID() && Memory::compare( &pDraw->_tint, &tint, sizeof( float4 ) ) == 0 )
                 return pDraw.get();
@@ -153,13 +153,13 @@ namespace sw
             return nullptr;
         pCreated->_instance = MaterialInstance::create( pCreated->_materialHandle.get() );
         mesh.getImpostor().applyMaterialParameters( *pCreated->_instance, component.getMeshID(), tint );
-        _listImpostorDraw.push_back( std::move( pCreated ) );
-        return _listImpostorDraw.back().get();
+        _impostorDraws.push_back( std::move( pCreated ) );
+        return _impostorDraws.back().get();
     }
 
-    void MeshLODSubsystem::setViews( const vector<LODView>& listView )
+    void MeshLODSubsystem::setViews( const vector<LODView>& viewList )
     {
-        _views._listView = listView;
+        _views._viewList = viewList;
     }
 
     void MeshLODSubsystem::setPendingView( const LODView& view )
@@ -244,16 +244,16 @@ namespace sw
         const MeshLODTable                       levels{ *pMesh };
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), computeScreenSize( component ), allowedError );
-        for ( size_t lodIndex = 0; lodIndex < levels._listError.size(); ++lodIndex )
+        for ( size_t lodIndex = 0; lodIndex < levels._errors.size(); ++lodIndex )
         {
             if ( lodIndex != 0 )
                 text.append( ' ' );
-            text.appendFormat( "%#", levels._listError[lodIndex] );
+            text.appendFormat( "%#", levels._errors[lodIndex] );
         }
         text.append( "] by " );
         // `update` 와 같은 순서로 누가 단계를 정하는지 가른다.
         const bool bGPUSelects = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() );
-        if ( levels._listError.empty() )
+        if ( levels._errors.empty() )
             text.append( "single" );
         else if ( castTo<MeshSectionComponent>( &component ) != nullptr )
             text.append( "section" );
@@ -294,15 +294,15 @@ namespace sw
             inoutInput._views            = _views;
             inoutInput._errorNDC         = settings.computeErrorNDC();
             inoutInput._refineHysteresis = settings._refineHysteresis;
-            refreshSlotCopies( inoutInput._listSlot );
-            const uint32 slotCount = static_cast<uint32>( inoutInput._listSlot.size() );
-            inoutOutput._listPicked.resize( slotCount );
+            refreshSlotCopies( inoutInput._slots );
+            const uint32 slotCount = static_cast<uint32>( inoutInput._slots.size() );
+            inoutOutput._pickedList.resize( slotCount );
             if ( bPickAll )
             {
-                _listFreshSlot.resize( slotCount );
+                _freshSlots.resize( slotCount );
                 for ( uint32 slot = 0; slot < slotCount; ++slot )
                 {
-                    _listFreshSlot[slot] = slot;
+                    _freshSlots[slot] = slot;
                 }
             }
             if ( _manager.getPrimitiveRegistry().getLODPrimitives().empty() )
@@ -313,60 +313,60 @@ namespace sw
         } );
     }
 
-    void MeshLODSubsystem::refreshSlotCopies( vector<MeshSlotCopy>& inoutListSlot )
+    void MeshLODSubsystem::refreshSlotCopies( vector<MeshSlotCopy>& inoutSlots )
     {
         SW_PROFILE_SCOPE( "GT.MeshLOD.refreshCopy" );
-        PrimitiveRegistry&            registry      = _manager.getPrimitiveRegistry();
-        const vector<MeshComponent*>& listPrimitive = registry.getAll();
-        const uint32                  slotCount     = static_cast<uint32>( listPrimitive.size() );
-        const AssetManager* const     pAssets       = _manager.getSceneEngineSubsystems()._pAssetManager;
-        const uint32                  reloadEpoch   = pAssets != nullptr ? pAssets->getReloadEpoch() : 0u;
+        PrimitiveRegistry&            registry    = _manager.getPrimitiveRegistry();
+        const vector<MeshComponent*>& primitives  = registry.getAll();
+        const uint32                  slotCount   = static_cast<uint32>( primitives.size() );
+        const AssetManager* const     pAssets     = _manager.getSceneEngineSubsystems()._pAssetManager;
+        const uint32                  reloadEpoch = pAssets != nullptr ? pAssets->getReloadEpoch() : 0u;
         // 제자리 다시 읽기(메시 핫 리로드)는 칸을 더티로 만들지 않아 전부 다시 베낀다. 세대 0 은 어느 레지스트리의 것도 아니라 역시 전부다.
-        const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _listChangedSlot ) && reloadEpoch == _copyReloadEpoch;
+        const bool bIncremental = registry.collectMeshChanges( _copyGeneration, _changedSlots ) && reloadEpoch == _copyReloadEpoch;
         if ( bIncremental )
         {
-            registry.appendPendingMeshSlots( _listChangedSlot );
-            VectorUtil::sortUnique( _listChangedSlot );
+            registry.appendPendingMeshSlots( _changedSlots );
+            VectorUtil::sortUnique( _changedSlots );
         }
         else
         {
-            _listChangedSlot.resize( slotCount );
+            _changedSlots.resize( slotCount );
             for ( uint32 slot = 0; slot < slotCount; ++slot )
             {
-                _listChangedSlot[slot] = slot;
+                _changedSlots[slot] = slot;
             }
         }
         _copyReloadEpoch = reloadEpoch;
         _copyGeneration  = registry.getMeshChangeGeneration();
-        inoutListSlot.resize( slotCount ); // 칸 영역은 줄지 않는다
+        inoutSlots.resize( slotCount ); // 칸 영역은 줄지 않는다
 
-        const uint32 changedCount = static_cast<uint32>( _listChangedSlot.size() );
-        _listChangedFresh.resize( changedCount );
+        const uint32 changedCount = static_cast<uint32>( _changedSlots.size() );
+        _changedFreshList.resize( changedCount );
         uint32 oldSkinned = 0;
-        for ( const uint32 slot : _listChangedSlot )
+        for ( const uint32 slot : _changedSlots )
         {
-            oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutListSlot[slot] ) ? 1u : 0u;
+            oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutSlots[slot] ) ? 1u : 0u;
         }
         // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
-        engine::parallelFor( changedCount, ParallelSchedule::byCost(), [this, &registry, &listPrimitive, &inoutListSlot]( uint32 start, uint32 end )
+        engine::parallelFor( changedCount, ParallelSchedule::byCost(), [this, &registry, &primitives, &inoutSlots]( uint32 start, uint32 end )
         {
             for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
             {
-                const uint32               slot       = _listChangedSlot[changedIndex];
-                MeshSlotCopy&              copy       = inoutListSlot[slot];
-                const MeshComponent* const pComponent = listPrimitive[slot];
+                const uint32               slot       = _changedSlots[changedIndex];
+                MeshSlotCopy&              copy       = inoutSlots[slot];
+                const MeshComponent* const pComponent = primitives[slot];
                 const Mesh* const          pMesh      = pComponent != nullptr ? pComponent->getRawMesh() : nullptr;
                 if ( pMesh == nullptr )
                 {
                     copy                            = MeshSlotCopy{};
-                    _listChangedFresh[changedIndex] = SW_FALSE;
+                    _changedFreshList[changedIndex] = SW_FALSE;
                     continue;
                 }
                 const uint32 serial             = registry.getPrimitiveSerials()[slot];
                 const uint16 teleportSerial     = pComponent->getTeleportSerial();
                 const bool   bMeshChanged       = copy._meshID != pMesh->getContentID();
                 const bool   bFresh             = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
-                _listChangedFresh[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
+                _changedFreshList[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
                 MeshLODSubsystemInternal::computeMeshBounds( *pComponent, copy._center, copy._radius, copy._worldScale );
                 copy._levels.assign( *pMesh );
                 // 다를 때만 넣는다 — 같은 메시를 쓰는 칸들이 워커에서 토큰 참조 수를 다투지 않는다.
@@ -383,14 +383,14 @@ namespace sw
                 copy._bSkinned          = pMesh->hasSkin() ? SW_TRUE : SW_FALSE;
             }
         } );
-        _listFreshSlot.clear();
+        _freshSlots.clear();
         uint32 newSkinned = 0;
         for ( uint32 changedIndex = 0; changedIndex < changedCount; ++changedIndex )
         {
-            const uint32 slot = _listChangedSlot[changedIndex];
-            newSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutListSlot[slot] ) ? 1u : 0u;
-            if ( _listChangedFresh[changedIndex] == SW_TRUE )
-                _listFreshSlot.push_back( slot );
+            const uint32 slot = _changedSlots[changedIndex];
+            newSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutSlots[slot] ) ? 1u : 0u;
+            if ( _changedFreshList[changedIndex] == SW_TRUE )
+                _freshSlots.push_back( slot );
         }
         _skinnedSlotCount = _skinnedSlotCount + newSkinned - oldSkinned;
     }
@@ -404,26 +404,26 @@ namespace sw
 
     void MeshLODSubsystem::selectFreshSlots( PickInput& inoutInput, PickOutput& inoutOutput )
     {
-        if ( _listFreshSlot.empty() )
+        if ( _freshSlots.empty() )
             return;
         // 새로 생긴 · 순간이동한 칸(과 `update` 가 모두 고르라 한 프레임)은 한 프레임 늦추지 않는다(지난 자리의 거친 단계로 그리지 않게). 씬을 연 첫 프레임은 모든 칸을 여기서 고른다.
-        engine::parallelFor( static_cast<uint32>( _listFreshSlot.size() ), ParallelSchedule::byCost(), [this, &inoutInput, &inoutOutput]( uint32 start, uint32 end )
+        engine::parallelFor( static_cast<uint32>( _freshSlots.size() ), ParallelSchedule::byCost(), [this, &inoutInput, &inoutOutput]( uint32 start, uint32 end )
         {
             for ( uint32 freshIndex = start; freshIndex < end; ++freshIndex )
             {
-                const uint32 slot             = _listFreshSlot[freshIndex];
-                inoutOutput._listPicked[slot] = computeLOD( inoutInput, inoutInput._listSlot[slot] );
+                const uint32 slot             = _freshSlots[freshIndex];
+                inoutOutput._pickedList[slot] = computeLOD( inoutInput, inoutInput._slots[slot] );
             }
         } );
         bool bFreshSkinned = false;
-        for ( const uint32 slot : _listFreshSlot )
+        for ( const uint32 slot : _freshSlots )
         {
-            bFreshSkinned = bFreshSkinned || MeshLODSubsystemInternal::usesSkinBudget( inoutInput._listSlot[slot] );
+            bFreshSkinned = bFreshSkinned || MeshLODSubsystemInternal::usesSkinBudget( inoutInput._slots[slot] );
         }
         const auto applyToCopy = [this, &inoutInput, &inoutOutput]( uint32 slot )
         {
-            MeshSlotCopy&         copy    = inoutInput._listSlot[slot];
-            const optional<uint8> applied = applySelection( slot, copy, inoutOutput._listPicked[slot] );
+            MeshSlotCopy&         copy    = inoutInput._slots[slot];
+            const optional<uint8> applied = applySelection( slot, copy, inoutOutput._pickedList[slot] );
             if ( applied.has_value() )
                 copy._lodIndex = *applied; // 이어 넘기는 일의 "지금 단계"
         };
@@ -431,12 +431,12 @@ namespace sw
         if ( bFreshSkinned && inoutInput._forcedLOD < 0 )
         {
             fitSelectedSkinLODs( inoutInput, inoutOutput );
-            for ( const uint32 slot : inoutOutput._listSkinCandidatePick )
+            for ( const uint32 slot : inoutOutput._skinCandidatePicks )
             {
                 applyToCopy( slot );
             }
         }
-        for ( const uint32 slot : _listFreshSlot )
+        for ( const uint32 slot : _freshSlots )
         {
             applyToCopy( slot );
         }
@@ -446,9 +446,9 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "Job.MeshLOD.select" );
         // 고르기(화면 크기 · 판정)는 칸마다 독립이라 워커로 나눈다.
-        // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸 `_listPicked[index]` 에만 쓴다.
-        engine::parallelFor( span<LODSelection>( outOutput._listPicked ), ParallelSchedule::byCost(), [&input]( uint32 index, LODSelection& outPicked )
-        { outPicked = computeLOD( input, input._listSlot[index] ); } );
+        // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸 `_pickedList[index]` 에만 쓴다.
+        engine::parallelFor( span<LODSelection>( outOutput._pickedList ), ParallelSchedule::byCost(), [&input]( uint32 index, LODSelection& outPicked )
+        { outPicked = computeLOD( input, input._slots[index] ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( input._forcedLOD < 0 )
             fitSelectedSkinLODs( input, outOutput );
@@ -462,10 +462,10 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.MeshLOD.apply" );
         // 적용을 일에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
         // 사본의 지금 단계는 여기서 고치지 않는다 — 단계를 바꾼 칸은 더티라 다음 `update` 가 다시 베낀다.
-        const vector<MeshSlotCopy>& listSlot = _job.getInput()._listSlot;
-        for ( uint32 slot = 0; slot < static_cast<uint32>( pOutput->_listPicked.size() ); ++slot )
+        const vector<MeshSlotCopy>& slots = _job.getInput()._slots;
+        for ( uint32 slot = 0; slot < static_cast<uint32>( pOutput->_pickedList.size() ); ++slot )
         {
-            (void)applySelection( slot, listSlot[slot], pOutput->_listPicked[slot] );
+            (void)applySelection( slot, slots[slot], pOutput->_pickedList[slot] );
         }
     }
 
@@ -502,37 +502,37 @@ namespace sw
         // 스킨 칸 하나는 변형 풀에서 고른 단계의 정점만큼 결과 자리를 쓰고, 풀이 차면 그 캐릭터는 그려지지 않는다(`GPUDeformPool::rebuildSkinInstanceRows`).
         // 그리는 단계와 스키닝하는 단계가 같아야 하므로 렌더 스레드가 아니라 단계를 고르는 자리에서 맞춘다.
         // shortcut: 예산은 이 씬의 LOD 목록에 든 스킨 칸만 센다. 모프 구간 · 단계 하나짜리 스킨 메시 · 다른 씬의 칸은 빼지 않아 그것들이 크면 풀이 여전히 넘칠 수 있다. 그런 장면이 생기면 렌더가 그 프레임에 쓴 후보 밖 정점 수를 받아 예산에서 뺀다.
-        vector<SkinBudgetCandidate>& listCandidate = inoutOutput._listSkinCandidate;
-        vector<uint32>&              listPickSlot  = inoutOutput._listSkinCandidatePick;
-        listCandidate.clear();
-        listPickSlot.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( inoutOutput._listPicked.size() ); ++slot )
+        vector<SkinBudgetCandidate>& candidates = inoutOutput._skinCandidates;
+        vector<uint32>&              pickSlots  = inoutOutput._skinCandidatePicks;
+        candidates.clear();
+        pickSlots.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( inoutOutput._pickedList.size() ); ++slot )
         {
-            const LODSelection& pick          = inoutOutput._listPicked[slot];
-            const MeshSlotCopy& copy          = input._listSlot[slot];
-            const bool          bNothingToFit = pick._lodIndex == kKeepLOD || copy._levels._listError.empty();
+            const LODSelection& pick          = inoutOutput._pickedList[slot];
+            const MeshSlotCopy& copy          = input._slots[slot];
+            const bool          bNothingToFit = pick._lodIndex == kKeepLOD || copy._levels._errors.empty();
             if ( bNothingToFit || MeshLODSubsystemInternal::usesSkinBudget( copy ) == false )
                 continue;
             // 어느 뷰에도 없는 칸은 이미 가장 거친 단계이고 풀이 모자라면 자리를 받지 않는다(`MeshComponent::setSkinResultOptional`) — 화면 밖 인원이 화면 안 캐릭터의 단계를 깎지 않는다.
             if ( pick.isOutOfView() )
                 continue;
-            listCandidate.push_back( SkinBudgetCandidate{ &copy._levels, pick._allowedError, input.getHistoryLOD( copy ), pick._lodIndex, slot } );
-            listPickSlot.push_back( slot );
+            candidates.push_back( SkinBudgetCandidate{ &copy._levels, pick._allowedError, input.getHistoryLOD( copy ), pick._lodIndex, slot } );
+            pickSlots.push_back( slot );
         }
-        if ( listCandidate.empty() )
+        if ( candidates.empty() )
             return;
-        (void)fitSkinDeformBudget( listCandidate, input._skinBudget, input._refineHysteresis );
-        for ( size_t candidateIndex = 0; candidateIndex < listCandidate.size(); ++candidateIndex )
+        (void)fitSkinDeformBudget( candidates, input._skinBudget, input._refineHysteresis );
+        for ( size_t candidateIndex = 0; candidateIndex < candidates.size(); ++candidateIndex )
         {
-            inoutOutput._listPicked[listPickSlot[candidateIndex]]._lodIndex = listCandidate[candidateIndex]._lodIndex;
+            inoutOutput._pickedList[pickSlots[candidateIndex]]._lodIndex = candidates[candidateIndex]._lodIndex;
         }
     }
 
-    uint64 MeshLODSubsystem::fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices, float32 refineHysteresis )
+    uint64 MeshLODSubsystem::fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutCandidates, uint64 budgetVertices, float32 refineHysteresis )
     {
         using Internal = MeshLODSubsystemInternal;
         uint64 total   = 0;
-        for ( const SkinBudgetCandidate& candidate : inoutListCandidate )
+        for ( const SkinBudgetCandidate& candidate : inoutCandidates )
         {
             total += Internal::getLevelVertexCount( *candidate._pLevels, candidate._lodIndex );
         }
@@ -546,39 +546,39 @@ namespace sw
             float32 _scale;
             uint32  _candidate;
         };
-        const uint32   candidateCount = static_cast<uint32>( inoutListCandidate.size() );
-        vector<uint32> listLevel( candidateCount );
-        vector<Step>   listStep;
+        const uint32   candidateCount = static_cast<uint32>( inoutCandidates.size() );
+        vector<uint32> levelList( candidateCount );
+        vector<Step>   steps;
         uint64         strictTotal = 0;
         for ( uint32 candidateIndex = 0; candidateIndex < candidateCount; ++candidateIndex )
         {
-            const SkinBudgetCandidate& candidate = inoutListCandidate[candidateIndex];
-            const vector<float32>&     listError = candidate._pLevels->_listError;
+            const SkinBudgetCandidate& candidate = inoutCandidates[candidateIndex];
+            const vector<float32>&     errors    = candidate._pLevels->_errors;
             const uint32               level     = candidate._pLevels->selectLOD( candidate._allowedError );
-            listLevel[candidateIndex]            = level;
+            levelList[candidateIndex]            = level;
             strictTotal += Internal::getLevelVertexCount( *candidate._pLevels, level );
-            for ( uint32 next = level; next < static_cast<uint32>( listError.size() ); ++next ) // listError[next] 가 단계 next + 1 이다
+            for ( uint32 next = level; next < static_cast<uint32>( errors.size() ); ++next ) // errors[next] 가 단계 next + 1 이다
             {
-                const float32 scale = candidate._allowedError > 0.0f ? listError[next] / candidate._allowedError : MathUtil::kMaxFloat; // 허용 0(눈이 경계 안)은 맨 나중
-                listStep.push_back( Step{ scale, candidateIndex } );
+                const float32 scale = candidate._allowedError > 0.0f ? errors[next] / candidate._allowedError : MathUtil::kMaxFloat; // 허용 0(눈이 경계 안)은 맨 나중
+                steps.push_back( Step{ scale, candidateIndex } );
             }
         }
         // 배율이 같으면 프리미티브 번호로 가른다(후보 목록 순서는 실행마다 다르다). 한 후보의 사건끼리는 안정 정렬이 단계 차례를 지킨다.
-        VectorUtil::sort<SortStability::Stable>( listStep, [&inoutListCandidate]( const Step& lhs, const Step& rhs )
+        VectorUtil::sort<SortStability::Stable>( steps, [&inoutCandidates]( const Step& lhs, const Step& rhs )
         {
             if ( lhs._scale != rhs._scale )
                 return lhs._scale < rhs._scale;
-            return inoutListCandidate[lhs._candidate]._primitiveIndex < inoutListCandidate[rhs._candidate]._primitiveIndex;
+            return inoutCandidates[lhs._candidate]._primitiveIndex < inoutCandidates[rhs._candidate]._primitiveIndex;
         } );
         float32 scale = 1.0f;
-        for ( const Step& step : listStep )
+        for ( const Step& step : steps )
         {
             if ( strictTotal <= budgetVertices )
                 break;
-            const SkinBudgetCandidate& candidate = inoutListCandidate[step._candidate];
-            const uint32               level     = listLevel[step._candidate];
+            const SkinBudgetCandidate& candidate = inoutCandidates[step._candidate];
+            const uint32               level     = levelList[step._candidate];
             strictTotal                          = strictTotal - Internal::getLevelVertexCount( *candidate._pLevels, level ) + Internal::getLevelVertexCount( *candidate._pLevels, level + 1 ); // 거친 단계가 정점이 더 많아도 넘치지 않게 빼고 더한다
-            listLevel[step._candidate]           = level + 1;
+            levelList[step._candidate]           = level + 1;
             scale                                = MathUtil::max( scale, step._scale );
         }
 
@@ -586,10 +586,10 @@ namespace sw
         total = 0;
         for ( uint32 candidateIndex = 0; candidateIndex < candidateCount; ++candidateIndex )
         {
-            SkinBudgetCandidate& candidate = inoutListCandidate[candidateIndex];
+            SkinBudgetCandidate& candidate = inoutCandidates[candidateIndex];
             const bool           bOverflow = candidate._allowedError > MathUtil::kMaxFloat / scale;
             const float32        scaled    = bOverflow ? MathUtil::kMaxFloat : candidate._allowedError * scale;
-            candidate._lodIndex            = MathUtil::max( listLevel[candidateIndex], selectNextLOD( *candidate._pLevels, scaled, candidate._currentLOD, refineHysteresis ) );
+            candidate._lodIndex            = MathUtil::max( levelList[candidateIndex], selectNextLOD( *candidate._pLevels, scaled, candidate._currentLOD, refineHysteresis ) );
             total += Internal::getLevelVertexCount( *candidate._pLevels, candidate._lodIndex );
         }
         return total;
@@ -598,7 +598,7 @@ namespace sw
     MeshLODSubsystem::LODSelection MeshLODSubsystem::computeLOD( const PickInput& input, const MeshSlotCopy& copy )
     {
         // 단계가 하나인 메시 · 빈 칸은 고를 것이 없다. 구간 컴포넌트는 따르는 주 메시의 단계를 받는다(`MeshComponent::setLODIndex`) — 따로 고르면 경계에서 단계가 갈린다.
-        if ( copy._levels._listError.empty() || copy._bSectionComponent == SW_TRUE )
+        if ( copy._levels._errors.empty() || copy._bSectionComponent == SW_TRUE )
             return LODSelection{};
         if ( input._bGPUPicks == SW_TRUE && isGPUSelectable( copy._skinSlot, copy._bHasSections == SW_TRUE ) )
             return LODSelection{};

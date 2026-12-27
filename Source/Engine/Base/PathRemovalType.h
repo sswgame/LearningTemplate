@@ -28,11 +28,11 @@ namespace sw::engine
     struct SW_API PathRemovalUtil
     {
         /**
-         * @brief @p listPath 를 @p type 방식으로 모두 지웁니다.
-         * @param outListRemoved @p listPath 와 같은 길이로 채웁니다. 칸이 `SW_TRUE` 면 그 경로를 지웠거나 이미 없었습니다.
-         * @return 지운 경로 수(`outListRemoved` 의 `SW_TRUE` 수)입니다.
+         * @brief @p paths 를 @p type 방식으로 모두 지웁니다.
+         * @param outRemovedList @p paths 와 같은 길이로 채웁니다. 칸이 `SW_TRUE` 면 그 경로를 지웠거나 이미 없었습니다.
+         * @return 지운 경로 수(`outRemovedList` 의 `SW_TRUE` 수)입니다.
          */
-        static uint32 removePaths( span<const AbsolutePath> listPath, PathRemovalType type, vector<uint8>& outListRemoved );
+        static uint32 removePaths( span<const AbsolutePath> paths, PathRemovalType type, vector<uint8>& outRemovedList );
     };
 
 } // namespace sw::engine

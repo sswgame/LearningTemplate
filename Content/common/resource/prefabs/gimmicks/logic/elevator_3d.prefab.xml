@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Elevator3D">
 	<GameObject _schemaVersion="0" _name="Elevator3D" _bActive="true">
-		<_listComponent>
+		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1.5,0.15,1.5"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
@@ -58,24 +58,24 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_listNode>
+				<_nodes>
 					<GimmickNodeDesc _id="call" _type="Interaction" _params="" />
 					<GimmickNodeDesc _id="lift" _type="Elevator" _params="floors=0 6; speed=2" />
-				</_listNode>
-				<_listNodeTarget>
+				</_nodes>
+				<_nodeTargets>
 					<item>0</item>
 					<item>0</item>
-				</_listNodeTarget>
-				<_listWire>
+				</_nodeTargets>
+				<_wires>
 					<GimmickWireDesc _from="call.Toggled" _to="lift.Call1" _bInvert="false" />
 					<GimmickWireDesc _from="call.Toggled" _to="lift.Call0" _bInvert="true" />
-				</_listWire>
+				</_wires>
 			</GimmickComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

@@ -172,12 +172,12 @@ namespace sw
         _pBorrowed = nullptr;
     }
 
-    void Archive::writeData( vector<uint8>& outListDestination ) const
+    void Archive::writeData( vector<uint8>& outDestinations ) const
     {
         const uint8* pData = getData();
-        outListDestination.clear();
+        outDestinations.clear();
         if ( pData != nullptr )
-            outListDestination.insert( outListDestination.end(), pData, pData + _dataSize );
+            outDestinations.insert( outDestinations.end(), pData, pData + _dataSize );
     }
 
     bool Archive::setOffset( uint64 offset )
@@ -373,13 +373,13 @@ namespace sw
     }
 
     // 아래 읽기 연산자들은 `readLatched` 로 읽는다 — 실패는 끈적한 오류 상태(`isError`)에 남는다.
-    Archive& Archive::operator>>( bool& outbData )
+    Archive& Archive::operator>>( bool& bOutData )
     {
         uint8 byte = 0;
         readLatched( &byte, sizeof( uint8 ) );
         if ( byte > 1 )
             _bError = SW_TRUE;
-        outbData = byte == 1;
+        bOutData = byte == 1;
         return *this;
     }
 

@@ -125,8 +125,8 @@ namespace sw
         /** @brief 스태미나 그릇 하나를 얻습니다. 이미 최대면 false 를 반환합니다. */
         bool addStaminaVessel();
 
-        /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outListEvent 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
-        void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _health.pollEvents( outListEvent ); }
+        /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outEvents 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
+        void pollHealthEvents( vector<HealthEvent>& outEvents ) { _health.pollEvents( outEvents ); }
 
         float32 getStamina() const;
         float32 getStaminaMax() const;

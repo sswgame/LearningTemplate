@@ -96,8 +96,8 @@ namespace sw
             return;
         const float3 center = pScene->getWorldPosition();
         int32        near   = 0;
-        InfectedComponent::collectNear( manager, center, _spawnRadius, _listNearScratch );
-        for ( const Component* pKey : _listNearScratch )
+        InfectedComponent::collectNear( manager, center, _spawnRadius, _nearScratchList );
+        for ( const Component* pKey : _nearScratchList )
         {
             const InfectedComponent* pThreat = static_cast<const InfectedComponent*>( pKey );
             const SceneComponent*    pOther  = pThreat->getOwner().getPrimarySceneComponent();
@@ -109,8 +109,8 @@ namespace sw
         }
         (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( AIDirectorIntensityModel::kEnemiesNearSignal ), static_cast<float32>( near ) );
         _director.update( _frameTime );
-        _listEventScratch.clear();
-        _director.pollEvents( _listEventScratch ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
+        _eventScratchList.clear();
+        _director.pollEvents( _eventScratchList ); // 단계 알림은 쓰지 않는다 — 쌓이지 않게 비운다
     }
 
     int32 HordeSpawnerComponent::computeBatch() const
@@ -217,13 +217,13 @@ namespace sw
         }
         if ( pDown == nullptr )
             return false;
-        vector<GameObject*> listThreat;
+        vector<GameObject*> threats;
         for ( InfectedComponent* pThreat : manager.getComponentRegistry().getAll<InfectedComponent>() )
         {
             if ( pThreat->isDormant() == false )
-                listThreat.push_back( &pThreat->getOwner() );
+                threats.push_back( &pThreat->getOwner() );
         }
-        for ( GameObject* pObject : listThreat )
+        for ( GameObject* pObject : threats )
         {
             manager.destroyGameObject( pObject );
         }

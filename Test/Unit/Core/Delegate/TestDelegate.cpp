@@ -55,7 +55,7 @@ namespace
     {
         static inline const void* s_pCalledFrom = nullptr;
 
-        const void* _arrPointer[5]{};
+        const void* _pointers[5]{};
 
         void operator()() const { s_pCalledFrom = this; }
     };
@@ -63,7 +63,7 @@ namespace
     /** @brief 포인터 여섯을 든 함수 객체입니다(64 비트에서 48 B — 검사 구성의 `string` 하나와 같다). 인라인 버퍼를 넘는다. */
     struct SixPointerCallable
     {
-        const void* _arrPointer[6]{};
+        const void* _pointers[6]{};
 
         void operator()() const {}
     };
@@ -86,13 +86,13 @@ namespace
     struct DelegateBoundState
     {
         sw::string        _label;
-        sw::vector<int32> _listValue;
+        sw::vector<int32> _valueList;
         int32             _sum{ 0 };
 
         void add( int32 amount )
         {
             _sum += amount;
-            _listValue.push_back( amount );
+            _valueList.push_back( amount );
         }
     };
 
@@ -411,20 +411,20 @@ SW_TEST_CASE( DelegateTest, MovingSubscriptionKeepsTheRegistration )
     int32                         callCount = 0;
     sw::MulticastDelegate<void()> multiDel;
 
-    sw::vector<sw::Subscription> listSubscription;
+    sw::vector<sw::Subscription> subscriptionList;
     for ( int32 index = 0; index < 8; ++index )
     {
         // 재할당이 여러 번 일어나도록 하나씩 넣는다
-        listSubscription.push_back( multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
+        subscriptionList.push_back( multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
         { ++callCount; } ) ) );
     }
     multiDel.broadcast();
     SW_EXPECT_EQUAL( 8, callCount );
 
-    sw::Subscription moved = std::move( listSubscription[3] );
-    SW_EXPECT_FALSE( listSubscription[3].isActive() );
+    sw::Subscription moved = std::move( subscriptionList[3] );
+    SW_EXPECT_FALSE( subscriptionList[3].isActive() );
     SW_EXPECT_TRUE( moved.isActive() );
-    listSubscription.erase( listSubscription.begin() + 3 ); // 옮긴 원본의 소멸 — 아무것도 풀지 않는다
+    subscriptionList.erase( subscriptionList.begin() + 3 ); // 옮긴 원본의 소멸 — 아무것도 풀지 않는다
     callCount = 0;
     multiDel.broadcast();
     SW_EXPECT_EQUAL( 8, callCount );
@@ -436,7 +436,7 @@ SW_TEST_CASE( DelegateTest, MovingSubscriptionKeepsTheRegistration )
     movedSource.broadcast();
     SW_EXPECT_EQUAL( 7, callCount );
 
-    listSubscription.clear();
+    subscriptionList.clear();
     SW_EXPECT_FALSE( movedSource.isBound() );
 }
 
@@ -449,10 +449,10 @@ SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
     constexpr int32            kThreadCount     = 4;
     constexpr int32            kRoundsPerThread = 500;
     CountingSubscriptionSource source;
-    sw::vector<sw::thread>    listWorker;
+    sw::vector<sw::thread>    workers;
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&source]()
+        workers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&source]()
         {
             for ( int32 round = 0; round < kRoundsPerThread; ++round )
             {
@@ -463,7 +463,7 @@ SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
             }
         } );
     }
-    for ( sw::thread& worker : listWorker )
+    for ( sw::thread& worker : workers )
     {
         worker.join();
     }
@@ -493,7 +493,7 @@ SW_TEST_CASE( DelegateTest, DetachingOneSubscriptionLeavesTheOthers )
 
 struct ConstListener
 {
-    int32 calculate( int32 a, int32 b ) const
+    int32 compute( int32 a, int32 b ) const
     {
         return a + b;
     }
@@ -509,13 +509,13 @@ SW_TEST_CASE( DelegateTest, DelegateFullCoverage )
     SW_EXPECT_TRUE( nullDel == nullptr );
 
     ConstListener                       listener;
-    sw::Delegate<int32( int32, int32 )> del = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::calculate, &listener );
+    sw::Delegate<int32( int32, int32 )> del = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::compute, &listener );
 
     SW_EXPECT_TRUE( del.isBound() );
     SW_EXPECT_TRUE( del != nullptr );
     SW_EXPECT_EQUAL( 15, del( 7, 8 ) );
 
-    sw::Delegate<int32( int32, int32 )> delSame = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::calculate, &listener );
+    sw::Delegate<int32( int32, int32 )> delSame = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::compute, &listener );
     SW_EXPECT_TRUE( del == delSame );
 
     sw::MulticastDelegate<void( int32 )> multiDel;
@@ -574,7 +574,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
     struct BroadcastTestState
     {
         sw::MulticastDelegate<void()> _multiDel;
-        sw::vector<sw::Subscription>  _listAdded;
+        sw::vector<sw::Subscription>  _addedList;
         sw::Subscription              _self;
         int32                         _selfCallCount{ 0 };
         int32                         _addedCallCount{ 0 };
@@ -589,10 +589,10 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
         probe._self.reset();
         for ( int32 addIndex = 0; addIndex < 64; ++addIndex )
         {
-            probe._listAdded.push_back( probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe]()
+            probe._addedList.push_back( probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe]()
             { ++probe._addedCallCount; } ) ) );
         }
-        probe._listAdded.front().reset(); // 아직 붙지 않은 항목을 푼다
+        probe._addedList.front().reset(); // 아직 붙지 않은 항목을 푼다
         probe._markerAfterReset     = marker;
         probe._countInsideBroadcast = probe._multiDel.getCount();
     } ) );
@@ -814,8 +814,8 @@ SW_TEST_CASE( DelegateTest, BoundStateStructReplacesLargeCapture )
     moved( 4 );
 
     SW_EXPECT_EQUAL( 7, state._sum );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, state._listValue.size() );
-    SW_EXPECT_EQUAL( 4, state._listValue[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._valueList.size() );
+    SW_EXPECT_EQUAL( 4, state._valueList[1] );
 }
 
 /**
@@ -824,23 +824,23 @@ SW_TEST_CASE( DelegateTest, BoundStateStructReplacesLargeCapture )
 SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideBroadcastDoesNotWaitForItself )
 {
     sw::LockedMulticastDelegate<void( int32 )> multiDel;
-    sw::vector<int32>                          listCalled;
+    sw::vector<int32>                          calledList;
     sw::Subscription                           subscriptionA;
     subscriptionA                  = multiDel.add( sw::Delegate<void( int32 )>::create( [&]( int32 value )
     {
-        listCalled.push_back( value );
+        calledList.push_back( value );
         subscriptionA.reset();
     } ) );
     sw::Subscription subscriptionB = multiDel.add( sw::Delegate<void( int32 )>::create( [&]( int32 value )
-    { listCalled.push_back( value * 10 ); } ) );
+    { calledList.push_back( value * 10 ); } ) );
     SW_EXPECT_TRUE( multiDel.isBound() );
 
     multiDel.broadcast( 1 );
     multiDel.broadcast( 2 );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listCalled.size() );
-    SW_EXPECT_EQUAL( 1, listCalled[0] );
-    SW_EXPECT_EQUAL( 10, listCalled[1] );
-    SW_EXPECT_EQUAL( 20, listCalled[2] );
+    SW_EXPECT_EQUAL( size_t{ 3 }, calledList.size() );
+    SW_EXPECT_EQUAL( 1, calledList[0] );
+    SW_EXPECT_EQUAL( 10, calledList[1] );
+    SW_EXPECT_EQUAL( 20, calledList[2] );
 
     subscriptionB.reset();
     SW_EXPECT_FALSE( multiDel.isBound() );
@@ -855,13 +855,13 @@ SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
     using Memory = sw::Memory;
     using sw::MemoryTag;
     using sw::ScopedMemoryTag;
-    sw::vector<MemoryTag> listTag;
-    const auto            recordTag = [&listTag]()
-    { listTag.push_back( Memory::getCurrentMemoryTag() ); };
-    const auto expectTags = [&listTag]()
+    sw::vector<MemoryTag> tags;
+    const auto            recordTag = [&tags]()
+    { tags.push_back( Memory::getCurrentMemoryTag() ); };
+    const auto expectTags = [&tags]()
     {
-        SW_EXPECT_TRUE( listTag.size() == 2 && listTag[0] == MemoryTag::UI && listTag[1] == MemoryTag::Scene );
-        listTag.clear();
+        SW_EXPECT_TRUE( tags.size() == 2 && tags[0] == MemoryTag::UI && tags[1] == MemoryTag::Scene );
+        tags.clear();
     };
     const auto subscribeBoth = [&recordTag]( auto& source, sw::Subscription& outTagged, sw::Subscription& outPlain )
     {
@@ -875,9 +875,9 @@ SW_TEST_CASE( DelegateTest, MulticastCallsSubscribersUnderTheirMemoryTag )
 
     sw::MulticastDelegate<void()>       multiDel;
     sw::LockedMulticastDelegate<void()> lockedDel;
-    sw::Subscription                    arrSubscription[4];
-    subscribeBoth( multiDel, arrSubscription[0], arrSubscription[1] );
-    subscribeBoth( lockedDel, arrSubscription[2], arrSubscription[3] );
+    sw::Subscription                    subscriptionArray[4];
+    subscribeBoth( multiDel, subscriptionArray[0], subscriptionArray[1] );
+    subscribeBoth( lockedDel, subscriptionArray[2], subscriptionArray[3] );
 
     const ScopedMemoryTag callerTag{ MemoryTag::Scene };
     multiDel.broadcast();

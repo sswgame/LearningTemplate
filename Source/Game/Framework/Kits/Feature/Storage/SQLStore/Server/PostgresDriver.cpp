@@ -140,13 +140,13 @@ namespace sw
                 const expected<void> encoded    = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
                 if ( encoded.has_value() == false )
                 {
-                    StringUtil::wipeSecret( parameters._listText );
+                    StringUtil::wipeSecret( parameters._texts );
                     _state.setError( toString( encoded.error() ) );
                     return SQLResult::Error;
                 }
-                ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
-                                                     parameters._listFormat.data(), 1 ) };
-                StringUtil::wipeSecret( parameters._listText );
+                ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._valueList.data(), parameters._lengths.data(),
+                                                     parameters._formats.data(), 1 ) };
+                StringUtil::wipeSecret( parameters._texts );
                 const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
                 if ( sqlResult != SQLResult::Ok )
                     return finish( sqlResult, result.get() );
@@ -218,14 +218,14 @@ namespace sw
             {
                 const int32 rowCount    = PQntuples( pResult );
                 const int32 columnCount = PQnfields( pResult );
-                outRowSet._listRow.reserve( static_cast<size_t>( rowCount ) );
+                outRowSet._rows.reserve( static_cast<size_t>( rowCount ) );
                 for ( int32 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
                 {
-                    vector<SQLValue>& listValue = outRowSet._listRow.emplace_back();
-                    listValue.reserve( static_cast<size_t>( columnCount ) );
+                    vector<SQLValue>& valueList = outRowSet._rows.emplace_back();
+                    valueList.reserve( static_cast<size_t>( columnCount ) );
                     for ( int32 columnIndex = 0; columnIndex < columnCount; ++columnIndex )
                     {
-                        SQLValue& value = listValue.emplace_back();
+                        SQLValue& value = valueList.emplace_back();
                         if ( PQgetisnull( pResult, rowIndex, columnIndex ) != 0 )
                             continue;
                         const uint8*   pData   = reinterpret_cast<const uint8*>( PQgetvalue( pResult, rowIndex, columnIndex ) );
@@ -271,9 +271,9 @@ namespace sw
         if ( transport.has_value() == false )
             return unexpected( transport.error() );
         string      secretText( secret );
-        const utf8* arrKeyword[] = { "connect_timeout", "dbname", secretText.empty() ? nullptr : "password", nullptr };
-        const utf8* arrValue[]   = { "10", connectionText.c_str(), secretText.empty() ? nullptr : secretText.c_str(), nullptr };
-        PGconn*     pConnection  = PQconnectdbParams( arrKeyword, arrValue, 1 );
+        const utf8* keywords[]   = { "connect_timeout", "dbname", secretText.empty() ? nullptr : "password", nullptr };
+        const utf8* valueArray[] = { "10", connectionText.c_str(), secretText.empty() ? nullptr : secretText.c_str(), nullptr };
+        PGconn*     pConnection  = PQconnectdbParams( keywords, valueArray, 1 );
         StringUtil::wipeSecret( secretText );
         if ( pConnection == nullptr )
             return unexpected( Error{ ErrorType::ExternalFailure, "postgres connection failed: out of memory" } );

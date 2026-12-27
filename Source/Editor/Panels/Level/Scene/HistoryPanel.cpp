@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 위쪽 막대(실행 취소 · 다시 실행 · 지우기 · 위치 표시)를 그립니다. */
             static void drawToolbar( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t commandCount = state._listLabel.size();
+                const size_t commandCount = state._labels.size();
                 const size_t currentIndex = state._currentIndex;
                 const bool   bCanUndo     = state._bCanUndo;
                 const bool   bCanRedo     = state._bCanRedo;
@@ -71,7 +71,7 @@ namespace sw::editor
             /** @brief 명령 내역 테이블을 그립니다. 줄을 누르면 그 시점으로 이동합니다. */
             static void drawTable( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t commandCount = state._listLabel.size();
+                const size_t commandCount = state._labels.size();
                 const size_t currentIndex = state._currentIndex;
 
                 // 명령 히스토리 리스트 테이블
@@ -98,24 +98,24 @@ namespace sw::editor
                         for ( size_t commandIndex = static_cast<size_t>( virtualList.getBegin() ); commandIndex < static_cast<size_t>( virtualList.getEnd() ); ++commandIndex )
                         {
                             // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
-                            drawStepRow( commandIndex + 1, state._listLabel[commandIndex].c_str(), currentIndex, viewModel );
+                            drawStepRow( commandIndex + 1, state._labels[commandIndex].c_str(), currentIndex, viewModel );
                         }
                     }
                 }
             }
 
             /** @brief 내역 줄 하나(단계 번호 · 현재 위치 표시 · 이름)입니다. 0 은 초기 상태이고, 현재 위치보다 뒤 단계는 되돌린 항목이라 흐리게 그립니다. */
-            static void drawStepRow( size_t stepNum, const utf8* pLabel, size_t currentIndex, HistoryViewModel& viewModel )
+            static void drawStepRow( size_t stepNumber, const utf8* pLabel, size_t currentIndex, HistoryViewModel& viewModel )
             {
-                const bool bIsActiveHead = ( stepNum == currentIndex );
-                const bool bIsUndone     = ( stepNum > currentIndex );
+                const bool bIsActiveHead = ( stepNumber == currentIndex );
+                const bool bIsUndone     = ( stepNumber > currentIndex );
 
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                if ( bIsUndone || stepNum == 0 )
-                    ImGui::TextDisabled( "#%zu", stepNum );
+                if ( bIsUndone || stepNumber == 0 )
+                    ImGui::TextDisabled( "#%zu", stepNumber );
                 else
-                    ImGui::Text( "#%zu", stepNum );
+                    ImGui::Text( "#%zu", stepNumber );
 
                 ImGui::TableNextColumn();
                 if ( bIsActiveHead )
@@ -129,10 +129,10 @@ namespace sw::editor
                 if ( bIsUndone )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, getUndoneTextColor() } );
 
-                const ScopedEditorID idScope( static_cast<int32>( stepNum ) );
+                const ScopedEditorID idScope( static_cast<int32>( stepNumber ) );
                 if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
-                    viewModel.jumpTo( stepNum );
-                EditorAutomationTags::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
+                    viewModel.jumpTo( stepNumber );
+                EditorAutomationTags::recordFormat( "history.step.%#", stepNumber ); // 시나리오가 그 시점으로 되돌린다
                 ImGui::SameLine( 0.0f, 0.0f );
                 ImGui::TextUnformatted( pLabel );
             }

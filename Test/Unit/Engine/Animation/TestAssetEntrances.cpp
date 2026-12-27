@@ -52,10 +52,10 @@ namespace
 
         static bool isRecorded( const AssetID& id )
         {
-            vector<AssetDigestEntry> listEntry;
+            vector<AssetDigestEntry> entries;
             uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
-            engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
-            return ContainerUtil::containsIf( listEntry, [&id]( const AssetDigestEntry& entry )
+            engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
+            return ContainerUtil::containsIf( entries, [&id]( const AssetDigestEntry& entry )
             { return entry._assetID == id.str(); } );
         }
 
@@ -137,7 +137,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
     SW_EXPECT_TRUE( Util::isRecorded( meshLODID ) );
 
     StringBuilder<constant::buffer::kMax256> liveLinkXML;
-    liveLinkXML.appendFormat( R"(<LiveLinkFaceLayout _packetVersion="6"><_listChannel><item>JawOpen</item></_listChannel>%#</LiveLinkFaceLayout>)", Util::kWhen );
+    liveLinkXML.appendFormat( R"(<LiveLinkFaceLayout _packetVersion="6"><_channelList><item>JawOpen</item></_channelList>%#</LiveLinkFaceLayout>)", Util::kWhen );
     Util::write( domain, "a.livelinkface.xml", liveLinkXML.view() );
     const AssetID      layoutID = ScopedScratchDomain::makeID( "a.livelinkface.xml" );
     LiveLinkFaceLayout layout;
@@ -145,7 +145,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
     SW_EXPECT_TRUE( Util::isRecorded( layoutID ) );
 
     StringBuilder<constant::buffer::kMax256> visemeXML;
-    visemeXML.appendFormat( R"(<VisemeTrack _frameRate="30"><_listViseme><item>AA</item></_listViseme><_listFrame><Frame>0.5</Frame></_listFrame>%#</VisemeTrack>)", Util::kWhen );
+    visemeXML.appendFormat( R"(<VisemeTrack _frameRate="30"><_visemes><item>AA</item></_visemes><_frames><Frame>0.5</Frame></_frames>%#</VisemeTrack>)", Util::kWhen );
     Util::write( domain, "a.visemes.xml", visemeXML.view() );
     const AssetID trackID = ScopedScratchDomain::makeID( "a.visemes.xml" );
     VisemeTrack   track;

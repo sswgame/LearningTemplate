@@ -87,9 +87,9 @@ namespace sw
         PROPERTY( Tooltip = "Cross section" )
         SplineRoadProfile _profile{};
         PROPERTY( Tooltip = "Bank points along the spline, in ascending position" )
-        vector<SplineRoadBankPoint> _listBankPoint{};
+        vector<SplineRoadBankPoint> _bankPoints{};
         PROPERTY( Tooltip = "Material spans along the spline; the rest uses slot 0" )
-        vector<SplineRoadSection> _listSection{};
+        vector<SplineRoadSection> _sections{};
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Distance between cross sections" )
         float32 _sampleSpacing{ 2.0f };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "Texture repeats once per this length, along and across the road" )

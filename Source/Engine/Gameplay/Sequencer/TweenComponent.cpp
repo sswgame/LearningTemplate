@@ -22,7 +22,7 @@ namespace sw
     void TweenComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        for ( const TweenDesc& desc : _listTween )
+        for ( const TweenDesc& desc : _tweens )
         {
             if ( desc._bAutoPlay )
                 play( desc );
@@ -31,17 +31,17 @@ namespace sw
 
     void TweenComponent::onEndPlay()
     {
-        _listActive.clear();
+        _activeList.clear();
         Component::onEndPlay();
     }
 
     void TweenComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _listActive.empty() )
+        if ( _activeList.empty() )
             return;
         const float32 deltaSeconds = context.getDeltaTime().count();
-        for ( ActiveTween& active : _listActive )
+        for ( ActiveTween& active : _activeList )
         {
             active._elapsed = MathUtil::max( 0.0f, active._elapsed + deltaSeconds ); // 되감기 배속은 시작까지만 거스른다
         }
@@ -52,17 +52,17 @@ namespace sw
 
     void TweenComponent::play( const TweenDesc& desc )
     {
-        VectorUtil::removeIf( _listActive, [&desc]( const ActiveTween& active )
+        VectorUtil::removeIf( _activeList, [&desc]( const ActiveTween& active )
         { return active._desc._path == desc._path; } );
         ActiveTween active{};
         active._desc = desc;
-        _listActive.push_back( std::move( active ) );
+        _activeList.push_back( std::move( active ) );
     }
 
     uint32 TweenComponent::playGroup( const hashed_string& group )
     {
         uint32 startedCount = 0;
-        for ( const TweenDesc& desc : _listTween )
+        for ( const TweenDesc& desc : _tweens )
         {
             if ( desc._group != group )
                 continue;
@@ -79,8 +79,8 @@ namespace sw
 
     void TweenComponent::applyActive()
     {
-        vector<TweenDesc> listFinished; // 도는 동안 틀면 목록이 다시 잡히므로 모았다가 뒤에 알리고 잇는다
-        for ( ActiveTween& active : _listActive )
+        vector<TweenDesc> finishedList; // 도는 동안 틀면 목록이 다시 잡히므로 모았다가 뒤에 알리고 잇는다
+        for ( ActiveTween& active : _activeList )
         {
             const TweenSample sample = active._desc._timing.sample( active._elapsed );
             if ( sample._bStarted == false )
@@ -97,28 +97,28 @@ namespace sw
                 continue;
             }
             const float4& to = active._desc._to;
-            const float32 arrTarget[AnimatedValue::kMaxChannelCount]{ to._x, to._y, to._z, to._w };
+            const float32 targets[AnimatedValue::kMaxChannelCount]{ to._x, to._y, to._z, to._w };
             AnimatedValue value = active._from;
             value._bUnset       = false;
             // 섞지 않는 값은 한 번만 돌면 끝에서, 반복이면 바퀴 가운데에서 바뀐다(끝에서만 바꾸면 반복 트윈이 깜빡이지 않는다).
             const float32 stepAt = active._desc._timing._loopMode == LoopMode::Once ? 1.0f : 0.5f;
             for ( uint32 index = 0; index < value._channelCount; ++index )
             {
-                const float64 end = static_cast<float64>( arrTarget[index] );
+                const float64 end = static_cast<float64>( targets[index] );
                 if ( value._bStep )
-                    value._arrChannel[index] = sample._progress >= stepAt ? end : active._from._arrChannel[index];
+                    value._channelArray[index] = sample._progress >= stepAt ? end : active._from._channelArray[index];
                 else
-                    value._arrChannel[index] = active._from._arrChannel[index] + ( end - active._from._arrChannel[index] ) * static_cast<float64>( sample._weight );
+                    value._channelArray[index] = active._from._channelArray[index] + ( end - active._from._channelArray[index] ) * static_cast<float64>( sample._weight );
             }
             (void)pTarget->writeAnimatedValue( path, value ); // false 는 값이 같은 프레임이다
             if ( sample._bFinished == false )
                 continue;
             active._bFinished = true;
-            listFinished.push_back( active._desc );
+            finishedList.push_back( active._desc );
         }
-        VectorUtil::removeIf( _listActive, []( const ActiveTween& active )
+        VectorUtil::removeIf( _activeList, []( const ActiveTween& active )
         { return active._bFinished; } );
-        for ( const TweenDesc& desc : listFinished )
+        for ( const TweenDesc& desc : finishedList )
         {
             if ( desc._playOnFinish.empty() == false )
                 (void)playGroup( desc._playOnFinish );

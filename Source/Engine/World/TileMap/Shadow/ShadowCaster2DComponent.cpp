@@ -14,43 +14,43 @@
 
 namespace sw
 {
-    void ShadowCaster2DComponent::appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const
+    void ShadowCaster2DComponent::appendGPUShadowSegments( vector<GPULight>& inoutLights ) const
     {
         const GameObject& owner        = getOwner();
-        const auto        appendRecord = [&inoutListLight]( const float4& segment, const float2& outward )
+        const auto        appendRecord = [&inoutLights]( const float4& segment, const float2& outward )
         {
             GPULight record{};
             record._positionRadius = segment;
             record._colorIntensity = float4{ outward._x, outward._y, 0.0f, 0.0f };
             record._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypeShadow2D ) };
-            inoutListLight.push_back( record );
+            inoutLights.push_back( record );
         };
         if ( _bUseTileMap )
         {
             const TileMapComponent* pTiles = owner.getComponent<TileMapComponent>();
             if ( pTiles != nullptr )
             {
-                vector<float4> listSegment;
-                vector<float2> listOutward;
-                pTiles->computeWorldOutline( listSegment, listOutward );
-                for ( size_t segmentIndex = 0; segmentIndex < listSegment.size(); ++segmentIndex )
+                vector<float4> segments;
+                vector<float2> outwardList;
+                pTiles->computeWorldOutline( segments, outwardList );
+                for ( size_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex )
                 {
-                    appendRecord( listSegment[segmentIndex], listOutward[segmentIndex] );
+                    appendRecord( segments[segmentIndex], outwardList[segmentIndex] );
                 }
                 return;
             }
         }
         // 상자: 네 모서리를 월드로 옮기고, 변마다 바깥쪽은 가운데에서 멀어지는 쪽이다(거울 변환이어도 맞다).
-        const float4x4 world        = getWorldMatrix();
-        const float32  halfX        = _size._x * 0.5f;
-        const float32  halfY        = _size._y * 0.5f;
-        const float3   arrCorner[4] = { float3::transform( float3{ -halfX, -halfY, 0.0f }, world ), float3::transform( float3{ halfX, -halfY, 0.0f }, world ),
-                                        float3::transform( float3{ halfX, halfY, 0.0f }, world ), float3::transform( float3{ -halfX, halfY, 0.0f }, world ) };
-        const float3   center       = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
+        const float4x4 world      = getWorldMatrix();
+        const float32  halfX      = _size._x * 0.5f;
+        const float32  halfY      = _size._y * 0.5f;
+        const float3   corners[4] = { float3::transform( float3{ -halfX, -halfY, 0.0f }, world ), float3::transform( float3{ halfX, -halfY, 0.0f }, world ),
+                                      float3::transform( float3{ halfX, halfY, 0.0f }, world ), float3::transform( float3{ -halfX, halfY, 0.0f }, world ) };
+        const float3   center     = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
         for ( uint32 edgeIndex = 0; edgeIndex < 4; ++edgeIndex )
         {
-            const float3& start = arrCorner[edgeIndex];
-            const float3& end   = arrCorner[( edgeIndex + 1 ) % 4];
+            const float3& start = corners[edgeIndex];
+            const float3& end   = corners[( edgeIndex + 1 ) % 4];
             float2        normal{ end._y - start._y, start._x - end._x };
             const float2  middle{ ( start._x + end._x ) * 0.5f - center._x, ( start._y + end._y ) * 0.5f - center._y };
             if ( normal._x * middle._x + normal._y * middle._y < 0.0f )

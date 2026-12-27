@@ -58,7 +58,7 @@ SW_TEST_CASE( ThemeParkWalkTest, GuestWalksAroundBlockedCells )
     {
         test._park.update( GameSeconds{ kThemeParkWalkStep } );
         SW_EXPECT_FALSE( test.isGuestOnBlockedCell() );
-        if ( bRestored || test._park.getGuests().front()._listWalkPoint.empty() )
+        if ( bRestored || test._park.getGuests().front()._walkPoints.empty() )
             continue;
         Archive written;
         test._park.writeState( written );
@@ -66,7 +66,7 @@ SW_TEST_CASE( ThemeParkWalkTest, GuestWalksAroundBlockedCells )
         ThemeParkSimulation restored;
         SW_REQUIRE_TRUE( restored.initialize( test._settings, test._wallet, test._grid ) );
         SW_REQUIRE_TRUE( restored.readState( reading ) );
-        SW_EXPECT_EQUAL( test._park.getGuests().front()._listWalkPoint.size(), restored.getGuests().front()._listWalkPoint.size() );
+        SW_EXPECT_EQUAL( test._park.getGuests().front()._walkPoints.size(), restored.getGuests().front()._walkPoints.size() );
         bRestored = true;
     }
     SW_EXPECT_TRUE( bRestored ); // 벽을 돌았다(점이 여럿인 길)
@@ -111,12 +111,12 @@ SW_TEST_CASE( ThemeParkWalkTest, LongQueueFollowsTheWalkRoute )
     {
         SW_REQUIRE_TRUE( test._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
     }
-    for ( int32 step = 0; step < kThemeParkWalkStepLimit && test._park.getRides()[0]._listQueue.size() + 1 < static_cast<size_t>( kGuestCount ); ++step )
+    for ( int32 step = 0; step < kThemeParkWalkStepLimit && test._park.getRides()[0]._queues.size() + 1 < static_cast<size_t>( kGuestCount ); ++step )
     {
         test._park.update( GameSeconds{ kThemeParkWalkStep } );
     }
     test._park.update( GameSeconds{ kThemeParkWalkStep } );
-    SW_REQUIRE_EQUAL( size_t( kGuestCount - 1 ), test._park.getRides()[0]._listQueue.size() );
+    SW_REQUIRE_EQUAL( size_t( kGuestCount - 1 ), test._park.getRides()[0]._queues.size() );
     bool bPastWall = false;
     for ( const ParkGuest& guest : test._park.getGuests() )
     {

@@ -36,10 +36,10 @@ namespace sw
         static AABB fromCenterHalfSize( const float3& center, const float3& halfSize ) noexcept { return AABB{ center - halfSize, center + halfSize }; }
         /** @brief 점 목록(float3 범위)을 덮는 상자입니다. 목록이 비면 `empty()`(무효)다(언리얼 `FBox( const TArray<FVector>& )`). */
         template <typename TPointRange>
-        static AABB fromPoints( const TPointRange& listPoint ) noexcept
+        static AABB fromPoints( const TPointRange& points ) noexcept
         {
             AABB bounds = empty();
-            for ( const float3& point : listPoint )
+            for ( const float3& point : points )
             {
                 bounds = bounds.unionWith( point );
             }

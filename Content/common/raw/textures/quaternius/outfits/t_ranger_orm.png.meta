@@ -1,9 +1,9 @@
 <AssetMeta _guid="f97754de3be366f18c46837c8259ce5a" _source="t_ranger_orm.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_ranger_normal.png&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="1a769a0ac029f076cc594bdbcc851ff7" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

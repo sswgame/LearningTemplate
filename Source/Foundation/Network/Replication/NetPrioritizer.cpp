@@ -8,29 +8,29 @@
 namespace sw
 {
     NetPrioritizer::NetPrioritizer()
-        : _listEntry{}
-        , _listRankScratch{}
+        : _entryList{}
+        , _rankScratchList{}
     {
     }
 
     size_t NetPrioritizer::findLowerIndex( uint32 netObjectID ) const
     {
-        return static_cast<size_t>( VectorUtil::lowerBoundBy<&Entry::_netObjectID>( _listEntry, netObjectID ) - _listEntry.begin() );
+        return static_cast<size_t>( VectorUtil::lowerBoundBy<&Entry::_netObjectID>( _entryList, netObjectID ) - _entryList.begin() );
     }
 
     NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID )
     {
-        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _listEntry, netObjectID );
+        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _entryList, netObjectID );
     }
 
     const NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID ) const
     {
-        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _listEntry, netObjectID );
+        return VectorUtil::findSortedBy<&Entry::_netObjectID>( _entryList, netObjectID );
     }
 
     void NetPrioritizer::beginAccumulate()
     {
-        for ( Entry& entry : _listEntry )
+        for ( Entry& entry : _entryList )
         {
             entry._bTouched = SW_FALSE;
         }
@@ -39,13 +39,13 @@ namespace sw
     void NetPrioritizer::accumulate( uint32 netObjectID, float32 priority, float32 deltaTime )
     {
         const size_t index = findLowerIndex( netObjectID );
-        if ( index == _listEntry.size() || _listEntry[index]._netObjectID != netObjectID )
+        if ( index == _entryList.size() || _entryList[index]._netObjectID != netObjectID )
         {
             Entry newEntry;
             newEntry._netObjectID = netObjectID;
-            _listEntry.insert( _listEntry.begin() + static_cast<ptrdiff_t>( index ), newEntry );
+            _entryList.insert( _entryList.begin() + static_cast<ptrdiff_t>( index ), newEntry );
         }
-        Entry&        entry = _listEntry[index];
+        Entry&        entry = _entryList[index];
         const float32 added = priority * deltaTime;
         // NaN · 무한은 더하지 않는다 — 누적 값이 NaN 이면 `collectOrder` 의 비교가 엄격 약순서를 깨 정렬이 정의되지 않은 동작이 되고, 그 오브젝트는 다시 0 으로 돌아오지 않는다
         if ( MathUtil::isFinite( added ) )
@@ -55,19 +55,19 @@ namespace sw
 
     void NetPrioritizer::removeUntouched()
     {
-        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        VectorUtil::removeIf( _entryList, []( const Entry& entry )
         { return entry._bTouched == SW_FALSE; } );
     }
 
-    void NetPrioritizer::collectOrder( vector<uint32>& outListNetObject )
+    void NetPrioritizer::collectOrder( vector<uint32>& outNetObjects )
     {
-        _listRankScratch.assign( _listEntry.begin(), _listEntry.end() );
-        VectorUtil::sort( _listRankScratch, []( const Entry& lhs, const Entry& rhs )
+        _rankScratchList.assign( _entryList.begin(), _entryList.end() );
+        VectorUtil::sort( _rankScratchList, []( const Entry& lhs, const Entry& rhs )
         { return lhs._accumulated != rhs._accumulated ? lhs._accumulated > rhs._accumulated : lhs._netObjectID < rhs._netObjectID; } );
-        outListNetObject.resize( _listRankScratch.size() );
-        for ( size_t index = 0; index < _listRankScratch.size(); ++index )
+        outNetObjects.resize( _rankScratchList.size() );
+        for ( size_t index = 0; index < _rankScratchList.size(); ++index )
         {
-            outListNetObject[index] = _listRankScratch[index]._netObjectID;
+            outNetObjects[index] = _rankScratchList[index]._netObjectID;
         }
     }
 
@@ -116,13 +116,13 @@ namespace sw
     {
         Entry* pEntry = findEntry( netObjectID );
         if ( pEntry != nullptr )
-            VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
+            VectorUtil::removeAt( _entryList, static_cast<size_t>( pEntry - _entryList.data() ) );
     }
 
     void NetPrioritizer::clear()
     {
-        _listEntry.clear();
-        _listRankScratch.clear();
+        _entryList.clear();
+        _rankScratchList.clear();
     }
 
     float32 NetPrioritizer::getAccumulated( uint32 netObjectID ) const

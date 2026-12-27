@@ -108,9 +108,9 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityNeedsACreatureAKnownAbilityAndAMat
 SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
 {
     attractSprout();
-    sw::vector<sw::CreatureTownEvent> listEvent;
-    _town.pollEvents( listEvent ); // 서식지 · 방문 이벤트는 버린다
-    listEvent.clear();
+    sw::vector<sw::CreatureTownEvent> events;
+    _town.pollEvents( events ); // 서식지 · 방문 이벤트는 버린다
+    events.clear();
 
     SW_REQUIRE_TRUE( _town.useAbility( kSprout, kPlant, 1, 1, _yieldBag ) == sw::CreatureAbilityResult::Ok );
     const sw::hashed_string* pPlanted = _town.findObject( 1, 1 );
@@ -126,9 +126,9 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
     SW_REQUIRE_NOT_NULL( pUntouched );
     SW_EXPECT_TRUE( pUntouched->empty() );
 
-    _town.pollEvents( listEvent );
+    _town.pollEvents( events );
     int32 abilityEventCount = 0;
-    for ( const sw::CreatureTownEvent& event : listEvent )
+    for ( const sw::CreatureTownEvent& event : events )
     {
         abilityEventCount += event._type == sw::CreatureTownEvent::Type::AbilityUsed ? 1 : 0;
     }

@@ -8,14 +8,14 @@
  *          위치는 이 뼈의 원점이다. 루트 바디(부모 쪽 바디가 없는 것)의 관절은 쓰지 않는다.
  * @code
  *     <PhysicsAsset _defaultLayer="Ragdoll" _bCollideJointedBodies="false">
- *         <_listBody>
+ *         <_bodyList>
  *             <PhysicsAssetBodyDef _bone="spine" _mass="20" _material="Flesh">
- *                 <_listShape><PhysicsShapeDesc3D _type="Capsule" _radius="0.15" _halfHeight="0.1" _localPosition="0,0.2,0" /></_listShape>
+ *                 <_shapeList><PhysicsShapeDesc3D _type="Capsule" _radius="0.15" _halfHeight="0.1" _localPosition="0,0.2,0" /></_shapeList>
  *                 <_joint _type="Cone" _twistAxis="0,1,0" _normalAxis="1,0,0" _swingLimitNormal="28.64789" _swingLimitPlane="28.64789" _twistMin="-17.188735" _twistMax="17.188735" />
  *                 <_hitZone _name="Torso" _damageMultiplier="1" />
  *             </PhysicsAssetBodyDef>
- *         </_listBody>
- *         <_listDisabledPair><PhysicsAssetPairDef _boneA="spine" _boneB="head" /></_listDisabledPair>
+ *         </_bodyList>
+ *         <_disabledPairs><PhysicsAssetPairDef _boneA="spine" _boneB="head" /></_disabledPairs>
  *     </PhysicsAsset>
  * @endcode
  */
@@ -87,7 +87,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Bone name" )
         hashed_string _bone{};
         PROPERTY( Tooltip = "Collision shapes in bone space" )
-        vector<PhysicsShapeDesc3D> _listShape;
+        vector<PhysicsShapeDesc3D> _shapeList;
         PROPERTY( Min = 0.0, Tooltip = "Mass in kg; 0 computes it from the shapes and material density", Units = kg )
         float32 _mass{ 0.0f };
         PROPERTY( Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
@@ -123,18 +123,18 @@ namespace sw
         /** @brief 물리 에셋 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".physics.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PhysicsAsset.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<PhysicsAsset>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDesc kAssetType{ "PhysicsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PhysicsAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( DefaultName, Tooltip = "Collision layer of bodies that do not name one" )
         hashed_string _defaultLayer{ "Ragdoll" };
         PROPERTY( Tooltip = "Bodies, one per bone" )
-        vector<PhysicsAssetBodyDef> _listBody;
+        vector<PhysicsAssetBodyDef> _bodyList;
         PROPERTY( Tooltip = "Bone pairs that never collide" )
-        vector<PhysicsAssetPairDef> _listDisabledPair;
+        vector<PhysicsAssetPairDef> _disabledPairs;
         /**
          * @brief 부분 래그돌의 뿌리 뼈입니다 — 이 뼈의 바디 아래가 축 늘어지고, 일어서기가 누운 방향을 이 뼈로 잰다. 비면 이 몸은 부분 래그돌이 없다.
          * @details 바디가 있는 뼈여야 한다(`validate` 가 로드 오류로 막는다). 컴포넌트가 아니라 에셋 칸이다 — 바디를 정하는 데이터 곁에 두어야 코드로 붙인
@@ -156,7 +156,7 @@ namespace sw
         /** @brief 에셋 자체의 규칙을 검사합니다(뼈 이름이 겹치지 않고, 바디마다 셰이프가 있고, 쌍의 뼈가 에셋에 있다). */
         void validate( ValidationContext& context ) const;
         /** @brief 모든 바디의 뼈가 스켈레톤의 이름에 있는지 검사합니다. 없는 뼈는 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validateAgainstSkeleton( span<const hashed_string> listBoneName, string_view sourceName ) const;
+        [[nodiscard]] bool validateAgainstSkeleton( span<const hashed_string> boneNames, string_view sourceName ) const;
         /** @brief 뼈 이름의 바디 번호입니다. 없으면 없음입니다. */
         optional<uint32> findBodyIndex( const hashed_string& bone ) const;
 

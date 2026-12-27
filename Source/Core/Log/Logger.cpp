@@ -26,22 +26,22 @@ namespace sw
         struct BacklogLine
         {
             LogEvent _event{};
-            utf8     _arrMessage[constant::buffer::kMax512]{ 0 };
+            utf8     _messages[constant::buffer::kMax512]{ 0 };
         };
         constexpr uint32 kMaxBacklogLine = 64;
-        BacklogLine      s_arrBacklog[kMaxBacklogLine]{};
+        BacklogLine      s_backlogs[kMaxBacklogLine]{};
         uint32           s_backlogCount{ 0 };
         uint32           s_droppedBacklogCount{ 0 }; ///< 칸이 차서 쌓지 못한 줄 수(넘길 때 한 줄로 알린다)
         mutex            s_backlogMutex{};           ///< 쌓기 · 등록 · 넘기기를 한 줄로 세운다 — 등록 직후의 줄이 쌓인 채 남지 않는다
 
-        /** @brief @p pText 를 @p arrOut 에 담기는 만큼 복사합니다(잘린다). */
+        /** @brief @p pText 를 @p outArray 에 담기는 만큼 복사합니다(잘린다). */
         template <size_t N>
-        void copyTruncated( const utf8* pText, utf8 ( &arrOut )[N] )
+        void copyTruncated( const utf8* pText, utf8 ( &outArray )[N] )
         {
             const size_t length = pText == nullptr ? 0 : MathUtil::min( static_cast<size_t>( StringUtil::strlen( pText ) ), N - 1 );
             if ( length > 0 )
-                Memory::copy( arrOut, pText, length );
-            arrOut[length] = '\0';
+                Memory::copy( outArray, pText, length );
+            outArray[length] = '\0';
         }
 
         /// @brief 런타임 상세도입니다. 기본값은 Info 이고, 배포본은 컴파일 상한(Warning)이 더 낮아 자동으로 잘립니다.
@@ -137,9 +137,9 @@ namespace sw
 #endif
         if ( shouldLog( LogLevel::Error ) )
         {
-            utf8       arrLine[constant::buffer::kMax8192];
+            utf8       lines[constant::buffer::kMax8192];
             const bool bHasFunction = pFunction != nullptr; // 배포는 함수 서명을 넘기지 않는다(`SW_ASSERT_FUNCTION_SIGNATURE`) — 그 줄을 뺀다
-            formatTruncated( arrLine, constant::buffer::kMax8192,
+            formatTruncated( lines, constant::buffer::kMax8192,
                              "ASSERT failed\n"
                              "Expression : %#\n"
                              "Message    : %#\n"
@@ -147,7 +147,7 @@ namespace sw
                              "%#%#%#"
                              "Line       : %#",
                              pExpression, pMessage, location.file_name(), bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", location.line() );
-            writeLogGlobal( LogLevel::Error, pTag, arrLine, location, SW_ASSERT_LOG_ID );
+            writeLogGlobal( LogLevel::Error, pTag, lines, location, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
         return internal::AssertUtil::tryCaptureAssert() == false && internal::AssertUtil::shouldBreakOnAssert( pExpression, pMessage, location );
@@ -182,9 +182,9 @@ namespace sw
                     ++s_droppedBacklogCount;
                     return;
                 }
-                BacklogLine& backlog = s_arrBacklog[s_backlogCount++];
+                BacklogLine& backlog = s_backlogs[s_backlogCount++];
                 backlog._event       = event.withMessage( nullptr ); // 본문은 아래 칸에 — 넘길 때 잇는다
-                copyTruncated( event._pMessage, backlog._arrMessage );
+                copyTruncated( event._pMessage, backlog._messages );
                 return;
             }
             // stderr 에 쓰는 사이 백엔드가 섰다 — 아래로 내려가 그 백엔드에도 쓴다.
@@ -215,7 +215,7 @@ namespace sw
             return {};
         // 백엔드가 서기 전에 쌓인 줄을 남은 순서대로 넘긴다 — 로그 파일에 기동 첫 줄부터 남는다. 쌓인 줄을 다 넘긴 뒤에야 백엔드를 세우므로 새 줄이 앞지르지 않는다.
         // 넘기는 일은 잠금 밖에서 한다(잎 잠금).
-        vector<BacklogLine>       listTaken;
+        vector<BacklogLine>       takenList;
         uint32                    droppedCount = 0;
         GlobalBackendSubscription subscription;
         for ( ;; )
@@ -231,12 +231,12 @@ namespace sw
                     subscription = s_globalBackend.tryBind( pBackend );
                     break;
                 }
-                listTaken.assign( s_arrBacklog, s_arrBacklog + s_backlogCount );
+                takenList.assign( s_backlogs, s_backlogs + s_backlogCount );
                 s_backlogCount = 0;
             }
-            for ( const BacklogLine& backlog : listTaken )
+            for ( const BacklogLine& backlog : takenList )
             {
-                pBackend->writeEvent( backlog._event.withMessage( backlog._arrMessage ) );
+                pBackend->writeEvent( backlog._event.withMessage( backlog._messages ) );
             }
         }
         if ( droppedCount > 0 )

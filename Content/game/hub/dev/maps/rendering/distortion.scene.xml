@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-6"
 					                 _localRotation="0,0,0"
 					                 _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.628882,0.93002,0"
 					                           _localScale="1,1,1"
@@ -37,13 +37,13 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 카메라를 보는 무늬 벽 — 바닥 판을 세웠다(x 축으로 -90 도). -->
 		<node id="3" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,3"
 					               _localRotation="-1.5708,0,0"
 					               _localScale="12,1,12"
@@ -52,13 +52,13 @@
 					               _meshID="Plane"
 					               _materialPath="guid:dfaba5e4e90c56c03c3fc20561f2ce9b"
 					               _boundsRadius="9" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 왜곡 렌즈 — 화면 가운데의 구. 표면은 보이지 않고(알파 0) 뒤의 벽을 노멀 방향으로 비껴 보인다. -->
 		<node id="4" name="Lens">
 			<GameObject _schemaVersion="0" _name="Lens" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,-2"
 					               _localRotation="0,0,0"
 					               _localScale="1.5,1.5,1.5"
@@ -67,7 +67,7 @@
 					               _meshID="Sphere"
 					               _materialPath="guid:214bda249e39d87c771f796453fa927d"
 					               _boundsRadius="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

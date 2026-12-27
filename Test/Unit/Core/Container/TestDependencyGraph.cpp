@@ -29,15 +29,15 @@ namespace
 SW_TEST_CASE( DependencyGraphTest, SortByNameDependenciesFirstThenByName )
 {
     // 0:Game ← 1:Kit, 2:Framework / 1:Kit ← 2:Framework / 3:Editor 독립
-    const vector<string_view> listName{ "Game", "Kit", "Framework", "Editor" };
+    const vector<string_view> names{ "Game", "Kit", "Framework", "Editor" };
     DependencyGraph           graph{ 4 };
     graph.addDependency( 0, 1 );
     graph.addDependency( 0, 2 );
     graph.addDependency( 1, 2 );
-    const DependencyOrder order = graph.sortByName( listName );
+    const DependencyOrder order = graph.sortByName( names );
     SW_REQUIRE_TRUE( order.isSorted() );
-    const vector<uint32> listExpected{ 3, 2, 1, 0 }; // Editor · Framework 가 함께 준비됐을 때 이름이 앞인 Editor 가 먼저다
-    SW_EXPECT_TRUE( order._listOrder == listExpected );
+    const vector<uint32> expectedList{ 3, 2, 1, 0 }; // Editor · Framework 가 함께 준비됐을 때 이름이 앞인 Editor 가 먼저다
+    SW_EXPECT_TRUE( order._orders == expectedList );
 }
 
 /** @brief [DependencyGraphTest] 데이터 순서 정렬: 준비된 것 가운데 번호가 작은 것이 먼저다 */
@@ -48,8 +48,8 @@ SW_TEST_CASE( DependencyGraphTest, SortInDataOrderPicksSmallestReadyIndex )
     graph.addDependency( 0, 1 );
     const DependencyOrder order = graph.sortInDataOrder();
     SW_REQUIRE_TRUE( order.isSorted() );
-    const vector<uint32> listExpected{ 1, 0, 2 };
-    SW_EXPECT_TRUE( order._listOrder == listExpected );
+    const vector<uint32> expectedList{ 1, 0, 2 };
+    SW_EXPECT_TRUE( order._orders == expectedList );
 }
 
 /** @brief [DependencyGraphTest] Kahn 이 실패하면 정렬하지 못한 노드와 순환 경로를 값으로 돌려준다(매달린 노드는 경로에 들지 않는다) */
@@ -58,11 +58,11 @@ SW_TEST_CASE( DependencyGraphTest, KahnCycleIsReportedWithItsPath )
     const DependencyGraph graph = DependencyGraphTestUtil::makeCycleGraph();
     const DependencyOrder order = graph.sortInDataOrder();
     SW_EXPECT_FALSE( order.isSorted() );
-    const vector<uint32> listSorted{ 4 }; // E 만 정렬됐다
-    SW_EXPECT_TRUE( order._listOrder == listSorted );
-    SW_EXPECT_EQUAL( size_t{ 4 }, order._listUnsorted.size() );
-    const vector<uint32> listCycle{ 0, 1, 2, 0 };
-    SW_EXPECT_TRUE( order._listCycle == listCycle );
+    const vector<uint32> sortedList{ 4 }; // E 만 정렬됐다
+    SW_EXPECT_TRUE( order._orders == sortedList );
+    SW_EXPECT_EQUAL( size_t{ 4 }, order._unsortedList.size() );
+    const vector<uint32> cycles{ 0, 1, 2, 0 };
+    SW_EXPECT_TRUE( order._cycles == cycles );
 }
 
 /** @brief [DependencyGraphTest] 깊이 우선: 뿌리에서 닿는 노드만 의존 먼저 담고, 간선을 더한 차례로 내려간다 */
@@ -76,8 +76,8 @@ SW_TEST_CASE( DependencyGraphTest, SortDepthFirstVisitsReachableInEdgeOrder )
     graph.addDependency( 1, 3 ); // 이미 담은 노드는 다시 담지 않는다
     const DependencyOrder order = graph.sortDepthFirst( { 0 } );
     SW_REQUIRE_TRUE( order.isSorted() );
-    const vector<uint32> listExpected{ 3, 2, 1, 0 };
-    SW_EXPECT_TRUE( order._listOrder == listExpected );
+    const vector<uint32> expectedList{ 3, 2, 1, 0 };
+    SW_EXPECT_TRUE( order._orders == expectedList );
 }
 
 /** @brief [DependencyGraphTest] 깊이 우선이 순환을 만나면 멈추고, 다시 만난 노드부터의 경로를 돌려준다. 자기 간선도 순환이다 */
@@ -86,15 +86,15 @@ SW_TEST_CASE( DependencyGraphTest, SortDepthFirstReportsCycle )
     const DependencyGraph graph = DependencyGraphTestUtil::makeCycleGraph();
     const DependencyOrder order = graph.sortDepthFirst( { 3 } );
     SW_EXPECT_FALSE( order.isSorted() );
-    SW_EXPECT_TRUE( order._listOrder.empty() );
-    const vector<uint32> listCycle{ 0, 1, 2, 0 };
-    SW_EXPECT_TRUE( order._listCycle == listCycle );
+    SW_EXPECT_TRUE( order._orders.empty() );
+    const vector<uint32> cycles{ 0, 1, 2, 0 };
+    SW_EXPECT_TRUE( order._cycles == cycles );
 
     DependencyGraph self{ 1 };
     self.addDependency( 0, 0 );
-    const vector<uint32> listSelf{ 0, 0 };
-    SW_EXPECT_TRUE( self.sortDepthFirst( { 0 } )._listCycle == listSelf );
-    SW_EXPECT_TRUE( self.findCycle( { 0 } ) == listSelf );
+    const vector<uint32> selves{ 0, 0 };
+    SW_EXPECT_TRUE( self.sortDepthFirst( { 0 } )._cycles == selves );
+    SW_EXPECT_TRUE( self.findCycle( { 0 } ) == selves );
 }
 
 /** @brief [DependencyGraphTest] 순환 찾기는 후보 안의 간선만 따른다 */
@@ -116,14 +116,14 @@ SW_TEST_CASE( DependencyGraphTest, LongChainDoesNotDependOnCallStackDepth )
     }
     const DependencyOrder order = graph.sortDepthFirst( { 0 } );
     SW_REQUIRE_TRUE( order.isSorted() );
-    SW_REQUIRE_EQUAL( size_t{ kChainLength }, order._listOrder.size() );
-    SW_EXPECT_EQUAL( kChainLength - 1, order._listOrder.front() );
-    SW_EXPECT_EQUAL( 0u, order._listOrder.back() );
+    SW_REQUIRE_EQUAL( size_t{ kChainLength }, order._orders.size() );
+    SW_EXPECT_EQUAL( kChainLength - 1, order._orders.front() );
+    SW_EXPECT_EQUAL( 0u, order._orders.back() );
 
     graph.addDependency( kChainLength - 1, 0 ); // 끝을 처음에 이어 사슬 전체가 순환이다
     const DependencyOrder cyclic = graph.sortInDataOrder();
     SW_EXPECT_FALSE( cyclic.isSorted() );
-    SW_EXPECT_EQUAL( size_t{ kChainLength + 1 }, cyclic._listCycle.size() );
+    SW_EXPECT_EQUAL( size_t{ kChainLength + 1 }, cyclic._cycles.size() );
 }
 
 SW_TEST_FILE_END()

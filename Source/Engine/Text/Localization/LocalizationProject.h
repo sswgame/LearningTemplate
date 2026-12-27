@@ -28,7 +28,7 @@ namespace sw
         string         _source;         ///< 원문(ICU MessageFormat 패턴)
         string         _context;        ///< 같은 글자의 다른 뜻을 구분하는 맥락입니다(번역가에게 보입니다. PO `#.`).
         string         _comment;        ///< 개발자 설명(PO `#.`)
-        vector<string> _listOrigin;     ///< 수집기가 찾은 위치입니다(저장소 상대 파일, 에셋 경로). 비어 있으면 손으로 넣은 줄이고 수집기가 지우지 않습니다.
+        vector<string> _origins;        ///< 수집기가 찾은 위치입니다(저장소 상대 파일, 에셋 경로). 비어 있으면 손으로 넣은 줄이고 수집기가 지우지 않습니다.
         uint32         _maxLength{ 0 }; ///< 번역의 최대 글자 수(UTF-8 글자, 0 = 제한 없음)
 
         // 원문 해시와 키 규칙처럼 저작 파일 세트가 함께 쓰는 유틸리티입니다.
@@ -48,26 +48,26 @@ namespace sw
     public:
         const TEntry* findEntry( string_view key ) const
         {
-            const auto it = _mapEntry.find( key );
-            return it != _mapEntry.end() ? &it->second : nullptr;
+            const auto it = _entryMap.find( key );
+            return it != _entryMap.end() ? &it->second : nullptr;
         }
-        TEntry&            getOrCreateEntry( string_view key ) { return _mapEntry[string( key )]; }
+        TEntry&            getOrCreateEntry( string_view key ) { return _entryMap[string( key )]; }
         [[nodiscard]] bool removeEntry( string_view key )
         {
-            const auto it = _mapEntry.find( key ); // std::map 의 다른 형식 키 erase 는 C++23 이다
-            if ( it == _mapEntry.end() )
+            const auto it = _entryMap.find( key ); // std::map 의 다른 형식 키 erase 는 C++23 이다
+            if ( it == _entryMap.end() )
                 return false;
-            _mapEntry.erase( it );
+            _entryMap.erase( it );
             return true;
         }
 
         const string&              getCulture() const { return _culture; }
-        const map<string, TEntry>& getEntries() const { return _mapEntry; }
-        map<string, TEntry>&       getMutableEntries() { return _mapEntry; }
+        const map<string, TEntry>& getEntries() const { return _entryMap; }
+        map<string, TEntry>&       getMutableEntries() { return _entryMap; }
 
     protected:
         string              _culture;
-        map<string, TEntry> _mapEntry;
+        map<string, TEntry> _entryMap;
     };
 
     /**
@@ -80,11 +80,11 @@ namespace sw
     public:
         static constexpr const utf8* kExtension = ".strings.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "SourceStringTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SourceStringTable", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -184,11 +184,11 @@ namespace sw
     public:
         static constexpr const utf8* kExtension = ".translation.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "TranslationTable", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TranslationTable", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -210,7 +210,7 @@ namespace sw
         Text = 0, ///< 키이거나 텍스트 그대로 — 텍스트면 원문 표에 넣는다
         Key,      ///< 키 참조 — 원문 표에 있어야 한다
         NotText,  ///< 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 모으지 않고, 카탈로그의 글 추정 경고에서 뺀다
-        TextList  ///< 쉼표로 이은 화면 글 여럿(`listChoice="Easy, Normal, Hard"`) — 낱말마다 `Text` 로 모은다(앞뒤 공백은 뗀다). 화면이 낱말마다 번역을 찾는다
+        TextList  ///< 쉼표로 이은 화면 글 여럿(`choices="Easy, Normal, Hard"`) — 낱말마다 `Text` 로 모은다(앞뒤 공백은 뗀다). 화면이 낱말마다 번역을 찾는다
     };
 
     /**
@@ -231,7 +231,7 @@ namespace sw
         PROPERTY()
         string _context;
         PROPERTY( ChildElement, Required, NonEmpty, Name = "elements" )
-        vector<string> _listElement;
+        vector<string> _elements;
         PROPERTY( Required )
         LocalizationAssetValueType _type{ LocalizationAssetValueType::Text };
     };
@@ -255,7 +255,7 @@ namespace sw
 
         static constexpr const utf8* kExtension = ".locproject.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
 
@@ -264,25 +264,25 @@ namespace sw
         PROPERTY( Required )
         string _sourceCulture;
         PROPERTY( ChildElement, Name = "cultures" )
-        vector<string> _listCulture;
+        vector<string> _cultures;
         PROPERTY( ChildElement, Name = "stagedCultures" )
-        vector<string> _listStagedCulture;
+        vector<string> _stagedCultures;
         PROPERTY( ChildElement, Required, NonEmpty, Name = "stringTables" )
-        vector<string> _listStringTable;
+        vector<string> _stringTables;
         PROPERTY( ChildElement, Name = "codeRoots" )
-        vector<string> _listCodeRoot;
+        vector<string> _codeRoots;
         PROPERTY( ChildElement, Name = "assetRoots" )
-        vector<DataPath> _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
+        vector<DataPath> _assetRoots; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
         PROPERTY( ChildElement, Name = "assetRules", ItemElement = "rule" )
-        vector<LocalizationAssetRule> _listAssetRule;
+        vector<LocalizationAssetRule> _assetRules;
         /**
          * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.
          * @details 언리얼 현지화 타깃의 Dependencies(플러그인 타깃이 Engine 타깃에 기대어 같은 글을 다시 모으지 않는다)와 같은 자리다. 실행 중에는 올린 프로젝트를 모두 찾으므로 쓰지 않는다.
          */
         PROPERTY( ChildElement, Name = "dependencies" )
-        vector<DataPath> _listDependency;
+        vector<DataPath> _dependencies;
         /** @brief 이 에셋 종류입니다(등록은 `LocalizationProject.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "LocalizationProject", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LocalizationProject", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 글을 읽습니다. 틀리면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고 내용은 그대로입니다. */
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );

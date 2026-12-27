@@ -51,14 +51,14 @@ namespace sw::editor
         return label;
     }
 
-    void PropertyGridComponentChoice::collectChoices( const GameObjectManager& manager, const TypeInfo& targetType, vector<PropertyGridComponentChoice>& outListChoice )
+    void PropertyGridComponentChoice::collectChoices( const GameObjectManager& manager, const TypeInfo& targetType, vector<PropertyGridComponentChoice>& outChoices )
     {
-        outListChoice.clear();
+        outChoices.clear();
         // 콜백은 공유 잠금 안이라 구조를 바꾸지 않는다. 핸들과 라벨만 모은다.
-        manager.forEachComponentOfType( DevSceneIterationAccess::getKey(), &targetType, [&outListChoice]( const Component* pComp )
-        { outListChoice.push_back( PropertyGridComponentChoice{ pComp->getHandle(), makeLabel( *pComp ) } ); } );
+        manager.forEachComponentOfType( DevSceneIterationAccess::getKey(), &targetType, [&outChoices]( const Component* pComp )
+        { outChoices.push_back( PropertyGridComponentChoice{ pComp->getHandle(), makeLabel( *pComp ) } ); } );
         // 방문 순서는 약속되지 않는다.
-        VectorUtil::sort( outListChoice, []( const PropertyGridComponentChoice& lhs, const PropertyGridComponentChoice& rhs )
+        VectorUtil::sort( outChoices, []( const PropertyGridComponentChoice& lhs, const PropertyGridComponentChoice& rhs )
         { return lhs._label < rhs._label; } );
     }
 

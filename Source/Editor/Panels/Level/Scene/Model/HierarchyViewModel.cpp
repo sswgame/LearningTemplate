@@ -51,12 +51,12 @@ namespace sw::editor
                 outLabel.append( labelBuilder.c_str() );
             }
 
-            /** @brief @p inoutListEntry 의 다음 항목을 처음 값으로 되돌려 내줍니다. 목록 끝이면 하나 늘립니다. */
-            static HierarchyRowEntry& takeEntry( vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount )
+            /** @brief @p inoutEntries 의 다음 항목을 처음 값으로 되돌려 내줍니다. 목록 끝이면 하나 늘립니다. */
+            static HierarchyRowEntry& takeEntry( vector<HierarchyRowEntry>& inoutEntries, size_t& inoutEntryCount )
             {
-                if ( inoutEntryCount == inoutListEntry.size() )
-                    inoutListEntry.emplace_back();
-                HierarchyRowEntry& entry = inoutListEntry[inoutEntryCount++];
+                if ( inoutEntryCount == inoutEntries.size() )
+                    inoutEntries.emplace_back();
+                HierarchyRowEntry& entry = inoutEntries[inoutEntryCount++];
                 entry.reset();
                 return entry;
             }
@@ -123,14 +123,14 @@ namespace sw::editor
     void HierarchyRequestSubsystem::resetToFreshEditor()
     {
         _pendingRenameID = 0;
-        _listIsolatedID.clear();
+        _isolatedIDs.clear();
     }
 
     HierarchyViewModel::HierarchyViewModel()
         : _rowModel{}
         , _rebuildBudget{}
-        , _listDetailRow{}
-        , _listRowIDScratch{}
+        , _detailRows{}
+        , _rowIDScratchList{}
         , _anchorObjectID{ 0 }
         , _revealObjectID{ 0 }
         , _lastPrimaryID{ 0 }
@@ -176,8 +176,8 @@ namespace sw::editor
         GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
         {
-            outState._listEntry.clear();
-            outState._listSelectedObjectID.clear();
+            outState._entryList.clear();
+            outState._selectedObjectIDs.clear();
             outState._selectionStructureGeneration = 0;
             return;
         }
@@ -211,7 +211,7 @@ namespace sw::editor
         const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         if ( outState._selectionRevision != selection.getRevision() || outState._selectionStructureGeneration != pManager->getStructureGeneration() )
         {
-            selection.getSelectedObjectIDs( outState._listSelectedObjectID );
+            selection.getSelectedObjectIDs( outState._selectedObjectIDs );
             outState._selectionRevision            = selection.getRevision();
             outState._selectionStructureGeneration = pManager->getStructureGeneration();
         }
@@ -226,13 +226,13 @@ namespace sw::editor
             outState._bEmptyScene             = _rowModel.getRows().empty() || ( pScene != nullptr && pOnlyRoot != nullptr && isBareGameCamera( *pOnlyRoot, pScene->getActiveGameCamera() ) );
         }
 
-        collectDetailRows( window, _listDetailRow );
+        collectDetailRows( window, _detailRows );
         uint32 nextRow    = 0;
         size_t entryCount = 0; // 앞 프레임의 항목(라벨 글 저장 공간)을 다시 쓴다
-        for ( const uint32 row : _listDetailRow )
+        for ( const uint32 row : _detailRows )
         {
-            appendSkippedRun( nextRow, row, outState._listEntry, entryCount );
-            HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._listEntry, entryCount );
+            appendSkippedRun( nextRow, row, outState._entryList, entryCount );
+            HierarchyRowEntry& entry = HierarchyViewModelInternal::takeEntry( outState._entryList, entryCount );
             // 다시 짓기를 미룬 사이에 지워진 행 — 같은 높이의 빈 줄로 둬 아래 행이 밀리지 않는다(다음 다시 짓기에 빠진다).
             if ( fillRowDetail( row, *pManager, workspace, selection, pScene, entry ) == false )
             {
@@ -241,8 +241,8 @@ namespace sw::editor
             }
             nextRow = row + 1;
         }
-        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._listEntry, entryCount );
-        outState._listEntry.resize( entryCount );
+        appendSkippedRun( nextRow, static_cast<uint32>( _rowModel.getRows().size() ), outState._entryList, entryCount );
+        outState._entryList.resize( entryCount );
         _revealObjectID = 0; // 따라갈 행을 넘겼다. 필터 밖이라 행이 없으면 따라갈 것도 없다
     }
 
@@ -260,19 +260,19 @@ namespace sw::editor
         _bClickedThisFrame = SW_FALSE;
     }
 
-    void HierarchyViewModel::collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const
+    void HierarchyViewModel::collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outRows ) const
     {
-        outListRow.clear();
-        const vector<HierarchyTreeRow>& listRow  = _rowModel.getRows();
-        const uint32                    rowCount = static_cast<uint32>( listRow.size() );
+        outRows.clear();
+        const vector<HierarchyTreeRow>& rows     = _rowModel.getRows();
+        const uint32                    rowCount = static_cast<uint32>( rows.size() );
         if ( rowCount == 0 )
             return;
         if ( window._bSkipOffscreenRows == false )
         {
-            outListRow.reserve( rowCount );
+            outRows.reserve( rowCount );
             for ( uint32 row = 0; row < rowCount; ++row )
             {
-                outListRow.push_back( row );
+                outRows.push_back( row );
             }
             return;
         }
@@ -283,17 +283,17 @@ namespace sw::editor
         const uint32 firstRow     = firstVisible > 0 ? firstVisible - 1 : 0;
         const uint32 lastRow      = MathUtil::min( lastVisible + 1, rowCount - 1 );
         // 행의 조상도 세부가 있어야 창이 트리를 그 깊이까지 연다. 범위 안 행의 조상은 범위 안에 있거나 첫 행의 조상이다(행이 미리 순회 순서라 서브트리가 이어져 있다).
-        auto pushWithAncestors = [&listRow, &outListRow]( uint32 row )
+        auto pushWithAncestors = [&rows, &outRows]( uint32 row )
         {
-            for ( uint32 cursor = row; cursor != HierarchyRowTree::kNoRow; cursor = listRow[cursor]._parentRow )
+            for ( uint32 cursor = row; cursor != HierarchyRowTree::kNoRow; cursor = rows[cursor]._parentRow )
             {
-                outListRow.push_back( cursor );
+                outRows.push_back( cursor );
             }
         };
         pushWithAncestors( firstRow );
         for ( uint32 row = firstRow + 1; row <= lastRow; ++row )
         {
-            outListRow.push_back( row );
+            outRows.push_back( row );
         }
         // 이름 바꾸는 행은 화면 밖이어도 입력 칸이 살아 있어야 확정 · 취소가 닿고, 따라갈 행은 창이 그 자리로 스크롤한다.
         // 행 찾기는 행 수에 비례하므로 그 일이 있을 때만 한다(이름 바꾸는 동안 · 따라가는 한 프레임).
@@ -305,15 +305,15 @@ namespace sw::editor
             if ( forcedRow.has_value() )
                 pushWithAncestors( *forcedRow );
         }
-        VectorUtil::sortUnique( outListRow );
+        VectorUtil::sortUnique( outRows );
     }
 
-    void HierarchyViewModel::appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const
+    void HierarchyViewModel::appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutEntries, size_t& inoutEntryCount ) const
     {
         if ( endRow <= firstRow )
             return;
         const uint32       objectRows = _rowModel.countObjectRowsBefore( endRow ) - _rowModel.countObjectRowsBefore( firstRow );
-        HierarchyRowEntry& entry      = HierarchyViewModelInternal::takeEntry( inoutListEntry, inoutEntryCount );
+        HierarchyRowEntry& entry      = HierarchyViewModelInternal::takeEntry( inoutEntries, inoutEntryCount );
         entry._skippedObjectRows      = objectRows;
         entry._skippedComponentRows   = ( endRow - firstRow ) - objectRows;
     }
@@ -416,34 +416,34 @@ namespace sw::editor
         GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        vector<uint64>& listIsolatedID = editor::getSubsystem<HierarchyRequestSubsystem>()._listIsolatedID;
-        if ( listIsolatedID.empty() == false )
+        vector<uint64>& isolatedIDs = editor::getSubsystem<HierarchyRequestSubsystem>()._isolatedIDs;
+        if ( isolatedIDs.empty() == false )
         {
-            for ( const uint64 objectID : listIsolatedID )
+            for ( const uint64 objectID : isolatedIDs )
             {
                 EditorSceneCommands::setHiddenInEditor( editor::EditorSceneUtil::findActiveObject( objectID ), false, EditorHiddenScope::ObjectOnly );
             }
-            listIsolatedID.clear();
+            isolatedIDs.clear();
             return;
         }
-        vector<uint64> listSelectedID;
-        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
-        if ( listSelectedID.empty() )
+        vector<uint64> selectedIDs;
+        editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( selectedIDs );
+        if ( selectedIDs.empty() )
             return;
         const GameObject* const pEditorCamera = EditorGameObjectCommands::findEditorCameraObject();
-        vector<GameObject*>     listObject;
-        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
-        for ( GameObject* pObject : listObject )
+        vector<GameObject*>     objects;
+        pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
+        for ( GameObject* pObject : objects )
         {
             bool bKept = pObject == pEditorCamera || pObject->isRenderHidden();
             for ( const GameObject* pAncestor = pObject; pAncestor != nullptr && bKept == false; pAncestor = pAncestor->getParent() )
             {
-                bKept = VectorUtil::findIndex( listSelectedID, pAncestor->getObjectID() ).has_value();
+                bKept = VectorUtil::findIndex( selectedIDs, pAncestor->getObjectID() ).has_value();
             }
             if ( bKept )
                 continue;
             EditorSceneCommands::setHiddenInEditor( pObject, true, EditorHiddenScope::ObjectOnly );
-            listIsolatedID.push_back( pObject->getObjectID() );
+            isolatedIDs.push_back( pObject->getObjectID() );
         }
     }
 
@@ -470,10 +470,10 @@ namespace sw::editor
         }
 
         // 범위는 시작 행부터 이 행까지(행 순서) 모두 선택한다. 유니티, 언리얼, 윈도 탐색기와 같다.
-        vector<uint64>& listRow = _listRowIDScratch;
-        _rowModel.collectObjectRowIDs( listRow );
-        const optional<size_t> anchorIndex = VectorUtil::findIndex( listRow, _anchorObjectID );
-        const optional<size_t> clickIndex  = VectorUtil::findIndex( listRow, objectID );
+        vector<uint64>& rows = _rowIDScratchList;
+        _rowModel.collectObjectRowIDs( rows );
+        const optional<size_t> anchorIndex = VectorUtil::findIndex( rows, _anchorObjectID );
+        const optional<size_t> clickIndex  = VectorUtil::findIndex( rows, objectID );
         if ( anchorIndex.has_value() == false || clickIndex.has_value() == false )
         {
             workspace.selectGameObject( pFound, SelectionMode::Add );
@@ -482,10 +482,10 @@ namespace sw::editor
 
         const size_t        first = MathUtil::min( *anchorIndex, *clickIndex );
         const size_t        last  = MathUtil::max( *anchorIndex, *clickIndex );
-        vector<GameObject*> listRange;
-        editor::EditorSceneUtil::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
+        vector<GameObject*> ranges;
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, span<const uint64>( rows.data() + first, last - first + 1 ), ranges );
         // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
-        workspace.selectGameObjects( listRange, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
+        workspace.selectGameObjects( ranges, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
     }
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )
@@ -505,10 +505,10 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        _rowModel.collectObjectRowIDs( _listRowIDScratch );
-        vector<GameObject*> listRow;
-        editor::EditorSceneUtil::collectObjectsByID( *pManager, _listRowIDScratch, listRow );
-        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
+        _rowModel.collectObjectRowIDs( _rowIDScratchList );
+        vector<GameObject*> rows;
+        editor::EditorSceneUtil::collectObjectsByID( *pManager, _rowIDScratchList, rows );
+        editor::EditorFocusUtil::getMainSceneSelection().selectObjects( rows, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
     }
 
     void HierarchyViewModel::selectStep( StepDirection direction )
@@ -516,14 +516,14 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        vector<uint64>& listRow = _listRowIDScratch;
-        _rowModel.collectObjectRowIDs( listRow );
-        if ( listRow.empty() )
+        vector<uint64>& rows = _rowIDScratchList;
+        _rowModel.collectObjectRowIDs( rows );
+        if ( rows.empty() )
             return;
         const uint64 primaryID = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObjectID();
-        const size_t current   = primaryID != 0 ? VectorUtil::findIndex( listRow, primaryID ).value_or( listRow.size() ) : listRow.size();
-        const size_t next      = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
-        GameObject*  pNext     = pManager->findGameObjectByID( listRow[next] );
+        const size_t current   = primaryID != 0 ? VectorUtil::findIndex( rows, primaryID ).value_or( rows.size() ) : rows.size();
+        const size_t next      = current >= rows.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, rows.size() - 1 ) );
+        GameObject*  pNext     = pManager->findGameObjectByID( rows[next] );
         if ( pNext == nullptr )
             return;
         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );
@@ -605,32 +605,32 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        vector<GameObject*> listMatch;
+        vector<GameObject*> matches;
         if ( item._typeName.empty() )
         {
-            EditorSceneCommands::collectObjectsWithTag( *pManager, item._tag, listMatch );
+            EditorSceneCommands::collectObjectsWithTag( *pManager, item._tag, matches );
         }
         else
         {
             const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( item._typeName );
             if ( pType == nullptr )
                 return; // 메뉴를 그린 뒤 모듈이 내려 형식이 사라졌다
-            EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listMatch );
+            EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, matches );
         }
-        (void)EditorSceneCommands::selectObjects( listMatch ); // 0 이면 고를 것이 없다(메뉴를 그린 뒤 오브젝트가 지워졌다)
+        (void)EditorSceneCommands::selectObjects( matches ); // 0 이면 고를 것이 없다(메뉴를 그린 뒤 오브젝트가 지워졌다)
     }
 
-    void HierarchyViewModel::collectTypeFilterNames( vector<string>& outListName ) const
+    void HierarchyViewModel::collectTypeFilterNames( vector<string>& outNames ) const
     {
-        outListName.clear();
+        outNames.clear();
         const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager != nullptr )
-            HierarchyFilter::collectComponentTypeNames( *pManager, outListName );
+            HierarchyFilter::collectComponentTypeNames( *pManager, outNames );
     }
 
     void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu )
     {
-        outMenu._listItem.clear();
+        outMenu._itemList.clear();
         outMenu._typeCount       = 0;
         const GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
@@ -639,14 +639,14 @@ namespace sw::editor
         {
             const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
             if ( pType != nullptr )
-                outMenu._listItem.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
+                outMenu._itemList.push_back( HierarchySelectSameItem{ string( pType->_name.c_str() ), pType->_name, TagID{} } );
         }
-        outMenu._typeCount = static_cast<uint32>( outMenu._listItem.size() );
+        outMenu._typeCount = static_cast<uint32>( outMenu._itemList.size() );
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
             formatTruncated( label, "Tag %#", tag.getString() );
-            outMenu._listItem.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
+            outMenu._itemList.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
         }
     }
 

@@ -39,15 +39,15 @@ namespace sw::editor
             bool   _bHasChildren{ false };
         };
 
-        /** @brief `_listName` 을 표의 부모 링크로 깊이 우선 줄 세워 `_listTreeRow` 를 채웁니다. 계층 표(`TagID`)만 채우고 다른 표는 비운다. */
+        /** @brief `_nameList` 을 표의 부모 링크로 깊이 우선 줄 세워 `_treeRows` 를 채웁니다. 계층 표(`TagID`)만 채우고 다른 표는 비운다. */
         void collectTree();
-        /** @brief `_listTreeRow` 를 접고 펴는 나무로 그립니다. @p bRevealCurrent 면 지금 값 @p current 의 조상을 편다. 다른 이름을 고른 프레임에만 true 입니다. */
+        /** @brief `_treeRows` 를 접고 펴는 나무로 그립니다. @p bRevealCurrent 면 지금 값 @p current 의 조상을 편다. 다른 이름을 고른 프레임에만 true 입니다. */
         bool drawTree( string_view current, bool bRevealCurrent, TName& outPicked );
 
     private:
-        vector<TName>                          _listName{};                                 ///< 연 콤보의 선언된 이름(이름순)
-        vector<TreeRow>                        _listTreeRow{};                              ///< 연 콤보의 나무 줄(계층 표만)
-        vector<uint32>                         _listShownIndex{};                           ///< 목록으로 보일 때 검색에 맞는 `_listName` 자리(보이는 줄만 그린다)
+        vector<TName>                          _nameList{};                                 ///< 연 콤보의 선언된 이름(이름순)
+        vector<TreeRow>                        _treeRows{};                                 ///< 연 콤보의 나무 줄(계층 표만)
+        vector<uint32>                         _shownIndices{};                             ///< 목록으로 보일 때 검색에 맞는 `_nameList` 자리(보이는 줄만 그린다)
         fixed_string<constant::buffer::kMax64> _search{};                                   ///< 연 콤보의 검색 글
         uint32                                 _openID{ constant::invalid_index::kUint32 }; ///< 열린 콤보의 ImGui ID
     };

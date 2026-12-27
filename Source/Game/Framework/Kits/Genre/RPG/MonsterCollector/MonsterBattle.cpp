@@ -31,9 +31,9 @@ namespace sw
 
             static const vector<hashed_string>& findTypes( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster )
             {
-                static const vector<hashed_string> s_listEmpty;
+                static const vector<hashed_string> s_emptyList;
                 const MonsterSpeciesDef*           pSpecies = catalog.findSpecies( monster._speciesID );
-                return pSpecies != nullptr ? pSpecies->_listType : s_listEmpty;
+                return pSpecies != nullptr ? pSpecies->_types : s_emptyList;
             }
 
             static constexpr uint32 kTurnOrderStream = 0x5bd1e995u; ///< 턴 순서 난수를 전투 난수와 가른다
@@ -52,23 +52,23 @@ namespace sw
         _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, MonsterBattleInternal::kTurnOrderStream ) );
     }
 
-    void MonsterBattle::start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount )
+    void MonsterBattle::start( const vector<MonsterInstance>& players, const vector<MonsterInstance>& foes, bool bWild, int32 slotCount )
     {
-        _arrTeam[kPlayerTeam] = TeamState{};
-        _arrTeam[kEnemyTeam]  = TeamState{};
-        for ( PositionState& entry : _arrPosition )
+        _teams[kPlayerTeam] = TeamState{};
+        _teams[kEnemyTeam]  = TeamState{};
+        for ( PositionState& entry : _positionArray )
         {
             entry = PositionState{};
         }
-        _slotCount                         = MathUtil::clamp( slotCount, 1, kMaxSlotCount );
-        _arrTeam[kPlayerTeam]._listMonster = listPlayer;
-        _arrTeam[kEnemyTeam]._listMonster  = listFoe;
-        _bWild                             = bWild ? SW_TRUE : SW_FALSE;
-        _result                            = MatchResult::Ongoing;
-        _escapeAttempts                    = 0;
-        _captured                          = MonsterInstance{};
-        _weatherID                         = hashed_string{};
-        _weatherTurns                      = 0;
+        _slotCount                    = MathUtil::clamp( slotCount, 1, kMaxSlotCount );
+        _teams[kPlayerTeam]._monsters = players;
+        _teams[kEnemyTeam]._monsters  = foes;
+        _bWild                        = bWild ? SW_TRUE : SW_FALSE;
+        _result                       = MatchResult::Ongoing;
+        _escapeAttempts               = 0;
+        _captured                     = MonsterInstance{};
+        _weatherID                    = hashed_string{};
+        _weatherTurns                 = 0;
         _eventBuffer.clear();
         for ( int32 position = 0; position < kPositionCount; ++position )
         {
@@ -88,8 +88,8 @@ namespace sw
             for ( int32 slot = 0; slot < _slotCount; ++slot )
             {
                 // 앞 자리가 이미 선 개체는 교체 대상이 아니라서 다음 개체가 잡힌다.
-                PositionState& entry = _arrPosition[computePosition( team, slot )];
-                for ( int32 index = 0; index < static_cast<int32>( _arrTeam[team]._listMonster.size() ); ++index )
+                PositionState& entry = _positionArray[computePosition( team, slot )];
+                for ( int32 index = 0; index < static_cast<int32>( _teams[team]._monsters.size() ); ++index )
                 {
                     if ( isSwitchTarget( team, index ) )
                     {
@@ -130,17 +130,17 @@ namespace sw
     const MonsterInstance& MonsterBattle::getActive( int32 position ) const
     {
         static const MonsterInstance   s_empty{};
-        const vector<MonsterInstance>& listMonster = _arrTeam[computeTeam( position )]._listMonster;
-        const int32                    activeIndex = _arrPosition[position]._activeIndex;
-        if ( activeIndex < 0 || activeIndex >= static_cast<int32>( listMonster.size() ) )
+        const vector<MonsterInstance>& monsters    = _teams[computeTeam( position )]._monsters;
+        const int32                    activeIndex = _positionArray[position]._activeIndex;
+        if ( activeIndex < 0 || activeIndex >= static_cast<int32>( monsters.size() ) )
             return s_empty;
-        return listMonster[static_cast<size_t>( activeIndex )];
+        return monsters[static_cast<size_t>( activeIndex )];
     }
 
     bool MonsterBattle::isStanding( int32 position ) const
     {
         // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_slotCount` 는 `kMaxSlotCount` 이하다(`start` 가 자르고 상태 읽기는 PROPERTY 범위로 거절한다). `isPositionUsed` 가 참이면 배열 안이다
-        const bool bOccupied = isPositionUsed( position ) && _arrPosition[position]._activeIndex >= 0;
+        const bool bOccupied = isPositionUsed( position ) && _positionArray[position]._activeIndex >= 0;
         return bOccupied && getActive( position ).isFainted() == false;
     }
 
@@ -159,7 +159,7 @@ namespace sw
     {
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _arrPosition[computePosition( team, slot )]._bNeedsSwitch )
+            if ( _positionArray[computePosition( team, slot )]._bNeedsSwitch )
                 return computePosition( team, slot );
         }
         return nullopt;
@@ -170,7 +170,7 @@ namespace sw
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
             const int32 position = computePosition( team, slot );
-            if ( isStanding( position ) && _arrPosition[position]._action._type == MonsterActionType::None )
+            if ( isStanding( position ) && _positionArray[position]._action._type == MonsterActionType::None )
                 return position;
         }
         return nullopt;
@@ -183,21 +183,21 @@ namespace sw
 
     bool MonsterBattle::isInProgress() const
     {
-        return _result == MatchResult::Ongoing && _arrTeam[kPlayerTeam]._listMonster.empty() == false && _arrTeam[kEnemyTeam]._listMonster.empty() == false;
+        return _result == MatchResult::Ongoing && _teams[kPlayerTeam]._monsters.empty() == false && _teams[kEnemyTeam]._monsters.empty() == false;
     }
 
     bool MonsterBattle::setAction( int32 position, const MonsterAction& action )
     {
-        const bool bActionRejected = isPositionUsed( position ) == false || isInProgress() == false || _arrPosition[position]._bNeedsSwitch;
+        const bool bActionRejected = isPositionUsed( position ) == false || isInProgress() == false || _positionArray[position]._bNeedsSwitch;
         if ( bActionRejected || canUseAction( position, action ) == false )
             return false;
-        _arrPosition[position]._action = action;
+        _positionArray[position]._action = action;
         return true;
     }
 
     bool MonsterBattle::canUseAction( int32 position, const MonsterAction& action ) const
     {
-        const PositionState& entry = _arrPosition[position];
+        const PositionState& entry = _positionArray[position];
         const int32          team  = computeTeam( position );
         if ( action._type != MonsterActionType::None && entry._activeIndex < 0 )
             return false;
@@ -214,7 +214,7 @@ namespace sw
                 if ( action._targetSlot < 0 || action._targetSlot >= _slotCount )
                     return false;
                 // 쓸 기술이 하나도 없으면 어느 칸이든 발버둥이다. 막으면 볼 · 도망이 없는 트레이너전이 끝나지 않는다.
-                if ( getActive( position )._arrMove[action._index].isEmpty() && getActive( position ).hasUsableMove() )
+                if ( getActive( position )._moves[action._index].isEmpty() && getActive( position ).hasUsableMove() )
                     return false;
                 break;
             }
@@ -226,7 +226,7 @@ namespace sw
                 for ( int32 slot = 0; slot < _slotCount; ++slot )
                 {
                     const int32          other        = computePosition( team, slot );
-                    const MonsterAction& otherAction  = _arrPosition[other]._action;
+                    const MonsterAction& otherAction  = _positionArray[other]._action;
                     const bool           bSameReserve = other != position && otherAction._type == MonsterActionType::Switch && otherAction._index == action._index;
                     if ( bSameReserve )
                         return false;
@@ -249,9 +249,9 @@ namespace sw
 
     bool MonsterBattle::isPositionStateValid( int32 position ) const
     {
-        const PositionState& entry       = _arrPosition[position];
+        const PositionState& entry       = _positionArray[position];
         const int32          team        = computeTeam( position );
-        const int32          partySize   = static_cast<int32>( _arrTeam[team]._listMonster.size() );
+        const int32          partySize   = static_cast<int32>( _teams[team]._monsters.size() );
         const bool           bNoCommand  = entry._action._type == MonsterActionType::None;
         const bool           bEmptyState = entry._activeIndex == constant::invalid_index::kInt32 && entry._bNeedsSwitch == false && bNoCommand;
         // 시작 전(개체 없음)과 안 쓰는 자리는 빈 값이다. 1:1 의 자리는 늘 채워져 있다.
@@ -262,7 +262,7 @@ namespace sw
         const bool bActiveInRange = 0 <= entry._activeIndex && entry._activeIndex < partySize;
         if ( bActiveInRange == false || canUseAction( position, entry._action ) == false )
             return false;
-        if ( position >= kTeamCount && _arrPosition[position - kTeamCount]._activeIndex == entry._activeIndex )
+        if ( position >= kTeamCount && _positionArray[position - kTeamCount]._activeIndex == entry._activeIndex )
             return false;
         if ( _result != MatchResult::Ongoing )
             return true;
@@ -282,11 +282,11 @@ namespace sw
         const int32 positionCount = kTeamCount * _slotCount;
         for ( int32 position = 0; position < positionCount; ++position )
         {
-            const MonsterAction& action   = _arrPosition[position]._action;
+            const MonsterAction& action   = _positionArray[position]._action;
             int32                priority = kNonMovePriority;
             if ( action._type == MonsterActionType::Move )
             {
-                const MonsterMoveDef* pMove = _pCatalog->findMove( getActive( position )._arrMove[action._index]._moveID );
+                const MonsterMoveDef* pMove = _pCatalog->findMove( getActive( position )._moves[action._index]._moveID );
                 priority                    = pMove != nullptr ? pMove->_priority : 0;
             }
             _turnOrder.setPriority( position, priority );
@@ -304,7 +304,7 @@ namespace sw
 
         if ( _result == MatchResult::Ongoing )
             applyEndOfRound();
-        for ( PositionState& entry : _arrPosition )
+        for ( PositionState& entry : _positionArray )
         {
             entry._action = MonsterAction{};
         }
@@ -312,8 +312,8 @@ namespace sw
 
     void MonsterBattle::executeAction( int32 position )
     {
-        const MonsterAction action     = _arrPosition[position]._action;
-        _arrPosition[position]._action = MonsterAction{};
+        const MonsterAction action       = _positionArray[position]._action;
+        _positionArray[position]._action = MonsterAction{};
         switch ( action._type )
         {
             case MonsterActionType::None:
@@ -397,7 +397,7 @@ namespace sw
         if ( _slotCount > 1 && isStanding( foePosition ) == false )
             foePosition = computePosition( foeTeam, _slotCount - 1 - action._targetSlot );
         MonsterInstance&      attacker  = getActiveMutable( position );
-        MonsterMoveSlot&      moveSlot  = attacker._arrMove[action._index];
+        MonsterMoveSlot&      moveSlot  = attacker._moves[action._index];
         const bool            bStruggle = attacker.hasUsableMove() == false;
         const MonsterMoveDef  struggle  = bStruggle ? getRules().makeStruggleMove() : MonsterMoveDef{};
         const MonsterMoveDef* pMove     = bStruggle ? &struggle : _pCatalog->findMove( moveSlot._moveID );
@@ -523,12 +523,12 @@ namespace sw
     {
         if ( isSwitchTarget( computeTeam( position ), partyIndex ) == false )
             return;
-        PositionState& entry = _arrPosition[position];
+        PositionState& entry = _positionArray[position];
         // 능력 변화는 나간 개체와 함께 사라지고, 맹독의 n 은 1로 돌아간다.
         MonsterInstance& leaving = getActiveMutable( position );
         if ( leaving._status == MonsterStatus::Toxic )
             leaving._statusTurns = 1;
-        for ( int32& stage : entry._arrStage )
+        for ( int32& stage : entry._stageArray )
         {
             stage = 0;
         }
@@ -540,7 +540,7 @@ namespace sw
 
     bool MonsterBattle::switchFainted( int32 position, int32 partyIndex )
     {
-        const bool bInvalidSwitchRequest = isPositionUsed( position ) == false || _arrPosition[position]._bNeedsSwitch == false;
+        const bool bInvalidSwitchRequest = isPositionUsed( position ) == false || _positionArray[position]._bNeedsSwitch == false;
         if ( bInvalidSwitchRequest )
             return false;
         if ( isSwitchTarget( computeTeam( position ), partyIndex ) == false )
@@ -569,7 +569,7 @@ namespace sw
     {
         if ( getActive( targetPosition ).isFainted() )
             return;
-        int32&      stage  = _arrPosition[targetPosition]._arrStage[static_cast<size_t>( stat )];
+        int32&      stage  = _positionArray[targetPosition]._stageArray[static_cast<size_t>( stat )];
         const int32 before = stage;
         stage              = MathUtil::clamp( stage + stages, kMinStage, kMaxStage );
         pushEvent( MonsterBattleEvent::Type::StatChanged, targetPosition, stage - before,
@@ -595,8 +595,8 @@ namespace sw
     const MonsterTraitDef* MonsterBattle::findActiveTrait( const MonsterInstance& monster, MonsterTraitEffect effect, const hashed_string& type ) const
     {
         const MonsterSpeciesDef* const pSpecies = _pCatalog->findSpecies( monster._speciesID );
-        const hashed_string            arrTraitID[]{ pSpecies != nullptr ? pSpecies->_traitID : hashed_string{}, monster._heldItemID };
-        for ( const hashed_string& traitID : arrTraitID )
+        const hashed_string            traitIDs[]{ pSpecies != nullptr ? pSpecies->_traitID : hashed_string{}, monster._heldItemID };
+        for ( const hashed_string& traitID : traitIDs )
         {
             const MonsterTraitDef* const pTrait = _pCatalog->findTrait( traitID );
             const bool                   bMatch = pTrait != nullptr && pTrait->_effect == effect && ( pTrait->_type.empty() || pTrait->_type == type );
@@ -656,12 +656,12 @@ namespace sw
             _result = team == kPlayerTeam ? MatchResult::Lose : MatchResult::Win;
             return;
         }
-        PositionState& entry = _arrPosition[position];
+        PositionState& entry = _positionArray[position];
         entry._action        = MonsterAction{};
         int32 awaitingCount  = 0;
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _arrPosition[computePosition( team, slot )]._bNeedsSwitch )
+            if ( _positionArray[computePosition( team, slot )]._bNeedsSwitch )
                 ++awaitingCount;
         }
         if ( countSwitchTargets( team ) > awaitingCount )
@@ -680,9 +680,9 @@ namespace sw
         pushEvent( MonsterBattleEvent::Type::ExpGained, position, static_cast<int32>( amount ), winner._speciesID );
         MonsterInstance::addEffortValues( *_pCatalog, winner, *pDefeated );
 
-        vector<MonsterGrowthEvent> listGrowth;
-        (void)MonsterInstance::addXP( *_pCatalog, winner, amount, listGrowth );
-        for ( const MonsterGrowthEvent& growth : listGrowth )
+        vector<MonsterGrowthEvent> growths;
+        (void)MonsterInstance::addXP( *_pCatalog, winner, amount, growths );
+        for ( const MonsterGrowthEvent& growth : growths )
         {
             MonsterBattleEvent::Type type = MonsterBattleEvent::Type::LevelUp;
             if ( growth._type == MonsterGrowthEvent::Type::LearnedMove )
@@ -692,7 +692,7 @@ namespace sw
             else if ( growth._type == MonsterGrowthEvent::Type::CanEvolve )
                 continue; // 진화는 전투 뒤에 게임이 조건을 다시 보고 한다(`MonsterInstance::findEvolution`)
             pushEvent( type, position, growth._level, growth._id );
-            _eventBuffer.getLast()._partyIndex = _arrPosition[position]._activeIndex;
+            _eventBuffer.getLast()._partyIndex = _positionArray[position]._activeIndex;
         }
     }
 
@@ -702,10 +702,10 @@ namespace sw
         const MonsterWeatherDef*  pWeather = _weatherID.empty() ? nullptr : _pCatalog->findWeather( _weatherID );
         for ( int32 position = 0; position < kTeamCount * _slotCount && _result == MatchResult::Ongoing; ++position )
         {
-            if ( _arrPosition[position]._bNeedsSwitch || isStanding( position ) == false )
+            if ( _positionArray[position]._bNeedsSwitch || isStanding( position ) == false )
                 continue;
             const bool bWeatherChips = pWeather != nullptr && pWeather->_chipDivisor > 0 &&
-                                       MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( position ) ), pWeather->_listChipImmuneType ) == false;
+                                       MonsterCollectorCatalog::hasSharedType( MonsterBattleInternal::findTypes( *_pCatalog, getActive( position ) ), pWeather->_chipImmuneTypes ) == false;
             if ( bWeatherChips )
                 applyDamage( position, MathUtil::max( 1, getActive( position ).getMaxHP() / pWeather->_chipDivisor ), MonsterBattleEvent::Type::WeatherDamage, _weatherID );
 
@@ -820,7 +820,7 @@ namespace sw
     int32 MonsterBattle::computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage )
     {
         const size_t stage = static_cast<size_t>( MathUtil::max( 0, critStage ) );
-        return stage < rules._listCritDivisor.size() ? rules._listCritDivisor[stage] : 1;
+        return stage < rules._critDivisors.size() ? rules._critDivisors[stage] : 1;
     }
 
     float32 MonsterBattle::computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const
@@ -893,10 +893,10 @@ namespace sw
 
     optional<int32> MonsterBattle::findFirstUsable( int32 team ) const
     {
-        const vector<MonsterInstance>& listMonster = _arrTeam[team]._listMonster;
-        for ( int32 index = 0; index < static_cast<int32>( listMonster.size() ); ++index )
+        const vector<MonsterInstance>& monsters = _teams[team]._monsters;
+        for ( int32 index = 0; index < static_cast<int32>( monsters.size() ); ++index )
         {
-            if ( listMonster[static_cast<size_t>( index )].isFainted() == false )
+            if ( monsters[static_cast<size_t>( index )].isFainted() == false )
                 return index;
         }
         return nullopt;
@@ -904,12 +904,12 @@ namespace sw
 
     bool MonsterBattle::isSwitchTarget( int32 team, int32 partyIndex ) const
     {
-        const MonsterInstance* const pMonster = VectorUtil::findAt( _arrTeam[team]._listMonster, partyIndex );
+        const MonsterInstance* const pMonster = VectorUtil::findAt( _teams[team]._monsters, partyIndex );
         if ( pMonster == nullptr || pMonster->isFainted() )
             return false;
         for ( int32 slot = 0; slot < _slotCount; ++slot )
         {
-            if ( _arrPosition[computePosition( team, slot )]._activeIndex == partyIndex )
+            if ( _positionArray[computePosition( team, slot )]._activeIndex == partyIndex )
                 return false;
         }
         return true;
@@ -918,7 +918,7 @@ namespace sw
     int32 MonsterBattle::countSwitchTargets( int32 team ) const
     {
         int32 count = 0;
-        for ( int32 index = 0; index < static_cast<int32>( _arrTeam[team]._listMonster.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _teams[team]._monsters.size() ); ++index )
         {
             if ( isSwitchTarget( team, index ) )
                 ++count;
@@ -937,9 +937,9 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    void MonsterBattle::pollEvents( vector<MonsterBattleEvent>& outListEvent )
+    void MonsterBattle::pollEvents( vector<MonsterBattleEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void MonsterBattle::serializeState( StateIO& io )
@@ -948,9 +948,9 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 개체의 칸 사이 검사는 읽기 검사(`MonsterInstance::validateRead`)가 원소마다 했다. 카탈로그 검사만 손으로 한다
-        for ( const TeamState& team : _arrTeam )
+        for ( const TeamState& team : _teams )
         {
-            for ( const MonsterInstance& monster : team._listMonster )
+            for ( const MonsterInstance& monster : team._monsters )
             {
                 io.validate( monster.isKnownTo( *_pCatalog ) );
             }

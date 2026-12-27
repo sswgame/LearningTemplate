@@ -55,7 +55,7 @@ struct VolumetricClouds
     static float  computeDensity( float3 positionKm, bool bErodeEdge );
     static float  computeSunOpticalDepth( float3 positionKm, float3 toSun );
     static float  computePhase( float cosine, float anisotropyScale );
-    static float  computeSunScattering( float arrOctavePhase[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth );
+    static float  computeSunScattering( float octavePhases[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth );
     static float3 computeAmbient( float3 positionKm );
     static float3 computeViewDirection( float2 uv );
     static bool   isSkyVisible( int2 texel );
@@ -147,15 +147,15 @@ static float VolumetricClouds::computePhase( float cosine, float anisotropyScale
 
 /**
  * @brief 해 빛의 산란 비율 — 감쇠 · 이방성 · 몫을 줄인 옥타브를 더해 여러 번 산란을 어림합니다. 단위는 평면 구름(sky.hlsl)의 해 빛과 같다.
- * @param arrOctavePhase 옥타브마다의 위상 × 몫(시선에서 한 번 구한다 — 자리와 무관하다).
+ * @param octavePhases 옥타브마다의 위상 × 몫(시선에서 한 번 구한다 — 자리와 무관하다).
  */
-static float VolumetricClouds::computeSunScattering( float arrOctavePhase[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth )
+static float VolumetricClouds::computeSunScattering( float octavePhases[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth )
 {
     float scattering  = 0.0f;
     float octaveDepth = opticalDepth;
     SW_LOOP for ( uint octave = 0u; octave < octaveCount; ++octave )
     {
-        scattering += arrOctavePhase[octave] * exp( -octaveDepth );
+        scattering += octavePhases[octave] * exp( -octaveDepth );
         octaveDepth *= kCloudOctaveOcclusion;
     }
     return scattering * kPi;
@@ -220,12 +220,12 @@ static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, floa
 
     // 옥타브의 위상은 시선에만 기댄다 — 걸음마다 다시 구하지 않는다.
     const uint octaveCount = min( (uint)( g_SkyCloudSun.w + 0.5f ), kCloudMaxScatterOctaves );
-    float      arrOctavePhase[kCloudMaxScatterOctaves];
+    float      octavePhases[kCloudMaxScatterOctaves];
     float      contribution = 1.0f;
     float      eccentricity = 1.0f;
     SW_UNROLL for ( uint octave = 0u; octave < kCloudMaxScatterOctaves; ++octave )
     {
-        arrOctavePhase[octave] = contribution * VolumetricClouds::computePhase( cosine, eccentricity );
+        octavePhases[octave] = contribution * VolumetricClouds::computePhase( cosine, eccentricity );
         contribution *= g_SkyCloudGround.w;
         eccentricity *= kCloudOctaveEccentricity;
     }
@@ -239,7 +239,7 @@ static float4 VolumetricClouds::marchLayer( float3 direction, float3 toSun, floa
         SW_BRANCH if ( density > 0.0f )
         {
             const float  sunDepth     = VolumetricClouds::computeSunOpticalDepth( positionKm, toSun );
-            const float3 source       = sunRadiance * VolumetricClouds::computeSunScattering( arrOctavePhase, octaveCount, sunDepth ) + VolumetricClouds::computeAmbient( positionKm );
+            const float3 source       = sunRadiance * VolumetricClouds::computeSunScattering( octavePhases, octaveCount, sunDepth ) + VolumetricClouds::computeAmbient( positionKm );
             const float  stepTransmit = exp( -density * g_SkyCloudVolume.y * stepLength );
             scattered += source * ( transmittance * ( 1.0f - stepTransmit ) ); // 걸음 안을 적분한 산란(Hillaire 2016 — 걸음 수가 바뀌어도 밝기가 같다)
             transmittance *= stepTransmit;

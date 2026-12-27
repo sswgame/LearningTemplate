@@ -60,13 +60,13 @@ namespace sw::editor
         static constexpr float32 kMaxLayerCount = 64.0f; ///< "Layers" 행과 "Layer Curves" 항목 수 상한
 
         /** @brief Layers 표의 열 — u · v · 반경 · 높이(원소 4 개). */
-        static constexpr MeshModifierListColumn kArrColumn[] = {
+        static constexpr MeshModifierListColumn kColumns[] = {
             {     "U", MeshModifierListColumnType::Float},
             {     "V", MeshModifierListColumnType::Float},
             {"Radius", MeshModifierListColumnType::Float},
             {"Height", MeshModifierListColumnType::Float},
         };
-        static constexpr size_t kLayerStride = MeshModifierListColumn::computeStride( kArrColumn );
+        static constexpr size_t kLayerStride = MeshModifierListColumn::computeStride( kColumns );
 
         CurveSculptLayeredModifier()
             : MeshModifier()
@@ -74,7 +74,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Shape", MeshModifierParamType::Curve, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Falloff profile shared by every layer" ) )
         },
-            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamType::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
+            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamType::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kColumns ) ) },
             _layerCurveParam{ addParam( MeshModifierParamDef{ "Layer Curves", MeshModifierParamType::CurveList, { 0.0f, kMaxLayerCount }, float3{ 0.0f, 0.0f, 0.0f }, 1, "one falloff curve per layer" }.withLayout( "Layers", "Optional falloff curve for layer N (same order as the rows); layers without one use the Shape curve" ) ) }
         {
         }
@@ -85,27 +85,27 @@ namespace sw::editor
          * @brief 층마다 낙하 곡선 표본을 싣는다(층 하나 = float4 8 개). 자기 곡선이 없는 층은 공용 Shape 곡선을 싣는다 - 셰이더가 층을 한 모양으로 읽는다.
          * @details 층 표(Layers)는 기본 매개변수 배치가 고정 매개변수 뒤에 싣는다(항목 수 · 원소 · 평탄한 값). 이 곡선들은 그 뒤에 항목 수만큼 이어 붙는다.
          */
-        bool packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& outListValue ) const override
+        bool packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& outValues ) const override
         {
             const size_t              layerCount = getNumberList( _layersParam ).size() / kLayerStride;
-            const vector<FloatCurve>& listCurve  = getParamValue( _layerCurveParam )._listCurve;
+            const vector<FloatCurve>& curves     = getParamValue( _layerCurveParam )._curves;
             for ( size_t layer = 0; layer < layerCount; ++layer )
             {
-                float32 arrSample[kGPUCurveSampleCount];
+                float32 samples[kGPUCurveSampleCount];
                 for ( uint32 sample = 0; sample < kGPUCurveSampleCount; ++sample )
                 {
-                    arrSample[sample] = evaluateLayerCurve( listCurve, layer, static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 ) );
+                    samples[sample] = evaluateLayerCurve( curves, layer, static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 ) );
                 }
-                packFloats( arrSample, kGPUCurveSampleCount, outListValue );
+                packFloats( samples, kGPUCurveSampleCount, outValues );
             }
             return true;
         }
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const vector<float32>&    listLayer = getNumberList( _layersParam );
-            const vector<FloatCurve>& listCurve = getParamValue( _layerCurveParam )._listCurve;
-            if ( listLayer.size() < kLayerStride )
+            const vector<float32>&    layers = getNumberList( _layersParam );
+            const vector<FloatCurve>& curves = getParamValue( _layerCurveParam )._curves;
+            if ( layers.size() < kLayerStride )
                 return point._position;
             using shadermath::MeshModifierMath;
             const shadermath::ModifierAxisPoint size   = context.toAxisPoint( context._bounds.getSize() );
@@ -115,21 +115,21 @@ namespace sw::editor
             const float32                       ratioV = MeshModifierMath::computeSculptLayerRatio( origin._v, lower._v, size._v );
 
             float32 height = 0.0f;
-            for ( size_t index = 0; index + kLayerStride <= listLayer.size(); index += kLayerStride )
+            for ( size_t index = 0; index + kLayerStride <= layers.size(); index += kLayerStride )
             {
-                const float32 radius   = listLayer[index + 2];
-                const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
-                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / kLayerStride, distance ) );
+                const float32 radius   = layers[index + 2];
+                const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, layers[index], layers[index + 1], radius );
+                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, layers[index + 3], evaluateLayerCurve( curves, index / kLayerStride, distance ) );
             }
             return context.fromAxisPoint( MeshModifierMath::addScaled( origin, context.toAxisPoint( point._normal ), height ) );
         }
 
     private:
         /** @brief 층 @p layer 의 낙하 곡선을 @p x 에서 잰 값입니다. 자기 곡선이 없는 층은 공용 Shape 곡선입니다(GPU 표본 싣기와 CPU 변형이 같은 값을 쓴다). */
-        float32 evaluateLayerCurve( const vector<FloatCurve>& listCurve, size_t layer, float32 x ) const
+        float32 evaluateLayerCurve( const vector<FloatCurve>& curves, size_t layer, float32 x ) const
         {
-            const bool bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
-            return bOwnCurve ? *listCurve[layer].evaluate( x ) : evaluateCurve( _shapeParam, x ); // bOwnCurve 가 키를 확인했다
+            const bool bOwnCurve = layer < curves.size() && curves[layer]._keys.empty() == false;
+            return bOwnCurve ? *curves[layer].evaluate( x ) : evaluateCurve( _shapeParam, x ); // bOwnCurve 가 키를 확인했다
         }
 
     private:

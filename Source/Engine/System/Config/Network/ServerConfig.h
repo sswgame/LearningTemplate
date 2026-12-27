@@ -24,7 +24,7 @@ namespace sw
     class ValidationContext;
 
     /**
-     * @brief 영속 저장소 하나입니다 — 온라인 설정의 `_storeName` 이 `ServerConfig::_mapStore` 의 키로 하나를 고르고 그 서버의 모든 키트가 나눠 씁니다(키트별 저장소가 아닙니다).
+     * @brief 영속 저장소 하나입니다 — 온라인 설정의 `_storeName` 이 `ServerConfig::_storeMap` 의 키로 하나를 고르고 그 서버의 모든 키트가 나눠 씁니다(키트별 저장소가 아닙니다).
      * @details 드라이버는 필수입니다. 프로세스 안 저장소도 `memory` 라고 적습니다 — 항목을 빠뜨린 운영 서버가 재시작에 데이터를 잃는 저장소로 조용히 뜨지 않게 합니다(Nakama `database.address` 와 같은 자리, 기억에 의존).
      */
     REFLECT()
@@ -43,7 +43,7 @@ namespace sw
         string _secretEnvironment{};
     };
 
-    /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `ServerConfig::_mapCache` 의 키로 고르고, 드라이버는 저장소처럼 필수입니다. */
+    /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `ServerConfig::_cacheMap` 의 키로 고르고, 드라이버는 저장소처럼 필수입니다. */
     REFLECT()
     struct SW_API ServerCacheEntry
     {
@@ -164,7 +164,7 @@ namespace sw
         int32 _gameStreamPort{ 0 };
         /**
          * @brief 스트림 포트에 한 주소(IPv6 는 /64)가 열 수 있는 연결 수입니다. 한 주소가 연결만 열어 자리를 채우지 못하게 한다.
-         * @details 스트림 전송이 센다(`StreamTransportDesc::_maxConnectionsPerRemote`). 프록시 뒤면 `_listGameStreamTrustedProxy` 가 있어야 실제 주소로 센다.
+         * @details 스트림 전송이 센다(`StreamTransportDesc::_maxConnectionsPerRemote`). 프록시 뒤면 `_gameStreamTrustedProxies` 가 있어야 실제 주소로 센다.
          *          `_gameStreamPort` 를 열면 필수다(0 이면 기동 오류, 기본값 없음).
          */
         PROPERTY( Min = 0, Max = 4096 )
@@ -178,7 +178,7 @@ namespace sw
         Duration _gameStreamHandshakeTimeout{};
         /** @brief 스트림 포트 앞의 L4 · TLS 종단 프록시 IPv4 주소 목록입니다. 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 주소를 얻습니다. 비면 클라이언트가 바로 붙습니다. */
         PROPERTY()
-        vector<string> _listGameStreamTrustedProxy{};
+        vector<string> _gameStreamTrustedProxies{};
         /**
          * @brief 온라인 서비스(로그인 · 키트)를 띄웁니다. 켜면 옆 온라인 설정(`<이름>.online.json`)과 그것을 세우는 서버 서비스(GameFramework)가 이 서버에 있어야 하고, 없으면 기동을 멈춥니다.
          * @details 끈 서버에 옆 온라인 설정이 있어도 기동을 멈춘다. 파일이 있고 없음으로 켜고 끄면 이름 하나 틀린 설정이 온라인 없이 조용히 뜬다.
@@ -296,10 +296,10 @@ namespace sw
          * @details 표인 까닭은 `_base` 위에 덮을 때 항목이 키 단위로 합쳐지게 하려는 것이다(배열은 통째로 바뀌어 바깥 판이 사본이 된다). 옛 배열 꼴(`_listStore`)은 모르는 키로 거절된다.
          */
         PROPERTY()
-        map<string, ServerStoreEntry> _mapStore{};
-        /** @brief 메모리 캐시 표입니다. 키는 온라인 설정의 `_cacheName` 이 고르는 이름이다(`_mapStore` 와 같은 까닭으로 표다). */
+        map<string, ServerStoreEntry> _storeMap{};
+        /** @brief 메모리 캐시 표입니다. 키는 온라인 설정의 `_cacheName` 이 고르는 이름이다(`_storeMap` 와 같은 까닭으로 표다). */
         PROPERTY()
-        map<string, ServerCacheEntry> _mapCache{};
+        map<string, ServerCacheEntry> _cacheMap{};
 
         /**
          * @brief 칸 사이 규칙을 봅니다 — 받는 주소, GM 주소, 게임 포트 연결 상한 · 샤드 배치, 스트림 포트 · 한도, 신뢰 프록시 목록.

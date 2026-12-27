@@ -31,9 +31,9 @@ namespace sw
                 const bool    bInRange = -halfTurn <= angle && angle <= halfTurn;
                 if ( bInRange == false )
                 {
-                    utf8 arrMessage[constant::buffer::kMax256];
-                    formatTruncated( arrMessage, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
-                    reader.addError( "Character.PairedHalfTurnRange", node, arrMessage );
+                    utf8 messages[constant::buffer::kMax256];
+                    formatTruncated( messages, constant::buffer::kMax256, "attribute '%#' must be within -180 and 180 degrees", pName );
+                    reader.addError( "Character.PairedHalfTurnRange", node, messages );
                 }
             }
 
@@ -83,7 +83,7 @@ namespace sw
         PairedAnimationRootParams head;
         head._duration = content._duration;
         XMLFields::writeFieldText( root, head, head._duration, CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ) );
-        for ( const PairedAnimationRoleDef& role : content._listRole )
+        for ( const PairedAnimationRoleDef& role : content._roles )
         {
             XMLNode node = root.appendChild( "Role" );
             XMLFields::writeFieldText( node, role, role._name, role._name.view() );
@@ -111,7 +111,7 @@ namespace sw
             XMLFields::writeFieldText( node, role, role._exitState, role._exitState.view() );
             XMLFields::writeFieldText( node, role, role._exitBlend, CharacterDataReader::formatFloat( role._exitBlend.toSecondsFloat32() ) );
         }
-        for ( const PairedAnimationNotifyDef& notify : content._listNotify )
+        for ( const PairedAnimationNotifyDef& notify : content._notifies )
         {
             XMLNode node = root.appendChild( "Notify" );
             XMLFields::writeFieldText( node, notify, notify._name, notify._name.view() );
@@ -170,7 +170,7 @@ namespace sw
 
     optional<uint32> PairedAnimationDef::findRoleIndex( const hashed_string& roleName ) const
     {
-        return VectorUtil::findIndexBy<&PairedAnimationRoleDef::_name, uint32>( _content._listRole, roleName );
+        return VectorUtil::findIndexBy<&PairedAnimationRoleDef::_name, uint32>( _content._roles, roleName );
     }
 
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -267,14 +267,14 @@ namespace sw
             reader.addError( "Character.PairedRoleRepeated", node, "repeats role '%#'", role._name.c_str() );
             return;
         }
-        _content._listRole.push_back( std::move( role ) );
+        _content._roles.push_back( std::move( role ) );
     }
 
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
         const PairedAnimationNotifyDef notify = reader.readProperties<PairedAnimationNotifyDef>( node )._value;
         PairedAnimationDefInternal::validateNonNegative( reader, node, "time", notify._time );
-        _content._listNotify.push_back( notify );
+        _content._notifies.push_back( notify );
     }
 
     void PairedAnimationDef::readSelect( const XMLNode& node, CharacterDataReader& reader )
@@ -296,9 +296,9 @@ namespace sw
     {
         // 앵커는 정확히 하나 — 세션 시계가 앵커 플레이어의 시각이다.
         uint32 anchorCount = 0;
-        for ( size_t roleIndex = 0; roleIndex < _content._listRole.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _content._roles.size(); ++roleIndex )
         {
-            const PairedAnimationRoleDef& role = _content._listRole[roleIndex];
+            const PairedAnimationRoleDef& role = _content._roles[roleIndex];
             if ( role._bAnchor == false )
                 continue;
             ++anchorCount;
@@ -311,12 +311,12 @@ namespace sw
         if ( anchorCount != 1 )
             reader.addError( "Character.PairedAnchorCount", anchorCount == 0 ? "has no anchor role (exactly one role needs anchor=\"true\")" : "has more than one anchor role" );
 
-        for ( const PairedAnimationRoleDef& role : _content._listRole )
+        for ( const PairedAnimationRoleDef& role : _content._roles )
         {
             if ( role._startSeconds >= _content._duration.toSecondsFloat32() ) // 타임라인 위 시각이 float 초다
                 reader.addError( "Character.PairedRoleAfterEnd", "role '%#' starts at or after the end of the timeline", role._name.c_str() );
         }
-        for ( const PairedAnimationNotifyDef& notify : _content._listNotify )
+        for ( const PairedAnimationNotifyDef& notify : _content._notifies )
         {
             if ( notify._time > _content._duration.toSecondsFloat32() )
                 reader.addError( "Character.PairedNotifyAfterEnd", "notify '%#' is after the end of the timeline", notify._name.c_str() );
@@ -327,17 +327,17 @@ namespace sw
         if ( _content._bHasSelect && _content._select._role.empty() == false )
         {
             const optional<uint32> selectRoleIndex = findRoleIndex( _content._select._role );
-            utf8                   arrMessage[constant::buffer::kMax256];
-            arrMessage[0] = '\0';
+            utf8                   messages[constant::buffer::kMax256];
+            messages[0] = '\0';
             if ( selectRoleIndex.has_value() == false )
-                formatTruncated( arrMessage, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
-            else if ( _content._listRole[*selectRoleIndex]._bAnchor )
-                formatTruncated( arrMessage, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
-            if ( arrMessage[0] != '\0' )
-                reader.addError( "Character.PairedSelectRoleInvalid", arrMessage );
+                formatTruncated( messages, constant::buffer::kMax256, "<Select> names unknown role '%#'", _content._select._role.c_str() );
+            else if ( _content._roles[*selectRoleIndex]._bAnchor )
+                formatTruncated( messages, constant::buffer::kMax256, "<Select> role '%#' is the anchor (select measures another role from the anchor)", _content._select._role.c_str() );
+            if ( messages[0] != '\0' )
+                reader.addError( "Character.PairedSelectRoleInvalid", messages );
         }
         // 세션이 시각 순서로 한 커서를 지나며 낸다.
-        VectorUtil::sort<SortStability::Stable>( _content._listNotify, []( const PairedAnimationNotifyDef& lhs, const PairedAnimationNotifyDef& rhs )
+        VectorUtil::sort<SortStability::Stable>( _content._notifies, []( const PairedAnimationNotifyDef& lhs, const PairedAnimationNotifyDef& rhs )
         { return lhs._time < rhs._time; } );
     }
 } // namespace sw

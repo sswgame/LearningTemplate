@@ -142,14 +142,14 @@ namespace
     class WesternTestSight final : public sw::ILawWitnessSight
     {
     public:
-        sw::vector<uint64> _listBlind{};
+        sw::vector<uint64> _blindList{};
         mutable int32      _queryCount{ 0 };
 
         bool canWitnessSee( const sw::LawWitness& witness, const sw::float3& crimePosition ) const override
         {
             (void)crimePosition;
             ++_queryCount;
-            for ( const uint64 blindID : _listBlind )
+            for ( const uint64 blindID : _blindList )
             {
                 if ( blindID == witness._id )
                     return false;
@@ -172,18 +172,18 @@ namespace
             return witness;
         }
 
-        uint32 commit( const sw::hashed_string& crimeID, const sw::vector<sw::LawWitness>& listWitness, bool bMasked = false )
+        uint32 commit( const sw::hashed_string& crimeID, const sw::vector<sw::LawWitness>& witnesses, bool bMasked = false )
         {
-            return _law.commitCrime( crimeID, _region, sw::float3{}, listWitness, _sight, bMasked );
+            return _law.commitCrime( crimeID, _region, sw::float3{}, witnesses, _sight, bMasked );
         }
 
         /** @brief 쌓인 알림을 꺼내 @p type 의 수를 셉니다. */
         int32 popCount( sw::LawEvent::Type type )
         {
-            sw::vector<sw::LawEvent> listEvent;
-            _law.pollEvents( listEvent );
+            sw::vector<sw::LawEvent> events;
+            _law.pollEvents( events );
             int32 count = 0;
-            for ( const sw::LawEvent& event : listEvent )
+            for ( const sw::LawEvent& event : events )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -199,10 +199,10 @@ namespace
             record._bounty                = bounty;
             record._wantedLevel           = wantedLevel;
             sw::LawState                            reflected{ _catalog.getLawCatalog() };
-            sw::vector<sw::LawState::RegionRecord>& listRecord = sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::RegionRecord>>( reflected, "_listRecord" );
+            sw::vector<sw::LawState::RegionRecord>& records = sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::RegionRecord>>( reflected, "_records" );
             for ( int32 index = 0; index < ( bTwice ? 2 : 1 ); ++index )
             {
-                listRecord.push_back( record );
+                records.push_back( record );
             }
             sw::Archive written;
             sw::StateIO io( written );
@@ -221,7 +221,7 @@ namespace
             report._witnessID  = 77;
             report._incidentID = incidentID;
             report._remaining  = sw::Countdown( sw::Duration::fromSeconds( 3 ) );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::PendingReport>>( reflected, "_listPending" ).push_back( report );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::PendingReport>>( reflected, "_pendingList" ).push_back( report );
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -235,25 +235,25 @@ namespace
 
         int32 popCount( sw::WesternHorse& horse, sw::WesternHorseEvent::Type type )
         {
-            sw::vector<sw::WesternHorseEvent> listEvent;
-            horse.pollEvents( listEvent );
+            sw::vector<sw::WesternHorseEvent> events;
+            horse.pollEvents( events );
             int32 count = 0;
-            for ( const sw::WesternHorseEvent& event : listEvent )
+            for ( const sw::WesternHorseEvent& event : events )
             {
                 count += event._type == type ? 1 : 0;
             }
             return count;
         }
 
-        bool readFixture( const sw::hashed_string& horseID, float32 healthCore, float32 staminaCore, float32 hoursSinceBrush, const sw::vector<sw::hashed_string>& listAbility = {}, int32 bondLevel = 1 )
+        bool readFixture( const sw::hashed_string& horseID, float32 healthCore, float32 staminaCore, float32 hoursSinceBrush, const sw::vector<sw::hashed_string>& abilities = {}, int32 bondLevel = 1 )
         {
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
             sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
-            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listAbility" ) = listAbility;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_abilityList" ) = abilities;
             sw::NeedSet& needs         = sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" );
-            needs._listValue[0]._value = healthCore;
-            needs._listValue[1]._value = staminaCore;
+            needs._valueList[0]._value = healthCore;
+            needs._valueList[1]._value = staminaCore;
             sw::test::ReflectedFieldRead::edit<float32>( reflected, "_hoursSinceBrush" )                   = hoursSinceBrush;
             sw::BondValue bond;
             bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
@@ -272,15 +272,15 @@ namespace
     {
         sw::WesternSurvival _survival{ requireSurvival( _catalog, _items ) };
 
-        bool readFixture( float32 healthCore, uint8 bSlowAimActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
+        bool readFixture( float32 healthCore, uint8 bSlowAimActive, const sw::vector<uint64>& marks = {}, int32 deadEyeLevel = 2 )
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
-            sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_listMark" ) = listMark;
-            sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
+            sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_marks" ) = marks;
+            sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._valueList.front()._value = healthCore; // 첫 수치가 체력 코어다
             sw::test::ReflectedFieldRead::edit<int32>( reflected, "_deadEyeLevel" )          = deadEyeLevel;
             sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bSlowAimActive" )        = bSlowAimActive;
-            sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_arrGauge" ); // 고정 배열의 첫 칸
+            sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_gauges" ); // 고정 배열의 첫 칸
             for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::SlowAim } )
             {
                 pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );
@@ -327,7 +327,7 @@ SW_TEST_CASE_F( WesternLawTest, CrimeNumbersAndUnwitnessedCrimes )
     SW_EXPECT_EQUAL( uint32( 1 ), commit( "theft", {} ) );
     SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Type::Unwitnessed ) );
 
-    _sight._listBlind.push_back( 9 );
+    _sight._blindList.push_back( 9 );
     SW_EXPECT_EQUAL( uint32( 2 ), commit( "theft", { makeWitness( 9, true ) } ) ); // 보안관이어도 못 보면 없는 일이다
     SW_EXPECT_EQUAL( 1, popCount( sw::LawEvent::Type::Unwitnessed ) );
 
@@ -342,7 +342,7 @@ SW_TEST_CASE_F( WesternLawTest, CrimeNumbersAndUnwitnessedCrimes )
 SW_TEST_CASE_F( WesternLawTest, CommitCrimeAnswersWhetherAnyoneSawIt )
 {
     bool bWitnessed = true;
-    _sight._listBlind.push_back( 9 );
+    _sight._blindList.push_back( 9 );
     SW_EXPECT_TRUE( _law.commitCrime( "theft", _region, sw::float3{}, { makeWitness( 9, false ) }, _sight, false, &bWitnessed ) != 0 );
     SW_EXPECT_FALSE( bWitnessed );
     SW_EXPECT_EQUAL( 1, _sight._queryCount );
@@ -489,17 +489,17 @@ SW_TEST_CASE_F( WesternLawTest, WantedCoolsWhileUnseen )
     (void)fresh.commitCrime( "murder", _region, sw::float3{}, { makeWitness( 1, true ) }, _sight, false );
     SW_REQUIRE_TRUE( fresh.findPursuit( _region ) != nullptr );
     SW_EXPECT_EQUAL( sw::hashed_string( "Manhunt" ), fresh.findPursuit( _region )->_name );
-    sw::vector<sw::LawEvent> listPolled;
-    fresh.pollEvents( listPolled );
-    listPolled.clear();
+    sw::vector<sw::LawEvent> polledList;
+    fresh.pollEvents( polledList );
+    polledList.clear();
 
     fresh.update( sw::GameSeconds{ 120.0f } );
     SW_EXPECT_EQUAL( 1, fresh.getWantedLevel( _region ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Search" ), fresh.findPursuit( _region )->_name );
-    fresh.pollEvents( listPolled );
+    fresh.pollEvents( polledList );
     int32 lowered = 0;
     int32 changed = 0;
-    for ( const sw::LawEvent& event : listPolled )
+    for ( const sw::LawEvent& event : polledList )
     {
         lowered += event._type == sw::LawEvent::Type::WantedLowered ? 1 : 0;
         changed += event._type == sw::LawEvent::Type::PursuitChanged ? 1 : 0;
@@ -692,7 +692,7 @@ namespace
     /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
     sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
     {
-        for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
+        for ( const utf8* pActivity : sw::WesternHorse::kCareActivities )
         {
             if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
                 return sw::hashed_string( pActivity );
@@ -736,7 +736,7 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
 /** @brief [WesternHorseTest] 말은 표의 돌봄만 안다 — 씬이 잘못 적은 활동 id 를 가려낸다 */
 SW_TEST_CASE_F( WesternHorseTest, OnlyListedCareActivitiesAreKnown )
 {
-    for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
+    for ( const utf8* pActivity : sw::WesternHorse::kCareActivities )
     {
         SW_EXPECT_TRUE( sw::WesternHorse::isCareActivity( sw::hashed_string( pActivity ) ) );
     }
@@ -1287,8 +1287,8 @@ SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
     SW_EXPECT_NEAR( 15.0f, _survival.computeWarmth(), kWesternTolerance );
     const sw::WesternHuntWeaponFragment* pSmallWeapon = _items.findFragment<sw::WesternHuntWeaponFragment>( "varmint" );
     SW_REQUIRE_TRUE( pSmallWeapon != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pSmallWeapon->_listSize.size() );
-    SW_EXPECT_TRUE( pSmallWeapon->_listSize[0] == sw::WesternAnimalSize::Small );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pSmallWeapon->_sizes.size() );
+    SW_EXPECT_TRUE( pSmallWeapon->_sizes[0] == sw::WesternAnimalSize::Small );
 }
 
 /** @brief [WesternHorseTest] 회복 빠르기와 탈진 문턱은 품종 데이터다 — 느리게 차고 가득 차야 풀리는 품종은 보통 품종이 풀리는 10 초 뒤에도 탈진이다 */

@@ -19,32 +19,32 @@ namespace sw::editor
 
     KartItemTableEditModel::KartItemTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<KartItemCatalog>{ stack, std::move( readInteraction ) }
-        , _listRank{}
+        , _ranks{}
     {
     }
 
     void KartItemTableEditModel::rebuildRows()
     {
-        _listRank.clear();
+        _ranks.clear();
         if ( isRuntimeLoaded() == false )
             return;
-        vector<int32> listRank;
-        collectChildren( getDocument().getParsed().getRootIndex(), kRankElement, listRank );
+        vector<int32> ranks;
+        collectChildren( getDocument().getParsed().getRootIndex(), kRankElement, ranks );
         // 로더는 `<RankTable>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 표 전체가 실패한다) — 번호로 짝짓는다
-        if ( matchRuntimeCount( listRank.size(), _runtime.getRankTables().size() ) == false )
+        if ( matchRuntimeCount( ranks.size(), _runtime.getRankTables().size() ) == false )
             return;
-        _listRank.resize( listRank.size() );
-        for ( size_t index = 0; index < listRank.size(); ++index )
+        _ranks.resize( ranks.size() );
+        for ( size_t index = 0; index < ranks.size(); ++index )
         {
-            _listRank[index]._element = listRank[index];
-            collectChildren( listRank[index], kEntryElement, _listRank[index]._listEntry );
+            _ranks[index]._element = ranks[index];
+            collectChildren( ranks[index], kEntryElement, _ranks[index]._entryList );
         }
     }
 
     KartRankRangeDef KartItemTableEditModel::makeRange( uint32 rank ) const
     {
         KartRankRangeDef range;
-        if ( rank < _listRank.size() )
+        if ( rank < _ranks.size() )
         {
             range._fromPlace = _runtime.getRankTables()[rank]._fromPlace;
             range._toPlace   = _runtime.getRankTables()[rank]._toPlace;
@@ -54,9 +54,9 @@ namespace sw::editor
 
     optional<int32> KartItemTableEditModel::findEntryElement( uint32 rank, uint32 entry ) const
     {
-        if ( rank >= _listRank.size() || entry >= _listRank[rank]._listEntry.size() )
+        if ( rank >= _ranks.size() || entry >= _ranks[rank]._entryList.size() )
             return nullopt;
-        return _listRank[rank]._listEntry[entry];
+        return _ranks[rank]._entryList[entry];
     }
 
     string_view KartItemTableEditModel::getEntryItem( uint32 rank, uint32 entry ) const
@@ -77,20 +77,20 @@ namespace sw::editor
 
     bool KartItemTableEditModel::addRank( uint32 rank )
     {
-        if ( rank >= _listRank.size() )
+        if ( rank >= _ranks.size() )
             return false;
         int32 lastPlace = 0;
         for ( const KartRankTable& table : _runtime.getRankTables() )
         {
             lastPlace = MathUtil::max( lastPlace, table._toPlace );
         }
-        return duplicateElement( _listRank[rank]._element, { makeInteger( kFromAttribute, lastPlace + 1 ), makeInteger( kToAttribute, lastPlace + 1 ) } );
+        return duplicateElement( _ranks[rank]._element, { makeInteger( kFromAttribute, lastPlace + 1 ), makeInteger( kToAttribute, lastPlace + 1 ) } );
     }
 
     bool KartItemTableEditModel::removeRank( uint32 rank )
     {
-        const bool bRemovable = rank < _listRank.size() && _listRank.size() > 1;
-        return bRemovable && removeElement( _listRank[rank]._element );
+        const bool bRemovable = rank < _ranks.size() && _ranks.size() > 1;
+        return bRemovable && removeElement( _ranks[rank]._element );
     }
 
     bool KartItemTableEditModel::addEntry( uint32 rank, uint32 entry )

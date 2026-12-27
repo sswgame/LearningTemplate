@@ -30,7 +30,7 @@
     #error "A shipping build links its modules statically - SW_SHIPPING needs SW_STATIC_MODULES (cmake/Modules/Config/BuildOptions.cmake)"
 #endif
 
-// 플랫폼의 열거자(`build::Platform` · 사용자 설정의 `UserSettingPlatform`) · 데이터 이름(`build::kArrPlatformID`) · 이 빌드의 플랫폼(`build::kPlatform`)을 한 목록에서 낸다.
+// 플랫폼의 열거자(`build::Platform` · 사용자 설정의 `UserSettingPlatform`) · 데이터 이름(`build::kPlatformIDs`) · 이 빌드의 플랫폼(`build::kPlatform`)을 한 목록에서 낸다.
 // 셋째 칸은 그 플랫폼의 툴체인 파일(`cmake/Toolchain/Platform/`)이 정의하는 매크로다. 플랫폼을 더하면 여기 한 줄이다(그 플랫폼의 컴파일러 대조는 `TargetMacroCheck.h` 에 적는다).
 #define SW_BUILD_PLATFORM_LIST( X )              \
     X( Windows, "windows", SW_PLATFORM_WINDOWS ) \
@@ -78,7 +78,7 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 목록에서 나온다. */
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kPlatformIDs` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 목록에서 나온다. */
     enum class Platform : uint8
     {
 #define SW_BUILD_PLATFORM_ENUMERATOR( id, text, macro ) id,
@@ -87,7 +87,7 @@ namespace sw::build
         Count,
     };
     /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
-    inline constexpr const utf8* kArrPlatformID[] = {
+    inline constexpr const utf8* kPlatformIDs[] = {
 #define SW_BUILD_PLATFORM_ID( id, text, macro ) text,
         SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ID )
 #undef SW_BUILD_PLATFORM_ID
@@ -108,7 +108,7 @@ namespace sw::build
 #undef SW_BUILD_PLATFORM_IS_DEFINED
 #undef SW_BUILD_PLATFORM_MACRO_TEXT
     /** @brief 데이터에 적는 이 빌드의 플랫폼 이름입니다. */
-    inline constexpr const utf8* kPlatformID = kArrPlatformID[static_cast<size_t>( kPlatform )];
+    inline constexpr const utf8* kPlatformID = kPlatformIDs[static_cast<size_t>( kPlatform )];
     /** @brief Android 빌드면 true 입니다. */
     inline constexpr bool kAndroid = kPlatform == Platform::Android;
 

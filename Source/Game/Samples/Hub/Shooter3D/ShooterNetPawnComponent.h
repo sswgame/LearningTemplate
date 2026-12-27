@@ -5,7 +5,7 @@
  *          고정 틱(`_netTickInterval`)으로 돈다 — 예측과 서버 시뮬레이션이 같은 걸음 크기여야 재조정이 맞는다. 켜지면 몸 이동을 네트워크 몫으로 돌린다(`setNetDriven`).
  *          선의 입력은 폰 의도(`ControlIntent`) 하나다(언리얼 `PlayerController` → 서버 RPC · 유니티 Netcode `ICommandData` 자리). 예전의 자기 입력 바이트(이동 · 달리기 · 점프)는 지웠다 —
  *          사격 · 무기 버튼과 시선이 몸 이동과 같은 길로 서버에 닿는다.
- *          - 서버: 접속마다 몸 하나다(언리얼 DM 의 접속마다 폰 · 유니티 NGO 플레이어 프리팹). 자리 0 은 씬의 플레이어 몸이고 나머지 자리(`_listGuestSpawn`)는 접속이 앉을 때 그 몸의 설정을 옮겨
+ *          - 서버: 접속마다 몸 하나다(언리얼 DM 의 접속마다 폰 · 유니티 NGO 플레이어 프리팹). 자리 0 은 씬의 플레이어 몸이고 나머지 자리(`_guestSpawns`)는 접속이 앉을 때 그 몸의 설정을 옮겨
  *            세우고 나가면 거둔다(`ServerPawn`). 걸음 · 스폰은 남의 오브젝트라 모두 틱 뒤(게임 스레드)에 한다. 틱마다 자리의 연결에서 다음 입력 틱을 꺼내
  *            (`ReplicationServer::popNextIntent`, 온 만큼 흐른 시간의 몫 안에서 — 오지 않았으면 그 자리) `ShooterBodyMovementComponent::simulate` 로 움직이고, 상태를 소유자 상태(그 입력 틱과 한 쌍)와
  *            복제 객체로 싣는다. 꺼낸 의도는 원격 조종자(`RemoteControllerComponent`)에도 넣어 폰의 시선 · 감시 값이 그 의도를 따른다(사격 · 무기는 걸음이 한다). 복제 객체 자리는 관심 영역 정책(`InterestReplicationPolicy`)에 알린다.
@@ -221,10 +221,10 @@ namespace sw
          */
         [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterHitResult& outHit );
         /**
-         * @brief 서버의 근접 판정 가운데 다른 플레이어 몫입니다 — 이번 프레임의 칼날(@p listPrevious → @p listCurrent 의 점마다, 그리고 지금 칼날)이 닿은 몸을 모읍니다(씬 자리, 틱 뒤 · 게임 스레드).
+         * @brief 서버의 근접 판정 가운데 다른 플레이어 몫입니다 — 이번 프레임의 칼날(@p previousList → @p currentList 의 점마다, 그리고 지금 칼날)이 닿은 몸을 모읍니다(씬 자리, 틱 뒤 · 게임 스레드).
          * @details 사격과 같은 되감은 캡슐이다(휘두른 클라이언트가 보던 틱). 적은 물리 히트박스(`MeleeHit::sweep`)가 맡으므로 들지 않는다. 같은 몸이 겹쳐 들 수 있다.
          */
-        void collectRewoundMelee( const GameObjectManager& manager, const GameObject& shooter, const vector<float3>& listPrevious, const vector<float3>& listCurrent, float32 radius, ControlViewTick viewTick, vector<GameObjectHandle>& outListTarget ) const;
+        void collectRewoundMelee( const GameObjectManager& manager, const GameObject& shooter, const vector<float3>& previousList, const vector<float3>& currentList, float32 radius, ControlViewTick viewTick, vector<GameObjectHandle>& outTargets ) const;
         /** @brief 몸 @p pawnObject 를 조종하는 계정의 매치 점수를 순위표에 냅니다(서버, 틱 뒤 · 게임 스레드). 판이 끝날 때 플레이어가 부릅니다 — 클라이언트 · 매치가 아닌 판은 아무 일도 없다. */
         void reportMatchScore( const GameObject& pawnObject );
         /** @brief 매치 서버의 판이면 true 입니다(활성 미니게임이 매치이고 이 월드가 서버다). */
@@ -234,12 +234,12 @@ namespace sw
         /** @brief 몸 @p pawnObject 를 조종하는 연결이 있으면 true 입니다(서버). */
         bool hasController( const GameObject& pawnObject ) const;
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */
-        void collectPlayerObjects( vector<GameObjectHandle>& outListObject ) const;
+        void collectPlayerObjects( vector<GameObjectHandle>& outObjects ) const;
         /** @brief 서버 — 접속이 조종 중인 몸마다 `visit( 연결 번호, 몸 오브젝트 )` 를 부릅니다. 나간 자리는 빼고, 클라이언트에는 자리가 없습니다. */
         template <typename TVisit>
         void forEachConnectedPawn( TVisit&& visit ) const
         {
-            for ( const ServerPawn& pawn : _listServerPawn )
+            for ( const ServerPawn& pawn : _serverPawns )
             {
                 if ( pawn.hasConnection() && pawn._bLeft == SW_FALSE )
                     visit( pawn._connectionID, pawn._object );
@@ -280,7 +280,7 @@ namespace sw
         /** @brief 거절한 맞음 주장 수입니다(서버 — 기록에 그 휘두름이 없거나 표적이 칼날 밖이거나 표적이 사라졌다). */
         uint32 getRejectedClaimCount() const { return _rejectedClaimCount; }
         /** @brief 렌더 시각의 적을 모읍니다(클라이언트 — 앞뒤 스냅샷을 보간한다). */
-        void collectReplicatedEnemies( vector<ShooterReplicatedEnemy>& outListEnemy ) const;
+        void collectReplicatedEnemies( vector<ShooterReplicatedEnemy>& outEnemies ) const;
         /** @brief 랙 보정으로 판정한 광선 수입니다(서버). */
         uint32 getRewoundShotCount() const { return _rewoundShotCount; }
         /** @brief 되감아 맞힌 광선 수입니다(서버). */
@@ -302,7 +302,7 @@ namespace sw
         /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
         struct ServerPawn : ServerPawnSlot
         {
-            vector<MeleeHitClaim>            _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            vector<MeleeHitClaim>            _pendingClaims{};            ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
             KeyedRingBuffer<float64>         _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
             optional<uint32>                 _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
             uint64                           _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
@@ -372,7 +372,7 @@ namespace sw
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
         float64           computeFloorTime( int64 floorTick ) const { return MovingPlatformTickOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
-        uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
+        uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _serverPawns.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트
         /** @brief 남의 몸 하나의 화면 시각 표본입니다(자세와 표가 적는 것). 몸의 자세 형식을 이 헤더에 들이지 않으려고 cpp 에 정의한다. */
@@ -401,19 +401,19 @@ namespace sw
         /** @brief 계정 @p accountID 의 매치 점수를 정의의 순위표에 냅니다(서버 권위 제출 — `ILeaderboardScoreSink`). 매치가 아니거나 이미 냈으면 아무 일도 없다. */
         void reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID );
         /** @brief 적 @p object 의 히트박스 바디 자세를 지금 물리 씬에서 읽습니다(절대 자리, 에셋 바디 순서). 바디가 아직 없으면 비웁니다. */
-        static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody );
+        static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outBodies );
         /** @brief 되감은 적 하나의 바디들에 광선을 물어 가장 가까운 맞음을 찾습니다. */
         [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
-                                                                vector<PhysicsCastHit3D>& inoutListCastScratch, CharacterHitResult& outHit );
+                                                                vector<PhysicsCastHit3D>& inoutCastScratchList, CharacterHitResult& outHit );
         static RemoteControllerComponent* findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn );
         /** @brief 입력 틱이 없는 프레임의 발동까지 놓치지 않게 이번 프레임 폰 의도의 발동을 모읍니다(클라이언트, 프레임마다). */
         void collectPendingTriggers( const ShooterBodyMovementComponent& movement );
         /** @brief 이 입력 틱에 보낼 의도를 만들고 모은 발동을 비웁니다. 멈춘 몸(입력 초점이 없는 월드)은 시선만 남긴 빈 의도입니다. */
         ControlIntent takeNetIntent( const ShooterBodyMovementComponent& movement );
         /** @brief 바닥 틱 @p floorTick 의 걸음을 냅니다. 모르면(없음) 비웁니다. */
-        void computeFloorSteps( const ShooterGameModeComponent& gameMode, optional<int64> floorTick, vector<ShooterFloorStep>& outListFloor ) const;
+        void computeFloorSteps( const ShooterGameModeComponent& gameMode, optional<int64> floorTick, vector<ShooterFloorStep>& outFloors ) const;
         /** @brief 쏜 몸 @p shooter 가 보던 시각의 다른 몸들입니다(절대 자리). 바닥 위의 몸은 쏜 사람의 화면처럼 그 명령의 바닥에 얹는다. */
-        void collectRewoundBodies( const ServerPawn& shooter, float64 seenTick, vector<LagRecord>& outListRecord ) const;
+        void collectRewoundBodies( const ServerPawn& shooter, float64 seenTick, vector<LagRecord>& outRecords ) const;
         /** @brief 클라이언트가 지금 그리는 바닥 틱입니다(예측 시각). 모르면 없음입니다. */
         optional<int64> findDisplayFloorTick() const;
 
@@ -421,7 +421,7 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
         HubPawnNetSettings _net;
         PROPERTY( Category = "Network", DisplayName = "Guest Spawns", Units = m, Tooltip = "Feet position of each further player of a server; the scene body is the first seat, so the server seats one more than this list" )
-        vector<float3> _listGuestSpawn{};
+        vector<float3> _guestSpawns{};
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
         float32 _pawnHitHeight{ 1.8f };
 
@@ -432,23 +432,23 @@ namespace sw
         PROPERTY( Transient )
         vector<uint8> _bytesScratch;
         PROPERTY( Transient )
-        vector<MeleeHitClaim> _listClaim; ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
+        vector<MeleeHitClaim> _claims; ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
         PROPERTY( Transient )
-        vector<ServerPawn> _listServerPawn; ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
+        vector<ServerPawn> _serverPawns; ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
         PROPERTY( Transient )
         RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 몸
         PROPERTY( Transient )
-        vector<int32> _listConnectionScratch;
+        vector<int32> _connectionScratchList;
         PROPERTY( Transient )
-        vector<LagRecord> _listLagScratch;
+        vector<LagRecord> _lagScratchList;
         PROPERTY( Transient )
-        vector<PhysicsCastHit3D> _listRewindCastScratch; ///< 서버 — 되감은 바디마다 `raycastAll` 결과를 받는 그릇
+        vector<PhysicsCastHit3D> _rewindCastScratchList; ///< 서버 — 되감은 바디마다 `raycastAll` 결과를 받는 그릇
         PROPERTY( Transient )
-        vector<ShooterFloorStep> _listFloorScratch;
+        vector<ShooterFloorStep> _floorScratchList;
         PROPERTY( Transient )
-        vector<uint32> _listEnemyNetObjectID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
+        vector<uint32> _enemyNetObjectIDs; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
         PROPERTY( Transient )
-        vector<uint32> _listNetObjectScratch;
+        vector<uint32> _netObjectScratchList;
         PROPERTY( Transient )
         LagCompensationHistory _lagHistory; ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
         PROPERTY( Transient )

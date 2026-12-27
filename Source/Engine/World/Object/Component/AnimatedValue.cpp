@@ -75,26 +75,26 @@ namespace sw
                 const PropertyInfo& property = *leaf._pProperty;
                 if ( leaf._pEnum != nullptr && property._bIsBitField == SW_FALSE )
                 {
-                    outValue._arrChannel[0] = static_cast<float64>( leaf._pEnum->readValueFromMemory( property.getRawPointer( leaf._pOwner ) ) );
-                    outValue._channelCount  = 1;
-                    outValue._bStep         = true;
+                    outValue._channelArray[0] = static_cast<float64>( leaf._pEnum->readValueFromMemory( property.getRawPointer( leaf._pOwner ) ) );
+                    outValue._channelCount    = 1;
+                    outValue._bStep           = true;
                     return true;
                 }
                 const uint32 count        = property._bIsBitField == SW_TRUE ? 0 : AnimatedPropertyUtil::findInterpolatedCount( leaf._builtinIndex );
                 const bool   bSingleAngle = count == 1 && isAngle( leaf._builtinIndex );
                 if ( count > 1 || bSingleAngle )
                 {
-                    float32 arrComponent[AnimatedValue::kMaxChannelCount]{};
-                    AnimatedPropertyUtil::readComponents( leaf._builtinIndex, count, property.getRawPointer( leaf._pOwner ), arrComponent );
+                    float32 components[AnimatedValue::kMaxChannelCount]{};
+                    AnimatedPropertyUtil::readComponents( leaf._builtinIndex, count, property.getRawPointer( leaf._pOwner ), components );
                     for ( uint32 index = 0; index < count; ++index )
                     {
-                        outValue._arrChannel[index] = static_cast<float64>( arrComponent[index] );
+                        outValue._channelArray[index] = static_cast<float64>( components[index] );
                     }
                     outValue._channelCount = count;
                     return true;
                 }
                 // 수 한 칸(정수 · 시간 길이 · bool 포함)은 float32 를 거치지 않는다 — 복원이 원래 값을 그대로 돌려놓는다.
-                if ( property.readObjectNumber( leaf._builtinIndex, leaf._pOwner, outValue._arrChannel[0] ) == false )
+                if ( property.readObjectNumber( leaf._builtinIndex, leaf._pOwner, outValue._channelArray[0] ) == false )
                     return false;
                 outValue._channelCount = 1;
                 const bool bBool       = property._bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinType( leaf._builtinIndex ) == ReflectBuiltinType::Bool;
@@ -111,14 +111,14 @@ namespace sw
                 bool         bSame = true;
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    bSame = bSame && current._arrChannel[index] == value._arrChannel[index];
+                    bSame = bSame && current._channelArray[index] == value._channelArray[index];
                 }
                 if ( bSame )
                     return false;
                 const PropertyInfo& property = *leaf._pProperty;
                 if ( leaf._pEnum != nullptr && property._bIsBitField == SW_FALSE )
                 {
-                    const int64 raw = static_cast<int64>( value._arrChannel[0] );
+                    const int64 raw = static_cast<int64>( value._channelArray[0] );
                     if ( leaf._pEnum->isDeclaredValue( raw ) == false )
                         return false;
                     leaf._pEnum->writeValueToMemory( property.getRawPointer( leaf._pOwner ), raw );
@@ -127,18 +127,18 @@ namespace sw
                 const bool bAngle = property._bIsBitField == SW_FALSE && isAngle( leaf._builtinIndex );
                 if ( current._channelCount > 1 || bAngle )
                 {
-                    float32 arrComponent[AnimatedValue::kMaxChannelCount]{};
+                    float32 components[AnimatedValue::kMaxChannelCount]{};
                     for ( uint32 index = 0; index < current._channelCount; ++index )
                     {
-                        arrComponent[index] = static_cast<float32>( index < count ? value._arrChannel[index] : current._arrChannel[index] );
+                        components[index] = static_cast<float32>( index < count ? value._channelArray[index] : current._channelArray[index] );
                     }
-                    return AnimatedPropertyUtil::writeComponents( leaf._builtinIndex, current._channelCount, property.getRawPointer( leaf._pOwner ), arrComponent );
+                    return AnimatedPropertyUtil::writeComponents( leaf._builtinIndex, current._channelCount, property.getRawPointer( leaf._pOwner ), components );
                 }
                 // 그 타입이 담지 못하는 값(정수 범위 밖 · unorm 범위 밖)은 쓰지 않고 지금 값을 둔다.
-                if ( property.writeObjectNumber( leaf._builtinIndex, leaf._pOwner, value._arrChannel[0] ) == false )
+                if ( property.writeObjectNumber( leaf._builtinIndex, leaf._pOwner, value._channelArray[0] ) == false )
                     return false;
                 AnimatedValue written{};
-                return readLeaf( leaf, written ) && written._arrChannel[0] != current._arrChannel[0];
+                return readLeaf( leaf, written ) && written._channelArray[0] != current._channelArray[0];
             }
         };
     } // namespace
@@ -146,19 +146,19 @@ namespace sw
     AnimatedValue AnimatedValue::makeFromFloat4( const float4& value, const uint32 channelCount, const bool bUnset )
     {
         AnimatedValue result{};
-        result._arrChannel[0] = value._x;
-        result._arrChannel[1] = value._y;
-        result._arrChannel[2] = value._z;
-        result._arrChannel[3] = value._w;
-        result._channelCount  = channelCount;
-        result._bUnset        = bUnset;
+        result._channelArray[0] = value._x;
+        result._channelArray[1] = value._y;
+        result._channelArray[2] = value._z;
+        result._channelArray[3] = value._w;
+        result._channelCount    = channelCount;
+        result._bUnset          = bUnset;
         return result;
     }
 
     float4 AnimatedValue::toFloat4() const
     {
-        return float4{ static_cast<float32>( _arrChannel[0] ), static_cast<float32>( _arrChannel[1] ), static_cast<float32>( _arrChannel[2] ),
-                       static_cast<float32>( _arrChannel[3] ) };
+        return float4{ static_cast<float32>( _channelArray[0] ), static_cast<float32>( _channelArray[1] ), static_cast<float32>( _channelArray[2] ),
+                       static_cast<float32>( _channelArray[3] ) };
     }
 
     uint32 AnimatedPropertyUtil::findInterpolatedCount( const ReflectBuiltinIndex builtinIndex )
@@ -191,7 +191,7 @@ namespace sw
         return 0;
     }
 
-    void AnimatedPropertyUtil::readComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, const void* pValue, float32* pOutArrComponent )
+    void AnimatedPropertyUtil::readComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, const void* pValue, float32* pOutComponents )
     {
         switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
         {
@@ -199,12 +199,12 @@ namespace sw
             {
                 float64 number = 0.0;
                 if ( ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
-                    pOutArrComponent[0] = static_cast<float32>( number );
+                    pOutComponents[0] = static_cast<float32>( number );
                 return;
             }
             case ReflectBuiltinLayout::Angle:
             {
-                pOutArrComponent[0] = static_cast<const Radians*>( pValue )->radians(); // 성분은 라디안으로 섞는다(키 글은 도로 읽힌다)
+                pOutComponents[0] = static_cast<const Radians*>( pValue )->radians(); // 성분은 라디안으로 섞는다(키 글은 도로 읽힌다)
                 return;
             }
             case ReflectBuiltinLayout::Float32:
@@ -212,7 +212,7 @@ namespace sw
                 const float32* pComponent = static_cast<const float32*>( pValue ); // f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다)
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    pOutArrComponent[index] = pComponent[index];
+                    pOutComponents[index] = pComponent[index];
                 }
                 return;
             }
@@ -223,14 +223,14 @@ namespace sw
         }
     }
 
-    bool AnimatedPropertyUtil::writeComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, void* pValue, const float32* pArrComponent )
+    bool AnimatedPropertyUtil::writeComponents( const ReflectBuiltinIndex builtinIndex, const uint32 count, void* pValue, const float32* pComponents )
     {
-        float32 arrCurrent[AnimatedValue::kMaxChannelCount]{};
-        readComponents( builtinIndex, count, pValue, arrCurrent );
+        float32 currentArray[AnimatedValue::kMaxChannelCount]{};
+        readComponents( builtinIndex, count, pValue, currentArray );
         bool bSame = true;
         for ( uint32 index = 0; index < count; ++index )
         {
-            bSame = bSame && arrCurrent[index] == pArrComponent[index];
+            bSame = bSame && currentArray[index] == pComponents[index];
         }
         if ( bSame )
             return false;
@@ -238,11 +238,11 @@ namespace sw
         {
             case ReflectBuiltinLayout::Number:
             {
-                return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( pArrComponent[0] ) );
+                return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( pComponents[0] ) );
             }
             case ReflectBuiltinLayout::Angle:
             {
-                *static_cast<Radians*>( pValue ) = Radians::fromRadians( pArrComponent[0] );
+                *static_cast<Radians*>( pValue ) = Radians::fromRadians( pComponents[0] );
                 return true;
             }
             case ReflectBuiltinLayout::Float32:
@@ -250,7 +250,7 @@ namespace sw
                 float32* pComponent = static_cast<float32*>( pValue );
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    pComponent[index] = pArrComponent[index];
+                    pComponent[index] = pComponents[index];
                 }
                 return true;
             }

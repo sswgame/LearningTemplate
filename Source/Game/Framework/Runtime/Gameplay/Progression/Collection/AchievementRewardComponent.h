@@ -39,12 +39,12 @@ namespace sw
         bool hasClaimedReward( const hashed_string& achievementID ) const;
 
         FUNCTION( Watch = "AchievementReward.ClaimedCount", Tooltip = "How many achievement rewards the target has claimed" )
-        int32 getClaimedCount() const { return static_cast<int32>( _listClaimed.size() ); }
+        int32 getClaimedCount() const { return static_cast<int32>( _claimedList.size() ); }
 
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listClaimed{};
+        vector<hashed_string> _claimedList{};
     };
 } // namespace sw

@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    /** @brief 플레이어나 한 적 패턴의 모습입니다(`ActionPlatformerViewComponent::_listBodyVisual` 의 한 줄). */
+    /** @brief 플레이어나 한 적 패턴의 모습입니다(`ActionPlatformerViewComponent::_bodyVisualList` 의 한 줄). */
     REFLECT()
     struct ActionPlatformerBodyVisual
     {
@@ -77,7 +77,7 @@ namespace sw
         static uint8 getPress( const GameModeInput& input, const hashed_string& action, uint8 press );
         /** @brief 스테이지를 보입니다. 타일 · 플레이어 자리는 절대 자리다. */
         void showStage( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
-        /** @brief 플레이어와 적을 보입니다. 모습(`_listBodyVisual`)을 적지 않은 몸은 상자다. */
+        /** @brief 플레이어와 적을 보입니다. 모습(`_bodyVisualList`)을 적지 않은 몸은 상자다. */
         void showBodies( const ActionPlatformerGameModeComponent& director, GameObjectManager& manager );
         /** @brief 패턴 @p patternID(플레이어는 빈 이름)의 모습입니다. 적지 않았으면 nullptr 입니다. */
         const ActionPlatformerBodyVisual* findBodyVisual( const hashed_string& patternID ) const;
@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Strike Color", Tooltip = "Player color while a move's active frames run" )
         SRGBColor _strikeColor{};
         PROPERTY( Category = "View", DisplayName = "Body Visuals", Tooltip = "Looks of the player (empty pattern) and of enemy patterns; a body without a look is drawn as a box" )
-        vector<ActionPlatformerBodyVisual> _listBodyVisual{};
+        vector<ActionPlatformerBodyVisual> _bodyVisualList{};
         PROPERTY( Category = "View", DisplayName = "Aim Marker Distance", Tooltip = "Distance of the aim marker from the player (drawn only with an Aim Direction Action)", Min = 0.1, Units = m )
         float32 _aimMarkerDistance{ 1.4f };
 
@@ -165,11 +165,11 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _secretViews;
         PROPERTY( Transient )
-        PrefabViewPoolSet _bodyViews; ///< `_listBodyVisual` 의 프리팹마다
+        PrefabViewPoolSet _bodyViews; ///< `_bodyVisualList` 의 프리팹마다
         PROPERTY( Transient )
-        IdentityToken _tileRevision; ///< `_listTileRun` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
+        IdentityToken _tileRevision; ///< `_tileRuns` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
         PROPERTY( Transient )
-        vector<float4> _listTileRun; ///< 가로로 이어진 벽 · 발판 타일 한 줄마다 (가운데 x, 가운데 y, 폭, 높이)
+        vector<float4> _tileRuns; ///< 가로로 이어진 벽 · 발판 타일 한 줄마다 (가운데 x, 가운데 y, 폭, 높이)
     };
 
     ActionPlatformerViewComponent::ActionPlatformerViewComponent( GameObject& owner )
@@ -178,7 +178,7 @@ namespace sw
         , _secretViews{}
         , _bodyViews{}
         , _tileRevision{}
-        , _listTileRun{}
+        , _tileRuns{}
     {
     }
 
@@ -214,10 +214,10 @@ namespace sw
                                                     getPress( input, _dashAction, ActionPlatformerPress::kDash ) | getPress( input, _eatAction, ActionPlatformerPress::kEat ) );
         if ( _aimDirectionAction.empty() == false )
             command._aim = input.getVector2D( _aimDirectionAction );
-        const hashed_string* const arrChoiceAction[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
+        const hashed_string* const choiceActions[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
         for ( int32 slot = 0; slot < kChoiceCount; ++slot )
         {
-            if ( getTriggered( input, *arrChoiceAction[slot] ) == SW_TRUE )
+            if ( getTriggered( input, *choiceActions[slot] ) == SW_TRUE )
                 command._choice = static_cast<uint8>( slot + 1 );
         }
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
@@ -241,7 +241,7 @@ namespace sw
 
     const ActionPlatformerBodyVisual* ActionPlatformerViewComponent::findBodyVisual( const hashed_string& patternID ) const
     {
-        for ( const ActionPlatformerBodyVisual& visual : _listBodyVisual )
+        for ( const ActionPlatformerBodyVisual& visual : _bodyVisualList )
         {
             if ( visual._patternID == patternID )
                 return &visual;
@@ -292,7 +292,7 @@ namespace sw
         // 지도는 스테이지를 열 때만 바뀌므로 줄 목록은 토큰이 바뀔 때만 다시 만든다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
         if ( _tileRevision != map.getRevision() )
         {
-            _listTileRun.clear();
+            _tileRuns.clear();
             for ( int32 y = 0; y < map.getHeight(); ++y )
             {
                 for ( int32 x = 0; x < map.getWidth(); ++x )
@@ -308,13 +308,13 @@ namespace sw
                     const float32 width = static_cast<float32>( endX - x ) * size;
                     // 발판은 칸 윗면에 붙은 얇은 판으로 그린다 — 밟는 높이는 벽과 같다.
                     const float32 height = tile == PlatformTile::OneWay ? _platformThickness : size;
-                    _listTileRun.push_back( float4( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + size - height * 0.5f, width, height ) );
+                    _tileRuns.push_back( float4( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + size - height * 0.5f, width, height ) );
                     x = endX - 1; // 반복문의 `++x` 가 다음 칸을 본다
                 }
             }
             _tileRevision = map.getRevision();
         }
-        for ( const float4& run : _listTileRun )
+        for ( const float4& run : _tileRuns )
         {
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, run._w, size ), 0.0f, _tileColor );
         }
@@ -329,17 +329,17 @@ namespace sw
         const optional<int32>    panel     = director.findCutscenePanel();
         if ( pCutscene != nullptr && panel.has_value() )
         {
-            const vector<ActionRoomRowDef>& listRow = pCutscene->_listPanel[static_cast<size_t>( *panel )]._listRow;
-            for ( size_t row = 0; row < listRow.size(); ++row )
+            const vector<ActionRoomRowDef>& rows = pCutscene->_panels[static_cast<size_t>( *panel )]._rows;
+            for ( size_t row = 0; row < rows.size(); ++row )
             {
-                const string& pixels = listRow[row]._tiles;
+                const string& pixels = rows[row]._tiles;
                 for ( size_t column = 0; column < pixels.size(); ++column )
                 {
                     const ActionCutscenePaletteColorDef* pInk = pCutscene->findPaletteColor( pixels[column] );
                     if ( pInk == nullptr )
                         continue;
                     const float32 x = _cutsceneCenter._x + ( static_cast<float32>( column ) - static_cast<float32>( pixels.size() ) * 0.5f ) * _cutscenePixel;
-                    const float32 y = _cutsceneCenter._y + ( static_cast<float32>( listRow.size() ) * 0.5f - static_cast<float32>( row ) ) * _cutscenePixel;
+                    const float32 y = _cutsceneCenter._y + ( static_cast<float32>( rows.size() ) * 0.5f - static_cast<float32>( row ) ) * _cutscenePixel;
                     (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( x, y, -1.0f ) }, float3{ _cutscenePixel }, 0.0f, pInk->_color );
                 }
             }
@@ -357,15 +357,15 @@ namespace sw
             }
         }
 
-        const ActionStageRun& run            = director.getRun();
-        const ActionStageDef* pStage         = run.getStage();
-        const vector<float2>& listSecretSpot = director.getSecretPositions();
+        const ActionStageRun& run         = director.getRun();
+        const ActionStageDef* pStage      = run.getStage();
+        const vector<float2>& secretSpots = director.getSecretPositions();
         const float3          secretScale{ _secretRadius * 2.0f };
-        for ( size_t secretIndex = 0; pStage != nullptr && secretIndex < listSecretSpot.size(); ++secretIndex )
+        for ( size_t secretIndex = 0; pStage != nullptr && secretIndex < secretSpots.size(); ++secretIndex )
         {
-            if ( run.isSecretFound( pStage->_listSecret[secretIndex] ) )
+            if ( run.isSecretFound( pStage->_secrets[secretIndex] ) )
                 continue;
-            (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( listSecretSpot[secretIndex] ) }, secretScale, 0.0f, _secretColor );
+            (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( secretSpots[secretIndex] ) }, secretScale, 0.0f, _secretColor );
         }
         if ( pCombat != nullptr )
         {

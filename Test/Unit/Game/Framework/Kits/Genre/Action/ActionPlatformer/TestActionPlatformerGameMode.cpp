@@ -69,12 +69,12 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, RogueWithoutAProgressFileDoesNotOpen
         R"(<ActionPlatformerGameModeComponent _progressFile="action_rogue_test.progress" _stageID="rogue-1" _startPosition="1.5,1.6" _goalX="40" _fallY="-3" _pickupRadius="0.6"
             _comboID="slash" _moveDataPath="game/definitions/kit_demos/platformer_combat.moves.xml" _rogueID="descent"
             _upgradeDataPath="game/definitions/kit_demos/kit_demos.runupgrades.xml" _rogueSeed="1">
-  <_listTerrainRow>
+  <_terrainRows>
     <item>........................</item>
     <item>#......................#</item>
     <item>#......................#</item>
     <item>########################</item>
-  </_listTerrainRow>
+  </_terrainRows>
 </ActionPlatformerGameModeComponent>)" );
 }
 

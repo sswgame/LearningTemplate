@@ -264,9 +264,9 @@ namespace sw
              * @brief @p table 의 서술자마다 DLL 이름 문자열의 파일 위치를 모읍니다.
              * @return 표를 끝까지 읽었으면 true(표가 없으면 빈 목록). 이름이 파일 밖을 가리키면 false 입니다.
              */
-            [[nodiscard]] static bool collectImportNameOffsets( const vector<uint8>& bytes, const PeView& view, ModuleLibraryPatch::ImportTable table, vector<uint64>& outListOffset )
+            [[nodiscard]] static bool collectImportNameOffsets( const vector<uint8>& bytes, const PeView& view, ModuleLibraryPatch::ImportTable table, vector<uint64>& outOffsets )
             {
-                outListOffset.clear();
+                outOffsets.clear();
                 const bool   bDelay         = table == ModuleLibraryPatch::ImportTable::Delay;
                 const uint32 directoryRva   = bDelay ? view._delayImportRva : view._importRva;
                 const uint64 descriptorSize = bDelay ? kDelayDescriptorSize : kImportDescriptorSize;
@@ -291,7 +291,7 @@ namespace sw
                     uint64 nameOffset{ 0 };
                     if ( mapRvaToOffset( bytes, view, nameRva, nameOffset ) == false || readCStringAt( bytes, nameOffset ).empty() )
                         return false;
-                    outListOffset.push_back( nameOffset );
+                    outOffsets.push_back( nameOffset );
                 }
                 return false;
             }
@@ -393,16 +393,16 @@ namespace sw
         return name;
     }
 
-    bool ModuleLibraryPatch::readImportDLLNames( const vector<uint8>& bytes, ImportTable table, vector<string>& outListDLLName )
+    bool ModuleLibraryPatch::readImportDLLNames( const vector<uint8>& bytes, ImportTable table, vector<string>& outDLLNames )
     {
-        outListDLLName.clear();
+        outDLLNames.clear();
         ModuleLibraryPatchInternal::PeView view{};
-        vector<uint64>                     listOffset;
-        if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false || ModuleLibraryPatchInternal::collectImportNameOffsets( bytes, view, table, listOffset ) == false )
+        vector<uint64>                     offsets;
+        if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false || ModuleLibraryPatchInternal::collectImportNameOffsets( bytes, view, table, offsets ) == false )
             return false;
-        for ( const uint64 offset : listOffset )
+        for ( const uint64 offset : offsets )
         {
-            outListDLLName.push_back( string{ ModuleLibraryPatchInternal::readCStringAt( bytes, offset ) } );
+            outDLLNames.push_back( string{ ModuleLibraryPatchInternal::readCStringAt( bytes, offset ) } );
         }
         return true;
     }
@@ -420,13 +420,13 @@ namespace sw
         if ( from.empty() || from.size() != to.size() )
             return 0;
         ModuleLibraryPatchInternal::PeView view{};
-        vector<uint64>                     listOffset;
+        vector<uint64>                     offsets;
         if ( ModuleLibraryPatchInternal::findPe( inoutBytes, view ) == false ||
-             ModuleLibraryPatchInternal::collectImportNameOffsets( inoutBytes, view, ImportTable::Load, listOffset ) == false )
+             ModuleLibraryPatchInternal::collectImportNameOffsets( inoutBytes, view, ImportTable::Load, offsets ) == false )
             return 0;
 
         uint32 replacedCount{ 0 };
-        for ( const uint64 offset : listOffset )
+        for ( const uint64 offset : offsets )
         {
             // Windows 로더는 DLL 이름을 대소문자 없이 맞춘다 — 링커가 적은 철자(`gameframework.dll` 일 수도 있다)와 무관하게 바꾼다.
             if ( StringUtil::equals( ModuleLibraryPatchInternal::readCStringAt( inoutBytes, offset ), from, TextCase::IgnoreCase ) == false )

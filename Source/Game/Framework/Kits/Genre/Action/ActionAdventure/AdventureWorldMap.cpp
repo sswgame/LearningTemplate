@@ -19,8 +19,8 @@ namespace sw
 {
     AdventureWorldMap::AdventureWorldMap()
         : _catalog{}
-        , _listActivated{}
-        , _listCompleted{}
+        , _activatedList{}
+        , _completedList{}
         , _orbCount{ 0 }
         , _rootDef{}
     {
@@ -59,20 +59,20 @@ namespace sw
         _catalog.clear();
         _rootDef = rootDef;
         // 카탈로그 순서가 저장 번호이므로 탑을 먼저 다 읽고 사당을 읽는다.
-        using Element                          = XMLCatalogElement<AdventureWorldMap>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<AdventureWorldMap>;
+        static constexpr Element kElements[] = {
             Element::of<&AdventureWorldMap::loadTower>( "Tower" ),
             Element::of<&AdventureWorldMap::loadShrine>( "Shrine" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
         resetState();
         return result;
     }
 
     void AdventureWorldMap::resetState()
     {
-        _listActivated.assign( _catalog.getCount(), SW_FALSE );
-        _listCompleted.assign( _catalog.getCount(), SW_FALSE );
+        _activatedList.assign( _catalog.getCount(), SW_FALSE );
+        _completedList.assign( _catalog.getCount(), SW_FALSE );
         _orbCount = 0;
     }
 
@@ -82,18 +82,18 @@ namespace sw
         io.validate( 0 <= _orbCount );
         // 탑 · 사당은 지도 데이터가 정한다 — 저장한 상태는 표지 id 로 짝짓는다(감사 A-6: 표지를 더하거나 순서를 바꾼 데이터 뒤에도 깨운 탑 · 마친 사당이 남는다).
         // 데이터에서 빠진 표지의 상태는 버리고, 새 표지는 깨우지 않은 채다. 표지마다 이름(4) + 깨움(1) + 마침(1)
-        uint32 landmarkCount = static_cast<uint32>( _listActivated.size() );
+        uint32 landmarkCount = static_cast<uint32>( _activatedList.size() );
         io.count( kLandmarkStateMinBytes, landmarkCount );
         if ( io.isOk() == false )
             return;
-        vector<uint8> listActivated( _listActivated.size(), SW_FALSE );
-        vector<uint8> listCompleted( _listCompleted.size(), SW_FALSE );
-        vector<uint8> listSeen( _listActivated.size(), SW_FALSE ); // 표지마다 이미 실렸는지(칸 수가 늘어도 선형 탐색이 없다)
+        vector<uint8> activatedList( _activatedList.size(), SW_FALSE );
+        vector<uint8> completedList( _completedList.size(), SW_FALSE );
+        vector<uint8> seenList( _activatedList.size(), SW_FALSE ); // 표지마다 이미 실렸는지(칸 수가 늘어도 선형 탐색이 없다)
         for ( uint32 savedIndex = 0; savedIndex < landmarkCount; ++savedIndex )
         {
             hashed_string landmarkID = io.isWriting() ? _catalog.getAt( savedIndex )._id : hashed_string{};
-            uint8         bActivated = io.isWriting() ? _listActivated[savedIndex] : SW_FALSE;
-            uint8         bCompleted = io.isWriting() ? _listCompleted[savedIndex] : SW_FALSE;
+            uint8         bActivated = io.isWriting() ? _activatedList[savedIndex] : SW_FALSE;
+            uint8         bCompleted = io.isWriting() ? _completedList[savedIndex] : SW_FALSE;
             io.value( landmarkID );
             io.flag( bActivated );
             io.flag( bCompleted );
@@ -107,19 +107,19 @@ namespace sw
             const size_t index = static_cast<size_t>( *found );
             // 마친 사당은 찾은 것이고, 사당만 마칠 수 있다. 같은 표지가 두 번 실리지 않는다.
             const bool bShrine          = _catalog.getAt( index )._type == AdventureLandmarkType::Shrine;
-            const bool bFirstSeen       = listSeen[index] == SW_FALSE;
+            const bool bFirstSeen       = seenList[index] == SW_FALSE;
             const bool bActivatedShrine = bShrine && bActivated == SW_TRUE;
             const bool bCompletionValid = bCompleted == SW_FALSE || bActivatedShrine;
             if ( io.validate( bFirstSeen && bCompletionValid ) == false )
                 return;
-            listSeen[index]      = SW_TRUE;
-            listActivated[index] = bActivated;
-            listCompleted[index] = bCompleted;
+            seenList[index]      = SW_TRUE;
+            activatedList[index] = bActivated;
+            completedList[index] = bCompleted;
         }
         if ( io.isReading() )
         {
-            _listActivated = std::move( listActivated );
-            _listCompleted = std::move( listCompleted );
+            _activatedList = std::move( activatedList );
+            _completedList = std::move( completedList );
         }
     }
 
@@ -137,28 +137,28 @@ namespace sw
     optional<int32> AdventureWorldMap::activateTower( const hashed_string& towerID, AreaGraph& areaGraph )
     {
         const optional<size_t> index = findLandmarkIndex( towerID, AdventureLandmarkType::Tower );
-        if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
+        if ( index.has_value() == false || _activatedList[*index] == SW_TRUE )
             return nullopt;
-        _listActivated[*index] = SW_TRUE;
+        _activatedList[*index] = SW_TRUE;
         return areaGraph.discoverRegion( _catalog.getAt( *index )._region );
     }
 
     bool AdventureWorldMap::discoverShrine( const hashed_string& shrineID )
     {
         const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkType::Shrine );
-        if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
+        if ( index.has_value() == false || _activatedList[*index] == SW_TRUE )
             return false;
-        _listActivated[*index] = SW_TRUE;
+        _activatedList[*index] = SW_TRUE;
         return true;
     }
 
     bool AdventureWorldMap::completeShrine( const hashed_string& shrineID )
     {
         const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkType::Shrine );
-        if ( index.has_value() == false || _listCompleted[*index] == SW_TRUE )
+        if ( index.has_value() == false || _completedList[*index] == SW_TRUE )
             return false;
-        _listActivated[*index] = SW_TRUE;
-        _listCompleted[*index] = SW_TRUE;
+        _activatedList[*index] = SW_TRUE;
+        _completedList[*index] = SW_TRUE;
         ++_orbCount;
         return true;
     }
@@ -176,19 +176,19 @@ namespace sw
 
     int32 AdventureWorldMap::getCompletedShrineCount() const
     {
-        return static_cast<int32>( std::count( _listCompleted.begin(), _listCompleted.end(), static_cast<uint8>( SW_TRUE ) ) );
+        return static_cast<int32>( std::count( _completedList.begin(), _completedList.end(), static_cast<uint8>( SW_TRUE ) ) );
     }
 
     bool AdventureWorldMap::isActivated( const hashed_string& landmarkID ) const
     {
         const optional<int32> index = _catalog.findIndex( landmarkID );
-        return index.has_value() && _listActivated[static_cast<size_t>( *index )] == SW_TRUE;
+        return index.has_value() && _activatedList[static_cast<size_t>( *index )] == SW_TRUE;
     }
 
     bool AdventureWorldMap::isCompleted( const hashed_string& landmarkID ) const
     {
         const optional<int32> index = _catalog.findIndex( landmarkID );
-        return index.has_value() && _listCompleted[static_cast<size_t>( *index )] == SW_TRUE;
+        return index.has_value() && _completedList[static_cast<size_t>( *index )] == SW_TRUE;
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureWorldMap>::acquire`). */

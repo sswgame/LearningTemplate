@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( Transient )
         RigidBodyGrabPhysics _fallback;
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged;             ///< 후보 버퍼(태그 색인 결과)
+        vector<GameObject*> _taggedList;             ///< 후보 버퍼(태그 색인 결과)
         Subscription        _unloadSubscription;     ///< 이 오브젝트가 내려가는 알림(`handleUnloading`)
         Subscription        _heldUnloadSubscription; ///< 쥔 것이 내려가는 알림(`handleUnloading`)
     };

@@ -37,8 +37,8 @@ namespace sw
         uint8    _bIncludeMaintenance{ SW_FALSE }; ///< 점검 중 허용 계정이다. Maintenance 상태 서버도 후보로 본다
 
         // 고르기입니다.
-        /** @brief 고른 서버의 번호(@p listStatus 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
-        [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
+        /** @brief 고른 서버의 번호(@p statuses 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
+        [[nodiscard]] static bool pickServer( const vector<ServerStatus>& statuses, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
@@ -84,7 +84,7 @@ namespace sw
         /** @brief 서버를 고릅니다. 고르면 그 서버에 @p query 의 `_seatCount` 를 더합니다(다음 스냅숏까지). */
         [[nodiscard]] bool pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
 
-        const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
+        const vector<ServerStatus>& getSnapshot() const { return _snapshots; }
         /** @brief 스냅숏을 새로 읽을 때마다 오르는 판입니다. 스냅숏 사이에는 부하가 늘기만 하므로, 서버를 고르지 못한 쪽은 판이 바뀐 뒤에만 다시 고르면 된다. */
         uint32        getSnapshotRevision() const { return _snapshotRevision; }
         const string& getType() const { return _type; }
@@ -97,9 +97,9 @@ namespace sw
         void finishRefresh();
 
     private:
-        vector<ServerStatus>         _listSnapshot;
-        vector<ServerStatus>         _listBuilding;
-        unordered_map<uint64, int32> _mapServerToReserved; ///< 이번 읽기에서 본 서버마다의 예약 좌석 수
+        vector<ServerStatus>         _snapshots;
+        vector<ServerStatus>         _buildings;
+        unordered_map<uint64, int32> _serverToReserved; ///< 이번 읽기에서 본 서버마다의 예약 좌석 수
         string                       _type;
         CacheStoreRouter*            _pRouter;
         Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`createReplySubscription`). 놓으면 기다리던 답이 지워진다

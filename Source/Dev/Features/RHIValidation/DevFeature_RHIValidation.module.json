@@ -2,10 +2,10 @@
     "_name": "DevFeature_RHIValidation",
     "_type": "DevFeature",
     "_description": "RHI 검증 개발 기능 DLL — bindless 색인 검증 겹을 RHI 의 데코레이터 칸에 붙이고 rhi.validation 명령을 단다. module.reload 뒤에 다시 붙는지는 dev/engine/automation/engine/dev_feature_reload.scenario.xml 이 본다. 배포는 짓지 않는다",
-    "_listConfiguration": [
+    "_configurations": [
         "Dev"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

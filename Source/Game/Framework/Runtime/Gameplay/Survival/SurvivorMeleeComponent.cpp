@@ -25,18 +25,18 @@ namespace sw
         {
             static constexpr float32 kHandHeight = 0.8f; ///< 시선을 쏘는 높이(발 자리에서, m) — 바닥에 걸리지 않게
 
-            /** @brief @p listThreat 가운데 @p self 의 손이 닿고 사이에 벽이 없는, 가장 가까운 산 감염체입니다(없으면 nullptr). */
+            /** @brief @p threats 가운데 @p self 의 손이 닿고 사이에 벽이 없는, 가장 가까운 산 감염체입니다(없으면 nullptr). */
             template <typename ListThreat>
-            static auto findTarget( const GameObjectManager& manager, const GameObject& self, float32 reach, const ListThreat& listThreat )
+            static auto findTarget( const GameObjectManager& manager, const GameObject& self, float32 reach, const ListThreat& threats )
             {
-                std::decay_t<decltype( *listThreat.begin() )> pBest  = nullptr;
-                const SceneComponent*                         pScene = self.getPrimarySceneComponent();
+                std::decay_t<decltype( *threats.begin() )> pBest  = nullptr;
+                const SceneComponent*                      pScene = self.getPrimarySceneComponent();
                 if ( pScene == nullptr )
                     return pBest;
                 const float3 position = pScene->getWorldPosition();
                 const float3 hand     = position + float3{ 0.0f, kHandHeight, 0.0f };
                 float32      nearest  = reach;
-                for ( auto* pThreat : listThreat )
+                for ( auto* pThreat : threats )
                 {
                     const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
                     if ( pOther == nullptr || pThreat->isHarmless() )
@@ -63,7 +63,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>() )
-            (void)pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
+            (void)pGrowth->validateSkillStatNames( SurvivorMeleeStat::kNames ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
     }
 
     void SurvivorMeleeComponent::onTick( TickContext& context )

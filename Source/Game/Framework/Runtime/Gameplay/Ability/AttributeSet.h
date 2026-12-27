@@ -83,7 +83,7 @@ namespace sw
          */
         void defineAttribute( const hashed_string& name, float32 baseValue );
         /** @brief 값을 데이터가 정해야 하는 어트리뷰트 가운데 아직 정하지 않은(`defineAttribute`) 이름들입니다. 남아 있으면 컴포넌트가 이 세트를 붙이지 않는다. */
-        const vector<hashed_string>& getUndefinedAttributes() const { return _listUndefinedName; }
+        const vector<hashed_string>& getUndefinedAttributes() const { return _undefinedNames; }
         /** @brief 어트리뷰트 값이 머물 범위를 정합니다(@p minValue ≤ @p maxValue 여야 한다. 맞바꿔 주지 않고 단언). 기본 훅(`preAttributeChange`, `preAttributeBaseChange`)이 이 범위로 값을 자릅니다. */
         void setAttributeRange( const hashed_string& name, float32 minValue, float32 maxValue );
         /** @brief 어트리뷰트가 있으면 true 입니다. */
@@ -91,7 +91,7 @@ namespace sw
         /** @brief 어트리뷰트 값을 찾습니다. 없으면 nullptr 입니다. */
         const AttributeData* findAttribute( const hashed_string& name ) const;
         /** @brief 추가한 순서대로 나열한 어트리뷰트 이름입니다. UI 와 로그가 같은 순서로 보여 줍니다. */
-        const vector<hashed_string>& getAttributeNames() const { return _listAttributeName; }
+        const vector<hashed_string>& getAttributeNames() const { return _attributeNames; }
         /** @brief 이 세트가 붙은 컴포넌트입니다. 붙기 전이면 nullptr 입니다. */
         AbilitySystemComponent* getOwningAbilitySystem() const { return _pOwningAbilitySystem; }
 
@@ -138,10 +138,10 @@ namespace sw
         };
 
     private:
-        unordered_map<hashed_string, AttributeData>  _mapAttribute;
-        unordered_map<hashed_string, AttributeRange> _mapRange;
-        vector<hashed_string>                        _listAttributeName;
-        vector<hashed_string>                        _listUndefinedName; ///< `getUndefinedAttributes`
+        unordered_map<hashed_string, AttributeData>  _attributeMap;
+        unordered_map<hashed_string, AttributeRange> _rangeMap;
+        vector<hashed_string>                        _attributeNames;
+        vector<hashed_string>                        _undefinedNames; ///< `getUndefinedAttributes`
         AbilitySystemComponent*                      _pOwningAbilitySystem;
     };
 } // namespace sw

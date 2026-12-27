@@ -114,24 +114,24 @@ namespace sw::editor
 
     expected<ProcessCommand> EditorSourceLocation::makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location )
     {
-        vector<string> listToken = StringUtil::splitQuotedTokens( commandTemplate );
-        if ( listToken.empty() || location._file.empty() )
+        vector<string> tokens = StringUtil::splitQuotedTokens( commandTemplate );
+        if ( tokens.empty() || location._file.empty() )
             return unexpected( Error{ ErrorType::NotFound, "no command template (Editor/General IDE open command in Preferences) or no file" } );
         // 경로는 로그 본문에서 뽑은 바깥 글이다. cmd 는 따옴표 안의 `%이름%` 도 펼치므로(기본 템플릿이 `cmd /c`) 인용으로 막지 못한다.
         if ( location._file.find( '%' ) != string::npos )
             return unexpected( Error{ ErrorType::InvalidArgument, "the file path has '%', which cmd expands even inside quotes", location._file } );
         const string line = to_string( location._line );
-        for ( string& token : listToken )
+        for ( string& token : tokens )
         {
             token = StringUtil::replace( StringUtil::replace( token, kFilePlaceholder, location._file ), kLinePlaceholder, line );
         }
-        const string executable = std::move( listToken.front() );
-        listToken.erase( listToken.begin() );
+        const string executable = std::move( tokens.front() );
+        tokens.erase( tokens.begin() );
         // 사람이 적은 설정이다 - 여기(입력 경계)에서 한 번 가른다: 절대 경로면 그 파일, 아니면 PATH 의 이름(`code`).
         const optional<AbsolutePath> executablePath = AbsolutePath::tryMake( executable );
         if ( executablePath.has_value() )
-            return ProcessCommand::at( *executablePath, std::move( listToken ) );
-        return ProcessCommand::fromSearchPath( executable, std::move( listToken ) );
+            return ProcessCommand::at( *executablePath, std::move( tokens ) );
+        return ProcessCommand::fromSearchPath( executable, std::move( tokens ) );
     }
 
     string EditorSourceLocation::getOpenCommandTemplate()
@@ -170,7 +170,7 @@ namespace sw::editor
     }
 
     EditorLogTagFilter::EditorLogTagFilter()
-        : _uniqueHiddenTag{}
+        : _hiddenTagSet{}
         , _revision{ 0 }
     {
     }
@@ -179,22 +179,22 @@ namespace sw::editor
     {
         const string key = StringUtil::toLower( tag );
         if ( bVisible )
-            _uniqueHiddenTag.erase( key );
+            _hiddenTagSet.erase( key );
         else
-            _uniqueHiddenTag.insert( key );
+            _hiddenTagSet.insert( key );
         ++_revision;
     }
 
     bool EditorLogTagFilter::isTagVisible( string_view tag ) const
     {
-        if ( _uniqueHiddenTag.empty() )
+        if ( _hiddenTagSet.empty() )
             return true;
-        return _uniqueHiddenTag.find( StringUtil::toLower( tag ) ) == _uniqueHiddenTag.end();
+        return _hiddenTagSet.find( StringUtil::toLower( tag ) ) == _hiddenTagSet.end();
     }
 
     void EditorLogTagFilter::showAll()
     {
-        _uniqueHiddenTag.clear();
+        _hiddenTagSet.clear();
         ++_revision;
     }
 } // namespace sw::editor

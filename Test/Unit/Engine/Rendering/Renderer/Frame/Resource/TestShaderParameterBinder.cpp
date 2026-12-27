@@ -51,8 +51,8 @@ namespace
             passValue._valueKey = _passValueName;
             passValue._offset   = static_cast<uint32>( sizeof( float4 ) );
             passValue._size     = static_cast<uint32>( sizeof( uint32 ) );
-            _viewPlan._listMember.push_back( position );
-            _viewPlan._listMember.push_back( passValue );
+            _viewPlan._members.push_back( position );
+            _viewPlan._members.push_back( passValue );
             _viewPlan._size       = static_cast<uint32>( sizeof( float4 ) * 2u );
             _viewPlan._layoutHash = 0x51u;
             return true;

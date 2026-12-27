@@ -52,7 +52,7 @@ namespace sw::editor
     }
 
     AssetWriter::AssetWriter( AssetWriteBaseline /*baseline*/ )
-        : _listEntry{}
+        : _entryList{}
     {
     }
 
@@ -62,10 +62,10 @@ namespace sw::editor
             return nullopt;
         if ( FileUtil::isFolder( path ) == false )
             return FileUtil::isReadOnlyFile( path ) ? optional<string>{ path.str() } : nullopt; // 없는 파일(새로 만들 자리)은 막지 않는다
-        vector<DiskPath> listFile;
-        if ( FileUtil::collectFiles( path, "", listFile, ScanDepth::Recursive ) == false )
+        vector<DiskPath> files;
+        if ( FileUtil::collectFiles( path, "", files, ScanDepth::Recursive ) == false )
             return nullopt; // 목록을 못 읽은 폴더는 옮기기 · 지우기 자체가 이유를 남기고 진다
-        for ( const DiskPath& filePath : listFile )
+        for ( const DiskPath& filePath : files )
         {
             if ( FileUtil::isReadOnlyFile( filePath ) )
                 return PathUtil::normalizeSeparators( filePath.str() );
@@ -110,7 +110,7 @@ namespace sw::editor
     const AssetWriter::Entry* AssetWriter::find( string_view path ) const
     {
         const ComparableDiskPath key = PathUtil::makeComparableDiskPath( path );
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             if ( entry._key == key.view() )
                 return &entry;
@@ -128,14 +128,14 @@ namespace sw::editor
         Entry* pEntry = find( path.str() );
         if ( hash == 0 )
         {
-            VectorUtil::removeIf( _listEntry, [pEntry]( const Entry& entry )
+            VectorUtil::removeIf( _entryList, [pEntry]( const Entry& entry )
             { return &entry == pEntry; } );
             return;
         }
         if ( pEntry == nullptr )
         {
-            _listEntry.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
-            pEntry = &_listEntry.back();
+            _entryList.push_back( Entry{ PathUtil::makeComparableDiskPath( path.str() ).str(), 0, 0 } );
+            pEntry = &_entryList.back();
         }
         pEntry->_hash        = hash;
         pEntry->_refusedHash = 0;
@@ -181,7 +181,7 @@ namespace sw::editor
         expected<uint64> hash = ContentHash::computeFile( path );
         if ( hash.has_value() && *hash == pEntry->_hash )
             return nullopt;
-        return DiskChange{ static_cast<size_t>( pEntry - _listEntry.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
+        return DiskChange{ static_cast<size_t>( pEntry - _entryList.data() ), std::move( hash ) }; // 읽지 못하면 바뀐 것으로 본다 — 모르는 내용을 말없이 덮지 않는다
     }
 
     bool AssetWriter::isChangedOnDisk( const DiskPath& path ) const
@@ -219,7 +219,7 @@ namespace sw::editor
         const optional<DiskChange> change = findDiskChange( path );
         if ( change.has_value() == false )
             return true;
-        Entry&                  entry = _listEntry[change->_entryIndex];
+        Entry&                  entry = _entryList[change->_entryIndex];
         const expected<uint64>& hash  = change->_hash;
         if ( hash.has_value() && *hash == entry._refusedHash )
             return true; // 이미 알린 내용이다 — 알고 다시 저장한다. 읽지 못한 파일은 알린 내용과 같다고 볼 수 없어 매번 막는다
@@ -235,15 +235,15 @@ namespace sw::editor
         return validateSave( span<const DiskPath>( &path, 1 ) );
     }
 
-    bool AssetWriter::validateSave( span<const DiskPath> listPath )
+    bool AssetWriter::validateSave( span<const DiskPath> paths )
     {
-        for ( const DiskPath& path : listPath )
+        for ( const DiskPath& path : paths )
         {
             if ( warnIfReadOnly( path, AssetWriteType::Save ) )
                 return false;
         }
         bool bAllowed = true;
-        for ( const DiskPath& path : listPath )
+        for ( const DiskPath& path : paths )
         {
             if ( validateUnchanged( path ) == false )
                 bAllowed = false; // 바뀐 파일을 모두 한 번에 알린다 — 하나씩 알리면 저장을 파일 수만큼 다시 해야 한다

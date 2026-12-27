@@ -263,7 +263,7 @@ namespace sw
         , _subsystemWorkerCount{ 0 }
         , _mainThreadID{}
         , _bStop{ false }
-        , _listWorkerSlot{}
+        , _workerSlots{}
         , _pHelperSlotPool{ make_shared<HelperSlotPool>() }
         , _instanceID{ s_instanceIDs.allocate() }
         , _idleWorkerMask{ 0 }
@@ -275,7 +275,7 @@ namespace sw
         , _globalWorkerQueue{}
         , _globalLowQueue{}
         , _queueMainThread{}
-        , _arrHelperWaiter{}
+        , _helperWaiters{}
         , _activeTaskCount{ 0 }
         , _clearEpoch{ 0 }
         , _nodePool{ sw::make_unique<TaskNodePool>( this ) }
@@ -320,10 +320,10 @@ namespace sw
         _idleWorkerMask.store( 0, std::memory_order_relaxed );
         _mainThreadParkedSlot.store( constant::invalid_index::kInt32, std::memory_order_relaxed );
         // 슬롯을 모두 만든 뒤에 스레드를 시작한다. 워커는 서로의 데크를 훔치므로, 도는 동안 목록의 크기가 바뀌면 안 된다.
-        _listWorkerSlot.reserve( threadCount );
+        _workerSlots.reserve( threadCount );
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
         {
-            _listWorkerSlot.push_back( make_unique<WorkerSlot>() );
+            _workerSlots.push_back( make_unique<WorkerSlot>() );
         }
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
         {
@@ -331,7 +331,7 @@ namespace sw
             fixed_string<constant::buffer::kMax32> threadName;
             formatstring( threadName, "Worker %#", workerIndex );
             // 워커가 이미 목록을 읽고 있으므로 const 로 꺼낸다(비 const 첨자는 레이스 탐지기에 쓰기로 잡힌다).
-            std::as_const( _listWorkerSlot )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, threadName.c_str(), &TaskSubsystem::workerLoop, this, workerIndex );
+            std::as_const( _workerSlots )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, threadName.c_str(), &TaskSubsystem::workerLoop, this, workerIndex );
         }
 
         _bInitialized.store( true, std::memory_order_release ); // 다른 스레드가 참을 보면 워커 · 메인 스레드 ID 도 본다
@@ -357,13 +357,13 @@ namespace sw
             // 잠든 워커는 자기 워드로, 스핀 중인 워커는 세대로 알아챈다. 모두 깨운다.
             wakeSleepingWorkers();
 
-            for ( const unique_ptr<WorkerSlot>& slot : std::as_const( _listWorkerSlot ) )
+            for ( const unique_ptr<WorkerSlot>& slot : std::as_const( _workerSlots ) )
             {
                 if ( slot->_thread.joinable() )
                     slot->_thread.join();
             }
             clear(); // 데크가 사라지기 전에 비운다 — 합류가 기다리지 않는 남은 티켓이 그룹의 참조를 쥐고 있다
-            _listWorkerSlot.clear();
+            _workerSlots.clear();
         }
 
         BLOCK( "Cleanup Resources" )
@@ -376,7 +376,7 @@ namespace sw
 
     void TaskSubsystem::clear()
     {
-        for ( const unique_ptr<WorkerSlot>& slot : _listWorkerSlot )
+        for ( const unique_ptr<WorkerSlot>& slot : _workerSlots )
         {
             uintptr_t item{ 0 };
             while ( slot->_queue.steal( item ) )
@@ -489,10 +489,10 @@ namespace sw
     {
         const uint32 workerCount = getWorkerCount();
         if ( slotIndex < workerCount )
-            return std::as_const( _listWorkerSlot )[slotIndex]->_park._word;
+            return std::as_const( _workerSlots )[slotIndex]->_park._word;
         const uint32 helperIndex = slotIndex - workerCount;
         SW_ASSERT( helperIndex < kMaxHelperThreadCount ); // 넘치는 슬롯은 `getCurrentThreadScratchSlot` 이 나눠 주지 않는다
-        return _arrHelperWaiter[helperIndex]._word;
+        return _helperWaiters[helperIndex]._word;
     }
 
     // ------------------------------------------------------------------------------
@@ -573,10 +573,10 @@ namespace sw
         return TaskHandle{ pNode };
     }
 
-    TaskHandle TaskSubsystem::whenAll( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity )
+    TaskHandle TaskSubsystem::whenAll( vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity )
     {
         TaskHandle nextTask = emplaceTask( "WhenAllContinuation", continuation, affinity );
-        for ( const TaskHandle& task : listTask )
+        for ( const TaskHandle& task : taskList )
         {
             if ( task.isValid() )
             {
@@ -588,7 +588,7 @@ namespace sw
         return nextTask;
     }
 
-    TaskHandle TaskSubsystem::whenAny( vector_reference<const TaskHandle> listTask, const TaskDelegate& continuation, TaskThreadAffinity affinity )
+    TaskHandle TaskSubsystem::whenAny( vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity )
     {
         TaskHandle nextTask = emplaceTask( "WhenAnyContinuation", continuation, affinity );
         if ( nextTask.isValid() == false )
@@ -598,7 +598,7 @@ namespace sw
         // 의존 수는 사용자의 submit() 분 1(만들 때 값)에, 트리거 분 1 을 첫 트리거를 만든 때에만 더한다. 트리거를 하나도 못 만들면(유효한 입력이 없거나 멈추는 중)
         // 더할 몫이 없어 제출만 기다린다 — 1 을 미리 더하면 후속이 영영 돌지 않고 `waitAll` · 종료가 멈춘다.
         bool bTriggerCreated = false;
-        for ( const TaskHandle& task : listTask )
+        for ( const TaskHandle& task : taskList )
         {
             if ( task.isValid() )
             {
@@ -909,7 +909,7 @@ namespace sw
         if ( workerID < 0 || pGroup->_priority != Priority::Normal )
             return;
         // 데크는 LIFO 라 이 그룹의 남은 티켓이 맨 위에 있다. 다른 항목이 나오면(본문이 넣은 일) 되돌려 놓고 멈춘다.
-        WorkerSlot&     localSlot  = *std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )];
+        WorkerSlot&     localSlot  = *std::as_const( _workerSlots )[static_cast<uint32>( workerID )];
         const uintptr_t ticketItem = TaskQueueItem::fromTicket( pGroup );
         for ( uint32 index = 0; index < ticketCount; ++index )
         {
@@ -1482,7 +1482,7 @@ namespace sw
         const int32 workerID = t_currentWorkerIndex;
         if ( workerID >= 0 )
         {
-            WorkerSlot& localSlot = *std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )];
+            WorkerSlot& localSlot = *std::as_const( _workerSlots )[static_cast<uint32>( workerID )];
             if ( localSlot._queue.push( item ) )
                 return;
         }
@@ -1491,9 +1491,9 @@ namespace sw
 
     bool TaskSubsystem::tryTakeItem( int32 workerID, const bool bTakeLowQueue, uintptr_t& outItem )
     {
-        outItem                 = 0;
-        const uint32 numWorkers = getWorkerCount();
-        if ( numWorkers == 0 )
+        outItem                  = 0;
+        const uint32 workerCount = getWorkerCount();
+        if ( workerCount == 0 )
             return false;
 
         // 큐 순서: High -> 내 데크 -> Normal 전역 -> 훔치기 -> Low. 빈 큐의 dequeue 는 시퀀스 하나를 읽는 것이라
@@ -1501,7 +1501,7 @@ namespace sw
         if ( _globalHighQueue.dequeue( outItem ) && outItem != 0 )
             return true;
 
-        WorkerSlot* const pLocalSlot   = workerID >= 0 ? std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )].get() : nullptr;
+        WorkerSlot* const pLocalSlot   = workerID >= 0 ? std::as_const( _workerSlots )[static_cast<uint32>( workerID )].get() : nullptr;
         const bool        bPoppedLocal = pLocalSlot != nullptr && pLocalSlot->_queue.pop( outItem );
         if ( bPoppedLocal && outItem != 0 )
             return true;
@@ -1514,31 +1514,31 @@ namespace sw
             // 마지막으로 훔친 곳부터 본다. 일을 쏟아내는 워커는 한동안 같은 워커다(Taskflow `_explore_task` 의 sticky victim).
             const uint32 selfID          = static_cast<uint32>( workerID );
             const uint32 lastVictim      = pLocalSlot->_lastStealVictim;
-            const bool   bLastVictimGave = lastVictim != selfID && std::as_const( _listWorkerSlot )[lastVictim]->_queue.steal( outItem );
+            const bool   bLastVictimGave = lastVictim != selfID && std::as_const( _workerSlots )[lastVictim]->_queue.steal( outItem );
             if ( bLastVictimGave && outItem != 0 )
                 return true;
             // 실패하면 워커마다 다른 난수 자리에서 한 바퀴를 돈다. 모두 같은 순서로 돌면 깨어난 워커들이 같은 데크의 top 에 CAS 를 겨룬다.
             // 한 바퀴를 다 도는 것은 그대로다. 잠들기 직전의 재확인이 모든 데크를 봐야 넣은 일이 잠든 워커 뒤에 남지 않는다.
             pLocalSlot->_stealRandomState = DeterministicRandom32::step( pLocalSlot->_stealRandomState );
-            uint32 targetID               = pLocalSlot->_stealRandomState % numWorkers;
-            for ( uint32 step = 0; step < numWorkers; ++step )
+            uint32 targetID               = pLocalSlot->_stealRandomState % workerCount;
+            for ( uint32 step = 0; step < workerCount; ++step )
             {
                 const bool bNewVictim  = targetID != selfID && targetID != lastVictim;
-                const bool bVictimGave = bNewVictim && std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem );
+                const bool bVictimGave = bNewVictim && std::as_const( _workerSlots )[targetID]->_queue.steal( outItem );
                 if ( bVictimGave && outItem != 0 )
                 {
                     pLocalSlot->_lastStealVictim = targetID;
                     return true;
                 }
-                targetID = targetID + 1 == numWorkers ? 0 : targetID + 1;
+                targetID = targetID + 1 == workerCount ? 0 : targetID + 1;
             }
         }
         else
         {
             // 바깥 스레드(메인 · 렌더 · 로더)는 몇 안 되므로 처음부터 모두 돈다.
-            for ( uint32 targetID = 0; targetID < numWorkers; ++targetID )
+            for ( uint32 targetID = 0; targetID < workerCount; ++targetID )
             {
-                if ( std::as_const( _listWorkerSlot )[targetID]->_queue.steal( outItem ) && outItem != 0 )
+                if ( std::as_const( _workerSlots )[targetID]->_queue.steal( outItem ) && outItem != 0 )
                     return true;
             }
         }
@@ -1650,7 +1650,7 @@ namespace sw
     {
         t_currentWorkerIndex = static_cast<int32>( workerID );
 
-        WorkerSlot&  slot    = *std::as_const( _listWorkerSlot )[workerID];
+        WorkerSlot&  slot    = *std::as_const( _workerSlots )[workerID];
         const uint64 idleBit = static_cast<uint64>( 1 ) << workerID;
         // 훔칠 곳을 고르는 난수의 씨앗은 워커 번호다. 워커마다 수열이 달라 깨어난 워커들이 같은 데크부터 보지 않는다.
         slot._lastStealVictim  = workerID;

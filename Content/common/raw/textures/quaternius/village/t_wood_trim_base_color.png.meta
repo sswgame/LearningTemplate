@@ -1,9 +1,9 @@
 <AssetMeta _guid="c4eb4afafb309fb5d06209d2e91b4be7" _source="t_wood_trim_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="1833f6f39d18c6870b2e4d48c4c445f6" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

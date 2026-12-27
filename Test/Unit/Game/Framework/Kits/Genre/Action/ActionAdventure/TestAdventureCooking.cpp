@@ -75,11 +75,11 @@ namespace
             return true;
         }
 
-        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return _cooking.evaluate( _items, listIngredient, outDish ); }
+        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& ingredients, sw::AdventureDish& outDish ) const { return _cooking.evaluate( _items, ingredients, outDish ); }
 
-        sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish, int32 level = 0 )
+        sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& ingredients, sw::AdventureDish& outDish, int32 level = 0 )
         {
-            return _cooking.cook( listIngredient, _inventory, *_crafter, _recipes, level, outDish );
+            return _cooking.cook( ingredients, _inventory, *_crafter, _recipes, level, outDish );
         }
     };
 } // namespace
@@ -118,13 +118,13 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
     SW_EXPECT_TRUE( dish._effect.empty() );
     SW_EXPECT_NEAR( 0.0f, dish._duration.toSecondsFloat32(), kCookTolerance );
 
-    const sw::vector<sw::hashed_string> arrOrder[] = {
+    const sw::vector<sw::hashed_string> orders[] = {
         {kMelon, kApple},
         {kApple, kMelon}
     };
-    for ( const sw::vector<sw::hashed_string>& listIngredient : arrOrder )
+    for ( const sw::vector<sw::hashed_string>& ingredients : orders )
     {
-        SW_REQUIRE_TRUE( cooking.evaluate( listIngredient, dish ) == sw::AdventureCookResult::Ok );
+        SW_REQUIRE_TRUE( cooking.evaluate( ingredients, dish ) == sw::AdventureCookResult::Ok );
         SW_EXPECT_EQUAL( kChilly, dish._effect );
         SW_EXPECT_EQUAL( 1, dish._effectTier );
         SW_EXPECT_EQUAL( 6, dish._heartQuarters );

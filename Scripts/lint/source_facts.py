@@ -394,7 +394,8 @@ def read_edges(project_root: Path) -> dict[str, list[str]]:
 # ------------------------------------------------------------------------------
 # 이름 모으기 — 이름 린트(`naming_rules.py`)와 전수 집계(`naming-census` 명령)가 같은 것을 본다: C++ 선언, 스크립트 선언, 파일 · 폴더 이름과 그 낱말.
 # ------------------------------------------------------------------------------
-ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
+#: 약어 복수(`IDs` · `JSONs`)는 한 낱말이다. 약어가 `A` · `I` 로 끝나면 뒤 낱말 `As` · `Is` 와 갈리지 않아(`usesPSOAsIs` · `TIsActive`) 이름 끝에서만 복수로 읽는다
+ANY_WORD = re.compile(r"[A-Z]+[B-HJ-Z]s(?![a-z])|[A-Z]{2,}s(?![A-Za-z])|[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 
 
 def split_words(name: str, function: bool = False) -> list[str]:
@@ -426,7 +427,7 @@ LETTERS = re.compile(r"[A-Za-z]+")
 # 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
 NOT_BEFORE_FUNCTION = NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"}
 NOT_BEFORE_VARIABLE = NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"}
-PARAMETER_PREFIXES = ("out", "inout", "outb", "inoutb", "arr", "list", "map", "set")
+PARAMETER_PREFIXES = ("out", "inout")   # `bOutChanged` · `pOutBuffer` 는 `split_words` 가 `b` · `p` 를 뗀 뒤 여기서 `Out` 을 뗀다
 DECLARATION_KINDS = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
 
 
@@ -467,6 +468,18 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
                 and MACRO_NAME.fullmatch(name) is None:
             list_declaration.append((_classify_variable(name), name))
     return list_declaration
+
+
+# 컨테이너 형식으로 선언한 이름 — 이름의 형식 접두어 판정(naming-words 의 prefix)이 본다. 꺾쇠는 세 겹까지 맞춘다(`map<K, vector<pair<A, B>>>`).
+_ANGLE_GROUP = r"<(?:[^<>;{}]|<(?:[^<>;{}]|<(?:[^<>;{}]|<[^<>;{}]*>)*>)*>)*>"
+CONTAINER_PREFIXES = {"vector": "list", "span": "list", "deque": "list", "initializer_list": "list", "unordered_map": "map", "map": "map", "multimap": "map",
+                      "unordered_set": "unique", "set": "unique", "multiset": "unique"}   # 형식 머리 → 예전에 붙이던 형식 접두어
+CONTAINER_DECLARATION = re.compile(r"\b(" + "|".join(CONTAINER_PREFIXES) + r")\s*" + _ANGLE_GROUP + r"\s*(?:const\s*)?[&*\s]*([A-Za-z_]\w*)\s*(?=[;=,{)\[])")
+
+
+def collect_container_declarations(code: str) -> list[tuple[str, str]]:
+    """주석 · 문자열을 뺀 코드에서 컨테이너 형식으로 선언한 (예전 형식 접두어, 이름) — 칸 · 지역 · 인자. `auto` 로 받은 이름은 형식을 몰라 빠진다."""
+    return [(CONTAINER_PREFIXES[match.group(1)], match.group(2)) for match in CONTAINER_DECLARATION.finditer(code) if match.group(2) not in NOT_NAME]
 
 
 def collect_path_names(relative: str, root_depth: int = 1) -> list[tuple[str, str]]:
@@ -513,7 +526,7 @@ def split_lower_words(name: str, kind: str) -> list[str]:
     words: list[str] = []
     for word in split_words(name, function=kind == "function"):
         words.extend(piece.lower() for piece in LETTERS.findall(word) if len(piece) > 1)
-    while kind != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`outbChanged` · `inoutListCrumb`)
+    while kind != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`bOutChanged` · `inoutCrumbs`)
         words = words[1:]
     return words
 

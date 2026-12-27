@@ -26,7 +26,7 @@ using namespace sw;
  */
 SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )
 {
-    const test::DDSTestFormat arrFormatCase[] = {
+    const test::DDSTestFormat formatCases[] = {
         {71, 4,  8}, // BC1_UNORM
         {98, 4, 16}, // BC7_UNORM
         {28, 1,  4}, // R8G8B8A8_UNORM
@@ -34,7 +34,7 @@ SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )
     constexpr uint32 kWidth    = 128;
     constexpr uint32 kHeight   = 64;
     constexpr uint32 kMipCount = 8; // 128 × 64 → 1 × 1
-    for ( const test::DDSTestFormat& format : arrFormatCase )
+    for ( const test::DDSTestFormat& format : formatCases )
     {
         uint64                           payloadBytes = 0;
         const vector<uint8>              file         = format.makeDDS( kWidth, kHeight, kMipCount, payloadBytes );
@@ -43,14 +43,14 @@ SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )
         DDSImageData image;
         SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( file.data(), file.size(), image ) );
         const TextureMipLayout fromImage = Texture2D::makeMipLayout( image );
-        SW_REQUIRE_EQUAL( header.value()._listMip.size(), fromImage._listMip.size() );
+        SW_REQUIRE_EQUAL( header.value()._mips.size(), fromImage._mips.size() );
         SW_EXPECT_EQUAL( header.value()._dxgiFormat, fromImage._dxgiFormat );
-        for ( size_t mip = 0; mip < fromImage._listMip.size(); ++mip )
+        for ( size_t mip = 0; mip < fromImage._mips.size(); ++mip )
         {
-            SW_EXPECT_EQUAL( header.value()._listMip[mip]._offset, fromImage._listMip[mip]._offset );
-            SW_EXPECT_EQUAL( header.value()._listMip[mip]._size, fromImage._listMip[mip]._size );
-            SW_EXPECT_EQUAL( header.value()._listMip[mip]._width, fromImage._listMip[mip]._width );
-            SW_EXPECT_EQUAL( header.value()._listMip[mip]._height, fromImage._listMip[mip]._height );
+            SW_EXPECT_EQUAL( header.value()._mips[mip]._offset, fromImage._mips[mip]._offset );
+            SW_EXPECT_EQUAL( header.value()._mips[mip]._size, fromImage._mips[mip]._size );
+            SW_EXPECT_EQUAL( header.value()._mips[mip]._width, fromImage._mips[mip]._width );
+            SW_EXPECT_EQUAL( header.value()._mips[mip]._height, fromImage._mips[mip]._height );
         }
     }
 }

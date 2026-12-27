@@ -48,10 +48,10 @@ namespace sw
         static float32 computeAllowedError( const LODView& view, const float3& center, float32 radius, float32 errorNDC );
         /**
          * @brief 화면 크기 식(`computeScreenSize`)이 읽는 투영의 두 항입니다. GPU 컬링의 인스턴스 LOD 선택(`gpu_cull.hlsl`)이 같은 식을 쓰도록 한 곳에서 뽑는다.
-         * @param outArrDepthRow 클립 w 를 만드는 열(m14, m24, m34, m44) — `w = dot( center, xyz ) + w`
+         * @param outDepthRows 클립 w 를 만드는 열(m14, m24, m34, m44) — `w = dot( center, xyz ) + w`
          * @param outScaleY      투영의 y 배율(열 1 의 xyz 길이)
          */
-        static void computeProjectionTerms( const float4x4& viewProj, float32 ( &outArrDepthRow )[4], float32& outScaleY );
+        static void computeProjectionTerms( const float4x4& viewProj, float32 ( &outDepthRows )[4], float32& outScaleY );
     };
 
     /**
@@ -61,14 +61,14 @@ namespace sw
      */
     struct SW_API LODViewSet
     {
-        vector<LODView>   _listView{};
+        vector<LODView>   _viewList{};
         optional<LODView> _pendingView{};
 
         /**
          * @brief 잴 뷰가 하나라도 있으면 true 입니다.
          * @details 뷰가 0 개인 프레임(카메라를 지운 프레임 · 씬을 바꾸는 사이)은 "모른다" 이지 "멀다" 가 아니다 — 쓰는 쪽은 지난 단계 · 등급을 그대로 둔다. 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
          */
-        bool hasViewToMeasure() const { return _listView.empty() == false || _pendingView.has_value(); }
+        bool hasViewToMeasure() const { return _viewList.empty() == false || _pendingView.has_value(); }
         /** @brief 모든 뷰에서 본 가장 큰 화면 크기(`LODView::computeScreenSize`)입니다. 어느 뷰에도 없으면 0 입니다. */
         float32 computeScreenSize( const float3& center, float32 radius ) const;
         /**

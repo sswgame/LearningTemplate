@@ -24,12 +24,12 @@ namespace sw
     /** @brief 원장 잔액을 지갑과 인벤토리에 비추는 미러입니다. */
     struct SW_KIT_API EconomyBalanceSyncUtil
     {
-        static void applyToWallet( const vector<LedgerBalance>& listBalance, bool bSnapshot, Wallet& inoutWallet );
+        static void applyToWallet( const vector<LedgerBalance>& balances, bool bSnapshot, Wallet& inoutWallet );
         /**
-         * @brief 장비 개체를 맞춥니다. 가진 개체는 @p listItem 의 상태로 넣거나 덮고, 잃은 개체(@p bSnapshot 이면 목록에 없는 것, 아니면 양 0 으로 온 것)는 가방과 장비에서 뺍니다.
+         * @brief 장비 개체를 맞춥니다. 가진 개체는 @p items 의 상태로 넣거나 덮고, 잃은 개체(@p bSnapshot 이면 목록에 없는 것, 아니면 양 0 으로 온 것)는 가방과 장비에서 뺍니다.
          * @details 낀 개체는 낀 자리에서 갱신하므로 가방에 둘로 늘지 않습니다. @p pEquipment 가 없는 게임은 nullptr 를 적습니다.
          * @return 상태를 모르거나, 가방의 카탈로그에 없는 정의이거나, 자리가 없어 넣지 못한 개체 수입니다. 상태를 모르는 것은 지갑(`GetWallet`)을 다시 받으면 들어옵니다.
          */
-        static int32 applyItemsToInventory( const vector<LedgerBalance>& listBalance, const vector<LedgerItem>& listItem, bool bSnapshot, Inventory& inoutBag, Equipment* pEquipment );
+        static int32 applyItemsToInventory( const vector<LedgerBalance>& balances, const vector<LedgerItem>& items, bool bSnapshot, Inventory& inoutBag, Equipment* pEquipment );
     };
 } // namespace sw

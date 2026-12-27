@@ -71,18 +71,18 @@ namespace sw
             static constexpr float32  kTestHitDamage     = 10.0f;
         };
 
-        /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
+        /** @brief 피부 번짐(`_smears`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
         const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
     } // namespace
 
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
         : Component{ owner }
-        , _listFluid{}
-        , _listManualTrigger{}
-        , _listSmear{}
+        , _fluids{}
+        , _manualTriggers{}
+        , _smears{}
         , _restore{}
-        , _listSmearResistance{}
-        , _listPendingHit{}
+        , _smearResistances{}
+        , _pendingHits{}
         , _lastPosition{}
         , _runFlush{ 0.0f }
         , _luminanceHold{}
@@ -127,7 +127,7 @@ namespace sw
         const float3 direction = hit._direction.getLengthSquared() > MathUtil::kEpsilon ? hit._direction : -hit._normal;
         const bool   bPaint    = build::kWithClientCode && hit._bIs2D == false && hit._damage > 0.0f && direction.getLengthSquared() > MathUtil::kEpsilon;
         if ( bPaint )
-            _listPendingHit.push_back( PendingHit{ hit._point, direction.normalized() } );
+            _pendingHits.push_back( PendingHit{ hit._point, direction.normalized() } );
     }
 
     bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees, float32 side )
@@ -156,7 +156,7 @@ namespace sw
             if ( bBlood || channel != _hitStainChannel )
                 (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
         };
-        for ( const PendingHit& hit : _listPendingHit )
+        for ( const PendingHit& hit : _pendingHits )
         {
             const float3  origin = hit._point - hit._direction * Internal::kHitPaintReach;
             const float32 reach  = Internal::kHitPaintReach * 2.0f;
@@ -178,7 +178,7 @@ namespace sw
                     paint( *cloth, _tearChannel );
             }
         }
-        _listPendingHit.clear();
+        _pendingHits.clear();
     }
 
     void CharacterBodyDynamicsComponent::updateFlush( CharacterAppearanceComponent& appearance, float32 seconds )
@@ -225,11 +225,11 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::triggerFluid( const hashed_string& trigger, float32 seconds, float32 strength )
     {
-        ManualTrigger* pManual = VectorUtil::findBy<&ManualTrigger::_trigger>( _listManualTrigger, trigger );
+        ManualTrigger* pManual = VectorUtil::findBy<&ManualTrigger::_trigger>( _manualTriggers, trigger );
         if ( pManual == nullptr )
         {
-            _listManualTrigger.push_back( ManualTrigger{} );
-            pManual           = &_listManualTrigger.back();
+            _manualTriggers.push_back( ManualTrigger{} );
+            pManual           = &_manualTriggers.back();
             pManual->_trigger = trigger;
         }
         pManual->_remaining.start( Duration::fromSeconds( seconds ) );
@@ -238,7 +238,7 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::clearSmears()
     {
-        for ( SkinLayerSmearState& smear : _listSmear )
+        for ( SkinLayerSmearState& smear : _smears )
         {
             smear.clear();
         }
@@ -247,7 +247,7 @@ namespace sw
     float32 CharacterBodyDynamicsComponent::computeTriggerStrength( const hashed_string& trigger ) const
     {
         float32 strength = 0.0f;
-        for ( const ManualTrigger& manual : _listManualTrigger )
+        for ( const ManualTrigger& manual : _manualTriggers )
         {
             if ( manual._trigger == trigger && manual._remaining.isActive() )
                 strength = MathUtil::max( strength, manual._strength );
@@ -268,37 +268,37 @@ namespace sw
         FacialAnimationComponent* pFacial = owner.getComponent<FacialAnimationComponent>();
         if ( pFacial != nullptr )
         {
-            pFacial->setWrinkleMap( pProfile != nullptr && pProfile->_listWrinkle.empty() == false ? make_shared<const WrinkleMap>( pProfile->_listWrinkle, pProfile->_wrinkleIntensity ) : nullptr );
+            pFacial->setWrinkleMap( pProfile != nullptr && pProfile->_wrinkles.empty() == false ? make_shared<const WrinkleMap>( pProfile->_wrinkles, pProfile->_wrinkleIntensity ) : nullptr );
         }
-        else if ( pProfile != nullptr && pProfile->_listWrinkle.empty() == false )
+        else if ( pProfile != nullptr && pProfile->_wrinkles.empty() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.WrinkleWithoutFace", "'%#': body profile '%#' maps wrinkles but the object has no FacialAnimationComponent - no wrinkles", owner.getName().c_str(),
                                   pProfile->_id.c_str() );
         }
 
         // 번짐 상태는 해석의 피부 층마다 하나 — 층 목록이 바뀌면 새로 시작한다.
-        const vector<ResolvedSkinLayer>& listLayer = appearance.getResolvedAppearance()._listSkinLayer;
-        _listSmear.assign( listLayer.size(), SkinLayerSmearState{} );
-        _listSmearResistance.clear();
-        for ( size_t index = 0; index < listLayer.size(); ++index )
+        const vector<ResolvedSkinLayer>& layers = appearance.getResolvedAppearance()._skinLayerList;
+        _smears.assign( layers.size(), SkinLayerSmearState{} );
+        _smearResistances.clear();
+        for ( size_t index = 0; index < layers.size(); ++index )
         {
-            _listSmear[index].initialize( CharacterBodyDynamicsComponentInternal::kSmearResolution );
-            _listSmearResistance.push_back( listLayer[index]._smearResistance );
+            _smears[index].initialize( CharacterBodyDynamicsComponentInternal::kSmearResolution );
+            _smearResistances.push_back( layers[index]._smearResistance );
         }
         (void)_restore.open( *this ); // 번짐은 같은 해석의 피부 층에만 옮긴다
         removeFluidEffects();
-        _listFluid.clear();
+        _fluids.clear();
         if ( pProfile == nullptr )
             return;
-        for ( const BodyFluidDef& fluid : pProfile->_listFluid )
+        for ( const BodyFluidDef& fluid : pProfile->_fluids )
         {
-            _listFluid.push_back( FluidStream{ {}, fluid._name } );
+            _fluids.push_back( FluidStream{ {}, fluid._name } );
         }
     }
 
     void CharacterBodyDynamicsComponent::serializeState( StateIO& io )
     {
-        if ( io.isWriting() && ContainerUtil::containsIf( _listSmear, []( const SkinLayerSmearState& smear )
+        if ( io.isWriting() && ContainerUtil::containsIf( _smears, []( const SkinLayerSmearState& smear )
         { return smear.isClean() == false; } ) == false )
             return; // 번지지 않은 피부는 외형에서 그대로 선다
         uint64 resolvedHash = _appliedHash;
@@ -306,12 +306,12 @@ namespace sw
         io.value( resolvedHash );
         if ( io.validate( resolvedHash == _appliedHash ) == false )
             return; // 외형이 바뀌었다 — 층이 달라 번짐을 옮길 자리가 없다
-        uint32 layerCount = static_cast<uint32>( _listSmear.size() );
+        uint32 layerCount = static_cast<uint32>( _smears.size() );
         io.count( sizeof( uint16 ) + sizeof( uint8 ), layerCount );
-        if ( io.validate( layerCount == _listSmear.size() ) == false )
+        if ( io.validate( layerCount == _smears.size() ) == false )
             return;
-        vector<SkinLayerSmearState> listSmear = _listSmear;
-        for ( SkinLayerSmearState& smear : listSmear )
+        vector<SkinLayerSmearState> smears = _smears;
+        for ( SkinLayerSmearState& smear : smears )
         {
             io.value( smear );
         }
@@ -319,7 +319,7 @@ namespace sw
             return;
         io.end();
         if ( io.isOk() )
-            _listSmear = std::move( listSmear );
+            _smears = std::move( smears );
     }
 
     void CharacterBodyDynamicsComponent::update( GameObjectManager& manager )
@@ -334,7 +334,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
                                   getOwnerName().c_str() );
-            _listPendingHit.clear(); // 찍을 표면이 없는 맞음은 쌓지 않는다
+            _pendingHits.clear(); // 찍을 표면이 없는 맞음은 쌓지 않는다
             return;
         }
         const AppearanceDatabase*      pDatabase = pAppearance->findDatabase();
@@ -360,7 +360,7 @@ namespace sw
             input.addImpulse( _pendingImpulse );
             if ( _bJiggleApplied == SW_FALSE )
             {
-                input.setJiggleGroups( pProfile != nullptr ? pProfile->_listJiggle : vector<RigJiggleGroupParams>{} );
+                input.setJiggleGroups( pProfile != nullptr ? pProfile->_jiggles : vector<RigJiggleGroupParams>{} );
                 (void)RigJiggleNode::validateGroups( pModifier->getRigInstance(), pModifier->getRigPath() ); // 없는 묶음은 오류로 남는다 — 그 노드는 쉰다
                 _bJiggleApplied = SW_TRUE;
             }
@@ -374,7 +374,7 @@ namespace sw
         if ( pProfile != nullptr )
             updateFluids( *pAppearance, *pProfile, seconds );
         // 수동 방아쇠는 프로필이 없어도 끝난다(홍조가 읽는다)
-        for ( ManualTrigger& manual : _listManualTrigger )
+        for ( ManualTrigger& manual : _manualTriggers )
         {
             (void)manual._remaining.update( GameSeconds{ seconds } ); // 켜짐은 읽는 쪽이 isActive 로 본다
         }
@@ -434,20 +434,20 @@ namespace sw
     {
         CharacterSurfaceState&    surface  = appearance.getSurfaceState();
         const ResolvedAppearance& resolved = appearance.getResolvedAppearance();
-        for ( size_t fluidIndex = 0; fluidIndex < profile._listFluid.size() && fluidIndex < _listFluid.size(); ++fluidIndex )
+        for ( size_t fluidIndex = 0; fluidIndex < profile._fluids.size() && fluidIndex < _fluids.size(); ++fluidIndex )
         {
-            const BodyFluidDef& def    = profile._listFluid[fluidIndex];
-            FluidStream&        stream = _listFluid[fluidIndex];
+            const BodyFluidDef& def    = profile._fluids[fluidIndex];
+            FluidStream&        stream = _fluids[fluidIndex];
             const float32       amount = computeTriggerStrength( def._trigger );
             if ( appearance.hasSurfaceState() ) // 그릴 표면이 없으면 줄기가 흐르지 않는다 — 내면 사라질 길 없이 쌓인다
                 stream._emitAccumulator.add( amount * def._ratePerSecond * seconds );
             else
-                stream._listDistance.clear();
+                stream._distances.clear();
             while ( stream._emitAccumulator.takeOne() )
             {
-                stream._listDistance.push_back( 0.0f );
+                stream._distances.push_back( 0.0f );
             }
-            if ( stream._listDistance.empty() )
+            if ( stream._distances.empty() )
             {
                 updateFluidEffect( appearance, def, stream, amount, 0, seconds );
                 continue;
@@ -457,20 +457,20 @@ namespace sw
             optional<uint32> partIndex;
             if ( def._part.empty() )
                 partIndex = 0u;
-            for ( size_t index = 0; def._part.empty() == false && index < resolved._listPart.size(); ++index )
+            for ( size_t index = 0; def._part.empty() == false && index < resolved._parts.size(); ++index )
             {
-                if ( resolved._listPart[index]._owner.empty() && resolved._listPart[index]._partName == def._part )
+                if ( resolved._parts[index]._owner.empty() && resolved._parts[index]._partName == def._part )
                     partIndex = static_cast<uint32>( index );
             }
             if ( partIndex.has_value() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidPartUnknown", "'%#': 체액 '%#' 의 부품 '%#' 이 차림의 몸 부품에 없다 - 자국을 찍지 않는다", getOwner().getName().c_str(), def._name.c_str(), def._part.c_str() );
-                stream._listDistance.clear();
+                stream._distances.clear();
                 updateFluidEffect( appearance, def, stream, amount, 0, seconds );
                 continue;
             }
             const float32 length = def.computePathLength();
-            for ( float32& distance : stream._listDistance )
+            for ( float32& distance : stream._distances )
             {
                 const float2 from = def.samplePath( distance );
                 distance += def._speed * seconds;
@@ -487,27 +487,27 @@ namespace sw
                 const float32 length2 = flow.getLength();
                 if ( length2 <= 0.0f )
                     continue;
-                for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
+                for ( size_t layerIndex = 0; layerIndex < _smears.size(); ++layerIndex )
                 {
-                    _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], CharacterBodyDynamicsComponentInternal::kSmearDilution );
+                    _smears[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _smearResistances[layerIndex], CharacterBodyDynamicsComponentInternal::kSmearDilution );
                 }
             }
             uint32 arrivedCount = 0; // 이번에 경로 끝(턱)에 닿은 줄기 — 방울이 된다
-            for ( const float32 distance : stream._listDistance )
+            for ( const float32 distance : stream._distances )
             {
                 arrivedCount += distance > length ? 1u : 0u;
             }
-            VectorUtil::removeIf( stream._listDistance, [length]( float32 distance )
+            VectorUtil::removeIf( stream._distances, [length]( float32 distance )
             { return distance > length; } );
             updateFluidEffect( appearance, def, stream, amount, arrivedCount, seconds );
         }
         if ( _pendingWipe > 0.0f )
         {
             // 닦기: 눈가에서 옆으로 끈다(첫 체액 출처 둘레 — 출처가 없으면 얼굴 가운데로 본다).
-            const float2 center = profile._listFluid.empty() ? float2{ 0.5f, 0.5f } : profile._listFluid.front().samplePath( 0.0f );
-            for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
+            const float2 center = profile._fluids.empty() ? float2{ 0.5f, 0.5f } : profile._fluids.front().samplePath( 0.0f );
+            for ( size_t layerIndex = 0; layerIndex < _smears.size(); ++layerIndex )
             {
-                _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsComponentInternal::kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
+                _smears[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsComponentInternal::kWipeRadius, _pendingWipe, _smearResistances[layerIndex] );
             }
             _pendingWipe = 0.0f;
         }
@@ -560,7 +560,7 @@ namespace sw
     {
         GameObject&        owner    = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        for ( FluidStream& stream : _listFluid )
+        for ( FluidStream& stream : _fluids )
         {
             VFXComponent* pEffect = pManager != nullptr ? pManager->resolveComponent( stream._effect ) : nullptr;
             if ( pEffect != nullptr )
@@ -572,7 +572,7 @@ namespace sw
     float32 CharacterBodyDynamicsComponent::computeActiveFluidEffects() const
     {
         float32 count = 0.0f;
-        for ( const FluidStream& stream : _listFluid )
+        for ( const FluidStream& stream : _fluids )
         {
             count += stream._bEffectOn == SW_TRUE ? 1.0f : 0.0f;
         }
@@ -592,11 +592,11 @@ namespace sw
             if ( node.getTypeName().view() != RigJiggleNode::kTypeName )
                 continue;
             const RigSpringChain& chain        = static_cast<const RigJiggleNode&>( node ).getChain();
-            const vector<float3>& listParticle = chain.getParticles();
-            const vector<float3>& listAnimated = chain.getAnimatedPositions();
-            if ( listParticle.empty() || listParticle.size() != listAnimated.size() )
+            const vector<float3>& particles    = chain.getParticles();
+            const vector<float3>& animatedList = chain.getAnimatedPositions();
+            if ( particles.empty() || particles.size() != animatedList.size() )
                 continue;
-            largest = MathUtil::max( largest, ( listParticle.back() - listAnimated.back() ).getLength() );
+            largest = MathUtil::max( largest, ( particles.back() - animatedList.back() ).getLength() );
         }
         return largest;
     }
@@ -612,7 +612,7 @@ namespace sw
             return 0.0f;
         const CharacterSurfaceState& surface = pAppearance->getSurfaceState();
         float32                      largest = 0.0f;
-        for ( const BodyFluidDef& fluid : pProfile->_listFluid )
+        for ( const BodyFluidDef& fluid : pProfile->_fluids )
         {
             for ( uint32 part = 0; part < surface.getPartCount(); ++part )
             {
@@ -631,7 +631,7 @@ namespace sw
     float32 CharacterBodyDynamicsComponent::computeMaxSmearDilution() const
     {
         float32 largest = 0.0f;
-        for ( const SkinLayerSmearState& smear : _listSmear )
+        for ( const SkinLayerSmearState& smear : _smears )
         {
             const uint32  resolution = smear.getResolution();
             const float32 last       = resolution > 1u ? static_cast<float32>( resolution - 1u ) : 1.0f;

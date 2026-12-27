@@ -56,26 +56,26 @@ namespace sw
     }
 
     TerrainHeightfield::TerrainHeightfield()
-        : _listHeight{}
-        , _listHoleCell{}
+        : _heights{}
+        , _holeCells{}
         , _splatBytes{}
         , _origin{}
         , _size{}
         , _cellSize{}
         , _resolution{ 0 }
         , _splatGrid{}
-        , _arrLayerRule{}
+        , _layerRules{}
         , _bAnyLayerRule{ SW_FALSE }
     {
     }
 
-    void TerrainHeightfield::setLayerRules( const vector<TerrainLayerRule>& listRule )
+    void TerrainHeightfield::setLayerRules( const vector<TerrainLayerRule>& rules )
     {
         bool bAnyRule = false;
         for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
         {
-            _arrLayerRule[layer] = layer < listRule.size() ? listRule[layer] : TerrainLayerRule{};
-            bAnyRule             = bAnyRule || _arrLayerRule[layer].isActive();
+            _layerRules[layer] = layer < rules.size() ? rules[layer] : TerrainLayerRule{};
+            bAnyRule           = bAnyRule || _layerRules[layer].isActive();
         }
         _bAnyLayerRule = bAnyRule ? SW_TRUE : SW_FALSE;
     }
@@ -93,20 +93,20 @@ namespace sw
         _origin     = origin;
         _size       = size;
         _cellSize   = float2{ size._x / static_cast<float32>( _resolution - 1 ), size._y / static_cast<float32>( _resolution - 1 ) };
-        _listHeight.resize( data._listHeight.size() );
+        _heights.resize( data._heights.size() );
         const float32 heightRange = heightMax - heightMin;
-        for ( size_t sampleIndex = 0; sampleIndex < data._listHeight.size(); ++sampleIndex )
+        for ( size_t sampleIndex = 0; sampleIndex < data._heights.size(); ++sampleIndex )
         {
-            _listHeight[sampleIndex] = origin._y + heightMin + static_cast<float32>( data._listHeight[sampleIndex] ) * ( 1.0f / kHeightSampleMax ) * heightRange;
+            _heights[sampleIndex] = origin._y + heightMin + static_cast<float32>( data._heights[sampleIndex] ) * ( 1.0f / kHeightSampleMax ) * heightRange;
         }
-        _listHoleCell = data._listHoleCell;
+        _holeCells = data._holeCells;
         return true;
     }
 
     void TerrainHeightfield::shutdown()
     {
-        _listHeight.clear();
-        _listHoleCell.clear();
+        _heights.clear();
+        _holeCells.clear();
         _resolution = 0;
     }
 
@@ -120,31 +120,31 @@ namespace sw
         _splatBytes.assign( layerBytes.begin(), bMatches ? layerBytes.begin() + static_cast<ptrdiff_t>( usedBytes ) : layerBytes.begin() );
     }
 
-    bool TerrainHeightfield::writeHeightSamples( const vector<float32>& listHeight, const TerrainSampleRect& rect )
+    bool TerrainHeightfield::writeHeightSamples( const vector<float32>& heights, const TerrainSampleRect& rect )
     {
         const bool bRectInside  = rect.isEmpty() == false && rect._maxX < _resolution && rect._maxZ < _resolution;
-        const bool bSizeMatches = isValid() && listHeight.size() == _listHeight.size();
+        const bool bSizeMatches = isValid() && heights.size() == _heights.size();
         if ( bSizeMatches == false || bRectInside == false )
             return false;
         for ( uint32 sampleZ = rect._minZ; sampleZ <= rect._maxZ; ++sampleZ )
         {
             const size_t rowStart = static_cast<size_t>( sampleZ ) * _resolution;
-            std::copy( listHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ), listHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._maxX + 1 ),
-                       _listHeight.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ) );
+            std::copy( heights.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ), heights.begin() + static_cast<ptrdiff_t>( rowStart + rect._maxX + 1 ),
+                       _heights.begin() + static_cast<ptrdiff_t>( rowStart + rect._minX ) );
         }
         return true;
     }
 
-    bool TerrainHeightfield::readSplatWeights( vector<SurfaceLayerWeights>& outListWeight ) const
+    bool TerrainHeightfield::readSplatWeights( vector<SurfaceLayerWeights>& outWeights ) const
     {
-        outListWeight.clear();
+        outWeights.clear();
         if ( _splatGrid.getCellCount() == 0 )
             return false;
         const size_t texelCount = static_cast<size_t>( _splatGrid.getCellCount() );
-        outListWeight.resize( texelCount );
+        outWeights.resize( texelCount );
         for ( size_t texel = 0; texel < texelCount; ++texel )
         {
-            outListWeight[texel] = loadTexel( &_splatBytes[texel * SurfaceLayerWeights::kLayerCount] ).computeNormalized();
+            outWeights[texel] = loadTexel( &_splatBytes[texel * SurfaceLayerWeights::kLayerCount] ).computeNormalized();
         }
         return true;
     }
@@ -176,61 +176,61 @@ namespace sw
         return makeSplatPlane( plane, TerrainSampleRect::whole( getSplatWidth(), getSplatHeight() ), outRGBABytes ); // 스플랫이 없으면 빈 사각형이라 false 다
     }
 
-    bool TerrainHeightfield::readHoleCells( vector<uint8>& outListHole ) const
+    bool TerrainHeightfield::readHoleCells( vector<uint8>& outHoles ) const
     {
-        outListHole.clear();
+        outHoles.clear();
         if ( isValid() == false )
             return false;
         const size_t cellCount = static_cast<size_t>( _resolution - 1 ) * ( _resolution - 1 );
-        if ( _listHoleCell.empty() )
-            outListHole.assign( cellCount, 0u );
+        if ( _holeCells.empty() )
+            outHoles.assign( cellCount, 0u );
         else
-            outListHole = _listHoleCell;
+            outHoles = _holeCells;
         return true;
     }
 
-    bool TerrainHeightfield::writeHoleCells( const vector<uint8>& listHole, const TerrainSampleRect& cellRect )
+    bool TerrainHeightfield::writeHoleCells( const vector<uint8>& holes, const TerrainSampleRect& cellRect )
     {
         const uint32 cells        = isValid() ? _resolution - 1 : 0u;
-        const bool   bSizeMatches = cells > 0 && listHole.size() == static_cast<size_t>( cells ) * cells;
+        const bool   bSizeMatches = cells > 0 && holes.size() == static_cast<size_t>( cells ) * cells;
         const bool   bRectInside  = cellRect.isEmpty() == false && cellRect._maxX < cells && cellRect._maxZ < cells;
         if ( bSizeMatches == false || bRectInside == false )
             return false;
-        if ( _listHoleCell.empty() )
-            _listHoleCell.assign( listHole.size(), 0u );
+        if ( _holeCells.empty() )
+            _holeCells.assign( holes.size(), 0u );
         for ( uint32 cellZ = cellRect._minZ; cellZ <= cellRect._maxZ; ++cellZ )
         {
             const size_t rowStart = static_cast<size_t>( cellZ ) * cells;
             for ( uint32 cellX = cellRect._minX; cellX <= cellRect._maxX; ++cellX )
             {
-                _listHoleCell[rowStart + cellX] = listHole[rowStart + cellX] != 0 ? 1u : 0u;
+                _holeCells[rowStart + cellX] = holes[rowStart + cellX] != 0 ? 1u : 0u;
             }
         }
         return true;
     }
 
-    bool TerrainHeightfield::replaceSamples( uint32 resolution, const vector<float32>& listHeight, const vector<uint8>& listHole )
+    bool TerrainHeightfield::replaceSamples( uint32 resolution, const vector<float32>& heights, const vector<uint8>& holes )
     {
         const size_t cellCount   = resolution >= 2 ? static_cast<size_t>( resolution - 1 ) * ( resolution - 1 ) : 0u;
-        const bool   bHeightsFit = resolution >= 2 && listHeight.size() == static_cast<size_t>( resolution ) * resolution;
-        const bool   bHolesFit   = listHole.empty() || listHole.size() == cellCount;
+        const bool   bHeightsFit = resolution >= 2 && heights.size() == static_cast<size_t>( resolution ) * resolution;
+        const bool   bHolesFit   = holes.empty() || holes.size() == cellCount;
         const bool   bUsable     = bHeightsFit && bHolesFit && isValid();
         if ( bUsable == false )
             return false;
-        _resolution   = resolution;
-        _cellSize     = float2{ _size._x / static_cast<float32>( resolution - 1 ), _size._y / static_cast<float32>( resolution - 1 ) };
-        _listHeight   = listHeight;
-        _listHoleCell = listHole;
+        _resolution = resolution;
+        _cellSize   = float2{ _size._x / static_cast<float32>( resolution - 1 ), _size._y / static_cast<float32>( resolution - 1 ) };
+        _heights    = heights;
+        _holeCells  = holes;
         return true;
     }
 
-    bool TerrainHeightfield::resampleHeights( const vector<float32>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<float32>& outListHeight )
+    bool TerrainHeightfield::resampleHeights( const vector<float32>& sources, uint32 sourceResolution, uint32 targetResolution, vector<float32>& outHeights )
     {
-        outListHeight.clear();
-        const bool bUsable = sourceResolution >= 2 && targetResolution >= 2 && listSource.size() == static_cast<size_t>( sourceResolution ) * sourceResolution;
+        outHeights.clear();
+        const bool bUsable = sourceResolution >= 2 && targetResolution >= 2 && sources.size() == static_cast<size_t>( sourceResolution ) * sourceResolution;
         if ( bUsable == false )
             return false;
-        outListHeight.resize( static_cast<size_t>( targetResolution ) * targetResolution );
+        outHeights.resize( static_cast<size_t>( targetResolution ) * targetResolution );
         const float32 scale = static_cast<float32>( sourceResolution - 1 ) / static_cast<float32>( targetResolution - 1 );
         for ( uint32 targetZ = 0; targetZ < targetResolution; ++targetZ )
         {
@@ -245,41 +245,41 @@ namespace sw
                 const size_t  row0    = static_cast<size_t>( cellZ ) * sourceResolution + cellX;
                 const size_t  row1    = row0 + sourceResolution;
                 // `tryGetHeightAt` 과 같은 삼각형 보간이라 다시 표본화한 땅이 그려진 땅 위에 놓인다.
-                outListHeight[static_cast<size_t>( targetZ ) * targetResolution + targetX] =
-                    interpolateCell( listSource[row0], listSource[row0 + 1], listSource[row1], listSource[row1 + 1], localX, localZ );
+                outHeights[static_cast<size_t>( targetZ ) * targetResolution + targetX] =
+                    interpolateCell( sources[row0], sources[row0 + 1], sources[row1], sources[row1 + 1], localX, localZ );
             }
         }
         return true;
     }
 
-    bool TerrainHeightfield::resampleHoles( const vector<uint8>& listSource, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outListHole )
+    bool TerrainHeightfield::resampleHoles( const vector<uint8>& sources, uint32 sourceResolution, uint32 targetResolution, vector<uint8>& outHoles )
     {
-        outListHole.clear();
+        outHoles.clear();
         const uint32 sourceCells = sourceResolution >= 2 ? sourceResolution - 1 : 0u;
-        const bool   bUsable     = sourceCells > 0 && targetResolution >= 2 && ( listSource.empty() || listSource.size() == static_cast<size_t>( sourceCells ) * sourceCells );
+        const bool   bUsable     = sourceCells > 0 && targetResolution >= 2 && ( sources.empty() || sources.size() == static_cast<size_t>( sourceCells ) * sourceCells );
         if ( bUsable == false )
             return false;
-        if ( listSource.empty() )
+        if ( sources.empty() )
             return true;
         const uint32 targetCells = targetResolution - 1;
-        outListHole.resize( static_cast<size_t>( targetCells ) * targetCells );
+        outHoles.resize( static_cast<size_t>( targetCells ) * targetCells );
         const float32 scale = static_cast<float32>( sourceCells ) / static_cast<float32>( targetCells );
         for ( uint32 cellZ = 0; cellZ < targetCells; ++cellZ )
         {
             const uint32 sourceZ = MathUtil::min( static_cast<uint32>( ( static_cast<float32>( cellZ ) + 0.5f ) * scale ), sourceCells - 1 );
             for ( uint32 cellX = 0; cellX < targetCells; ++cellX )
             {
-                const uint32 sourceX                                            = MathUtil::min( static_cast<uint32>( ( static_cast<float32>( cellX ) + 0.5f ) * scale ), sourceCells - 1 );
-                outListHole[static_cast<size_t>( cellZ ) * targetCells + cellX] = listSource[static_cast<size_t>( sourceZ ) * sourceCells + sourceX];
+                const uint32 sourceX                                         = MathUtil::min( static_cast<uint32>( ( static_cast<float32>( cellX ) + 0.5f ) * scale ), sourceCells - 1 );
+                outHoles[static_cast<size_t>( cellZ ) * targetCells + cellX] = sources[static_cast<size_t>( sourceZ ) * sourceCells + sourceX];
             }
         }
         return true;
     }
 
-    bool TerrainHeightfield::writeSplatWeights( const vector<SurfaceLayerWeights>& listWeight, const TerrainSampleRect& rect )
+    bool TerrainHeightfield::writeSplatWeights( const vector<SurfaceLayerWeights>& weights, const TerrainSampleRect& rect )
     {
         const bool bHasSplat    = _splatGrid.getCellCount() > 0;
-        const bool bSizeMatches = listWeight.size() == static_cast<size_t>( _splatGrid.getCellCount() );
+        const bool bSizeMatches = weights.size() == static_cast<size_t>( _splatGrid.getCellCount() );
         const bool bRectInside  = rect.isEmpty() == false && rect._maxX < getSplatWidth() && rect._maxZ < getSplatHeight();
         const bool bValidWrite  = bHasSplat && bSizeMatches && bRectInside;
         if ( bValidWrite == false )
@@ -291,23 +291,23 @@ namespace sw
                 const size_t texel = _splatGrid.toOffset( static_cast<int32>( texelX ), static_cast<int32>( texelZ ) );
                 for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
                 {
-                    _splatBytes[texel * SurfaceLayerWeights::kLayerCount + layer] = unorm8::fromFloat( listWeight[texel].get( layer ) ).getRaw();
+                    _splatBytes[texel * SurfaceLayerWeights::kLayerCount + layer] = unorm8::fromFloat( weights[texel].get( layer ) ).getRaw();
                 }
             }
         }
         return true;
     }
 
-    void TerrainHeightfield::makeHeightfieldAsset( const vector<float32>& listHeight, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
+    void TerrainHeightfield::makeHeightfieldAsset( const vector<float32>& heights, float32 heightMin, float32 heightMax, HeightfieldAsset& outData ) const
     {
         outData._resolution = _resolution;
-        outData._listHeight.resize( listHeight.size() );
-        outData._listHoleCell     = _listHoleCell;
+        outData._heights.resize( heights.size() );
+        outData._holeCells        = _holeCells;
         const float32 heightRange = heightMax - heightMin;
-        for ( size_t sampleIndex = 0; sampleIndex < listHeight.size(); ++sampleIndex )
+        for ( size_t sampleIndex = 0; sampleIndex < heights.size(); ++sampleIndex )
         {
-            const float32 normalized         = heightRange > 0.0f ? ( listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
-            outData._listHeight[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * kHeightSampleMax ), 0.0f, kHeightSampleMax ) );
+            const float32 normalized      = heightRange > 0.0f ? ( heights[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
+            outData._heights[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * kHeightSampleMax ), 0.0f, kHeightSampleMax ) );
         }
     }
 
@@ -316,7 +316,7 @@ namespace sw
         const int32 lastIndex = static_cast<int32>( _resolution ) - 1;
         const int32 clampedX  = MathUtil::clamp( sampleX, 0, lastIndex );
         const int32 clampedZ  = MathUtil::clamp( sampleZ, 0, lastIndex );
-        return _listHeight[static_cast<size_t>( clampedZ ) * _resolution + static_cast<size_t>( clampedX )];
+        return _heights[static_cast<size_t>( clampedZ ) * _resolution + static_cast<size_t>( clampedX )];
     }
 
     float3 TerrainHeightfield::getSamplePosition( uint32 sampleX, uint32 sampleZ ) const
@@ -342,10 +342,10 @@ namespace sw
 
     bool TerrainHeightfield::isHoleCell( uint32 cellX, uint32 cellZ ) const
     {
-        const bool bNoHoleAtCell = _listHoleCell.empty() || cellX + 1 >= _resolution || cellZ + 1 >= _resolution;
+        const bool bNoHoleAtCell = _holeCells.empty() || cellX + 1 >= _resolution || cellZ + 1 >= _resolution;
         if ( bNoHoleAtCell )
             return false;
-        return _listHoleCell[static_cast<size_t>( cellZ ) * ( _resolution - 1 ) + cellX] != 0;
+        return _holeCells[static_cast<size_t>( cellZ ) * ( _resolution - 1 ) + cellX] != 0;
     }
 
     bool TerrainHeightfield::toSampleSpace( float32 worldX, float32 worldZ, float32& outSampleX, float32& outSampleZ ) const
@@ -456,8 +456,8 @@ namespace sw
         SurfaceLayerWeights result       = painted;
         for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
         {
-            if ( _arrLayerRule[layer].isActive() )
-                result = result.computeCovered( layer, _arrLayerRule[layer].computeCoverage( slopeRadians, height ) );
+            if ( _layerRules[layer].isActive() )
+                result = result.computeCovered( layer, _layerRules[layer].computeCoverage( slopeRadians, height ) );
         }
         return result;
     }

@@ -29,7 +29,7 @@ namespace sw
     {
         static constexpr uint8 kVersion = 0;
 
-        vector<ShooterMatchPlayerSlot> _listSeat{};
+        vector<ShooterMatchPlayerSlot> _seats{};
 
         /** @brief 바이트로 씁니다(@p outBytes 를 비우고 채운다). */
         void encode( vector<uint8>& outBytes ) const;

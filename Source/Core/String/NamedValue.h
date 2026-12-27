@@ -11,7 +11,7 @@ namespace sw
 {
     /**
      * @struct NamedValue
-     * @brief 이름 → 값 표의 한 줄입니다(순서와 상관없는 표). 표는 `static constexpr NamedValue<E> kArrName[] = { { "Name", E::Value }, … }` 로 적는다.
+     * @brief 이름 → 값 표의 한 줄입니다(순서와 상관없는 표). 표는 `static constexpr NamedValue<E> kNames[] = { { "Name", E::Value }, … }` 로 적는다.
      */
     template <typename T>
     struct NamedValue
@@ -19,11 +19,11 @@ namespace sw
         const utf8* _pName;
         T           _value;
 
-        /** @brief 표 @p arrEntry 에서 @p name 과 철자가 같은 줄의 값을 @p outValue 에 씁니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
+        /** @brief 표 @p entries 에서 @p name 과 철자가 같은 줄의 값을 @p outValue 에 씁니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
         template <size_t Count>
-        [[nodiscard]] static bool find( const NamedValue ( &arrEntry )[Count], string_view name, T& outValue )
+        [[nodiscard]] static bool find( const NamedValue ( &entries )[Count], string_view name, T& outValue )
         {
-            for ( const NamedValue& entry : arrEntry )
+            for ( const NamedValue& entry : entries )
             {
                 if ( name == string_view( entry._pName ) )
                 {

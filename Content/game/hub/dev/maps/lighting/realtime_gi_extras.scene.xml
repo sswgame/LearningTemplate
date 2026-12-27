@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-4"
 					                 _localRotation="0.1,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="1.4,0,0"
 					                           _localScale="1,1,1"
@@ -36,12 +36,12 @@
 					                           _shadowExtent="8"
 					                           _shadowDistance="20"
 					                           _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,3"
 					               _localRotation="0,0,0"
 					               _localScale="20,1,20"
@@ -50,12 +50,12 @@
 					               _meshID="Plane"
 					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
 					               _boundsRadius="15" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Cube">
 			<GameObject _schemaVersion="0" _name="Cube" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1,3"
 					               _localRotation="0,0,0"
 					               _localScale="2,2,2"
@@ -64,12 +64,12 @@
 					               _meshID="Cube"
 					               _materialPath="guid:51749176fa5a59f663092304d160221f"
 					               _boundsRadius="1.8" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="ProbeVolume">
 			<GameObject _schemaVersion="0" _name="ProbeVolume" _bActive="true">
-				<_listComponent>
+				<_components>
 					<LightProbeVolumeComponent _localID="14252109924225017819" _componentName="LightProbeVolumeComponent"
 					                           _bActive="true"
 					                           _localPosition="0,1.5,3"
@@ -91,12 +91,12 @@
 					                           _realtimeEmissiveIntensity="1">
 						<_volume _halfExtents="4,1.5,4" />
 					</LightProbeVolumeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Emitter">
 			<GameObject _schemaVersion="0" _name="Emitter" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="-1.8,0.4,1.6"
 					               _localRotation="0,0.5,0"
 					               _localScale="0.8,0.8,0.8"
@@ -105,7 +105,7 @@
 					               _meshID="Cube"
 					               _materialPath="guid:ba097bf7c5c30fd360c8fcc041730ded"
 					               _boundsRadius="0.8" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

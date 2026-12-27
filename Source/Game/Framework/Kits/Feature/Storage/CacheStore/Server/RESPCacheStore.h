@@ -74,7 +74,7 @@ namespace sw
                                                  unique_ptr<ITLSContext> tlsContext );
 
         uint64 submit( const CacheRequest& request ) override;
-        int32  pollReplies( vector<CacheReply>& outListReply ) override;
+        int32  pollReplies( vector<CacheReply>& outReplies ) override;
 
         /**
          * @brief 구독합니다. 서버의 확인을 기다리지 않고 바로 돌아옵니다(서비스 틱이 부른다). 확인은 펌프가 받고, 시한 안에 오지 않으면 연결을 끊고 다시 구독합니다.
@@ -82,9 +82,9 @@ namespace sw
          */
         void  subscribe( string_view channel ) override;
         void  unsubscribe( string_view channel ) override;
-        int32 pollMessages( vector<CacheMessage>& outListMessage ) override;
+        int32 pollMessages( vector<CacheMessage>& outMessages ) override;
 
-        int32 getPendingCount() const override { return static_cast<int32>( _listOperation.size() ); }
+        int32 getPendingCount() const override { return static_cast<int32>( _operations.size() ); }
         void  shutdown() override;
 
     private:
@@ -153,8 +153,8 @@ namespace sw
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
         RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );
         EventBuffer<CacheMessage>                   _messageBuffer;
-        vector<string> _listChannel                 SW_GUARDED_BY( _mutex ); ///< 구독 중인 채널이다. 접두어가 없는 이름이며 다시 연결하면 다시 구독한다
-        deque<Operation>                            _listOperation;
+        vector<string> _channelList                 SW_GUARDED_BY( _mutex ); ///< 구독 중인 채널이다. 접두어가 없는 이름이며 다시 연결하면 다시 구독한다
+        deque<Operation>                            _operations;
         OnceInit<unique_ptr<IStreamTransport>>      _transport;
         OnceInit<unique_ptr<ITLSContext>>           _tlsContext;
         MonotonicNanoseconds _subscribeActivityTime SW_GUARDED_BY( _mutex ); ///< 구독 연결이 마지막으로 받았거나, 기다리는 것 없이 명령을 보낸 시각

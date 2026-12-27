@@ -57,7 +57,7 @@ namespace
         LatchedTelemetryUploader()
             : _mutex{}
             , _changed{}
-            , _listBatch{}
+            , _batches{}
             , _uploadThread{}
             , _result{ TelemetryUploadResult::Sent }
             , _bEntered{ SW_FALSE }
@@ -68,7 +68,7 @@ namespace
         TelemetryUploadResult upload( const TelemetryUploadBatch& batch ) override
         {
             UniqueLock<mutex> lock{ _mutex };
-            _listBatch.push_back( batch );
+            _batches.push_back( batch );
             _uploadThread = ThreadUtil::getCurrentThreadID();
             _bEntered     = SW_TRUE;
             _changed.notify_all();
@@ -104,13 +104,13 @@ namespace
         uint32 getCallCount() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return static_cast<uint32>( _listBatch.size() );
+            return static_cast<uint32>( _batches.size() );
         }
 
         TelemetryUploadBatch getBatch( uint32 index ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return index < _listBatch.size() ? _listBatch[index] : TelemetryUploadBatch{};
+            return index < _batches.size() ? _batches[index] : TelemetryUploadBatch{};
         }
 
         thread::id getUploadThread() const
@@ -122,7 +122,7 @@ namespace
     private:
         mutable mutex                _mutex;
         condition_variable  _changed;
-        vector<TelemetryUploadBatch> _listBatch;
+        vector<TelemetryUploadBatch> _batches;
         thread::id              _uploadThread;
         TelemetryUploadResult        _result;
         uint8                        _bEntered : 1;
@@ -159,9 +159,9 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getBatch( 1 )._eventCount );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._uploadedFiles );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    vector<AbsolutePath> spools;
+    fixture._service.collectSpoolFiles( spools );
+    SW_EXPECT_TRUE( spools.empty() );
 
     // 뗀 뒤에는 기본 업로더(보내지 않는다)로 간다 — 뗀 업로더는 다시 불리지 않는다.
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
@@ -214,9 +214,9 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentRemovesAfterQueuedWrites )
     fixture._service.flush();
     fixture._service.setConsent( false );
     fixture._service.flush(); // 동의가 없어 넘기지 않고 지우기까지 기다린다
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    vector<AbsolutePath> spools;
+    fixture._service.collectSpoolFiles( spools );
+    SW_EXPECT_TRUE( spools.empty() );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._removedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
     fixture._service.shutdown();
@@ -248,9 +248,9 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentStopsQueuedUploads )
 
     SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
     SW_EXPECT_FALSE( FileUtil::exists( secondFile ) );
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    vector<AbsolutePath> spools;
+    fixture._service.collectSpoolFiles( spools );
+    SW_EXPECT_TRUE( spools.empty() );
     fixture._service.releaseUploader( uploader );
     fixture._service.shutdown();
 }
@@ -289,7 +289,7 @@ namespace
         HTTPClientResponse send( const HTTPClientRequest& request ) override
         {
             ++_callCount;
-            const HTTPHeader* const pKey = HTTPHeader::find( request._listHeader, "X-Api-Key" );
+            const HTTPHeader* const pKey = HTTPHeader::find( request._headers, "X-Api-Key" );
             _apiKey                      = pKey != nullptr ? pKey->_value : string{};
             HTTPClientResponse response;
             response.setStatusCode( HTTPConstant::kStatusOk );

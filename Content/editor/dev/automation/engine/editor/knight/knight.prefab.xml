@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="TestKnight">
 	<GameObject _schemaVersion="0" _name="TestKnight" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -35,6 +35,6 @@
 			                       _socketSetPath=""
 			                       _physicsAssetPath=""
 			                       _bRigEnabled="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

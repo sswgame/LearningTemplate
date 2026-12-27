@@ -2,7 +2,7 @@
     "_name": "Game_Client_Social",
     "_type": "Kit",
     "_description": "친구 목록 키트(클라이언트) — 친구 목록 화면(UI). 모델 · 프로토콜은 Game_Social",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_Social"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

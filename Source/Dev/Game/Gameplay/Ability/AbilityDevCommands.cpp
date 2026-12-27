@@ -34,25 +34,25 @@ namespace sw
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "cheat: no active scene" } );
-                vector<AbilitySystemComponent*> listComponent;
+                vector<AbilitySystemComponent*> components;
                 for ( AbilitySystemComponent* pComponent : pManager->getComponentRegistry().getAll<AbilitySystemComponent>() )
                 {
-                    listComponent.push_back( pComponent );
+                    components.push_back( pComponent );
                 }
-                if ( listComponent.empty() )
+                if ( components.empty() )
                     return unexpected( Error{ ErrorType::NotFound, "cheat: no AbilitySystemComponent in the active scene" } );
-                return listComponent;
+                return components;
             }
 
             /** @brief `cheat.heal` — 체력 어트리뷰트가 있는 어빌리티 시스템마다 체력을 최대 체력으로 채웁니다. */
-            static DevCommandResult runHeal( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runHeal( const vector<string>& /*arguments*/ )
             {
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                int32                                 healedCount   = 0;
-                for ( AbilitySystemComponent* pComponent : listComponent )
+                const vector<AbilitySystemComponent*> components  = std::move( *collected );
+                int32                                 healedCount = 0;
+                for ( AbilitySystemComponent* pComponent : components )
                 {
                     const hashed_string&    health    = pComponent->getHealthAttribute();
                     const optional<float32> maxHealth = pComponent->getAttributeValue( pComponent->getMaxHealthAttribute() );
@@ -61,29 +61,29 @@ namespace sw
                     if ( pComponent->setAttributeBaseValue( health, *maxHealth ) )
                         ++healedCount;
                 }
-                return DevCommandReply::okFormat( "cheat.heal healed %# of %# ability system(s)", healedCount, listComponent.size() );
+                return DevCommandReply::okFormat( "cheat.heal healed %# of %# ability system(s)", healedCount, components.size() );
             }
 
             /** @brief `cheat.attribute <name> <value>` — 그 어트리뷰트가 있는 어빌리티 시스템마다 base 값을 정합니다(세트의 클램프를 거친다). */
-            static DevCommandResult runAttribute( const vector<string>& listArgument )
+            static DevCommandResult runAttribute( const vector<string>& arguments )
             {
                 float32 value = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[1], value ) == false )
+                if ( StringUtil::parseFloat( arguments[1], value ) == false )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                const hashed_string                   name( listArgument[0] );
+                const vector<AbilitySystemComponent*> components = std::move( *collected );
+                const hashed_string                   name( arguments[0] );
                 int32                                 changedCount = 0;
-                for ( AbilitySystemComponent* pComponent : listComponent )
+                for ( AbilitySystemComponent* pComponent : components )
                 {
                     if ( pComponent->setAttributeBaseValue( name, value ) )
                         ++changedCount;
                 }
                 if ( changedCount == 0 )
-                    return DevCommandFailure::makeFormat( "cheat.attribute: no ability system has the attribute '%#'", listArgument[0] );
-                return DevCommandReply::okFormat( "cheat.attribute set %# on %# ability system(s)", listArgument[0], changedCount );
+                    return DevCommandFailure::makeFormat( "cheat.attribute: no ability system has the attribute '%#'", arguments[0] );
+                return DevCommandReply::okFormat( "cheat.attribute set %# on %# ability system(s)", arguments[0], changedCount );
             }
 
             /** @brief @p pComponent 의 주인이 플레이어 조종자(`PlayerControllerComponent`)가 쥔 폰이면 true 입니다. */
@@ -102,23 +102,23 @@ namespace sw
              * @details 무적은 태그(`AbilitySystemComponent::getInvulnerableTag`) 하나이고 이펙트 없이 붙인다 — 체력 base 가 내려가지 않는다.
              *          대상은 플레이어 조종 폰뿐이다(다른 치트처럼 모든 시스템에 걸면 적도 죽지 않는다).
              */
-            static DevCommandResult runGod( const vector<string>& listArgument )
+            static DevCommandResult runGod( const vector<string>& arguments )
             {
-                const bool bExplicit = listArgument.size() == 1;
+                const bool bExplicit = arguments.size() == 1;
                 bool       bArgumentOn{ false };
-                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 0, bArgumentOn ) == false )
+                if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 0, bArgumentOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                const GameObjectManager*              pManager      = engine::ActiveSceneUtil::findActiveObjectManager();
+                const vector<AbilitySystemComponent*> components = std::move( *collected );
+                const GameObjectManager*              pManager   = engine::ActiveSceneUtil::findActiveObjectManager();
                 // 무적 태그의 하위 태그로 붙인다 — 무적 판정(`hasMatchingTag`)은 하위를 함께 보고, 치트의 몫은 이펙트가 준 무적과 따로 센다.
                 static constexpr HashedNameLiteral kCheatName{ "State.Invulnerable.Cheat" };
                 const TagID                        tag         = TagRegistry::requireNative( kCheatName );
                 int32                              playerCount = 0;
                 int32                              godCount    = 0;
-                for ( AbilitySystemComponent* pComponent : listComponent )
+                for ( AbilitySystemComponent* pComponent : components )
                 {
                     if ( isPlayerControlled( *pManager, *pComponent ) == false )
                         continue;
@@ -136,20 +136,20 @@ namespace sw
             }
 
             /** @brief `cheat.resetCooldowns` — 부여된 어빌리티마다 쿨다운 이펙트의 부여 태그와 일치하는 이펙트를 지웁니다. */
-            static DevCommandResult runResetCooldowns( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runResetCooldowns( const vector<string>& /*arguments*/ )
             {
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
                     return DevCommandFailure::make( collected.error() );
-                const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
-                int32                                 removedCount  = 0;
-                vector<AbilitySpecHandle>             listHandle;
-                for ( AbilitySystemComponent* pComponent : listComponent )
+                const vector<AbilitySystemComponent*> components   = std::move( *collected );
+                int32                                 removedCount = 0;
+                vector<AbilitySpecHandle>             handles;
+                for ( AbilitySystemComponent* pComponent : components )
                 {
                     TagContainer cooldownTags;
-                    listHandle.clear();
-                    pComponent->getAbilitySpecHandles( listHandle );
-                    for ( const AbilitySpecHandle& handle : listHandle )
+                    handles.clear();
+                    pComponent->getAbilitySpecHandles( handles );
+                    for ( const AbilitySpecHandle& handle : handles )
                     {
                         const Ability* pAbility = pComponent->findAbility( handle );
                         if ( pAbility == nullptr || pAbility->getDef()._pCooldownEffect == nullptr )

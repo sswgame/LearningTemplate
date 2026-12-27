@@ -73,13 +73,13 @@ namespace sw::editor
             };
 
             /** @brief 종류를 아는 순서 표입니다. 새 종류는 경계만 선언하면 집히고, 순서가 따로 필요할 때만 여기에 한 줄을 더합니다. */
-            inline static const PickOrderRow _s_arrOrder[] = {
+            inline static const PickOrderRow s_orders[] = {
                 {         "MeshComponent", 0, 2, 0.0f, PickShape::Triangles,          &MeshComponent::StaticType},
                 {       "SpriteComponent", 1, 0, 0.1f,       PickShape::Box,        &SpriteComponent::StaticType},
                 {"BoxCollider2DComponent", 2, 1, 0.1f,       PickShape::Box, &BoxCollider2DComponent::StaticType}
             };
 
-            static constexpr uint32 kOrderRowCount = static_cast<uint32>( sizeof( _s_arrOrder ) / sizeof( _s_arrOrder[0] ) );
+            static constexpr uint32 kOrderRowCount = static_cast<uint32>( sizeof( s_orders ) / sizeof( s_orders[0] ) );
 
             /** @brief 이보다 짧은 로컬 걸음은 퇴화한 월드 행렬(스케일 0)로 보고 판정하지 않습니다. */
             static constexpr float32 kMinLocalStep = 1.0e-12f;
@@ -92,7 +92,7 @@ namespace sw::editor
                 const TypeInfo* const pCompType = pComp->getTypeInfo();
                 for ( const TypeInfo* pType : pCompType != nullptr ? pCompType->getTypeChain() : TypeChain{} )
                 {
-                    for ( const PickOrderRow& row : _s_arrOrder )
+                    for ( const PickOrderRow& row : s_orders )
                     {
                         if ( row._pStaticType() == pType )
                             return &row;
@@ -117,63 +117,63 @@ namespace sw::editor
              *          둘 다 아니면 레스트 정점 그대로다. 언리얼 스켈레탈 메시의 라인 트레이스(스키닝된 정점)와 같은 자리다.
              * @return VAT 표의 정점 수가 메시와 다르면(쿠킹 결함) 오류를 남기고 false 입니다.
              */
-            static bool collectPosedPositions( const MeshComponent& component, const Mesh& mesh, float64 vertexAnimationClock, vector<float3>& outListPosition )
+            static bool collectPosedPositions( const MeshComponent& component, const Mesh& mesh, float64 vertexAnimationClock, vector<float3>& outPositions )
             {
-                const vector<MeshVertex>& listRest = mesh.getCPUView().getCurrentVertices(); // 동적 메시(천)는 지금 모양
-                outListPosition.resize( listRest.size() );
+                const vector<MeshVertex>& rests = mesh.getCPUView().getCurrentVertices(); // 동적 메시(천)는 지금 모양
+                outPositions.resize( rests.size() );
                 const MeshVertexAnimation* pAnimation = mesh.findVertexAnimation();
                 if ( pAnimation != nullptr && pAnimation->isEmpty() == false )
                 {
-                    if ( pAnimation->_vertexCount != static_cast<uint32>( listRest.size() ) )
+                    if ( pAnimation->_vertexCount != static_cast<uint32>( rests.size() ) )
                     {
                         SW_LOG_ERROR_ID( "EditorViewportRayPick.VertexAnimationMismatch", "Vertex animation has %# vertices but the mesh has %# - not picked", pAnimation->_vertexCount,
-                                         listRest.size() );
+                                         rests.size() );
                         return false;
                     }
                     const float32 time = static_cast<float32>( vertexAnimationClock ) + component.getVertexAnimationPhase(); // 스냅샷 `_vertexAnimationTime` 과 같은 시계
                     for ( uint32 vertex = 0; vertex < pAnimation->_vertexCount; ++vertex )
                     {
-                        outListPosition[vertex] = pAnimation->samplePosition( time, vertex );
+                        outPositions[vertex] = pAnimation->samplePosition( time, vertex );
                     }
                     return true;
                 }
                 const SkeletalMeshComponent* pUnit = castTo<SkeletalMeshComponent>( &component );
                 if ( pUnit == nullptr || mesh.hasSkin() == false )
                 {
-                    for ( size_t vertex = 0; vertex < listRest.size(); ++vertex )
+                    for ( size_t vertex = 0; vertex < rests.size(); ++vertex )
                     {
-                        const float32* pPosition = listRest[vertex]._arrPosition;
-                        outListPosition[vertex]  = float3{ pPosition[0], pPosition[1], pPosition[2] };
+                        const float32* pPosition = rests[vertex]._positionArray;
+                        outPositions[vertex]     = float3{ pPosition[0], pPosition[1], pPosition[2] };
                     }
                     return true;
                 }
-                vector<MeshVertex>             listPosed       = listRest;
-                const vector<float32>&         listWeight      = pUnit->getMorphWeights();
-                const vector<MeshMorphTarget>& listMorphTarget = mesh.getMorphTargets();
-                const size_t                   morphCount      = MathUtil::min( listWeight.size(), listMorphTarget.size() );
+                vector<MeshVertex>             posedList    = rests;
+                const vector<float32>&         weights      = pUnit->getMorphWeights();
+                const vector<MeshMorphTarget>& morphTargets = mesh.getMorphTargets();
+                const size_t                   morphCount   = MathUtil::min( weights.size(), morphTargets.size() );
                 for ( size_t target = 0; target < morphCount; ++target )
                 {
-                    const float32 weight = MathUtil::saturate( listWeight[target] );
+                    const float32 weight = MathUtil::saturate( weights[target] );
                     if ( weight <= 0.0f )
                         continue;
-                    for ( const MeshMorphDelta& delta : listMorphTarget[target]._listDelta )
+                    for ( const MeshMorphDelta& delta : morphTargets[target]._deltas )
                     {
-                        if ( delta._vertexIndex >= listPosed.size() )
+                        if ( delta._vertexIndex >= posedList.size() )
                             continue;
-                        float32* pPosition = listPosed[delta._vertexIndex]._arrPosition;
+                        float32* pPosition = posedList[delta._vertexIndex]._positionArray;
                         pPosition[0] += delta._position._x * weight;
                         pPosition[1] += delta._position._y * weight;
                         pPosition[2] += delta._position._z * weight;
                     }
                 }
-                const vector<float4x4>&       listPalette = pUnit->getSkinPalette();
-                const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
-                for ( size_t vertex = 0; vertex < listPosed.size(); ++vertex )
+                const vector<float4x4>&       palettes = pUnit->getSkinPalette();
+                const vector<MeshSkinVertex>& skins    = mesh.getSkinVertices();
+                for ( size_t vertex = 0; vertex < posedList.size(); ++vertex )
                 {
-                    if ( listPalette.empty() == false )
-                        MeshSkinBinding::skinVertex( listPalette, listSkin[vertex], listPosed[vertex] );
-                    const float32* pPosition = listPosed[vertex]._arrPosition;
-                    outListPosition[vertex]  = float3{ pPosition[0], pPosition[1], pPosition[2] };
+                    if ( palettes.empty() == false )
+                        MeshSkinBinding::skinVertex( palettes, skins[vertex], posedList[vertex] );
+                    const float32* pPosition = posedList[vertex]._positionArray;
+                    outPositions[vertex]     = float3{ pPosition[0], pPosition[1], pPosition[2] };
                 }
                 return true;
             }
@@ -261,17 +261,17 @@ namespace sw::editor
                     pMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
                 if ( pMesh == nullptr )
                     return false; // 파일을 다시 읽지 못했다(캐시가 알렸다)
-                vector<float3> listPosition;
-                if ( collectPosedPositions( mesh, *pMesh, vertexAnimationClock, listPosition ) == false )
+                vector<float3> positions;
+                if ( collectPosedPositions( mesh, *pMesh, vertexAnimationClock, positions ) == false )
                     return false;
-                const vector<uint32>& listIndex  = pMesh->getIndices();
-                const uint32          indexCount = static_cast<uint32>( listIndex.size() );
+                const vector<uint32>& indices    = pMesh->getIndices();
+                const uint32          indexCount = static_cast<uint32>( indices.size() );
                 float32               bestLocal  = localMax;
                 bool                  bHit       = false;
                 for ( uint32 index = 0; index + 2 < indexCount; index += 3 )
                 {
                     RayTriangleHit hit{};
-                    if ( Ray::intersectTriangle( localRay, listPosition[listIndex[index]], listPosition[listIndex[index + 1]], listPosition[listIndex[index + 2]], bestLocal, hit ) )
+                    if ( Ray::intersectTriangle( localRay, positions[indices[index]], positions[indices[index + 1]], positions[indices[index + 2]], bestLocal, hit ) )
                     {
                         bestLocal = hit._distance;
                         bHit      = true;

@@ -66,8 +66,8 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. */
     struct SocialCompletion
     {
-        vector<SocialLink>     _listLink{};     ///< 관계 목록이다
-        vector<SocialPresence> _listPresence{}; ///< 친구의 접속 상태이다
+        vector<SocialLink>     _linkList{};  ///< 관계 목록이다
+        vector<SocialPresence> _presences{}; ///< 친구의 접속 상태이다
         uint64                 _requestTag{ 0 };
         AccountID              _otherID{ kInvalidAccountID }; ///< 관계를 바꾼 상대이다. 이름으로 찾았으면 찾은 계정이다
         SocialServiceResult    _result{ SocialResult::Ok };
@@ -106,14 +106,14 @@ namespace sw
         /**
          * @brief 탈퇴한 계정의 관계 레코드를 모두 지웁니다(친구 키트의 `IAccountDeletionHook` 몫). 저장소 스레드에서 부릅니다.
          * @details 내 줄(`<나>/<상대>`)과 상대 쪽 짝 줄을 지우고 상대 개수를 고친다. 내 쪽 줄이 없는 "나를 막은 사람" 은 역색인(`social_blocked_by`, `<막힌 사람>/<막은 사람>`)으로 찾는다.
-         *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다. 짝을 지운 상대는 @p pOutListCounterpart(null 이 아니면)에 더한다.
+         *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다. 짝을 지운 상대는 @p pOutCounterparts(null 이 아니면)에 더한다.
          */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now, vector<AccountID>* pOutListCounterpart = nullptr );
+        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now, vector<AccountID>* pOutCounterparts = nullptr );
         /**
-         * @brief 탈퇴 정리가 관계를 지운 상대 @p listCounterpart 를 넘깁니다. 저장소 스레드에서 불러도 된다.
+         * @brief 탈퇴 정리가 관계를 지운 상대 @p counterparts 를 넘깁니다. 저장소 스레드에서 불러도 된다.
          * @details 다음 `update` 가 상대마다 이 서버의 메모리를 다시 읽고 버스 `social.links` 로 다른 서버에 알린다. 접속해 있던 상대의 친구 목록 · 친구 역색인에서 지운 계정이 빠진다.
          */
-        void queueDeletedLinks( AccountID deletedID, const vector<AccountID>& listCounterpart ) const;
+        void queueDeletedLinks( AccountID deletedID, const vector<AccountID>& counterparts ) const;
 
         // 관계 함수들은 비동기이며 완료는 요청 태그로 받는다
         void changeLink( SocialLinkOperation operation, AccountID accountID, AccountID otherID, UnixMilliseconds now, uint64 requestTag );
@@ -140,17 +140,17 @@ namespace sw
         /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
-        void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
-        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
+        void  takeCompletions( vector<SocialCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
+        void  pollNotifications( vector<SocialNotification>& outNotifications ) { _notificationBuffer.takeAll( outNotifications ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
         /** @brief 저장소 일의 완료입니다. */
         void applyLinkChange( uint64 requestTag, AccountID accountID, AccountID otherID, const SocialLinkDecision& decision );
-        void applyLinksLoaded( AccountID accountID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& listLink );
+        void applyLinksLoaded( AccountID accountID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& linkList );
         struct LocalAccount
         {
-            vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
+            vector<SocialLink>   _linkList{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
             string               _activity{};
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
@@ -161,7 +161,7 @@ namespace sw
 
         struct PresenceQuery
         {
-            vector<SocialPresence> _listPresence{};
+            vector<SocialPresence> _presences{};
             uint64                 _requestTag{ 0 };
             int32                  _outstandingCount{ 0 };
         };
@@ -173,10 +173,10 @@ namespace sw
         LocalAccount& ensureLocal( AccountID accountID );
         void          startLoad( AccountID accountID, uint64 requestTag );
         void          reloadIfLocal( AccountID accountID );
-        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. `_listLink` 를 쓰는 유일한 입구입니다. */
-        void replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& listLink );
-        void addFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
-        void removeFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
+        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. `_linkList` 를 쓰는 유일한 입구입니다. */
+        void replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& linkList );
+        void addFriendWatcher( AccountID accountID, const vector<SocialLink>& linkList );
+        void removeFriendWatcher( AccountID accountID, const vector<SocialLink>& linkList );
         void submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds now, uint64 requestTag );
         void publishPresence( AccountID accountID, const LocalAccount& local );
         void notifyFriendsOfPresence( const SocialPresence& presence );
@@ -186,14 +186,14 @@ namespace sw
         void               pushCompletion( uint64 requestTag, SocialServiceResult result );
 
     private:
-        unordered_map<AccountID, LocalAccount> _mapAccountToLocal;
+        unordered_map<AccountID, LocalAccount> _accountToLocal;
         DeadlineQueue<AccountID>               _presenceRefreshQueue; ///< 접속 상태를 캐시에 쓴 계정과 그 값을 연장할 시각이다. 떠난 계정은 뺀다
         /// 마지막 관계 읽기가 실패한 계정과 다시 읽을 시각이다(첫 읽기면 차단 조회가 Unknown 에 머물고, 다시 읽기면 막음이 빠진 옛 목록이 남는다)
         DeadlineQueue<AccountID> _loadRetryQueue;
         /// 친구 id → 그를 친구(`Friend`)로 둔 이 서버 계정들이다. 접속 상태 한 건의 전달 비용을 그 계정의 관계 수에 맞춘다(Nakama status follow · EOS Presence 의 구독자 역색인).
         /// 집합이라 관계 하나를 뺄 때 지켜보는 계정 수와 무관하다(유명한 계정 하나를 수천이 친구로 둬도 떠날 때마다 훑지 않는다)
-        unordered_map<AccountID, unordered_set<AccountID>> _mapFriendToWatchers;
-        unordered_map<uint64, PresenceQuery>               _mapQuery;
+        unordered_map<AccountID, unordered_set<AccountID>> _friendToWatchers;
+        unordered_map<uint64, PresenceQuery>               _queryMap;
         EventBuffer<SocialCompletion>                      _completionBuffer;
         EventBuffer<SocialNotification>                    _notificationBuffer;
         SocialLogicDependencies                            _dependencies;

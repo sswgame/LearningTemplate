@@ -58,7 +58,7 @@ namespace sw
      * @code
      *     _replicationSubscription = router.registerHandler( &replicationServer );
      *     _gameSubscription        = router.registerHandler( &gameMessages );     // kGame..kGame + 0x0F
-     *     router.poll( host, &listUnhandled );                                    // 매 틱 host.update 뒤
+     *     router.poll( host, &unhandledList );                                    // 매 틱 host.update 뒤
      * @endcode
      */
     REFLECT( DevOnly )
@@ -149,9 +149,9 @@ namespace sw
         /**
          * @brief @p peers 에 쌓인 연결 사건과 받은 메시지를 모두 꺼내 사건부터 나눠 줍니다. 반환값은 꺼낸 메시지 수입니다.
          * @param pOutUnhandled 처리기가 없는 메시지를 뒤에 붙입니다(nullptr 이면 버립니다).
-         * @param pOutListEvent 꺼낸 사건을 뒤에 붙입니다(처리기 말고도 게임이 알아야 할 때 씁니다).
+         * @param pOutEvents 꺼낸 사건을 뒤에 붙입니다(처리기 말고도 게임이 알아야 할 때 씁니다).
          */
-        int32 poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled = nullptr, vector<NetEndpointEvent>* pOutListEvent = nullptr );
+        int32 poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled = nullptr, vector<NetEndpointEvent>* pOutEvents = nullptr );
         /**
          * @brief 서버가 받은 메시지를 보낸 연결을 뺀 모두에게 받은 채널 그대로 다시 보냅니다. 클라이언트에서는 하지 않고 0을 반환합니다. 반환값은 보낸 수입니다.
          * @details 처리기 안에서 부른다(@p context 의 메시지 바이트는 처리기 호출 동안만 유효하다).
@@ -213,8 +213,8 @@ namespace sw
     private:
         /** @brief 보류한 메시지를 온 순서대로 다시 줍니다. 앞의 같은 열쇠가 남아 있으면 건너뛰고, 시한이 지난 것은 버립니다. */
         void retryHeldMessages( INetPeers& peers, NetPeerRole role );
-        /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p listRetry 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
-        void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry );
+        /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p retries 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
+        void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& retries );
         /** @brief 메시지 하나를 처리기에 주거나 보류합니다. NotMine 이면 처리기도 보류도 아닙니다. */
         NetHandleResult deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, MissingHandlerAction missingHandler );
         /** @brief 보류 줄에 세웁니다. 줄이 찼으면 전하지 못한 것으로 끝냅니다. */
@@ -299,11 +299,11 @@ namespace sw
         };
 
     private:
-        vector<INetMessageHandler*> _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
-        vector<INetMessageHandler*> _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
+        vector<INetMessageHandler*> _handlers;          ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
+        vector<INetMessageHandler*> _newHandlers;       ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
         uint32                      _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
-        TypeEntry                   _arrType[kTypeCount];
-        vector<uint16>              _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedTypeCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
+        TypeEntry                   _types[kTypeCount];
+        vector<uint16>              _pollCounts;       ///< 이번 `poll` 의 셈([연결 × (`_limitedTypeCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
         int32                       _limitedTypeCount; ///< 상한이 있는 종류 수
         NetMessageTypeStatsTable    _typeStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound                  _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
@@ -316,11 +316,11 @@ namespace sw
         PROPERTY( Transient )
         DevCounter                                    _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
         uint64                                        _unclaimedNotificationCount;
-        unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;     ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
-        unordered_map<int32, PresenceCount>           _mapPresenceCount;       ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
-        vector<int32>                                 _listRejectedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
+        unordered_map<int32, vector<PeerWireVersion>> _peerWireVersionMap;  ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
+        unordered_map<int32, PresenceCount>           _presenceCountMap;    ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
+        vector<int32>                                 _rejectedConnections; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
         PROPERTY( Transient )
-        vector<vector<HeldMessage>> _listHeldByConnection; ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
+        vector<vector<HeldMessage>> _heldByConnections;    ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
         ClockFunction               _pClock;               ///< 보류 시한의 시계
         uint32                      _sessionSerial;        ///< 지금 세션의 번호(`closeSession` 이 올린다)
         NetClock                    _worldClock;           ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)

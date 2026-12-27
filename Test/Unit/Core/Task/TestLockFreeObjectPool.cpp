@@ -68,15 +68,15 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
         SW_EXPECT_EQUAL( 1, PoolLifeTestItem::s_liveCount ); // 소멸자는 한 번만
 
         // 남은 셋은 모두 다른 블록이고, 넷째는 없다(같은 블록이 자유 목록에 두 번 들었다면 넷째가 나온다).
-        PoolLifeTestItem* arrTaken[4]{ pool.allocate(), pool.allocate(), pool.allocate(), pool.allocate() };
-        SW_EXPECT_NOT_NULL( arrTaken[0] );
-        SW_EXPECT_NOT_NULL( arrTaken[1] );
-        SW_EXPECT_NOT_NULL( arrTaken[2] );
-        SW_EXPECT_NULL( arrTaken[3] );
-        SW_EXPECT_TRUE( arrTaken[0] != arrTaken[1] && arrTaken[1] != arrTaken[2] && arrTaken[0] != arrTaken[2] );
-        SW_EXPECT_TRUE( arrTaken[0] != pSecond && arrTaken[1] != pSecond && arrTaken[2] != pSecond );
+        PoolLifeTestItem* takenArray[4]{ pool.allocate(), pool.allocate(), pool.allocate(), pool.allocate() };
+        SW_EXPECT_NOT_NULL( takenArray[0] );
+        SW_EXPECT_NOT_NULL( takenArray[1] );
+        SW_EXPECT_NOT_NULL( takenArray[2] );
+        SW_EXPECT_NULL( takenArray[3] );
+        SW_EXPECT_TRUE( takenArray[0] != takenArray[1] && takenArray[1] != takenArray[2] && takenArray[0] != takenArray[2] );
+        SW_EXPECT_TRUE( takenArray[0] != pSecond && takenArray[1] != pSecond && takenArray[2] != pSecond );
 
-        for ( PoolLifeTestItem*& pTaken : arrTaken )
+        for ( PoolLifeTestItem*& pTaken : takenArray )
         {
             pool.free( pTaken );
         }
@@ -163,15 +163,15 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
 {
     constexpr uint32 kCapacity   = 256;
     constexpr int32  kIterations = 1000;
-    constexpr int32  kNumThreads = 4;
+    constexpr int32  kThreadCount = 4;
 
     sw::LockFreeObjectPool<int32, kCapacity> pool;
     sw::atomic<int32>                        successfulAcquires{ 0 };
 
-    sw::vector<sw::thread> listWorker;
-    for ( int32 threadIndex = 0; threadIndex < kNumThreads; ++threadIndex )
+    sw::vector<sw::thread> workers;
+    for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
+        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
@@ -192,7 +192,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
         } );
     }
 
-    for ( sw::thread& t : listWorker )
+    for ( sw::thread& t : workers )
     {
         t.join();
     }
@@ -215,10 +215,10 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
 
     sw::LockFreeObjectPool<int32, kCapacity> pool;
 
-    sw::vector<sw::thread> listWorker;
+    sw::vector<sw::thread> workers;
     for ( int32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
     {
-        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool]()
+        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
@@ -228,7 +228,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
             }
         } );
     }
-    for ( sw::thread& worker : listWorker )
+    for ( sw::thread& worker : workers )
     {
         worker.join();
     }
@@ -236,17 +236,17 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
 
     // 용량만큼 다시 내줄 수 있어야 한다. 블록 하나라도 잃었으면 여기서 널이 나온다.
-    sw::vector<int32*> listTaken;
+    sw::vector<int32*> takenList;
     for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
     {
         int32* pValue = pool.allocate( static_cast<int32>( takeIndex ) );
         if ( pValue != nullptr )
-            listTaken.push_back( pValue );
+            takenList.push_back( pValue );
     }
-    SW_EXPECT_TRUE_MSG( listTaken.size() == kCapacity,
+    SW_EXPECT_TRUE_MSG( takenList.size() == kCapacity,
                         "경합 중 반납된 블록이 사라졌습니다 — 풀이 용량보다 적게 내줍니다" );
 
-    for ( int32*& pValue : listTaken )
+    for ( int32*& pValue : takenList )
     {
         pool.free( pValue );
     }
@@ -265,47 +265,47 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
     sw::LockFreeObjectPool<int32, kCapacity> pool;
     for ( int32 round = 0; round < kRounds; ++round )
     {
-        sw::vector<int32*> listTaken;
+        sw::vector<int32*> takenList;
         for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
         {
-            listTaken.push_back( pool.allocate( static_cast<int32>( takeIndex ) ) );
-            SW_REQUIRE_NOT_NULL( listTaken.back() );
+            takenList.push_back( pool.allocate( static_cast<int32>( takeIndex ) ) );
+            SW_REQUIRE_NOT_NULL( takenList.back() );
         }
         SW_REQUIRE_TRUE( pool.allocate( -1 ) == nullptr );
 
         // 작업 스레드는 목록을 읽기만 한다. const 로 넘겨야 const 판 operator[] 가 불려 경합 검사가 동시 읽기를 쓰기 겹침으로 보지 않는다
-        const sw::vector<int32*>& listShared = listTaken;
-        sw::vector<sw::thread>    listWorker;
+        const sw::vector<int32*>& sharedList = takenList;
+        sw::vector<sw::thread>    workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
         {
-            listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &listShared, threadIndex]()
+            workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &sharedList, threadIndex]()
             {
                 for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
                 {
-                    int32* pValue = listShared[takeIndex];
+                    int32* pValue = sharedList[takeIndex];
                     pool.free( pValue );
                 }
             } );
         }
-        for ( sw::thread& worker : listWorker )
+        for ( sw::thread& worker : workers )
         {
             worker.join();
         }
         SW_REQUIRE_EQUAL( 0u, pool.getActiveCount() );
     }
 
-    sw::vector<int32*> listAgain;
+    sw::vector<int32*> againList;
     for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
     {
         int32* pValue = pool.allocate( 0 );
         SW_REQUIRE_NOT_NULL( pValue );
-        for ( const int32* pTaken : listAgain )
+        for ( const int32* pTaken : againList )
         {
             SW_REQUIRE_TRUE( pTaken != pValue );
         }
-        listAgain.push_back( pValue );
+        againList.push_back( pValue );
     }
-    for ( int32*& pValue : listAgain )
+    for ( int32*& pValue : againList )
     {
         pool.free( pValue );
     }

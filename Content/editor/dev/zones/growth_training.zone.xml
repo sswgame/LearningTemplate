@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 수련장 — 들어오면 경험치 200(캐릭터 레벨 1 → 3). -->
 <ZoneProfile>
-	<_listModule>
+	<_modules>
 		<ZoneBehaviorDef _name="experience" _type="Action">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="growth.addExperience(amount=200)" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
-	</_listModule>
+	</_modules>
 </ZoneProfile>

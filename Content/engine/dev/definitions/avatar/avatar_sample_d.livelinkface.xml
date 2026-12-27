@@ -7,77 +7,77 @@
   쓰는 법: 이 머리를 그리는 오브젝트에 LiveLinkFaceComponent 를 더하고 Mapping 을 이 파일로 둔다(UDP 포트를 열므로 프리팹에 넣지 않는다).
 -->
 <LiveLinkFaceMapping _layoutPath="guid:fb4d1aa497ad2448288bd7509d0980a1">
-	<_listExpression>
+	<_expressions>
 		<LiveLinkFaceExpression _expression="blinkLeft">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="EyeBlinkLeft" _scale="1.0" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="blinkRight">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="EyeBlinkRight" _scale="1.0" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="aa">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="JawOpen" _scale="1.0" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="ih">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthStretchLeft" _scale="0.4" />
 				<LiveLinkFaceChannelWeight _channel="MouthStretchRight" _scale="0.4" />
 				<LiveLinkFaceChannelWeight _channel="MouthLowerDownLeft" _scale="0.2" />
 				<LiveLinkFaceChannelWeight _channel="MouthLowerDownRight" _scale="0.2" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="ou">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthPucker" _scale="1.0" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="ee">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthSmileLeft" _scale="0.3" />
 				<LiveLinkFaceChannelWeight _channel="MouthSmileRight" _scale="0.3" />
 				<LiveLinkFaceChannelWeight _channel="MouthStretchLeft" _scale="0.3" />
 				<LiveLinkFaceChannelWeight _channel="MouthStretchRight" _scale="0.3" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="oh">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthFunnel" _scale="1.0" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="happy">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthSmileLeft" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="MouthSmileRight" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="CheekSquintLeft" _scale="0.25" />
 				<LiveLinkFaceChannelWeight _channel="CheekSquintRight" _scale="0.25" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="sad">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthFrownLeft" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="MouthFrownRight" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="BrowInnerUp" _scale="0.5" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="angry">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="BrowDownLeft" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="BrowDownRight" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="NoseSneerLeft" _scale="0.25" />
 				<LiveLinkFaceChannelWeight _channel="NoseSneerRight" _scale="0.25" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="Surprised">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="EyeWideLeft" _scale="0.35" />
 				<LiveLinkFaceChannelWeight _channel="EyeWideRight" _scale="0.35" />
 				<LiveLinkFaceChannelWeight _channel="BrowInnerUp" _scale="0.3" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
-	</_listExpression>
+	</_expressions>
 </LiveLinkFaceMapping>

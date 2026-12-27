@@ -57,12 +57,12 @@ namespace sw
             /** @brief @p bStop 은 재귀를 멈추는 척하는 값이다(부른 쪽의 지역 volatile) — 컴파일러가 끝없는 재귀를 없애거나 경고로 막지 못하게 한다. */
             static uint32 overflowStack( uint32 depth, const volatile bool& bStop )
             {
-                volatile uint8 arrPad[constant::buffer::kMax4096];
-                arrPad[depth % constant::buffer::kMax4096] = static_cast<uint8>( depth );
+                volatile uint8 pads[constant::buffer::kMax4096];
+                pads[depth % constant::buffer::kMax4096] = static_cast<uint8>( depth );
                 if ( bStop )
                     return 0;
                 // 재귀 뒤에 값을 더해 꼬리 호출로 바뀌지 않게 한다(꼬리 호출이면 스택이 자라지 않는다).
-                return overflowStack( depth + 1, bStop ) + arrPad[depth % constant::buffer::kMax4096]; // 위에서 쓴 칸만 읽는다(다른 칸은 값이 없다)
+                return overflowStack( depth + 1, bStop ) + pads[depth % constant::buffer::kMax4096]; // 위에서 쓴 칸만 읽는다(다른 칸은 값이 없다)
             }
 
             /** @brief 널 포인터에 씁니다(접근 위반). `volatile` 이라 컴파일러가 쓰기를 없애지 않는다. */

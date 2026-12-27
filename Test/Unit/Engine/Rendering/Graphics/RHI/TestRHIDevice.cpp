@@ -48,7 +48,7 @@ namespace
         void releaseRHI( IRHIDevice* pDevice ) override
         {
             if ( pDevice == _pDevice )
-                _pDevice->_listShutdownStep.push_back( "releaseRHI" );
+                _pDevice->_shutdownSteps.push_back( "releaseRHI" );
         }
         void clearRHI( IRHIDevice* ) override {}
 
@@ -59,7 +59,7 @@ namespace
     /** @brief 가짜 장치의 백엔드에 닿은 해제 수입니다(텍스처 뷰 · 텍스처 파괴 · 버퍼 파괴). 미룬 핸들은 내려가기 전까지 들지 않는다 — 장치 안의 줄을 읽지 않고 이 바깥 동작으로 본다. */
     size_t countNativeReleases( const test::FakeRHIDevice& device )
     {
-        return device._listReleaseStep.size() + device._listDestroyedBuffer.size();
+        return device._releaseSteps.size() + device._destroyedBuffers.size();
     }
 } // namespace
 
@@ -201,12 +201,12 @@ SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
     SW_EXPECT_EQUAL( string( "Vulkan" ), string( RHI::getBackendTypeName( RHIBackend::Vulkan ) ) );
     SW_EXPECT_EQUAL( string( "OpenGL" ), string( RHI::getBackendTypeName( RHIBackend::OpenGL ) ) );
 
-    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
     {
         SW_EXPECT_EQUAL( string( info._pName ), string( RHI::getBackendTypeName( info._backend ) ) );
         SW_EXPECT_TRUE( RHIAvailability::getStaticCapabilities( info._backend )._bGPUCulling == info._capabilities._bGPUCulling );
     }
-    const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) );
+    const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kInfos ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( RHI::getBackendTypeName( outOfRange ) ) );
     SW_EXPECT_FALSE( RHIAvailability::isAvailable( outOfRange ) );
 }
@@ -219,7 +219,7 @@ SW_TEST_CASE( RHIDeviceTest, DefaultCapabilitiesGrantNothing )
 {
     const RHICapabilities none{};
     SW_EXPECT_TRUE( none._bCompute == SW_FALSE && none._bDedicatedRenderThread == SW_FALSE && none._deviceFeatures == 0 );
-    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
     {
         SW_EXPECT_TRUE_MSG( info._capabilities._bCompute != SW_FALSE, info._pName );
         SW_EXPECT_TRUE_MSG( info._capabilities._deviceFeatures == ~RHIDeviceFeatureMask{ 0 }, info._pName );
@@ -279,11 +279,11 @@ SW_TEST_CASE( RHIDeviceShutdownTest, StepsRunInContractOrder )
 
     device.shutdown();
 
-    const utf8* const arrExpected[] = { "releaseRHI", "waitIdleInternal", "detachCommandRecordingInternal", "shutdownInternal" };
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), device._listShutdownStep.size() );
-    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
+    const utf8* const expectedArray[] = { "releaseRHI", "waitIdleInternal", "detachCommandRecordingInternal", "shutdownInternal" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), device._shutdownSteps.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
     {
-        SW_EXPECT_EQUAL( string( arrExpected[index] ), string( device._listShutdownStep[index] ) );
+        SW_EXPECT_EQUAL( string( expectedArray[index] ), string( device._shutdownSteps[index] ) );
     }
 }
 
@@ -386,7 +386,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, DrainRenderThreadWaitsForGPUIdle )
     device.flushRenderThread();
     SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) ); // 미룬 채다
     SW_EXPECT_EQUAL( uint64( 0 ), device.getGPUIdleWaitCount().get() );
-    SW_EXPECT_TRUE( device._listShutdownStep.empty() ); // `waitIdleInternal` 이 불리지 않았다
+    SW_EXPECT_TRUE( device._shutdownSteps.empty() ); // `waitIdleInternal` 이 불리지 않았다
 
     device.waitIdle( RHIWaitIdleReason::Tool );
     SW_EXPECT_EQUAL( uint64( 1 ), device.getGPUIdleWaitCount().get() );
@@ -681,7 +681,7 @@ SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
-    SW_EXPECT_TRUE( device._listDestroyedBuffer == ( vector<RHIBufferHandle>{ buffer, buffer } ) );
+    SW_EXPECT_TRUE( device._destroyedBuffers == ( vector<RHIBufferHandle>{ buffer, buffer } ) );
 }
 
 /**
@@ -696,12 +696,12 @@ SW_TEST_CASE( RHIReleaseHandleTest, DeferredReleaseWaitsForTheFrameFence )
 
     device.notifyRenderFrameQueued(); // 프레임 1 이 GPU 로 갔다 — 게임 스레드는 패킷 2 를 짓는 중이다
     device.releaseHandle( buffer );
-    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
+    SW_EXPECT_TRUE( device._destroyedBuffers.empty() );
     device.notifyRenderFrameRetired(); // 프레임 1 끝 — 패킷 2 가 아직 그 핸들을 들 수 있다
-    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
+    SW_EXPECT_TRUE( device._destroyedBuffers.empty() );
     device.notifyRenderFrameQueued();
     device.notifyRenderFrameRetired(); // 프레임 2 끝 — 이제 놓는다
-    SW_EXPECT_TRUE( device._listDestroyedBuffer == vector<RHIBufferHandle>{ buffer } );
+    SW_EXPECT_TRUE( device._destroyedBuffers == vector<RHIBufferHandle>{ buffer } );
     SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
 }
 
@@ -866,11 +866,11 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
     constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
     constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다
 
-    const uint32 arrDesktop[] = { kGraphics, kCompute, Probe::kQueueTransfer | kSparse };
-    SW_EXPECT_EQUAL( 2u, Probe::findTransferOnlyQueueFamily( arrDesktop, static_cast<uint32>( SW_COUNT_OF( arrDesktop ) ) ) );
+    const uint32 desktops[] = { kGraphics, kCompute, Probe::kQueueTransfer | kSparse };
+    SW_EXPECT_EQUAL( 2u, Probe::findTransferOnlyQueueFamily( desktops, static_cast<uint32>( SW_COUNT_OF( desktops ) ) ) );
 
-    const uint32 arrMobile[] = { kGraphics, kCompute };
-    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( arrMobile, static_cast<uint32>( SW_COUNT_OF( arrMobile ) ) ) );
+    const uint32 mobileArray[] = { kGraphics, kCompute };
+    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( mobileArray, static_cast<uint32>( SW_COUNT_OF( mobileArray ) ) ) );
     SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( nullptr, 0 ) );
 }
 

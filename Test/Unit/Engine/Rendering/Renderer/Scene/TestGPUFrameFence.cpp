@@ -31,13 +31,13 @@ SW_TEST_CASE( RHIFenceTest, CompletesOnlyWhenTheDeviceReportsTheFrameDone )
         (void)fence.signal( device );
     }
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), fence.getCompletedValue() );
-    const vector<RHIFrameCompletionDelegate> listCompletion = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listCompletion.size(), static_cast<size_t>( 10 ) );
+    const vector<RHIFrameCompletionDelegate> completions = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( completions.size(), static_cast<size_t>( 10 ) );
 
-    listCompletion[0]( RHIFrameCompletion::Completed );
+    completions[0]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), fence.getCompletedValue() );
-    listCompletion[2]( RHIFrameCompletion::Completed );
-    listCompletion[1]( RHIFrameCompletion::Completed ); // 늦게 온 앞 값의 알림이 완료 값을 되돌리지 않는다
+    completions[2]( RHIFrameCompletion::Completed );
+    completions[1]( RHIFrameCompletion::Completed ); // 늦게 온 앞 값의 알림이 완료 값을 되돌리지 않는다
     SW_EXPECT_EQUAL( static_cast<uint64>( 3 ), fence.getCompletedValue() );
 }
 
@@ -78,12 +78,12 @@ SW_TEST_CASE( RHIFenceTest, AbandonedNotificationDoesNotCompleteTheValue )
     GPUFrameFence            fence;
     (void)fence.signal( device );
     (void)fence.signal( device );
-    const vector<RHIFrameCompletionDelegate> listCompletion = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listCompletion.size(), static_cast<size_t>( 2 ) );
+    const vector<RHIFrameCompletionDelegate> completions = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( completions.size(), static_cast<size_t>( 2 ) );
 
-    listCompletion[0]( RHIFrameCompletion::Abandoned );
+    completions[0]( RHIFrameCompletion::Abandoned );
     SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), fence.getCompletedValue() );
-    listCompletion[1]( RHIFrameCompletion::Completed );
+    completions[1]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), fence.getCompletedValue() );
 }
 

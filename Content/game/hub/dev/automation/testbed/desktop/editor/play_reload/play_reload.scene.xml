@@ -7,21 +7,21 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="60" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Probe">
 			<GameObject _schemaVersion="0" _name="Probe" _bActive="true">
-				<_listComponent>
+				<_components>
 					<HotReloadTestComponent _localID="2911901900305039031" _keptValue="42" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<InventoryShopDemoComponent _localID="3506037313902174496" _componentName="InventoryShopDemoComponent"
 					                            _bActive="true"
 					                            _shopsPath="guid:72ee80e5cd4944678b0bc5e12850cfa9"
@@ -30,12 +30,12 @@
 					                            _boughtSound="ShopBought"
 					                            _soldSound="ShopSold"
 					                            _restockedSound="ShopRestocked" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-1.2,1,0"
@@ -49,7 +49,7 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="PrefabProp" prefab="guid:2aa5f84261ff458492a4c366a27f1a21">

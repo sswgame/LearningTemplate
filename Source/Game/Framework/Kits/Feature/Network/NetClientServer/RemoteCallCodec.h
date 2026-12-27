@@ -101,7 +101,7 @@ namespace sw
             {
                 case ArgumentType::Bool:
                 {
-                    inoutBody._listInteger.push_back( *value.getPointer<bool>() ? 1 : 0 );
+                    inoutBody._integers.push_back( *value.getPointer<bool>() ? 1 : 0 );
                     return true;
                 }
                 case ArgumentType::Integer:
@@ -109,12 +109,12 @@ namespace sw
                     int64 integer = 0;
                     if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPointer(), integer ) == false )
                         return false;
-                    inoutBody._listInteger.push_back( integer );
+                    inoutBody._integers.push_back( integer );
                     return true;
                 }
                 case ArgumentType::Unsigned:
                 {
-                    inoutBody._listUnsigned.push_back( *value.getPointer<uint64>() );
+                    inoutBody._unsignedList.push_back( *value.getPointer<uint64>() );
                     return true;
                 }
                 case ArgumentType::Float32:
@@ -122,7 +122,7 @@ namespace sw
                     float64 number = 0.0;
                     if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
                         return false;
-                    inoutBody._listNumber.push_back( number );
+                    inoutBody._numbers.push_back( number );
                     return true;
                 }
                 case ArgumentType::Float64:
@@ -130,7 +130,7 @@ namespace sw
                     const float64 number = *value.getPointer<float64>();
                     if ( MathUtil::isFinite( number ) == false )
                         return false;
-                    inoutBody._listNumber.push_back( number );
+                    inoutBody._numbers.push_back( number );
                     return true;
                 }
                 case ArgumentType::Text:
@@ -142,7 +142,7 @@ namespace sw
                     const bool bCleanText = StringUtil::isValidUTF8( text._text ) && text._text.find( '\0' ) == string::npos;
                     if ( bFits == false || bCleanText == false )
                         return false;
-                    inoutBody._listText.push_back( std::move( text ) );
+                    inoutBody._texts.push_back( std::move( text ) );
                     return true;
                 }
                 case ArgumentType::Enum:
@@ -150,7 +150,7 @@ namespace sw
                     const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
                     if ( pEnumInfo == nullptr )
                         return false;
-                    inoutBody._listInteger.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
+                    inoutBody._integers.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
                     return true;
                 }
                 case ArgumentType::None:
@@ -177,32 +177,32 @@ namespace sw
             {
                 case ArgumentType::Bool:
                 {
-                    if ( inoutCursor._integer >= body._listInteger.size() )
+                    if ( inoutCursor._integer >= body._integers.size() )
                         return false;
-                    const int64 flag = body._listInteger[inoutCursor._integer++];
+                    const int64 flag = body._integers[inoutCursor._integer++];
                     outValue         = ReflectedValue::make( flag != 0 );
                     return flag == 0 || flag == 1;
                 }
                 case ArgumentType::Integer:
                 case ArgumentType::Enum:
                 {
-                    if ( inoutCursor._integer >= body._listInteger.size() )
+                    if ( inoutCursor._integer >= body._integers.size() )
                         return false;
-                    outValue = ReflectedValue::make( body._listInteger[inoutCursor._integer++] );
+                    outValue = ReflectedValue::make( body._integers[inoutCursor._integer++] );
                     return true;
                 }
                 case ArgumentType::Unsigned:
                 {
-                    if ( inoutCursor._unsigned >= body._listUnsigned.size() )
+                    if ( inoutCursor._unsigned >= body._unsignedList.size() )
                         return false;
-                    outValue = ReflectedValue::make( body._listUnsigned[inoutCursor._unsigned++] );
+                    outValue = ReflectedValue::make( body._unsignedList[inoutCursor._unsigned++] );
                     return true;
                 }
                 case ArgumentType::Float32:
                 {
-                    if ( inoutCursor._number >= body._listNumber.size() )
+                    if ( inoutCursor._number >= body._numbers.size() )
                         return false;
-                    const float64 number = body._listNumber[inoutCursor._number++];
+                    const float64 number = body._numbers[inoutCursor._number++];
                     // 이 범위 밖의 float64 는 float32 로 바꾸는 것이 정의되지 않는다 — 보내는 쪽은 float32 값만 넣는다.
                     if ( MathUtil::abs( number ) > static_cast<float64>( std::numeric_limits<float32>::max() ) )
                         return false;
@@ -211,16 +211,16 @@ namespace sw
                 }
                 case ArgumentType::Float64:
                 {
-                    if ( inoutCursor._number >= body._listNumber.size() )
+                    if ( inoutCursor._number >= body._numbers.size() )
                         return false;
-                    outValue = ReflectedValue::make( body._listNumber[inoutCursor._number++] );
+                    outValue = ReflectedValue::make( body._numbers[inoutCursor._number++] );
                     return true;
                 }
                 case ArgumentType::Text:
                 {
-                    if ( inoutCursor._text >= body._listText.size() )
+                    if ( inoutCursor._text >= body._texts.size() )
                         return false;
-                    outValue = ReflectedValue::makeText( body._listText[inoutCursor._text++]._text );
+                    outValue = ReflectedValue::makeText( body._texts[inoutCursor._text++]._text );
                     return true;
                 }
                 case ArgumentType::None:
@@ -257,10 +257,10 @@ namespace sw
         }
 
         /** @brief 호출 메시지 하나를 씁니다. 함수의 `Reliable` 로 채널을 고르고, 비신뢰가 한 조각(1 KB)을 넘으면 `TooLarge` 입니다. */
-        [[nodiscard]] static WriteResult writeCall( NetMessageWriter& messageWriter, uint32 sequence, uint32 targetID, uint8 worldGeneration, const FunctionInfo& function, const vector<ReflectedValue>& listArgument,
+        [[nodiscard]] static WriteResult writeCall( NetMessageWriter& messageWriter, uint32 sequence, uint32 targetID, uint8 worldGeneration, const FunctionInfo& function, const vector<ReflectedValue>& arguments,
                                                     NetChannelType& outChannel )
         {
-            if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
+            if ( arguments.size() > function._parameterList.size() || arguments.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
             outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
             RemoteCallBody body;
@@ -268,9 +268,9 @@ namespace sw
             body._targetID        = targetID;
             body._functionID      = RemoteCallTargets::getFunctionID( function );
             body._worldGeneration = worldGeneration;
-            for ( size_t index = 0; index < listArgument.size(); ++index )
+            for ( size_t index = 0; index < arguments.size(); ++index )
             {
-                if ( addArgument( body, function._listParameter[index], listArgument[index] ) == false )
+                if ( addArgument( body, function._parameterList[index], arguments[index] ) == false )
                     return WriteResult::BadArgument;
             }
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, outChannel ) == false )
@@ -286,22 +286,22 @@ namespace sw
         static bool isFromOtherWorld( const RemoteCallBody& call, uint8 worldGeneration ) { return call._targetID != RemoteCallTargets::kSessionTargetID && call._worldGeneration != worldGeneration; }
 
         /** @brief 호출이 @p function 의 인자보다 많은 인자를 실었으면 true 입니다. 서버는 꺼내기 전에 보고 깨진 호출이 아니라 인자 불일치로 거절한다. */
-        static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._listParameter.size(); }
+        static bool hasExtraArguments( const RemoteCallBody& call, const FunctionInfo& function ) { return call.getArgumentCount() > function._parameterList.size(); }
 
         /**
          * @brief @p function 의 인자 차례대로 목록에서 하나씩 꺼냅니다. 꺼낸 수가 실린 수와 같으므로 모두 꺼냈으면 남는 인자도 없다.
          * @return 인자가 함수보다 많거나(`hasExtraArguments`), 그 종류의 목록이 모자라거나, 범위 밖이면 `Invalid` 입니다.
          */
-        [[nodiscard]] static ReadResult readArguments( const RemoteCallBody& call, const FunctionInfo& function, vector<ReflectedValue>& outListArgument )
+        [[nodiscard]] static ReadResult readArguments( const RemoteCallBody& call, const FunctionInfo& function, vector<ReflectedValue>& outArguments )
         {
-            outListArgument.clear();
+            outArguments.clear();
             if ( hasExtraArguments( call, function ) )
                 return ReadResult::Invalid;
-            outListArgument.resize( call.getArgumentCount() );
+            outArguments.resize( call.getArgumentCount() );
             ArgumentCursor cursor;
-            for ( size_t index = 0; index < outListArgument.size(); ++index )
+            for ( size_t index = 0; index < outArguments.size(); ++index )
             {
-                if ( takeArgument( call, cursor, function._listParameter[index], outListArgument[index] ) == false )
+                if ( takeArgument( call, cursor, function._parameterList[index], outArguments[index] ) == false )
                     return ReadResult::Invalid;
             }
             return ReadResult::Read;

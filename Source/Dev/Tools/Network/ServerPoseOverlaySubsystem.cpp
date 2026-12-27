@@ -98,7 +98,7 @@ namespace sw
                 }
             }
 
-            static DevCommandResult runGhostReport( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runGhostReport( const vector<string>& /*arguments*/ )
             {
                 string reply;
                 if ( gv_serverPoseOverlayPort <= 0 )
@@ -112,15 +112,15 @@ namespace sw
             }
 
             /** @brief `scene.poses` — 서버가 내는 포즈 글(이 고스트가 읽는 형식과 같은 파일에 둔다): 이름 있는 오브젝트의 월드 위치 · 회전 · 히트박스, 이름 순. */
-            static DevCommandResult runPoses( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runPoses( const vector<string>& /*arguments*/ )
             {
                 string             reply;
                 GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                vector<AuthorityPose> listPose;
-                ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
-                ServerPoseOverlaySubsystem::writePoses( listPose, reply );
+                vector<AuthorityPose> poses;
+                ServerPoseOverlaySubsystem::collectPoses( *pManager, poses );
+                ServerPoseOverlaySubsystem::writePoses( poses, reply );
                 return DevCommandReply::ok( reply );
             }
         };
@@ -133,10 +133,10 @@ namespace sw
         : _mutex{}
         , _latestText{}
         , _parsedText{}
-        , _listServerPose{}
-        , _listLocalPose{}
+        , _serverPoses{}
+        , _localPoses{}
         , _localStructureGeneration{ 0 }
-        , _listDelta{}
+        , _deltas{}
         , _nextPollTime{}
         , _pClient{}
         , _pollStage{}
@@ -151,42 +151,42 @@ namespace sw
         shutdown();
     }
 
-    void ServerPoseOverlaySubsystem::parsePoses( string_view text, vector<AuthorityPose>& outListPose )
+    void ServerPoseOverlaySubsystem::parsePoses( string_view text, vector<AuthorityPose>& outPoses )
     {
-        outListPose.clear();
+        outPoses.clear();
         for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             // 이름은 공백을 품을 수 있으므로 뒤에서부터 떼어 낸다 — 선택 묶음(box → rot) 다음 위치 숫자 셋.
             AuthorityPose pose;
             string_view   rest = line;
-            float32       arrBox[6]{};
-            float32       arrRotation[4]{};
-            pose._bHasBox      = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "box", arrBox, 6 );
-            pose._bHasRotation = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "rot", arrRotation, 4 );
+            float32       boxes[6]{};
+            float32       rotations[4]{};
+            pose._bHasBox      = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "box", boxes, 6 );
+            pose._bHasRotation = ServerPoseOverlaySubsystemInternal::parseTrailingSection( rest, "rot", rotations, 4 );
             if ( pose._bHasBox )
             {
                 pose._boxCenter = AbsolutePosition{
-                    float3{ arrBox[0], arrBox[1], arrBox[2] }
+                    float3{ boxes[0], boxes[1], boxes[2] }
                 };
-                pose._boxHalfExtent = float3{ arrBox[3], arrBox[4], arrBox[5] };
+                pose._boxHalfExtent = float3{ boxes[3], boxes[4], boxes[5] };
             }
             if ( pose._bHasRotation )
-                pose._rotation = float4{ arrRotation[0], arrRotation[1], arrRotation[2], arrRotation[3] };
-            float32 arrPosition[3]{};
-            if ( ServerPoseOverlaySubsystemInternal::parseTrailingFloats( rest, arrPosition, 3 ) == false || rest.empty() )
+                pose._rotation = float4{ rotations[0], rotations[1], rotations[2], rotations[3] };
+            float32 positions[3]{};
+            if ( ServerPoseOverlaySubsystemInternal::parseTrailingFloats( rest, positions, 3 ) == false || rest.empty() )
                 continue;
             pose._position = AbsolutePosition{
-                float3{ arrPosition[0], arrPosition[1], arrPosition[2] }
+                float3{ positions[0], positions[1], positions[2] }
             };
             pose._name = string( rest );
-            outListPose.push_back( pose );
+            outPoses.push_back( pose );
         }
     }
 
-    void ServerPoseOverlaySubsystem::writePoses( const vector<AuthorityPose>& listPose, string& outText )
+    void ServerPoseOverlaySubsystem::writePoses( const vector<AuthorityPose>& poses, string& outText )
     {
         StringBuilder<constant::buffer::kMax4096> text;
-        for ( const AuthorityPose& pose : listPose )
+        for ( const AuthorityPose& pose : poses )
         {
             text.append( pose._name ).append( ' ' );
             ServerPoseOverlaySubsystemInternal::appendFloat3( text, pose._position._value );
@@ -208,43 +208,43 @@ namespace sw
         outText = text.toString();
     }
 
-    void ServerPoseOverlaySubsystem::collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outListPose )
+    void ServerPoseOverlaySubsystem::collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outPoses )
     {
-        outListPose.clear();
-        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&manager, &outListPose]( const GameObject* pObject )
+        outPoses.clear();
+        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&manager, &outPoses]( const GameObject* pObject )
         {
             const SceneComponent* pRoot = pObject->getName().empty() ? nullptr : pObject->getComponent<SceneComponent>();
             if ( pRoot == nullptr )
                 return;
-            AuthorityPose& pose = outListPose.emplace_back();
+            AuthorityPose& pose = outPoses.emplace_back();
             pose._name          = pObject->getName().c_str();
             ServerPoseOverlaySubsystemInternal::readPoseValues( *pRoot, manager.getWorldOrigin(), pose );
             pose._object = pObject->getHandle();
         } );
-        sortByName( outListPose );
+        sortByName( outPoses );
     }
 
-    void ServerPoseOverlaySubsystem::sortByName( vector<AuthorityPose>& inoutListPose )
+    void ServerPoseOverlaySubsystem::sortByName( vector<AuthorityPose>& inoutPoses )
     {
-        VectorUtil::sort<SortStability::Stable>( inoutListPose, []( const AuthorityPose& left, const AuthorityPose& right )
+        VectorUtil::sort<SortStability::Stable>( inoutPoses, []( const AuthorityPose& left, const AuthorityPose& right )
         { return left._name < right._name; } );
     }
 
-    void ServerPoseOverlaySubsystem::computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta )
+    void ServerPoseOverlaySubsystem::computeDeltas( const vector<AuthorityPose>& localList, const vector<AuthorityPose>& servers, vector<AuthorityDelta>& outDeltas )
     {
-        outListDelta.clear();
+        outDeltas.clear();
         size_t serverIndex = 0;
-        for ( const AuthorityPose& local : listLocal )
+        for ( const AuthorityPose& local : localList )
         {
             // 두 목록이 이름 순이라 서버 쪽은 앞으로만 간다. 같은 이름의 로컬이 여럿이면 모두 그 이름의 첫 서버 포즈와 맞춘다.
-            while ( serverIndex < listServer.size() && listServer[serverIndex]._name < local._name )
+            while ( serverIndex < servers.size() && servers[serverIndex]._name < local._name )
             {
                 ++serverIndex;
             }
-            if ( serverIndex < listServer.size() && listServer[serverIndex]._name == local._name )
+            if ( serverIndex < servers.size() && servers[serverIndex]._name == local._name )
             {
-                const AuthorityPose& server = listServer[serverIndex];
-                AuthorityDelta&      delta  = outListDelta.emplace_back();
+                const AuthorityPose& server = servers[serverIndex];
+                AuthorityDelta&      delta  = outDeltas.emplace_back();
                 delta._name                 = local._name;
                 delta._local                = local._position;
                 delta._server               = server._position;
@@ -261,14 +261,14 @@ namespace sw
                     delta._boxCenterDistance = float3::getDistance( local._boxCenter._value, server._boxCenter._value );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListDelta, []( const AuthorityDelta& left, const AuthorityDelta& right )
+        VectorUtil::sort<SortStability::Stable>( outDeltas, []( const AuthorityDelta& left, const AuthorityDelta& right )
         { return left._distance > right._distance; } );
     }
 
-    void ServerPoseOverlaySubsystem::writeReport( const vector<AuthorityDelta>& listDelta, string& outText )
+    void ServerPoseOverlaySubsystem::writeReport( const vector<AuthorityDelta>& deltas, string& outText )
     {
         StringBuilder<constant::buffer::kMax4096> text;
-        for ( const AuthorityDelta& delta : listDelta )
+        for ( const AuthorityDelta& delta : deltas )
         {
             text.append( delta._name ).append( ' ' ).append( delta._distance ).append( " local " );
             ServerPoseOverlaySubsystemInternal::appendFloat3( text, delta._local._value );
@@ -350,8 +350,8 @@ namespace sw
             if ( _latestText != _parsedText )
             {
                 _parsedText = _latestText;
-                parsePoses( _parsedText, _listServerPose );
-                sortByName( _listServerPose ); // 받을 때 한 번 — 짝 맞추기(`computeDeltas`)가 프레임마다 병합으로 걷는다
+                parsePoses( _parsedText, _serverPoses );
+                sortByName( _serverPoses ); // 받을 때 한 번 — 짝 맞추기(`computeDeltas`)가 프레임마다 병합으로 걷는다
             }
         }
         // 이름 있는 오브젝트 목록(이름 순)은 구조 세대가 바뀔 때만 씬을 훑어 다시 모은다. 그 사이에는 핸들로 위치만 읽는다.
@@ -359,11 +359,11 @@ namespace sw
         if ( structureGeneration != _localStructureGeneration )
         {
             _localStructureGeneration = structureGeneration;
-            collectPoses( *pManager, _listLocalPose );
+            collectPoses( *pManager, _localPoses );
         }
         else
         {
-            for ( AuthorityPose& pose : _listLocalPose )
+            for ( AuthorityPose& pose : _localPoses )
             {
                 const GameObject*     pObject = pManager->resolveGameObject( pose._object );
                 const SceneComponent* pRoot   = pObject != nullptr ? pObject->getComponent<SceneComponent>() : nullptr;
@@ -372,12 +372,12 @@ namespace sw
             }
         }
         const WorldOrigin&     origin = pManager->getWorldOrigin();
-        vector<AuthorityDelta> listDelta;
-        computeDeltas( _listLocalPose, _listServerPose, listDelta );
+        vector<AuthorityDelta> deltas;
+        computeDeltas( _localPoses, _serverPoses, deltas );
         const float4        kGhostColor{ 0.2f, 0.9f, 1.0f, 1.0f };
         const float4        kErrorColor{ 1.0f, 0.6f, 0.1f, 1.0f };
         const hashed_string category( "ServerPoseOverlaySubsystem" );
-        for ( const AuthorityDelta& delta : listDelta )
+        for ( const AuthorityDelta& delta : deltas )
         {
             // 서버의 히트박스가 있으면 그 상자(서버 회전으로 돌려서), 없으면 기본 크기 상자를 서버 위치에 그린다.
             const AbsolutePosition ghostCenter   = delta._bHasServerBox ? delta._serverBoxCenter : delta._server;
@@ -406,7 +406,7 @@ namespace sw
             queue.drawText( origin, delta._server, label.view(), kErrorColor, Duration::zero(), category );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _listDelta = std::move( listDelta );
+        _deltas = std::move( deltas );
     }
 
     bool ServerPoseOverlaySubsystem::describe( string& outText ) const
@@ -416,15 +416,15 @@ namespace sw
             return false;
         float32 maxDistance = 0.0f;
         float32 maxAngle    = 0.0f;
-        for ( const AuthorityDelta& delta : _listDelta )
+        for ( const AuthorityDelta& delta : _deltas )
         {
             maxDistance = delta._distance > maxDistance ? delta._distance : maxDistance;
             maxAngle    = delta._angleDegrees > maxAngle ? delta._angleDegrees : maxAngle;
         }
         string report;
-        writeReport( _listDelta, report );
+        writeReport( _deltas, report );
         StringBuilder<constant::buffer::kMax4096> text;
-        text.append( "authority ghost: " ).append( static_cast<float32>( _listDelta.size() ) ).append( " matched objects, max difference " );
+        text.append( "authority ghost: " ).append( static_cast<float32>( _deltas.size() ) ).append( " matched objects, max difference " );
         text.append( maxDistance ).append( " m, max rotation difference " ).append( maxAngle ).append( " deg\n" ).append( report );
         outText = text.toString();
         return true;

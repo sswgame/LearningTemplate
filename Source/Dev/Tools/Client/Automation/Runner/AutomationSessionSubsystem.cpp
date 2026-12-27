@@ -143,7 +143,7 @@ namespace sw
         , _pRunner{ nullptr }
         , _pChain{ nullptr }
         , _recorder{}
-        , _listRecordWatch{}
+        , _recordWatches{}
         , _recordPath{}
         , _reportPath{}
         , _workingFolder{}
@@ -151,11 +151,11 @@ namespace sw
         , _maxShutdownLeakBytes{ 0 }
         , _startWindowWidth{ 0 }
         , _startWindowHeight{ 0 }
-        , _listStartVariable{}
+        , _startVariables{}
         , _stageSnapshot{}
         , _reproduceInput{}
         , _loadRequest{}
-        , _listLaterScale{}
+        , _laterScales{}
         , _screenshotBaseline{ 0 }
         , _bUnattended{ SW_FALSE }
         , _runtime{ *this }
@@ -192,9 +192,9 @@ namespace sw
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.OutputMustRelativePath", "[ScenarioRecord] the output must be a relative path under Automation/ ending in .scenario.xml, got '%#'", string( outputPath ).c_str() );
             return false;
         }
-        _recordPath      = string( outputPath );
-        _listRecordWatch = AutomationScenarioChain::splitList( watchList );
-        SW_LOG_INFO_ID( "AutomationSessionSubsystem.RecordingPlayCheckpoint", "[ScenarioRecord] recording the play into %# (%# checkpoint(s))", _recordPath.c_str(), static_cast<uint32>( _listRecordWatch.size() ) );
+        _recordPath    = string( outputPath );
+        _recordWatches = AutomationScenarioChain::splitList( watchList );
+        SW_LOG_INFO_ID( "AutomationSessionSubsystem.RecordingPlayCheckpoint", "[ScenarioRecord] recording the play into %# (%# checkpoint(s))", _recordPath.c_str(), static_cast<uint32>( _recordWatches.size() ) );
         return true;
     }
 
@@ -225,11 +225,11 @@ namespace sw
         settings._clientHeight                       = pWindow != nullptr ? pWindow->getHeight() : 0;
         Scene*                   pScene              = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager            = Scene::findObjectManager( pScene );
-        for ( const string& checkpointText : _listRecordWatch )
+        for ( const string& checkpointText : _recordWatches )
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
             if ( checkpoint.has_value() )
-                settings._listCheckpoint.push_back( std::move( *checkpoint ) );
+                settings._checkpointList.push_back( std::move( *checkpoint ) );
             else
                 SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#", checkpointText.c_str(), checkpoint.error() );
         }
@@ -241,7 +241,7 @@ namespace sw
             return;
         }
         SW_LOG_INFO_ID( "AutomationSessionSubsystem.WroteStepCheckpointEvent", "[ScenarioRecord] wrote %# (%# step(s), %# checkpoint(s), %# event(s) skipped) - replay with -scenario=%#", _recordPath.c_str(),
-                        output._writtenStepCount, static_cast<uint32>( settings._listCheckpoint.size() ), output._skippedEventCount,
+                        output._writtenStepCount, static_cast<uint32>( settings._checkpointList.size() ), output._skippedEventCount,
                         ScenarioRecorder::makeReplayID( _recordPath ).c_str() );
     }
 
@@ -284,25 +284,25 @@ namespace sw
             _startWindowHeight = pWindow->getHeight();
         }
         // 재현 명령의 재료 — 이 실행을 같은 게임 · 백엔드 · 에디터 · 시나리오 목록으로 다시 띄우는 데 필요한 것을 지금(엔진이 선 뒤) 모은다.
-        _reproduceInput                       = AutomationReproduceInput{};
-        _reproduceInput._game                 = GameSelection::getName();
-        _reproduceInput._backendName          = AutomationRunner::findBackendName();
-        _reproduceInput._scenarioArgument     = string( scenarioArgument );
-        _reproduceInput._failurePolicy        = failurePolicy;
-        const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
-        _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
-        _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
-        _loadRequest                          = readLoadRequest( commandLine );
+        _reproduceInput                    = AutomationReproduceInput{};
+        _reproduceInput._game              = GameSelection::getName();
+        _reproduceInput._backendName       = AutomationRunner::findBackendName();
+        _reproduceInput._scenarioArgument  = string( scenarioArgument );
+        _reproduceInput._failurePolicy     = failurePolicy;
+        const CommandLine& commandLine     = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
+        _reproduceInput._bEditor           = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
+        _reproduceInput._originalArguments = commandLine.getOriginalArguments();
+        _loadRequest                       = readLoadRequest( commandLine );
         // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountAutomationDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
         (void)AutomationGoldenUtil::mountFixtureDomain();
-        _listStartVariable.clear();
-        vector<GlobalVariableInfo*> listVariable;
-        engine::getSubsystem<GlobalVariableManager>().collectVariables( listVariable );
-        for ( const GlobalVariableInfo* pVariable : listVariable )
+        _startVariables.clear();
+        vector<GlobalVariableInfo*> variables;
+        engine::getSubsystem<GlobalVariableManager>().collectVariables( variables );
+        for ( const GlobalVariableInfo* pVariable : variables )
         {
-            _listStartVariable.emplace_back( pVariable->_name, pVariable->getValueAsString() );
+            _startVariables.emplace_back( pVariable->_name, pVariable->getValueAsString() );
         }
         // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
@@ -357,26 +357,26 @@ namespace sw
             (void)AutomationScenarioResetRegistry::resetAll();
             // 패널 · 콘솔이 엔진 서브시스템에 써 둔 도구 상태(씬 뷰 보기 모드 · 프레임 디버거 멈춤 · 디버그 그리기 범주 · 믹서 버스 · 프로파일러 켬)는 패널을 새로 만들어도 남는다.
             // 서브시스템이 `ToolState` 칸으로 쥐므로 칸마다 시작 값으로 돌아간다.
-            vector<Subsystem*> listSubsystem;
-            engine::EngineScopeUtil::collectInitializedSubsystems( listSubsystem );
-            for ( Subsystem* const pSubsystem : listSubsystem )
+            vector<Subsystem*> subsystems;
+            engine::EngineScopeUtil::collectInitializedSubsystems( subsystems );
+            for ( Subsystem* const pSubsystem : subsystems )
             {
                 pSubsystem->resetToolState();
             }
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
             const AutomationTestParams& endedParams = _pRunner->getScenario().getTestParams();
-            vector<string>              listDiscardedFolder;
-            for ( const AutomationScratchFolder& folder : endedParams._listScratchFolder )
+            vector<string>              discardedFolders;
+            for ( const AutomationScratchFolder& folder : endedParams._scratchFolders )
             {
                 (void)AutomationScratchWorkspace::discard( folder ); // 못 지우면 경고가 남는다 — 다음 단계의 prepare 는 자기 사본만 새로 만든다
-                listDiscardedFolder.push_back( folder._scratchID );
+                discardedFolders.push_back( folder._scratchID );
             }
             // 거둔 사본의 셰이더로 만든 것도 버린다. 남기면 같은 자리에 뜬 다음 사본의 깨진 셰이더가 앞 단계의 성공 판으로 그려진다.
             // 사본의 셰이더는 굽지 않아 컴파일을 허락한 단계만 만든다. 나머지 단계는 캐시를 그대로 둔다(PSO 를 다시 만드는 시간을 아낀다).
             ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>(); // 선택: 렌더러가 없는 실행에는 없다
-            const bool                      bCompiledScratch = endedParams._bAllowsShaderCompile && listDiscardedFolder.empty() == false;
+            const bool                      bCompiledScratch = endedParams._bAllowsShaderCompile && discardedFolders.empty() == false;
             if ( bCompiledScratch && pShaderHotReload != nullptr )
-                pShaderHotReload->discardShaders( listDiscardedFolder );
+                pShaderHotReload->discardShaders( discardedFolders );
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
             SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( MonotonicClock::now() - resetStart ).toMilliseconds() ) );
@@ -384,11 +384,11 @@ namespace sw
 
         // 부하 시나리오는 규모마다 한 단계다 — 규모마다 프로세스를 띄우면 엔진을 켜고 끄는 시간이 측정보다 길다.
         AutomationLoadRequest loadRequest = _loadRequest;
-        const bool            bLaterScale = _listLaterScale.empty() == false;
+        const bool            bLaterScale = _laterScales.empty() == false;
         if ( bLaterScale )
         {
-            loadRequest._scale = _listLaterScale.front();
-            _listLaterScale.erase( _listLaterScale.begin() );
+            loadRequest._scale = _laterScales.front();
+            _laterScales.erase( _laterScales.begin() );
         }
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );
         _pRunner->setReproduceInput( _reproduceInput );
@@ -398,18 +398,18 @@ namespace sw
         const bool                      bFirstScale = bLaterScale == false && load.has_value() && _pRunner->isActive();
         if ( bFirstScale )
         {
-            _listLaterScale = load->collectRemainingScales( _loadRequest );
-            _pChain->repeatCurrentStage( _listLaterScale.size() );
+            _laterScales = load->collectRemainingScales( _loadRequest );
+            _pChain->repeatCurrentStage( _laterScales.size() );
         }
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
-        const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
-        if ( listRejected.empty() == false && _pRunner->isActive() )
+        const vector<string> rejectedList = RegistrationListBase::collectRejectedStaticRegistrations();
+        if ( rejectedList.empty() == false && _pRunner->isActive() )
         {
-            for ( const string& rejectedLine : listRejected )
+            for ( const string& rejectedLine : rejectedList )
             {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.RejectedRegistration", "[Scenario] %#", rejectedLine.c_str() );
             }
-            _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "a static registration was rejected at startup: %#", listRejected.front() ) );
+            _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "a static registration was rejected at startup: %#", rejectedList.front() ) );
         }
         // 대기 정책을 읽지 못했으면 단계를 돌리지 않는다 — 정지 시한 · 반복 실패 한도 · 정착 조건의 문턱에 기본값이 없다.
         if ( _runPolicyError.empty() == false && _pRunner->isActive() )
@@ -424,13 +424,13 @@ namespace sw
             GlobalVariableManager& globalVariables = engine::getSubsystem<GlobalVariableManager>();
             string                 startScene;
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
-            vector<string> listStageGlobal;
-            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            vector<string> stageGlobalList;
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._launchVariables )
             {
-                listStageGlobal.push_back( variable._name );
+                stageGlobalList.push_back( variable._name );
             }
-            engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
-            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( stageGlobalList ) );
+            for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._launchVariables )
             {
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
                 if ( pVariable == nullptr )
@@ -498,10 +498,10 @@ namespace sw
     {
         const bool                 bFirstStage = _pChain->getStageIndex() == 0;
         AutomationScenarioSnapshot current     = AutomationScenarioSnapshot::capture( bFirstStage == false && _reproduceInput._bEditor == false );
-        const vector<string>       listLeak    = bFirstStage ? vector<string>{} : AutomationScenarioSnapshot::describeLeaks( _stageSnapshot, current );
+        const vector<string>       leaks       = bFirstStage ? vector<string>{} : AutomationScenarioSnapshot::describeLeaks( _stageSnapshot, current );
         _stageSnapshot                         = std::move( current );
         StringBuilder<constant::buffer::kMax512> text;
-        for ( const string& leak : listLeak )
+        for ( const string& leak : leaks )
         {
             text.append( text.view().empty() ? "" : "; " );
             text.append( leak );
@@ -511,7 +511,7 @@ namespace sw
 
     void AutomationSessionSubsystem::removeStartValue( string_view name, string_view value )
     {
-        for ( auto& [startName, startValue] : _listStartVariable )
+        for ( auto& [startName, startValue] : _startVariables )
         {
             if ( startName == name )
                 startValue = string( value );
@@ -533,7 +533,7 @@ namespace sw
     void AutomationSessionSubsystem::restoreStartVariables()
     {
         GlobalVariableManager& globalVariables = engine::getSubsystem<GlobalVariableManager>();
-        for ( const auto& [name, value] : _listStartVariable )
+        for ( const auto& [name, value] : _startVariables )
         {
             GlobalVariableInfo* const pVariable = globalVariables.findVariable( name );
             if ( pVariable == nullptr )
@@ -666,12 +666,12 @@ namespace sw
         _runStatus._resultLine         = runner.getRunResult().has_value() ? runner.getRunResult()->describe() : string{};
         _runStatus._stageIndex         = _pChain != nullptr ? static_cast<uint32>( _pChain->getStageIndex() ) : 0u;
         _runStatus._stageCount         = _pChain != nullptr ? static_cast<uint32>( _pChain->getStageCount() ) : 1u;
-        const vector<string>& listFail = runner.getFailures();
-        _runStatus._failureCount       = static_cast<uint32>( listFail.size() );
-        if ( listFail.empty() )
+        const vector<string>& fails    = runner.getFailures();
+        _runStatus._failureCount       = static_cast<uint32>( fails.size() );
+        if ( fails.empty() )
             _runStatus._firstFailure.clear();
-        else if ( _runStatus._firstFailure != listFail.front() )
-            _runStatus._firstFailure = listFail.front();
+        else if ( _runStatus._firstFailure != fails.front() )
+            _runStatus._firstFailure = fails.front();
         // 끝맺은 뒤에는 로그 게이트가 판정한 줄 수, 그 전에는 모은 Warning · Error 수(허용 판정 전)다.
         _runStatus._warningErrorCount = runner.hasEnded() ? static_cast<uint32>( runner.getUnhandledLogs().size() ) : runner.getCapturedWarningErrorCount();
     }
@@ -817,8 +817,8 @@ namespace sw
         commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );
         commandLine.overrideIfGiven( CommandLineArgument::LOG_FILE, params._logFilePath );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioReport, params._reportPath );
-        params._executablePath          = FileUtil::getExecutablePath();
-        params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
+        params._executablePath       = FileUtil::getExecutablePath();
+        params._passThroughArguments = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSlots, params._slotCount );
         params._loadRequest                    = readLoadRequest( commandLine );
@@ -828,16 +828,16 @@ namespace sw
             split = AutomationPerBackend::parseBackendSplit( splitText );
         if ( split.has_value() )
             params._split = *split;
-        const expected<vector<string>> listBackend = AutomationPerBackend::parseBackendList( backends );
-        if ( listBackend.has_value() )
-            params._listBackend = *listBackend;
-        const bool bParamsValid = params._scenarioPath.empty() == false && listBackend.has_value() && split.has_value();
+        const expected<vector<string>> backendList = AutomationPerBackend::parseBackendList( backends );
+        if ( backendList.has_value() )
+            params._backendList = *backendList;
+        const bool bParamsValid = params._scenarioPath.empty() == false && backendList.has_value() && split.has_value();
         if ( bParamsValid == false )
         {
             if ( params._scenarioPath.empty() )
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", "-scenario-backends needs -scenario=<path>" );
-            else if ( listBackend.has_value() == false )
-                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", listBackend.error() );
+            else if ( backendList.has_value() == false )
+                SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", backendList.error() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", split.error() );
             failLoad();
@@ -852,7 +852,7 @@ namespace sw
             return;
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
-        const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument );
+        const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._passThroughArguments );
         if ( shared.has_value() )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",

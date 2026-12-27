@@ -20,7 +20,7 @@ namespace sw::test
     struct ReplicationTestAccess
     {
         static constexpr const utf8* kWorldField    = "_world";        ///< `ReplicationServer` 의 칸
-        static constexpr const utf8* kSnapshotField = "_listSnapshot"; ///< `ReplicationClient` 의 칸
+        static constexpr const utf8* kSnapshotField = "_snapshots"; ///< `ReplicationClient` 의 칸
 
         /** @brief 서버가 이번 틱에 모은 월드 스냅샷입니다. */
         static const NetSnapshot& readWorld( const ReplicationServer& server ) { return ReflectedFieldRead::readReference<NetSnapshot>( server, kWorldField ); }

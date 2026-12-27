@@ -2,7 +2,7 @@
     "_name": "Game_Server_SQLStore",
     "_type": "Kit",
     "_description": "SQL 저장 키트(서버) — 서비스 저장소(ServiceStore)의 SQL 구현 · PostgreSQL 드라이버 · 서버 설정 → 저장소 (계정 · 경제 · 거래 서버)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_SQLStore"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Server"
     ]
 }

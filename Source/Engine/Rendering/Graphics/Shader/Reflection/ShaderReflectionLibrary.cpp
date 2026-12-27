@@ -55,17 +55,17 @@ namespace sw
         }
 
         /** @brief 버퍼 블록 목록(상수 버퍼 · 구조 버퍼 원소)을 씁니다. 두 목록이 같은 형식이라 칸을 더하면 여기와 `readBufferListInternal` 만 고친다. */
-        void writeBufferListInternal( Archive& archive, const vector<ShaderBufferInfo>& listBuffer )
+        void writeBufferListInternal( Archive& archive, const vector<ShaderBufferInfo>& buffers )
         {
-            archive << static_cast<uint32>( listBuffer.size() );
-            for ( const ShaderBufferInfo& buffer : listBuffer )
+            archive << static_cast<uint32>( buffers.size() );
+            for ( const ShaderBufferInfo& buffer : buffers )
             {
                 archive << string_view( buffer._name );
                 archive << buffer._registerSpace;
                 archive << buffer._bindPoint;
                 archive << buffer._totalSize;
-                archive << static_cast<uint32>( buffer._listVariable.size() );
-                for ( const ShaderVariableInfo& variable : buffer._listVariable )
+                archive << static_cast<uint32>( buffer._variables.size() );
+                for ( const ShaderVariableInfo& variable : buffer._variables )
                 {
                     writeVariableInternal( archive, variable );
                 }
@@ -73,13 +73,13 @@ namespace sw
         }
 
         /** @brief `writeBufferListInternal` 이 쓴 목록을 읽습니다. @p minElementBytes 는 개수 검사(`Archive::readCount`)의 원소 최소 바이트입니다. */
-        [[nodiscard]] bool readBufferListInternal( Archive& archive, uint32 minElementBytes, vector<ShaderBufferInfo>& outListBuffer )
+        [[nodiscard]] bool readBufferListInternal( Archive& archive, uint32 minElementBytes, vector<ShaderBufferInfo>& outBuffers )
         {
             const uint32 bufferCount = archive.readCount( minElementBytes );
             if ( archive.isError() )
                 return false;
-            outListBuffer.resize( bufferCount );
-            for ( ShaderBufferInfo& buffer : outListBuffer )
+            outBuffers.resize( bufferCount );
+            for ( ShaderBufferInfo& buffer : outBuffers )
             {
                 archive >> buffer._name;
                 archive >> buffer._registerSpace;
@@ -88,8 +88,8 @@ namespace sw
                 const uint32 variableCount = archive.readCount( minElementBytes );
                 if ( archive.isError() )
                     return false;
-                buffer._listVariable.resize( variableCount );
-                for ( ShaderVariableInfo& variable : buffer._listVariable )
+                buffer._variables.resize( variableCount );
+                for ( ShaderVariableInfo& variable : buffer._variables )
                 {
                     if ( readVariableInternal( archive, variable ) == false )
                         return false;
@@ -100,10 +100,10 @@ namespace sw
 
         void writeReflectionInternal( Archive& archive, const ShaderReflectionData& reflection )
         {
-            writeBufferListInternal( archive, reflection._listConstantBuffer );
+            writeBufferListInternal( archive, reflection._constantBuffers );
 
-            archive << static_cast<uint32>( reflection._listResource.size() );
-            for ( const ShaderReflectedBinding& resource : reflection._listResource )
+            archive << static_cast<uint32>( reflection._resources.size() );
+            for ( const ShaderReflectedBinding& resource : reflection._resources )
             {
                 archive << string_view( resource._name );
                 archive << static_cast<uint8>( resource._type );
@@ -112,9 +112,9 @@ namespace sw
                 archive << resource._bindCount;
             }
 
-            writeBufferListInternal( archive, reflection._listStructuredElement );
-            archive << static_cast<uint32>( reflection._listVertexInput.size() );
-            for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
+            writeBufferListInternal( archive, reflection._structuredElements );
+            archive << static_cast<uint32>( reflection._vertexInputs.size() );
+            for ( const ShaderVertexInputInfo& input : reflection._vertexInputs )
             {
                 archive << string_view( input._semantic );
                 archive << input._semanticIndex;
@@ -132,15 +132,15 @@ namespace sw
             // 원소의 최소 바이트: 이름 길이 + 안의 개수(버퍼 · 요소), 이름 길이 + 다음 4 바이트 칸(변수 · 바인딩).
             constexpr uint32 kMinElementBytes = sizeof( uint32 ) * 2;
 
-            if ( readBufferListInternal( archive, kMinElementBytes, outReflection._listConstantBuffer ) == false )
+            if ( readBufferListInternal( archive, kMinElementBytes, outReflection._constantBuffers ) == false )
                 return false;
 
             const uint32 resourceCount = archive.readCount( kMinElementBytes );
             if ( archive.isError() )
                 return false;
 
-            outReflection._listResource.resize( resourceCount );
-            for ( ShaderReflectedBinding& resource : outReflection._listResource )
+            outReflection._resources.resize( resourceCount );
+            for ( ShaderReflectedBinding& resource : outReflection._resources )
             {
                 archive >> resource._name;
                 uint8 type{ 0 };
@@ -153,14 +153,14 @@ namespace sw
                 archive >> resource._bindCount;
             }
 
-            if ( readBufferListInternal( archive, kMinElementBytes, outReflection._listStructuredElement ) == false )
+            if ( readBufferListInternal( archive, kMinElementBytes, outReflection._structuredElements ) == false )
                 return false;
 
             const uint32 inputCount = archive.readCount( kMinElementBytes );
             if ( archive.isError() )
                 return false;
-            outReflection._listVertexInput.resize( inputCount );
-            for ( ShaderVertexInputInfo& input : outReflection._listVertexInput )
+            outReflection._vertexInputs.resize( inputCount );
+            for ( ShaderVertexInputInfo& input : outReflection._vertexInputs )
             {
                 archive >> input._semantic;
                 archive >> input._semanticIndex;
@@ -176,13 +176,13 @@ namespace sw
         }
 
         /**
-         * @brief 매니페스트 바이트를 `outMapEntry` 에 풉니다. @p manifestLabel 은 경고 글의 이름표입니다.
-         * @return 형식 · 내용이 맞지 않으면 false 다(그때 `outMapEntry` 는 비어 있다).
+         * @brief 매니페스트 바이트를 `outEntryMap` 에 풉니다. @p manifestLabel 은 경고 글의 이름표입니다.
+         * @return 형식 · 내용이 맞지 않으면 false 다(그때 `outEntryMap` 는 비어 있다).
          */
-        [[nodiscard]] bool parseManifestInternal( const vector<uint8>& bytes, string_view manifestLabel, ShaderReflectionLibrary::EntryMap& outMapEntry )
+        [[nodiscard]] bool parseManifestInternal( const vector<uint8>& bytes, string_view manifestLabel, ShaderReflectionLibrary::EntryMap& outEntryMap )
         {
             const string manifestRelative( manifestLabel );
-            outMapEntry.clear();
+            outEntryMap.clear();
             Archive archive( bytes.data(), static_cast<uint64>( bytes.size() ) );
             if ( archive.isError() )
                 return false;
@@ -198,14 +198,14 @@ namespace sw
 
             constexpr uint32                               kMinReflectionBytes = sizeof( uint32 ) * 8; // 개수 셋 + 스레드 그룹 셋 + groupshared · 푸시 상수 바이트
             constexpr uint32                               kMinEntryBytes      = sizeof( uint32 ) * 2; // 이름 길이 + 번호
-            vector<shared_ptr<const ShaderReflectionData>> listReflection;
+            vector<shared_ptr<const ShaderReflectionData>> reflections;
             bool                                           bRead           = true;
             const uint32                                   reflectionCount = archive.readCount( kMinReflectionBytes );
             for ( uint32 index = 0; index < reflectionCount && bRead; ++index )
             {
                 sw::shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
                 bRead                                            = readReflectionInternal( archive, *pReflection );
-                listReflection.push_back( std::move( pReflection ) );
+                reflections.push_back( std::move( pReflection ) );
             }
             const uint32 entryCount = bRead ? archive.readCount( kMinEntryBytes ) : 0;
             for ( uint32 index = 0; index < entryCount && bRead; ++index )
@@ -214,57 +214,57 @@ namespace sw
                 uint32 reflectionIndex{ 0 };
                 archive >> entryKey;
                 archive >> reflectionIndex;
-                bRead = archive.isError() == false && reflectionIndex < listReflection.size();
+                bRead = archive.isError() == false && reflectionIndex < reflections.size();
                 if ( bRead )
-                    outMapEntry.emplace( std::move( entryKey ), listReflection[reflectionIndex] );
+                    outEntryMap.emplace( std::move( entryKey ), reflections[reflectionIndex] );
             }
             if ( bRead == false || archive.isError() )
             {
                 SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestCorrupt", "The reflection manifest is corrupt: %#", manifestRelative.c_str() );
-                outMapEntry.clear();
+                outEntryMap.clear();
                 return false;
             }
             return true;
         }
 
         /**
-         * @brief 리소스 상대 경로의 매니페스트 파일 하나를 읽어 `outMapEntry` 에 채운다.
-         * @return 파일이 없거나 형식 · 내용이 맞지 않으면 false 다(그때 `outMapEntry` 는 비어 있다).
+         * @brief 리소스 상대 경로의 매니페스트 파일 하나를 읽어 `outEntryMap` 에 채운다.
+         * @return 파일이 없거나 형식 · 내용이 맞지 않으면 false 다(그때 `outEntryMap` 는 비어 있다).
          */
-        [[nodiscard]] bool readManifestInternal( const AssetID& assetID, ShaderReflectionLibrary::EntryMap& outMapEntry )
+        [[nodiscard]] bool readManifestInternal( const AssetID& assetID, ShaderReflectionLibrary::EntryMap& outEntryMap )
         {
-            outMapEntry.clear();
+            outEntryMap.clear();
             // 매니페스트는 에셋 id 다 — 에셋 입구로 바이트를 읽고 버퍼로 연다(`Archive` 의 파일 입구는 디스크 경로만 받는다).
             vector<uint8> bytes;
             if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
                 return false;
-            return parseManifestInternal( bytes, assetID.str(), outMapEntry );
+            return parseManifestInternal( bytes, assetID.str(), outEntryMap );
         }
 
-        /** @brief 매니페스트 @p mapEntry 를 바이트로 씁니다(`save` · `filterManifest` 가 함께 쓴다). 서로 다른 리플렉션의 수를 돌려준다. */
-        uint32 makeManifestBytesInternal( const ShaderReflectionLibrary::EntryMap& mapEntry, vector<uint8>& outBytes )
+        /** @brief 매니페스트 @p entryMap 를 바이트로 씁니다(`save` · `filterManifest` 가 함께 쓴다). 서로 다른 리플렉션의 수를 돌려준다. */
+        uint32 makeManifestBytesInternal( const ShaderReflectionLibrary::EntryMap& entryMap, vector<uint8>& outBytes )
         {
             using EntryMap = ShaderReflectionLibrary::EntryMap;
             // 항목은 키 순서로 쓴다. 맵은 넣은 순서로 돌므로 그대로 쓰면 같은 항목 집합이라도 쿠커가 요청을 모은 순서에 따라
             // 파일 바이트가 달라진다. 이 파일은 커밋되는 산출물이라, 요청 순서만 바꾼 변경이 매니페스트 넷을 바꿔 놓으면 진짜 변경을 가린다.
-            vector<const EntryMap::value_type*> listEntry;
-            listEntry.reserve( mapEntry.size() );
-            for ( const auto& pair : mapEntry )
+            vector<const EntryMap::value_type*> entries;
+            entries.reserve( entryMap.size() );
+            for ( const auto& pair : entryMap )
             {
-                listEntry.push_back( &pair );
+                entries.push_back( &pair );
             }
-            VectorUtil::sort( listEntry, []( const EntryMap::value_type* pLhs, const EntryMap::value_type* pRhs )
+            VectorUtil::sort( entries, []( const EntryMap::value_type* pLhs, const EntryMap::value_type* pRhs )
             { return pLhs->first < pRhs->first; } );
 
             // 서로 다른 리플렉션에 처음 나온 차례(키 순서)로 번호를 준다. 같은지는 적히는 바이트로 본다.
-            vector<uint32>                                     listEntryIndex;
-            vector<vector<uint8>>                              listReflectionBytes;
-            unordered_map<const ShaderReflectionData*, uint32> mapIndexByAddress; // 쿠커가 한 벌을 나눠 쓰는 항목은 다시 적어 보지 않는다
-            unordered_map<string, uint32>                      mapIndexByBytes;
-            listEntryIndex.reserve( listEntry.size() );
-            for ( const EntryMap::value_type* pEntry : listEntry )
+            vector<uint32>                                     entryIndices;
+            vector<vector<uint8>>                              reflectionBytesList;
+            unordered_map<const ShaderReflectionData*, uint32> indexByAddress; // 쿠커가 한 벌을 나눠 쓰는 항목은 다시 적어 보지 않는다
+            unordered_map<string, uint32>                      indexByBytes;
+            entryIndices.reserve( entries.size() );
+            for ( const EntryMap::value_type* pEntry : entries )
             {
-                const auto [addressIter, bNewAddress] = mapIndexByAddress.emplace( pEntry->second.get(), 0u );
+                const auto [addressIter, bNewAddress] = indexByAddress.emplace( pEntry->second.get(), 0u );
                 if ( bNewAddress )
                 {
                     Archive       reflectionArchive;
@@ -272,29 +272,29 @@ namespace sw
                     writeReflectionInternal( reflectionArchive, *pEntry->second );
                     reflectionArchive.writeData( reflectionBytes );
                     string bytesKey( reinterpret_cast<const utf8*>( reflectionBytes.data() ), reflectionBytes.size() );
-                    const auto [bytesIter, bNewBytes] = mapIndexByBytes.emplace( std::move( bytesKey ), static_cast<uint32>( listReflectionBytes.size() ) );
+                    const auto [bytesIter, bNewBytes] = indexByBytes.emplace( std::move( bytesKey ), static_cast<uint32>( reflectionBytesList.size() ) );
                     if ( bNewBytes )
-                        listReflectionBytes.push_back( std::move( reflectionBytes ) );
+                        reflectionBytesList.push_back( std::move( reflectionBytes ) );
                     addressIter->second = bytesIter->second;
                 }
-                listEntryIndex.push_back( addressIter->second );
+                entryIndices.push_back( addressIter->second );
             }
 
             Archive archive;
             archive.writeFormatHeader( kFormat );
-            archive << static_cast<uint32>( listReflectionBytes.size() );
-            for ( const vector<uint8>& reflectionBytes : listReflectionBytes )
+            archive << static_cast<uint32>( reflectionBytesList.size() );
+            for ( const vector<uint8>& reflectionBytes : reflectionBytesList )
             {
                 archive.writeBytes( reflectionBytes.data(), reflectionBytes.size() );
             }
-            archive << static_cast<uint32>( listEntry.size() );
-            for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
+            archive << static_cast<uint32>( entries.size() );
+            for ( size_t entryIndex = 0; entryIndex < entries.size(); ++entryIndex )
             {
-                archive << string_view( listEntry[entryIndex]->first );
-                archive << listEntryIndex[entryIndex];
+                archive << string_view( entries[entryIndex]->first );
+                archive << entryIndices[entryIndex];
             }
             archive.writeData( outBytes );
-            return static_cast<uint32>( listReflectionBytes.size() );
+            return static_cast<uint32>( reflectionBytesList.size() );
         }
 
         /// @brief DLC 가 더하는 매니페스트 이름의 머리와 꼬리입니다(`ShaderReflectionLibrary::makeDLCManifestFileName`). 바탕 이름(`getManifestFileName`)과 같은 머리 · 꼬리다.
@@ -302,15 +302,15 @@ namespace sw
         constexpr string_view kExtensionNameSuffix = ".manifest";
 
         /**
-         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 @p inoutMapEntry 에 합칩니다. 이미 있는 키는 덮지 않는다.
+         * @brief RHI 폴더 @p binFolder 에 붙은 팩(DLC)이 더한 매니페스트(`ShaderReflectionLibrary::makeDLCManifestFileName`)를 @p inoutEntryMap 에 합칩니다. 이미 있는 키는 덮지 않는다.
          * @details 폴더는 그 매니페스트를 처음 읽을 때 한 번만 훑는다. 쿠킹본 폴더가 없는 소스 실행은 합칠 것이 없다.
          */
-        void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& inoutMapEntry )
+        void mergeDLCManifestsInternal( const string& binFolder, ShaderReflectionLibrary::EntryMap& inoutEntryMap )
         {
-            vector<AssetID> listManifestID;
-            if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, listManifestID ) != AssetFolderListing::Listed )
+            vector<AssetID> manifestIDs;
+            if ( AssetIO::collectAssets( AssetID{ binFolder }, kExtensionNameSuffix, manifestIDs ) != AssetFolderListing::Listed )
                 return;
-            for ( const AssetID& manifestID : listManifestID )
+            for ( const AssetID& manifestID : manifestIDs )
             {
                 if ( ShaderReflectionLibrary::isDLCManifestFileName( PathUtil::getFileNamePart( manifestID.view() ) ) == false )
                     continue;
@@ -319,7 +319,7 @@ namespace sw
                     continue; // 형식 · 내용이 틀린 까닭은 읽기가 남겼다
                 for ( auto& [key, pReflection] : extension )
                 {
-                    inoutMapEntry.try_emplace( key, std::move( pReflection ) );
+                    inoutEntryMap.try_emplace( key, std::move( pReflection ) );
                 }
             }
         }
@@ -344,29 +344,29 @@ namespace sw
         return bNamed && fileName.size() > kExtensionNamePrefix.size() + kExtensionNameSuffix.size();
     }
 
-    bool ShaderReflectionLibrary::filterManifest( const vector<uint8>& bytes, const vector<string>& listKey, KeyFilter filter, string_view label, vector<uint8>& outBytes )
+    bool ShaderReflectionLibrary::filterManifest( const vector<uint8>& bytes, const vector<string>& keys, KeyFilter filter, string_view label, vector<uint8>& outBytes )
     {
-        EntryMap mapAll;
-        if ( parseManifestInternal( bytes, label, mapAll ) == false )
+        EntryMap allMap;
+        if ( parseManifestInternal( bytes, label, allMap ) == false )
             return false;
-        EntryMap mapChosen;
-        for ( const auto& [key, pReflection] : mapAll )
+        EntryMap chosenMap;
+        for ( const auto& [key, pReflection] : allMap )
         {
-            if ( VectorUtil::contains( listKey, key ) == ( filter == KeyFilter::Keep ) )
-                mapChosen.emplace( key, pReflection );
+            if ( VectorUtil::contains( keys, key ) == ( filter == KeyFilter::Keep ) )
+                chosenMap.emplace( key, pReflection );
         }
         outBytes.clear();
-        (void)makeManifestBytesInternal( mapChosen, outBytes );
+        (void)makeManifestBytesInternal( chosenMap, outBytes );
         return outBytes.empty() == false;
     }
 
-    bool ShaderReflectionLibrary::save( const EntryMap& mapEntry, const AbsolutePath& absFolder )
+    bool ShaderReflectionLibrary::save( const EntryMap& entryMap, const AbsolutePath& absFolder )
     {
         if ( absFolder.empty() )
             return false;
 
         vector<uint8> bytes;
-        const uint32  reflectionCount = makeManifestBytesInternal( mapEntry, bytes );
+        const uint32  reflectionCount = makeManifestBytesInternal( entryMap, bytes );
         if ( bytes.empty() )
             return false;
 
@@ -378,18 +378,18 @@ namespace sw
         }
 
         SW_LOG_INFO_ID( "ShaderReflectionLibrary.ReflectionManifestEntriesBytes", "Reflection manifest %# (%# entries, %# distinct reflections, %# bytes)", outPath.c_str(),
-                        static_cast<uint32>( mapEntry.size() ), reflectionCount, static_cast<uint32>( bytes.size() ) );
+                        static_cast<uint32>( entryMap.size() ), reflectionCount, static_cast<uint32>( bytes.size() ) );
         return true;
     }
 
-    bool ShaderReflectionLibrary::loadManifestFile( const AbsolutePath& absManifestPath, EntryMap& outMapEntry )
+    bool ShaderReflectionLibrary::loadManifestFile( const AbsolutePath& absManifestPath, EntryMap& outEntryMap )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        outMapEntry.clear();
+        outEntryMap.clear();
         vector<uint8> bytes;
         if ( FileUtil::readFile( absManifestPath, bytes ).has_value() == false )
             return false;
-        return parseManifestInternal( bytes, absManifestPath.str(), outMapEntry );
+        return parseManifestInternal( bytes, absManifestPath.str(), outEntryMap );
     }
 
     shared_ptr<const ShaderReflectionData> ShaderReflectionManifestCache::tryGet( const ShaderCompileDesc& desc )
@@ -408,8 +408,8 @@ namespace sw
 
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
-        auto                    manifestIter = _mapManifest.find( binDirRel );
-        if ( manifestIter == _mapManifest.end() )
+        auto                    manifestIter = _manifestMap.find( binDirRel );
+        if ( manifestIter == _manifestMap.end() )
         {
             // 없거나 망가진 파일도 빈 채로 캐시한다 — 매번 다시 열지 않는다.
             ShaderReflectionLibrary::EntryMap loaded;
@@ -417,7 +417,7 @@ namespace sw
             if ( readManifestInternal( AssetID{ manifestRelative }, loaded ) == false )
                 loaded.clear();
             mergeDLCManifestsInternal( binDirRel, loaded ); // 산 DLC 가 본편 셰이더에 더한 변형
-            manifestIter = _mapManifest.emplace( binDirRel, std::move( loaded ) ).first;
+            manifestIter = _manifestMap.emplace( binDirRel, std::move( loaded ) ).first;
         }
 
         // 매니페스트가 든 한 벌을 나눠 준다 — 머티리얼마다 리플렉션(버퍼 · 변수 목록)을 통째로 베끼던 것이 쿠킹본 실행의 Material.Upload 비용이었다.
@@ -430,7 +430,7 @@ namespace sw
     void ShaderReflectionManifestCache::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _mapManifest = unordered_map<string, ShaderReflectionLibrary::EntryMap>{};
+        _manifestMap = unordered_map<string, ShaderReflectionLibrary::EntryMap>{};
         _generation.fetch_add( 1u, std::memory_order_acq_rel );
     }
 } // namespace sw

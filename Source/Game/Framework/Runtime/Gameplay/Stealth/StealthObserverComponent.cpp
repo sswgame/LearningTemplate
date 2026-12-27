@@ -251,8 +251,8 @@ namespace sw
             const SceneComponent* pScene = pSpot->getOwner().getPrimarySceneComponent();
             if ( pScene == nullptr || float3::getHorizontalDistance( eye, pScene->getWorldPosition() ) > _revealRange )
                 continue;
-            const vector<GameObjectHandle> listOccupant = pSpot->getOccupants(); // exit 가 목록을 고친다
-            for ( const GameObjectHandle& occupant : listOccupant )
+            const vector<GameObjectHandle> occupants = pSpot->getOccupants(); // exit 가 목록을 고친다
+            for ( const GameObjectHandle& occupant : occupants )
             {
                 GameObject* pWho = manager.resolveGameObject( occupant );
                 if ( pWho != nullptr )

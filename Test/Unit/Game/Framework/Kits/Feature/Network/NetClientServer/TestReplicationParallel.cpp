@@ -61,14 +61,14 @@ namespace
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), serverSettings, &policy ) );
             server.setTaskManager( pTaskManager, 1 );
             NetClock                                          worldClock;
-            PagedArray<ReplicationClient, PagedArraySequence> listReplication; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
+            PagedArray<ReplicationClient, PagedArraySequence> replications; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
-                listReplication.emplace_back( test::kReplicationTestTypes );
-                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
+                replications.emplace_back( test::kReplicationTestTypes );
+                SW_EXPECT_TRUE( replications.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
             }
 
-            vector<uint64> listHash( kClientCount, Hash::kSeed64 );
+            vector<uint64> hashes( kClientCount, Hash::kSeed64 );
             SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
@@ -77,7 +77,7 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( netObjectID * 31u + tick * ( netObjectID % 5u ) ) % 1000u );
-                    server.setNetObject( netObjectID, test::kArrIndexedTestType[netObjectID % 4u], writer.getBytes() );
+                    server.setNetObject( netObjectID, test::kIndexedTestTypes[netObjectID % 4u], writer.getBytes() );
                 }
                 server.endTick();
                 server.sendSnapshots();
@@ -92,18 +92,18 @@ namespace
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
-                        listHash[static_cast<size_t>( index )] = mixBytes( listHash[static_cast<size_t>( index )], buffer );
-                        (void)listReplication[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
+                        hashes[static_cast<size_t>( index )] = mixBytes( hashes[static_cast<size_t>( index )], buffer );
+                        (void)replications[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
                     }
-                    listReplication[static_cast<size_t>( index )].onPollFinished();
+                    replications[static_cast<size_t>( index )].onPollFinished();
                 }
             }
             for ( int32 index = 0; index < kClientCount; ++index )
             {
-                if ( test::ReplicationTestAccess::hasSnapshot( listReplication[static_cast<size_t>( index )] ) == false )
-                    listHash[static_cast<size_t>( index )] = 0; // 받은 것이 없으면 판이 틀렸다
+                if ( test::ReplicationTestAccess::hasSnapshot( replications[static_cast<size_t>( index )] ) == false )
+                    hashes[static_cast<size_t>( index )] = 0; // 받은 것이 없으면 판이 틀렸다
             }
-            return listHash;
+            return hashes;
         }
     };
 } // namespace
@@ -113,14 +113,14 @@ SW_TEST_CASE( ReplicationParallelTest, ReplicationServerSendsTheSameSnapshotsOnW
     // 키트는 엔진 서비스 표(EngineSubsystems.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
     TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 3 ) );
-    const vector<uint64> listSerial   = ReplicationParallelTestInternal::runReplication( nullptr );
-    const vector<uint64> listParallel = ReplicationParallelTestInternal::runReplication( &taskManager );
+    const vector<uint64> serials   = ReplicationParallelTestInternal::runReplication( nullptr );
+    const vector<uint64> parallelList = ReplicationParallelTestInternal::runReplication( &taskManager );
     taskManager.shutdown();
-    SW_REQUIRE_EQUAL( listSerial.size(), listParallel.size() );
-    for ( size_t index = 0; index < listSerial.size(); ++index )
+    SW_REQUIRE_EQUAL( serials.size(), parallelList.size() );
+    for ( size_t index = 0; index < serials.size(); ++index )
     {
-        SW_EXPECT_TRUE( listSerial[index] != 0 );
-        SW_EXPECT_TRUE( listSerial[index] == listParallel[index] );
+        SW_EXPECT_TRUE( serials[index] != 0 );
+        SW_EXPECT_TRUE( serials[index] == parallelList[index] );
     }
 }
 

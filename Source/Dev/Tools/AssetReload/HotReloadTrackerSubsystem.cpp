@@ -89,12 +89,12 @@ namespace sw
             static uint32 toIndex( HotReloadType source ) { return static_cast<uint32>( source ); }
 
             /** @brief `reload.status [stale|clear]` — 리로드 결과 표(Output Log · 게임 콘솔이 같다). */
-            static DevCommandResult runStatus( const vector<string>& listArgument )
+            static DevCommandResult runStatus( const vector<string>& arguments )
             {
                 HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                     return DevCommandFailure::make( "reload.status: the reload tracker is not running in this host" );
-                const string_view option = listArgument.empty() ? string_view{} : string_view( listArgument[0] );
+                const string_view option = arguments.empty() ? string_view{} : string_view( arguments[0] );
                 if ( option == "clear" )
                 {
                     pTracker->clear();
@@ -109,10 +109,10 @@ namespace sw
 
     HotReloadTrackerSubsystem::HotReloadTrackerSubsystem()
         : _mutex{}
-        , _listEntry{}
+        , _entryList{}
         , _sequenceAllocator{}
-        , _arrAttemptCount{}
-        , _arrLastElapsed{}
+        , _attemptCounts{}
+        , _lastElapsedArray{}
         , _lastModulePhases{}
         , _failedCount{ 0 }
     {
@@ -125,7 +125,7 @@ namespace sw
         ScopedLock<mutex>      lock{ _mutex };
         const uint64           sequence = _sequenceAllocator.allocate();
         HotReloadTrackerEntry* pEntry   = nullptr;
-        for ( HotReloadTrackerEntry& entry : _listEntry )
+        for ( HotReloadTrackerEntry& entry : _entryList )
         {
             if ( entry._source == source && entry._path == path )
             {
@@ -135,26 +135,26 @@ namespace sw
         }
         if ( pEntry == nullptr )
         {
-            if ( _listEntry.size() >= kMaxPathCount )
+            if ( _entryList.size() >= kMaxPathCount )
             {
                 // 고정 용량 — 가장 오래 소식이 없던 경로를 밀어낸다(낡은 경로도 오래 묵으면 밀린다: 다시 바뀌면 다시 적힌다).
-                auto itOldest = _listEntry.begin();
-                for ( auto it = _listEntry.begin(); it != _listEntry.end(); ++it )
+                auto itOldest = _entryList.begin();
+                for ( auto it = _entryList.begin(); it != _entryList.end(); ++it )
                 {
                     if ( it->_lastRequestSequence < itOldest->_lastRequestSequence )
                         itOldest = it;
                 }
-                _listEntry.erase( itOldest );
+                _entryList.erase( itOldest );
             }
-            _listEntry.push_back( HotReloadTrackerEntry{} );
-            pEntry          = &_listEntry.back();
+            _entryList.push_back( HotReloadTrackerEntry{} );
+            pEntry          = &_entryList.back();
             pEntry->_source = source;
             pEntry->_path   = string( path );
         }
         pEntry->_lastRequestSequence = sequence;
         pEntry->_lastResult          = result;
         ++pEntry->_attemptCount;
-        ++_arrAttemptCount[HotReloadTrackerSubsystemInternal::toIndex( source )];
+        ++_attemptCounts[HotReloadTrackerSubsystemInternal::toIndex( source )];
         if ( result == ReloadResult::Reloaded )
         {
             pEntry->_appliedSequence = sequence;
@@ -168,30 +168,30 @@ namespace sw
         }
     }
 
-    void HotReloadTrackerSubsystem::recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult )
+    void HotReloadTrackerSubsystem::recordBatch( HotReloadType source, const vector<ReloadBatchResult>& results )
     {
         // 경로마다 가장 나쁜 결과로 접는다(처음 나온 차례를 지킨다 — 표의 차례가 묶음 안 차례다).
-        // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 listResult 의 글을 본다).
-        vector<ReloadBatchResult>          listFolded;
-        unordered_map<string_view, size_t> mapFoldedIndex;
-        listFolded.reserve( listResult.size() );
-        mapFoldedIndex.reserve( listResult.size() );
-        for ( const ReloadBatchResult& result : listResult )
+        // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 results 의 글을 본다).
+        vector<ReloadBatchResult>          foldedList;
+        unordered_map<string_view, size_t> foldedIndexMap;
+        foldedList.reserve( results.size() );
+        foldedIndexMap.reserve( results.size() );
+        for ( const ReloadBatchResult& result : results )
         {
-            const auto [itFolded, bAdded] = mapFoldedIndex.try_emplace( string_view( result._path ), listFolded.size() );
+            const auto [itFolded, bAdded] = foldedIndexMap.try_emplace( string_view( result._path ), foldedList.size() );
             if ( bAdded )
             {
-                listFolded.push_back( result );
+                foldedList.push_back( result );
                 continue;
             }
-            ReloadBatchResult* const pFolded = &listFolded[itFolded->second];
+            ReloadBatchResult* const pFolded = &foldedList[itFolded->second];
             if ( result._type > pFolded->_type )
             {
                 pFolded->_type   = result._type;
                 pFolded->_reason = result._reason;
             }
         }
-        for ( const ReloadBatchResult& folded : listFolded )
+        for ( const ReloadBatchResult& folded : foldedList )
         {
             if ( folded._type == ReloadBatchResultType::Failed )
                 record( source, folded._path, ReloadResult::Failed, folded._reason );
@@ -203,7 +203,7 @@ namespace sw
     bool HotReloadTrackerSubsystem::isStale( HotReloadType source, string_view path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const HotReloadTrackerEntry& entry : _listEntry )
+        for ( const HotReloadTrackerEntry& entry : _entryList )
         {
             if ( entry._source == source && entry._path == path )
                 return entry.isStale();
@@ -214,7 +214,7 @@ namespace sw
     void HotReloadTrackerSubsystem::recordElapsed( HotReloadType source, Duration elapsed )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed;
+        _lastElapsedArray[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed;
     }
 
     void HotReloadTrackerSubsystem::recordModulePhases( const ModuleReloadPhases& phases )
@@ -232,7 +232,7 @@ namespace sw
     uint32 HotReloadTrackerSubsystem::getAttemptCount( HotReloadType source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _arrAttemptCount[HotReloadTrackerSubsystemInternal::toIndex( source )];
+        return _attemptCounts[HotReloadTrackerSubsystemInternal::toIndex( source )];
     }
 
     uint32 HotReloadTrackerSubsystem::getFailedCount() const
@@ -244,25 +244,25 @@ namespace sw
     float64 HotReloadTrackerSubsystem::getLastElapsedMs( HotReloadType source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _arrLastElapsed[HotReloadTrackerSubsystemInternal::toIndex( source )].toKeyUnit( constant::time::kNanosecondsPerMillisecond );
+        return _lastElapsedArray[HotReloadTrackerSubsystemInternal::toIndex( source )].toKeyUnit( constant::time::kNanosecondsPerMillisecond );
     }
 
     vector<HotReloadTrackerEntry> HotReloadTrackerSubsystem::copyEntries() const
     {
-        vector<HotReloadTrackerEntry> listCopy;
+        vector<HotReloadTrackerEntry> copies;
         {
             ScopedLock<mutex> lock{ _mutex };
-            listCopy = _listEntry;
+            copies = _entryList;
         }
-        VectorUtil::sort( listCopy, &HotReloadTrackerSubsystemInternal::isLaterRequest );
-        return listCopy;
+        VectorUtil::sort( copies, &HotReloadTrackerSubsystemInternal::isLaterRequest );
+        return copies;
     }
 
     uint32 HotReloadTrackerSubsystem::countStale() const
     {
         ScopedLock<mutex> lock{ _mutex };
         uint32            count = 0;
-        for ( const HotReloadTrackerEntry& entry : _listEntry )
+        for ( const HotReloadTrackerEntry& entry : _entryList )
         {
             if ( entry.isStale() )
                 ++count;
@@ -274,7 +274,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         uint32            count = 0;
-        for ( const HotReloadTrackerEntry& entry : _listEntry )
+        for ( const HotReloadTrackerEntry& entry : _entryList )
         {
             if ( entry._source == source )
                 ++count;
@@ -284,16 +284,16 @@ namespace sw
 
     string HotReloadTrackerSubsystem::formatReport( HotReloadReportFilter filter ) const
     {
-        const vector<HotReloadTrackerEntry> listEntry = copyEntries();
-        uint32                              stale     = 0;
-        for ( const HotReloadTrackerEntry& entry : listEntry )
+        const vector<HotReloadTrackerEntry> entries = copyEntries();
+        uint32                              stale   = 0;
+        for ( const HotReloadTrackerEntry& entry : entries )
         {
             if ( entry.isStale() )
                 ++stale;
         }
         StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( "reload.status: %# path(s), %# stale (running on previous values)", static_cast<uint64>( listEntry.size() ), stale );
-        for ( const HotReloadTrackerEntry& entry : listEntry )
+        text.appendFormat( "reload.status: %# path(s), %# stale (running on previous values)", static_cast<uint64>( entries.size() ), stale );
+        for ( const HotReloadTrackerEntry& entry : entries )
         {
             if ( filter == HotReloadReportFilter::StaleOnly && entry.isStale() == false )
                 continue;
@@ -311,11 +311,11 @@ namespace sw
     void HotReloadTrackerSubsystem::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
-        _listEntry.clear();
+        _entryList.clear();
         for ( uint32 index = 0; index < kTypeCount; ++index )
         {
-            _arrAttemptCount[index] = 0;
-            _arrLastElapsed[index]  = Duration{};
+            _attemptCounts[index]    = 0;
+            _lastElapsedArray[index] = Duration{};
         }
         _failedCount      = 0;
         _lastModulePhases = ModuleReloadPhases{};

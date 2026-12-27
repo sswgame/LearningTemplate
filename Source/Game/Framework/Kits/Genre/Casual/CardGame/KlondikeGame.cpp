@@ -22,14 +22,14 @@ namespace sw
             {
                 for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
                 {
-                    io.value( state._arrTableau[column] );
-                    io.value( state._arrFaceDownCount[column] );
+                    io.value( state._tableaus[column] );
+                    io.value( state._faceDownCounts[column] );
                     // 카드가 있는 열의 맨 위는 늘 앞면이다(`revealColumnTop`). 뒤집힌 맨 위는 옮길 수 없는데 파운데이션으로는 올라가 숨은 패를 꺼낸다
-                    const int32 columnCount = state._arrTableau[column].getCount();
-                    if ( io.validate( 0 <= state._arrFaceDownCount[column] && state._arrFaceDownCount[column] <= MathUtil::max( 0, columnCount - 1 ) ) == false )
+                    const int32 columnCount = state._tableaus[column].getCount();
+                    if ( io.validate( 0 <= state._faceDownCounts[column] && state._faceDownCounts[column] <= MathUtil::max( 0, columnCount - 1 ) ) == false )
                         return;
                 }
-                for ( CardPile& foundation : state._arrFoundation )
+                for ( CardPile& foundation : state._foundations )
                 {
                     io.value( foundation );
                 }
@@ -44,15 +44,15 @@ namespace sw
             /** @brief 읽은 판이 규칙으로 나올 수 있는 판인지 봅니다. 파운데이션은 무늬별로 에이스부터 하나씩 쌓이고, 카드는 트럼프 52장이며 겹치지 않습니다. */
             [[nodiscard]] static bool isBoardValid( const KlondikeState& state, const KlondikeRules& settings )
             {
-                vector<const CardPile*> listPile{ &state._stock, &state._waste };
-                for ( const CardPile& tableau : state._arrTableau )
+                vector<const CardPile*> piles{ &state._stock, &state._waste };
+                for ( const CardPile& tableau : state._tableaus )
                 {
-                    listPile.push_back( &tableau );
+                    piles.push_back( &tableau );
                 }
                 for ( int32 suit = 0; suit < KlondikeState::kFoundationCount; ++suit )
                 {
-                    const CardPile& foundation = state._arrFoundation[suit];
-                    listPile.push_back( &foundation );
+                    const CardPile& foundation = state._foundations[suit];
+                    piles.push_back( &foundation );
                     for ( int32 index = 0; index < foundation.getCount(); ++index )
                     {
                         // `isWon` 은 장수만 세고 `canPlaceOnFoundation` 은 장수로 다음 숫자를 정한다 — 순서가 틀린 더미는 가짜 승리다
@@ -62,13 +62,13 @@ namespace sw
                     }
                 }
                 const bool bRecycleValid = settings.isRecycleCountValid( state._recycleCount );
-                return bRecycleValid && 0 <= state._moveCount && CardPile::isPileSetValid( listPile, &CardPile::isStandardCard );
+                return bRecycleValid && 0 <= state._moveCount && CardPile::isPileSetValid( piles, &CardPile::isStandardCard );
             }
         };
     } // namespace
 
     KlondikeGame::KlondikeGame()
-        : _listHistory{}
+        : _histories{}
         , _state{}
         , _settings{}
         , _revision{ 0 }
@@ -96,12 +96,12 @@ namespace sw
         {
             for ( int32 column = row; column < KlondikeState::kColumnCount; ++column )
             {
-                (void)remaining.drawInto( state._arrTableau[column], 1 );
+                (void)remaining.drawInto( state._tableaus[column], 1 );
             }
         }
         for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
         {
-            state._arrFaceDownCount[column] = MathUtil::max( 0, state._arrTableau[column].getCount() - 1 );
+            state._faceDownCounts[column] = MathUtil::max( 0, state._tableaus[column].getCount() - 1 );
         }
         state._stock = std::move( remaining );
         return initializeFromState( settings, state );
@@ -113,7 +113,7 @@ namespace sw
             return false;
         _settings = settings;
         _state    = state;
-        _listHistory.clear();
+        _histories.clear();
         ++_revision;
         return true;
     }
@@ -125,21 +125,21 @@ namespace sw
 
     void KlondikeGame::pushHistory()
     {
-        _listHistory.push_back( _state );
+        _histories.push_back( _state );
         ++_state._moveCount;
         ++_revision; // 옮기기는 모두 이 함수를 거쳐 판을 바꾼다
     }
 
     void KlondikeGame::revealColumnTop( int32 column )
     {
-        const int32 count = _state._arrTableau[column].getCount();
-        if ( count > 0 && _state._arrFaceDownCount[column] >= count )
-            _state._arrFaceDownCount[column] = count - 1;
+        const int32 count = _state._tableaus[column].getCount();
+        if ( count > 0 && _state._faceDownCounts[column] >= count )
+            _state._faceDownCounts[column] = count - 1;
     }
 
     void KlondikeGame::moveToFoundation( const Card& card )
     {
-        _state._arrFoundation[card._suit].push( card );
+        _state._foundations[card._suit].push( card );
     }
 
     bool KlondikeGame::canStackOnTableau( const Card& card, const CardPile& column )
@@ -154,7 +154,7 @@ namespace sw
     {
         if ( card._suit >= KlondikeState::kFoundationCount )
             return false;
-        return _state._arrFoundation[card._suit].getCount() + 1 == card._rank;
+        return _state._foundations[card._suit].getCount() + 1 == card._rank;
     }
 
     bool KlondikeGame::drawStock()
@@ -177,11 +177,11 @@ namespace sw
 
     bool KlondikeGame::moveWasteToTableau( int32 column )
     {
-        const bool bInvalidWasteMove = isColumnValid( column ) == false || _state._waste.isEmpty() || canStackOnTableau( _state._waste.getTop(), _state._arrTableau[column] ) == false;
+        const bool bInvalidWasteMove = isColumnValid( column ) == false || _state._waste.isEmpty() || canStackOnTableau( _state._waste.getTop(), _state._tableaus[column] ) == false;
         if ( bInvalidWasteMove )
             return false;
         pushHistory();
-        (void)_state._waste.drawInto( _state._arrTableau[column], 1 );
+        (void)_state._waste.drawInto( _state._tableaus[column], 1 );
         return true;
     }
 
@@ -198,12 +198,12 @@ namespace sw
 
     bool KlondikeGame::moveTableauToFoundation( int32 column )
     {
-        const bool bInvalidFoundationMove = isColumnValid( column ) == false || _state._arrTableau[column].isEmpty() || canPlaceOnFoundation( _state._arrTableau[column].getTop() ) == false;
+        const bool bInvalidFoundationMove = isColumnValid( column ) == false || _state._tableaus[column].isEmpty() || canPlaceOnFoundation( _state._tableaus[column].getTop() ) == false;
         if ( bInvalidFoundationMove )
             return false;
         pushHistory();
         Card card;
-        (void)_state._arrTableau[column].draw( card );
+        (void)_state._tableaus[column].draw( card );
         moveToFoundation( card );
         revealColumnTop( column );
         return true;
@@ -214,8 +214,8 @@ namespace sw
         const bool bInvalidTableauMove = isColumnValid( fromColumn ) == false || isColumnValid( toColumn ) == false || fromColumn == toColumn || count <= 0;
         if ( bInvalidTableauMove )
             return false;
-        const CardPile& from   = _state._arrTableau[fromColumn];
-        const int32     faceUp = from.getCount() - _state._arrFaceDownCount[fromColumn];
+        const CardPile& from   = _state._tableaus[fromColumn];
+        const int32     faceUp = from.getCount() - _state._faceDownCounts[fromColumn];
         if ( count > faceUp )
             return false; // 뒤집힌 패는 옮길 수 없다
         const int32 baseIndex = from.getCount() - count;
@@ -227,13 +227,13 @@ namespace sw
             if ( CardPile::isRedSuit( upper._suit ) == CardPile::isRedSuit( lower._suit ) || upper._rank + 1 != lower._rank )
                 return false;
         }
-        if ( canStackOnTableau( from.getAt( baseIndex ), _state._arrTableau[toColumn] ) == false )
+        if ( canStackOnTableau( from.getAt( baseIndex ), _state._tableaus[toColumn] ) == false )
             return false;
         pushHistory();
-        CardPile& source = _state._arrTableau[fromColumn];
+        CardPile& source = _state._tableaus[fromColumn];
         for ( int32 index = baseIndex; index < source.getCount(); ++index )
         {
-            _state._arrTableau[toColumn].push( source.getAt( index ) );
+            _state._tableaus[toColumn].push( source.getAt( index ) );
         }
         while ( source.getCount() > baseIndex )
         {
@@ -245,29 +245,29 @@ namespace sw
 
     bool KlondikeGame::moveFoundationToTableau( int32 suit, int32 column )
     {
-        const bool bInvalidFoundationReturn = isColumnValid( column ) == false || suit < 0 || KlondikeState::kFoundationCount <= suit || _state._arrFoundation[suit].isEmpty();
+        const bool bInvalidFoundationReturn = isColumnValid( column ) == false || suit < 0 || KlondikeState::kFoundationCount <= suit || _state._foundations[suit].isEmpty();
         if ( bInvalidFoundationReturn )
             return false;
-        if ( canStackOnTableau( _state._arrFoundation[suit].getTop(), _state._arrTableau[column] ) == false )
+        if ( canStackOnTableau( _state._foundations[suit].getTop(), _state._tableaus[column] ) == false )
             return false;
         pushHistory();
-        (void)_state._arrFoundation[suit].drawInto( _state._arrTableau[column], 1 );
+        (void)_state._foundations[suit].drawInto( _state._tableaus[column], 1 );
         return true;
     }
 
     bool KlondikeGame::undo()
     {
-        if ( _listHistory.empty() )
+        if ( _histories.empty() )
             return false;
-        _state = _listHistory.back();
-        _listHistory.pop_back();
+        _state = _histories.back();
+        _histories.pop_back();
         ++_revision;
         return true;
     }
 
     bool KlondikeGame::isWon() const
     {
-        for ( const CardPile& foundation : _state._arrFoundation )
+        for ( const CardPile& foundation : _state._foundations )
         {
             if ( foundation.getCount() != StandardRank::kKing )
                 return false;
@@ -278,7 +278,7 @@ namespace sw
     int32 KlondikeGame::getFoundationCardCount() const
     {
         int32 count = 0;
-        for ( const CardPile& foundation : _state._arrFoundation )
+        for ( const CardPile& foundation : _state._foundations )
         {
             count += foundation.getCount();
         }
@@ -289,7 +289,7 @@ namespace sw
     {
         if ( _state._stock.isEmpty() == false || _state._waste.isEmpty() == false )
             return false;
-        for ( const int32 faceDownCount : _state._arrFaceDownCount )
+        for ( const int32 faceDownCount : _state._faceDownCounts )
         {
             if ( faceDownCount > 0 )
                 return false;
@@ -307,7 +307,7 @@ namespace sw
         while ( bMoved )
         {
             bMoved = false;
-            for ( CardPile& tableau : _state._arrTableau )
+            for ( CardPile& tableau : _state._tableaus )
             {
                 if ( tableau.isEmpty() || canPlaceOnFoundation( tableau.getTop() ) == false )
                     continue;
@@ -328,7 +328,7 @@ namespace sw
         ++_revision; // 읽으면 판이 바뀐다(쓰기에서 올려도 값만 더해질 뿐 틀리지 않는다)
         KlondikeGameInternal::serializeBoard( io, _settings, _state );
         // 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개, 스톡, 웨이스트(더미 4) + 되돌린 수, 옮긴 수(8)
-        io.list( _listHistory, KlondikeGameInternal::kMinBoardStateBytes, [&]( KlondikeState& history )
+        io.list( _histories, KlondikeGameInternal::kMinBoardStateBytes, [&]( KlondikeState& history )
         { KlondikeGameInternal::serializeBoard( io, _settings, history ); } );
     }
 

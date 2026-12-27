@@ -1,19 +1,19 @@
 <Prefab formatVersion="0" name="CityTrafficCar">
 	<!-- 인구가 세우는 통행 차 하나. 차로 · 거리 · 씨앗은 PopulationComponent 가 준다. -->
 	<GameObject _schemaVersion="0" _name="CityTrafficCar" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SceneComponent _localID="72623859790382856" _localPosition="0,0,0" />
 			<MeshComponent _localID="2305843009213693952" _localPosition="0,0.6,0" _localScale="1.6,1,4" _attachComponent="#0102030405060708" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 			<PawnComponent _localID="3458764513820540928" _bLockMouse="false">
-				<_listButton>
+				<_buttons>
 					<item>Drift</item>
 					<item>Boost</item>
 					<item>Jump</item>
-				</_listButton>
-				<_listAnalog />
+				</_buttons>
+				<_analogList />
 			</PawnComponent>
 			<KinematicVehicleComponent _localID="4611686018427387904" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _bUsePhysicsGround="true" />
 			<TrafficVehicleComponent _localID="6148914691236517205" _distance="0" _desiredSpeed="6" _nearDistance="60" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

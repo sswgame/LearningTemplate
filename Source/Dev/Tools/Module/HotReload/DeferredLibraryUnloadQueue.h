@@ -41,7 +41,7 @@ namespace sw
         void unloadAll();
 
         /** @brief 아직 언로드하지 않은 옛 라이브러리 수입니다. */
-        uint32 getLibraryCount() const { return static_cast<uint32>( _listLibrary.size() ); }
+        uint32 getLibraryCount() const { return static_cast<uint32>( _libraries.size() ); }
 
     private:
         /** @brief 교체되어 내려갈 차례를 기다리는 옛 라이브러리입니다. */
@@ -53,7 +53,7 @@ namespace sw
             uint32         _batchID{ 0 };
         };
 
-        vector<DeferredLibrary> _listLibrary;   ///< 언로드를 미룬 옛 라이브러리. 오래된 것부터
+        vector<DeferredLibrary> _libraries;     ///< 언로드를 미룬 옛 라이브러리. 오래된 것부터
         uint32                  _batchID;       ///< 연쇄 리로드마다 오르는 배치 번호
         uint32                  _maxBatchCount; ///< 남겨 둘 배치 수
     };

@@ -33,25 +33,25 @@ namespace sw
         [[nodiscard]] SW_API static bool isSupported( RHIBackend backend );
 
         /**
-         * @brief 이번 프레임의 페이지를 정합니다(기록 전). 켜져 있으면 @p inoutListElement 뒤에 표 원소를 붙입니다.
+         * @brief 이번 프레임의 페이지를 정합니다(기록 전). 켜져 있으면 @p inoutElements 뒤에 표 원소를 붙입니다.
          * @param pDevice       없으면 아무것도 하지 않는다
          * @param bEnabled      설정 · 능력이 켰다(`gv_virtualShadowMap`, `isSupported`, GPU 컬링). 끄면 풀을 놓는다
          * @param pInput        이번 프레임 입력. nullptr 이면(그림자 빛 · PSO 가 없다) 캐시를 버리고 이 프레임은 쓰지 않는다
          * @param depthFormat   그림자 PSO 의 깊이 형식
          */
-        void beginFrame( IRHIDevice* pDevice, bool bEnabled, const VirtualShadowInput* pInput, RHIFormat depthFormat, vector<GPULight>& inoutListElement );
+        void beginFrame( IRHIDevice* pDevice, bool bEnabled, const VirtualShadowInput* pInput, RHIFormat depthFormat, vector<GPULight>& inoutElements );
         /** @brief 풀 · 상수 버퍼를 놓습니다. */
         void release( IRHIDevice* pDevice );
 
         /** @brief 셰이더가 페이지를 읽고 캐스케이드는 움직이는 메시만 그린다. */
         [[nodiscard]] bool isActive() const { return _elementIndex != 0; }
-        /** @brief PassCB `g_VirtualShadowElement` — 표 원소의 시작(`_listTileElement` 안) + 1. 0 이면 끔이다. */
+        /** @brief PassCB `g_VirtualShadowElement` — 표 원소의 시작(`_tileElements` 안) + 1. 0 이면 끔이다. */
         [[nodiscard]] uint32                               getElementIndex() const { return _elementIndex; }
         [[nodiscard]] const RHITextureSlot&                getPool() const { return _pool; }
         [[nodiscard]] const vector<VirtualShadowPageDraw>& getPageDraws() const { return _clipmap.getPageDraws(); }
         /** @brief 레벨 @p level 에 이번 프레임 그릴 페이지가 있어 컬링 슬롯이 필요하다. */
         [[nodiscard]] bool              isLevelDrawn( uint32 level ) const { return ( _drawnLevelMask & ( 1u << level ) ) != 0u; }
-        [[nodiscard]] const RenderView& getCullInput( uint32 level ) const { return _arrCullInput[level]; }
+        [[nodiscard]] const RenderView& getCullInput( uint32 level ) const { return _cullInputs[level]; }
         [[nodiscard]] uint32            getCullSlot( uint32 level ) const { return _cullSlotBase + level; }
         void                            setCullSlotBase( uint32 cullSlotBase ) { _cullSlotBase = cullSlotBase; }
         [[nodiscard]] uint32            getResidentPageCount() const { return _clipmap.getResidentPageCount(); }
@@ -63,7 +63,7 @@ namespace sw
     private:
         VirtualShadowClipmap                                 _clipmap;
         RHITextureSlot                                       _pool; ///< 페이지 풀(DSV · SRV)
-        array<RenderView, VirtualShadowClipmap::kLevelCount> _arrCullInput;
+        array<RenderView, VirtualShadowClipmap::kLevelCount> _cullInputs;
         uint32                                               _cullSlotBase;
         uint32                                               _elementIndex;
         uint32                                               _drawnLevelMask;

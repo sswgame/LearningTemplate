@@ -73,7 +73,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     const uint32           firstMip = Texture2D::computeStreamInFirstMip( layout, 0 );
     uint64                 offset{ 0 };
     uint64                 size{ 0 };
-    layout.getRange( firstMip, static_cast<uint32>( layout._listMip.size() ) - firstMip, offset, size );
+    layout.getRange( firstMip, static_cast<uint32>( layout._mips.size() ) - firstMip, offset, size );
     vector<uint8> mipBytes;
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
     SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
@@ -371,7 +371,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
     const DDSImageData     image    = makeStreamedImage();
     const TextureMipLayout layout   = Texture2D::makeMipLayout( image );
     const uint32           tailMip  = Texture2D::computeResidentFirstMip( layout );
-    const uint32           mipCount = static_cast<uint32>( layout._listMip.size() );
+    const uint32           mipCount = static_cast<uint32>( layout._mips.size() );
     SW_REQUIRE_EQUAL( 1u, tailMip ); // 128 → 64 — 64 가 `kMinMipDropExtent` 라 밉 하나를 버린다
     const auto copyMipRange = [&image, &layout]( uint32 firstMip, uint32 count )
     {
@@ -486,14 +486,14 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     TextureHandle load = cache.request( assetID.str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
     SW_REQUIRE_NOT_NULL( load.wait().get() );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) ); // 대기 목록이 쥔 로드 작업을 놓는다
-    SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._waitingList.size() );
     load.reset();
 
     const TextureStreamingSettings settings{};
     const TextureStreamingBudget   budget{ 256u * 1024u * 1024u, 256u * 1024u * 1024u, 1080, settings };
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );
     SW_EXPECT_EQUAL( 0u, cache.captureStreamingQueue()._readingCount );
-    SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._listWaiting.size() );
+    SW_EXPECT_EQUAL( size_t( 0 ), cache.captureStreamingQueue()._waitingList.size() );
 
     load = cache.request( assetID.str(), TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.updateStreaming( &device, budget, FrameCountLimit::fromCount( 4 ) );

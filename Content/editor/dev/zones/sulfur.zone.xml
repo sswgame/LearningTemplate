@@ -4,12 +4,12 @@
   변형: sulfurvent(들어오면 독가스를 살포 — 런타임 영역 프리팹), poisonspread(살포된 가스 — 수명 · 퍼짐은 볼륨 칸).
 -->
 <ZoneProfile>
-	<_listModule>
+	<_modules>
 		<ZoneBehaviorDef _name="poison" _modulePath="guid:703df9c6665064002a337488cb604a41" />
 		<ZoneBehaviorDef _name="cough" _type="Blackboard">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="key" _value="Coughing" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
-	</_listModule>
+	</_modules>
 </ZoneProfile>

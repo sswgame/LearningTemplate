@@ -109,18 +109,18 @@ namespace
         return config;
     }
 
-    /** @brief 호스트 한 프레임처럼 키 찍기 → 틱 하나를 @p tickCount 번 돕니다. @p pListState 가 있으면 틱마다(돌기 전 · 마지막 뒤) 상태를 틱 번호 자리에 적는다. */
-    void runHost( sw::IntentRewindSession& session, CounterRewindWorld& world, uint32 tickCount, sw::vector<uint64>* pListState )
+    /** @brief 호스트 한 프레임처럼 키 찍기 → 틱 하나를 @p tickCount 번 돕니다. @p pStates 가 있으면 틱마다(돌기 전 · 마지막 뒤) 상태를 틱 번호 자리에 적는다. */
+    void runHost( sw::IntentRewindSession& session, CounterRewindWorld& world, uint32 tickCount, sw::vector<uint64>* pStates )
     {
         for ( uint32 step = 0; step < tickCount; ++step )
         {
-            if ( pListState != nullptr )
-                pListState->push_back( world.getState() );
+            if ( pStates != nullptr )
+                pStates->push_back( world.getState() );
             SW_EXPECT_TRUE( session.captureIfDue() );
             world.stepTick();
         }
-        if ( pListState != nullptr )
-            pListState->push_back( world.getState() );
+        if ( pStates != nullptr )
+            pStates->push_back( world.getState() );
     }
 
     /** @brief 세이브 슬롯이 메모리 저장소인 게임 인스턴스입니다. 기동하지 않고 스냅샷 찍기 · 되돌리기만 쓴다(활성 장면은 테스트의 지역 씬 매니저). */
@@ -159,9 +159,9 @@ namespace
         const utf8* _pTestName;
         uint8       _b2D : 1;
         /// 3D 는 `_serialStepMaxActiveBodies`(0 이면 늘 잡 워커, 큰 값이면 늘 호출 스레드), 2D 는 `_workerCount2D`(1 이면 한 스레드)
-        uint32 _arrReplayWorker[2];
+        uint32 _replayWorkers[2];
     };
-    constexpr PhysicsReplayCase kArrPhysicsReplayCase[] = {
+    constexpr PhysicsReplayCase kPhysicsReplayCases[] = {
         { "Jolt", SW_FALSE, { 0u, 1000000u }},
         {"Box2D",  SW_TRUE,       { 1u, 4u }}
     };
@@ -197,7 +197,7 @@ namespace
     }
 
     /** @brief 바닥 위에 층마다 비켜 쌓아 무너지는 상자 더미(4 열 × 6 층)를 짓습니다. 상자끼리 닿는 접촉이 많아 병렬 스텝의 풀이 차례가 결과에 드러난다. */
-    bool buildCratePile( sw::GameObjectManager& manager, bool b2D )
+    bool createCratePile( sw::GameObjectManager& manager, bool b2D )
     {
         constexpr uint32      kColumnCount = 4;
         constexpr uint32      kLevelCount  = 6;
@@ -264,15 +264,15 @@ SW_TEST_CASE( IntentRewindTest, SeekBackReplaysTheRecordedTrajectory )
     CounterRewindWorld  world{ 32 };
     IntentRewindSession session;
     SW_REQUIRE_TRUE( session.initialize( makeConfig( 10, 64 ), &world ) );
-    vector<uint64> listState;
-    runHost( session, world, 50, &listState ); // listState[tick] = 그 틱의 상태, 키는 0 · 10 · 20 · 30 · 40
-    SW_REQUIRE_EQUAL( size_t( 51 ), listState.size() );
+    vector<uint64> states;
+    runHost( session, world, 50, &states ); // states[tick] = 그 틱의 상태, 키는 0 · 10 · 20 · 30 · 40
+    SW_REQUIRE_EQUAL( size_t( 51 ), states.size() );
     SW_REQUIRE_EQUAL( size_t( 5 ), session.getBuffer().getCount() );
 
     SW_REQUIRE_TRUE( session.beginSeek( 25 ) );
     SW_EXPECT_EQUAL( 1u, world.getRestoreCount() );
     SW_EXPECT_EQUAL( 20u, world.getTick() );
-    SW_EXPECT_EQUAL( listState[20], world.getState() );
+    SW_EXPECT_EQUAL( states[20], world.getState() );
     SW_EXPECT_EQUAL( size_t( 3 ), session.getBuffer().getCount() ); // 30 · 40 은 갈라질 미래라 버렸다
     SW_EXPECT_TRUE( session.isSeeking() );
     SW_EXPECT_EQUAL( 5u, session.getRemainingTickCount() );
@@ -282,11 +282,11 @@ SW_TEST_CASE( IntentRewindTest, SeekBackReplaysTheRecordedTrajectory )
     SW_EXPECT_EQUAL( 0u, session.stepSeek( 100 ) );
     SW_EXPECT_FALSE( session.isSeeking() );
     SW_EXPECT_EQUAL( 25u, world.getTick() );
-    SW_EXPECT_EQUAL( listState[25], world.getState() );
+    SW_EXPECT_EQUAL( states[25], world.getState() );
 
     // 그 자리에서 이어 돌면 버린 키를 다시 찍고 처음 궤적의 끝과 같다. 틱 20 의 키는 이미 있어 다시 찍지 않았다.
     runHost( session, world, 25, nullptr );
-    SW_EXPECT_EQUAL( listState[50], world.getState() );
+    SW_EXPECT_EQUAL( states[50], world.getState() );
     SW_EXPECT_EQUAL( size_t( 5 ), session.getBuffer().getCount() );
     SW_EXPECT_EQUAL( 7u, world.getCaptureCount() );
 }
@@ -651,7 +651,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
  *          키가 접촉 상태(웜스타트)를 싣는 백엔드는 가운데 키(틱 200)로 탐색해 접촉 중인 더미를 되돌린 뒤 끝까지 이어 돌아도 같다.
  *          Box2D 는 상태를 뜨는 API 가 없어 키에 접촉이 없다(`PhysicsDimension2D::kSupportsSimulationState`). 그런 키로 되돌리면 첫 스텝의 충격량이 달라 갈리므로 그 몫은 건너뛴다.
  */
-SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrPhysicsReplayCase )
+SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kPhysicsReplayCases )
 {
     constexpr uint32             kTickCount   = 300;
     constexpr uint32             kKeyInterval = 100;
@@ -667,7 +667,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     const game::ScopedGameScope scoped{ scope };
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
     SW_REQUIRE_NOT_NULL( pManager );
-    SW_REQUIRE_TRUE( buildCratePile( *pManager, b2D ) );
+    SW_REQUIRE_TRUE( createCratePile( *pManager, b2D ) );
     if ( pManager->hasBegunPlay() == false )
         pManager->beginPlay();
 
@@ -691,7 +691,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrP
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( *pManager ) != startHash ); // 더미가 움직였다. 해시가 늘 같으면 맞대는 의미가 없다
 
     const bool bKeyCarriesContacts = b2D ? IPhysicsScene2D::supportsSimulationState() : IPhysicsScene3D::supportsSimulationState();
-    for ( const uint32 workerSetting : param._arrReplayWorker )
+    for ( const uint32 workerSetting : param._replayWorkers )
     {
         // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
         PhysicsSettings settings = savedSettings;
@@ -741,7 +741,7 @@ SW_TEST_CASE( IntentRewindTest, PhysicsReplaysFromAKeyBetweenFixedSteps )
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
     SW_REQUIRE_NOT_NULL( pManager );
     // 닿아 있는 더미에 더해, 기록 내내 떨어지는 상자 · 캐릭터(자세가 스텝마다 바뀐다)와 바닥에 선 캐릭터(같은 두 자세의 보간도 알파에 따라 반올림이 갈린다)를 둔다.
-    SW_REQUIRE_TRUE( buildCratePile( *pManager, false ) );
+    SW_REQUIRE_TRUE( createCratePile( *pManager, false ) );
     GameObject* const pDropped = pManager->createGameObject( hashed_string( "Dropped" ) );
     SW_REQUIRE_NOT_NULL( pDropped );
     SW_REQUIRE_TRUE( addBoxBody( *pDropped, false, PhysicsBodyType::Dynamic, float3{ -12.0f, 9.0f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f } ) );
@@ -833,11 +833,11 @@ SW_TEST_CASE( IntentRewindTest, PendingCharacterInputSurvivesAKeyRestore )
     vector<uint8> key;
     const uint32  keyTick = world.getTick();
     SW_REQUIRE_TRUE( world.captureKey( key ) );
-    vector<uint64> listRecorded;
+    vector<uint64> recordedList;
     for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
     {
         world.stepTick();
-        listRecorded.push_back( ControlSystem::computeStateHash( *pManager ) );
+        recordedList.push_back( ControlSystem::computeStateHash( *pManager ) );
     }
     // 요청이 실제로 들었다(뛰었고 걸었다). 아니면 맞대는 의미가 없다.
     SW_REQUIRE_TRUE( pWalker->getSimulatedPosition()._x > start._x + 0.2f );
@@ -847,7 +847,7 @@ SW_TEST_CASE( IntentRewindTest, PendingCharacterInputSurvivesAKeyRestore )
     for ( uint32 tick = 0; tick < kAfterTicks; ++tick )
     {
         world.stepTick();
-        SW_EXPECT_EQUAL( listRecorded[tick], ControlSystem::computeStateHash( *pManager ) );
+        SW_EXPECT_EQUAL( recordedList[tick], ControlSystem::computeStateHash( *pManager ) );
     }
     pManager->endPlay();
 }
@@ -920,8 +920,8 @@ SW_TEST_CASE( IntentRewindTest, CharacterKeyRestoreKeepsHeightFieldAndGravityFra
 SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     constexpr uint32 kRounds          = 20;
-    const uint32     arrObjectCount[] = { 100, 1000, 10000 };
-    for ( const uint32 objectCount : arrObjectCount )
+    const uint32     objectCounts[] = { 100, 1000, 10000 };
+    for ( const uint32 objectCount : objectCounts )
     {
         SubsystemCollection scope;
         SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();

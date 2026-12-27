@@ -52,7 +52,7 @@ namespace
         vector<Event> takeEvents()
         {
             ScopedLock<mutex> lock{ _mutex };
-            return std::move( _listEvent );
+            return std::move( _events );
         }
 
     private:
@@ -65,12 +65,12 @@ namespace
             if ( access == LockMode::Shared )
                 return;
             ScopedLock<mutex> lock{ _mutex };
-            _listEvent.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, type } );
+            _events.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, type } );
         }
 
     private:
         mutex                    _mutex;
-        vector<Event> _listEvent SW_GUARDED_BY( _mutex );
+        vector<Event> _events SW_GUARDED_BY( _mutex );
     };
 #endif
 
@@ -118,9 +118,9 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     registration.reset();
 
     // 그동안 다른 스레드(태스크 워커)의 사건도 들어올 수 있다 — 워커가 스스로 알린 키(합류 키)만 본다.
-    const vector<RecordingLockObserver::Event> listAll = observer.takeEvents();
+    const vector<RecordingLockObserver::Event> allList = observer.takeEvents();
     void*                                      pKey    = nullptr;
-    for ( const RecordingLockObserver::Event& event : listAll )
+    for ( const RecordingLockObserver::Event& event : allList )
     {
         if ( event._threadID == workerID )
         {
@@ -134,7 +134,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     string          types;
     uint32          workerEventCount = 0;
     thread::id lastThreadID;
-    for ( const RecordingLockObserver::Event& event : listAll )
+    for ( const RecordingLockObserver::Event& event : allList )
     {
         if ( event._pKey != pKey )
             continue;

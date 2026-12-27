@@ -50,9 +50,9 @@ namespace sw
         [[nodiscard]] virtual bool reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID ) = 0;
         virtual void               release( uint32 reservationID )                                                                           = 0;
         /** @brief 예약을 저장 상태로 채웁니다(`ScheduleSimulation::fillSaveState` 가 부른다). */
-        virtual void fillState( vector<ScheduleReservationSaveState>& outListReservation ) const = 0;
+        virtual void fillState( vector<ScheduleReservationSaveState>& outReservations ) const = 0;
         /** @brief 지금 예약을 버리고 저장 상태의 예약으로 바꿉니다. 사라진 슬롯의 예약은 버립니다(다시 세운 계획이 새 슬롯을 고른다). */
-        virtual void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) = 0;
+        virtual void restoreState( const vector<ScheduleReservationSaveState>& reservations ) = 0;
     };
 
     /**
@@ -105,8 +105,8 @@ namespace sw
         /** @brief 예약을 모두 지우고 id 를 1 부터 다시 나눕니다. */
         void clear();
 
-        const vector<ScheduleReservation>& getAll() const { return _listReservation; }
-        size_t                             getCount() const { return _listReservation.size(); }
+        const vector<ScheduleReservation>& getAll() const { return _reservations; }
+        size_t                             getCount() const { return _reservations.size(); }
         const ScheduleReservation*         findByID( uint32 reservationID ) const;
 
         /** @brief 그 슬롯 · 날에 [@p startMinute, @p endMinute) 와 겹치는 창을 든, @p npc 아닌 NPC 의 예약 수입니다. */
@@ -129,7 +129,7 @@ namespace sw
         bool restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot, const float3& position );
 
     private:
-        vector<ScheduleReservation> _listReservation;
+        vector<ScheduleReservation> _reservations;
         IDAllocator<uint32>         _reservationIDAllocator;
     };
 
@@ -149,8 +149,8 @@ namespace sw
         [[nodiscard]] bool reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID ) override;
         void               release( uint32 reservationID ) override;
 
-        void   fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
-        void   restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
+        void   fillState( vector<ScheduleReservationSaveState>& outReservations ) const override;
+        void   restoreState( const vector<ScheduleReservationSaveState>& reservations ) override;
         size_t getReservationCount() const { return _reservationList.getCount(); }
 
     private:

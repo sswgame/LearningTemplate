@@ -17,13 +17,13 @@ namespace sw
 
     SmokeCloudSubsystem::SmokeCloudSubsystem( GameObjectManager& manager )
         : _manager{ manager }
-        , _listTaken{}
+        , _takenList{}
     {
     }
 
     void SmokeCloudSubsystem::update( GameSeconds deltaTime )
     {
-        _manager.getSubsystem<SmokeHoleQueueSubsystem>().take( _listTaken );
+        _manager.getSubsystem<SmokeHoleQueueSubsystem>().take( _takenList );
         const auto view = _manager.getComponentRegistry().getAll<SmokeCloudComponent>();
         if ( view.empty() )
             return;
@@ -38,7 +38,7 @@ namespace sw
             if ( pCloud == nullptr || pCloud->isActiveInHierarchy() == false )
                 continue;
             pCloud->advance( deltaTime.count(), wind );
-            for ( const SmokeHole& hole : _listTaken )
+            for ( const SmokeHole& hole : _takenList )
             {
                 pCloud->addHole( hole );
             }

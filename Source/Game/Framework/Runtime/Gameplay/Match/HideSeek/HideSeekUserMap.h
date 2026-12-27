@@ -27,7 +27,7 @@ namespace sw
         static constexpr uint32          kMaxProps  = 64;
         static constexpr float32         kMaxOffset = 1000.0f; ///< 소유자에서 이보다 먼 자리는 거절한다(m)
 
-        vector<HideSeekUserMapProp> _listProp{};
+        vector<HideSeekUserMapProp> _props{};
 
         static bool isInRange( float32 value, float32 low, float32 high ) { return MathUtil::isFinite( value ) && low <= value && value <= high; }
 
@@ -44,13 +44,13 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.list( _listProp, []( StateIO& entry, HideSeekUserMapProp& prop )
+            io.list( _props, []( StateIO& entry, HideSeekUserMapProp& prop )
             {
                 entry.value( prop._offset );
                 entry.value( prop._color );
                 entry.validate( isValid( prop ) );
             } );
-            io.validate( _listProp.size() <= kMaxProps );
+            io.validate( _props.size() <= kMaxProps );
             io.end();
         }
     };

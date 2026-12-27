@@ -36,9 +36,9 @@ namespace sw
             return nullopt;
         }
         CardBattleEnemy enemy;
-        enemy._listIntent           = pEnemy->_listIntent;
+        enemy._intents              = pEnemy->_intents;
         enemy._hp                   = pEnemy->_hp;
-        optional<CardBattle> battle = CardBattle::make( *_pCatalog, _battleSettings, pDeck->_listCard, enemy, getSeed() );
+        optional<CardBattle> battle = CardBattle::make( *_pCatalog, _battleSettings, pDeck->_cards, enemy, getSeed() );
         if ( battle.has_value() == false )
             SW_LOG_ERROR_ID( "CardBattle.DeckNotOpened", "Card battle game mode: deck '%#' has no card or an unknown one - the battle does not open", _deckID.c_str() );
         return battle;

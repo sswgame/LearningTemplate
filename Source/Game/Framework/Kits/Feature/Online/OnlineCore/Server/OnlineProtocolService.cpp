@@ -10,7 +10,7 @@ namespace sw
         : _metrics{}
         , _serviceName{}
         , _callIDAllocator{}
-        , _mapCall{}
+        , _callMap{}
     {
     }
 

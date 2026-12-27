@@ -86,7 +86,7 @@ namespace sw
         [[nodiscard]] Archive makeReadView() const;
 
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
-        void writeData( vector<uint8>& outListDestination ) const;
+        void writeData( vector<uint8>& outDestinations ) const;
 
         /** @brief 데이터 포인터를 반환합니다. 빌린 바이트가 있으면 그것이고, 없으면 자기 버퍼입니다. */
         const uint8* getData() const { return _pBorrowed != nullptr ? _pBorrowed : _bytes.data(); }
@@ -217,7 +217,7 @@ namespace sw
         Archive& operator<<( const vector<uint8>& bytes );
 
         /** @brief 한 바이트를 읽습니다. 0 · 1 이 아니면 깨진 데이터라 false 로 두고 오류를 남깁니다(정의 없는 `bool` 값을 만들지 않는다). */
-        Archive& operator>>( bool& outbData );
+        Archive& operator>>( bool& bOutData );
         /** @brief 정수를 바이트 그대로 읽어 옵니다. */
         template <typename T, std::enable_if_t<kIsRawInteger<T>, int> = 0>
         Archive& operator>>( T& outData )

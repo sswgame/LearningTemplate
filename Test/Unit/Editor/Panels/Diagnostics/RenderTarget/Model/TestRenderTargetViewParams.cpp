@@ -29,13 +29,13 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, DepthPlanesStayPositiveAndOrdered )
 SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureScalesColorButNotAlpha )
 {
     // R32G32B32A32 한 픽셀: 4.0 (HDR), 0.25, 0, 알파 0.5.
-    const float32 arrPixel[4]{ 4.0f, 0.25f, 0.0f, 0.5f };
-    vector<uint8> byte( sizeof( arrPixel ) );
-    Memory::copy( byte.data(), arrPixel, sizeof( arrPixel ) );
+    const float32 pixels[4]{ 4.0f, 0.25f, 0.0f, 0.5f };
+    vector<uint8> byte( sizeof( pixels ) );
+    Memory::copy( byte.data(), pixels, sizeof( pixels ) );
     RHITextureMipSpan layout{};
     layout._width    = 1;
     layout._height   = 1;
-    layout._rowBytes = sizeof( arrPixel );
+    layout._rowBytes = sizeof( pixels );
 
     RenderTargetViewParams   viewParams;
     RenderTargetPreviewImage image;
@@ -71,10 +71,10 @@ namespace
  */
 SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhite )
 {
-    const float32     arrPixel[8]{ 4.0f, 1.0f, 8.0f, 1.0f, 2.0f, 2.0f, 2.0f, 1.0f };
+    const float32     pixels[8]{ 4.0f, 1.0f, 8.0f, 1.0f, 2.0f, 2.0f, 2.0f, 1.0f };
     vector<uint8>     byte;
     RHITextureMipSpan layout{};
-    makeRow( arrPixel, 2, byte, layout );
+    makeRow( pixels, 2, byte, layout );
 
     RenderTargetViewParams viewParams;
     viewParams._bFixedRange = SW_TRUE;
@@ -98,10 +98,10 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, FixedRangeMapsTheRangeToBlackAndWhit
 SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
 {
     const float32     nan = std::numeric_limits<float32>::quiet_NaN();
-    const float32     arrPixel[16]{ 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, nan, 0.0f, 0.0f, 1.0f };
+    const float32     pixels[16]{ 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, nan, 0.0f, 0.0f, 1.0f };
     vector<uint8>     byte;
     RHITextureMipSpan layout{};
-    makeRow( arrPixel, 4, byte, layout );
+    makeRow( pixels, 4, byte, layout );
 
     RenderTargetViewParams viewParams;
     viewParams._channel = RenderTargetChannel::Red;
@@ -111,16 +111,16 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
     SW_EXPECT_EQUAL( 3.0f, histogram._high );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
     SW_EXPECT_EQUAL( 1u, histogram._skippedCount );
-    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[0] );
-    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[RenderTargetHistogram::kBucketCount - 1] ); // 최댓값은 끝 칸
+    SW_EXPECT_EQUAL( 1u, histogram._buckets[0] );
+    SW_EXPECT_EQUAL( 1u, histogram._buckets[RenderTargetHistogram::kBucketCount - 1] ); // 최댓값은 끝 칸
     SW_EXPECT_EQUAL( 0u, histogram._outsideCount );
 
     viewParams._bFixedRange = SW_TRUE;
     viewParams.setValueRange( 0.5f, 2.0f );
     SW_REQUIRE_TRUE( histogram.build( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false, viewParams, nullptr ) );
     SW_EXPECT_EQUAL( 2u, histogram._outsideCount ); // 0 과 3
-    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[0] );
-    SW_EXPECT_EQUAL( 1u, histogram._arrBucket[RenderTargetHistogram::kBucketCount - 1] );
+    SW_EXPECT_EQUAL( 1u, histogram._buckets[0] );
+    SW_EXPECT_EQUAL( 1u, histogram._buckets[RenderTargetHistogram::kBucketCount - 1] );
     SW_EXPECT_EQUAL( 3u, histogram._countedCount );
 
     vector<uint8> shortByte( 4 );
@@ -133,10 +133,10 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, HistogramCountsTheShownValues )
  */
 SW_TEST_CASE( RenderTargetViewSettingsTest, TexelReaderReadsLikeReadPixel )
 {
-    const float32     arrPixel[8]{ 0.25f, 0.5f, 0.75f, 1.0f, 2.0f, 3.0f, 4.0f, 1.0f };
+    const float32     pixels[8]{ 0.25f, 0.5f, 0.75f, 1.0f, 2.0f, 3.0f, 4.0f, 1.0f };
     vector<uint8>     byte;
     RHITextureMipSpan layout{};
-    makeRow( arrPixel, 2, byte, layout );
+    makeRow( pixels, 2, byte, layout );
 
     const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( byte, layout, RHIFormat::R32G32B32A32_FLOAT, false );
     float4                                  read{};
@@ -165,10 +165,10 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
     viewParams.setValueRange( -4096.0f, -4096.0f );
     SW_EXPECT_TRUE( viewParams._rangeHigh > viewParams._rangeLow );
 
-    const float32     arrPixel[8]{ 1000.0f, 0.0f, 0.0f, 1.0f, 1000.0f, 0.0f, 0.0f, 1.0f };
+    const float32     pixels[8]{ 1000.0f, 0.0f, 0.0f, 1.0f, 1000.0f, 0.0f, 0.0f, 1.0f };
     vector<uint8>     byte;
     RHITextureMipSpan layout{};
-    makeRow( arrPixel, 2, byte, layout );
+    makeRow( pixels, 2, byte, layout );
     viewParams          = RenderTargetViewParams{};
     viewParams._channel = RenderTargetChannel::Red;
     RenderTargetHistogram histogram;
@@ -176,7 +176,7 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
     SW_EXPECT_TRUE( histogram._high > histogram._low );
     SW_EXPECT_EQUAL( 2u, histogram._countedCount );
     SW_EXPECT_EQUAL( 0u, histogram._skippedCount );
-    SW_EXPECT_EQUAL( 2u, histogram._arrBucket[0] );
+    SW_EXPECT_EQUAL( 2u, histogram._buckets[0] );
 }
 
 SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndDepthAlwaysUsesSnapshot )

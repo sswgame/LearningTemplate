@@ -28,19 +28,19 @@ namespace sw
         /** @brief LOD 0 삼각형이 이보다 적은 메시는 나누지 않는다 — 메시렛마다 드로우 하나를 더 내는 비용이 거르는 이득보다 크다. */
         static constexpr uint32 kMinMeshTriangles = 4096;
 
-        vector<shadermath::GPUMeshlet> _listMeshlet;
+        vector<shadermath::GPUMeshlet> _meshletList;
 
         /** @brief 정점이 GPU 에서 바뀌지 않는 정지 메시이고 삼각형이 `kMinMeshTriangles` 이상이면 true 입니다(변형하면 메시렛 경계가 틀린다). */
         [[nodiscard]] static bool isEligible( const Mesh& mesh );
         /** @brief 메시렛이 넘지 못하는 그릴 인덱스 흐름의 위치(구간 · LOD · LOD 구간의 처음과 끝)를 오름차순으로 냅니다. */
-        static void collectBoundaries( const Mesh& mesh, vector<uint32>& outListBoundary );
+        static void collectBoundaries( const Mesh& mesh, vector<uint32>& outBoundaries );
 
         /**
-         * @brief 그릴 인덱스 흐름(@p listIndex 뒤에 @p listLODIndex)을 메시렛으로 나눠 다시 채웁니다.
-         * @param listVertex LOD 0 정점, @p listLODVertex 낮은 단계 정점. @p listLODIndex 의 값은 LOD 0 정점 수를 더한 그릴 정점 번호입니다.
-         * @param listBoundary 메시렛이 넘지 않는 흐름 위치(오름차순, 3 의 배수).
+         * @brief 그릴 인덱스 흐름(@p indexList 뒤에 @p lodIndices)을 메시렛으로 나눠 다시 채웁니다.
+         * @param vertices LOD 0 정점, @p lodVertices 낮은 단계 정점. @p lodIndices 의 값은 LOD 0 정점 수를 더한 그릴 정점 번호입니다.
+         * @param boundaries 메시렛이 넘지 않는 흐름 위치(오름차순, 3 의 배수).
          */
-        void build( span<const MeshVertex> listVertex, span<const MeshVertex> listLODVertex, span<const uint32> listIndex, span<const uint32> listLODIndex, span<const uint32> listBoundary );
+        void build( span<const MeshVertex> vertices, span<const MeshVertex> lodVertices, span<const uint32> indexList, span<const uint32> lodIndices, span<const uint32> boundaries );
 
         /** @brief 그릴 인덱스 흐름 [@p firstIndex, +@p indexCount) 를 빈틈없이 덮는 메시렛 구간입니다. 경계가 맞지 않으면 빈 구간입니다. */
         [[nodiscard]] span<const shadermath::GPUMeshlet> find( uint32 firstIndex, uint32 indexCount ) const;

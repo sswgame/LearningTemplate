@@ -105,7 +105,7 @@ namespace sw::editor
         InspectorViewState _state; ///< 프레임마다 `gather` 가 채운다 — 벡터의 저장 공간을 다시 쓴다
         /** @brief 이름 입력란에서 편집 중인 텍스트입니다. 편집 중이 아니면 프레임마다 오브젝트 이름으로 채우며, 입력란을 떠날 때 적용할 텍스트를 보관합니다. Enter 만 눌러도 확정하므로 이름 전체를 담는다. */
         string                                 _nameEditBuffer;
-        vector<InspectorPresetRow>             _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄
+        vector<InspectorPresetRow>             _presets;            ///< Presets 메뉴를 그리는 동안의 줄
         uint64                                 _nameEditObjectID;   ///< `_nameEditBuffer` 가 가리키는 오브젝트다. 선택이 바뀌면 버린다
         fixed_string<constant::buffer::kMax64> _addComponentSearch; ///< Add Component 팝업의 검색어
         string                                 _presetNameBuffer;   ///< Presets 메뉴의 새 프리셋 이름 칸 글

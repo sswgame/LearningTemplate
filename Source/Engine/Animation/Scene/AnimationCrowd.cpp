@@ -90,13 +90,13 @@ namespace sw
         , _clip{ std::move( clip ) }
         , _nextClip{ std::move( nextClip ) }
         , _mesh{ std::move( mesh ) }
-        , _listTrackToBone{}
-        , _listNextTrackToBone{}
+        , _trackToBone{}
+        , _nextTrackToBone{}
         , _localPose{}
         , _nextPose{}
         , _scratchTrackPose{}
-        , _listModelSpace{}
-        , _listSkinPalette{}
+        , _modelSpaces{}
+        , _skinPalettes{}
         , _idleStartTime{ 0.0 }
         , _variationSpan{ 0.0 }
         , _blendStartClock{ 0.0 }
@@ -108,18 +108,18 @@ namespace sw
         , _poseRevision{ 0 }
     {
         // 오류는 함수가 남겼고 있는 본은 재생한다.
-        (void)_clip->makeTrackToBoneMap( *_skeleton, _listTrackToBone );
+        (void)_clip->makeTrackToBoneMap( *_skeleton, _trackToBone );
         if ( _nextClip != nullptr )
-            (void)_nextClip->makeTrackToBoneMap( *_skeleton, _listNextTrackToBone );
+            (void)_nextClip->makeTrackToBoneMap( *_skeleton, _nextTrackToBone );
         _localPose.setToReference( *_skeleton );
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         refreshSkinPalette();
     }
 
     void AnimationCrowdBucket::refreshSkinPalette()
     {
         if ( _mesh != nullptr )
-            Pose::computeSkinPalette( _mesh->getSkinBinding()._listInverseBind, _listModelSpace, _listSkinPalette );
+            Pose::computeSkinPalette( _mesh->getSkinBinding()._inverseBinds, _modelSpaces, _skinPalettes );
     }
 
     float32 AnimationCrowdBucket::computeTime( float64 clock ) const
@@ -142,26 +142,26 @@ namespace sw
     void AnimationCrowdBucket::evaluate( float64 clock )
     {
         _localPose.setToReference( *_skeleton );
-        (void)_clip->samplePose( *_skeleton, computeTime( clock ), _listTrackToBone, _localPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
+        (void)_clip->samplePose( *_skeleton, computeTime( clock ), _trackToBone, _localPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
         const AnimationClip* const pNextClip = _nextClip.get();
         if ( pNextClip != nullptr )
         {
             // 섞기 묶음 — 애니메이터의 페이드와 같은 식(나가는 포즈와 들어가는 포즈를 가중치로 섞는다).
             _nextPose.setToReference( *_skeleton );
-            (void)pNextClip->samplePose( *_skeleton, computeNextTime( clock ), _listNextTrackToBone, _nextPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
+            (void)pNextClip->samplePose( *_skeleton, computeNextTime( clock ), _nextTrackToBone, _nextPose, _scratchTrackPose, _key._bAnchorRootMotion == SW_TRUE );
             Pose::blend( _localPose, _nextPose, _blendAlpha, _localPose );
         }
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         ++_poseRevision;
         refreshSkinPalette();
     }
 
     AnimationCrowd::AnimationCrowd()
         : _settings{}
-        , _listBucket{}
-        , _mapBucket{}
-        , _listScratchEvaluate{}
-        , _mapVertexAnimation{}
+        , _buckets{}
+        , _bucketMap{}
+        , _scratchEvaluates{}
+        , _vertexAnimationMap{}
         , _vertexAnimationStage{}
         , _clock{ 0.0 }
         , _frameIndex{ 0 }
@@ -178,7 +178,7 @@ namespace sw
     {
         _clock += static_cast<float64>( MathUtil::max( deltaSeconds, 0.0f ) );
         ++_frameIndex;
-        for ( const unique_ptr<AnimationCrowdBucket>& bucket : _listBucket )
+        for ( const unique_ptr<AnimationCrowdBucket>& bucket : _buckets )
         {
             bucket->_memberCount        = 0;
             bucket->_visibleMemberCount = 0;
@@ -277,19 +277,19 @@ namespace sw
 
     AnimationCrowdBucket* AnimationCrowd::getOrCreateBucket( const AnimationCrowdBucketKey& key, const shared_ptr<const Skeleton>& skeleton,
                                                              const shared_ptr<const AnimationClip>& clip, const shared_ptr<const AnimationClip>& nextClip,
-                                                             const shared_ptr<Mesh>& sourceMesh, bool& outbCreated )
+                                                             const shared_ptr<Mesh>& sourceMesh, bool& bOutCreated )
     {
-        const auto found = _mapBucket.find( key );
-        outbCreated      = found == _mapBucket.end();
-        if ( outbCreated == false )
+        const auto found = _bucketMap.find( key );
+        bOutCreated      = found == _bucketMap.end();
+        if ( bOutCreated == false )
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinAllocation).
         unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
         bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
         bucket->_idleStartTime                  = _clock;
         AnimationCrowdBucket* pBucket           = bucket.get();
-        _listBucket.push_back( std::move( bucket ) );
-        _mapBucket.emplace( key, pBucket );
+        _buckets.push_back( std::move( bucket ) );
+        _bucketMap.emplace( key, pBucket );
         return pBucket;
     }
 
@@ -314,30 +314,30 @@ namespace sw
 
     void AnimationCrowd::evaluateBuckets()
     {
-        _listScratchEvaluate.clear();
-        for ( const unique_ptr<AnimationCrowdBucket>& bucket : _listBucket )
+        _scratchEvaluates.clear();
+        for ( const unique_ptr<AnimationCrowdBucket>& bucket : _buckets )
         {
             // 보이는 멤버가 없는 묶음은 쉰다 — 멤버가 모두 화면 밖이면 포즈를 만들 이유가 없다(유닛의 화면 밖 규칙과 같다).
             if ( bucket->_visibleMemberCount > 0 )
-                _listScratchEvaluate.push_back( bucket.get() );
+                _scratchEvaluates.push_back( bucket.get() );
         }
-        _evaluatedBucketCount = static_cast<uint32>( _listScratchEvaluate.size() );
-        if ( _listScratchEvaluate.empty() )
+        _evaluatedBucketCount = static_cast<uint32>( _scratchEvaluates.size() );
+        if ( _scratchEvaluates.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Animation.crowdBuckets" );
         AnimationCrowdInternal::EvaluateJob job{};
-        job._ppBucket = _listScratchEvaluate.data();
+        job._ppBucket = _scratchEvaluates.data();
         job._clock    = _clock;
-        engine::parallelFor( static_cast<uint32>( _listScratchEvaluate.size() ), ParallelSchedule::serialBelow( AnimationCrowdInternal::kParallelBucketCount ),
+        engine::parallelFor( static_cast<uint32>( _scratchEvaluates.size() ), ParallelSchedule::serialBelow( AnimationCrowdInternal::kParallelBucketCount ),
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationCrowdInternal::EvaluateJob::runRange, &job ) );
     }
 
     void AnimationCrowd::endFrame()
     {
         // 멤버 · 참조가 없는 묶음은 쉰 지 오래면 지운다. 가리키는 유닛이 있으면(참조 수) 지우지 않는다.
-        for ( size_t bucketIndex = 0; bucketIndex < _listBucket.size(); )
+        for ( size_t bucketIndex = 0; bucketIndex < _buckets.size(); )
         {
-            AnimationCrowdBucket& bucket = *_listBucket[bucketIndex];
+            AnimationCrowdBucket& bucket = *_buckets[bucketIndex];
             if ( bucket._memberCount > 0 || bucket._referenceCount > 0 )
             {
                 bucket._idleStartTime = _clock;
@@ -349,8 +349,8 @@ namespace sw
                 ++bucketIndex;
                 continue;
             }
-            _mapBucket.erase( bucket._key );
-            VectorUtil::removeAtSwap( _listBucket, bucketIndex );
+            _bucketMap.erase( bucket._key );
+            VectorUtil::removeAtSwap( _buckets, bucketIndex );
         }
     }
 
@@ -377,7 +377,7 @@ namespace sw
         key._skinDataID              = sourceMesh->getContentID();
         key._pClip                   = clip.get();
         key._bAnchorRootMotion       = bAnchorRootMotion ? SW_TRUE : SW_FALSE;
-        const auto [entryIter, bNew] = _mapVertexAnimation.try_emplace( key );
+        const auto [entryIter, bNew] = _vertexAnimationMap.try_emplace( key );
         VertexAnimationEntry& entry  = entryIter->second;
         if ( bNew == false )
         {
@@ -438,11 +438,11 @@ namespace sw
 
     void AnimationCrowd::clear()
     {
-        _mapBucket.clear();
-        _listBucket.clear();
-        _listScratchEvaluate.clear();
+        _bucketMap.clear();
+        _buckets.clear();
+        _scratchEvaluates.clear();
         waitForVertexAnimations();
-        _mapVertexAnimation.clear();
+        _vertexAnimationMap.clear();
         _evaluatedBucketCount = 0;
     }
 

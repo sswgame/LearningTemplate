@@ -23,15 +23,15 @@ namespace
 {
     struct PoseRetargeterTestUtil
     {
-        /** @brief 루트 · 골반 아래 +X 로 뻗은 팔입니다. @p listLength 는 팔 본마다 부모에서의 거리(첫 본은 골반 자리)입니다. */
-        static Skeleton makeArm( const vector<const utf8*>& listName, const vector<float32>& listLength )
+        /** @brief 루트 · 골반 아래 +X 로 뻗은 팔입니다. @p lengths 는 팔 본마다 부모에서의 거리(첫 본은 골반 자리)입니다. */
+        static Skeleton makeArm( const vector<const utf8*>& names, const vector<float32>& lengths )
         {
             Skeleton skeleton;
             (void)skeleton.addBone( hashed_string( "root" ), -1, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 0.0f, 0.0f } ) );
             (void)skeleton.addBone( hashed_string( "pelvis" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
-            for ( size_t index = 0; index < listName.size(); ++index )
+            for ( size_t index = 0; index < names.size(); ++index )
             {
-                (void)skeleton.addBone( hashed_string( listName[index] ), static_cast<int32>( index + 1 ), test::PlayableTestUtil::makeBoneTransform( float3{ listLength[index], 0.0f, 0.0f } ) );
+                (void)skeleton.addBone( hashed_string( names[index] ), static_cast<int32>( index + 1 ), test::PlayableTestUtil::makeBoneTransform( float3{ lengths[index], 0.0f, 0.0f } ) );
             }
             return skeleton;
         }
@@ -140,24 +140,24 @@ SW_TEST_CASE( PoseRetargeterTest, SourcePoseOfOtherBoneCountKeepsTheReference )
 SW_TEST_CASE( PoseRetargeterTest, IKGoalChainLongerThanTheSolverFailsToBind )
 {
     using Util = PoseRetargeterTestUtil;
-    vector<string>      listTargetName;
-    vector<const utf8*> listTargetNamePointer;
-    vector<float32>     listTargetLength;
+    vector<string>      targetNames;
+    vector<const utf8*> targetNamePointers;
+    vector<float32>     targetLengths;
     StringBuilder<constant::buffer::kMax2048> targetItems;
     for ( uint32 index = 0; index <= RigIKSolver::kMaxChainBone; ++index )
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "t%#", index );
-        listTargetName.push_back( string( name.view() ) );
-        listTargetLength.push_back( index == 0 ? 0.0f : 0.05f );
+        targetNames.push_back( string( name.view() ) );
+        targetLengths.push_back( index == 0 ? 0.0f : 0.05f );
         targetItems.appendFormat( "<item>t%#</item>", index );
     }
-    for ( const string& name : listTargetName )
+    for ( const string& name : targetNames )
     {
-        listTargetNamePointer.push_back( name.c_str() );
+        targetNamePointers.push_back( name.c_str() );
     }
     const Skeleton source = Util::makeArm( { "upper", "hand" }, { 0.0f, 0.3f } );
-    const Skeleton target = Util::makeArm( listTargetNamePointer, listTargetLength );
+    const Skeleton target = Util::makeArm( targetNamePointers, targetLengths );
     StringBuilder<constant::buffer::kMax2048> xml;
     xml.appendFormat( R"(<RetargetProfile translation="None"><root source="root" target="root" /><pelvis source="pelvis" target="pelvis" />
         <chains><item name="Arm" ik_goal="true"><source><item>upper</item><item>hand</item></source><target>%#</target></item></chains></RetargetProfile>)",

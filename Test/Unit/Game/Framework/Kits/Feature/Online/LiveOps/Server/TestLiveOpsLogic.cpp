@@ -83,18 +83,18 @@ namespace
 
         LiveOpsServiceResult takeResult()
         {
-            vector<LiveOpsCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
+            vector<LiveOpsCompletion> completions;
+            _service.takeCompletions( completions );
             LiveOpsCompletion missing;
             missing._result = LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-            return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
+            return test::OnlineCompletionTestUtil::takeOnly( completions, missing )._result;
         }
 
         vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true ) const
         {
-            vector<LiveEventState> listEvent;
-            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, listEvent );
-            return listEvent;
+            vector<LiveEventState> events;
+            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, events );
+            return events;
         }
 
         void setConfigText( string_view key, string_view text, uint8 bClientVisible = SW_TRUE )
@@ -150,10 +150,10 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceAuditLog::getTable() ) );
     rig.update( kStart );
-    const vector<LiveEventState> listOpen = rig.active( "kr", kStart );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listOpen.size() );
-    SW_EXPECT_EQUAL( string( "spring.sale" ), listOpen[0]._eventID );
-    SW_EXPECT_TRUE( kEnd == listOpen[0]._windowEnd );
+    const vector<LiveEventState> openList = rig.active( "kr", kStart );
+    SW_REQUIRE_EQUAL( size_t( 1 ), openList.size() );
+    SW_EXPECT_EQUAL( string( "spring.sale" ), openList[0]._eventID );
+    SW_EXPECT_TRUE( kEnd == openList[0]._windowEnd );
     SW_EXPECT_TRUE( rig.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
     SW_EXPECT_TRUE( rig.active( "kr", kEnd ).empty() ); // 반열림이다
     SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
@@ -223,7 +223,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnAudienceChange )
     rig.update( kStart );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
 
-    definition._listRegion.push_back( "kr" );
+    definition._regions.push_back( "kr" );
     SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
     rig._service.notifyChanged();
     rig.update( kStart + Duration::fromMilliseconds( 1 ) );
@@ -235,27 +235,27 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
 {
     LiveOpsFixture rig;
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
-    withPush._listParameter.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
-    withPush._listRegion.push_back( "kr" );
+    withPush._parameterList.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPushConstant::kTitleParameter, "push.title.key" ) );
+    withPush._regions.push_back( "kr" );
     SW_EXPECT_TRUE( rig.setEvent( withPush ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
 
     rig.update( kStart );
     rig.update( kStart + Duration::fromMilliseconds( 1 ) );
-    vector<LiveEventStart> listStart;
-    rig._service.takeStartedEvents( listStart );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
-    SW_EXPECT_EQUAL( string( "with.push" ), listStart[0]._eventID );
-    SW_EXPECT_EQUAL( string( "push.title.key" ), listStart[0]._message._titleKey );
-    SW_EXPECT_TRUE( kEnd == listStart[0]._windowEnd );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
+    vector<LiveEventStart> starts;
+    rig._service.takeStartedEvents( starts );
+    SW_REQUIRE_EQUAL( size_t( 1 ), starts.size() );
+    SW_EXPECT_EQUAL( string( "with.push" ), starts[0]._eventID );
+    SW_EXPECT_EQUAL( string( "push.title.key" ), starts[0]._message._titleKey );
+    SW_EXPECT_TRUE( kEnd == starts[0]._windowEnd );
+    SW_REQUIRE_EQUAL( size_t( 1 ), starts[0]._regions.size() );
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.setEvent( withPush ) == LiveOpsResult::Ok );
     late.update( kStart + LiveOpsPushConstant::kStartGrace + Duration::fromMilliseconds( 1 ) );
-    listStart.clear();
-    late._service.takeStartedEvents( listStart );
-    SW_EXPECT_TRUE( listStart.empty() );
+    starts.clear();
+    late._service.takeStartedEvents( starts );
+    SW_EXPECT_TRUE( starts.empty() );
 }
 
 /** @brief [LiveOpsLogicTest] 대상: 지역이 다르면 보이지 않고, 클라이언트에게 숨긴 이벤트는 서버 쪽 조회에서만 보인다 */
@@ -263,7 +263,7 @@ SW_TEST_CASE( LiveOpsLogicTest, AudienceFilters )
 {
     LiveOpsFixture rig;
     LiveEventDef   regional = LiveOpsTestUtil::makeEvent( "regional" );
-    regional._listRegion.push_back( "kr" );
+    regional._regions.push_back( "kr" );
     LiveEventDef hidden    = LiveOpsTestUtil::makeEvent( "hidden" );
     hidden._bClientVisible = SW_FALSE;
     SW_EXPECT_TRUE( rig.setEvent( regional ) == LiveOpsResult::Ok );
@@ -282,9 +282,9 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     LiveOpsFixture rig;
     rig.setConfigText( "sale.percent", "30" );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
-    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
-    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
+    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
+    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
+    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
     SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
     rig.update( kStart );
 
@@ -309,7 +309,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
     LiveOpsFixture rig;
     rig.setConfigText( "server.secret", "hidden-value", SW_FALSE );
     LiveEventDef definition = LiveOpsTestUtil::makeEvent();
-    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
+    definition._parameterList.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
     SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
     rig.update( kStart );
 
@@ -346,11 +346,11 @@ SW_TEST_CASE( LiveOpsLogicTest, JSONRoundTrip )
     LiveOpsFixture rig;
     SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     rig.update( kStart );
-    vector<string> listJSON;
-    rig._service.collectEventJSON( listJSON );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listJSON.size() );
+    vector<string> jsons;
+    rig._service.collectEventJSON( jsons );
+    SW_REQUIRE_EQUAL( size_t( 1 ), jsons.size() );
 
-    rig._service.setEventJSON( listJSON[0], makeGM(), "m", kStart, 6 );
+    rig._service.setEventJSON( jsons[0], makeGM(), "m", kStart, 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
 
@@ -363,7 +363,7 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 {
     LiveOpsClient     client;
     LiveOpsStateReply stateReply;
-    stateReply._listEvent.emplace_back()._type = "double_xp";
+    stateReply._events.emplace_back()._type = "double_xp";
     client.onCallSucceeded( LiveOpsMethod::GetLiveState{}, LiveOpsStateRequest{}, stateReply );
     SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     const uint64 revision = getRevision( client );

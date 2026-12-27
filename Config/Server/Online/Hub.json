@@ -5,12 +5,12 @@
     "_adminServicePort": 17794,
     "_bGameConnectTicket": true,
     "_bOnlineServices": true,
-    "_mapStore": {
+    "_storeMap": {
         "local": {
             "_driver": "memory"
         }
     },
-    "_mapCache": {
+    "_cacheMap": {
         "local": {
             "_driver": "memory"
         }

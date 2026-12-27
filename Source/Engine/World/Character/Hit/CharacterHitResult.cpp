@@ -45,7 +45,7 @@ namespace sw
                 static Point        toScene( const float3& value ) { return value; }
                 static quaternion   getNoRotation() { return quaternion::Identity; }
 
-                static vector<Hit>& selectCastList( CharacterSweepScratch& inoutScratch ) { return inoutScratch._listCast3D; }
+                static vector<Hit>& selectCastList( CharacterSweepScratch& inoutScratch ) { return inoutScratch._cast3Ds; }
 
                 static Shape makeRound( float32 radius )
                 {
@@ -68,7 +68,7 @@ namespace sw
                 static Point        toScene( const float3& value ) { return float2{ value._x, value._y }; }
                 static float32      getNoRotation() { return 0.0f; }
 
-                static vector<Hit>& selectCastList( CharacterSweepScratch& inoutScratch ) { return inoutScratch._listCast2D; }
+                static vector<Hit>& selectCastList( CharacterSweepScratch& inoutScratch ) { return inoutScratch._cast2Ds; }
 
                 static Shape makeRound( float32 radius )
                 {
@@ -121,29 +121,29 @@ namespace sw
                 return true;
             }
 
-            /** @brief `from` 에서 `to` 까지 쓸어 맞은 것을 모두 @p outListHit 끝에 더하고 더한 수를 돌려줍니다. */
+            /** @brief `from` 에서 `to` 까지 쓸어 맞은 것을 모두 @p outHits 끝에 더하고 더한 수를 돌려줍니다. */
             template <typename TDim>
             static uint32 castAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, const PhysicsQueryFilter& filter,
-                                   CharacterSweepScratch& inoutScratch, vector<CharacterHitResult>& outListHit )
+                                   CharacterSweepScratch& inoutScratch, vector<CharacterHitResult>& outHits )
             {
                 const typename TDim::Scene*          pScene = TDim::findScene( manager );
                 const float3                         delta  = to - from;
                 const optional<typename TDim::Point> unit   = findDirection<TDim>( delta );
                 if ( pScene == nullptr || unit.has_value() == false )
                     return 0;
-                const float32               length  = TDim::toScene( delta ).getLength();
-                const typename TDim::Point  origin  = TDim::toScene( from );
-                vector<typename TDim::Hit>& listHit = TDim::selectCastList( inoutScratch );
-                listHit.clear();
+                const float32               length = TDim::toScene( delta ).getLength();
+                const typename TDim::Point  origin = TDim::toScene( from );
+                vector<typename TDim::Hit>& hits   = TDim::selectCastList( inoutScratch );
+                hits.clear();
                 if ( radius <= 0.0f )
-                    (void)pScene->raycastAll( origin, *unit, length, filter, listHit );
+                    (void)pScene->raycastAll( origin, *unit, length, filter, hits );
                 else
-                    (void)pScene->shapeCastAll( TDim::makeRound( radius ), origin, TDim::getNoRotation(), *unit, length, filter, listHit );
-                for ( const typename TDim::Hit& hit : listHit )
+                    (void)pScene->shapeCastAll( TDim::makeRound( radius ), origin, TDim::getNoRotation(), *unit, length, filter, hits );
+                for ( const typename TDim::Hit& hit : hits )
                 {
-                    fillHit<TDim>( manager, hit, outListHit.emplace_back() );
+                    fillHit<TDim>( manager, hit, outHits.emplace_back() );
                 }
-                return static_cast<uint32>( listHit.size() );
+                return static_cast<uint32>( hits.size() );
             }
 
             /** @brief 히트 존 정의(이름, 피해 배율)를 맞음에 옮깁니다. */
@@ -184,12 +184,12 @@ namespace sw
     }
 
     uint32 CharacterHitResult::sweepAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, uint32 layerMask, uint64 ignoreObjectID,
-                                         bool bIs2D, CharacterSweepScratch& inoutScratch, vector<CharacterHitResult>& outListHit )
+                                         bool bIs2D, CharacterSweepScratch& inoutScratch, vector<CharacterHitResult>& outHits )
     {
         const PhysicsQueryFilter filter = CharacterHitResultInternal::makeFilter( layerMask, ignoreObjectID );
         if ( bIs2D )
-            return CharacterHitResultInternal::castAll<CharacterHitResultInternal::Planar>( manager, from, to, radius, filter, inoutScratch, outListHit );
-        return CharacterHitResultInternal::castAll<CharacterHitResultInternal::Spatial>( manager, from, to, radius, filter, inoutScratch, outListHit );
+            return CharacterHitResultInternal::castAll<CharacterHitResultInternal::Planar>( manager, from, to, radius, filter, inoutScratch, outHits );
+        return CharacterHitResultInternal::castAll<CharacterHitResultInternal::Spatial>( manager, from, to, radius, filter, inoutScratch, outHits );
     }
 
     void CharacterHitResult::resolveHitZone( const GameObject& target, PhysicsBodyHandle body, HitInfo& inoutHit )

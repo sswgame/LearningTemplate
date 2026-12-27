@@ -69,7 +69,7 @@ namespace sw
         /** @brief close_notify 를 보냅니다(보낼 레코드는 `takeCiphertext` 로). */
         virtual void        close()                = 0;
         virtual const utf8* getFailureText() const = 0;
-        /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextDesc::_listALPNProtocol`). */
+        /** @brief 핸드셰이크가 끝난 뒤 협상된 ALPN 프로토콜 이름입니다. 협상하지 않았거나 합의가 없으면 빈 문자열(`TLSContextDesc::_alpnProtocols`). */
         virtual string getNegotiatedProtocol() const = 0;
     };
 
@@ -153,13 +153,13 @@ namespace sw
          * @param leafRequiredOid 비어 있지 않으면 리프가 이 OID 의 확장을 가져야 합니다. @param issuerRequiredOid 비어 있지 않으면 리프를 발급한 인증서가 가져야 합니다(애플의 사슬 표지).
          * @details 지원하지 않는 제공자도 직접 false 를 돌려준다(확인한 것처럼 true 를 주지 않는다). 순수 가상이라 새 제공자가 이 판정을 빠뜨릴 수 없다. 사슬 길이는 8 장까지.
          */
-        [[nodiscard]] virtual bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
+        [[nodiscard]] virtual bool verifyCertificateChain( const vector<vector<uint8>>& chainDers, const string& trustedRootsPEM, int64 unixSeconds, string_view leafRequiredOid,
                                                            string_view issuerRequiredOid, NetPublicKey& outLeafPublicKey ) = 0;
         /**
          * @brief 루트 → 중간 → 리프(EC P-256) 인증서 사슬과 리프의 서명 키를 만듭니다 — 사슬을 확인하는 코드의 테스트가 가짜 스토어의 서명자로 씁니다.
-         * @param outListChainPEM 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
+         * @param outChainPEMs 리프, 중간, 루트 순(PEM). @param leafOid · @param issuerOid 는 비어 있지 않으면 리프 · 중간 인증서에 그 OID 의 확장을 넣는다.
          */
-        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outListChainPEM,
+        [[nodiscard]] virtual bool tryMakeTestCertificateChain( int32 validDays, string_view leafOid, string_view issuerOid, vector<string>& outChainPEMs,
                                                                 string& outLeafPrivateKeyPEM ) = 0;
 
     private:

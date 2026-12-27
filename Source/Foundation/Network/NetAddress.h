@@ -48,18 +48,18 @@ namespace sw
         static constexpr uint8 kUniqueLocalMask    = 0xFEu; ///< /7 — 첫 바이트의 위 7 비트
         static constexpr uint8 kLoopbackOctet      = 127;   ///< IPv4 루프백 `127.0.0.1` 의 첫 옥텟
 
-        uint8            _arrByte[kByteCount]{}; ///< 네트워크 바이트 순서(127.0.0.1 은 7F 00 00 01, 나머지 0)
+        uint8            _byteArray[kByteCount]{}; ///< 네트워크 바이트 순서(127.0.0.1 은 7F 00 00 01, 나머지 0)
         uint16           _port{ 0 };
         NetAddressFamily _family{ NetAddressFamily::Ipv4 };
 
         static constexpr NetAddress make( uint8 a, uint8 b, uint8 c, uint8 d, uint16 port )
         {
             NetAddress address{};
-            address._arrByte[0] = a;
-            address._arrByte[1] = b;
-            address._arrByte[2] = c;
-            address._arrByte[3] = d;
-            address._port       = port;
+            address._byteArray[0] = a;
+            address._byteArray[1] = b;
+            address._byteArray[2] = c;
+            address._byteArray[3] = d;
+            address._port         = port;
             return address;
         }
         /** @brief 호스트 바이트 순서의 IPv4 값(`getIpv4` 와 같은 꼴 — 첫 옥텟이 최상위 바이트)으로 주소를 만듭니다. */
@@ -68,13 +68,13 @@ namespace sw
             return make( static_cast<uint8>( hostOrderIpv4 >> 24 ), static_cast<uint8>( hostOrderIpv4 >> 16 ), static_cast<uint8>( hostOrderIpv4 >> 8 ),
                          static_cast<uint8>( hostOrderIpv4 ), port );
         }
-        /** @brief IPv6 주소를 만듭니다. @p arrByte 는 네트워크 바이트 순서입니다. */
-        static constexpr NetAddress makeIpv6( const uint8 ( &arrByte )[kByteCount], uint16 port )
+        /** @brief IPv6 주소를 만듭니다. @p byteArray 는 네트워크 바이트 순서입니다. */
+        static constexpr NetAddress makeIpv6( const uint8 ( &byteArray )[kByteCount], uint16 port )
         {
             NetAddress address{};
             for ( int32 index = 0; index < kByteCount; ++index )
             {
-                address._arrByte[index] = arrByte[index];
+                address._byteArray[index] = byteArray[index];
             }
             address._port   = port;
             address._family = NetAddressFamily::Ipv6;
@@ -84,8 +84,8 @@ namespace sw
         /** @brief IPv6 루프백(`::1`)입니다. */
         static constexpr NetAddress makeIpv6Loopback( uint16 port )
         {
-            NetAddress address               = makeIpv6AnyInterface( port );
-            address._arrByte[kByteCount - 1] = 1;
+            NetAddress address                 = makeIpv6AnyInterface( port );
+            address._byteArray[kByteCount - 1] = 1;
             return address;
         }
         /** @brief 모든 인터페이스(0.0.0.0)에 바인드할 주소입니다. 리슨과 바인드에만 씁니다. */
@@ -131,7 +131,7 @@ namespace sw
         {
             if ( isIpv6() )
                 return 0;
-            return ( static_cast<uint32>( _arrByte[0] ) << 24 ) | ( static_cast<uint32>( _arrByte[1] ) << 16 ) | ( static_cast<uint32>( _arrByte[2] ) << 8 ) | _arrByte[3];
+            return ( static_cast<uint32>( _byteArray[0] ) << 24 ) | ( static_cast<uint32>( _byteArray[1] ) << 16 ) | ( static_cast<uint32>( _byteArray[2] ) << 8 ) | _byteArray[3];
         }
         /**
          * @brief 이 기계의 루프백(IPv4 `127.0.0.0/8` · `::1`)이면 true 입니다(포트는 보지 않는다). 루프백에만 묶인 채널 · 세션이 받는 주소를 가린다.
@@ -148,7 +148,7 @@ namespace sw
         constexpr bool isPrivate() const
         {
             if ( isIpv6() )
-                return ( _arrByte[0] & kUniqueLocalMask ) == kUniqueLocalPrefix;
+                return ( _byteArray[0] & kUniqueLocalMask ) == kUniqueLocalPrefix;
             const uint32 ipv4 = getIpv4();
             return ( ipv4 & kPrivateMask8 ) == kPrivateBlock10 || ( ipv4 & kPrivateMask12 ) == kPrivateBlock172 || ( ipv4 & kPrivateMask16 ) == kPrivateBlock192;
         }
@@ -159,22 +159,22 @@ namespace sw
                 return false;
             for ( int32 index = 0; index < kMappedMarkerOffset; ++index )
             {
-                if ( _arrByte[index] != 0 )
+                if ( _byteArray[index] != 0 )
                     return false;
             }
-            return _arrByte[kMappedMarkerOffset] == kMappedMarkerByte && _arrByte[kMappedMarkerOffset + 1] == kMappedMarkerByte;
+            return _byteArray[kMappedMarkerOffset] == kMappedMarkerByte && _byteArray[kMappedMarkerOffset + 1] == kMappedMarkerByte;
         }
         /** @brief IPv4 주소를 IPv4 사상 IPv6 로 바꿉니다(이중 스택 IPv6 소켓이 IPv4 상대에게 보낼 때). IPv6 면 그대로입니다. */
         constexpr NetAddress toIpv4Mapped() const
         {
             if ( isIpv6() )
                 return *this;
-            NetAddress mapped                        = makeIpv6AnyInterface( _port );
-            mapped._arrByte[kMappedMarkerOffset]     = kMappedMarkerByte;
-            mapped._arrByte[kMappedMarkerOffset + 1] = kMappedMarkerByte;
+            NetAddress mapped                          = makeIpv6AnyInterface( _port );
+            mapped._byteArray[kMappedMarkerOffset]     = kMappedMarkerByte;
+            mapped._byteArray[kMappedMarkerOffset + 1] = kMappedMarkerByte;
             for ( int32 index = 0; index < kIpv4ByteCount; ++index )
             {
-                mapped._arrByte[kMappedIpv4Offset + index] = _arrByte[index];
+                mapped._byteArray[kMappedIpv4Offset + index] = _byteArray[index];
             }
             return mapped;
         }
@@ -183,7 +183,7 @@ namespace sw
         {
             if ( isIpv4Mapped() == false )
                 return *this;
-            const uint8* pIpv4 = _arrByte + kMappedIpv4Offset;
+            const uint8* pIpv4 = _byteArray + kMappedIpv4Offset;
             return make( pIpv4[0], pIpv4[1], pIpv4[2], pIpv4[3], _port );
         }
 
@@ -205,7 +205,7 @@ namespace sw
                 return false;
             for ( int32 index = 0; index < kByteCount; ++index )
             {
-                if ( _arrByte[index] != other._arrByte[index] )
+                if ( _byteArray[index] != other._byteArray[index] )
                     return false;
             }
             return true;
@@ -217,9 +217,9 @@ namespace sw
         size_t computeHash() const noexcept
         {
             static_assert( kByteCount == 2 * sizeof( uint64 ) );
-            uint64 arrWord[2]{};
-            Memory::copy( arrWord, _arrByte, kByteCount );
-            return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _family, arrWord[0], arrWord[1], _port ) );
+            uint64 words[2]{};
+            Memory::copy( words, _byteArray, kByteCount );
+            return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _family, words[0], words[1], _port ) );
         }
     };
 

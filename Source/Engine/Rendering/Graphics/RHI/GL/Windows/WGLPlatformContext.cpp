@@ -101,17 +101,17 @@ namespace sw
         HGLRC                             hRC{ nullptr };
         if ( wglCreateContextAttribsARB )
         {
-            for ( const int32( &ver )[2] : kArrContextVersion )
+            for ( const int32( &ver )[2] : kContextVersions )
             {
                 // 디버그 컨텍스트는 진단을 켜는 구성에서만 켠다(`kDebugContext`). KHR_debug 메시지는 이 비트가 있어야 드라이버가 만들 의무가 있다
                 // (`OpenGLRHIDevice::initializeInternal` 이 콜백을 등록한다). Shipping 은 검증 비용을 부담하지 않는다.
-                int32 arrAttrib[] = {
+                int32 attribs[] = {
                     kWGLContextMajorVersion, ver[0],
                     kWGLContextMinorVersion, ver[1],
                     kWGLContextProfileMask, kWGLContextCoreProfileBit,
                     kWGLContextFlags, kDebugContext ? kWGLContextDebugBit : 0,
                     0 };
-                hRC = wglCreateContextAttribsARB( hDC, nullptr, arrAttrib );
+                hRC = wglCreateContextAttribsARB( hDC, nullptr, attribs );
                 if ( hRC != nullptr )
                 {
                     SW_LOG_TRACE_ID( "OpenGL.WGLCoreContextCreated", "WGL core context %#.%# created", ver[0], ver[1] );

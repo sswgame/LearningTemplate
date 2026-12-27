@@ -36,15 +36,15 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     SW_REQUIRE_TRUE( city.makeEventPoller().claim( token ) );
 
     using Type                                   = WorldClockEvent::Type;
-    const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Type::DayChanged }, WorldClockEvent{ 0, Type::SeasonChanged }, WorldClockEvent{ 2, Type::YearChanged },
+    const vector<WorldClockEvent> clockEvents = { WorldClockEvent{ 1, Type::DayChanged }, WorldClockEvent{ 0, Type::SeasonChanged }, WorldClockEvent{ 2, Type::YearChanged },
                                                      WorldClockEvent{ 2, Type::DayChanged } };
-    CityBuilderGameModeComponent::settleMonths( city, listClockEvent );
+    CityBuilderGameModeComponent::settleMonths( city, clockEvents );
 
-    vector<CityEvent> listEvent;
-    city.makeEventPoller().takeAll( token, listEvent );
+    vector<CityEvent> events;
+    city.makeEventPoller().takeAll( token, events );
     int32 monthCount = 0;
     int32 floodCount = 0;
-    for ( const CityEvent& event : listEvent )
+    for ( const CityEvent& event : events )
     {
         monthCount += event._type == CityEvent::Type::MonthEnded ? 1 : 0;
         floodCount += event._type == CityEvent::Type::Flood ? 1 : 0;

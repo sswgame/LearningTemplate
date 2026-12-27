@@ -17,36 +17,36 @@ using namespace sw;
 namespace
 {
     /** @brief 낮은 칸 @p low 와 높은 칸 @p high 를 오름차순으로 맞춥니다 — 높은 칸이 개수 밖이면 무한대다(셰이더와 같다). */
-    void exchange( vector<uint32>& listValue, uint32 low, uint32 high )
+    void exchange( vector<uint32>& values, uint32 low, uint32 high )
     {
-        if ( high < static_cast<uint32>( listValue.size() ) && listValue[low] > listValue[high] )
-            std::swap( listValue[low], listValue[high] );
+        if ( high < static_cast<uint32>( values.size() ) && values[low] > values[high] )
+            std::swap( values[low], values[high] );
     }
 
     /** @brief 거리 @p distance 의 모든 쌍을 견줍니다(@p pairCount 쌍). */
-    void exchangeDistance( vector<uint32>& listValue, uint32 distance, uint32 pairCount )
+    void exchangeDistance( vector<uint32>& values, uint32 distance, uint32 pairCount )
     {
         for ( uint32 pairIndex = 0; pairIndex < pairCount; ++pairIndex )
         {
             const uint32 low = ( ( pairIndex & ~( distance - 1u ) ) << 1u ) + ( pairIndex & ( distance - 1u ) );
-            exchange( listValue, low, low + distance );
+            exchange( values, low, low + distance );
         }
     }
 
     /** @brief 블록 @p span 의 앞 절반과 뒤집은 뒤 절반을 견줍니다(@p pairCount 쌍). */
-    void flip( vector<uint32>& listValue, uint32 span, uint32 pairCount )
+    void flip( vector<uint32>& values, uint32 span, uint32 pairCount )
     {
         const uint32 halfSpan = span >> 1u;
         for ( uint32 pairIndex = 0; pairIndex < pairCount; ++pairIndex )
         {
             const uint32 offset = pairIndex & ( halfSpan - 1u );
             const uint32 low    = ( ( pairIndex & ~( halfSpan - 1u ) ) << 1u ) + offset;
-            exchange( listValue, low, low + ( span - 1u ) - 2u * offset );
+            exchange( values, low, low + ( span - 1u ) - 2u * offset );
         }
     }
 
     /** @brief 단계 하나를 CPU 에서 돕니다. 스레드 수 밖의 쌍은 돌지 않는다 — 단계가 모자란 스레드를 내면 정렬이 깨진다. */
-    void runStage( vector<uint32>& listValue, const GPUSortStep& stage )
+    void runStage( vector<uint32>& values, const GPUSortStep& stage )
     {
         constexpr uint32 kBlock = kGPUSortMaxElements;
         switch ( stage._type )
@@ -55,35 +55,35 @@ namespace
             {
                 for ( uint32 span = 2; span <= kBlock; span <<= 1u )
                 {
-                    flip( listValue, span, stage._threadCount );
+                    flip( values, span, stage._threadCount );
                     for ( uint32 distance = span >> 2u; distance > 0; distance >>= 1u )
                     {
-                        exchangeDistance( listValue, distance, stage._threadCount );
+                        exchangeDistance( values, distance, stage._threadCount );
                     }
                 }
                 break;
             }
             case GPUSortStepType::Flip:
             {
-                flip( listValue, stage._span, stage._threadCount );
+                flip( values, stage._span, stage._threadCount );
                 break;
             }
             case GPUSortStepType::Distance:
             {
-                exchangeDistance( listValue, stage._span, stage._threadCount );
+                exchangeDistance( values, stage._span, stage._threadCount );
                 break;
             }
             case GPUSortStepType::Merge:
             {
                 for ( uint32 distance = kBlock >> 1u; distance > 0; distance >>= 1u )
                 {
-                    exchangeDistance( listValue, distance, stage._threadCount );
+                    exchangeDistance( values, distance, stage._threadCount );
                 }
                 break;
             }
             case GPUSortStepType::Resolve:
             {
-                SW_EXPECT_TRUE( stage._threadCount >= static_cast<uint32>( listValue.size() ) );
+                SW_EXPECT_TRUE( stage._threadCount >= static_cast<uint32>( values.size() ) );
                 break;
             }
         }
@@ -99,26 +99,26 @@ SW_TEST_CASE( GPUSortStageTest, StagesSortEveryCount )
 {
     for ( const uint32 batchCount : { 513u, 1000u, 1024u, 1025u, 2048u, 3000u, 4097u, 9000u } )
     {
-        vector<GPUSortStep> listStage;
-        GPUScene::collectSortStages( batchCount, listStage );
+        vector<GPUSortStep> stages;
+        GPUScene::collectSortStages( batchCount, stages );
         for ( const uint32 visibleCount : { batchCount, batchCount - 1u, 700u, 1u } )
         {
             if ( visibleCount > batchCount )
                 continue;
-            vector<uint32> listValue( visibleCount );
-            std::iota( listValue.begin(), listValue.end(), 0u );
+            vector<uint32> values( visibleCount );
+            std::iota( values.begin(), values.end(), 0u );
             // 결정적인 섞기 — 실행마다 같은 배열이다.
             uint32 state = 0x9E3779B9u ^ batchCount;
             for ( uint32 index = visibleCount; index > 1; --index )
             {
                 state = state * 1664525u + 1013904223u;
-                std::swap( listValue[index - 1], listValue[( state >> 8u ) % index] );
+                std::swap( values[index - 1], values[( state >> 8u ) % index] );
             }
-            for ( const GPUSortStep& stage : listStage )
+            for ( const GPUSortStep& stage : stages )
             {
-                runStage( listValue, stage );
+                runStage( values, stage );
             }
-            SW_EXPECT_TRUE( std::is_sorted( listValue.begin(), listValue.end() ) );
+            SW_EXPECT_TRUE( std::is_sorted( values.begin(), values.end() ) );
         }
     }
 }

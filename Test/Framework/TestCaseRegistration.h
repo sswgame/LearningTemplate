@@ -135,9 +135,9 @@ namespace sw::test
         TestCaseEachAutoRegister& operator=( const TestCaseEachAutoRegister& ) = delete;
 
     private:
-        vector<string>                        _listName;
-        vector<TestCaseRegistration>          _listRegistration; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
-        vector<unique_ptr<TestCaseAutoRegister>> _listAutoRegister;
+        vector<string>                        _nameList;
+        vector<TestCaseRegistration>          _registrations; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
+        vector<unique_ptr<TestCaseAutoRegister>> _autoRegisters;
     };
 
     /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
@@ -214,9 +214,9 @@ namespace sw::test
         }
         else if constexpr ( std::is_arithmetic_v<TValue> || std::is_convertible_v<const TValue&, string_view> )
         {
-            utf8 arrBuffer[constant::buffer::kMax256];
-            formatTruncated( arrBuffer, constant::buffer::kMax256, "%#", value );
-            return string( arrBuffer );
+            utf8 buffers[constant::buffer::kMax256];
+            formatTruncated( buffers, constant::buffer::kMax256, "%#", value );
+            return string( buffers );
         }
         else
         {
@@ -231,9 +231,9 @@ namespace sw::test
         if ( result.has_value() )
             return string{};
         // 문장은 짧은 리터럴이고 대상은 `Error::kDetailCapacity`(383) 바이트 이하라 512 에 다 들어간다.
-        utf8 arrBuffer[constant::buffer::kMax512];
-        formatTruncated( arrBuffer, constant::buffer::kMax512, "%#", result.error() );
-        return string( arrBuffer );
+        utf8 buffers[constant::buffer::kMax512];
+        formatTruncated( buffers, constant::buffer::kMax512, "%#", result.error() );
+        return string( buffers );
     }
 
     /**
@@ -268,9 +268,9 @@ namespace sw::test
             return true;
         const string expectedText = describeValue( toComparable( expected ) );
         const string actualText   = describeValue( toComparable( actual ) );
-        utf8         arrBuffer[constant::buffer::kMax1024];
-        formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
-        reportFailure( arrBuffer, location );
+        utf8         buffers[constant::buffer::kMax1024];
+        formatTruncated( buffers, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
+        reportFailure( buffers, location );
         return false;
     }
 
@@ -282,9 +282,9 @@ namespace sw::test
         if ( ( unexpected == actual ) == false )
             return true;
         const string valueText = describeValue( toComparable( actual ) );
-        utf8         arrBuffer[constant::buffer::kMax1024];
-        formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
-        reportFailure( arrBuffer, location );
+        utf8         buffers[constant::buffer::kMax1024];
+        formatTruncated( buffers, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
+        reportFailure( buffers, location );
         return false;
     }
 
@@ -422,7 +422,7 @@ using SwTestFileScope = std::false_type;
         void                                          sw_testFixture_##fixture##_##name::runBody()
 
     /**
-     * @brief 매개변수 케이스 — `static constexpr int32 kArrSize[] = { 1, 2, 4 }; SW_TEST_CASE_EACH( Pool, Grows, kArrSize ) { … param … }`.
+     * @brief 매개변수 케이스 — `static constexpr int32 kSizes[] = { 1, 2, 4 }; SW_TEST_CASE_EACH( Pool, Grows, kSizes ) { … param … }`.
      * @details 원소마다 케이스 `<스위트>.<케이스>/<번호>` 가 따로 돌고(거르개 · 보고 · 실패가 원소 단위) 본문은 그 원소를 `param` 으로 받는다. 배열은 이 줄보다 앞에 둔다.
      */
     #define SW_TEST_CASE_EACH( suite, name, values, ... )                                                                                        \

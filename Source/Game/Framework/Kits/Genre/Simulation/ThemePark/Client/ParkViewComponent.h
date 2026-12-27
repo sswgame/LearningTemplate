@@ -97,7 +97,7 @@ namespace sw
         void updateGuestHUD( const ParkGameModeComponent& director );
         /** @brief 직원 · 쓰레기 · 동물의 모습을 시뮬레이션 자리에 맞춥니다. */
         void                     syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director );
-        void                     placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutListPool, const vector<float3>& listPosition, const AssetRef<PrefabAsset>& prefab, const float3& scale,
+        void                     placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutPools, const vector<float3>& positions, const AssetRef<PrefabAsset>& prefab, const float3& scale,
                                                const SRGBColor& color, const utf8* pName );
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
         void                     updateTiltShift( GameObjectManager& manager ) const;
@@ -224,13 +224,13 @@ namespace sw
         hashed_string _selectSound{};
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
+        vector<GameObjectHandle> _viewObjects; ///< 세운 모습(걷을 목록)
         PROPERTY( Transient )
-        vector<uint8> _listRideShown; ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
+        vector<uint8> _rideShownList; ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
         PROPERTY( Transient )
         MaterialTintCache _tintCache; ///< 손님 · 평지 놀이기구 색(같은 색은 나눠 쓴다. 배치 키가 인스턴스다)
         PROPERTY( Transient )
-        shared_ptr<MaterialInstance> _arrGuestLook[3];
+        shared_ptr<MaterialInstance> _guestLooks[3];
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement", Tooltip = "Placement index being ridden, -1 for none" )
         int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest", Tooltip = "Id of the selected guest, 0 for none" )
@@ -240,15 +240,15 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bTiltShift : 1;
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listStaffView{};
+        vector<GameObjectHandle> _staffViews{};
         PROPERTY( Transient, ReadOnly, Watch = "ThemePark.StaffModelCount", Tooltip = "Staff drawn with a person mesh" )
         uint32 _staffModelCount{ 0 }; ///< 사람 메시로 그리는 직원 수(자리 표시 캡슐이면 0)
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listLitterView{};
+        vector<GameObjectHandle> _litterViews{};
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listAnimalView{};
+        vector<GameObjectHandle> _animalViews{};
         PROPERTY( Transient )
-        vector<float3> _listMarkerPosition{}; ///< `syncMarkers` 가 프레임마다 다시 채우는 그릇(할당을 되쓴다)
+        vector<float3> _markerPositions{}; ///< `syncMarkers` 가 프레임마다 다시 채우는 그릇(할당을 되쓴다)
         PROPERTY( Transient )
         int32 _guestPoolCount{ 0 }; ///< 지금까지 스폰한 손님 뷰 수
     };

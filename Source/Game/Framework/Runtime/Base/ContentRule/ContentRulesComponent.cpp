@@ -44,14 +44,14 @@ namespace sw
         Component::onBeginPlay();
         if ( _catalog.empty() )
             return;
-        if ( _listRule.empty() == false )
+        if ( _ruleList.empty() == false )
             SW_LOG_ERROR_ID( "ContentRules.TwoRuleSources", "'%#' declares inline rules and a rule catalog - the inline rules are not used", getOwner().getName().c_str() );
         _pCatalog = _catalog.acquire(); // 읽지 못하면 캐시가 오류를 남기고 이 컴포넌트는 인라인 선언을 본다
     }
 
     const vector<ContentRuleDef>& ContentRulesComponent::getRules() const
     {
-        return _pCatalog != nullptr ? _pCatalog->getAll() : _listRule;
+        return _pCatalog != nullptr ? _pCatalog->getAll() : _ruleList;
     }
 
     void ContentRulesComponent::resetRules()
@@ -60,13 +60,13 @@ namespace sw
             _overrides.clear();
     }
 
-    float32 ContentRulesComponent::computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale )
+    float32 ContentRulesComponent::computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& scales )
     {
         static const hashed_string s_difficultyRule( "difficulty" );
         const optional<int32>      difficulty = readRule( pManager, s_difficultyRule );
-        if ( difficulty.has_value() == false || listScale.empty() )
+        if ( difficulty.has_value() == false || scales.empty() )
             return 1.0f;
-        return listScale[static_cast<size_t>( MathUtil::clamp( *difficulty, 0, static_cast<int32>( listScale.size() ) - 1 ) )];
+        return scales[static_cast<size_t>( MathUtil::clamp( *difficulty, 0, static_cast<int32>( scales.size() ) - 1 ) )];
     }
 
     void ContentRulesComponent::onTick( TickContext& context )

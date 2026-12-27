@@ -68,7 +68,7 @@ namespace
     struct KartTestUtil
     {
         /** @brief 반지름 100 쯤의 고리입니다. 거리 0 은 (100, 0, 0) 이고 +Z 로 나가며 왼쪽으로 돈다. */
-        static sw::KartTrackDef makeRingDef( int32 lapCount, const sw::vector<float32>& listCheckpoint )
+        static sw::KartTrackDef makeRingDef( int32 lapCount, const sw::vector<float32>& checkpoints )
         {
             sw::KartTrackDef def;
             def._id                = "ring";
@@ -76,11 +76,11 @@ namespace
             def._width             = 12.0f;
             def._lapCount          = lapCount;
             def._samplesPerSegment = 16;
-            def._listCheckpoint    = listCheckpoint;
-            def._listControlPoint.push_back( sw::float3{ 100.0f, 0.0f, 0.0f } );
-            def._listControlPoint.push_back( sw::float3{ 0.0f, 0.0f, 100.0f } );
-            def._listControlPoint.push_back( sw::float3{ -100.0f, 0.0f, 0.0f } );
-            def._listControlPoint.push_back( sw::float3{ 0.0f, 0.0f, -100.0f } );
+            def._checkpointList    = checkpoints;
+            def._controlPoints.push_back( sw::float3{ 100.0f, 0.0f, 0.0f } );
+            def._controlPoints.push_back( sw::float3{ 0.0f, 0.0f, 100.0f } );
+            def._controlPoints.push_back( sw::float3{ -100.0f, 0.0f, 0.0f } );
+            def._controlPoints.push_back( sw::float3{ 0.0f, 0.0f, -100.0f } );
             return def;
         }
 
@@ -173,7 +173,7 @@ namespace
         sw::ProjectileCatalog         _projectiles{};
         sw::KartRaceRules             _settings{ KartTestUtil::makeRaceSettings() };
         sw::KartRace                  _race{};
-        sw::vector<sw::KartRaceEvent> _listEvent{};
+        sw::vector<sw::KartRaceEvent> _events{};
 
         KartRaceTest()
         {
@@ -203,9 +203,9 @@ namespace
 
         int32 countEvents( sw::KartRaceEvent::Type type )
         {
-            _race.pollEvents( _listEvent );
+            _race.pollEvents( _events );
             int32 count = 0;
-            for ( const sw::KartRaceEvent& event : _listEvent )
+            for ( const sw::KartRaceEvent& event : _events )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -348,7 +348,7 @@ SW_TEST_CASE( KartTrackTest, BoostPadOncePerEntry )
     pad._width           = 4.0f;
     pad._duration        = sw::Duration::fromSeconds( 1 );
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listBoostPad.push_back( pad );
+    def._boostPads.push_back( pad );
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( def ) );
     const float32 padDistance = track.getLength() * 0.25f;
@@ -381,7 +381,7 @@ SW_TEST_CASE( KartTrackTest, GlidePadLaunchesAndLands )
     pad._launchSpeed     = 5.0f;
     pad._glideGravity    = 10.0f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listBoostPad.push_back( pad );
+    def._boostPads.push_back( pad );
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( def ) );
 
@@ -416,7 +416,7 @@ SW_TEST_CASE( KartTrackTest, SpeedScaleZones )
     wrapped._to          = 0.1f;
     wrapped._speedScale  = 0.25f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listSurfaceZone.push_back( wrapped );
+    def._surfaceZones.push_back( wrapped );
     def._offroadScale = 0.5f;
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( def ) );
@@ -439,7 +439,7 @@ SW_TEST_CASE( KartTrackTest, SpeedScaleZones )
     side._maxOffset          = 5.0f;
     side._speedScale         = 0.75f;
     sw::KartTrackDef fullDef = KartTestUtil::makeRingDef( 3, {} );
-    fullDef._listSurfaceZone.push_back( side );
+    fullDef._surfaceZones.push_back( side );
     sw::KartTrack full;
     SW_REQUIRE_TRUE( full.initialize( fullDef ) );
     const sw::float3 inZone  = KartTestUtil::makeOffsetPoint( full, full.getLength() * 0.5f, 3.0f );
@@ -459,7 +459,7 @@ SW_TEST_CASE( KartTrackTest, ZoneTypesAndWaterFall )
     water._type         = sw::KartZoneType::Water;
     water._gravityScale = 0.35f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listSurfaceZone.push_back( water );
+    def._surfaceZones.push_back( water );
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( def ) );
     const sw::float3 wet = KartTestUtil::makeOffsetPoint( track, track.getLength() * 0.5f, 0.0f );
@@ -501,7 +501,7 @@ SW_TEST_CASE_F( KartRaceTest, AntiGravityContactBoostsBoth )
     anti._type      = sw::KartZoneType::AntiGravity;
     anti._spinBoost = sw::Duration::fromSeconds( 1 );
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listSurfaceZone.push_back( anti );
+    def._surfaceZones.push_back( anti );
     open( def, 2 );
     const sw::float3 outside = KartTestUtil::makeOffsetPoint( _track, _track.getLength() * 0.2f, 0.0f );
     _race.placeRacer( 0, outside, 0.0f );
@@ -571,7 +571,7 @@ SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )
 
     const sw::KartTrackDef flatDef  = KartTestUtil::makeRingDef( 3, {} );
     sw::KartTrackDef       hillDef  = flatDef;
-    hillDef._listControlPoint[1]._y = -40.0f; // 거리 0 에서 +Z 로 나가면 내리막
+    hillDef._controlPoints[1]._y = -40.0f; // 거리 0 에서 +Z 로 나가면 내리막
     const float32 flat              = runKart( flatDef, 1.0f, 0.0f, lateral );
     const float32 downhill          = runKart( hillDef, 1.0f, 0.0f, lateral );
     SW_EXPECT_TRUE( downhill > flat + 0.5f );
@@ -582,11 +582,11 @@ SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )
     sw::KartTrackDef iceDef   = flatDef;
     zone._rollingResistance   = 0.005f;
     zone._gripScale           = 0.15f;
-    iceDef._listSurfaceZone   = { zone };
+    iceDef._surfaceZones   = { zone };
     sw::KartTrackDef snowDef  = flatDef;
     zone._rollingResistance   = 0.3f;
     zone._gripScale           = 0.6f;
-    snowDef._listSurfaceZone  = { zone };
+    snowDef._surfaceZones  = { zone };
     float32       iceLateral  = 0.0f;
     float32       snowLateral = 0.0f;
     const float32 ice         = runKart( iceDef, 1.0f, 0.0f, lateral );
@@ -607,7 +607,7 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
     sw::KartTrack track;
 
     sw::KartTrackDef fewPoints = KartTestUtil::makeRingDef( 3, {} );
-    fewPoints._listControlPoint.resize( 2 );
+    fewPoints._controlPoints.resize( 2 );
     SW_EXPECT_FALSE( track.initialize( fewPoints ) );
     SW_EXPECT_FALSE( track.isValid() );
 
@@ -616,7 +616,7 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
     SW_EXPECT_FALSE( track.initialize( noWidth ) );
 
     sw::KartTrackDef onePoint = KartTestUtil::makeRingDef( 3, {} );
-    for ( sw::float3& point : onePoint._listControlPoint )
+    for ( sw::float3& point : onePoint._controlPoints )
     {
         point = sw::float3{ 5.0f, 0.0f, 5.0f };
     }
@@ -642,47 +642,47 @@ SW_TEST_CASE( KartTrackTest, TrackReadsTheSharedSpline )
     sw::KartTrack          track;
     SW_REQUIRE_TRUE( track.initialize( def ) );
 
-    const sw::vector<sw::float3>& listPoint    = def._listControlPoint;
-    const size_t                  pointCount   = listPoint.size();
+    const sw::vector<sw::float3>& points    = def._controlPoints;
+    const size_t                  pointCount   = points.size();
     constexpr int32               kSampleCount = 16;
-    sw::vector<sw::float3>        listExpected;
+    sw::vector<sw::float3>        expectedList;
     for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
     {
         for ( int32 sampleIndex = 0; sampleIndex < kSampleCount; ++sampleIndex )
         {
             const float32 t = static_cast<float32>( sampleIndex ) / static_cast<float32>( kSampleCount );
-            listExpected.push_back( sw::float3::catmullRom( listPoint[( pointIndex + pointCount - 1 ) % pointCount], listPoint[pointIndex], listPoint[( pointIndex + 1 ) % pointCount],
-                                                            listPoint[( pointIndex + 2 ) % pointCount], t ) );
+            expectedList.push_back( sw::float3::catmullRom( points[( pointIndex + pointCount - 1 ) % pointCount], points[pointIndex], points[( pointIndex + 1 ) % pointCount],
+                                                            points[( pointIndex + 2 ) % pointCount], t ) );
         }
     }
-    sw::vector<float32> listExpectedDistance;
+    sw::vector<float32> expectedDistances;
     float32             expectedLength = 0.0f;
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        listExpectedDistance.push_back( expectedLength );
-        const sw::float3& from = listExpected[index];
-        const sw::float3& to   = listExpected[( index + 1 ) % listExpected.size()];
+        expectedDistances.push_back( expectedLength );
+        const sw::float3& from = expectedList[index];
+        const sw::float3& to   = expectedList[( index + 1 ) % expectedList.size()];
         expectedLength += sw::MathUtil::sqrt( ( to._x - from._x ) * ( to._x - from._x ) + ( to._z - from._z ) * ( to._z - from._z ) );
     }
     SW_EXPECT_NEAR( expectedLength, track.getLength(), 0.01f );
-    for ( size_t index = 0; index < listExpected.size(); index += 7 )
+    for ( size_t index = 0; index < expectedList.size(); index += 7 )
     {
-        SW_EXPECT_NEAR( 0.0f, sw::float3::getDistance( listExpected[index], track.sample( listExpectedDistance[index] )._position ), 1.0e-3f );
-        SW_EXPECT_NEAR( listExpectedDistance[index], track.project( listExpected[index] )._distance, 0.01f );
+        SW_EXPECT_NEAR( 0.0f, sw::float3::getDistance( expectedList[index], track.sample( expectedDistances[index] )._position ), 1.0e-3f );
+        SW_EXPECT_NEAR( expectedDistances[index], track.project( expectedList[index] )._distance, 0.01f );
     }
     SW_EXPECT_NEAR( expectedLength * 0.5f, track.getGate( 1 )._distance, 0.01f );
 
     sw::SplinePath scenePath;
-    SW_REQUIRE_TRUE( scenePath.initialize( listPoint, sw::SplineType::CatmullRom, true, kSampleCount ) );
+    SW_REQUIRE_TRUE( scenePath.initialize( points, sw::SplineType::CatmullRom, true, kSampleCount ) );
     sw::KartTrackDef sceneDef = def;
-    sceneDef._listControlPoint.clear(); // 씬 스플라인 트랙은 점을 적지 않는다
+    sceneDef._controlPoints.clear(); // 씬 스플라인 트랙은 점을 적지 않는다
     sw::KartTrack sceneTrack;
     SW_REQUIRE_TRUE( sceneTrack.initialize( sceneDef, scenePath ) );
     SW_EXPECT_NEAR( track.getLength(), sceneTrack.getLength(), 1.0e-4f );
     SW_EXPECT_NEAR( track.getGate( 1 )._distance, sceneTrack.getGate( 1 )._distance, 1.0e-4f );
 
     sw::SplinePath openPath;
-    SW_REQUIRE_TRUE( openPath.initialize( listPoint, sw::SplineType::CatmullRom, false, kSampleCount ) );
+    SW_REQUIRE_TRUE( openPath.initialize( points, sw::SplineType::CatmullRom, false, kSampleCount ) );
     SW_EXPECT_FALSE( sceneTrack.initialize( sceneDef, openPath ) );
     SW_EXPECT_FALSE( sceneTrack.isValid() );
 }
@@ -699,7 +699,7 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
     sand._id   = "sand";
     sand._from = 0.7f;
     sand._to   = 0.74f;
-    road._listSection.push_back( sand );
+    road._sections.push_back( sand );
 
     sw::KartTrackDef       def = KartTestUtil::makeRingDef( 3, {} );
     sw::KartSurfaceZoneDef fromRoad;
@@ -708,15 +708,15 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
     sw::KartSurfaceZoneDef ownSpan;
     ownSpan._from        = 0.1f;
     ownSpan._to          = 0.2f;
-    def._listSurfaceZone = { fromRoad, ownSpan };
+    def._surfaceZones = { fromRoad, ownSpan };
 
     sw::KartTrackDef applied = def;
     SW_REQUIRE_TRUE( applied.applyRoad( &road ) );
     SW_EXPECT_NEAR( 9.0f, applied._width, kKartTolerance );
-    SW_EXPECT_NEAR( 0.7f, applied._listSurfaceZone[0]._from, kKartTolerance );
-    SW_EXPECT_NEAR( 0.74f, applied._listSurfaceZone[0]._to, kKartTolerance );
-    SW_EXPECT_NEAR( 0.1f, applied._listSurfaceZone[1]._from, kKartTolerance );
-    SW_EXPECT_NEAR( 0.2f, applied._listSurfaceZone[1]._to, kKartTolerance );
+    SW_EXPECT_NEAR( 0.7f, applied._surfaceZones[0]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.74f, applied._surfaceZones[0]._to, kKartTolerance );
+    SW_EXPECT_NEAR( 0.1f, applied._surfaceZones[1]._from, kKartTolerance );
+    SW_EXPECT_NEAR( 0.2f, applied._surfaceZones[1]._to, kKartTolerance );
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( applied ) );
     SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
@@ -725,7 +725,7 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
 
     sw::KartTrackDef noRoad = def;
     SW_EXPECT_FALSE( noRoad.applyRoad( nullptr ) );
-    road._listSection.clear();
+    road._sections.clear();
     sw::KartTrackDef missing = def;
     SW_EXPECT_FALSE( missing.applyRoad( &road ) );
     sw::KartTrackDef plain = KartTestUtil::makeRingDef( 3, {} );
@@ -772,7 +772,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     SW_REQUIRE_TRUE( track.initialize( *pDef ) );
     SW_EXPECT_EQUAL( 2, track.getCheckpointCount() );
     SW_EXPECT_EQUAL( size_t( 1 ), track.getItemBoxPositions().size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), track.getDef()._listBoostPad.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), track.getDef()._boostPads.size() );
     SW_EXPECT_NEAR( track.getLength() * 0.25f, track.getGate( 1 )._distance, 0.01f );
 }
 
@@ -1108,7 +1108,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysSamePath )
     pad._width           = 30.0f;
     pad._length          = 8.0f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listBoostPad.push_back( pad );
+    def._boostPads.push_back( pad );
 
     SW_REQUIRE_TRUE( _track.initialize( def ) );
     initializeRace( _race, _settings );
@@ -1210,7 +1210,7 @@ SW_TEST_CASE_F( KartRaceTest, LapsRequireEveryCheckpointInOrder )
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::LapCompleted ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::FinalLap ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._lapStepCounts.size() );
     SW_EXPECT_TRUE( racer( 0 )._bestLapTime.has_value() );
     SW_EXPECT_TRUE( raceBestLapTime().has_value() );
 
@@ -1222,7 +1222,7 @@ SW_TEST_CASE_F( KartRaceTest, LapsRequireEveryCheckpointInOrder )
     SW_EXPECT_TRUE( racer( 0 )._bFinished == SW_TRUE );
     SW_EXPECT_EQUAL( 1, racer( 0 )._finishPlace );
     SW_EXPECT_TRUE( racer( 0 )._finishTime.has_value() );
-    SW_EXPECT_EQUAL( size_t( 2 ), racer( 0 )._listLapStepCount.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), racer( 0 )._lapStepCounts.size() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::Finished ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::RaceEnded ) );
 }
@@ -1241,15 +1241,15 @@ SW_TEST_CASE_F( KartRaceTest, RevokedLapLeavesNoBestTime )
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_EXPECT_EQUAL( 1, racer( 0 )._lap );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::LapRevoked ) );
-    SW_EXPECT_TRUE( racer( 0 )._listLapStepCount.empty() );
+    SW_EXPECT_TRUE( racer( 0 )._lapStepCounts.empty() );
     SW_EXPECT_FALSE( racer( 0 )._bestLapTime.has_value() );
     SW_EXPECT_FALSE( raceBestLapTime().has_value() );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, true ) ); // 다시 넘으면 그 바퀴의 시작부터 잰다
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
-    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._lapStepCounts.size() );
     SW_REQUIRE_TRUE( raceBestLapTime().has_value() );
-    SW_EXPECT_NEAR( _race.toSeconds( racer( 0 )._listLapStepCount[0] ), *raceBestLapTime(), kKartTolerance );
+    SW_EXPECT_NEAR( _race.toSeconds( racer( 0 )._lapStepCounts[0] ), *raceBestLapTime(), kKartTolerance );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) ); // 1 바퀴를 지우고 출발선 전으로
@@ -1708,7 +1708,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     sw::KartItemBoxDef box;
     box._at              = 0.25f;
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    def._listItemBox.push_back( box );
+    def._itemBoxes.push_back( box );
     _settings._itemBoxRespawn = sw::Duration::fromSeconds( 0.1 );
     open( def, 1 );
     const sw::float3 boxPosition = _track.getItemBoxPositions()[0];
@@ -1734,7 +1734,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     SW_EXPECT_FALSE( _race.isItemBoxActive( 0 ) ); // 들고 있어도 깨진다
     SW_EXPECT_EQUAL( sw::hashed_string( "green" ), racer( 0 )._itemID );
     SW_EXPECT_EQUAL( 2, countEvents( sw::KartRaceEvent::Type::ItemBoxTaken ) );
-    for ( const sw::KartRaceEvent& event : _listEvent )
+    for ( const sw::KartRaceEvent& event : _events )
     {
         if ( event._type == sw::KartRaceEvent::Type::ItemBoxTaken && event._time > 0.0f )
             lastTaken = event._itemID;
@@ -1947,7 +1947,7 @@ SW_TEST_CASE_F( KartRaceTest, RaceDeterminism )
     {
         sw::KartItemBoxDef box;
         box._at = at;
-        def._listItemBox.push_back( box );
+        def._itemBoxes.push_back( box );
     }
     SW_REQUIRE_TRUE( _track.initialize( def ) );
     _settings._bRubberBand    = true;
@@ -2089,7 +2089,7 @@ SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     sw::KartCoinDef  coin;
     coin._at = 0.02f;
-    def._listCoin.push_back( coin );
+    def._coins.push_back( coin );
     def._coinReach = 30.0f;
     SW_REQUIRE_TRUE( _track.initialize( def ) );
     initializeRace( _race, _settings );

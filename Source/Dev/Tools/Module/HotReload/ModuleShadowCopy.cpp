@@ -63,14 +63,14 @@ namespace sw
                 }
                 inoutLibraryName._current = generationName;
 
-                vector<string> listImportName;
-                if ( ModuleLibraryPatch::readImportDLLNames( inoutBytes, ModuleLibraryPatch::ImportTable::Load, listImportName ) == false )
+                vector<string> importNames;
+                if ( ModuleLibraryPatch::readImportDLLNames( inoutBytes, ModuleLibraryPatch::ImportTable::Load, importNames ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleNotPE32Image", "Module %# is not a PE32+ image this loader can read - refusing its shadow copy", params._moduleName );
                     return false;
                 }
                 // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 목록에 없다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
-                for ( const ShadowCopyModuleLibrary& dependencyLibrary : params._listDependencyLibrary )
+                for ( const ShadowCopyModuleLibrary& dependencyLibrary : params._dependencyLibraries )
                 {
                     const ShadowLibraryNameState& dependency = *dependencyLibrary._pLibraryName;
                     if ( dependency._original.empty() || dependency._current.empty() )
@@ -79,11 +79,11 @@ namespace sw
                 }
 
                 // 의존 목록에 없이 등록된 모듈을 원본 이름으로 부르면 OS 로더가 원본 DLL 을 한 벌 더 올린다(같은 모듈 두 벌 — 정적 상태 · 타입 등록이 갈린다).
-                if ( ModuleLibraryPatch::readImportDLLNames( inoutBytes, ModuleLibraryPatch::ImportTable::Load, listImportName ) == false )
+                if ( ModuleLibraryPatch::readImportDLLNames( inoutBytes, ModuleLibraryPatch::ImportTable::Load, importNames ) == false )
                     return false;
-                for ( const string& importName : listImportName )
+                for ( const string& importName : importNames )
                 {
-                    for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
+                    for ( const ShadowCopyModuleLibrary& registeredLibrary : params._registeredLibraries )
                     {
                         const ShadowLibraryNameState& registered   = *registeredLibrary._pLibraryName;
                         const bool                    bOtherModule = registeredLibrary._moduleName != params._moduleName && registered._original.empty() == false;
@@ -114,7 +114,7 @@ namespace sw
                 // 나머지는 원본 이름으로 남아 원본이 한 벌 더 올라온다(같은 타입이 두 번 등록된다). 그래서 등록된 모듈을 모두 본다(부르지 않는 이름은 아무것도 바꾸지 않는다).
                 // 연쇄 리로드는 의존 순서로 prepare 하므로, 같은 연쇄에서 바뀌는 의존은 이미 새 이름을 가지고 있다(`_current`).
                 // 이 매니저가 로드하지 않은 의존(Engine 등)은 목록에 없어 원래 이름 그대로 둔다.
-                for ( const ShadowCopyModuleLibrary& registeredLibrary : params._listRegisteredLibrary )
+                for ( const ShadowCopyModuleLibrary& registeredLibrary : params._registeredLibraries )
                 {
                     const ShadowLibraryNameState& registered = *registeredLibrary._pLibraryName;
                     if ( registered._original.empty() || registered._current.empty() )
@@ -144,12 +144,12 @@ namespace sw
         // 지연 import 디렉터리가 있으면 서술자를 읽든 못 읽든 올리지 않는다 — 지연 import 가 없다고 말할 수 없다.
         if ( ModuleLibraryPatch::hasImportFolder( bytes, ModuleLibraryPatch::ImportTable::Delay ) == false )
             return false;
-        vector<string> listDLLName;
-        (void)ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, listDLLName ); // 로그의 이름만 — 못 읽으면 비어 있다
+        vector<string> dllNames;
+        (void)ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, dllNames ); // 로그의 이름만 — 못 읽으면 비어 있다
         SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleDelayLoadedImports", "Module %# (%#) has delay-loaded imports (first: %#, %# DLL(s)) - module images must bind every import when they load, because the "
                                                                             "lld delay-load thunk corrupts the float arguments of the first call. Rebuild it without /DELAYLOAD; refusing to load it",
-                         moduleName, modulePath, listDLLName.empty() ? "unreadable import table" : listDLLName.front().c_str(),
-                         static_cast<uint32>( listDLLName.size() ) );
+                         moduleName, modulePath, dllNames.empty() ? "unreadable import table" : dllNames.front().c_str(),
+                         static_cast<uint32>( dllNames.size() ) );
         SW_ASSERT( false && "A module image with delay-loaded imports must not be loaded" );
         return true;
 #else
@@ -226,33 +226,33 @@ namespace sw
         return true;
     }
 
-    void ModuleShadowCopy::removeArtifacts( span<const AbsolutePath> listShadowPath )
+    void ModuleShadowCopy::removeArtifacts( span<const AbsolutePath> shadowPaths )
     {
-        vector<AbsolutePath> listFile;
-        for ( const AbsolutePath& shadowPath : listShadowPath )
+        vector<AbsolutePath> files;
+        for ( const AbsolutePath& shadowPath : shadowPaths )
         {
             if ( shadowPath.empty() )
                 continue;
-            listFile.push_back( shadowPath );
-            listFile.push_back( getDebugSymbolPath( shadowPath ) );
+            files.push_back( shadowPath );
+            files.push_back( getDebugSymbolPath( shadowPath ) );
         }
         // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
-        vector<uint8> listRemoved;
-        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalType::QuietFile, listRemoved );
+        vector<uint8> removedList;
+        (void)engine::PathRemovalUtil::removePaths( files, engine::PathRemovalType::QuietFile, removedList );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
-        vector<AbsolutePath> listEmptyFolder;
-        for ( const AbsolutePath& shadowPath : listShadowPath )
+        vector<AbsolutePath> emptyFolders;
+        for ( const AbsolutePath& shadowPath : shadowPaths )
         {
             if ( shadowPath.empty() )
                 continue;
             const AbsolutePath   parentFolderPath = shadowPath.getParent();
-            vector<AbsolutePath> listLeftFile;
-            const bool           bCopyFolderEmpty = FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty();
+            vector<AbsolutePath> leftFiles;
+            const bool           bCopyFolderEmpty = FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", leftFiles, ScanDepth::TopOnly ) && leftFiles.empty();
             if ( bCopyFolderEmpty )
-                listEmptyFolder.push_back( parentFolderPath );
+                emptyFolders.push_back( parentFolderPath );
         }
-        (void)engine::PathRemovalUtil::removePaths( listEmptyFolder, engine::PathRemovalType::Folder, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( emptyFolders, engine::PathRemovalType::Folder, removedList );
 #endif
     }
 
@@ -295,50 +295,50 @@ namespace sw
 
     uint32 ModuleShadowCopy::removeCopies( const AbsolutePath& rootFolderPath )
     {
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( rootFolderPath, "", listFile, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> files;
+        if ( FileUtil::collectFiles( rootFolderPath, "", files, ScanDepth::TopOnly ) == false )
             return 0; // 아직 아무것도 쓰지 않았다
-        vector<AbsolutePath> listFolder;
-        (void)FileUtil::collectFolders( rootFolderPath, listFolder, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
+        vector<AbsolutePath> folders;
+        (void)FileUtil::collectFolders( rootFolderPath, folders, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
 
         // 바닥 파일 뒤에 폴더 안 파일을 이어 붙여 한 번에 지운다(모듈마다 둘~셋이라 하나씩 지우면 종료가 모듈 수만큼 기다린다).
         // 아직 올려 둔 사본은 지워지지 않는다(예상된 실패 — 알리지 않는다).
-        const size_t         topFileCount = listFile.size();
-        vector<AbsolutePath> listScannedFolder;
-        vector<size_t>       listFileEnd; // listScannedFolder[k] 의 파일은 listFile 의 [이전 끝, listFileEnd[k]) 이다
-        for ( const AbsolutePath& folderPath : listFolder )
+        const size_t         topFileCount = files.size();
+        vector<AbsolutePath> scannedFolders;
+        vector<size_t>       fileEnds; // scannedFolders[k] 의 파일은 files 의 [이전 끝, fileEnds[k]) 이다
+        for ( const AbsolutePath& folderPath : folders )
         {
-            vector<AbsolutePath> listCopyFile;
-            if ( FileUtil::collectFiles( folderPath, "", listCopyFile, ScanDepth::TopOnly ) == false )
+            vector<AbsolutePath> copyFiles;
+            if ( FileUtil::collectFiles( folderPath, "", copyFiles, ScanDepth::TopOnly ) == false )
                 continue;
-            listFile.insert( listFile.end(), listCopyFile.begin(), listCopyFile.end() );
-            listScannedFolder.push_back( folderPath );
-            listFileEnd.push_back( listFile.size() );
+            files.insert( files.end(), copyFiles.begin(), copyFiles.end() );
+            scannedFolders.push_back( folderPath );
+            fileEnds.push_back( files.size() );
         }
-        vector<uint8> listRemoved;
-        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalType::QuietFile, listRemoved );
+        vector<uint8> removedList;
+        (void)engine::PathRemovalUtil::removePaths( files, engine::PathRemovalType::QuietFile, removedList );
 
         uint32 removedCount{ 0 };
         for ( size_t index = 0; index < topFileCount; ++index )
         {
-            removedCount += listRemoved[index] == SW_TRUE ? 1u : 0u;
+            removedCount += removedList[index] == SW_TRUE ? 1u : 0u;
         }
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 안의 파일을 다 지웠을 때만 폴더를 지운다(아직 매핑된 사본은 남는다).
-        vector<AbsolutePath> listEmptiedFolder;
+        vector<AbsolutePath> emptiedFolders;
         size_t               fileBegin = topFileCount;
-        for ( size_t folderIndex = 0; folderIndex < listScannedFolder.size(); ++folderIndex )
+        for ( size_t folderIndex = 0; folderIndex < scannedFolders.size(); ++folderIndex )
         {
             bool bEmptied{ true };
-            for ( size_t index = fileBegin; index < listFileEnd[folderIndex]; ++index )
+            for ( size_t index = fileBegin; index < fileEnds[folderIndex]; ++index )
             {
-                bEmptied = bEmptied && listRemoved[index] == SW_TRUE;
+                bEmptied = bEmptied && removedList[index] == SW_TRUE;
             }
             if ( bEmptied )
-                listEmptiedFolder.push_back( listScannedFolder[folderIndex] );
-            fileBegin = listFileEnd[folderIndex];
+                emptiedFolders.push_back( scannedFolders[folderIndex] );
+            fileBegin = fileEnds[folderIndex];
         }
-        vector<uint8> listFolderRemoved;
-        removedCount += engine::PathRemovalUtil::removePaths( listEmptiedFolder, engine::PathRemovalType::Folder, listFolderRemoved );
+        vector<uint8> folderRemovedList;
+        removedCount += engine::PathRemovalUtil::removePaths( emptiedFolders, engine::PathRemovalType::Folder, folderRemovedList );
         return removedCount;
     }
 } // namespace sw

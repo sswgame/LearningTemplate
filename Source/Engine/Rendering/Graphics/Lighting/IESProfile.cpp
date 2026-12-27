@@ -30,36 +30,36 @@ namespace sw
             static constexpr float32 kQuarterTurn   = 90.0f;
             static constexpr float32 kThreeQuarter  = 270.0f;
 
-            /** @brief 오름차순 @p listAngle 에서 @p angle 을 감싸는 두 칸과 그 사이 비율입니다. 범위 밖이면 끝 칸으로 붙인다. */
-            static void findSegment( const vector<float32>& listAngle, float32 angle, size_t& outLower, float32& outFraction )
+            /** @brief 오름차순 @p angles 에서 @p angle 을 감싸는 두 칸과 그 사이 비율입니다. 범위 밖이면 끝 칸으로 붙인다. */
+            static void findSegment( const vector<float32>& angles, float32 angle, size_t& outLower, float32& outFraction )
             {
                 outLower    = 0;
                 outFraction = 0.0f;
-                if ( listAngle.size() < 2 || angle <= listAngle.front() )
+                if ( angles.size() < 2 || angle <= angles.front() )
                     return;
-                if ( angle >= listAngle.back() )
+                if ( angle >= angles.back() )
                 {
-                    outLower    = listAngle.size() - 2;
+                    outLower    = angles.size() - 2;
                     outFraction = 1.0f;
                     return;
                 }
                 size_t upper = 1;
-                while ( listAngle[upper] < angle )
+                while ( angles[upper] < angle )
                 {
                     ++upper;
                 }
                 outLower           = upper - 1;
-                const float32 span = listAngle[upper] - listAngle[outLower];
-                outFraction        = span > 0.0f ? ( angle - listAngle[outLower] ) / span : 0.0f;
+                const float32 span = angles[upper] - angles[outLower];
+                outFraction        = span > 0.0f ? ( angle - angles[outLower] ) / span : 0.0f;
             }
 
-            /** @brief @p listAngle 이 모두 유한하고 엄격한 오름차순이면 true 입니다. */
-            static bool isAscending( const vector<float32>& listAngle )
+            /** @brief @p angles 이 모두 유한하고 엄격한 오름차순이면 true 입니다. */
+            static bool isAscending( const vector<float32>& angles )
             {
-                for ( size_t index = 0; index < listAngle.size(); ++index )
+                for ( size_t index = 0; index < angles.size(); ++index )
                 {
-                    const bool bNotAbovePrevious = index > 0 && listAngle[index] <= listAngle[index - 1];
-                    if ( MathUtil::isFinite( listAngle[index] ) == false || bNotAbovePrevious )
+                    const bool bNotAbovePrevious = index > 0 && angles[index] <= angles[index - 1];
+                    if ( MathUtil::isFinite( angles[index] ) == false || bNotAbovePrevious )
                         return false;
                 }
                 return true;
@@ -92,14 +92,14 @@ namespace sw
         const string_view tiltValue  = StringUtil::trim( text.substr( valueStart, lineEnd == string_view::npos ? string_view::npos : lineEnd - valueStart ) );
         const string_view body       = lineEnd == string_view::npos ? string_view{} : text.substr( lineEnd );
 
-        vector<float32> listNumber;
+        vector<float32> numbers;
         bool            bAllNumbers = true;
         StringUtil::forEachToken( body, " \t\r\n,", [&]( string_view token )
         {
             float32 value = 0.0f;
             bAllNumbers   = StringUtil::parseFloat( token, value ) && MathUtil::isFinite( value );
             if ( bAllNumbers )
-                listNumber.push_back( value );
+                numbers.push_back( value );
             return bAllNumbers;
         } );
         if ( bAllNumbers == false )
@@ -109,22 +109,22 @@ namespace sw
         if ( tiltValue == "INCLUDE" )
         {
             // 램프-기구 배치 · 기울기 각 수 · 각 · 배율. 기울기 보정은 쓰지 않는다.
-            const bool bTiltCountUnusable = listNumber.size() < 2 || listNumber[1] < 0.0f || listNumber[1] > Internal::kMaxAngleCount;
+            const bool bTiltCountUnusable = numbers.size() < 2 || numbers[1] < 0.0f || numbers[1] > Internal::kMaxAngleCount;
             if ( bTiltCountUnusable )
                 return unexpected( Error{ ErrorType::InvalidArgument, "IES TILT=INCLUDE data is truncated" } );
-            cursor = 2 + 2 * static_cast<size_t>( listNumber[1] );
+            cursor = 2 + 2 * static_cast<size_t>( numbers[1] );
         }
         else if ( tiltValue != "NONE" )
         {
             return unexpected( Error{ ErrorType::Unsupported, "IES TILT file reference is not supported", tiltValue } );
         }
-        if ( listNumber.size() < cursor + Internal::kHeaderNumberCount )
+        if ( numbers.size() < cursor + Internal::kHeaderNumberCount )
             return unexpected( Error{ ErrorType::InvalidArgument, "IES file header is truncated" } );
 
-        const float32 multiplier      = listNumber[cursor + Internal::kMultiplierIndex];
-        const float32 verticalCount   = listNumber[cursor + Internal::kVerticalIndex];
-        const float32 horizontalCount = listNumber[cursor + Internal::kHorizontalIndex];
-        if ( listNumber[cursor + Internal::kPhotometricIndex] != Internal::kPhotometricTypeC )
+        const float32 multiplier      = numbers[cursor + Internal::kMultiplierIndex];
+        const float32 verticalCount   = numbers[cursor + Internal::kVerticalIndex];
+        const float32 horizontalCount = numbers[cursor + Internal::kHorizontalIndex];
+        if ( numbers[cursor + Internal::kPhotometricIndex] != Internal::kPhotometricTypeC )
             return unexpected( Error{ ErrorType::Unsupported, "IES photometric type is not Type C" } );
         const bool bCountOutOfRange = verticalCount < 1.0f || horizontalCount < 1.0f || verticalCount > Internal::kMaxAngleCount || horizontalCount > Internal::kMaxAngleCount;
         const bool bCountFractional = verticalCount != MathUtil::floor( verticalCount ) || horizontalCount != MathUtil::floor( horizontalCount );
@@ -135,25 +135,25 @@ namespace sw
 
         const size_t verticalSize   = static_cast<size_t>( verticalCount );
         const size_t horizontalSize = static_cast<size_t>( horizontalCount );
-        if ( listNumber.size() < cursor + verticalSize + horizontalSize + verticalSize * horizontalSize )
+        if ( numbers.size() < cursor + verticalSize + horizontalSize + verticalSize * horizontalSize )
             return unexpected( Error{ ErrorType::InvalidArgument, "IES file has fewer candela values than its angle counts" } );
 
         IESProfile profile;
-        profile._listVerticalAngle.assign( listNumber.begin() + static_cast<ptrdiff_t>( cursor ), listNumber.begin() + static_cast<ptrdiff_t>( cursor + verticalSize ) );
+        profile._verticalAngles.assign( numbers.begin() + static_cast<ptrdiff_t>( cursor ), numbers.begin() + static_cast<ptrdiff_t>( cursor + verticalSize ) );
         cursor += verticalSize;
-        profile._listHorizontalAngle.assign( listNumber.begin() + static_cast<ptrdiff_t>( cursor ), listNumber.begin() + static_cast<ptrdiff_t>( cursor + horizontalSize ) );
+        profile._horizontalAngles.assign( numbers.begin() + static_cast<ptrdiff_t>( cursor ), numbers.begin() + static_cast<ptrdiff_t>( cursor + horizontalSize ) );
         cursor += horizontalSize;
-        if ( Internal::isAscending( profile._listVerticalAngle ) == false || Internal::isAscending( profile._listHorizontalAngle ) == false )
+        if ( Internal::isAscending( profile._verticalAngles ) == false || Internal::isAscending( profile._horizontalAngles ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "IES angles are not strictly ascending" } );
-        profile._listCandela.reserve( verticalSize * horizontalSize );
+        profile._candelas.reserve( verticalSize * horizontalSize );
         for ( size_t index = 0; index < verticalSize * horizontalSize; ++index )
         {
-            const float32 candela = listNumber[cursor + index];
+            const float32 candela = numbers[cursor + index];
             if ( candela < 0.0f )
                 return unexpected( Error{ ErrorType::InvalidArgument, "IES candela value is negative" } );
-            profile._listCandela.push_back( candela * multiplier );
+            profile._candelas.push_back( candela * multiplier );
         }
-        profile.bakeTable( profile._listBakedValue );
+        profile.bakeTable( profile._bakedValues );
         return profile;
     }
 
@@ -179,7 +179,7 @@ namespace sw
     float32 IESProfile::findMaxCandela() const
     {
         float32 maxCandela = 0.0f;
-        for ( const float32 candela : _listCandela )
+        for ( const float32 candela : _candelas )
         {
             maxCandela = MathUtil::max( maxCandela, candela );
         }
@@ -192,10 +192,10 @@ namespace sw
         float32 angle  = MathUtil::fmod( horizontalDegrees, Internal::kFullTurn );
         if ( angle < 0.0f )
             angle += Internal::kFullTurn;
-        if ( _listHorizontalAngle.size() < 2 )
+        if ( _horizontalAngles.size() < 2 )
             return angle; // 축 대칭 — 줄이 하나라 각을 보지 않는다
-        const float32 first = _listHorizontalAngle.front();
-        const float32 last  = _listHorizontalAngle.back();
+        const float32 first = _horizontalAngles.front();
+        const float32 last  = _horizontalAngles.back();
         if ( last <= Internal::kQuarterTurn + MathUtil::kCoarseEpsilon )
         {
             // 사분면 대칭: 0° ~ 90° 하나가 네 사분면을 덮는다.
@@ -217,32 +217,32 @@ namespace sw
     float32 IESProfile::sampleCandela( float32 verticalDegrees, float32 horizontalDegrees ) const
     {
         using Internal = IESProfileInternal;
-        if ( _listVerticalAngle.empty() || _listHorizontalAngle.empty() )
+        if ( _verticalAngles.empty() || _horizontalAngles.empty() )
             return 0.0f;
         // 표가 덮지 않는 수직각(아래 반구만 잰 기구의 위쪽 등)은 빛이 나가지 않는다.
-        if ( verticalDegrees < _listVerticalAngle.front() - MathUtil::kCoarseEpsilon || verticalDegrees > _listVerticalAngle.back() + MathUtil::kCoarseEpsilon )
+        if ( verticalDegrees < _verticalAngles.front() - MathUtil::kCoarseEpsilon || verticalDegrees > _verticalAngles.back() + MathUtil::kCoarseEpsilon )
             return 0.0f;
         size_t  verticalLower = 0;
         float32 verticalFraction{ 0.0f };
-        Internal::findSegment( _listVerticalAngle, verticalDegrees, verticalLower, verticalFraction );
+        Internal::findSegment( _verticalAngles, verticalDegrees, verticalLower, verticalFraction );
         size_t  horizontalLower = 0;
         float32 horizontalFraction{ 0.0f };
-        Internal::findSegment( _listHorizontalAngle, foldHorizontal( horizontalDegrees ), horizontalLower, horizontalFraction );
+        Internal::findSegment( _horizontalAngles, foldHorizontal( horizontalDegrees ), horizontalLower, horizontalFraction );
 
-        const size_t verticalSize    = _listVerticalAngle.size();
+        const size_t verticalSize    = _verticalAngles.size();
         const size_t verticalUpper   = MathUtil::min( verticalLower + 1, verticalSize - 1 );
-        const size_t horizontalUpper = MathUtil::min( horizontalLower + 1, _listHorizontalAngle.size() - 1 );
+        const size_t horizontalUpper = MathUtil::min( horizontalLower + 1, _horizontalAngles.size() - 1 );
         const auto   readCandela     = [&]( size_t horizontal, size_t vertical )
-        { return _listCandela[horizontal * verticalSize + vertical]; };
+        { return _candelas[horizontal * verticalSize + vertical]; };
         const float32 lowerRow = MathUtil::lerp( readCandela( horizontalLower, verticalLower ), readCandela( horizontalLower, verticalUpper ), verticalFraction );
         const float32 upperRow = MathUtil::lerp( readCandela( horizontalUpper, verticalLower ), readCandela( horizontalUpper, verticalUpper ), verticalFraction );
         return MathUtil::lerp( lowerRow, upperRow, horizontalFraction );
     }
 
-    void IESProfile::bakeTable( vector<float32>& outListValue ) const
+    void IESProfile::bakeTable( vector<float32>& outValues ) const
     {
         using Internal = IESProfileInternal;
-        outListValue.assign( static_cast<size_t>( kBakedVerticalCount ) * kBakedHorizontalCount, 0.0f );
+        outValues.assign( static_cast<size_t>( kBakedVerticalCount ) * kBakedHorizontalCount, 0.0f );
         const float32 maxCandela = findMaxCandela();
         if ( maxCandela <= 0.0f )
             return; // 빛이 없는 프로필 — 표가 모두 0 이다
@@ -251,8 +251,8 @@ namespace sw
             const float32 horizontalDegrees = Internal::kFullTurn * static_cast<float32>( horizontal ) / static_cast<float32>( kBakedHorizontalCount );
             for ( uint32 vertical = 0; vertical < kBakedVerticalCount; ++vertical )
             {
-                const float32 verticalDegrees                                                    = Internal::kHalfTurn * static_cast<float32>( vertical ) / static_cast<float32>( kBakedVerticalCount - 1 );
-                outListValue[static_cast<size_t>( horizontal ) * kBakedVerticalCount + vertical] = sampleCandela( verticalDegrees, horizontalDegrees ) / maxCandela;
+                const float32 verticalDegrees                                                 = Internal::kHalfTurn * static_cast<float32>( vertical ) / static_cast<float32>( kBakedVerticalCount - 1 );
+                outValues[static_cast<size_t>( horizontal ) * kBakedVerticalCount + vertical] = sampleCandela( verticalDegrees, horizontalDegrees ) / maxCandela;
             }
         }
     }

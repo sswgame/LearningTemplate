@@ -38,9 +38,9 @@ namespace sw
         Component::onBeginPlay();
         if ( _bar.isEmpty() == false )
             return;
-        for ( size_t index = 0; index < _listDefault.size(); ++index )
+        for ( size_t index = 0; index < _defaultList.size(); ++index )
         {
-            if ( _bar.assign( static_cast<int32>( index ), _listDefault[index] ) == false )
+            if ( _bar.assign( static_cast<int32>( index ), _defaultList[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "QuickSlot.TooManyDefaults", "QuickSlotComponent on '%#': more default slots than %#", getOwner().getName().c_str(), QuickSlotBar::kSlotCount );
                 break;

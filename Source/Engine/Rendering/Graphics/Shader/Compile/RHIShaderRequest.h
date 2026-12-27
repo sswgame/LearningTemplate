@@ -27,7 +27,7 @@ namespace sw
      */
     struct SW_API RHIGraphicsStageShape
     {
-        uint32                 _numRenderTargets;       ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)
+        uint32                 _renderTargetCount;      ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)
         uint8                  _bHasPixelShader    : 1; ///< 픽셀 스테이지를 붙이는가
         uint8                  _bDepthOnly         : 1; ///< 뎁스만 쓰는 파이프라인인가(RT 0 개 + 뎁스 테스트)
         uint8                  _bHasGeometryShader : 1; ///< 지오메트리 스테이지를 붙이는가
@@ -35,7 +35,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved           : 4;
 
         RHIGraphicsStageShape() noexcept
-            : _numRenderTargets{ 1 }
+            : _renderTargetCount{ 1 }
             , _bHasPixelShader{ SW_FALSE }
             , _bDepthOnly{ SW_FALSE }
             , _bHasGeometryShader{ SW_FALSE }
@@ -66,7 +66,7 @@ namespace sw
     {
         /**
          * @brief 그래픽스 파이프라인 디스크립터를 해석합니다.
-         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_listShaderDefine` 은 붙는 스테이지 모두에 같이 붙고,
+         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_shaderDefines` 은 붙는 스테이지 모두에 같이 붙고,
          *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
          *          아니면 1 이상으로 정규화합니다.
          *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
@@ -84,12 +84,12 @@ namespace sw
          * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `ShaderMacroDefine::appendParsed`).
          * @details 네 백엔드의 컴퓨트 PSO 생성과 셋업의 셰이더 데우기(`FramePSOManager::createPassPSOs`)가 같은 함수로 지어 셰이더 캐시 키가 같다 — 데운 것을 생성이 적중한다.
          */
-        static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat );
+        static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat );
         /**
-         * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::collectStages`)을 @p inoutListShader 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
+         * @brief 그래픽스 서술 @p desc 의 붙는 스테이지 요청(`RHIGraphicsShaderRequest::collectStages`)을 @p inoutShaders 뒤에 더합니다. 셰이더 데우기 · 미리 요청이 쓴다.
          * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다. @p capabilities 도 그 장치의 것이어야 한다.
          */
-        static void appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );
+        static void appendGraphicsStages( RHIBackend targetFormat, const RHICapabilities& capabilities, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutShaders );
 
         /**
          * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.
@@ -97,7 +97,7 @@ namespace sw
          */
         [[nodiscard]] static bool populateGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
         /** @brief 컴퓨트 PSO 앞단의 본문입니다(`resolveCompute` → 컴파일). 실패면 오류 로그와 false 입니다. */
-        [[nodiscard]] static bool populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
+        [[nodiscard]] static bool populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
 
         /**
          * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::MeshVertexTable::getAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).

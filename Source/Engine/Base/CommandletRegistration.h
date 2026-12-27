@@ -152,10 +152,10 @@ namespace sw
         static RegistrationList<const CommandletRegistration>& getEntries();
 
         /**
-         * @brief @p listRegistration 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
+         * @brief @p registrations 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
          * @details 등록 목록과 떼어 둔 것은 테스트가 자기 줄로 고르는 규칙을 보게 하려는 것이다. 목록은 우선순위 순이어야 한다(`runRequested` 가 그 순서로 넘긴다).
          */
-        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline );
+        static CommandletSelection selectAndRun( span<const CommandletRegistration* const> registrations, CommandletContext& context, CommandletLeakBaseline leakBaseline );
         /** @brief 등록된 작업으로 `selectAndRun` 합니다. */
         static CommandletSelection runRequested( CommandletContext& context );
         /**
@@ -166,10 +166,10 @@ namespace sw
         /** @brief 이 명령줄로 설 모듈 호스트의 여는 방법입니다. 청해진 작업 가운데 우선순위가 가장 앞선 것(`selectAndRun` 이 고를 것)의 값이고, 없으면 `ShadowCopy` 입니다. */
         [[nodiscard]] static ModuleOpenMode findModuleOpenMode( const CommandLine& commandLine );
         /**
-         * @brief @p listRegistration 가운데 청해진 작업이 하나라도 소스를 읽으면 `Source`, 아니면 `Any` 입니다.
+         * @brief @p registrations 가운데 청해진 작업이 하나라도 소스를 읽으면 `Source`, 아니면 `Any` 입니다.
          * @details 고른 하나만이 아니라 청해진 모두를 본다. 에디터 모듈 작업은 고른 작업과 따로 엔진이 선 뒤에 돈다(`EditorModuleCommandlet::runRequested`).
          */
-        [[nodiscard]] static CommandletContent findRequiredContent( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine );
+        [[nodiscard]] static CommandletContent findRequiredContent( span<const CommandletRegistration* const> registrations, const CommandLine& commandLine );
         /** @brief 등록된 작업으로 `findRequiredContent` 합니다. */
         [[nodiscard]] static CommandletContent findRequiredContent( const CommandLine& commandLine );
     };

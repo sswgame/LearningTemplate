@@ -270,7 +270,7 @@
        시나리오 automation/side_scroll_conquest 이 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="sidescrollconquest" map="guid:f4ba8188db426dad1d7196a62ffb231d" entry="SceneSwitch" portalSlot="19" saveAllowed="true" features="SideScrollConquest" inputContexts="Movement,SideScrollConquest" catalogs="conquest"/>
   <!-- 별길 순례 미니게임(3D 맵의 턴제 JRPG) — ClassicJRPG 키트. 새벽 쉼터 마을의 문에서 세계 지도를 열어 빈 천문대로 가고, 걸은 거리로 만나는 적을 넘어 끝 방의 식의 문지기를 이기면 이긴다. 파티가 모두 쓰러지면 진다(마을의 기사에게 덤벼도 진다).
-       장소 · 조우 · 보스는 맵 디렉터(JRPGGameModeComponent)의 _listPlace 와 definitions/star_road/star_road.jrpg.xml 이고 이 미니게임 범위에서만 등불 길의 카탈로그를 대신한다(game.pack.xml 의 owner). 몸은 카메라 각도로 구간을 고르는 방향 스프라이트(prefabs/star_road/sprite_body)다.
+       장소 · 조우 · 보스는 맵 디렉터(JRPGGameModeComponent)의 _places 와 definitions/star_road/star_road.jrpg.xml 이고 이 미니게임 범위에서만 등불 길의 카탈로그를 대신한다(game.pack.xml 의 owner). 몸은 카메라 각도로 구간을 고르는 방향 스프라이트(prefabs/star_road/sprite_body)다.
        입력은 걷기 공통 레이어와 JRPG 레이어(input/classic_jrpg/jrpg.input.xml — 지도 열기 JRPG.WorldMap 포함)를 등불 길과 같이 쓴다. 안에서 저장한다(장소 · 조우 거리까지 실린다).
        시나리오 automation/star_road/star_road_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="starroad" map="guid:d64a2baac14846f3a882e8be6478d854" entry="SceneSwitch" portalSlot="52" saveAllowed="true" features="ClassicJRPG" inputContexts="Movement,JRPG" catalogs="jrpg"/>

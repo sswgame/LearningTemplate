@@ -81,10 +81,10 @@ namespace
     struct ScavengerStateBytes
     {
         /** @brief 고철 목록입니다(리플렉션 칸 `ScavengerScrap` 의 선언 순서: 이름 둘, 무게, 번호, 가치, 시신, 날, 양손). */
-        static void writeScraps( sw::Archive& outArchive, const sw::vector<sw::ScavengerScrap>& listScrap )
+        static void writeScraps( sw::Archive& outArchive, const sw::vector<sw::ScavengerScrap>& scraps )
         {
-            outArchive << static_cast<uint32>( listScrap.size() );
-            for ( const sw::ScavengerScrap& scrap : listScrap )
+            outArchive << static_cast<uint32>( scraps.size() );
+            for ( const sw::ScavengerScrap& scrap : scraps )
             {
                 sw::StateIO::writeName( outArchive, scrap._scrapID );
                 sw::StateIO::writeName( outArchive, scrap._areaID );
@@ -144,7 +144,7 @@ namespace
         sw::GameFlags                         _flags{};
         sw::Inventory                         _storage{ _bare._items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
         sw::optional<sw::ScavengerExpedition> _expedition{};
-        sw::vector<sw::ScavengerEvent>        _listEvent{};
+        sw::vector<sw::ScavengerEvent>        _events{};
 
         ScavengerExpeditionTest()
         {
@@ -164,46 +164,46 @@ namespace
             return true;
         }
 
-        /** @brief 쌓인 알림을 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
+        /** @brief 쌓인 알림을 `_events` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( sw::ScavengerEvent::Type type )
         {
-            _expedition->pollEvents( _listEvent );
-            return sw::VectorUtil::countBy<&sw::ScavengerEvent::_type>( _listEvent, type );
+            _expedition->pollEvents( _events );
+            return sw::VectorUtil::countBy<&sw::ScavengerEvent::_type>( _events, type );
         }
 
         /** @brief 이어진 길을 찾아 그곳까지 한 칸씩 걷습니다. 길이 없으면 false 입니다(시설은 방 셋이라 전수로 찾는다). */
         bool walk( sw::ScavengerExpedition& expedition, int32 player, const sw::hashed_string& target )
         {
-            const sw::hashed_string       arrArea[] = { "ship", "outside", "entrance", "room1", "room2" };
-            sw::vector<sw::hashed_string> listVisited{ expedition.findCrewMember( player )->_areaID };
-            sw::vector<int32>             listParent{ -1 };
-            for ( size_t index = 0; index < listVisited.size(); ++index )
+            const sw::hashed_string       areas[] = { "ship", "outside", "entrance", "room1", "room2" };
+            sw::vector<sw::hashed_string> visitedList{ expedition.findCrewMember( player )->_areaID };
+            sw::vector<int32>             parents{ -1 };
+            for ( size_t index = 0; index < visitedList.size(); ++index )
             {
-                if ( listVisited[index] == target )
+                if ( visitedList[index] == target )
                 {
-                    sw::vector<sw::hashed_string> listPath;
-                    for ( int32 step = static_cast<int32>( index ); step > 0; step = listParent[static_cast<size_t>( step )] )
+                    sw::vector<sw::hashed_string> paths;
+                    for ( int32 step = static_cast<int32>( index ); step > 0; step = parents[static_cast<size_t>( step )] )
                     {
-                        listPath.insert( listPath.begin(), listVisited[static_cast<size_t>( step )] );
+                        paths.insert( paths.begin(), visitedList[static_cast<size_t>( step )] );
                     }
-                    for ( const sw::hashed_string& area : listPath )
+                    for ( const sw::hashed_string& area : paths )
                     {
                         if ( expedition.movePlayer( player, area ) != sw::ScavengerActionResult::Ok )
                             return false;
                     }
                     return true;
                 }
-                for ( const sw::hashed_string& area : arrArea )
+                for ( const sw::hashed_string& area : areas )
                 {
                     bool bSeen = false;
-                    for ( const sw::hashed_string& visited : listVisited )
+                    for ( const sw::hashed_string& visited : visitedList )
                     {
                         bSeen = bSeen || visited == area;
                     }
-                    if ( bSeen == false && expedition.getFacility().canTraverse( listVisited[index], area ) )
+                    if ( bSeen == false && expedition.getFacility().canTraverse( visitedList[index], area ) )
                     {
-                        listVisited.push_back( area );
-                        listParent.push_back( static_cast<int32>( index ) );
+                        visitedList.push_back( area );
+                        parents.push_back( static_cast<int32>( index ) );
                     }
                 }
             }
@@ -434,9 +434,9 @@ SW_TEST_CASE( ScavengerCarryTest, SlotsAndTwoHanded )
     SW_REQUIRE_TRUE( carry.tryRemove( 1, taken ) );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::HandsFull, carry.add( ScavengerTestUtil::makeScrap( 5, 50, 5.0f, false ) ) ); // 슬롯이 비어도
 
-    sw::vector<sw::ScavengerScrap> listAll{ ScavengerTestUtil::makeScrap( 7, 1, 1.0f, false ) };
-    carry.takeAll( listAll );
-    SW_EXPECT_EQUAL( size_t( 2 ), listAll.size() ); // 뒤에 붙인다
+    sw::vector<sw::ScavengerScrap> allList{ ScavengerTestUtil::makeScrap( 7, 1, 1.0f, false ) };
+    carry.takeAll( allList );
+    SW_EXPECT_EQUAL( size_t( 2 ), allList.size() ); // 뒤에 붙인다
     SW_EXPECT_EQUAL( 0, carry.getCount() );
     SW_EXPECT_FALSE( carry.isHoldingTwoHanded() );
 }
@@ -467,11 +467,11 @@ SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
     SW_EXPECT_EQUAL( 2, restored.getCount() );
     SW_EXPECT_NEAR( 1025.0f, restored.computeWeight(), kScavengerTolerance );
 
-    const auto readFixture = [&restored]( const sw::vector<sw::ScavengerScrap>& listScrap )
+    const auto readFixture = [&restored]( const sw::vector<sw::ScavengerScrap>& scraps )
     {
         sw::Archive fixture;
         sw::StateBytesTestUtil::appendHeader<sw::ScavengerInventory>( fixture );
-        ScavengerStateBytes::writeScraps( fixture, listScrap );
+        ScavengerStateBytes::writeScraps( fixture, scraps );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );
     };
     const sw::ScavengerScrap good = ScavengerTestUtil::makeScrap( 1, 10, 5.0f, false );
@@ -958,7 +958,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, WipeLosesShipScrapDeterministically )
 
     SW_REQUIRE_EQUAL( size_t( 1 ), _expedition->getShipScrap().size() ); // 셋의 50% 를 올림해 둘을 잃는다
     SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::CrewWiped ) );
-    for ( const sw::ScavengerEvent& event : _listEvent )
+    for ( const sw::ScavengerEvent& event : _events )
     {
         if ( event._type == sw::ScavengerEvent::Type::CrewWiped )
             SW_EXPECT_EQUAL( 2, event._value );
@@ -1086,9 +1086,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatTypesHuntDifferently )
     sw::ScavengerThreat threat;
     threat._areaID  = "room1"; // 방 1 의 부모는 늘 정문 방이다
     threat._bIndoor = SW_TRUE;
-    sw::vector<sw::ScavengerNoise> listNoise;
+    sw::vector<sw::ScavengerNoise> noises;
     const auto                     next = [&]( const utf8* pType, uint32 movingMask )
-    { return threat.computeNextArea( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, listNoise, movingMask ); };
+    { return threat.computeNextArea( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, noises, movingMask ); };
 
     // 어두운 시설에서는 보고 있어도 멈추지 않고, 손전등으로 마주 보면 멈춘다.
     const sw::float2 facing = _expedition->getFacility().computeDirection( "entrance", "room1" );
@@ -1105,9 +1105,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatTypesHuntDifferently )
     sw::ScavengerNoise noise;
     noise._areaID = "entrance";
     noise._remaining.start( sw::Duration::fromSeconds( 1 ) );
-    listNoise.push_back( noise );
+    noises.push_back( noise );
     SW_EXPECT_TRUE( next( "blind", 0 ) == threat._areaID ); // 닿는 칸 0
-    listNoise[0]._reach = 1;
+    noises[0]._reach = 1;
     SW_EXPECT_TRUE( next( "blind", 0 ) == sw::hashed_string( "entrance" ) );
 
     // 불을 끄고 서 있으면 지나치고, 걷거나 켜면 보인다.
@@ -1127,9 +1127,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
     sw::ScavengerThreat threat;
     threat._areaID  = "entrance";
     threat._bIndoor = SW_TRUE;
-    sw::vector<sw::ScavengerNoise> listNoise;
+    sw::vector<sw::ScavengerNoise> noises;
     const auto                     canThreatDamage = [&]( const utf8* pType, uint32 movingMask )
-    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, listNoise, movingMask, 0 ); };
+    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, noises, movingMask, 0 ); };
     SW_EXPECT_TRUE( canThreatDamage( "lurker", 0 ) );
     SW_EXPECT_TRUE( canThreatDamage( "statue", 0 ) );
     SW_EXPECT_FALSE( canThreatDamage( "blind", 0 ) );
@@ -1141,7 +1141,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
     sw::ScavengerNoise noise;
     noise._areaID = "entrance";
     noise._remaining.start( sw::Duration::fromSeconds( 1 ) );
-    listNoise.push_back( noise );
+    noises.push_back( noise );
     SW_EXPECT_TRUE( canThreatDamage( "blind", 0 ) );
     threat._areaID = "room1";
     SW_EXPECT_FALSE( canThreatDamage( "lurker", 0 ) );
@@ -1152,19 +1152,19 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
  */
 SW_TEST_CASE_F( ScavengerExpeditionTest, ShovelKillsMortalThreats )
 {
-    sw::vector<sw::ScavengerThreat> listThreat( 2 );
-    listThreat[0]._entryID = "statue";
-    listThreat[0]._areaID  = "entrance";
-    listThreat[1]._entryID = "lurker";
-    listThreat[1]._areaID  = "entrance";
-    listThreat[1]._health  = 2;
+    sw::vector<sw::ScavengerThreat> threats( 2 );
+    threats[0]._entryID = "statue";
+    threats[0]._areaID  = "entrance";
+    threats[1]._entryID = "lurker";
+    threats[1]._areaID  = "entrance";
+    threats[1]._health  = 2;
     sw::optional<sw::ScavengerThreat> killed;
-    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) );
+    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( threats, _catalog, "entrance", killed ) );
     SW_EXPECT_FALSE( killed.has_value() );
-    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) );
+    SW_EXPECT_TRUE( sw::ScavengerThreat::strike( threats, _catalog, "entrance", killed ) );
     SW_EXPECT_TRUE( killed.has_value() );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listThreat.size() ) );
-    SW_EXPECT_FALSE( sw::ScavengerThreat::strike( listThreat, _catalog, "entrance", killed ) ); // 죽지 않는 괴물만 남았다
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( threats.size() ) );
+    SW_EXPECT_FALSE( sw::ScavengerThreat::strike( threats, _catalog, "entrance", killed ) ); // 죽지 않는 괴물만 남았다
 }
 
 /**
@@ -1176,9 +1176,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, RadioReachAndViewCrew )
     SW_EXPECT_EQUAL( 1, _expedition->findViewCrew( 0, 1 ) ); // 우주선에서 안내
     SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
     SW_EXPECT_EQUAL( 0, _expedition->findViewCrew( 0, 1 ) );
-    const sw::vector<sw::hashed_string> listThreat{ "room1" };
-    SW_EXPECT_EQUAL( 0, _expedition->warnCrew( 0, listThreat, false ) ); // 우주선은 두 칸 밖이다
-    SW_EXPECT_EQUAL( 1, _expedition->warnCrew( 0, listThreat, true ) );
+    const sw::vector<sw::hashed_string> threats{ "room1" };
+    SW_EXPECT_EQUAL( 0, _expedition->warnCrew( 0, threats, false ) ); // 우주선은 두 칸 밖이다
+    SW_EXPECT_EQUAL( 1, _expedition->warnCrew( 0, threats, true ) );
     SW_EXPECT_TRUE( _expedition->findCrewMember( 1 )->_warnedAreaID == sw::hashed_string( "room1" ) );
     // HUD 의 경고: 들은 이에게만, 기억한 위협까지의 칸 수다
     SW_EXPECT_FALSE( _expedition->computeWarningSteps( 0 ).has_value() );
@@ -1335,13 +1335,13 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
     const auto step = []( ScavengerDeterminismRun& run, int32 stepIndex )
     {
         sw::ScavengerExpedition& expedition = *run._expedition;
-        const sw::hashed_string  arrRoute[] = { "outside", "entrance", "room1", "room2" };
+        const sw::hashed_string  routes[] = { "outside", "entrance", "room1", "room2" };
         if ( stepIndex == 0 )
             (void)expedition.land();
         if ( 2 <= stepIndex && stepIndex < 6 )
-            (void)expedition.movePlayer( 1, arrRoute[stepIndex - 2] ); // 시설 연결은 시드가 정한다 — 막힌 문은 거절된다
+            (void)expedition.movePlayer( 1, routes[stepIndex - 2] ); // 시설 연결은 시드가 정한다 — 막힌 문은 거절된다
         if ( 20 <= stepIndex && stepIndex < 22 )
-            (void)expedition.movePlayer( 0, arrRoute[stepIndex - 20] );
+            (void)expedition.movePlayer( 0, routes[stepIndex - 20] );
         for ( int32 player = 0; player < 2; ++player )
         {
             const sw::ScavengerCrewMember* pMember = expedition.findCrewMember( player );
@@ -1359,7 +1359,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
         if ( stepIndex == 40 )
             (void)expedition.applyDamage( 1, 500.0f ); // 든 것이 떨어지고 시신이 남는다
         if ( 50 <= stepIndex && stepIndex < 52 )
-            (void)expedition.movePlayer( 0, arrRoute[51 - stepIndex] );
+            (void)expedition.movePlayer( 0, routes[51 - stepIndex] );
         if ( stepIndex == 52 )
         {
             (void)expedition.movePlayer( 0, sw::ScavengerFacility::getShipAreaID() );

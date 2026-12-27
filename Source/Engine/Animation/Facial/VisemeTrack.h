@@ -73,7 +73,7 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
 
         PROPERTY( Tooltip = "Visemes the analysis picks from (at least two; the first one is silence)" )
-        vector<LipSyncViseme> _listViseme;
+        vector<LipSyncViseme> _visemes;
         PROPERTY( Units = Hz, Tooltip = "Low band pass range (low, high)" )
         float2 _lowBandHz{ 150.0f, 600.0f };
         PROPERTY( Units = Hz, Tooltip = "Mid band pass range (low, high)" )
@@ -126,7 +126,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<float32> _listWeight{};
+        vector<float32> _weights{};
     };
 
     /** @brief 비즘 트랙 파일 루트입니다. */
@@ -137,37 +137,37 @@ namespace sw
 
         PROPERTY( Required, ExternalKey = "_frameRate" )
         float32 _frameRate{ 0.0f };
-        PROPERTY( ChildElement, Required, ExternalKey = "_listViseme" )
-        vector<hashed_string> _listViseme{};
-        PROPERTY( ChildElement, Required, ItemElement = "Frame", ExternalKey = "_listFrame" )
-        vector<VisemeTrackFrame> _listFrame{};
+        PROPERTY( ChildElement, Required, ExternalKey = "_visemes" )
+        vector<hashed_string> _visemes{};
+        PROPERTY( ChildElement, Required, ItemElement = "Frame", ExternalKey = "_frames" )
+        vector<VisemeTrackFrame> _frames{};
     };
 
     /**
      * @struct VisemeTrack
      * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, 음성 곁 `<…>/voice/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).
-     * @details 형식은 `<VisemeTrack _frameRate="30"><_listViseme><item>이름</item>…</_listViseme><_listFrame><Frame>가중치,가중치,…</Frame>…</_listFrame></VisemeTrack>` 이다.
+     * @details 형식은 `<VisemeTrack _frameRate="30"><_visemes><item>이름</item>…</_visemes><_frames><Frame>가중치,가중치,…</Frame>…</_frames></VisemeTrack>` 이다.
      */
     struct SW_API VisemeTrack
     {
         /** @brief 트랙 파일 확장자입니다(음성 파일의 확장자를 이것으로 바꾼다). */
         static constexpr string_view kExtension = ".visemes.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VisemeTrack", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
-        vector<hashed_string> _listViseme;
-        vector<float32>       _listWeight; ///< 프레임 우선(`[frame * visemeCount + viseme]`)
+        vector<hashed_string> _visemes;
+        vector<float32>       _weights; ///< 프레임 우선(`[frame * visemeCount + viseme]`)
         float32               _frameRate{ 30.0f };
 
-        uint32   getVisemeCount() const { return static_cast<uint32>( _listViseme.size() ); }
-        uint32   getFrameCount() const { return _listViseme.empty() ? 0u : static_cast<uint32>( _listWeight.size() / _listViseme.size() ); }
+        uint32   getVisemeCount() const { return static_cast<uint32>( _visemes.size() ); }
+        uint32   getFrameCount() const { return _visemes.empty() ? 0u : static_cast<uint32>( _weights.size() / _visemes.size() ); }
         Duration getDuration() const { return _frameRate > 0.0f ? Duration::fromSeconds( static_cast<float32>( getFrameCount() ) / _frameRate ) : Duration::zero(); }
-        /** @brief 시각 @p time(초)의 비즘 가중치들입니다(두 프레임 사이 선형). @p outListWeight 는 비즘 수입니다. 끝을 지나면 모두 0 입니다. */
-        void sample( float32 time, vector<float32>& outListWeight ) const;
+        /** @brief 시각 @p time(초)의 비즘 가중치들입니다(두 프레임 사이 선형). @p outWeights 는 비즘 수입니다. 끝을 지나면 모두 0 입니다. */
+        void sample( float32 time, vector<float32>& outWeights ) const;
 
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
@@ -190,9 +190,9 @@ namespace sw
         // 음성 분석입니다. 프레임마다 RMS 와 세 대역(바이쿼드 대역 통과) 에너지를 재고, 대역 형태를 비즘 테이블과 비교해 가중치를 냅니다.
         // 입력은 모노 float 샘플이다. 소리 파일을 디코드하는 일(`AudioClipData::copyMonoSamples`)은 Audio 쪽, 일괄 임포트(`LipSyncImporter`)는 에디터에 있다.
         /** @brief 모노 표본을 트랙으로 분석합니다. */
-        static void analyze( const vector<float32>& listSample, uint32 sampleRate, const LipSyncSettings& settings, VisemeTrack& outTrack );
+        static void analyze( const vector<float32>& samples, uint32 sampleRate, const LipSyncSettings& settings, VisemeTrack& outTrack );
         /** @brief 시각 @p time 근처(한 프레임 창)의 RMS 를 반환합니다. 트랙이 없을 때 런타임 진폭 립싱크가 씁니다. */
-        static float32 computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, Duration windowSeconds );
+        static float32 computeRms( const vector<float32>& samples, uint32 sampleRate, float32 time, Duration windowSeconds );
         /** @brief RMS 를 입 벌림 [0, 1] 로 바꿉니다(무음 아래 0, full 위 1). */
         static float32 computeOpenness( float32 rms, const LipSyncSettings& settings );
         /**

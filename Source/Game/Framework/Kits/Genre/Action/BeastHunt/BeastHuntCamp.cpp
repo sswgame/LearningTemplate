@@ -51,18 +51,18 @@ namespace sw
     }
 
     void BeastHuntCamp::settleHunt( const BeastHuntCatalog& catalog, const LootCatalog& loot, const BeastHuntMealDef& meal, Duration mealTimeLeft,
-                                    const vector<hashed_string>& listHaul, bool bWon, uint32 seed )
+                                    const vector<hashed_string>& hauls, bool bWon, uint32 seed )
     {
         if ( bWon )
         {
-            for ( const hashed_string& itemID : listHaul )
+            for ( const hashed_string& itemID : hauls )
             {
                 (void)_pantry.addItem( itemID, 1 );
             }
-            const vector<BeastHuntSeasonDef>& listSeason = catalog.getSeasons();
-            if ( listSeason.empty() == false )
+            const vector<BeastHuntSeasonDef>& seasons = catalog.getSeasons();
+            if ( seasons.empty() == false )
             {
-                const hashed_string&  table = listSeason[static_cast<size_t>( findSeasonIndex( catalog ) )]._gatherTable;
+                const hashed_string&  table = seasons[static_cast<size_t>( findSeasonIndex( catalog ) )]._gatherTable;
                 DeterministicRandom32 random{ seed + static_cast<uint32>( _huntCount ) };
                 ItemStackList         drops;
                 if ( table.empty() == false && loot.roll( table, random, drops ) )

@@ -17,10 +17,10 @@
 namespace sw
 {
     SocialService::SocialService()
-        : _listSocialScratch{}
-        , _listGuildScratch{}
-        , _listNotificationScratch{}
-        , _listJoinedAccount{}
+        : _socialScratchList{}
+        , _guildScratchList{}
+        , _notificationScratchList{}
+        , _joinedAccounts{}
         , _pSocialLogic{ nullptr }
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
@@ -41,7 +41,7 @@ namespace sw
     {
         detachHost();
         _calls.clear();
-        _listJoinedAccount.clear();
+        _joinedAccounts.clear();
         _pSocialLogic         = nullptr;
         _pGuildLogic          = nullptr;
         _pPresence            = nullptr;
@@ -297,21 +297,21 @@ namespace sw
             return;
         _pSocialLogic->update( now );
         _calls.publishPendingCount();
-        for ( const AccountID accountID : _listJoinedAccount )
+        for ( const AccountID accountID : _joinedAccounts )
         {
             _pSocialLogic->attachAccount( accountID );     // 관계를 읽어 둔다 — 차단 조회가 로그인 직후부터 답을 갖는다
             _pGuildLogic->attachAccount( accountID, now ); // 길드 멤버면 MemberAttached 이벤트가 길드 채널에 넣는다
         }
-        _listJoinedAccount.clear();
+        _joinedAccounts.clear();
 
-        completeAllByMethod( *_pSocialLogic, _listSocialScratch );
-        completeAllByMethod( *_pGuildLogic, _listGuildScratch );
+        completeAllByMethod( *_pSocialLogic, _socialScratchList );
+        completeAllByMethod( *_pGuildLogic, _guildScratchList );
         if ( _pBalanceNotification != nullptr )
         {
-            for ( const GuildCompletion& completion : _listGuildScratch )
+            for ( const GuildCompletion& completion : _guildScratchList )
             {
                 if ( completion._result == SocialResult::Ok )
-                    _pBalanceNotification->notifyChanges( completion._listBalanceChange );
+                    _pBalanceNotification->notifyChanges( completion._balanceChanges );
             }
         }
         sendNotifications( host );
@@ -330,12 +330,12 @@ namespace sw
 
     void SocialService::fillReply( SocialLinksReply& reply, SocialCompletion& completion )
     {
-        reply._listLink = std::move( completion._listLink );
+        reply._linkList = std::move( completion._linkList );
     }
 
     void SocialService::fillReply( SocialPresenceReply& reply, SocialCompletion& completion )
     {
-        reply._listPresence = std::move( completion._listPresence );
+        reply._presences = std::move( completion._presences );
     }
 
     void SocialService::fillReply( SocialResultReply& reply, GuildCompletion& completion )
@@ -351,16 +351,16 @@ namespace sw
 
     void SocialService::fillReply( GuildStorageReply& reply, GuildCompletion& completion )
     {
-        reply._listStorage = std::move( completion._listStorage );
-        reply._nextCursor  = std::move( completion._storageNextCursor );
-        reply._listGrant   = std::move( completion._listGrant );
-        reply._result      = completion._result._result;
+        reply._storages   = std::move( completion._storages );
+        reply._nextCursor = std::move( completion._storageNextCursor );
+        reply._grants     = std::move( completion._grants );
+        reply._result     = completion._result._result;
     }
 
     void SocialService::fillReply( GuildApplicationsReply& reply, GuildCompletion& completion )
     {
-        reply._listApplication = std::move( completion._listApplication );
-        reply._result          = completion._result._result;
+        reply._applications = std::move( completion._applications );
+        reply._result       = completion._result._result;
     }
 
     void SocialService::fillReply( GuildActivityReply& reply, GuildCompletion& completion )
@@ -377,12 +377,12 @@ namespace sw
 
     void SocialService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        _listJoinedAccount.push_back( accountID );
+        _joinedAccounts.push_back( accountID );
     }
 
     void SocialService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
     {
-        VectorUtil::removeValue( _listJoinedAccount, accountID ); // 다음 틱 전에 나간 계정을 다시 붙이지 않는다
+        VectorUtil::removeValue( _joinedAccounts, accountID ); // 다음 틱 전에 나간 계정을 다시 붙이지 않는다
         if ( _pSocialLogic == nullptr )
             return;
         _pSocialLogic->removeAccount( accountID );
@@ -398,14 +398,14 @@ namespace sw
 
     void SocialService::sendNotifications( OnlineServiceHost& host )
     {
-        _listNotificationScratch.clear();
-        _pSocialLogic->pollNotifications( _listNotificationScratch );
-        _pGuildLogic->pollNotifications( _listNotificationScratch );
-        for ( const SocialNotification& notification : _listNotificationScratch )
+        _notificationScratchList.clear();
+        _pSocialLogic->pollNotifications( _notificationScratchList );
+        _pGuildLogic->pollNotifications( _notificationScratchList );
+        for ( const SocialNotification& notification : _notificationScratchList )
         {
             sendPushOrRelay( host, _pPresence, notification._recipientID, SocialPushID::Notification, notification );
         }
-        _listNotificationScratch.clear();
+        _notificationScratchList.clear();
     }
 
     // 다른 서버에 접속한 계정에게 가는 알림이다. 받는 서버가 이 항목으로 자기 빌드의 번호와 B 를 만든다(OnlinePushRelay.h).

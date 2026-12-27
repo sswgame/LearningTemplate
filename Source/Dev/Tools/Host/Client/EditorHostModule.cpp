@@ -29,8 +29,8 @@ namespace sw
         , _editorAPI{}
         , _editor{ nullptr }
         , _editorServices{ nullptr }
-        , _listEditorExtension{}
-        , _listReloadSubscription{}
+        , _editorExtensions{}
+        , _reloadSubscriptions{}
         , _bEditorModuleActive{ SW_TRUE }
         , _bFreshEditorInstance{ SW_FALSE }
         , _bRenderHooksBound{ SW_FALSE }
@@ -48,15 +48,15 @@ namespace sw
     {
         _bEditorModuleActive = resolution.isActive( config::kTargetEditorModule ) ? SW_TRUE : SW_FALSE;
         // 에디터 확장은 에디터를 세울 때 로드한다(`start`). 여기서는 이름과 의존만 적어 둔다.
-        _listEditorExtension.clear();
-        vector<const ModuleManifest*> listExtension;
-        resolution.collectLoadOrderOfType( catalog, ModuleType::EditorExtension, listExtension );
-        for ( const ModuleManifest* const pManifest : listExtension )
+        _editorExtensions.clear();
+        vector<const ModuleManifest*> extensions;
+        resolution.collectLoadOrderOfType( catalog, ModuleType::EditorExtension, extensions );
+        for ( const ModuleManifest* const pManifest : extensions )
         {
             EditorExtensionModule extension{};
-            extension._name           = pManifest->_name;
-            extension._listDependency = pManifest->_listDependency;
-            _listEditorExtension.push_back( std::move( extension ) );
+            extension._name         = pManifest->_name;
+            extension._dependencies = pManifest->_dependencies;
+            _editorExtensions.push_back( std::move( extension ) );
         }
     }
 
@@ -124,7 +124,7 @@ namespace sw
             _editorAPI.getSceneViewport( _editor, &views._scene );
         // 툴 창의 미리보기 씬 — 보이는 창만 온다(`Engine::update` 이 씬마다 따로 그린다).
         if ( _editorAPI.getPreviewSceneViews != nullptr )
-            views._previewViewCount = _editorAPI.getPreviewSceneViews( _editor, views._arrPreviewView, kMaxPreviewSceneView );
+            views._previewViewCount = _editorAPI.getPreviewSceneViews( _editor, views._previewViews, kMaxPreviewSceneView );
     }
 
     void EditorHostModule::updateUI()
@@ -340,9 +340,9 @@ namespace sw
         {
             const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
-            _listReloadSubscription.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
+            _reloadSubscriptions.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
-            _listReloadSubscription.push_back( reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) ) );
+            _reloadSubscriptions.push_back( reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorHostModule.FailedLoadEditorModule", "Failed to load the Editor Module." );
@@ -351,9 +351,9 @@ namespace sw
 
             // 확장 모듈은 EditorModule 과 자기 키트에 의존한다. 의존이 바뀌면 리로드 그래프가 확장을 다시 로드한다(키트와 SWGame 의 관계와 같다).
             // 인스턴스는 없다: 정적 등록자가 EditorModule 의 등록 목록에 오르고, 에디터 매니저가 다음 프레임에 맞춘다(EditorBuiltinSubsystems::syncExtensionRegistrations).
-            for ( const EditorExtensionModule& extension : _listEditorExtension )
+            for ( const EditorExtensionModule& extension : _editorExtensions )
             {
-                if ( reloadManager.registerModule( extension._name, extension._listDependency ) == false )
+                if ( reloadManager.registerModule( extension._name, extension._dependencies ) == false )
                 {
                     // 언리얼도 에디터 모듈 하나가 실패하면 그 플러그인만 끈다. 에디터는 시작한다.
                     SW_LOG_ERROR_ID( "EditorHostModule.EditorExtensionModuleCould", "Editor extension module %# could not be loaded - the editor runs without it", extension._name.c_str() );

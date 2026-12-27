@@ -22,15 +22,15 @@ namespace
 {
     struct RaisingTestUtil
     {
-        static constexpr const utf8* kActivityField = "_listActivity";
-        static constexpr const utf8* kFormField     = "_listForm";
+        static constexpr const utf8* kActivityField = "_activities";
+        static constexpr const utf8* kFormField     = "_forms";
 
         static RaisingActivityDef makeActivity( const utf8* pID, int32 fatigue, const utf8* pStatID, int32 amount )
         {
             RaisingActivityDef activity;
             activity._id      = hashed_string( pID );
             activity._fatigue = fatigue;
-            activity._listGain.push_back( RaisingGain{ hashed_string( pStatID ), amount } );
+            activity._gains.push_back( RaisingGain{ hashed_string( pStatID ), amount } );
             return activity;
         }
 
@@ -134,7 +134,7 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     rule._id           = hashed_string( "evolution" );
     rule._defaultValue = 0;
     rule._flag         = test::declareTestFlag( "rules.evolution" );
-    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_ruleList" ).push_back( rule );
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
 
     RaisingComponent* const pSubject = Util::spawn( manager, "Pupil" );

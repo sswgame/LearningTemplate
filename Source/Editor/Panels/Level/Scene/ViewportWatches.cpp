@@ -184,12 +184,12 @@ namespace sw::editor
             const EditorVisualizerRegistration* pRegistration = NamedEntryRegistry<EditorVisualizerRegistration>::find( gv_editorWatchVisualizer.get() );
             if ( pClient == nullptr || pRegistration == nullptr )
                 return false;
-            const vector<uint32>& listLineCount = pClient->getVisualizerDrawList()._listGatheredLineCount;
-            for ( uint32 index = 0; index < static_cast<uint32>( listLineCount.size() ) && index < EditorViewportVisualizer::getCount(); ++index )
+            const vector<uint32>& lineCounts = pClient->getVisualizerDrawList()._gatheredLineCounts;
+            for ( uint32 index = 0; index < static_cast<uint32>( lineCounts.size() ) && index < EditorViewportVisualizer::getCount(); ++index )
             {
                 if ( &EditorViewportVisualizer::getAt( index ) != pRegistration )
                     continue;
-                outValue = static_cast<float64>( listLineCount[index] );
+                outValue = static_cast<float64>( lineCounts[index] );
                 return true;
             }
             return false; // 아직 그리지 않았다

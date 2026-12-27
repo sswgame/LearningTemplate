@@ -46,26 +46,26 @@ namespace sw
      */
     struct EmulatedMaterialTextureSlots
     {
-        RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount];
+        RHITextureSRVIndex _srvs[shaderslot::kMaterialTextureCount];
 
         EmulatedMaterialTextureSlots()
-            : _arrSRV{}
+            : _srvs{}
         {
-            for ( RHITextureSRVIndex& srv : _arrSRV )
+            for ( RHITextureSRVIndex& srv : _srvs )
             {
                 srv = kInvalidDescriptorIndex;
             }
         }
 
-        /** @brief 머티리얼 사본의 SRV @p arrSRV 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
-        static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &arrSRV )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
+        /** @brief 머티리얼 사본의 SRV @p srvs 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
+        static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &srvs )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
         {
             EmulatedMaterialTextureSlots slots{};
             if ( bNativeBindless )
                 return slots;
             for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
             {
-                slots._arrSRV[slot] = arrSRV[slot];
+                slots._srvs[slot] = srvs[slot];
             }
             return slots;
         }
@@ -74,7 +74,7 @@ namespace sw
         {
             for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
             {
-                if ( _arrSRV[slot] != other._arrSRV[slot] )
+                if ( _srvs[slot] != other._srvs[slot] )
                     return false;
             }
             return true;

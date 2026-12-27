@@ -188,11 +188,11 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax256> sceneArgument;
         sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
-        vector<string>       listArgument{ sceneArgument.toString() };
-        const vector<string> listExtraArgument = StringUtil::splitQuotedTokens( extraArguments );
-        listArgument.insert( listArgument.end(), listExtraArgument.begin(), listExtraArgument.end() );
+        vector<string>       arguments{ sceneArgument.toString() };
+        const vector<string> extraArgumentList = StringUtil::splitQuotedTokens( extraArguments );
+        arguments.insert( arguments.end(), extraArgumentList.begin(), extraArgumentList.end() );
         // 자동화 실행이 띄운 새 창은 사람의 설정 · 세이브를 건드리지 않는다. 경로가 절대 경로가 아니면 빈 명령 - 띄우기가 실패로 알린다
-        return ProcessCommand::forEngineChild( parent, executablePath, std::move( listArgument ) );
+        return ProcessCommand::forEngineChild( parent, executablePath, std::move( arguments ) );
     }
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
@@ -200,34 +200,34 @@ namespace sw::editor
     /** @struct EditorPlayConsoleCommands @brief 플레이 콘솔 명령(play · simulate · pause · stop · step)의 본문입니다. */
     struct EditorPlayConsoleCommands
     {
-        static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
+        static DevCommandResult runPlay( const vector<string>& /*arguments*/ )
         {
             EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "play" );
         }
 
-        static DevCommandResult runSimulate( const vector<string>& /*listArgument*/ )
+        static DevCommandResult runSimulate( const vector<string>& /*arguments*/ )
         {
             EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "simulate" );
         }
 
-        static DevCommandResult runPause( const vector<string>& /*listArgument*/ )
+        static DevCommandResult runPause( const vector<string>& /*arguments*/ )
         {
             EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "pause" );
         }
 
-        static DevCommandResult runStop( const vector<string>& /*listArgument*/ )
+        static DevCommandResult runStop( const vector<string>& /*arguments*/ )
         {
             EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "stop" );
         }
 
-        static DevCommandResult runStep( const vector<string>& listArgument )
+        static DevCommandResult runStep( const vector<string>& arguments )
         {
             uint32     frameCount            = 1;
-            const bool bInvalidStepArguments = ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
+            const bool bInvalidStepArguments = ( arguments.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( arguments[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );

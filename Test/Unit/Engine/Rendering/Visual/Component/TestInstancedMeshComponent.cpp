@@ -29,9 +29,9 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
     GameObject*                   pObject   = manager.createGameObject( hashed_string( "Batch" ) );
     const InstancedMeshComponent* pInstance = pObject->addComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pInstance );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_listInstance" ) ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_instances" ) ) ) );
     SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_renderFlags" ) ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_listPart" ) ) ) );
+    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_parts" ) ) ) );
     SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_meshID" ) ) ) );
     uint32 baseCount = 0;
     SceneComponent::StaticType()->forEachProperty( [&]( const PropertyInfo& property )
@@ -56,9 +56,9 @@ SW_TEST_CASE( InstancedMeshComponentTest, EntryRadiusIsNotPreScaled )
     transform._scale = float3{ 0.25f, 0.25f, 0.25f };
     pInstance->setInstances( "Cube", "", hashed_string{}, vector<InstancedMeshTransform>{ transform } );
 
-    const vector<PrimitiveInstanceEntry>& listEntry = manager.getPrimitiveRegistry().getInstanceEntries();
-    SW_REQUIRE_FALSE( listEntry.empty() );
-    const MeshInstanceBatch* pBatch = listEntry[0]._pBatch;
+    const vector<PrimitiveInstanceEntry>& entries = manager.getPrimitiveRegistry().getInstanceEntries();
+    SW_REQUIRE_FALSE( entries.empty() );
+    const MeshInstanceBatch* pBatch = entries[0]._pBatch;
     SW_REQUIRE_NOT_NULL( pBatch );
     const Mesh* pMesh = pBatch->getRawMesh();
     SW_REQUIRE_NOT_NULL( pMesh );

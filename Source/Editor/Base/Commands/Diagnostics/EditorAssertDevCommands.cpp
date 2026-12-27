@@ -38,7 +38,7 @@ namespace sw::editor
             }
 
             /** @brief `assert.clearIgnored` — 기억한 "늘 무시" 자리를 모두 잊는다. 다음 단언부터 다시 묻는다. */
-            static DevCommandResult runClearIgnored( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runClearIgnored( const vector<string>& /*arguments*/ )
             {
                 const uint32 count = countIgnoredSites();
 #if defined( SW_DO_CHECKS )

@@ -56,17 +56,17 @@ namespace sw
         /** @brief 잔액이 @p amount 이상이면 빼고 true 를 반환합니다. 모자라면 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( const hashed_string& currency, int64 amount );
         /**
-         * @brief 값 목록 @p listCost 를 모두 낼 수 있을 때만 모두 빼고 true 를 반환합니다. 한 줄이라도 모자라면 아무것도 바꾸지 않습니다.
-         * @details 줄의 통화 칸 · 양 칸을 멤버 포인터로 받는다 — `wallet.trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost )`.
+         * @brief 값 목록 @p costs 를 모두 낼 수 있을 때만 모두 빼고 true 를 반환합니다. 한 줄이라도 모자라면 아무것도 바꾸지 않습니다.
+         * @details 줄의 통화 칸 · 양 칸을 멤버 포인터로 받는다 — `wallet.trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._costs )`.
          *          줄마다 `canAfford` 를 보고 줄마다 `trySpend` 하면 같은 통화가 두 줄일 때 앞 줄만 빠진다.
          */
         template <auto CurrencyMember, auto AmountMember, typename TList>
-        [[nodiscard]] bool trySpendAll( const TList& listCost )
+        [[nodiscard]] bool trySpendAll( const TList& costs )
         {
-            if ( canAffordAll<CurrencyMember, AmountMember>( listCost ) == false )
+            if ( canAffordAll<CurrencyMember, AmountMember>( costs ) == false )
                 return false;
             bool bAllSpent = true;
-            for ( const typename TList::value_type& cost : listCost )
+            for ( const typename TList::value_type& cost : costs )
             {
                 bAllSpent = trySpend( cost.*CurrencyMember, static_cast<int64>( cost.*AmountMember ) ) && bAllSpent;
             }
@@ -78,7 +78,7 @@ namespace sw
         void setBalance( const hashed_string& currency, int64 amount );
         void clear();
         /** @brief 쌓인 변화를 넘겨 주고 비웁니다. */
-        void pollEvents( vector<WalletEvent>& outListEvent );
+        void pollEvents( vector<WalletEvent>& outEvents );
         /**
          * @brief 통화마다 이름과 잔액을 처음 만난 순서로 씁니다(리플렉션 상태 칸).
          *        `writeState` 가 쓴 바이트로 모두 복원합니다. 알림은 없습니다. 통화 이름이 비어 있으면 false 를 반환하고 상태는 바뀌지 않습니다. 음수 잔액(빚)도 그대로 복원합니다.
@@ -93,17 +93,17 @@ namespace sw
         /** @brief @p amount 를 더해도 잔액이 int64 를 넘지 않으면 true 입니다. 거래가 `add` 의 넘침 오류 로그 없이 먼저 묻습니다. */
         bool canAdd( const hashed_string& currency, int64 amount ) const;
         bool canAfford( const hashed_string& currency, int64 amount ) const { return isCovered( getBalance( currency ), amount ); }
-        /** @brief 값 목록 @p listCost 를 모두 낼 수 있으면 true 입니다(`trySpendAll` 이 받는 목록). 같은 통화가 여러 줄이면 합으로 보고, 통화가 비었거나 양이 음수인 줄이 있으면 false 입니다. */
+        /** @brief 값 목록 @p costs 를 모두 낼 수 있으면 true 입니다(`trySpendAll` 이 받는 목록). 같은 통화가 여러 줄이면 합으로 보고, 통화가 비었거나 양이 음수인 줄이 있으면 false 입니다. */
         template <auto CurrencyMember, auto AmountMember, typename TList>
-        [[nodiscard]] bool canAffordAll( const TList& listCost ) const
+        [[nodiscard]] bool canAffordAll( const TList& costs ) const
         {
-            for ( const typename TList::value_type& cost : listCost )
+            for ( const typename TList::value_type& cost : costs )
             {
                 const hashed_string& currency = cost.*CurrencyMember;
                 if ( currency.empty() )
                     return false;
                 int64 total = 0;
-                for ( const typename TList::value_type& other : listCost )
+                for ( const typename TList::value_type& other : costs )
                 {
                     const int64 amount = static_cast<int64>( other.*AmountMember );
                     if ( amount < 0 )
@@ -118,7 +118,7 @@ namespace sw
         }
         /** @brief 잔액 @p balance 로 @p amount 를 낼 수 있는지입니다. 공짜는 빚(음수 잔액)이 있어도 됩니다. 지갑 없이 잔액만 받은 쪽(상점 화면)도 이 판정을 씁니다. */
         static bool                  isCovered( int64 balance, int64 amount ) { return amount == 0 || amount <= balance; }
-        const vector<WalletBalance>& getBalances() const { return _listBalance; }
+        const vector<WalletBalance>& getBalances() const { return _balances; }
         uint32                       getRevision() const { return _revision; }
 
     private:
@@ -126,7 +126,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<WalletBalance> _listBalance{};
+        vector<WalletBalance> _balances{};
         PROPERTY( Transient )
         NotificationBuffer<WalletEvent> _eventBuffer{};
         PROPERTY( Transient )

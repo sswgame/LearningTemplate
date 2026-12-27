@@ -51,19 +51,19 @@ SW_TEST_CASE( CanvasDrawListTest, BatchesBreakOnFifthTexture )
 {
     sw::CanvasDrawList                              list{};
     sw::CanvasPainter                               painter( list, 1.0f );
-    sw::vector<sw::shared_ptr<const sw::Texture2D>> listTexture;
+    sw::vector<sw::shared_ptr<const sw::Texture2D>> textures;
     for ( uint32 index = 0; index < 5; ++index )
     {
-        listTexture.push_back( CanvasDrawListTestUtil::makeTexture() );
-        painter.fillRect( sw::float2{ 10.0f * static_cast<float32>( index ), 0.0f }, sw::float2{ 8.0f, 8.0f }, CanvasDrawListTestUtil::makeImageBrush( listTexture.back() ) );
+        textures.push_back( CanvasDrawListTestUtil::makeTexture() );
+        painter.fillRect( sw::float2{ 10.0f * static_cast<float32>( index ), 0.0f }, sw::float2{ 8.0f, 8.0f }, CanvasDrawListTestUtil::makeImageBrush( textures.back() ) );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listBatch.size() );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( list._listBatch[0]._textureCount ) );
-    SW_EXPECT_EQUAL( 4u, list._listBatch[0]._quadCount );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( list._listBatch[1]._textureCount ) );
-    SW_EXPECT_EQUAL( 4u, list._listBatch[1]._firstQuad );
-    SW_EXPECT_EQUAL( 3u, list._listQuad[3]._textureSlot );
-    SW_EXPECT_EQUAL( 0u, list._listQuad[4]._textureSlot );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._batches.size() );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( list._batches[0]._textureCount ) );
+    SW_EXPECT_EQUAL( 4u, list._batches[0]._quadCount );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( list._batches[1]._textureCount ) );
+    SW_EXPECT_EQUAL( 4u, list._batches[1]._firstQuad );
+    SW_EXPECT_EQUAL( 3u, list._quads[3]._textureSlot );
+    SW_EXPECT_EQUAL( 0u, list._quads[4]._textureSlot );
 }
 
 /** @brief [CanvasDrawListTest] 같은 텍스처 · 단색 사각형이 이어지면 한 일괄이다 — 단색은 텍스처 자리를 쓰지 않는다 */
@@ -78,11 +78,11 @@ SW_TEST_CASE( CanvasDrawListTest, SameTextureContinuesBatch )
     }
     painter.fillRect( sw::float2{ 0.0f, 0.0f }, sw::float2{ 4.0f, 4.0f }, sw::CanvasBrush{} );
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listBatch.size() );
-    SW_EXPECT_EQUAL( 7u, list._listBatch[0]._quadCount );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( list._listBatch[0]._textureCount ) );
-    SW_EXPECT_EQUAL( sw::CanvasQuad::kNoTextureSlot, list._listQuad[6]._textureSlot );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Rect ), list._listQuad[6]._type );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
+    SW_EXPECT_EQUAL( 7u, list._batches[0]._quadCount );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( list._batches[0]._textureCount ) );
+    SW_EXPECT_EQUAL( sw::CanvasQuad::kNoTextureSlot, list._quads[6]._textureSlot );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Rect ), list._quads[6]._type );
 }
 
 /**
@@ -103,17 +103,17 @@ SW_TEST_CASE( CanvasDrawListTest, PathImagesShareSlotsByPath )
     painter.fillRect( sw::float2{ 20.0f, 0.0f }, sw::float2{ 8.0f, 8.0f }, crosshair );
     painter.fillRect( sw::float2{ 30.0f, 0.0f }, sw::float2{ 8.0f, 8.0f }, CanvasDrawListTestUtil::makeImageBrush( CanvasDrawListTestUtil::makeTexture() ) );
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listBatch.size() );
-    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( list._listBatch[0]._textureCount ) );
-    SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[0]._texturePath == crosshair._imagePath );
-    SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[0]._texture == nullptr );
-    SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[1]._texturePath == hitMarker._imagePath );
-    SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[2]._texturePath.empty() );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Image ), list._listQuad[0]._type );
-    SW_EXPECT_EQUAL( 0u, list._listQuad[0]._textureSlot );
-    SW_EXPECT_EQUAL( 1u, list._listQuad[1]._textureSlot );
-    SW_EXPECT_EQUAL( 0u, list._listQuad[2]._textureSlot );
-    SW_EXPECT_EQUAL( 2u, list._listQuad[3]._textureSlot );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
+    SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( list._batches[0]._textureCount ) );
+    SW_EXPECT_TRUE( list._batches[0]._textureArray[0]._texturePath == crosshair._imagePath );
+    SW_EXPECT_TRUE( list._batches[0]._textureArray[0]._texture == nullptr );
+    SW_EXPECT_TRUE( list._batches[0]._textureArray[1]._texturePath == hitMarker._imagePath );
+    SW_EXPECT_TRUE( list._batches[0]._textureArray[2]._texturePath.empty() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Image ), list._quads[0]._type );
+    SW_EXPECT_EQUAL( 0u, list._quads[0]._textureSlot );
+    SW_EXPECT_EQUAL( 1u, list._quads[1]._textureSlot );
+    SW_EXPECT_EQUAL( 0u, list._quads[2]._textureSlot );
+    SW_EXPECT_EQUAL( 2u, list._quads[3]._textureSlot );
 }
 
 /** @brief [CanvasDrawListTest] 9-슬라이스는 조각 아홉(가운데 = 여백을 뺀 나머지), 사각형이 여백 합보다 작으면 여백을 비율대로 줄인다 */
@@ -128,15 +128,15 @@ SW_TEST_CASE( CanvasDrawListTest, NineSliceEmitsNinePiecesAndShrinksMargins )
         sw::CanvasPainter painter( wide, 1.0f );
         painter.drawImage( sw::float2{ 0.0f, 0.0f }, sw::float2{ 100.0f, 40.0f }, brush );
     }
-    SW_REQUIRE_EQUAL( size_t{ 9 }, wide._listQuad.size() );
-    const sw::CanvasQuad& center = wide._listQuad[4];
+    SW_REQUIRE_EQUAL( size_t{ 9 }, wide._quads.size() );
+    const sw::CanvasQuad& center = wide._quads[4];
     SW_EXPECT_NEAR( 16.0f, center._rect._x, 1e-4f );
     SW_EXPECT_NEAR( 16.0f, center._rect._y, 1e-4f );
     SW_EXPECT_NEAR( 68.0f, center._rect._z, 1e-4f );
     SW_EXPECT_NEAR( 8.0f, center._rect._w, 1e-4f );
     SW_EXPECT_NEAR( 0.25f, center._uvRect._x, 1e-5f );
     SW_EXPECT_NEAR( 0.75f, center._uvRect._z, 1e-5f );
-    const sw::CanvasQuad& rightBottom = wide._listQuad[8];
+    const sw::CanvasQuad& rightBottom = wide._quads[8];
     SW_EXPECT_NEAR( 84.0f, rightBottom._rect._x, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, rightBottom._uvRect._z, 1e-5f );
 
@@ -146,9 +146,9 @@ SW_TEST_CASE( CanvasDrawListTest, NineSliceEmitsNinePiecesAndShrinksMargins )
         sw::CanvasPainter painter( narrow, 1.0f );
         painter.drawImage( sw::float2{ 0.0f, 0.0f }, sw::float2{ 20.0f, 20.0f }, brush );
     }
-    SW_REQUIRE_EQUAL( size_t{ 4 }, narrow._listQuad.size() );
-    SW_EXPECT_NEAR( 10.0f, narrow._listQuad[0]._rect._z, 1e-4f );
-    SW_EXPECT_NEAR( 10.0f, narrow._listQuad[3]._rect._x, 1e-4f );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, narrow._quads.size() );
+    SW_EXPECT_NEAR( 10.0f, narrow._quads[0]._rect._z, 1e-4f );
+    SW_EXPECT_NEAR( 10.0f, narrow._quads[3]._rect._x, 1e-4f );
 }
 
 /** @brief [CanvasDrawListTest] 사각 자르기는 일괄의 가위다 — 겹친 자르기의 교집합이 가위이고 사각형에는 둥근 자르기 표시가 없다 */
@@ -163,14 +163,14 @@ SW_TEST_CASE( CanvasDrawListTest, RectClipBecomesBatchScissor )
     painter.popClip();
     painter.popClip();
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listBatch.size() );
-    const sw::CanvasBatch& batch = list._listBatch[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
+    const sw::CanvasBatch& batch = list._batches[0];
     SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), batch._bScissor );
     SW_EXPECT_EQUAL( 50u, batch._scissor._x ); // 내림
     SW_EXPECT_EQUAL( 50u, batch._scissor._y );
     SW_EXPECT_EQUAL( 60u, batch._scissor._width ); // 110 − 50
     SW_EXPECT_EQUAL( 60u, batch._scissor._height );
-    SW_EXPECT_EQUAL( 0u, list._listQuad[0]._flags & sw::CanvasQuadFlag::kRoundedClip );
+    SW_EXPECT_EQUAL( 0u, list._quads[0]._flags & sw::CanvasQuadFlag::kRoundedClip );
 }
 
 /** @brief [CanvasDrawListTest] 가위가 바뀌는 자리에서 일괄이 끊긴다(자르기 밖 · 안 · 다시 밖 = 일괄 셋), 자르기 밖에 통째로 있는 사각형은 내지 않는다 */
@@ -185,12 +185,12 @@ SW_TEST_CASE( CanvasDrawListTest, ClipChangeBreaksBatchAndDropsHiddenQuads )
     painter.popClip();
     painter.fillRect( sw::float2{ 0.0f, 0.0f }, sw::float2{ 10.0f, 10.0f }, sw::CanvasBrush{} );
 
-    SW_EXPECT_EQUAL( size_t{ 3 }, list._listQuad.size() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, list._listBatch.size() );
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), list._listBatch[0]._bScissor );
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), list._listBatch[1]._bScissor );
-    SW_EXPECT_EQUAL( 1u, list._listBatch[1]._quadCount );
-    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), list._listBatch[2]._bScissor );
+    SW_EXPECT_EQUAL( size_t{ 3 }, list._quads.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, list._batches.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), list._batches[0]._bScissor );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), list._batches[1]._bScissor );
+    SW_EXPECT_EQUAL( 1u, list._batches[1]._quadCount );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_FALSE ), list._batches[2]._bScissor );
 }
 
 /** @brief [CanvasDrawListTest] 둥근 자르기는 셰이더가 한다 — 사각형에 표시 · 자르기 사각형 · 반지름(픽셀)이 실리고, 가위는 그 경계 상자다 */
@@ -202,15 +202,15 @@ SW_TEST_CASE( CanvasDrawListTest, RoundedClipGoesToShader )
     painter.fillRect( sw::float2{ 0.0f, 0.0f }, sw::float2{ 100.0f, 100.0f }, sw::CanvasBrush{} );
     painter.popClip();
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listQuad.size() );
-    const sw::CanvasQuad& quad = list._listQuad[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._quads.size() );
+    const sw::CanvasQuad& quad = list._quads[0];
     SW_EXPECT_EQUAL( sw::CanvasQuadFlag::kRoundedClip, quad._flags & sw::CanvasQuadFlag::kRoundedClip );
     SW_EXPECT_NEAR( 12.0f, quad._params._w, 1e-4f );
     SW_EXPECT_NEAR( 20.0f, quad._clipRect._x, 1e-4f );
     SW_EXPECT_NEAR( 40.0f, quad._clipRect._y, 1e-4f );
     SW_EXPECT_NEAR( 80.0f, quad._clipRect._z, 1e-4f );
     SW_EXPECT_NEAR( 120.0f, quad._clipRect._w, 1e-4f );
-    SW_EXPECT_EQUAL( 60u, list._listBatch[0]._scissor._width );
+    SW_EXPECT_EQUAL( 60u, list._batches[0]._scissor._width );
 }
 
 /** @brief [CanvasDrawListTest] 이어 붙이는 불투명도는 붙인 사각형의 색 · 테두리 색 알파에만 곱해지고 원본은 그대로다 */
@@ -227,12 +227,12 @@ SW_TEST_CASE( CanvasDrawListTest, OpacityMultipliesColorAlpha )
     list.appendDrawList( source, 0.25f );
     list.appendDrawList( source );
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listQuad.size() );
-    SW_EXPECT_NEAR( 0.8f, source._listQuad[0]._color._w, 1e-5f );
-    SW_EXPECT_NEAR( 0.2f, list._listQuad[0]._color._w, 1e-5f );
-    SW_EXPECT_NEAR( 0.25f, list._listQuad[0]._borderColor._w, 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, list._listQuad[0]._color._x, 1e-5f ); // 색 성분은 곧은 값 그대로(프리멀티플라이는 셰이더가)
-    SW_EXPECT_NEAR( 0.8f, list._listQuad[1]._color._w, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._quads.size() );
+    SW_EXPECT_NEAR( 0.8f, source._quads[0]._color._w, 1e-5f );
+    SW_EXPECT_NEAR( 0.2f, list._quads[0]._color._w, 1e-5f );
+    SW_EXPECT_NEAR( 0.25f, list._quads[0]._borderColor._w, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, list._quads[0]._color._x, 1e-5f ); // 색 성분은 곧은 값 그대로(프리멀티플라이는 셰이더가)
+    SW_EXPECT_NEAR( 0.8f, list._quads[1]._color._w, 1e-5f );
 }
 
 /** @brief [CanvasDrawListTest] UI 배율이 위치 · 크기 · 둥근 모서리 · 테두리를 물리 픽셀로 바꾸고, 변환은 축(2×2)과 위치에 실린다 */
@@ -253,8 +253,8 @@ SW_TEST_CASE( CanvasDrawListTest, UIScaleConvertsToPixels )
     painter.fillRect( sw::float2{ 10.0f, 0.0f }, sw::float2{ 5.0f, 5.0f }, sw::CanvasBrush{} );
     painter.popTransform();
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listQuad.size() );
-    const sw::CanvasQuad& plain = list._listQuad[0];
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._quads.size() );
+    const sw::CanvasQuad& plain = list._quads[0];
     SW_EXPECT_NEAR( 20.0f, plain._rect._x, 1e-4f );
     SW_EXPECT_NEAR( 40.0f, plain._rect._y, 1e-4f );
     SW_EXPECT_NEAR( 60.0f, plain._rect._z, 1e-4f );
@@ -262,7 +262,7 @@ SW_TEST_CASE( CanvasDrawListTest, UIScaleConvertsToPixels )
     SW_EXPECT_NEAR( 6.0f, plain._cornerRadius._x, 1e-4f );
     SW_EXPECT_NEAR( 3.0f, plain._params._x, 1e-4f );
 
-    const sw::CanvasQuad& rotated = list._listQuad[1];
+    const sw::CanvasQuad& rotated = list._quads[1];
     SW_EXPECT_NEAR( 200.0f, rotated._rect._x, 1e-4f ); // (100 + 0, 0 + 10) × 2
     SW_EXPECT_NEAR( 20.0f, rotated._rect._y, 1e-4f );
     SW_EXPECT_NEAR( 1.0f, rotated._axis._y, 1e-5f );
@@ -284,8 +284,8 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
     SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 100.0f, 200.0f }, face, 'A', style, cache, 1 ) );
     SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 100.0f, 200.0f }, face, ' ', style, cache, 1 ) ); // 공백은 사각형이 없다
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listQuad.size() );
-    const sw::CanvasQuad& quad = list._listQuad[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._quads.size() );
+    const sw::CanvasQuad& quad = list._quads[0];
     const float32         size = static_cast<float32>( sw::test::FakeFontRasterizer::kSDFSize ) * 2.0f;
     SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Glyph ), quad._type );
     SW_EXPECT_NEAR( 100.0f, quad._rect._x, 1e-4f );
@@ -298,8 +298,8 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
     const float32 page = static_cast<float32>( sw::test::kTestGlyphAtlasLayout._pageSize );
     SW_EXPECT_NEAR( static_cast<float32>( pGlyph->_rect._x ) / page, quad._uvRect._x, 1e-6f );
     SW_EXPECT_NEAR( static_cast<float32>( pGlyph->_rect._y + pGlyph->_rect._height ) / page, quad._uvRect._w, 1e-6f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, list._listBatch.size() );
-    SW_EXPECT_EQUAL( pGlyph->_rect._page, list._listBatch[0]._arrTexture[0]._atlasPage );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, list._batches.size() );
+    SW_EXPECT_EQUAL( pGlyph->_rect._page, list._batches[0]._textureArray[0]._atlasPage );
     SW_EXPECT_EQUAL( 0u, quad._textureSlot );
     SW_EXPECT_EQUAL( 0u, painter.getDeferredGlyphCount() );
 }
@@ -319,7 +319,7 @@ SW_TEST_CASE( CanvasDrawListTest, DeferredGlyphIsCountedNotDrawn )
     SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 10.0f, 20.0f }, face, 'A', style, cache, 1 ) );
     SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 1 ) );
     SW_EXPECT_EQUAL( 1u, painter.getDeferredGlyphCount() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, list._listQuad.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, list._quads.size() );
     SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 2 ) ); // 다음 프레임에 그려진다
     SW_EXPECT_EQUAL( 1u, painter.getDeferredGlyphCount() );
 }
@@ -349,21 +349,21 @@ SW_TEST_CASE( CanvasDrawListTest, AppendMergesBatchesAndRemapsTextures )
     sw::CanvasDrawList frame{};
     frame.appendDrawList( first );
     frame.appendDrawList( second );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, frame._listBatch.size() );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( frame._listBatch[0]._textureCount ) );
-    SW_EXPECT_EQUAL( 3u, frame._listBatch[0]._quadCount );
-    SW_EXPECT_EQUAL( 0u, frame._listQuad[0]._textureSlot ); // t1
-    SW_EXPECT_EQUAL( 1u, frame._listQuad[1]._textureSlot ); // t2 — 두 번째 목록에서는 0 번이었다
-    SW_EXPECT_EQUAL( 0u, frame._listQuad[2]._textureSlot ); // t1 — 두 번째 목록에서는 1 번이었다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, frame._batches.size() );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( frame._batches[0]._textureCount ) );
+    SW_EXPECT_EQUAL( 3u, frame._batches[0]._quadCount );
+    SW_EXPECT_EQUAL( 0u, frame._quads[0]._textureSlot ); // t1
+    SW_EXPECT_EQUAL( 1u, frame._quads[1]._textureSlot ); // t2 — 두 번째 목록에서는 0 번이었다
+    SW_EXPECT_EQUAL( 0u, frame._quads[2]._textureSlot ); // t1 — 두 번째 목록에서는 1 번이었다
     frame.appendDrawList( clipped );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, frame._listBatch.size() );
-    SW_EXPECT_EQUAL( 3u, frame._listBatch[1]._firstQuad );
-    SW_EXPECT_TRUE( frame._listBatch[1]._bScissor == SW_TRUE );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, frame._batches.size() );
+    SW_EXPECT_EQUAL( 3u, frame._batches[1]._firstQuad );
+    SW_EXPECT_TRUE( frame._batches[1]._bScissor == SW_TRUE );
 
     sw::CanvasDrawList copy{};
     copy.appendDrawList( frame );
     SW_EXPECT_TRUE( copy.isSameContent( frame ) );
-    copy._listQuad[0]._color._x = 0.5f;
+    copy._quads[0]._color._x = 0.5f;
     SW_EXPECT_FALSE( copy.isSameContent( frame ) );
 }
 

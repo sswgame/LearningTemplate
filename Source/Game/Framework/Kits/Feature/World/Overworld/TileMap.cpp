@@ -14,8 +14,8 @@ namespace sw
 {
     TileMap::TileMap()
         : _data{}
-        , _listTileSolid{}
-        , _mapWarpIndex{}
+        , _tileSolidList{}
+        , _warpIndexMap{}
     {
     }
 
@@ -62,20 +62,20 @@ namespace sw
                              _data._width, _data._height );
             return false;
         }
-        vector<uint16> listBrushIndex;
-        if ( layer.mapTileCells( tileSet, listBrushIndex ) == false )
+        vector<uint16> brushIndices;
+        if ( layer.mapTileCells( tileSet, brushIndices ) == false )
             return false;
-        vector<uint8> listSolid;
-        TileGridUtil::makeSolidMask( tileSet, listBrushIndex, listSolid );
-        if ( listSolid.size() != _listTileSolid.size() )
+        vector<uint8> solidList;
+        TileGridUtil::makeSolidMask( tileSet, brushIndices, solidList );
+        if ( solidList.size() != _tileSolidList.size() )
         {
-            SW_LOG_ERROR_ID( "TileMap.TileLayerCellsBut", "Tile layer '%#' has %# cells but the map '%#' has %#", layer._sourcePath, static_cast<uint32>( listSolid.size() ), _data._sourcePath,
-                             static_cast<uint32>( _listTileSolid.size() ) );
+            SW_LOG_ERROR_ID( "TileMap.TileLayerCellsBut", "Tile layer '%#' has %# cells but the map '%#' has %#", layer._sourcePath, static_cast<uint32>( solidList.size() ), _data._sourcePath,
+                             static_cast<uint32>( _tileSolidList.size() ) );
             return false;
         }
-        for ( size_t cellIndex = 0; cellIndex < listSolid.size(); ++cellIndex )
+        for ( size_t cellIndex = 0; cellIndex < solidList.size(); ++cellIndex )
         {
-            _listTileSolid[cellIndex] = static_cast<uint8>( _listTileSolid[cellIndex] | listSolid[cellIndex] );
+            _tileSolidList[cellIndex] = static_cast<uint8>( _tileSolidList[cellIndex] | solidList[cellIndex] );
         }
         return true;
     }
@@ -107,7 +107,7 @@ namespace sw
     bool TileMap::isWalkable( int32 x, int32 y ) const
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
-        return cellIndex.has_value() && _data.getFlagLayer( TileFlagLayer::Walkable )[*cellIndex] != 0 && _listTileSolid[*cellIndex] == 0;
+        return cellIndex.has_value() && _data.getFlagLayer( TileFlagLayer::Walkable )[*cellIndex] != 0 && _tileSolidList[*cellIndex] == 0;
     }
 
     bool TileMap::isEncounterTile( int32 x, int32 y ) const
@@ -127,24 +127,24 @@ namespace sw
 
     void TileMap::rebuildDerived()
     {
-        _listTileSolid.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
+        _tileSolidList.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
         rebuildWarpIndex();
     }
 
     void TileMap::rebuildWarpIndex()
     {
-        _mapWarpIndex.clear();
-        for ( size_t index = 0; index < _data._listWarp.size(); ++index )
+        _warpIndexMap.clear();
+        for ( size_t index = 0; index < _data._warps.size(); ++index )
         {
-            _mapWarpIndex[MathUtil::packInt32Pair( _data._listWarp[index]._tileX, _data._listWarp[index]._tileY )] = index;
+            _warpIndexMap[MathUtil::packInt32Pair( _data._warps[index]._tileX, _data._warps[index]._tileY )] = index;
         }
     }
 
     const TileWarp* TileMap::findWarp( int32 x, int32 y ) const
     {
-        auto it = _mapWarpIndex.find( MathUtil::packInt32Pair( x, y ) );
-        if ( it != _mapWarpIndex.end() && it->second < _data._listWarp.size() )
-            return &_data._listWarp[it->second];
+        auto it = _warpIndexMap.find( MathUtil::packInt32Pair( x, y ) );
+        if ( it != _warpIndexMap.end() && it->second < _data._warps.size() )
+            return &_data._warps[it->second];
         return nullptr;
     }
 
@@ -153,7 +153,7 @@ namespace sw
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
         if ( cellIndex.has_value() == false )
             return {};
-        return _data._listVisual[*cellIndex];
+        return _data._visualList[*cellIndex];
     }
 
     void TileMap::setFlag( TileFlagLayer layer, int32 x, int32 y, bool bSet )
@@ -182,24 +182,24 @@ namespace sw
     {
         const optional<size_t> cellIndex = getTopology().findOffset( x, y );
         if ( cellIndex.has_value() )
-            _data._listVisual[*cellIndex] = visual;
+            _data._visualList[*cellIndex] = visual;
     }
 
     void TileMap::setOrUpdateWarp( const TileWarp& warp )
     {
-        auto it = _mapWarpIndex.find( MathUtil::packInt32Pair( warp._tileX, warp._tileY ) );
-        if ( it != _mapWarpIndex.end() && it->second < _data._listWarp.size() )
+        auto it = _warpIndexMap.find( MathUtil::packInt32Pair( warp._tileX, warp._tileY ) );
+        if ( it != _warpIndexMap.end() && it->second < _data._warps.size() )
         {
-            _data._listWarp[it->second] = warp;
+            _data._warps[it->second] = warp;
             return;
         }
-        _mapWarpIndex[MathUtil::packInt32Pair( warp._tileX, warp._tileY )] = _data._listWarp.size();
-        _data._listWarp.push_back( warp );
+        _warpIndexMap[MathUtil::packInt32Pair( warp._tileX, warp._tileY )] = _data._warps.size();
+        _data._warps.push_back( warp );
     }
 
     void TileMap::removeWarp( int32 x, int32 y )
     {
-        VectorUtil::removeIf( _data._listWarp, [x, y]( const TileWarp& warp )
+        VectorUtil::removeIf( _data._warps, [x, y]( const TileWarp& warp )
         { return warp._tileX == x && warp._tileY == y; } );
         rebuildWarpIndex();
     }

@@ -7,7 +7,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="4410283375019266841" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,36,-20"
@@ -23,12 +23,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="7302915584620193357" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -43,12 +43,12 @@
 					                           _shadowExtent="40"
 					                           _shadowDistance="80"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Raid">
 			<GameObject _schemaVersion="0" _name="Raid" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ExtractionRaidGameModeComponent _localID="5918840226731450972" _componentName="ExtractionRaidGameModeComponent" _bActive="true"
 					                                 _progressFile="raid.scrap_yard.stash"
 					                                 _itemDataPath="guid:b6756543983812567e312c0a654bcb52"
@@ -80,7 +80,7 @@
 					                             _coneColor="0.95,0.95,0.8,1" />
 					<HUDControllerComponent _localID="8830145772906312284" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -84,20 +84,20 @@ namespace sw
         /** @brief 원소의 꼴(이름 · 속성 이름 · 본문이 있는지 · 자식)을 글 하나로 만듭니다. 칸 차례와 값의 표기는 견주지 않게 이름순으로 잇습니다. */
         [[nodiscard]] static string describeShape( const XMLNode& node )
         {
-            vector<string> listPart;
+            vector<string> parts;
             for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
-                listPart.push_back( string( "@" ).append( attribute.getName() ) );
+                parts.push_back( string( "@" ).append( attribute.getName() ) );
             }
             if ( StringUtil::trim( node.getText() ).empty() == false )
-                listPart.push_back( "#text" );
+                parts.push_back( "#text" );
             for ( const XMLNode child : node.children() )
             {
                 if ( child.isElement() )
-                    listPart.push_back( describeShape( child ) );
+                    parts.push_back( describeShape( child ) );
             }
-            VectorUtil::sort( listPart );
-            return string( "<" ).append( node.getName() ).append( " " ).append( StringUtil::join( listPart, " " ) ).append( ">" );
+            VectorUtil::sort( parts );
+            return string( "<" ).append( node.getName() ).append( " " ).append( StringUtil::join( parts, " " ) ).append( ">" );
         }
 
         /** @brief @p node 를 형식 @p typeInfo 로 읽어 새 원소에 다시 쓴 문서의 글입니다. 쓴 원소의 꼴은 @p outShape 입니다. */
@@ -122,23 +122,23 @@ namespace sw
         /** @brief 값의 글입니다. 객체는 키 이름순으로 잇고, 글과 수는 가르지 않는다(열린 이름 목록은 수도 글로 든다). */
         [[nodiscard]] static string describeValue( const JSONValue& value )
         {
-            vector<string> listPart;
+            vector<string> parts;
             if ( value.isObject() )
             {
                 for ( const string& key : value.getMemberNames() )
                 {
-                    listPart.push_back( string( key ).append( ":" ).append( describeValue( value.get( key ) ) ) );
+                    parts.push_back( string( key ).append( ":" ).append( describeValue( value.get( key ) ) ) );
                 }
-                VectorUtil::sort( listPart );
-                return string( "{" ).append( StringUtil::join( listPart, " " ) ).append( "}" );
+                VectorUtil::sort( parts );
+                return string( "{" ).append( StringUtil::join( parts, " " ) ).append( "}" );
             }
             if ( value.isArray() == false )
                 return value.asString();
             for ( size_t index = 0; index < value.size(); ++index )
             {
-                listPart.push_back( describeValue( value.at( index ) ) );
+                parts.push_back( describeValue( value.at( index ) ) );
             }
-            return string( "[" ).append( StringUtil::join( listPart, " " ) ).append( "]" );
+            return string( "[" ).append( StringUtil::join( parts, " " ) ).append( "]" );
         }
 
         /** @brief @p object 를 형식 @p typeInfo 로 읽어 다시 쓴 글을 저작 파일의 꼴로 @p outDocument 에 넣습니다. 실패하면 단언으로 알리고 빈 객체입니다. */
@@ -175,11 +175,11 @@ namespace sw
                 }
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
                 {
-                    const PropertyListView listEntryField = pStruct->getProperties();
+                    const PropertyListView entryFieldList = pStruct->getProperties();
                     for ( size_t index = 0; index < field.size(); ++index )
                     {
                         const JSONValue entry = field.at( index );
-                        destination.set( entry.get( listEntryField[0]._name.view() ).asString() ).assignFrom( entry.get( listEntryField[1]._name.view() ) );
+                        destination.set( entry.get( entryFieldList[0]._name.view() ).asString() ).assignFrom( entry.get( entryFieldList[1]._name.view() ) );
                     }
                     continue;
                 }

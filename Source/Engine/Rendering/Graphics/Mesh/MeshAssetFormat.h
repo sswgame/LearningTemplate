@@ -35,22 +35,22 @@ namespace sw
      */
     struct MeshAssetData
     {
-        vector<MeshVertex>      _listVertex;
-        vector<uint32>          _listIndex;                                        ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
-        vector<MeshSkinVertex>  _listSkinVertex;                                   ///< 비었거나 `_listVertex` 와 같은 길이입니다.
-        vector<MeshMorphTarget> _listMorphTarget;                                  ///< 모프 타깃(블렌드 셰이프). 없으면 비어 있습니다
-        vector<MeshSection>     _listSection;                                      ///< 구간(머티리얼 구간 · 시점 가시성). 없으면 비어 있습니다(`SECT` 덩어리)
-        vector<MeshLODLevel>    _listLOD;                                          ///< LOD 1 이상(낮은 상세 단계). 없으면 비어 있습니다(`LODS` 덩어리)
+        vector<MeshVertex>      _vertexList;
+        vector<uint32>          _indexList;                                        ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
+        vector<MeshSkinVertex>  _skinVertices;                                     ///< 비었거나 `_vertexList` 와 같은 길이입니다.
+        vector<MeshMorphTarget> _morphTargets;                                     ///< 모프 타깃(블렌드 셰이프). 없으면 비어 있습니다
+        vector<MeshSection>     _sections;                                         ///< 구간(머티리얼 구간 · 시점 가시성). 없으면 비어 있습니다(`SECT` 덩어리)
+        vector<MeshLODLevel>    _lods;                                             ///< LOD 1 이상(낮은 상세 단계). 없으면 비어 있습니다(`LODS` 덩어리)
         MeshSkinBinding         _skinBinding;                                      ///< 본마다 역 바인드와 본 배치 지문입니다. 비면 스킨이 없습니다.
         MeshImpostor            _impostor;                                         ///< 팔면체 임포스터 서술(`IMPO` 덩어리). 프레임 수가 0 이면 없습니다
         MeshVertexColorEncoding _colorEncoding{ MeshVertexColorEncoding::Unorm8 }; ///< 정점 색을 담는 꼴(`DCOL` 덩어리가 있으면 `Float32`)
 
         /** @brief 스킨이 있으면 true 입니다. */
-        bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _listVertex.size() ); }
+        bool hasSkin() const { return _skinBinding.hasSkinFor( _skinVertices.size(), _vertexList.size() ); }
     };
 
     /**
-     * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 상수(`MeshAssetFormat::kBuiltinCube` 등) · 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
+     * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 상수(`MeshAssetFormat::kBuiltinCube` 등) · 이름 표(`MeshAssetFormat::kBuiltinNames`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
      * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
      */
 #define SW_BUILTIN_MESH_LIST( X )                                                                              \
@@ -109,7 +109,7 @@ namespace sw
         /** @brief 메시 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".mesh";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 내장 도형 하나하나의 이름 상수(`kBuiltinCube` …)입니다. 코드가 내장 도형을 고를 때 이름 글을 다시 적지 않고 이것을 쓴다. */
@@ -121,11 +121,11 @@ namespace sw
          * @details 언리얼은 내장 도형을 엔진 콘텐츠의 에셋(`/Engine/BasicShapes/Cube`)으로 두고 Godot 은 `PrimitiveMesh` 리소스로 둔다(기억에 의존) — 여기는 파일이 없어 종류가 이름을 가진다.
          */
 #define SW_BUILTIN_MESH_NAME( name, createExpression ) kBuiltin##name,
-        static constexpr string_view kArrBuiltinName[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_NAME ) };
+        static constexpr string_view kBuiltinNames[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_NAME ) };
 #undef SW_BUILTIN_MESH_NAME
         /** @brief 이 에셋 종류입니다(등록은 `MeshAssetFormat.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );
+            AssetTypeDesc{ "MeshAssetFormat", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withBuiltinNames( kBuiltinNames );
 
         /** @brief 경로가 메시 에셋(`.mesh`)을 가리키는지 확인합니다. 내장 도형 이름("Cube" 등)은 해당하지 않습니다. */
         static bool isMeshAssetPath( string_view path );

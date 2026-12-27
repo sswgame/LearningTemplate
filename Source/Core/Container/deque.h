@@ -625,13 +625,13 @@ namespace sw
         iterator insert( const_iterator position, InputIt first, InputIt last )
         {
             // 범위가 이 deque 안일 수 있고 입력 반복자는 개수를 모른다 — 연속 버퍼로 먼저 뜬다(가운데 범위 삽입은 드물다).
-            vector<T> listGathered;
+            vector<T> gatheredList;
             for ( ; first != last; ++first )
             {
-                listGathered.emplace_back( *first );
+                gatheredList.emplace_back( *first );
             }
-            return insertGap( position.getIndex(), listGathered.size(), [&listGathered]( size_t index ) -> T&&
-            { return std::move( listGathered[index] ); } );
+            return insertGap( position.getIndex(), gatheredList.size(), [&gatheredList]( size_t index ) -> T&&
+            { return std::move( gatheredList[index] ); } );
         }
 
         iterator insert( const_iterator position, std::initializer_list<T> ilist ) { return insert( position, ilist.begin(), ilist.end() ); }

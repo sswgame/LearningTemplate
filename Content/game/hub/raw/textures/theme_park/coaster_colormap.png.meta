@@ -1,9 +1,9 @@
 <AssetMeta _guid="e0e74b1306fa9767c108234d675252fc" _source="coaster_colormap.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="generateMips" _value="false" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="11c9f8f5b508e1ccdf1b1b69914f1eb8" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

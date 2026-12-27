@@ -106,16 +106,16 @@ namespace sw
         const float32 pitch = length / static_cast<float32>( count ); // 닫힌 궤도에서 이음매가 벌어지지 않게 길이에 맞춘다
         _travel             = MathUtil::repeat( _travel + _speed * seconds, pitch );
 
-        vector<InstancedMeshTransform> listLink( count );
+        vector<InstancedMeshTransform> links( count );
         for ( uint32 index = 0; index < count; ++index )
         {
             const SplineSample sample = path.sampleAtDistance( _travel + pitch * static_cast<float32>( index ) );
-            listLink[index]._position = sample._position;
+            links[index]._position    = sample._position;
             // shortcut: XY 평면 궤도 전제(Z 회전만), 비틀린 궤도가 생기면 접선에서 쿼터니언을 만든다.
-            listLink[index]._rotation = float3{ 0.0f, 0.0f, MathUtil::atan2( sample._tangent._y, sample._tangent._x ) };
-            listLink[index]._scale    = _linkScale;
+            links[index]._rotation = float3{ 0.0f, 0.0f, MathUtil::atan2( sample._tangent._y, sample._tangent._x ) };
+            links[index]._scale    = _linkScale;
         }
-        pLinks->moveInstances( std::move( listLink ) ); // 링크 메시 · 머티리얼은 인스턴스 메시 컴포넌트의 데이터다
+        pLinks->moveInstances( std::move( links ) ); // 링크 메시 · 머티리얼은 인스턴스 메시 컴포넌트의 데이터다
     }
 } // namespace sw
 

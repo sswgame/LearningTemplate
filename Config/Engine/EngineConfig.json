@@ -9,7 +9,7 @@
     "_maxFixedStepPerFrame": 6,
     "_maxGameStepPerFrame": 16,
     "_assetSearch": {
-        "_listAssetSearchPriority": [ "dlc", "dev/dlc", "game", "dev/game", "common", "dev/common", "engine", "dev/engine", "editor", "dev/editor" ]
+        "_assetSearchPriorities": [ "dlc", "dev/dlc", "game", "dev/game", "common", "dev/common", "engine", "dev/engine", "editor", "dev/editor" ]
     },
     "_splashImage": "editor/textures/splash.dds",
     "_retargetedClipFolder": "common/animation/retargeted",
@@ -18,12 +18,12 @@
     "_patchTrustPublicKeyXHex": "",
     "_patchTrustPublicKeyYHex": "",
     "_textureFormats": {
-        "_mapTarget": {
-            "Desktop": { "_listPlatform": [ "Windows", "Linux" ], "_listFamily": [ "BC" ] },
-            "Android": { "_listPlatform": [ "Android" ], "_listFamily": [ "ASTC", "ETC2" ] },
-            "Web": { "_listPlatform": [ "Web" ], "_listFamily": [ "BC", "ASTC", "ETC2" ] }
+        "_targetMap": {
+            "Desktop": { "_platforms": [ "Windows", "Linux" ], "_families": [ "BC" ] },
+            "Android": { "_platforms": [ "Android" ], "_families": [ "ASTC", "ETC2" ] },
+            "Web": { "_platforms": [ "Web" ], "_families": [ "BC", "ASTC", "ETC2" ] }
         },
-        "_mapFamily": {
+        "_familyMap": {
             "BC": { "_color": "BC7_UNORM", "_normal": "BC5_UNORM", "_mask": "BC4_UNORM", "_hdr": "BC6H_UF16" },
             "ASTC": { "_color": "ASTC_4x4_UNORM", "_normal": "ASTC_4x4_UNORM", "_mask": "ASTC_4x4_UNORM", "_hdr": "R16G16B16A16_FLOAT" },
             "ETC2": { "_color": "ETC2_RGBA8_UNORM", "_normal": "EAC_RG11_UNORM", "_mask": "EAC_R11_UNORM", "_hdr": "R16G16B16A16_FLOAT" }
@@ -56,7 +56,7 @@
         "_maxVisibleLineCount": 2,
         "_minDisplay": 2.0,
         "_readingPerCharacter": 0.06,
-        "_arrSizeScale": [ 0.85, 1.0, 1.3 ]
+        "_sizeScales": [ 0.85, 1.0, 1.3 ]
     },
     "_characterMeshCache": {
         "_budgetMegabytes": 128
@@ -107,7 +107,7 @@
             "_captureSunAngle": 0.5
         },
         "_rainOcclusionResolution": 512,
-        "_listRenderPipeline": [ "engine/pipelines/forward/forward_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" ],
+        "_renderPipelines": [ "engine/pipelines/forward/forward_pipeline.xml", "engine/pipelines/forward/forward_prepass_pipeline.xml" ],
         "_defaultRenderPipeline": "engine/pipelines/forward/forward_pipeline.xml",
         "_materialQualityLevel": "High",
         "_maxShaderLOD": 600,
@@ -186,7 +186,7 @@
         "_adjustInterval": 0.25
     },
     "_memoryBudget": {
-        "_mapBudget": {
+        "_budgetMap": {
             "Texture": { "_megabytes": 1024 },
             "Mesh": { "_megabytes": 512 },
             "Audio": { "_megabytes": 256 },

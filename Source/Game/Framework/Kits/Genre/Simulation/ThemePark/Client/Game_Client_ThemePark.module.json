@@ -2,7 +2,7 @@
     "_name": "Game_Client_ThemePark",
     "_type": "Kit",
     "_description": "테마파크 키트(클라이언트) — 디렉터의 손님 · 놀이기구 · 코스터를 모습으로 세우고 입력을 디렉터 명령으로 바꾸며 코스터 탑승 시점을 건다(뷰 · 입력 · 카메라). 규칙 · 디렉터는 Game_ThemePark",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ThemePark"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

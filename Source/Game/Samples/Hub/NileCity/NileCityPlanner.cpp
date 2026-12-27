@@ -52,25 +52,25 @@ namespace sw
             /** @brief 구역 번호(1 · 2 · 3)의 시작 인구입니다. 1 구역은 처음부터, 2 · 3 구역은 배치의 인구 임계값이다. 번호 범위는 `readPlanFile` 이 이미 거절했다. */
             [[nodiscard]] static int32 findBlockPopulation( const NileCityLayout& layout, int32 block )
             {
-                const int32 arrBlockPopulation[] = { 0, layout._secondBlockPeople, layout._thirdBlockPeople };
+                const int32 blockPopulations[] = { 0, layout._secondBlockPeople, layout._thirdBlockPeople };
                 SW_ASSERT( 1 <= block && block <= 3 );
-                return arrBlockPopulation[block - 1];
+                return blockPopulations[block - 1];
             }
         };
     } // namespace
 
     NileCityPlanner::NileCityPlanner()
-        : _listStep{}
+        : _steps{}
     {
     }
 
     void NileCityPlanner::serializeState( StateIO& io )
     {
         io.reflected( *this );
-        io.validate( _nextStep <= static_cast<int32>( _listStep.size() ) ); // 계획표와의 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
+        io.validate( _nextStep <= static_cast<int32>( _steps.size() ) ); // 계획표와의 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
 
-    bool NileCityPlanner::paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& listTerrain )
+    bool NileCityPlanner::paintTerrain( CitySimulation& city, const TileMapData& tileMap, const vector<hashed_string>& terrains )
     {
         const optional<uint32> layer     = tileMap.findDataLayer( kTerrainLayer );
         const bool             bSameSize = tileMap._width == city.getWidth() && tileMap._height == city.getHeight();
@@ -81,22 +81,22 @@ namespace sw
             return false;
         }
         bool          bKnown = true;
-        vector<int32> listRow; // 목록 번호 → 카탈로그 행 번호
-        for ( const hashed_string& id : listTerrain )
+        vector<int32> rows; // 목록 번호 → 카탈로그 행 번호
+        for ( const hashed_string& id : terrains )
         {
             const optional<int32> index = city.findTerrainIndex( id );
             if ( index.has_value() == false )
                 SW_LOG_ERROR_ID( "NileCityPlanner.UnknownTerrain", "[Nile] the map paints terrain '%#', which the city catalog does not have", id.c_str() );
             bKnown = bKnown && index.has_value();
-            listRow.push_back( index.value_or( constant::invalid_index::kInt32 ) );
+            rows.push_back( index.value_or( constant::invalid_index::kInt32 ) );
         }
-        const vector<int32>& listValue = tileMap._listDataLayer[*layer]._listValue;
-        for ( size_t cell = 0; cell < listValue.size(); ++cell )
+        const vector<int32>& values = tileMap._dataLayerList[*layer]._valueList;
+        for ( size_t cell = 0; cell < values.size(); ++cell )
         {
-            if ( 0 <= listValue[cell] && listValue[cell] < static_cast<int32>( listRow.size() ) )
+            if ( 0 <= values[cell] && values[cell] < static_cast<int32>( rows.size() ) )
                 continue;
             SW_LOG_ERROR_ID( "NileCityPlanner.TerrainValueUnknown", "[Nile] cell (%#, %#) of the map has terrain %#, which the %# listed terrains do not cover", static_cast<int32>( cell ) % tileMap._width,
-                             static_cast<int32>( cell ) / tileMap._width, listValue[cell], static_cast<int32>( listRow.size() ) );
+                             static_cast<int32>( cell ) / tileMap._width, values[cell], static_cast<int32>( rows.size() ) );
             bKnown = false;
             break;
         }
@@ -106,7 +106,7 @@ namespace sw
         {
             for ( int32 x = 0; x < tileMap._width; ++x )
             {
-                city.setTerrain( x, y, listRow[static_cast<size_t>( listValue[MathUtil::multiplySize( y, tileMap._width ) + static_cast<size_t>( x )] )] );
+                city.setTerrain( x, y, rows[static_cast<size_t>( values[MathUtil::multiplySize( y, tileMap._width ) + static_cast<size_t>( x )] )] );
             }
         }
         return true;
@@ -118,7 +118,7 @@ namespace sw
         step._from          = from;
         step._to            = to;
         step._minPopulation = minPopulation;
-        _listStep.push_back( step );
+        _steps.push_back( step );
     }
 
     void NileCityPlanner::addBuilding( const utf8* pBuildingID, int32 x, int32 y, int32 minPopulation )
@@ -128,13 +128,13 @@ namespace sw
         step._from          = int2{ x, y };
         step._to            = step._from;
         step._minPopulation = minPopulation;
-        _listStep.push_back( step );
+        _steps.push_back( step );
     }
 
-    bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep )
+    bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outSteps )
     {
         const string_view planPath = assetID.view();
-        outListStep.clear();
+        outSteps.clear();
         XMLDocument document;
         XMLNode     root;
         if ( XMLReadUtil::loadRoot( document, assetID, "NileAutoPlan", root ) != XMLRootStatus::Found )
@@ -164,11 +164,11 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            outListStep.push_back( step );
+            outSteps.push_back( step );
         }
         (void)context.report();
         if ( bValid == false )
-            outListStep.clear();
+            outSteps.clear();
         return bValid;
     }
 
@@ -176,16 +176,16 @@ namespace sw
     {
         const string_view planPath = assetID.view();
         using Internal             = NileCityPlannerInternal;
-        _listStep.clear();
+        _steps.clear();
         _nextStep     = 0;
         _skippedCount = 0;
 
-        vector<NileAutoPlanStep> listPlanStep;
-        if ( readPlanFile( assetID, listPlanStep ) == false )
+        vector<NileAutoPlanStep> planSteps;
+        if ( readPlanFile( assetID, planSteps ) == false )
             return false;
         // Road 는 from → to 의 곧은 길, Building 은 from(과 to 가 있으면 그 사이 모든 칸, 행 우선)의 건물이다.
         // 인구 임계값은 구역(block)의 시작 인구 + extra 다. 칸의 x 는 수이거나 배치의 이름(road · farm)이다.
-        for ( const NileAutoPlanStep& planStep : listPlanStep )
+        for ( const NileAutoPlanStep& planStep : planSteps )
         {
             const NileAutoPlanStepDef& def    = planStep._def;
             const expected<int2>       from   = Internal::parseCell( layout, def._from );
@@ -196,7 +196,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %#", planPath, def._from, def._to,
                                  def._block, *pError );
-                _listStep.clear();
+                _steps.clear();
                 return false;
             }
             const int2  fromCell      = *from;
@@ -223,7 +223,7 @@ namespace sw
         int32 doneCount = 0;
         while ( isFinished() == false )
         {
-            const PlanStep& step = _listStep[static_cast<size_t>( _nextStep )];
+            const PlanStep& step = _steps[static_cast<size_t>( _nextStep )];
             if ( city.getPopulation() < step._minPopulation )
                 break;
             if ( step._buildingID.empty() )

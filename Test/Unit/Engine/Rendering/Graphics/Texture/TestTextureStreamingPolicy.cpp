@@ -39,21 +39,21 @@ namespace
             return candidate;
         }
 
-        static uint64 sumResident( const vector<TextureStreamingCandidate>& listCandidate )
+        static uint64 sumResident( const vector<TextureStreamingCandidate>& candidates )
         {
             uint64 total = 0;
-            for ( const TextureStreamingCandidate& candidate : listCandidate )
+            for ( const TextureStreamingCandidate& candidate : candidates )
             {
                 total += candidate.computeResidentBytes( candidate._residentFirstMip );
             }
             return total;
         }
 
-        static void apply( vector<TextureStreamingCandidate>& inoutListCandidate, const vector<TextureStreamingDecision>& listDecision )
+        static void apply( vector<TextureStreamingCandidate>& inoutCandidates, const vector<TextureStreamingDecision>& decisions )
         {
-            for ( const TextureStreamingDecision& decision : listDecision )
+            for ( const TextureStreamingDecision& decision : decisions )
             {
-                inoutListCandidate[decision._candidateIndex]._residentFirstMip = decision._targetFirstMip;
+                inoutCandidates[decision._candidateIndex]._residentFirstMip = decision._targetFirstMip;
             }
         }
     };
@@ -63,58 +63,58 @@ namespace
 SW_TEST_CASE( TextureStreamingPolicyTest, OverBudgetDemotesSmallestOnScreenFirst )
 {
     using Util                                            = TextureStreamingPolicyTestUtil;
-    const vector<TextureStreamingCandidate> listCandidate = {
+    const vector<TextureStreamingCandidate> candidates = {
         Util::make( 0, 0 ), // 화면에서 크다 — 밉 0 이 필요하다
         Util::make( 0, 2 ), // 화면에서 작다 — 밉 2 면 된다
         Util::make( 0, 1 ),
     };
-    const uint64                     resident = Util::sumResident( listCandidate ); // 1360 × 3
-    vector<TextureStreamingDecision> listDecision;
-    TextureStreamingPolicy::decide( listCandidate, resident, resident - 1000, Util::makeConfig(), listDecision );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDecision.size() ); // 1 번을 밉 2 로 내리면 1280 바이트가 풀려 예산 아래다
-    SW_EXPECT_EQUAL( 1u, listDecision[0]._candidateIndex );
-    SW_EXPECT_EQUAL( 2u, listDecision[0]._targetFirstMip );
+    const uint64                     resident = Util::sumResident( candidates ); // 1360 × 3
+    vector<TextureStreamingDecision> decisions;
+    TextureStreamingPolicy::decide( candidates, resident, resident - 1000, Util::makeConfig(), decisions );
+    SW_REQUIRE_EQUAL( size_t( 1 ), decisions.size() ); // 1 번을 밉 2 로 내리면 1280 바이트가 풀려 예산 아래다
+    SW_EXPECT_EQUAL( 1u, decisions[0]._candidateIndex );
+    SW_EXPECT_EQUAL( 2u, decisions[0]._targetFirstMip );
 }
 
 /** @brief [TextureStreamingPolicyTest] 예산 아래면 화면에서 큰 것부터 필요한 밉까지 올리고, 이미 필요한 만큼 든 것 · 오래 안 보인 것은 올리지 않는다 */
 SW_TEST_CASE( TextureStreamingPolicyTest, UnderBudgetPromotesToWantedMip )
 {
     using Util                                            = TextureStreamingPolicyTestUtil;
-    const vector<TextureStreamingCandidate> listCandidate = {
+    const vector<TextureStreamingCandidate> candidates = {
         Util::make( 3, 1 ),
         Util::make( 3, 0 ),
         Util::make( 1, 1 ),      // 이미 필요한 만큼이다
         Util::make( 3, 0, 300 ), // 오래 안 보였다
     };
-    vector<TextureStreamingDecision> listDecision;
-    TextureStreamingPolicy::decide( listCandidate, Util::sumResident( listCandidate ), 1u << 20, Util::makeConfig(), listDecision );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listDecision.size() );
-    SW_EXPECT_EQUAL( 1u, listDecision[0]._candidateIndex ); // 화면에서 더 큰 것이 먼저
-    SW_EXPECT_EQUAL( 0u, listDecision[0]._targetFirstMip );
-    SW_EXPECT_EQUAL( 0u, listDecision[1]._candidateIndex );
-    SW_EXPECT_EQUAL( 1u, listDecision[1]._targetFirstMip );
+    vector<TextureStreamingDecision> decisions;
+    TextureStreamingPolicy::decide( candidates, Util::sumResident( candidates ), 1u << 20, Util::makeConfig(), decisions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), decisions.size() );
+    SW_EXPECT_EQUAL( 1u, decisions[0]._candidateIndex ); // 화면에서 더 큰 것이 먼저
+    SW_EXPECT_EQUAL( 0u, decisions[0]._targetFirstMip );
+    SW_EXPECT_EQUAL( 0u, decisions[1]._candidateIndex );
+    SW_EXPECT_EQUAL( 1u, decisions[1]._targetFirstMip );
 }
 
 /** @brief [TextureStreamingPolicyTest] 예산 경계에서 내린 텍스처를 다음 프레임에 다시 올리지 않는다 — 같은 입력을 거듭 돌리면 첫 결정 뒤로는 바뀌는 것이 없다 */
 SW_TEST_CASE( TextureStreamingPolicyTest, NoOscillationAtBudgetEdge )
 {
     using Util                                      = TextureStreamingPolicyTestUtil;
-    vector<TextureStreamingCandidate> listCandidate = {
+    vector<TextureStreamingCandidate> candidates = {
         Util::make( 0, 0 ),
         Util::make( 0, 0 ),
     };
-    const uint64                     budget = Util::sumResident( listCandidate ) - 100; // 하나를 한 밉 내리면(1024 풀림) 예산 아래
-    vector<TextureStreamingDecision> listDecision;
-    TextureStreamingPolicy::decide( listCandidate, Util::sumResident( listCandidate ), budget, Util::makeConfig(), listDecision );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDecision.size() );
-    Util::apply( listCandidate, listDecision );
+    const uint64                     budget = Util::sumResident( candidates ) - 100; // 하나를 한 밉 내리면(1024 풀림) 예산 아래
+    vector<TextureStreamingDecision> decisions;
+    TextureStreamingPolicy::decide( candidates, Util::sumResident( candidates ), budget, Util::makeConfig(), decisions );
+    SW_REQUIRE_EQUAL( size_t( 1 ), decisions.size() );
+    Util::apply( candidates, decisions );
     for ( uint32 frame = 0; frame < 4u; ++frame )
     {
-        TextureStreamingPolicy::decide( listCandidate, Util::sumResident( listCandidate ), budget, Util::makeConfig(), listDecision );
-        SW_EXPECT_TRUE( listDecision.empty() );
-        Util::apply( listCandidate, listDecision );
+        TextureStreamingPolicy::decide( candidates, Util::sumResident( candidates ), budget, Util::makeConfig(), decisions );
+        SW_EXPECT_TRUE( decisions.empty() );
+        Util::apply( candidates, decisions );
     }
-    SW_EXPECT_TRUE( Util::sumResident( listCandidate ) <= budget );
+    SW_EXPECT_TRUE( Util::sumResident( candidates ) <= budget );
 }
 
 /**
@@ -150,41 +150,41 @@ SW_TEST_CASE( TextureStreamingPolicyTest, BoundaryOscillationIsDamped )
     TextureStreamingSettings config            = Util::makeConfig();
     config._minFramesBetweenChanges            = kMinFrames;
     config._promoteBudgetMarginPercent         = 0;
-    vector<TextureStreamingCandidate> listCandidate{ Util::make( 1, 0 ) };
-    listCandidate[0]._framesSinceChange = kMinFrames;
-    vector<TextureStreamingDecision> listDecision;
-    vector<uint32>                   listChangeFrame;
+    vector<TextureStreamingCandidate> candidates{ Util::make( 1, 0 ) };
+    candidates[0]._framesSinceChange = kMinFrames;
+    vector<TextureStreamingDecision> decisions;
+    vector<uint32>                   changeFrames;
     for ( uint32 frame = 0; frame < kFrameCount; ++frame )
     {
         const uint64 other = ( frame % 2u == 0u ) ? kOtherUnderBudget : kOtherOverBudget;
-        TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, other + Util::sumResident( listCandidate ), kBudget, config, listDecision );
-        if ( listDecision.empty() )
+        TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ candidates }, other + Util::sumResident( candidates ), kBudget, config, decisions );
+        if ( decisions.empty() )
         {
-            ++listCandidate[0]._framesSinceChange;
+            ++candidates[0]._framesSinceChange;
             continue;
         }
-        Util::apply( listCandidate, listDecision );
-        listCandidate[0]._framesSinceChange = 0;
-        listChangeFrame.push_back( frame );
+        Util::apply( candidates, decisions );
+        candidates[0]._framesSinceChange = 0;
+        changeFrames.push_back( frame );
     }
-    SW_REQUIRE_TRUE( listChangeFrame.size() >= 2u ); // 경계를 오가므로 바뀌기는 한다
-    for ( size_t index = 1; index < listChangeFrame.size(); ++index )
+    SW_REQUIRE_TRUE( changeFrames.size() >= 2u ); // 경계를 오가므로 바뀌기는 한다
+    for ( size_t index = 1; index < changeFrames.size(); ++index )
     {
-        SW_EXPECT_TRUE( listChangeFrame[index] - listChangeFrame[index - 1] >= kMinFrames );
+        SW_EXPECT_TRUE( changeFrames[index] - changeFrames[index - 1] >= kMinFrames );
     }
 
     // 여유 띠: 예산의 50 % 를 남기면 아래쪽 바이트로도 올리지 않는다(2400 + 336 + 1024 > 2000).
     config._promoteBudgetMarginPercent  = 50;
-    listCandidate[0]                    = Util::make( 1, 0 );
-    listCandidate[0]._framesSinceChange = kMinFrames;
-    TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, kOtherUnderBudget + Util::sumResident( listCandidate ), kBudget, config, listDecision );
-    SW_EXPECT_TRUE( listDecision.empty() );
+    candidates[0]                    = Util::make( 1, 0 );
+    candidates[0]._framesSinceChange = kMinFrames;
+    TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ candidates }, kOtherUnderBudget + Util::sumResident( candidates ), kBudget, config, decisions );
+    SW_EXPECT_TRUE( decisions.empty() );
 }
 
 /** @brief [TextureStreamingPolicyTest] 올리기 줄은 내리기 → 급한 우선순위 → 화면에서 큰 것 차례이고, 키가 같으면 원래 차례를 지킨다 */
 SW_TEST_CASE( TextureStreamingPolicyTest, UpgradeOrderPutsDemotionsThenPriorityThenScreenSize )
 {
-    vector<TextureUpgradeOrderKey> listKey = {
+    vector<TextureUpgradeOrderKey> keys = {
         TextureUpgradeOrderKey{ 0, 0.5f, Priority::Lowest, false },
         TextureUpgradeOrderKey{ 1, 0.1f, Priority::High, false },
         TextureUpgradeOrderKey{ 2, 0.9f, Priority::Lowest, false },
@@ -192,12 +192,12 @@ SW_TEST_CASE( TextureStreamingPolicyTest, UpgradeOrderPutsDemotionsThenPriorityT
         TextureUpgradeOrderKey{ 4, 0.5f, Priority::Lowest, false }, // 0 번과 키가 같다 — 0 번 뒤에 남는다
         TextureUpgradeOrderKey{ 5, 0.3f, Priority::High, false },
     };
-    TextureStreamingPolicy::sortUpgradeOrder( listKey );
-    const uint32 arrExpected[] = { 3, 5, 1, 2, 0, 4 };
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), listKey.size() );
-    for ( size_t index = 0; index < listKey.size(); ++index )
+    TextureStreamingPolicy::sortUpgradeOrder( keys );
+    const uint32 expectedArray[] = { 3, 5, 1, 2, 0, 4 };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), keys.size() );
+    for ( size_t index = 0; index < keys.size(); ++index )
     {
-        SW_EXPECT_EQUAL( arrExpected[index], listKey[index]._queueIndex );
+        SW_EXPECT_EQUAL( expectedArray[index], keys[index]._queueIndex );
     }
 }
 

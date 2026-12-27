@@ -39,17 +39,17 @@ namespace
     constexpr bool kAssertsAreActive = test::ScopedAssertCapture::kAssertsAreActive;
 
     // constexpr 문맥: 검사가 든 `operator[]` 가 상수 평가에서 그대로 쓰인다(실패 분기만 상수 식이 아니다). `array` 는 개발 구성에서 레이스 탐지 멤버를 들어 리터럴 형식이 아니므로 여기서 보지 않는다.
-    constexpr int32             kArrRaw[3] = { 10, 20, 30 };
-    constexpr span<const int32> kViewConstant( kArrRaw );
+    constexpr int32             kRawArray[3] = { 10, 20, 30 };
+    constexpr span<const int32> kViewConstant( kRawArray );
     static_assert( kViewConstant[2] == 30 );
     static_assert( kViewConstant.front() == 10 && kViewConstant.back() == 30 );
     static_assert( kViewConstant.subspan( 1, 2 ).size() == 2 );
-    constexpr EnumArray<BoundsCheckColor, int32> kArrColorConstant = EnumArray<BoundsCheckColor, int32>::makeKeyed( {
+    constexpr EnumArray<BoundsCheckColor, int32> kColorConstants = EnumArray<BoundsCheckColor, int32>::makeKeyed( {
         {  BoundsCheckColor::Red, 1},
         {BoundsCheckColor::Green, 2},
         { BoundsCheckColor::Blue, 3},
     } );
-    static_assert( kArrColorConstant[BoundsCheckColor::Blue] == 3 );
+    static_assert( kColorConstants[BoundsCheckColor::Blue] == 3 );
 } // namespace
 
 /**
@@ -85,25 +85,25 @@ SW_TEST_CASE( BoundsCheckTest, MacroBoundaries )
  */
 SW_TEST_CASE( BoundsCheckTest, Array )
 {
-    array<int32, 4> arrValue{ 1, 2, 3, 4 };
+    array<int32, 4> valueArray{ 1, 2, 3, 4 };
     SW_EXPECT_EQUAL( 0u, countCapturedAsserts( [&]
     {
-        SW_EXPECT_EQUAL( 4, arrValue[3] );
-        SW_EXPECT_EQUAL( 1, arrValue.front() );
-        SW_EXPECT_EQUAL( 4, arrValue.back() );
+        SW_EXPECT_EQUAL( 4, valueArray[3] );
+        SW_EXPECT_EQUAL( 1, valueArray.front() );
+        SW_EXPECT_EQUAL( 4, valueArray.back() );
     } ) );
     if constexpr ( kAssertsAreActive )
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&arrValue[4]; } ) );
-        const array<int32, 4>& arrConst = arrValue;
+        { (void)&valueArray[4]; } ) );
+        const array<int32, 4>& consts = valueArray;
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&arrConst[4]; } ) );
-        array<int32, 0> arrEmpty; // 저장소는 한 칸이라 주소는 안쪽이다
+        { (void)&consts[4]; } ) );
+        array<int32, 0> emptyArray; // 저장소는 한 칸이라 주소는 안쪽이다
         SW_EXPECT_EQUAL( 2u, countCapturedAsserts( [&]
         {
-            (void)&arrEmpty.front();
-            (void)&arrEmpty.back();
+            (void)&emptyArray.front();
+            (void)&emptyArray.back();
         } ) );
     }
 }
@@ -113,8 +113,8 @@ SW_TEST_CASE( BoundsCheckTest, Array )
  */
 SW_TEST_CASE( BoundsCheckTest, Span )
 {
-    int32       arrBuffer[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-    span<int32> view( arrBuffer, 4 ); // 뒤 네 칸은 버퍼 안이라 경계 밖 주소도 남의 메모리가 아니다
+    int32       buffers[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+    span<int32> view( buffers, 4 ); // 뒤 네 칸은 버퍼 안이라 경계 밖 주소도 남의 메모리가 아니다
     SW_EXPECT_EQUAL( 0u, countCapturedAsserts( [&]
     {
         SW_EXPECT_EQUAL( 3, view[3] );
@@ -133,7 +133,7 @@ SW_TEST_CASE( BoundsCheckTest, Span )
         { (void)view.subspan( 5 ); } ) );
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)view.subspan( 2, 3 ); } ) );
-        const span<int32> emptyView( arrBuffer, size_t( 0 ) );
+        const span<int32> emptyView( buffers, size_t( 0 ) );
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
         { (void)&emptyView.front(); } ) );
     }
@@ -144,21 +144,21 @@ SW_TEST_CASE( BoundsCheckTest, Span )
  */
 SW_TEST_CASE( BoundsCheckTest, Vector )
 {
-    vector<int32> listValue;
-    listValue.reserve( 8 );
-    listValue.push_back( 1 );
-    listValue.push_back( 2 );
+    vector<int32> valueList;
+    valueList.reserve( 8 );
+    valueList.push_back( 1 );
+    valueList.push_back( 2 );
     SW_EXPECT_EQUAL( 0u, countCapturedAsserts( [&]
     {
-        SW_EXPECT_EQUAL( 2, listValue[1] );
-        SW_EXPECT_EQUAL( 2, listValue.back() );
+        SW_EXPECT_EQUAL( 2, valueList[1] );
+        SW_EXPECT_EQUAL( 2, valueList.back() );
     } ) );
     if constexpr ( kAssertsAreActive && kUsesStdContainers == false ) // std::vector 의 범위 검사는 표준 라이브러리 몫이다
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&listValue[2]; } ) );
+        { (void)&valueList[2]; } ) );
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&listValue.at( 5 ); } ) );
+        { (void)&valueList.at( 5 ); } ) );
     }
 }
 
@@ -167,23 +167,23 @@ SW_TEST_CASE( BoundsCheckTest, Vector )
  */
 SW_TEST_CASE( BoundsCheckTest, Deque )
 {
-    deque<int32> listValue;
-    listValue.push_back( 1 );
-    listValue.push_back( 2 );
+    deque<int32> valueList;
+    valueList.push_back( 1 );
+    valueList.push_back( 2 );
     SW_EXPECT_EQUAL( 0u, countCapturedAsserts( [&]
     {
-        SW_EXPECT_EQUAL( 2, listValue[1] );
-        SW_EXPECT_EQUAL( 1, *listValue.begin() );
-        SW_EXPECT_EQUAL( 2, listValue.begin()[1] );
+        SW_EXPECT_EQUAL( 2, valueList[1] );
+        SW_EXPECT_EQUAL( 1, *valueList.begin() );
+        SW_EXPECT_EQUAL( 2, valueList.begin()[1] );
     } ) );
     if constexpr ( kAssertsAreActive && kUsesStdContainers == false ) // std::deque 의 범위 검사는 표준 라이브러리 몫이다
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&listValue[2]; } ) );
+        { (void)&valueList[2]; } ) );
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&*listValue.end(); } ) );
+        { (void)&*valueList.end(); } ) );
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&listValue.begin()[2]; } ) );
+        { (void)&valueList.begin()[2]; } ) );
     }
 }
 
@@ -192,14 +192,14 @@ SW_TEST_CASE( BoundsCheckTest, Deque )
  */
 SW_TEST_CASE( BoundsCheckTest, EnumArray )
 {
-    EnumArray<BoundsCheckColor, int32> arrValue{};
+    EnumArray<BoundsCheckColor, int32> valueArray{};
     SW_EXPECT_EQUAL( 0u, countCapturedAsserts( [&]
-    { arrValue[BoundsCheckColor::Blue] = 7; } ) );
-    SW_EXPECT_EQUAL( 7, arrValue[BoundsCheckColor::Blue] );
+    { valueArray[BoundsCheckColor::Blue] = 7; } ) );
+    SW_EXPECT_EQUAL( 7, valueArray[BoundsCheckColor::Blue] );
     if constexpr ( kAssertsAreActive )
     {
         SW_EXPECT_EQUAL( 1u, countCapturedAsserts( [&]
-        { (void)&arrValue[BoundsCheckColor::Count]; } ) );
+        { (void)&valueArray[BoundsCheckColor::Count]; } ) );
     }
 }
 

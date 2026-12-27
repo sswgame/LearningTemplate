@@ -25,19 +25,19 @@ class SwCaptureProcessor extends AudioWorkletProcessor {
     process(inputs) {
         const channel = inputs[0][0];
         if (!channel) return true;
-        const listSample = [];
+        const samples = [];
         for (const sample of channel) {
             this.sum += sample;
             this.count += 1;
             this.position += 1;
             if (this.position >= this.boundary) {
-                listSample.push(this.sum / this.count);
+                samples.push(this.sum / this.count);
                 this.sum = 0;
                 this.count = 0;
                 this.boundary += this.step;
             }
         }
-        if (listSample.length > 0) this.port.postMessage(listSample);
+        if (samples.length > 0) this.port.postMessage(samples);
         return true;
     }
 }
@@ -57,7 +57,7 @@ registerProcessor('sw-capture', SwCaptureProcessor);
             return 0;
         }
         const id = swMicrophone.nextID++;
-        const stream = { context: context, media: null, node: null, listSample: [], bStopped: false };
+        const stream = { context: context, media: null, node: null, samples: [], bStopped: false };
         swMicrophone.mapStream[id] = stream;
         if (swMicrophone.processorURL === null) swMicrophone.processorURL = URL.createObjectURL(new Blob([swMicrophone.processorSource], { type: 'text/javascript' }));
         navigator.mediaDevices
@@ -73,9 +73,9 @@ registerProcessor('sw-capture', SwCaptureProcessor);
                     if (stream.bStopped) return;
                     const node = new AudioWorkletNode(context, 'sw-capture', { numberOfInputs: 1, numberOfOutputs: 1, processorOptions: { targetRate: targetRate } });
                     node.port.onmessage = (event) => {
-                        for (const sample of event.data) stream.listSample.push(sample);
+                        for (const sample of event.data) stream.samples.push(sample);
                         // 읽는 쪽이 멈춰도 1 초보다 쌓지 않는다
-                        if (stream.listSample.length > targetRate) stream.listSample.splice(0, stream.listSample.length - targetRate);
+                        if (stream.samples.length > targetRate) stream.samples.splice(0, stream.samples.length - targetRate);
                     };
                     context.createMediaStreamSource(media).connect(node);
                     node.connect(context.destination);
@@ -92,11 +92,11 @@ registerProcessor('sw-capture', SwCaptureProcessor);
     swMicrophoneRead: (id, pSample, capacity) => {
         const stream = swMicrophone.mapStream[id];
         if (!stream) return 0;
-        const listSample = stream.listSample.splice(0, capacity);
-        for (let index = 0; index < listSample.length; ++index) {
-            HEAP16[(pSample >> 1) + index] = Math.max(-32768, Math.min(32767, Math.round(listSample[index] * 32767)));
+        const samples = stream.samples.splice(0, capacity);
+        for (let index = 0; index < samples.length; ++index) {
+            HEAP16[(pSample >> 1) + index] = Math.max(-32768, Math.min(32767, Math.round(samples[index] * 32767)));
         }
-        return listSample.length;
+        return samples.length;
     },
 
     swMicrophoneStop__proxy: 'sync',
@@ -106,7 +106,7 @@ registerProcessor('sw-capture', SwCaptureProcessor);
         if (!stream) return;
         delete swMicrophone.mapStream[id];
         stream.bStopped = true;
-        stream.listSample.length = 0;
+        stream.samples.length = 0;
         if (stream.node) stream.node.disconnect();
         if (stream.media) for (const track of stream.media.getTracks()) track.stop();
         stream.context.close().catch(() => {});

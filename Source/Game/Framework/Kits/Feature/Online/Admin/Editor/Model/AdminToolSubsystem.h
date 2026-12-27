@@ -115,9 +115,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         bool                              hasLookup() const { return _bHasLookup; }
         const AdminReply&                 getLookup() const { return _lookup; }
-        const vector<ServiceAuditEntry>&  getAuditRows() const { return _lookupAudit._listAudit; }
-        const vector<ServiceReport>&      getReports() const { return _reports._listReport; }
-        const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._listLiveEvent; }
+        const vector<ServiceAuditEntry>&  getAuditRows() const { return _lookupAudit._audits; }
+        const vector<ServiceReport>&      getReports() const { return _reports._reportList; }
+        const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._liveEventList; }
         const AdminReply&                 getRollback() const { return _rollback; }
         const AdminServiceResult&         getLastResult() const { return _lastResult; }
         const string&                     getStatusLine() const { return _statusLine; }

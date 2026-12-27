@@ -66,7 +66,7 @@ namespace sw
          */
         uint32 schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed, uint8* pOutRender );
         /** @brief 모든 기록을 잊습니다. */
-        void clear() { _listEntry.clear(); }
+        void clear() { _entryList.clear(); }
 
         /** @brief 뷰마다의 기록입니다(테스트가 기록 목록을 `readReference` 로 읽으려고 이름을 쓴다). */
         struct Entry
@@ -78,21 +78,21 @@ namespace sw
         };
 
     private:
-        friend struct RenderViewCollector; ///< `collectExtraViews` 가 프레임마다 쓰는 후보 칸(`_listScratch*`)의 용량을 이어 쓴다
+        friend struct RenderViewCollector; ///< `collectExtraViews` 가 프레임마다 쓰는 후보 칸(`_scratchList*`)의 용량을 이어 쓴다
 
         /** @brief 뷰의 기록 번호입니다. 없으면 새로 만들어 "한 번도 안 그림"으로 둡니다. */
         uint32 getOrCreateEntryIndex( uint64 viewID );
 
     private:
         PROPERTY( Transient )
-        vector<Entry>                     _listEntry;
-        vector<float64>                   _listScratchListOverdue;  ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
-        vector<uint64>                    _listScratchRenderCount;  ///< 후보마다 그린 횟수(정렬 비교가 기록을 선형 탐색하지 않게 미리 옮겨 둔다)
-        vector<uint32>                    _listScratchEntryIndex;   ///< 후보마다 기록 번호(그린 뒤 시각을 적을 때 다시 찾지 않는다)
-        vector<uint32>                    _listScratchListOrder;    ///< 자리를 주고 예산을 채우는 순서
-        vector<Candidate>                 _listScratchCandidate;    ///< `RenderViewCollector::collectExtraViews` 의 후보(프레임마다 다시 채운다)
-        vector<const CameraRenderOutput*> _listScratchCameraOutput; ///< 후보마다의 카메라 출력 설정
-        vector<uint8>                     _listScratchListed;       ///< 후보마다 자리를 얻었는지
-        vector<uint8>                     _listScratchRender;       ///< 후보마다 이번 프레임에 그리는지
+        vector<Entry>                     _entryList;
+        vector<float64>                   _scratchListOverdueList; ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
+        vector<uint64>                    _scratchRenderCounts;    ///< 후보마다 그린 횟수(정렬 비교가 기록을 선형 탐색하지 않게 미리 옮겨 둔다)
+        vector<uint32>                    _scratchEntryIndices;    ///< 후보마다 기록 번호(그린 뒤 시각을 적을 때 다시 찾지 않는다)
+        vector<uint32>                    _scratchListOrders;      ///< 자리를 주고 예산을 채우는 순서
+        vector<Candidate>                 _scratchCandidates;      ///< `RenderViewCollector::collectExtraViews` 의 후보(프레임마다 다시 채운다)
+        vector<const CameraRenderOutput*> _scratchCameraOutputs;   ///< 후보마다의 카메라 출력 설정
+        vector<uint8>                     _scratchListedList;      ///< 후보마다 자리를 얻었는지
+        vector<uint8>                     _scratchRenders;         ///< 후보마다 이번 프레임에 그리는지
     };
 } // namespace sw

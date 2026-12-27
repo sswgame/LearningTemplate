@@ -1,5 +1,5 @@
 <AssetMeta _guid="f5cd473c942c900f0cd1a850974856fa" _source="nile_ground.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="33f7633c533ecc273f9f485b4a7d2e6d" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

@@ -66,7 +66,7 @@ SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
     rig._pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.25f } ); // 저장할 때 이미 흐려진 알파
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentTimer", 0.5f ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentAlpha", 0.5f ) );
-    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_listBaseAlpha", vector<float32>{ 0.5f } ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_baseAlphaList", vector<float32>{ 0.5f } ) );
     rig._pFade->onBeginPlay();
     SW_EXPECT_NEAR( 0.25f, rig._pSprite->getTint()._a, 1.0e-5f );
     rig.tick( 0.25f );

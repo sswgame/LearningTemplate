@@ -109,44 +109,44 @@ namespace sw
             };
 
             /**
-             * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 UTF-16 환경 블록(`이름=값\0` 들 뒤에 `\0` 하나 더)을 만듭니다.
+             * @brief 이 프로세스의 환경에 @p entries 를 덮어쓴 UTF-16 환경 블록(`이름=값\0` 들 뒤에 `\0` 하나 더)을 만듭니다.
              * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
              *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
              */
-            static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
+            static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& entries, vector<utf16>& outBlocks )
             {
-                vector<EnvironmentLine> listLine;
+                vector<EnvironmentLine> lines;
                 LPWCH                   pBase = GetEnvironmentStringsW();
                 if ( pBase != nullptr )
                 {
                     for ( const utf16* pLine = pBase; *pLine != L'\0'; pLine += wcslen( pLine ) + 1 )
                     {
-                        listLine.emplace_back( wstring( pLine ) );
+                        lines.emplace_back( wstring( pLine ) );
                     }
                     FreeEnvironmentStringsW( pBase );
                 }
-                for ( const ProcessEnvironmentEntry& entry : listEntry )
+                for ( const ProcessEnvironmentEntry& entry : entries )
                 {
                     const wstring upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
-                    VectorUtil::removeIf( listLine, [&upperName]( const EnvironmentLine& line )
+                    VectorUtil::removeIf( lines, [&upperName]( const EnvironmentLine& line )
                     { return line.hasName( upperName ); } );
                     string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH 확장)이 말없이 잘린 채 자식에게 간다
                     text += '=';
                     text += entry._value;
-                    listLine.emplace_back( StringUtil::utf8ToUTF16( text.c_str() ) );
+                    lines.emplace_back( StringUtil::utf8ToUTF16( text.c_str() ) );
                 }
-                VectorUtil::sort( listLine, []( const EnvironmentLine& left, const EnvironmentLine& right )
+                VectorUtil::sort( lines, []( const EnvironmentLine& left, const EnvironmentLine& right )
                 {
                     return StringUtil::compare( left._key.c_str(), right._key.c_str(), TextCase::Exact ) < 0;
                 } );
-                outListBlock.clear();
-                for ( const EnvironmentLine& line : listLine )
+                outBlocks.clear();
+                for ( const EnvironmentLine& line : lines )
                 {
-                    outListBlock.insert( outListBlock.end(), line._text.c_str(), line._text.c_str() + line._text.size() + 1 );
+                    outBlocks.insert( outBlocks.end(), line._text.c_str(), line._text.c_str() + line._text.size() + 1 );
                 }
-                if ( outListBlock.empty() )
-                    outListBlock.push_back( L'\0' ); // 항목이 하나도 없는 블록도 널 두 개로 끝난다
-                outListBlock.push_back( L'\0' );
+                if ( outBlocks.empty() )
+                    outBlocks.push_back( L'\0' ); // 항목이 하나도 없는 블록도 널 두 개로 끝난다
+                outBlocks.push_back( L'\0' );
             }
 
             /**
@@ -202,7 +202,7 @@ namespace sw
              */
             struct InheritedHandleList
             {
-                HANDLE                       _arrHandle[2]{ nullptr, nullptr };
+                HANDLE                       _handles[2]{ nullptr, nullptr };
                 vector<uint8>                _attributeBytes;
                 LPPROC_THREAD_ATTRIBUTE_LIST _pAttributeList{ nullptr };
 
@@ -218,8 +218,8 @@ namespace sw
                 /** @brief @p pipes 의 자식 쪽 끝만 물려주는 목록을 만듭니다. 만들지 못하면 false 이고 목록은 비어 있습니다. */
                 [[nodiscard]] bool initialize( const StdPipes& pipes )
                 {
-                    _arrHandle[0]                   = pipes._outWrite.get();
-                    _arrHandle[1]                   = pipes._inRead.get();
+                    _handles[0]                     = pipes._outWrite.get();
+                    _handles[1]                     = pipes._inRead.get();
                     const DWORD inheritedHandleSize = static_cast<DWORD>( sizeof( HANDLE ) * ( pipes._inRead.isValid() ? 2 : 1 ) );
                     SIZE_T      attributeListSize   = 0;
                     InitializeProcThreadAttributeList( nullptr, 1, 0, &attributeListSize );
@@ -227,7 +227,7 @@ namespace sw
                     LPPROC_THREAD_ATTRIBUTE_LIST pList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>( _attributeBytes.data() );
                     if ( InitializeProcThreadAttributeList( pList, 1, 0, &attributeListSize ) == FALSE )
                         return false;
-                    if ( UpdateProcThreadAttribute( pList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, static_cast<void*>( _arrHandle ), inheritedHandleSize, nullptr, nullptr ) == FALSE )
+                    if ( UpdateProcThreadAttribute( pList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, static_cast<void*>( _handles ), inheritedHandleSize, nullptr, nullptr ) == FALSE )
                     {
                         DeleteProcThreadAttributeList( pList );
                         return false;
@@ -300,9 +300,9 @@ namespace sw
         if ( validateLaunchRequest( command, params ) == false )
             return false;
 
-        vector<utf16> listEnvironmentBlock;
-        if ( params._listEnvironment.empty() == false )
-            Internal::makeEnvironmentBlock( params._listEnvironment, listEnvironmentBlock );
+        vector<utf16> environmentBlocks;
+        if ( params._environments.empty() == false )
+            Internal::makeEnvironmentBlock( params._environments, environmentBlocks );
 
         Internal::StdPipes pipes;
         if ( Internal::createStdPipes( params._bPipeStandardInput, pipes ) == false )
@@ -333,13 +333,13 @@ namespace sw
         const bool bShareConsole    = params._bNewProcessGroup && GetConsoleProcessList( &consoleProcessID, 1 ) != 0;
         // 멈춘 채 띄워 Job 에 넣은 뒤 돌린다 — 넣기 전에 돌면 그 사이 띄운 손자가 Job 밖에 남는다.
         const DWORD creationFlags = CREATE_SUSPENDED | ( params._bCreateWindow || bShareConsole ? 0 : CREATE_NO_WINDOW ) | EXTENDED_STARTUPINFO_PRESENT |
-                                    ( params._bNewProcessGroup ? CREATE_NEW_PROCESS_GROUP : 0 ) | ( listEnvironmentBlock.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT );
+                                    ( params._bNewProcessGroup ? CREATE_NEW_PROCESS_GROUP : 0 ) | ( environmentBlocks.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT );
 
         PROCESS_INFORMATION pi{};
         // 실행 파일은 늘 전체 경로로 넘긴다 — 명령줄만 주면 작업 폴더까지 뒤진다(`resolveApplicationName`). 못 찾았으면 띄우지 않은 것으로 간다.
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
         const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCommandLine.data(), nullptr, nullptr, TRUE, creationFlags,
-                                                                                      listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
+                                                                                      environmentBlocks.empty() ? nullptr : environmentBlocks.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
                                                                                       params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
@@ -527,21 +527,21 @@ namespace sw
         return WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), 0 ) == WAIT_TIMEOUT;
     }
 
-    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
+    bool Process::waitForAnyExit( const vector<const Process*>& processes, Duration timeout )
     {
-        HANDLE arrHandle[MAXIMUM_WAIT_OBJECTS];
+        HANDLE handles[MAXIMUM_WAIT_OBJECTS];
         DWORD  handleCount = 0;
-        for ( const Process* pProcess : listProcess )
+        for ( const Process* pProcess : processes )
         {
             if ( pProcess->_pNativeHandle == nullptr )
                 return true; // 띄우지 않았거나 이미 거뒀다
             if ( handleCount < MAXIMUM_WAIT_OBJECTS )
-                arrHandle[handleCount++] = static_cast<HANDLE>( pProcess->_pNativeHandle );
+                handles[handleCount++] = static_cast<HANDLE>( pProcess->_pNativeHandle );
         }
         if ( handleCount == 0 )
             return false;
-        const DWORD waited = WaitForMultipleObjects( handleCount, arrHandle, FALSE, static_cast<DWORD>( timeout.toWaitMilliseconds() ) ); // int32 상한이라 INFINITE 와 겹치지 않는다
-        return waited < WAIT_OBJECT_0 + handleCount;                                                                                      // 시한(WAIT_TIMEOUT) · 실패(WAIT_FAILED)는 그보다 크다
+        const DWORD waited = WaitForMultipleObjects( handleCount, handles, FALSE, static_cast<DWORD>( timeout.toWaitMilliseconds() ) ); // int32 상한이라 INFINITE 와 겹치지 않는다
+        return waited < WAIT_OBJECT_0 + handleCount;                                                                                    // 시한(WAIT_TIMEOUT) · 실패(WAIT_FAILED)는 그보다 크다
     }
 
     int32 Process::getCurrentProcessID()
@@ -558,11 +558,11 @@ namespace sw
 
     string Process::getHostName()
     {
-        utf16 arrBuffer[MAX_COMPUTERNAME_LENGTH + 1]{};
+        utf16 bufferArray[MAX_COMPUTERNAME_LENGTH + 1]{};
         DWORD length = static_cast<DWORD>( MAX_COMPUTERNAME_LENGTH + 1 );
-        if ( GetComputerNameW( arrBuffer, &length ) == FALSE )
+        if ( GetComputerNameW( bufferArray, &length ) == FALSE )
             return {};
-        return StringUtil::utf16ToUTF8( arrBuffer );
+        return StringUtil::utf16ToUTF8( bufferArray );
     }
 
     uint32 Process::getUsableProcessorCount()
@@ -614,15 +614,15 @@ namespace sw
             const DWORD required = GetEnvironmentVariableW( wideName.c_str(), nullptr, 0 );
             if ( required == 0 )
                 return GetLastError() != ERROR_ENVVAR_NOT_FOUND; // 빈 값이면 true
-            vector<utf16> listBuffer( static_cast<size_t>( required ), L'\0' );
+            vector<utf16> bufferList( static_cast<size_t>( required ), L'\0' );
             // 빈 값이면 길이는 1(끝의 널)이고 읽은 글자 수는 0 이다 — 0 은 "그 사이 지워짐"(ERROR_ENVVAR_NOT_FOUND)일 때만 실패다.
             SetLastError( ERROR_SUCCESS );
-            const DWORD written = GetEnvironmentVariableW( wideName.c_str(), listBuffer.data(), required );
+            const DWORD written = GetEnvironmentVariableW( wideName.c_str(), bufferList.data(), required );
             if ( written == 0 && GetLastError() == ERROR_ENVVAR_NOT_FOUND )
                 return false;
             if ( written >= required )
                 continue;                                            // 그 사이 길어졌다 — 다시 길이를 잰다
-            outValue = StringUtil::utf16ToUTF8( listBuffer.data() ); // 끝의 널은 API 가 적었다
+            outValue = StringUtil::utf16ToUTF8( bufferList.data() ); // 끝의 널은 API 가 적었다
             return true;
         }
         return false;
@@ -712,19 +712,19 @@ namespace sw
                     }
                     return;
                 }
-                utf16        arrUnit[3]{};
+                utf16        units[3]{};
                 const size_t prefixCount   = inoutPendingHigh != 0 ? 1 : 0;
-                arrUnit[0]                 = inoutPendingHigh;
-                arrUnit[prefixCount]       = character;
+                units[0]                   = inoutPendingHigh;
+                units[prefixCount]         = character;
                 inoutPendingHigh           = 0;
-                const size_t completeCount = StringUtil::findUTF16CompleteLength( arrUnit, prefixCount + 1 );
+                const size_t completeCount = StringUtil::findUTF16CompleteLength( units, prefixCount + 1 );
                 if ( completeCount < prefixCount + 1 )
-                    inoutPendingHigh = arrUnit[completeCount];
+                    inoutPendingHigh = units[completeCount];
                 if ( completeCount == 0 )
                     return;
-                arrUnit[completeCount] = L'\0';
-                inoutLine += StringUtil::utf16ToUTF8( arrUnit );
-                echo( hOutput, arrUnit, static_cast<DWORD>( completeCount ) );
+                units[completeCount] = L'\0';
+                inoutLine += StringUtil::utf16ToUTF8( units );
+                echo( hOutput, units, static_cast<DWORD>( completeCount ) );
             }
         };
     } // namespace
@@ -753,9 +753,9 @@ namespace sw
                     // 신호가 선 뒤 쌓인 입력 레코드만 읽어 줄을 직접 엮으므로 막히지 않고, 멈춤 요청은 대기 시한(100 ms)마다 본다.
                     if ( WaitForSingleObject( hInput, WindowsProcessInternal::kInputPollTimeoutMilliseconds ) != WAIT_OBJECT_0 )
                         continue;
-                    INPUT_RECORD arrRecord[WindowsProcessInternal::kConsoleRecordBatch];
+                    INPUT_RECORD records[WindowsProcessInternal::kConsoleRecordBatch];
                     DWORD        recordCount = 0;
-                    if ( ReadConsoleInputW( hInput, arrRecord, static_cast<DWORD>( SW_COUNT_OF( arrRecord ) ), &recordCount ) == FALSE )
+                    if ( ReadConsoleInputW( hInput, records, static_cast<DWORD>( SW_COUNT_OF( records ) ), &recordCount ) == FALSE )
                     {
                         bEndOfInput = true;
                         break;
@@ -763,7 +763,7 @@ namespace sw
                     const HANDLE hOutput = GetStdHandle( STD_OUTPUT_HANDLE );
                     for ( DWORD recordIndex = 0; recordIndex < recordCount; ++recordIndex )
                     {
-                        const INPUT_RECORD& record = arrRecord[recordIndex];
+                        const INPUT_RECORD& record = records[recordIndex];
                         if ( record.EventType != KEY_EVENT || record.Event.KeyEvent.bKeyDown == FALSE )
                             continue; // 포커스 · 마우스 · 창 크기 · 키 뗌
                         for ( WORD repeatIndex = 0; repeatIndex < record.Event.KeyEvent.wRepeatCount; ++repeatIndex )
@@ -777,9 +777,9 @@ namespace sw
                 case WindowsStandardInputReaderInternal::InputType::File:
                 {
                     // 파이프는 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`). 파일 · NUL 은 막히지 않는다.
-                    utf8  arrBuffer[constant::buffer::kMax512];
+                    utf8  bufferArray[constant::buffer::kMax512];
                     DWORD readCount = 0;
-                    if ( ReadFile( hInput, arrBuffer, static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE )
+                    if ( ReadFile( hInput, bufferArray, static_cast<DWORD>( sizeof( bufferArray ) ), &readCount, nullptr ) == FALSE )
                     {
                         if ( GetLastError() == ERROR_OPERATION_ABORTED )
                             continue;       // 취소됐다 — 고리 머리가 멈춤 요청을 본다
@@ -791,7 +791,7 @@ namespace sw
                         bEndOfInput = true;
                         break;
                     }
-                    _partialLine.append( arrBuffer, readCount );
+                    _partialLine.append( bufferArray, readCount );
                     break;
                 }
             }

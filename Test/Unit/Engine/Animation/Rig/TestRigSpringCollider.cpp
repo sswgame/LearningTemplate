@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestRigSpringCollider )
 namespace
 {
     /** @brief 원점에서 아래로 매달린 본 셋(0.5 m 간격)의 사슬을 @p collider 와 함께 2 초 돌리고 끝 입자의 모델 위치를 돌려줍니다. */
-    sw::float3 simulateHangingChain( const sw::vector<sw::RigSpringCollider>& listCollider )
+    sw::float3 simulateHangingChain( const sw::vector<sw::RigSpringCollider>& colliders )
     {
         sw::Pose pose;
         pose.resize( 3 );
@@ -29,7 +29,7 @@ namespace
         buffer.initialize( pose, { -1, 0, 1 } );
         sw::RigSpringSettings settings;
         settings._stiffness          = 0.0f; // 중력만 — 애니메이션 자세로 당기지 않는다
-        const uint32       arrBone[] = { 0, 1, 2 };
+        const uint32       bones[] = { 0, 1, 2 };
         sw::RigSpringChain chain;
         sw::RigSolveSpace  space;
         sw::RigEvaluateContext context{};
@@ -40,7 +40,7 @@ namespace
         context._deltaSeconds   = 1.0f / 60.0f;
         for ( int32 frame = 0; frame < 120; ++frame )
         {
-            chain.simulate( arrBone, settings, listCollider, context );
+            chain.simulate( bones, settings, colliders, context );
         }
         return buffer.getModelPosition( 2 );
     }
@@ -82,7 +82,7 @@ SW_TEST_CASE( RigSpringColliderTest, SpeedAndOffsetFollowTheChainMotion )
     sw::RigSpringSettings settings;
     settings._stiffness          = 0.1f;
     const float32      step      = settings._fixedStep.toSecondsFloat32();
-    const uint32       arrBone[] = { 0, 1, 2 };
+    const uint32       bones[] = { 0, 1, 2 };
     sw::RigSpringChain chain;
     sw::RigSolveSpace  space;
     const auto         simulateAt = [&]( float32 rootX )
@@ -98,7 +98,7 @@ SW_TEST_CASE( RigSpringColliderTest, SpeedAndOffsetFollowTheChainMotion )
         context._worldFromModel = sw::float4x4::Identity;
         context._worldGravity   = sw::float3{};
         context._deltaSeconds   = step * 1.5f; // 스텝 경계의 부동소수 반올림을 피한다
-        chain.simulate( arrBone, settings, {}, context );
+        chain.simulate( bones, settings, {}, context );
     };
     SW_EXPECT_NEAR( chain.computeMaxSpeed(), 0.0f, 1.0e-6f ); // 상태가 없다
     simulateAt( 0.0f );

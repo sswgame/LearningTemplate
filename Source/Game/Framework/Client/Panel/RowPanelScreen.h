@@ -74,8 +74,8 @@ namespace sw
         void clickRow();
         void onTick( float32 deltaSeconds ) override;
 
-        /** @brief @p listRow 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
-        static optional<int32> findNthRow( const vector<PanelRow>& listRow, const hashed_string& command, int32 nth );
+        /** @brief @p rows 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
+        static optional<int32> findNthRow( const vector<PanelRow>& rows, const hashed_string& command, int32 nth );
         /**
          * @brief 줄을 만든 컴포넌트 @p owner 의 반사 함수 @p command 를 `( id, argument )` 로 부르고 그 답을 돌려줍니다.
          * @details 받는 것은 `bool 이름( const hashed_string&, int32 )` 꼴의 `FUNCTION()` 뿐이다 — 그 형식에 없는 이름 · 다른 꼴이면 오류를 남기고 false 다
@@ -96,7 +96,7 @@ namespace sw
         FillRowsDelegate    _source;
         RowClickedDelegate  _action;
         RowRevisionDelegate _revision;
-        vector<PanelRow>    _listRow;
+        vector<PanelRow>    _rows;
         uint64              _shownRevision; ///< 마지막으로 그린 때의 `_revision`
     };
 } // namespace sw

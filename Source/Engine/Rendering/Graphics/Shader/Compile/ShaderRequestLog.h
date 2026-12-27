@@ -57,7 +57,7 @@ namespace sw
          */
         bool add( const ShaderCompileDesc& desc, uint64 dependencyKey );
         /** @brief 모은 요청 수입니다. */
-        [[nodiscard]] size_t size() const { return _mapLine.size(); }
+        [[nodiscard]] size_t size() const { return _lineMap.size(); }
         /** @brief 파일 글입니다(머리 줄 + 정렬한 줄, 요청의 의존 키마다 한 줄). */
         [[nodiscard]] string makeText() const;
         /**
@@ -76,15 +76,15 @@ namespace sw
         /** @brief 실행이 기록을 남기는 폴더(`build/Cache/ShaderRequests`)입니다. 빌드 구성이 함께 쓴다 — Debug 실행이 만난 요청도 다음 굽기가 굽는다. */
         [[nodiscard]] static AbsolutePath getFolderPath();
         /**
-         * @brief 폴더 @p folder 바로 아래의 기록 파일(`kFileExtension`)을 모두 읽어 하나로 합칩니다. 실행마다 파일이 따로라 읽을 때 합친다. @p pOutListFile 이 있으면 읽은 파일을 적는다.
+         * @brief 폴더 @p folder 바로 아래의 기록 파일(`kFileExtension`)을 모두 읽어 하나로 합칩니다. 실행마다 파일이 따로라 읽을 때 합친다. @p pOutFiles 이 있으면 읽은 파일을 적는다.
          * @details 폴더가 없거나 기록이 없으면 빈 기록이다(첫 실행 — 데울 것이 없다). 읽지 못한 파일 · 틀린 글은 오류다.
          */
-        [[nodiscard]] static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr );
+        [[nodiscard]] static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutFiles = nullptr );
         /**
-         * @brief @p inoutList 에서 소스를 풀 수 없는 요청을 빼고 그 소스를 @p outListMissing 에 적습니다(중복 없이).
+         * @brief @p inoutList 에서 소스를 풀 수 없는 요청을 빼고 그 소스를 @p outMissingList 에 적습니다(중복 없이).
          * @details 기록은 지난 실행의 것이라 그 뒤에 소스가 지워지거나 옮겨졌을 수 있다 — 없는 소스는 기록의 성질이지 결함이 아니어서 빼고 넘어간다(폴백이 아니다: 대신 고르는 값이 없다).
          */
-        static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing );
+        static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outMissingList );
         /**
          * @brief 기록의 요청 @p desc 가 기록 뒤에 의존 입력이 바뀌어 졌으면 true 입니다. @p currentDependencyKey 는 진 컴파일 결과의 `CookRecord::_key` 다.
          * @details 기록한 의존 키 가운데 지금 키와 같은 것이 없으면 낡았다. 기록한 키를 모르면(0, 옛 형식) 같은 것이 없다고 본다.
@@ -119,6 +119,6 @@ namespace sw
         [[nodiscard]] static expected<ShaderCompileDesc> parseLine( string_view line );
 
     private:
-        map<string, vector<uint64>> _mapLine; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 요청이 성공했을 때의 의존 키들(모르면 0)
+        map<string, vector<uint64>> _lineMap; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 요청이 성공했을 때의 의존 키들(모르면 0)
     };
 } // namespace sw

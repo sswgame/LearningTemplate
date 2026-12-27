@@ -50,9 +50,9 @@ namespace sw
 
     UINotificationSubsystem::UINotificationSubsystem()
         : _notificationSink{ *this }
-        , _listVisible{}
-        , _listQueued{}
-        , _listFading{}
+        , _visibleList{}
+        , _queuedList{}
+        , _fadingList{}
         , _pUI{ nullptr }
         , _updateSubscription{}
         , _nextOrder{ 0 }
@@ -76,8 +76,8 @@ namespace sw
 
     span<const utf8* const> UINotificationSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { UISubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIAccessibilitySubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { UISubsystem::kSubsystemName, UIDocumentCacheSubsystem::kSubsystemName, UIAccessibilitySubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationType type )
@@ -112,7 +112,7 @@ namespace sw
         Entry entry{};
         entry._desc  = desc;
         entry._order = _nextOrder++;
-        _listQueued.push_back( std::move( entry ) );
+        _queuedList.push_back( std::move( entry ) );
     }
 
     hashed_string UINotificationSubsystem::getEntryWidgetName( uint64 order, string_view part )
@@ -128,44 +128,44 @@ namespace sw
         // 위젯을 지우거나 페이드를 거는 호출은 두 목록을 건드리지 않는다. 남은 순서는 그대로다(보이는 알림의 쌓는 순서).
         const auto isFadeDone = []( const FadingEntry& fading )
         { return fading._fade.isActive() == false; };
-        for ( FadingEntry& fading : _listFading )
+        for ( FadingEntry& fading : _fadingList )
         {
             (void)fading._fade.update( unscaledDeltaTime ); // 끝났는지는 isFadeDone 이 본다(removeIf 와 같은 판정)
             if ( isFadeDone( fading ) )
                 removeEntryWidget( fading._widget );
         }
-        VectorUtil::removeIf( _listFading, isFadeDone );
+        VectorUtil::removeIf( _fadingList, isFadeDone );
         // 1) 보이는 알림의 시간: 끝난 것을 내린다(자리는 바로 비고, 위젯은 페이드 뒤에 지운다).
         const auto isTimeUp = []( const Entry& entry )
         { return entry._remaining.isActive() == false; };
-        for ( Entry& entry : _listVisible )
+        for ( Entry& entry : _visibleList )
         {
             (void)entry._remaining.update( unscaledDeltaTime ); // 0 초 알림도 한 번 보인 뒤 내리도록 끝남은 isTimeUp 이 본다
             if ( isTimeUp( entry ) )
                 startFadeOut( entry ); // 페이드 목록에 더한다(위 순회는 이미 끝났다)
         }
-        VectorUtil::removeIf( _listVisible, isTimeUp );
+        VectorUtil::removeIf( _visibleList, isTimeUp );
         // 2) 자리가 나면 기다리는 알림을 올린다. 우선순위가 큰 것이 먼저이고, 같으면 먼저 온 것이 먼저다.
-        while ( _listVisible.size() < kMaxVisible && _listQueued.empty() == false )
+        while ( _visibleList.size() < kMaxVisible && _queuedList.empty() == false )
         {
             size_t best = 0;
-            for ( size_t index = 1; index < _listQueued.size(); ++index )
+            for ( size_t index = 1; index < _queuedList.size(); ++index )
             {
-                const Entry& candidate              = _listQueued[index];
-                const Entry& current                = _listQueued[best];
+                const Entry& candidate              = _queuedList[index];
+                const Entry& current                = _queuedList[best];
                 const bool   bEarlierAtSamePriority = candidate._desc._priority == current._desc._priority && candidate._order < current._order;
                 if ( candidate._desc._priority > current._desc._priority || bEarlierAtSamePriority )
                     best = index;
             }
-            Entry entry = std::move( _listQueued[best] );
-            VectorUtil::removeAt( _listQueued, best );
+            Entry entry = std::move( _queuedList[best] );
+            VectorUtil::removeAt( _queuedList, best );
             entry._remaining.start( entry._desc._duration );
-            _listVisible.push_back( std::move( entry ) );
-            showEntry( _listVisible.back() );
+            _visibleList.push_back( std::move( entry ) );
+            showEntry( _visibleList.back() );
         }
         announceVisible();
         // 3) 보일 것이 없으면 화면을 닫는다(오버레이라 입력과 무관하며, 열고 닫는 비용은 알림 단위로 든다).
-        const bool bIdleScreenOpen = _listVisible.empty() && _listFading.empty() && _screen.isHeld();
+        const bool bIdleScreenOpen = _visibleList.empty() && _fadingList.empty() && _screen.isHeld();
         if ( bIdleScreenOpen )
             _screen.reset();
     }
@@ -175,7 +175,7 @@ namespace sw
         UIScreen* pScreen = _screen.find();
         if ( pScreen == nullptr )
             return;
-        for ( Entry& entry : _listVisible )
+        for ( Entry& entry : _visibleList )
         {
             if ( entry._bAnnounced )
                 continue;
@@ -190,9 +190,9 @@ namespace sw
 
     void UINotificationSubsystem::clear()
     {
-        _listVisible.clear();
-        _listQueued.clear();
-        _listFading.clear();
+        _visibleList.clear();
+        _queuedList.clear();
+        _fadingList.clear();
         _screen.reset();
     }
 
@@ -204,17 +204,17 @@ namespace sw
 
     const utf8* UINotificationSubsystem::findGameInstanceStateName() const
     {
-        return _listVisible.empty() && _listQueued.empty() && _listFading.empty() ? nullptr : "notifications";
+        return _visibleList.empty() && _queuedList.empty() && _fadingList.empty() ? nullptr : "notifications";
     }
 
     UINotificationSubsystem::Entry* UINotificationSubsystem::findSameText( const string& text )
     {
-        for ( Entry& entry : _listVisible )
+        for ( Entry& entry : _visibleList )
         {
             if ( entry._desc._text == text )
                 return &entry;
         }
-        return VectorUtil::findIf( _listQueued, [&]( Entry& entry )
+        return VectorUtil::findIf( _queuedList, [&]( Entry& entry )
         { return entry._desc._text == text; } );
     }
 
@@ -233,9 +233,9 @@ namespace sw
         }
         // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
         const hashed_string          rootName = getEntryWidgetName( entry._order );
-        vector<UIBindingDef>         listBinding;
+        vector<UIBindingDef>         bindings;
         expected<unique_ptr<Widget>> built = engine::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get(), pStack->computeTreeDepth(),
-                                                                                                                   rootName.c_str(), listBinding );
+                                                                                                                   rootName.c_str(), bindings );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationEntryFailed", "[UI] Notification entry failed: %#", built.error() );
@@ -291,7 +291,7 @@ namespace sw
         FadingEntry fading{};
         fading._widget = entry._widget;
         fading._fade.start( kFadeSeconds );
-        _listFading.push_back( fading );
+        _fadingList.push_back( fading );
     }
 
     void UINotificationSubsystem::removeEntryWidget( const WidgetID& widget )

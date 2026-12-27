@@ -79,7 +79,7 @@ namespace sw::editor
 
     private:
         MatchModeEditModel _model;
-        vector<float32>    _listWindow;   ///< 그리는 실력 범위 표본(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        vector<float32>    _windows;      ///< 그리는 실력 범위 표본(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
         uint32             _selectedMode; ///< 고른 모드의 번호
     };
 
@@ -98,7 +98,7 @@ namespace sw::editor
     MatchRulePanel::MatchRulePanel()
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "matchRule", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
-        , _listWindow{}
+        , _windows{}
         , _selectedMode{ 0 }
     {
     }
@@ -123,7 +123,7 @@ namespace sw::editor
 
     void MatchRulePanel::drawCatalogList()
     {
-        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##matchRuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##matchRuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             for ( uint32 mode = 0; mode < getModeCount(); ++mode )
             {
@@ -179,12 +179,12 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMatchRule", "NoRatingHint" ) ); // 모두 같은 실력이라 범위가 매칭을 가르지 않는다
             return;
         }
-        _model.collectRatingWindows( _selectedMode, _listWindow );
+        _model.collectRatingWindows( _selectedMode, _windows );
         ImGui::TextUnformatted( SW_LOCKEY( "EdMatchRule", "RatingWindow" ) );
         StringBuilder<constant::buffer::kMax64> overlay;
         overlay.appendFormat( "%# ~ %# / %# s", mode._baseRatingWindow, mode.computeRatingWindow( mode._maxWait ), static_cast<int64>( mode._maxWait.toSeconds() ) );
         const float32 top = MathUtil::max( 1.0f, static_cast<float32>( mode._maxRatingWindow ) );
-        EditorWidgets::plotLines( "##matchRuleWindow", _listWindow.data(), static_cast<int32>( _listWindow.size() ), 0, overlay.c_str(), 0.0f, top,
+        EditorWidgets::plotLines( "##matchRuleWindow", _windows.data(), static_cast<int32>( _windows.size() ), 0, overlay.c_str(), 0.0f, top,
                                   EditorSize{ EditorWidth::fill(), EditorHeight::lines( kGraphLines ) } );
     }
 } // namespace sw::editor

@@ -33,10 +33,10 @@ namespace sw
              * @details @p TObject 는 매니저의 상수성을 따른다(`GameObject` · `const GameObject`).
              */
             template <typename TManager, typename TObject>
-            static void collectByBaseName( TManager& manager, string_view baseName, vector<TObject*>& outListObject )
+            static void collectByBaseName( TManager& manager, string_view baseName, vector<TObject*>& outObjects )
             {
-                manager.findGameObjectsByBaseName( baseName, outListObject ); // 밑 이름 색인 — 씬을 돌지 않는다
-                VectorUtil::sort( outListObject, []( const GameObject* pLhs, const GameObject* pRhs )
+                manager.findGameObjectsByBaseName( baseName, outObjects ); // 밑 이름 색인 — 씬을 돌지 않는다
+                VectorUtil::sort( outObjects, []( const GameObject* pLhs, const GameObject* pRhs )
                 { return pLhs->getObjectID() < pRhs->getObjectID(); } );
             }
 
@@ -58,9 +58,9 @@ namespace sw
             template <typename... Args>
             [[nodiscard]] static unexpected<Error> fail( ErrorType type, const utf8* pMessage, const utf8* pFormat, Args&&... args )
             {
-                utf8 arrDetail[kProblemCapacity]{};
-                formatTruncated( arrDetail, kProblemCapacity, pFormat, std::forward<Args>( args )... );
-                return unexpected( Error{ type, pMessage, string_view( arrDetail ) } );
+                utf8 details[kProblemCapacity]{};
+                formatTruncated( details, kProblemCapacity, pFormat, std::forward<Args>( args )... );
+                return unexpected( Error{ type, pMessage, string_view( details ) } );
             }
 
             /** @brief 고를 수 없다는 실패 줄에 이름을 몇 개까지 적을지입니다. */
@@ -70,13 +70,13 @@ namespace sw
             static constexpr uint32 kProblemCapacity = constant::buffer::kMax512;
 
             template <typename TObject>
-            static string describeSiblings( const vector<TObject*>& listObject )
+            static string describeSiblings( const vector<TObject*>& objects )
             {
                 string                     text;
-                const span<TObject* const> listShown( listObject.data(), MathUtil::min( listObject.size(), kSiblingNameLimit ) );
-                StringUtil::appendJoined( text, listShown, ", ", []( const TObject* pObject )
+                const span<TObject* const> shownList( objects.data(), MathUtil::min( objects.size(), kSiblingNameLimit ) );
+                StringUtil::appendJoined( text, shownList, ", ", []( const TObject* pObject )
                 { return string( pObject->getName().c_str() ); } ); // getName 은 값으로 돌려준다 — c_str 만 넘기면 임시가 사라진다
-                if ( listObject.size() > kSiblingNameLimit )
+                if ( objects.size() > kSiblingNameLimit )
                     text += ", ...";
                 return text;
             }
@@ -85,9 +85,9 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion )
 
-    void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch )
+    void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outWatches )
     {
-        outListWatch.clear();
+        outWatches.clear();
         for ( const AutomationWatchRegistration* pRegistration : AutomationWatchRegistration::getEntries().getItems() )
         {
             const string_view name     = pRegistration->_pName;
@@ -96,7 +96,7 @@ namespace sw
             const bool bNeedsQuery = pRegistration->_pQueryFunction != nullptr || pRegistration->_bNeedsTarget || pRegistration->_bNeedsKey;
             const bool bPlainRead  = bNeedsQuery == false && pRegistration->_bWallClock == false;
             if ( bInGroup && bPlainRead )
-                outListWatch.push_back( pRegistration );
+                outWatches.push_back( pRegistration );
         }
     }
 
@@ -135,7 +135,7 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "no target is given" } );
         if ( pManager == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "there is no active scene" } );
-        vector<TObject*>     listObject;
+        vector<TObject*>     objects;
         string_view          baseName;
         int32                index = 0;
         const expected<bool> split = Internal::splitIndex( target, baseName, index );
@@ -143,10 +143,10 @@ namespace sw
             return unexpected( split.error() );
         if ( *split )
         {
-            Internal::collectByBaseName( *pManager, baseName, listObject );
-            if ( static_cast<size_t>( index ) < listObject.size() )
-                return listObject[static_cast<size_t>( index )];
-            return Internal::fail( ErrorType::NotFound, "no object at that index", "%# (%# live object(s) named %#)", target, listObject.size(), baseName );
+            Internal::collectByBaseName( *pManager, baseName, objects );
+            if ( static_cast<size_t>( index ) < objects.size() )
+                return objects[static_cast<size_t>( index )];
+            return Internal::fail( ErrorType::NotFound, "no object at that index", "%# (%# live object(s) named %#)", target, objects.size(), baseName );
         }
         TObject* pObject = pManager->findGameObjectByName( hashed_string( target ) );
         if ( pObject == nullptr )
@@ -154,11 +154,11 @@ namespace sw
         // 번호를 적지 않은 이름인데 같은 밑의 오브젝트가 여럿이면 어느 것을 뜻했는지 모른다.
         if ( GameObjectManager::computeBaseName( target ).size() == target.size() )
         {
-            Internal::collectByBaseName( *pManager, target, listObject );
-            if ( listObject.size() > 1 )
+            Internal::collectByBaseName( *pManager, target, objects );
+            if ( objects.size() > 1 )
             {
                 return Internal::fail( ErrorType::InvalidArgument, "several objects share the name - pick one with Name[N]", "%# objects are named %# (%#) - %#[0..%#]",
-                                       listObject.size(), target, Internal::describeSiblings( listObject ), target, listObject.size() - 1 );
+                                       objects.size(), target, Internal::describeSiblings( objects ), target, objects.size() - 1 );
             }
         }
         return pObject;
@@ -200,9 +200,9 @@ namespace sw
     {
         if ( _pTargetObject == nullptr )
             return _targetProblem;
-        utf8 arrProblem[AutomationWatchRegistryInternal::kProblemCapacity]{};
-        formatTruncated( arrProblem, AutomationWatchRegistryInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
-        return string( arrProblem );
+        utf8 problems[AutomationWatchRegistryInternal::kProblemCapacity]{};
+        formatTruncated( problems, AutomationWatchRegistryInternal::kProblemCapacity, "'%#' has no %#", _target, pWhat );
+        return string( problems );
     }
 
     AutomationWatchQuery AutomationWatchQuery::make( const GameObjectManager* pManager, string_view target, string_view key )

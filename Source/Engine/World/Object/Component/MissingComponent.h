@@ -42,7 +42,7 @@ namespace sw
          */
         void addReferencedKey( string_view key );
         /** @brief 맡은 참조 키들입니다. */
-        const vector<string>& getReferencedKeys() const { return _listReferencedKey; }
+        const vector<string>& getReferencedKeys() const { return _referencedKeys; }
 
     private:
         PROPERTY( ReadOnly, Category = "Missing", DisplayName = "Missing Type", Tooltip = "The type this component had when it was saved" )
@@ -58,6 +58,6 @@ namespace sw
         vector<uint8> _originalBytes{};
         /** @brief 풀지 못한 참조의 키 글입니다. 바이너리 스냅샷(플레이 · 되돌리기)을 지나도 남게 저장합니다. */
         PROPERTY( HideInInspector )
-        vector<string> _listReferencedKey{};
+        vector<string> _referencedKeys{};
     };
 } // namespace sw

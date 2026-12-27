@@ -22,7 +22,7 @@ namespace sw::test
             node._fileID = fileID;
             node._name   = string( name );
             StringBuilder<constant::buffer::kMax512> xml;
-            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"%#\" %#/>%#</_listComponent></GameObject>", name,
+            xml.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><SceneComponent _localPosition=\"%#\" %#/>%#</_components></GameObject>", name,
                               position, sceneAttributes, extraComponents );
             node._embeddedXML = string( xml.view() );
             return node;

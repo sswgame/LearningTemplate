@@ -21,7 +21,7 @@ namespace sw
      *          잠금 안에서 할당하지 않으려면 `extractReadyReserving` 을 쓴다. 키의 뜻(어느 프레임 · 펜스 · 스냅샷부터 안전한가)은 쓰는 쪽이 정한다.
      * @code
      *     _list.push( releaseDelegate, currentFrame + latency );
-     *     _list.takeReady( currentFrame, listReady ); // 잠금 아래
+     *     _list.takeReady( currentFrame, readyList ); // 잠금 아래
      * @endcode
      */
     template <typename TItem>
@@ -32,53 +32,53 @@ namespace sw
          * @brief @p item 을 키 @p readyKey 와 함께 넣습니다. 기준값이 @p readyKey 이상이 되면 꺼낼 수 있습니다.
          * @details 넣고 꺼낼 때 항목을 옮긴다(복사하지 않는다) — 항목은 대개 해제 델리게이트라, 캡처가 인라인 버퍼를 넘으면 복사마다 힙을 잡는다.
          */
-        void push( TItem item, uint64 readyKey ) { _listEntry.push_back( Entry{ std::move( item ), readyKey } ); }
+        void push( TItem item, uint64 readyKey ) { _entryList.push_back( Entry{ std::move( item ), readyKey } ); }
 
         /** @brief 기준값 @p threshold 에서 꺼낼 수 있는 항목 수입니다. */
         size_t countReady( uint64 threshold ) const
         {
-            return static_cast<size_t>( ContainerUtil::countIf( _listEntry, [threshold]( const Entry& entry )
+            return static_cast<size_t>( ContainerUtil::countIf( _entryList, [threshold]( const Entry& entry )
             { return entry._readyKey <= threshold; } ) );
         }
 
-        /** @brief 키가 @p threshold 이하인 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 목록에서 뺍니다. 남는 항목의 순서도 그대로입니다. */
-        void takeReady( uint64 threshold, vector<TItem>& outListItem )
+        /** @brief 키가 @p threshold 이하인 항목을 넣은 순서대로 @p outItems 뒤에 붙이고 목록에서 뺍니다. 남는 항목의 순서도 그대로입니다. */
+        void takeReady( uint64 threshold, vector<TItem>& outItems )
         {
             // 한 번 훑으며 남는 것을 앞으로 당긴다. `std::stable_partition` 은 임시 버퍼를 힙에 잡아 잠금 아래에서 할당한다.
             size_t keptCount = 0;
-            for ( size_t index = 0; index < _listEntry.size(); ++index )
+            for ( size_t index = 0; index < _entryList.size(); ++index )
             {
-                Entry& entry = _listEntry[index];
+                Entry& entry = _entryList[index];
                 if ( entry._readyKey <= threshold )
                 {
-                    outListItem.push_back( std::move( entry._item ) );
+                    outItems.push_back( std::move( entry._item ) );
                     continue;
                 }
                 if ( keptCount != index )
-                    _listEntry[keptCount] = std::move( entry );
+                    _entryList[keptCount] = std::move( entry );
                 ++keptCount;
             }
-            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( keptCount ), _listEntry.end() );
+            _entryList.erase( _entryList.begin() + static_cast<ptrdiff_t>( keptCount ), _entryList.end() );
         }
 
         /**
          * @brief `takeReady` 를 잠금 아래에서 할당하지 않고 합니다.
-         * @details 꺼낼 개수를 먼저 세고, @p outListItem 의 용량이 모자라면 잠금을 놓고 늘린 뒤 다시 센다(그사이 항목이 늘 수 있다).
+         * @details 꺼낼 개수를 먼저 세고, @p outItems 의 용량이 모자라면 잠금을 놓고 늘린 뒤 다시 센다(그사이 항목이 늘 수 있다).
          * @param lock 이 목록을 지키는 잠금입니다. 이미 잠겨 있어야 하며, 돌아올 때도 잠겨 있습니다.
          */
         template <typename TLock>
-        void extractReadyReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem ) SW_REQUIRES_LOCK( lock )
+        void extractReadyReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outItems ) SW_REQUIRES_LOCK( lock )
         {
             for ( ;; )
             {
-                const size_t neededCapacity = outListItem.size() + countReady( threshold );
-                if ( neededCapacity <= outListItem.capacity() )
+                const size_t neededCapacity = outItems.size() + countReady( threshold );
+                if ( neededCapacity <= outItems.capacity() )
                     break;
                 lock.unlock();
-                outListItem.reserve( neededCapacity );
+                outItems.reserve( neededCapacity );
                 lock.lock();
             }
-            takeReady( threshold, outListItem );
+            takeReady( threshold, outItems );
         }
 
         /**
@@ -87,41 +87,41 @@ namespace sw
          *          다른 스레드가 둘째 목록만 꺼내 먼저 실행할 수 있다(첫째를 이 스레드가 이미 가져간 뒤에).
          */
         template <typename TLock, typename TOtherItem>
-        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RetireList<TOtherItem>& other,
-                                            vector<TOtherItem>& outListOther ) SW_REQUIRES_LOCK( lock )
+        void extractReadyTogetherReserving( UniqueLock<TLock>& lock, uint64 threshold, vector<TItem>& outItems, RetireList<TOtherItem>& other,
+                                            vector<TOtherItem>& outOtherList ) SW_REQUIRES_LOCK( lock )
         {
             for ( ;; )
             {
-                const size_t neededCapacity      = outListItem.size() + countReady( threshold );
-                const size_t neededOtherCapacity = outListOther.size() + other.countReady( threshold );
-                if ( neededCapacity <= outListItem.capacity() && neededOtherCapacity <= outListOther.capacity() )
+                const size_t neededCapacity      = outItems.size() + countReady( threshold );
+                const size_t neededOtherCapacity = outOtherList.size() + other.countReady( threshold );
+                if ( neededCapacity <= outItems.capacity() && neededOtherCapacity <= outOtherList.capacity() )
                     break;
                 lock.unlock();
-                outListItem.reserve( neededCapacity );
-                outListOther.reserve( neededOtherCapacity );
+                outItems.reserve( neededCapacity );
+                outOtherList.reserve( neededOtherCapacity );
                 lock.lock();
             }
-            takeReady( threshold, outListItem );
-            other.takeReady( threshold, outListOther );
+            takeReady( threshold, outItems );
+            other.takeReady( threshold, outOtherList );
         }
 
-        /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */
-        void takeAll( vector<TItem>& outListItem )
+        /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outItems 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */
+        void takeAll( vector<TItem>& outItems )
         {
-            for ( Entry& entry : _listEntry )
+            for ( Entry& entry : _entryList )
             {
-                outListItem.push_back( std::move( entry._item ) );
+                outItems.push_back( std::move( entry._item ) );
             }
-            _listEntry.clear();
+            _entryList.clear();
         }
 
         /** @brief 두 목록을 맞바꿉니다(할당 없음). 잠금 아래에서 통째로 넘겨받고, 실행은 잠금 밖에서 할 때 씁니다. */
-        void swap( RetireList& other ) noexcept { _listEntry.swap( other._listEntry ); }
+        void swap( RetireList& other ) noexcept { _entryList.swap( other._entryList ); }
 
         /** @brief 아직 꺼내지 않은 항목 수입니다. */
-        size_t size() const { return _listEntry.size(); }
+        size_t size() const { return _entryList.size(); }
         /** @brief 항목이 없는지 봅니다. */
-        bool isEmpty() const { return _listEntry.empty(); }
+        bool isEmpty() const { return _entryList.empty(); }
 
     private:
         struct Entry
@@ -130,6 +130,6 @@ namespace sw
             uint64 _readyKey{ 0 };
         };
 
-        vector<Entry> _listEntry;
+        vector<Entry> _entryList;
     };
 } // namespace sw

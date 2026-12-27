@@ -37,10 +37,10 @@ namespace sw
                                          uint32 sampleCount );
         /**
          * @brief 지금 포즈의 다리 길이 ÷ 레퍼런스 다리 길이(두 발의 평균)입니다. 다리는 발 본 → 부모(무릎) → 조부모(엉덩 관절)의 두 마디 길이 합이다(발 디딤 `leg_lift` 와 같은 측정).
-         * @param listModel 지금 포즈의 모델 공간 변환(본 순서, 본 비율이 걸린 것)입니다.
+         * @param models 지금 포즈의 모델 공간 변환(본 순서, 본 비율이 걸린 것)입니다.
          * @details 발 본이나 두 조상이 없거나 레퍼런스 길이가 0 이면 그 발은 빼고, 둘 다 빠지면 1 이다. 레퍼런스 쪽은 스켈레톤이 들고 있는 모델 공간(`Skeleton::getReferenceModel`)을 읽는다.
          */
-        static float32 computeLegLengthRatio( const Skeleton& skeleton, const vector<float4x4>& listModel, const hashed_string& leftFoot, const hashed_string& rightFoot );
+        static float32 computeLegLengthRatio( const Skeleton& skeleton, const vector<float4x4>& models, const hashed_string& leftFoot, const hashed_string& rightFoot );
         /**
          * @brief 이동 속도에 발이 맞는 재생 속도입니다. `moveSpeed / clipFootSpeed` 를 [@p minRate, @p maxRate] 로 자릅니다.
          * @details 클립 발 속도가 0 에 가까우면(제자리 동작, 측정 실패) 1 입니다. 범위를 넘는 몫은 미끄러짐으로 남는다. 보폭을 바꾸는 스트라이드 워핑이 그 몫을 맡는다.

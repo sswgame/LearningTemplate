@@ -127,7 +127,7 @@ namespace sw
         float32 computeDamagePerSecond( const float2& position ) const;
         /** @brief 지금 원 안이고 맵 안이며 지형이 허락하는 무작위 위치를 고릅니다(보급 상자). 못 찾으면 원 중심을 주고 false 를 반환합니다. */
         [[nodiscard]] bool pickPointInside( DeterministicRandom32& random, float2& outPosition ) const;
-        void               pollEvents( vector<BattleRoyaleZoneEvent>& outListEvent );
+        void               pollEvents( vector<BattleRoyaleZoneEvent>& outEvents );
 
         /** @brief 넷으로 보내는 원 상태입니다(설정과 시드는 양쪽이 같다고 가정합니다). */
         const BattleRoyaleZoneState& getState() const { return _state; }

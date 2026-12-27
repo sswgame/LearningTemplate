@@ -85,7 +85,7 @@ namespace sw
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
             {
                 bWritten = bInRange && bValid &&
-                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
+                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._fieldList ) );
             }
             else
             {
@@ -120,7 +120,7 @@ namespace sw
             if ( bOtherVersion && upgradeRecord( *T::StaticType(), bytes, readVersion, version, upgraded ) )
                 pBytes = &upgraded.reveal();
             T decoded;
-            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._listField ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
+            if ( readKeepingUnknown( *pBytes, version, decoded, decoded._unknownProperties._fieldList ) ) // 읽기 검사는 이진 읽기 끝이 부른다(`PropertyConstraints::isReadAccepted`)
             {
                 outRecord = std::move( decoded );
                 return true;
@@ -148,10 +148,10 @@ namespace sw
             const uint64              size  = inOldBody.getRemainingBytes();
             const uint8*              pData = inOldBody.readBytesView( size );
             TOld                      oldRecord{};
-            vector<SchemaOrphanValue> listOrphan;
+            vector<SchemaOrphanValue> orphans;
             const bool                bRecordRead =
-                pData != nullptr && BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read;
-            if ( bRecordRead == false || listOrphan.empty() == false )
+                pData != nullptr && BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read;
+            if ( bRecordRead == false || orphans.empty() == false )
                 return false;
             TNew newRecord{};
             if ( Convert( oldRecord, newRecord ) == false )
@@ -200,18 +200,18 @@ namespace sw
             return bUpgraded;
         }
 
-        /** @brief 버전 머리가 @p version 과 같고, 아는 칸을 모두 읽었고, 선언된 범위 안이면 true 입니다. 모르는 칸(이름이 빈 orphan)은 @p outListUnknown 에 담습니다. */
+        /** @brief 버전 머리가 @p version 과 같고, 아는 칸을 모두 읽었고, 선언된 범위 안이면 true 입니다. 모르는 칸(이름이 빈 orphan)은 @p outUnknownList 에 담습니다. */
         template <typename T>
-        [[nodiscard]] static bool readKeepingUnknown( const vector<uint8>& bytes, const uint32 version, T& outRecord, vector<SchemaOrphanValue>& outListUnknown )
+        [[nodiscard]] static bool readKeepingUnknown( const vector<uint8>& bytes, const uint32 version, T& outRecord, vector<SchemaOrphanValue>& outUnknownList )
         {
             constexpr size_t kVersionSize = sizeof( uint32 );
             if ( bytes.size() <= kVersionSize || isVersion( bytes, version ) == false )
                 return false;
-            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadParams::soft( outListUnknown ) )._result;
+            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadParams::soft( outUnknownList ) )._result;
             if ( result != SerializeReadResult::Read )
                 return false;
             // 이름이 있는 orphan 은 이 빌드가 아는 칸인데 읽지 못한 것이다(모르는 열거자) — 담아 다시 쓰면 그 칸의 제 값이 사라진다. 손상으로 본다.
-            for ( const SchemaOrphanValue& orphan : outListUnknown )
+            for ( const SchemaOrphanValue& orphan : outUnknownList )
             {
                 if ( orphan._name.empty() == false )
                     return false;

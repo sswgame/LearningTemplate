@@ -66,7 +66,7 @@ namespace sw
     } // namespace
 
     NavMeshAsset::NavMeshAsset()
-        : _listEntry{}
+        : _entryList{}
         , _bHeadOnly{ SW_FALSE }
     {
     }
@@ -92,32 +92,32 @@ namespace sw
         writer.writePod( uint64{ 0 } ); // 머리 길이 — 머리를 다 쓴 뒤 채운다
         writer.writeString( NavMeshBackend::getBackendName() );
         writer.writePod( NavMeshBackend::getBackendFormatVersion() );
-        writer.writePod( static_cast<uint32>( _listEntry.size() ) );
+        writer.writePod( static_cast<uint32>( _entryList.size() ) );
         uint64 contentOffset = 0;
-        for ( const NavMeshAssetEntry& entry : _listEntry )
+        for ( const NavMeshAssetEntry& entry : _entryList )
         {
             writer.writeString( entry._agentType.view() );
             writer.writePod( entry._settingsHash );
             writer.writePod( entry._inputHash );
             writer.writePod( entry._bounds );
-            writer.writePod( static_cast<uint32>( entry._listTile.size() ) );
-            for ( size_t tileIndex = 0; tileIndex < entry._listTile.size(); ++tileIndex )
+            writer.writePod( static_cast<uint32>( entry._tiles.size() ) );
+            for ( size_t tileIndex = 0; tileIndex < entry._tiles.size(); ++tileIndex )
             {
-                const NavTileData& tile = entry._listTile[tileIndex];
+                const NavTileData& tile = entry._tiles[tileIndex];
                 writer.writePod( tile._tileX );
                 writer.writePod( tile._tileZ );
                 writer.writePod( contentOffset );
                 writer.writePod( static_cast<uint64>( tile._bytes.size() ) );
-                writer.writePod( tileIndex < entry._listTileInputHash.size() ? entry._listTileInputHash[tileIndex] : uint64{ 0 } ); // 0 — 모른다
+                writer.writePod( tileIndex < entry._tileInputHashes.size() ? entry._tileInputHashes[tileIndex] : uint64{ 0 } ); // 0 — 모른다
                 contentOffset += tile._bytes.size();
             }
             entry._clusterGraph.write( writer );
         }
         writer.writePodAt( NavMeshAssetInternal::kHeadSizeOffset, static_cast<uint64>( writer.getByteCount() ) );
         // 머리 뒤에 타일 바이트를 머리의 순서대로 빈틈없이 잇는다.
-        for ( const NavMeshAssetEntry& entry : _listEntry )
+        for ( const NavMeshAssetEntry& entry : _entryList )
         {
-            for ( const NavTileData& tile : entry._listTile )
+            for ( const NavTileData& tile : entry._tiles )
             {
                 writer.writeBytes( tile._bytes.data(), tile._bytes.size() );
             }
@@ -127,7 +127,7 @@ namespace sw
 
     bool NavMeshAsset::readBytes( const uint8* pData, size_t size, string_view sourceLabel )
     {
-        _listEntry.clear();
+        _entryList.clear();
         _bHeadOnly = SW_FALSE;
         ByteReader reader{ pData, size };
         if ( kFormat.read( reader, sourceLabel, NavMeshAssetInternal::kFixedHeadBytes ) == false )
@@ -143,7 +143,7 @@ namespace sw
 
     bool NavMeshAsset::readHead( const uint8* pHead, size_t headSize, uint64 contentSize, const uint8* pContent, string_view sourceLabel )
     {
-        _listEntry.clear();
+        _entryList.clear();
         ByteReader reader{ pHead, headSize };
         if ( kFormat.read( reader, sourceLabel ) == false )
             return false;
@@ -168,7 +168,7 @@ namespace sw
             return false;
         }
         uint64     nextContentOffset = 0;
-        const bool bEntriesRead      = reader.readList( _listEntry, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
+        const bool bEntriesRead      = reader.readList( _entryList, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
         {
             string agentType;
             uint32 tileCount    = 0;
@@ -183,9 +183,9 @@ namespace sw
             if ( bHead == false || bFiniteBounds == false )
                 return false;
             entry._agentType = hashed_string( agentType );
-            entry._listTileRange.clear();
-            entry._listTileInputHash.clear();
-            const bool bTiles = reader.readList( entry._listTile, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
+            entry._tileRanges.clear();
+            entry._tileInputHashes.clear();
+            const bool bTiles = reader.readList( entry._tiles, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
             {
                 NavTileRange range{};
                 uint64       inputHash = 0;
@@ -203,8 +203,8 @@ namespace sw
                     tile._bytes.assign( pContent + range._offset, pContent + range._offset + range._size );
                 nextContentOffset += range._size;
                 range._offset += headSize; // 파일 처음에서 센 자리로 둔다
-                entry._listTileRange.push_back( range );
-                entry._listTileInputHash.push_back( inputHash );
+                entry._tileRanges.push_back( range );
+                entry._tileInputHashes.push_back( inputHash );
                 return true;
             } );
             return bTiles && entry._clusterGraph.read( reader );
@@ -214,7 +214,7 @@ namespace sw
         if ( bFullyRead == false || bSizesMatch == false )
         {
             NavMeshAssetInternal::logTruncated( sourceLabel );
-            _listEntry.clear();
+            _entryList.clear();
             return false;
         }
         return true;
@@ -229,7 +229,7 @@ namespace sw
 
     bool NavMeshAsset::loadHeadFromAsset( const AssetID& assetID )
     {
-        _listEntry.clear();
+        _entryList.clear();
         _bHeadOnly                      = SW_FALSE;
         const string_view      label    = assetID.view();
         const optional<uint64> fileSize = AssetIO::findAssetSize( assetID );
@@ -267,16 +267,16 @@ namespace sw
 
     const NavMeshAssetEntry* NavMeshAsset::findEntry( const hashed_string& agentType ) const
     {
-        return VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _listEntry, agentType );
+        return VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entryList, agentType );
     }
 
     void NavMeshAsset::setEntry( NavMeshAssetEntry entry )
     {
-        NavMeshAssetEntry* pExisting = VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _listEntry, entry._agentType );
+        NavMeshAssetEntry* pExisting = VectorUtil::findBy<&NavMeshAssetEntry::_agentType>( _entryList, entry._agentType );
         if ( pExisting != nullptr )
             *pExisting = std::move( entry );
         else
-            _listEntry.push_back( std::move( entry ) );
+            _entryList.push_back( std::move( entry ) );
     }
 
     bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
@@ -291,17 +291,17 @@ namespace sw
         }
 
         SW_PROFILE_SCOPE( "Nav.bake.tiles" );
-        vector<NavMeshAssetInternal::TileBake> listBake( tileCount );
+        vector<NavMeshAssetInternal::TileBake> bakes( tileCount );
         NavMeshAssetInternal::BakeJob          job{};
         job._pNavMesh     = &navMesh;
         job._pGeometry    = &geometry;
         job._pExtraVolume = pExtraVolume;
         job._tileCountX   = MathUtil::max( 1, grid._tileCountX );
-        engine::parallelFor( span<NavMeshAssetInternal::TileBake>( listBake ), ParallelSchedule::serialBelow( 2 ), job );
+        engine::parallelFor( span<NavMeshAssetInternal::TileBake>( bakes ), ParallelSchedule::serialBelow( 2 ), job );
 
         uint32 failedCount = 0;
         uint32 filledCount = 0;
-        for ( const NavMeshAssetInternal::TileBake& bake : listBake )
+        for ( const NavMeshAssetInternal::TileBake& bake : bakes )
         {
             if ( bake._bSucceeded == SW_FALSE )
             {
@@ -328,10 +328,10 @@ namespace sw
         return failedCount == 0;
     }
 
-    bool NavMeshAsset::installTiles( INavMesh& navMesh, const vector<NavTileData>& listTile )
+    bool NavMeshAsset::installTiles( INavMesh& navMesh, const vector<NavTileData>& tiles )
     {
         bool bAll = true;
-        for ( const NavTileData& tile : listTile )
+        for ( const NavTileData& tile : tiles )
         {
             bAll = navMesh.replaceTile( tile ) && bAll;
         }

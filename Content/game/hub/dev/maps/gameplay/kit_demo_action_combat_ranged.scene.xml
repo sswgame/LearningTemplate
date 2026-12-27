@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="1085973147975453730" _localPosition="0,9,-7"
 					                 _localRotation="0.9,0,0"
 					                 _localScale="1,1,1"
@@ -18,12 +18,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ActionCombatGameModeComponent _localID="4196822195154276491" _componentName="ActionCombatGameModeComponent"
 					                               _bActive="true"
 					                               _playerMaxHP="100"
@@ -33,12 +33,12 @@
 						                               _mapPath="dev/game/maps/gameplay/kit_demo_action_combat_ranged"
 						                               _returnMapPath="hub">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
-						<_listHallSpawn>
+						<_hallSpawns>
 							<ActionCombatRoomSpawnDef _monsterID="ranged_shooter" _position="6,0" />
-						</_listHallSpawn>
-						<_listBossSpawn>
+						</_hallSpawns>
+						<_bossSpawns>
 							<ActionCombatRoomSpawnDef _monsterID="ranged_shooter" _position="6,0" />
-						</_listBossSpawn>
+						</_bossSpawns>
 					</ActionCombatGameModeComponent>
 					<ActionCombatViewComponent _localID="3483284895620819820" _componentName="ActionCombatViewComponent"
 					                             _bActive="true"
@@ -50,23 +50,23 @@
 					                             _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                             _playerColor="0.2,0.6,1,1"
 					                             _invulnerableColor="0.6,0.9,1,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="PlayerView">
 			<GameObject _schemaVersion="0" _name="PlayerView" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RuleHealthViewComponent _localID="853766830016148895" />
 					<WidgetComponent _localID="3318235699721515571" _documentPath="" _space="Screen" _drawSize="64,8" _pivot="0.5,1" _worldSize="1,0.5" _screenOffset="0,0"
 					                 _worldOffset="0,1.2,0" _maxDistance="0" _referenceDistance="10" _bClampToScreenEdge="false" _bScaleWithDistance="false" />
 					<HealthBarComponent _localID="3932376876078690837" _hpRatio="1" _remainRatio="1" _targetRatio="1" _lerpSpeed="5" _fillColor="0.25,0.85,0.3,1"
 					                    _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="3260268767500381028" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -81,7 +81,7 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

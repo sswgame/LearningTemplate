@@ -9,8 +9,8 @@
 namespace sw
 {
     ReceiptValidatorRegistry::ReceiptValidatorRegistry()
-        : _listValidator{}
-        , _listPending{}
+        : _validators{}
+        , _pendingList{}
         , _ticketAllocator{}
     {
     }
@@ -25,13 +25,13 @@ namespace sw
             SW_LOG_ERROR_ID( "ReceiptValidator.ReceiptValidatorInvalidDuplicate", "Receipt validator '%#' has an invalid or duplicate store name", storeName );
             return false;
         }
-        _listValidator.push_back( pValidator );
+        _validators.push_back( pValidator );
         return true;
     }
 
     IReceiptValidator* ReceiptValidatorRegistry::findValidator( string_view storeName ) const
     {
-        for ( IReceiptValidator* pValidator : _listValidator )
+        for ( IReceiptValidator* pValidator : _validators )
         {
             if ( storeName == pValidator->getStoreName() )
                 return pValidator;
@@ -41,13 +41,13 @@ namespace sw
 
     bool ReceiptValidatorRegistry::hasDevelopmentValidator() const
     {
-        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _validators, []( const IReceiptValidator* pValidator )
         { return pValidator->isDevelopmentOnly(); } );
     }
 
     bool ReceiptValidatorRegistry::needsExternalLinks() const
     {
-        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _validators, []( const IReceiptValidator* pValidator )
         { return pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin; } );
     }
 
@@ -57,15 +57,15 @@ namespace sw
         IReceiptValidator* pValidator = findValidator( storeName );
         if ( pValidator == nullptr )
             return ReceiptSubmitStatus::UnknownStore;
-        const int32 accountPending = VectorUtil::countBy<&PendingTicket::_accountID>( _listPending, accountID );
-        if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _listPending.size() ) >= kMaxPending )
+        const int32 accountPending = VectorUtil::countBy<&PendingTicket::_accountID>( _pendingList, accountID );
+        if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _pendingList.size() ) >= kMaxPending )
             return ReceiptSubmitStatus::Busy;
         ReceiptValidationRequest request;
         request._storeName = string( storeName );
         request._payload   = string( payload );
         request._accountID = accountID;
         request._ticket    = _ticketAllocator.allocate();
-        _listPending.push_back( PendingTicket{ request._ticket, accountID } ); // 제공자가 결과를 바로 쌓을 수 있어 맡기기 전에 센다
+        _pendingList.push_back( PendingTicket{ request._ticket, accountID } ); // 제공자가 결과를 바로 쌓을 수 있어 맡기기 전에 센다
         pValidator->submitValidation( request, now );
         outTicket = request._ticket;
         return ReceiptSubmitStatus::Submitted;
@@ -73,32 +73,32 @@ namespace sw
 
     void ReceiptValidatorRegistry::update( UnixMilliseconds now )
     {
-        for ( IReceiptValidator* pValidator : _listValidator )
+        for ( IReceiptValidator* pValidator : _validators )
         {
             pValidator->update( now );
         }
     }
 
-    void ReceiptValidatorRegistry::pollCompletions( vector<ReceiptValidationResult>& outListResult )
+    void ReceiptValidatorRegistry::pollCompletions( vector<ReceiptValidationResult>& outResults )
     {
-        const size_t firstNew = outListResult.size();
-        for ( IReceiptValidator* pValidator : _listValidator )
+        const size_t firstNew = outResults.size();
+        for ( IReceiptValidator* pValidator : _validators )
         {
-            pValidator->pollCompletions( outListResult );
+            pValidator->pollCompletions( outResults );
         }
-        for ( size_t index = firstNew; index < outListResult.size(); ++index )
+        for ( size_t index = firstNew; index < outResults.size(); ++index )
         {
-            const uint64 ticket = outListResult[index]._ticket;
-            (void)VectorUtil::removeIf( _listPending, [ticket]( const PendingTicket& pending )
+            const uint64 ticket = outResults[index]._ticket;
+            (void)VectorUtil::removeIf( _pendingList, [ticket]( const PendingTicket& pending )
             { return pending._ticket == ticket; } );
         }
     }
 
-    void ReceiptValidatorRegistry::pollRefunds( vector<ReceiptRefundNotification>& outListNotification )
+    void ReceiptValidatorRegistry::pollRefunds( vector<ReceiptRefundNotification>& outNotifications )
     {
-        for ( IReceiptValidator* pValidator : _listValidator )
+        for ( IReceiptValidator* pValidator : _validators )
         {
-            pValidator->pollRefunds( outListNotification );
+            pValidator->pollRefunds( outNotifications );
         }
     }
 
@@ -148,7 +148,7 @@ namespace sw
 
     bool ReceiptValidatorRegistry::usesDeliveryConfirmation() const
     {
-        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        return ContainerUtil::containsIf( _validators, []( const IReceiptValidator* pValidator )
         { return pValidator->usesDeliveryConfirmation(); } );
     }
 
@@ -161,17 +161,17 @@ namespace sw
         return true;
     }
 
-    void ReceiptValidatorRegistry::pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult )
+    void ReceiptValidatorRegistry::pollDeliveryResults( vector<ReceiptDeliveryResult>& outServiceResults )
     {
-        for ( IReceiptValidator* pValidator : _listValidator )
+        for ( IReceiptValidator* pValidator : _validators )
         {
-            pValidator->pollDeliveryResults( outListServiceResult );
+            pValidator->pollDeliveryResults( outServiceResults );
         }
     }
 
     void ReceiptValidatorRegistry::shutdown()
     {
-        for ( IReceiptValidator* pValidator : _listValidator )
+        for ( IReceiptValidator* pValidator : _validators )
         {
             pValidator->shutdown();
         }

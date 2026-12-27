@@ -21,10 +21,10 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     RHIPipelineStateDesc base{};
     base._vertexShaderPath = "shaders/blit.hlsl";
     base._pixelShaderPath  = "shaders/blit.hlsl";
-    base._arrRTVFormat[0]  = RHIFormat::R8G8B8A8_UNORM;
+    base._rtvFormats[0]  = RHIFormat::R8G8B8A8_UNORM;
 
     RHIPipelineStateDesc otherFormat = base;
-    otherFormat._arrRTVFormat[0]     = RHIFormat::R16G16B16A16_FLOAT;
+    otherFormat._rtvFormats[0]     = RHIFormat::R16G16B16A16_FLOAT;
     SW_EXPECT_NOT_EQUAL( base.computeHash(), otherFormat.computeHash() );
 
     RHIPipelineStateDesc otherShader = base;
@@ -32,7 +32,7 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     SW_EXPECT_NOT_EQUAL( base.computeHash(), otherShader.computeHash() );
 
     RHIPipelineStateDesc otherDefine = base;
-    otherDefine._listShaderDefine.push_back( "USE_FOG=1" );
+    otherDefine._shaderDefines.push_back( "USE_FOG=1" );
     SW_EXPECT_NOT_EQUAL( base.computeHash(), otherDefine.computeHash() );
 
     RHIPipelineStateDesc otherState            = base;
@@ -43,9 +43,9 @@ SW_TEST_CASE( RHIPipelineStateDescTest, HashSeparatesEveryPSOField )
     multisample._sampleCount         = 4;
     SW_EXPECT_NOT_EQUAL( base.computeHash(), multisample.computeHash() );
 
-    // 쓰지 않는 타깃 칸(`_numRenderTargets` 밖)은 PSO 를 가르지 않는다.
+    // 쓰지 않는 타깃 칸(`_renderTargetCount` 밖)은 PSO 를 가르지 않는다.
     RHIPipelineStateDesc unusedSlot = base;
-    unusedSlot._arrRTVFormat[1]     = RHIFormat::R16G16B16A16_FLOAT;
+    unusedSlot._rtvFormats[1]     = RHIFormat::R16G16B16A16_FLOAT;
     SW_EXPECT_EQUAL( base.computeHash(), unusedSlot.computeHash() );
 
     const RHIPipelineStateDesc copy = base;

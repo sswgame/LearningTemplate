@@ -46,11 +46,11 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
         desc._family                  = pFamily;
         const FontFallbackChain chain = fontService.getFallbackChain( desc );
         SW_REQUIRE_TRUE( chain._faceCount >= 2 );
-        SW_EXPECT_NOT_EQUAL( defaultChain._arrFace[0], chain._arrFace[0] );
+        SW_EXPECT_NOT_EQUAL( defaultChain._faceArray[0], chain._faceArray[0] );
         for ( const uint32 codepoint : { 0xAC00u, 0xD7A3u, static_cast<uint32>( 'A' ) } )
         {
             uint32 glyphIndex = 0;
-            SW_EXPECT_EQUAL( chain._arrFace[0], fontService.findFaceForCodepoint( chain, codepoint, glyphIndex ) );
+            SW_EXPECT_EQUAL( chain._faceArray[0], fontService.findFaceForCodepoint( chain, codepoint, glyphIndex ) );
         }
     }
 }
@@ -81,13 +81,13 @@ SW_TEST_CASE( HubPixelFontsTest, MinigameThemesAreInTheCatalog )
         SW_EXPECT_TRUE_MSG( pTheme != nullptr, definition._name.c_str() );
         if ( pTheme == nullptr )
             continue;
-        for ( size_t index = pDefaultTheme->_listStyleSheet.size(); index < pTheme->_listStyleSheet.size(); ++index )
+        for ( size_t index = pDefaultTheme->_styleSheets.size(); index < pTheme->_styleSheets.size(); ++index )
         {
-            const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheets.acquireStyleSheet( pTheme->_listStyleSheet[index] );
+            const expected<shared_ptr<const UIStyleSheetAsset>> sheet = styleSheets.acquireStyleSheet( pTheme->_styleSheets[index] );
             SW_REQUIRE_TRUE( sheet.has_value() );
-            for ( const UIStyleRule& rule : ( *sheet )->_listRule )
+            for ( const UIStyleRule& rule : ( *sheet )->_ruleList )
             {
-                for ( const UIStyleAssignment& assignment : rule._listAssignment )
+                for ( const UIStyleAssignment& assignment : rule._assignments )
                 {
                     SW_EXPECT_TRUE_MSG( assignment._field != UIStyleField::FontSize, definition._name.c_str() );
                 }

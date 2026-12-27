@@ -2,16 +2,16 @@
     "_name": "Game_MonsterHuntRPG",
     "_type": "Kit",
     "_description": "위쳐 RPG 키트(위쳐 3 장르) — 괴물 도감과 약점 · 연금술(독성 · 명상) · 표식 · 전투 스태미나와 아드레날린 · 변이 슬롯 · 계약 단서와 보상 흥정",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

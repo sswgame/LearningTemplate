@@ -43,12 +43,12 @@ namespace sw
                                                       ServiceBackfillPage& outPage ) override
             {
                 _indexedCount = 0;
-                vector<ServiceRecord>    listRecord;
-                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, _pRule->_table, _pRule->_keyPrefix, cursor, maxCount, SortOrder::Ascending, listRecord )._result;
+                vector<ServiceRecord>    records;
+                const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, _pRule->_table, _pRule->_keyPrefix, cursor, maxCount, SortOrder::Ascending, records )._result;
                 if ( listed != ServiceStoreResult::Ok )
                     return listed;
-                vector<string> listIndexKey; // 묶음 색인(우편 캠페인 수령 표식 — 캠페인 하나에 줄 하나)은 여러 레코드가 같은 줄을 낸다. 한 트랜잭션에 같은 키를 두 번 쓰면 커밋이 거절한다
-                for ( const ServiceRecord& record : listRecord )
+                vector<string> indexKeys; // 묶음 색인(우편 캠페인 수령 표식 — 캠페인 하나에 줄 하나)은 여러 레코드가 같은 줄을 낸다. 한 트랜잭션에 같은 키를 두 번 쓰면 커밋이 거절한다
+                for ( const ServiceRecord& record : records )
                 {
                     string indexKey;
                     if ( _pRule->_pBackfillSource->tryMakeIndexKey( connection, record, indexKey ) == false )
@@ -60,15 +60,15 @@ namespace sw
                                            _pRule->_table.c_str(), record._key );
                         continue;
                     }
-                    if ( VectorUtil::addUnique( listIndexKey, indexKey ) == false )
+                    if ( VectorUtil::addUnique( indexKeys, indexKey ) == false )
                         continue;
                     inoutTransaction.put( _pRule->_ttlIndexTable, indexKey, ServiceRecord::kAnyVersion ); // 버전 조건이 없어 있는 줄은 덮는다(upsert). 몇 바퀴를 돌아도 줄 수는 같다
                     ++_indexedCount;
                 }
-                outPage._scannedCount = static_cast<int32>( listRecord.size() );
+                outPage._scannedCount = static_cast<int32>( records.size() );
                 outPage._bHasMore     = outPage._scannedCount == maxCount;
-                if ( listRecord.empty() == false )
-                    outPage._nextCursor = listRecord.back()._key;
+                if ( records.empty() == false )
+                    outPage._nextCursor = records.back()._key;
                 return ServiceStoreResult::Ok;
             }
 
@@ -81,27 +81,27 @@ namespace sw
         };
 
         /**
-         * @brief @p listCandidate 앞쪽을 지우는 트랜잭션을 짭니다. 지우기 + `_pfnStageErase` 가 쓰기 상한을 넘으면 묶음을 반씩 줄여 다시 짠다(하나 남으면 그대로).
+         * @brief @p candidates 앞쪽을 지우는 트랜잭션을 짭니다. 지우기 + `_pfnStageErase` 가 쓰기 상한을 넘으면 묶음을 반씩 줄여 다시 짠다(하나 남으면 그대로).
          * @param pIndexEntry 후보를 모두 담았을 때 함께 지울 색인 줄(없으면 null). 줄인 묶음이면 남겨 다음 읽기가 같은 줄에서 잇는다
-         * @param outListBatch 담은 후보(앞쪽)
+         * @param outBatches 담은 후보(앞쪽)
          */
-        ServiceStoreResult stageEraseBatch( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const vector<const ServiceRecord*>& listCandidate,
-                                            const ServiceRecord* pIndexEntry, ServiceTransaction& outTransaction, vector<const ServiceRecord*>& outListBatch )
+        ServiceStoreResult stageEraseBatch( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const vector<const ServiceRecord*>& candidates,
+                                            const ServiceRecord* pIndexEntry, ServiceTransaction& outTransaction, vector<const ServiceRecord*>& outBatches )
         {
-            size_t count = listCandidate.size();
+            size_t count = candidates.size();
             while ( true )
             {
                 outTransaction.clear();
-                outListBatch.assign( listCandidate.begin(), listCandidate.begin() + static_cast<ptrdiff_t>( count ) );
-                for ( const ServiceRecord* pRecord : outListBatch )
+                outBatches.assign( candidates.begin(), candidates.begin() + static_cast<ptrdiff_t>( count ) );
+                for ( const ServiceRecord* pRecord : outBatches )
                 {
                     outTransaction.erase( rule._table, pRecord->_key, pRecord->_version );
                 }
-                if ( pIndexEntry != nullptr && count == listCandidate.size() )
+                if ( pIndexEntry != nullptr && count == candidates.size() )
                     outTransaction.erase( rule._ttlIndexTable, pIndexEntry->_key, pIndexEntry->_version );
-                if ( rule._pfnStageErase != nullptr && outListBatch.empty() == false )
+                if ( rule._pfnStageErase != nullptr && outBatches.empty() == false )
                 {
-                    const ServiceStoreResult staged = rule._pfnStageErase( connection, outListBatch, outTransaction );
+                    const ServiceStoreResult staged = rule._pfnStageErase( connection, outBatches, outTransaction );
                     if ( staged != ServiceStoreResult::Ok )
                         return staged; // 합을 남기지 못하면 지우지 않는다
                 }
@@ -141,42 +141,42 @@ namespace sw
         while ( outReport._scannedCount < maxScanCount && outReport._deletedCount < maxDeleteCount )
         {
             const int32              pageSize = MathUtil::min( kPageSize, maxScanCount - outReport._scannedCount );
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, inoutRule._table, inoutRule._keyPrefix, inoutRule._cursor, pageSize, SortOrder::Ascending, listRecord )._result;
+            vector<ServiceRecord>    records;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, inoutRule._table, inoutRule._keyPrefix, inoutRule._cursor, pageSize, SortOrder::Ascending, records )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
-            if ( listRecord.empty() )
+            if ( records.empty() )
             {
                 inoutRule._cursor.clear(); // 끝까지 훑었다. 다음 회차는 처음부터 돈다
                 outReport._bWrapped = SW_TRUE;
                 break;
             }
-            vector<const ServiceRecord*> listExpired;
+            vector<const ServiceRecord*> expiredList;
             const string*                pLastKey = nullptr;
-            for ( const ServiceRecord& record : listRecord )
+            for ( const ServiceRecord& record : records )
             {
-                if ( outReport._deletedCount + static_cast<int32>( listExpired.size() ) >= maxDeleteCount )
+                if ( outReport._deletedCount + static_cast<int32>( expiredList.size() ) >= maxDeleteCount )
                     break; // 상한에 닿았다. 아직 보지 않은 레코드는 커서 뒤에 남겨 다음 회차가 이어서 본다
                 ++outReport._scannedCount;
                 pLastKey = &record._key;
                 UnixMilliseconds recordTime{};
                 if ( inoutRule._pfnReadTime( record, recordTime ) && recordTime <= cutoff )
-                    listExpired.push_back( &record );
+                    expiredList.push_back( &record );
             }
-            while ( listExpired.empty() == false )
+            while ( expiredList.empty() == false )
             {
                 ServiceTransaction           transaction;
-                vector<const ServiceRecord*> listBatch;
-                const ServiceStoreResult     staged = stageEraseBatch( connection, inoutRule, listExpired, nullptr, transaction, listBatch );
+                vector<const ServiceRecord*> batches;
+                const ServiceStoreResult     staged = stageEraseBatch( connection, inoutRule, expiredList, nullptr, transaction, batches );
                 if ( staged != ServiceStoreResult::Ok )
                     return staged; // 커서도 옮기지 않는다
                 const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
                 if ( committed == ServiceStoreResult::Ok )
-                    outReport._deletedCount += static_cast<int32>( listBatch.size() );
+                    outReport._deletedCount += static_cast<int32>( batches.size() );
                 else if ( committed != ServiceStoreResult::Conflict )
                     return committed; // 쓰지 못했으면 커서를 옮기지 않는다 - 옮기면 이 레코드들은 테이블을 한 바퀴 돌 때까지 남는다
                 // Conflict: 그사이 바뀐 레코드가 있다. 이 묶음은 건너뛰고 다음 바퀴에 다시 본다
-                listExpired.erase( listExpired.begin(), listExpired.begin() + static_cast<ptrdiff_t>( listBatch.size() ) );
+                expiredList.erase( expiredList.begin(), expiredList.begin() + static_cast<ptrdiff_t>( batches.size() ) );
             }
             if ( pLastKey != nullptr )
                 inoutRule._cursor = *pLastKey;
@@ -245,19 +245,19 @@ namespace sw
     }
 
     void ServiceTTLRule::readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
-                                      vector<ServiceRecord>& outListDue )
+                                      vector<ServiceRecord>& outDueList )
     {
         if ( inoutPass.hasMore() == false )
             inoutPass._failedCount = 0; // 새 바퀴다
-        vector<ServiceRecord>   listEntry;
-        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, indexTable, "", inoutPass._cursor, maxCount, SortOrder::Ascending, listEntry );
+        vector<ServiceRecord>   entries;
+        const ServiceRecordPage page = ServiceRecordReader::readPage( connection, indexTable, "", inoutPass._cursor, maxCount, SortOrder::Ascending, entries );
         inoutPass._cursor            = page._nextCursor;
         if ( page.isOk() == false )
         {
             ++inoutPass._failedCount;
             return;
         }
-        for ( ServiceRecord& entry : listEntry )
+        for ( ServiceRecord& entry : entries )
         {
             UnixMilliseconds time{};
             string_view      target;
@@ -272,7 +272,7 @@ namespace sw
                 inoutPass._cursor.clear(); // 시각 순이다. 여기부터는 아직 기한 전이다
                 return;
             }
-            outListDue.push_back( std::move( entry ) );
+            outDueList.push_back( std::move( entry ) );
         }
     }
 
@@ -283,16 +283,16 @@ namespace sw
         while ( outReport._scannedCount < maxScanCount && outReport._deletedCount < maxDeleteCount )
         {
             const int32              pageSize = MathUtil::min( kPageSize, maxScanCount - outReport._scannedCount );
-            vector<ServiceRecord>    listEntry;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._ttlIndexTable, "", cursor, pageSize, SortOrder::Ascending, listEntry )._result;
+            vector<ServiceRecord>    entries;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._ttlIndexTable, "", cursor, pageSize, SortOrder::Ascending, entries )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
-            if ( listEntry.empty() )
+            if ( entries.empty() )
             {
                 outReport._bWrapped = SW_TRUE;
                 return ServiceStoreResult::Ok;
             }
-            for ( const ServiceRecord& entry : listEntry )
+            for ( const ServiceRecord& entry : entries )
             {
                 if ( outReport._deletedCount >= maxDeleteCount )
                     return ServiceStoreResult::Ok;
@@ -323,20 +323,20 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone )
+                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& bOutEntryDone )
     {
-        vector<ServiceRecord> listTarget;
+        vector<ServiceRecord> targets;
         bool                  bEntryDone = true; // 색인 줄도 지울지다
         if ( target.back() == '/' )
         {
             // 접두어 묶음: 한 트랜잭션에 색인 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             constexpr int32          kGroupPageSize = ServiceTransaction::kMaxWriteCount - 1;
-            const ServiceStoreResult listed         = ServiceRecordReader::readPage( connection, rule._table, target, "", kGroupPageSize, SortOrder::Ascending, listTarget )._result;
+            const ServiceStoreResult listed         = ServiceRecordReader::readPage( connection, rule._table, target, "", kGroupPageSize, SortOrder::Ascending, targets )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
-            const bool bFullPage    = static_cast<int32>( listTarget.size() ) == kGroupPageSize;
+            const bool bFullPage    = static_cast<int32>( targets.size() ) == kGroupPageSize;
             size_t     expiredCount = 0;
-            for ( const ServiceRecord& record : listTarget )
+            for ( const ServiceRecord& record : targets )
             {
                 UnixMilliseconds recordTime{};
                 const bool       bKept = rule._pfnReadTime != nullptr && ( rule._pfnReadTime( record, recordTime ) == false || recordTime > cutoff );
@@ -344,8 +344,8 @@ namespace sw
                     break; // 키 순서가 시각 순서다. 여기부터 남는다(읽지 못하는 것도 남긴다)
                 ++expiredCount;
             }
-            bEntryDone = expiredCount < listTarget.size() || bFullPage == false;
-            listTarget.resize( expiredCount );
+            bEntryDone = expiredCount < targets.size() || bFullPage == false;
+            targets.resize( expiredCount );
         }
         else
         {
@@ -359,28 +359,28 @@ namespace sw
                 UnixMilliseconds recordTime{};
                 const bool       bExpired = rule._pfnReadTime == nullptr || ( rule._pfnReadTime( record, recordTime ) && recordTime <= cutoff );
                 if ( bExpired )
-                    listTarget.push_back( std::move( record ) );
+                    targets.push_back( std::move( record ) );
             }
             // 없거나, 다시 써서 시각이 늦춰졌거나(새 색인 줄이 있다), 읽지 못하면 레코드는 두고 이 색인 줄만 지운다
         }
-        vector<const ServiceRecord*> listCandidate;
-        listCandidate.reserve( listTarget.size() );
-        for ( const ServiceRecord& record : listTarget )
+        vector<const ServiceRecord*> candidates;
+        candidates.reserve( targets.size() );
+        for ( const ServiceRecord& record : targets )
         {
-            listCandidate.push_back( &record );
+            candidates.push_back( &record );
         }
         // 묶음 63 개 + 색인 줄이 이미 쓰기 상한이라 `_pfnStageErase` 가 붙이면 묶음이 줄고 색인 줄은 남는다
         ServiceTransaction           transaction;
-        vector<const ServiceRecord*> listErased;
-        const ServiceStoreResult     staged = stageEraseBatch( connection, rule, listCandidate, bEntryDone ? &entry : nullptr, transaction, listErased );
+        vector<const ServiceRecord*> erasedList;
+        const ServiceStoreResult     staged = stageEraseBatch( connection, rule, candidates, bEntryDone ? &entry : nullptr, transaction, erasedList );
         if ( staged != ServiceStoreResult::Ok )
             return staged;
         if ( transaction.isEmpty() )
             return ServiceStoreResult::Ok;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )
-            inoutReport._deletedCount += static_cast<int32>( listErased.size() );
-        outbEntryDone = bEntryDone && listErased.size() == listTarget.size();
+            inoutReport._deletedCount += static_cast<int32>( erasedList.size() );
+        bOutEntryDone = bEntryDone && erasedList.size() == targets.size();
         return committed;
     }
 } // namespace sw

@@ -72,10 +72,10 @@ namespace sw
     }
 
     LockstepSession::LockstepSession()
-        : _listTickInput{}
-        , _listTickChecksum{}
-        , _listNextInputTick{}
-        , _listLeaveTick{}
+        : _tickInputs{}
+        , _tickChecksums{}
+        , _nextInputTicks{}
+        , _leaveTicks{}
         , _pHost{ nullptr }
         , _playerCount{ 0 }
         , _localPlayer{ 0 }
@@ -96,8 +96,8 @@ namespace sw
         // 설정 칸의 범위는 `LockstepDesc` 의 `PROPERTY( Min · Max )` 가 원본이고, 여기서는 칸 사이의 관계(내 번호 < 플레이어 수)만 따로 본다.
         _pHost       = nullptr;
         _playerCount = 0;
-        _listNextInputTick.clear();
-        _listLeaveTick.clear();
+        _nextInputTicks.clear();
+        _leaveTicks.clear();
         if ( NetLockstepMessage::isValidPlayerSetup( playerCount, localPlayer ) == false )
         {
             SW_LOG_ERROR_ID( "Lockstep.RefusedToStart", "LockstepSession: refused to start - players %#, local player %#", playerCount, localPlayer );
@@ -111,20 +111,20 @@ namespace sw
         _inputDelay         = settings._inputDelay;
         _matchID            = settings._matchID;
         _bMatchFollowsWorld = settings._bMatchFollowsWorld ? SW_TRUE : SW_FALSE;
-        _listTickInput.initialize( static_cast<int32>( kInputWindow ) );
-        _listTickChecksum.initialize( static_cast<int32>( 2 * kChecksumWindow ) );
-        _listNextInputTick.assign( static_cast<size_t>( _playerCount ), 0u );
-        _listLeaveTick.assign( static_cast<size_t>( _playerCount ), kNoLeaveTick );
+        _tickInputs.initialize( static_cast<int32>( kInputWindow ) );
+        _tickChecksums.initialize( static_cast<int32>( 2 * kChecksumWindow ) );
+        _nextInputTicks.assign( static_cast<size_t>( _playerCount ), 0u );
+        _leaveTicks.assign( static_cast<size_t>( _playerCount ), kNoLeaveTick );
         _currentTick = 0;
         _desyncTick  = 0;
         _bDesynced   = SW_FALSE;
         // 처음 지연 틱은 모두 빈 입력이다. 그동안 첫 입력이 망을 건넌다.
-        const vector<uint8> listEmpty;
+        const vector<uint8> emptyList;
         for ( uint32 tick = 0; tick < static_cast<uint32>( _inputDelay ); ++tick )
         {
             for ( int32 player = 0; player < _playerCount; ++player )
             {
-                (void)storeInput( player, tick, listEmpty );
+                (void)storeInput( player, tick, emptyList );
             }
         }
         return true;
@@ -132,32 +132,32 @@ namespace sw
 
     uint32 LockstepSession::getLeaveTick( int32 player ) const
     {
-        if ( VectorUtil::isValidIndex( _listLeaveTick, player ) == false )
+        if ( VectorUtil::isValidIndex( _leaveTicks, player ) == false )
             return kNoLeaveTick;
-        return _listLeaveTick[static_cast<size_t>( player )];
+        return _leaveTicks[static_cast<size_t>( player )];
     }
 
-    bool LockstepSession::storeInput( int32 player, uint32 tick, const vector<uint8>& listInput )
+    bool LockstepSession::storeInput( int32 player, uint32 tick, const vector<uint8>& inputs )
     {
         if ( player < 0 || player >= _playerCount )
             return false;
         // 신뢰 순서 채널이라 플레이어별로 빈틈없이 온다. 다음 틱이 아닌 입력(겹친 입력, 먼 틱의 입력)은 버린다.
         // 이탈한 뒤의 틱도 버린다. 모두가 그 틱을 빈 입력으로 처리하기 때문이다.
         const bool bInWindow    = _currentTick <= tick && tick - _currentTick < kInputWindow;
-        const bool bRejectInput = tick != _listNextInputTick[static_cast<size_t>( player )] || isPresentAt( player, tick ) == false || bInWindow == false;
+        const bool bRejectInput = tick != _nextInputTicks[static_cast<size_t>( player )] || isPresentAt( player, tick ) == false || bInWindow == false;
         if ( bRejectInput )
             return false;
-        TickInput* pTickInput = _listTickInput.find( tick );
+        TickInput* pTickInput = _tickInputs.find( tick );
         if ( pTickInput == nullptr )
         {
             // 그 틱에 처음 온 입력이다. 슬롯의 이전 값(지난 바퀴에 꺼낸 틱)을 비운다.
-            pTickInput = &_listTickInput.claim( tick );
-            pTickInput->_listInput.assign( static_cast<size_t>( _playerCount ), vector<uint8>{} );
-            pTickInput->_listHas.assign( static_cast<size_t>( _playerCount ), SW_FALSE );
+            pTickInput = &_tickInputs.claim( tick );
+            pTickInput->_inputs.assign( static_cast<size_t>( _playerCount ), vector<uint8>{} );
+            pTickInput->_hasList.assign( static_cast<size_t>( _playerCount ), SW_FALSE );
         }
-        pTickInput->_listInput[static_cast<size_t>( player )] = listInput;
-        pTickInput->_listHas[static_cast<size_t>( player )]   = SW_TRUE;
-        ++_listNextInputTick[static_cast<size_t>( player )];
+        pTickInput->_inputs[static_cast<size_t>( player )]  = inputs;
+        pTickInput->_hasList[static_cast<size_t>( player )] = SW_TRUE;
+        ++_nextInputTicks[static_cast<size_t>( player )];
         return true;
     }
 
@@ -165,7 +165,7 @@ namespace sw
     {
         for ( int32 player = 0; player < _playerCount; ++player )
         {
-            if ( player != _localPlayer && _listNextInputTick[static_cast<size_t>( player )] != static_cast<uint32>( _inputDelay ) )
+            if ( player != _localPlayer && _nextInputTicks[static_cast<size_t>( player )] != static_cast<uint32>( _inputDelay ) )
                 return false;
         }
         return true;
@@ -175,16 +175,16 @@ namespace sw
     {
         if ( _pHost == nullptr )
             return;
-        for ( uint32 tick = static_cast<uint32>( _inputDelay ); tick < _listNextInputTick[static_cast<size_t>( player )]; ++tick )
+        for ( uint32 tick = static_cast<uint32>( _inputDelay ); tick < _nextInputTicks[static_cast<size_t>( player )]; ++tick )
         {
-            const TickInput* pTickInput = _listTickInput.find( tick );
-            if ( pTickInput == nullptr || pTickInput->_listHas[static_cast<size_t>( player )] == SW_FALSE )
+            const TickInput* pTickInput = _tickInputs.find( tick );
+            if ( pTickInput == nullptr || pTickInput->_hasList[static_cast<size_t>( player )] == SW_FALSE )
                 continue; // 이미 진행한 틱이다
             LockstepInputBody body;
             body._matchID = _matchID;
             body._player  = player;
             body._tick    = tick;
-            body._input   = pTickInput->_listInput[static_cast<size_t>( player )];
+            body._input   = pTickInput->_inputs[static_cast<size_t>( player )];
             if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) == false )
                 continue; // 받을 때 길이를 봤다 — 여기서 넘치지 않는다
             if ( connectionID == constant::invalid_index::kInt32 )
@@ -203,66 +203,66 @@ namespace sw
         resendInputs( _localPlayer, constant::invalid_index::kInt32 ); // 옛 번호로 낸 것은 서버가 버렸다
     }
 
-    bool LockstepSession::submitLocalInput( const vector<uint8>& listInput )
+    bool LockstepSession::submitLocalInput( const vector<uint8>& inputs )
     {
         if ( isStarted() == false )
             return false;
-        if ( static_cast<int32>( listInput.size() ) > NetLockstepMessage::kMaxInputBytes )
+        if ( static_cast<int32>( inputs.size() ) > NetLockstepMessage::kMaxInputBytes )
         {
-            SW_LOG_ERROR_ID( "Lockstep.InputTooLarge", "Lockstep input of %# bytes exceeds the limit of %# bytes - not scheduled", listInput.size(), NetLockstepMessage::kMaxInputBytes );
+            SW_LOG_ERROR_ID( "Lockstep.InputTooLarge", "Lockstep input of %# bytes exceeds the limit of %# bytes - not scheduled", inputs.size(), NetLockstepMessage::kMaxInputBytes );
             return false;
         }
-        const uint32 tick = _listNextInputTick[static_cast<size_t>( _localPlayer )];
-        if ( tick > _currentTick + kMaxInputLead || storeInput( _localPlayer, tick, listInput ) == false )
+        const uint32 tick = _nextInputTicks[static_cast<size_t>( _localPlayer )];
+        if ( tick > _currentTick + kMaxInputLead || storeInput( _localPlayer, tick, inputs ) == false )
             return false;
         LockstepInputBody body;
         body._matchID = _matchID;
         body._player  = _localPlayer;
         body._tick    = tick;
-        body._input   = listInput;
+        body._input   = inputs;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) )
             (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
         return true;
     }
 
-    bool LockstepSession::tryAdvance( vector<vector<uint8>>& outListInput )
+    bool LockstepSession::tryAdvance( vector<vector<uint8>>& outInputs )
     {
         if ( isStarted() == false )
             return false;
-        TickInput* pTickInput = _listTickInput.find( _currentTick );
+        TickInput* pTickInput = _tickInputs.find( _currentTick );
         bool       bReady     = true;
         for ( int32 player = 0; player < _playerCount && bReady; ++player )
         {
-            const bool bHas = pTickInput != nullptr && pTickInput->_listHas[static_cast<size_t>( player )] != SW_FALSE;
+            const bool bHas = pTickInput != nullptr && pTickInput->_hasList[static_cast<size_t>( player )] != SW_FALSE;
             bReady          = bHas || isPresentAt( player, _currentTick ) == false;
         }
         if ( bReady == false )
             return false;
         if ( pTickInput != nullptr )
         {
-            outListInput = std::move( pTickInput->_listInput );
-            _listTickInput.remove( _currentTick );
+            outInputs = std::move( pTickInput->_inputs );
+            _tickInputs.remove( _currentTick );
         }
         else
         {
-            outListInput.assign( static_cast<size_t>( _playerCount ), vector<uint8>{} );
+            outInputs.assign( static_cast<size_t>( _playerCount ), vector<uint8>{} );
         }
         ++_currentTick;
         // 창 아래로 빠진 틱의 체크섬은 더 기다리지 않는다. 보고하지 않는 플레이어가 있어도 체크섬이 쌓이지 않게 하려는 것이다.
         // 틱은 하나씩 넘어가므로 빠지는 틱도 (지금 − kChecksumWindow − 1) 하나뿐이다. 그보다 앞의 틱은 이전 진행에서 이미 지웠다.
         if ( _currentTick > kChecksumWindow )
-            _listTickChecksum.remove( _currentTick - kChecksumWindow - 1u );
+            _tickChecksums.remove( _currentTick - kChecksumWindow - 1u );
         return true;
     }
 
-    bool LockstepSession::evaluateChecksum( uint32 tick, const vector<int64>& listChecksum )
+    bool LockstepSession::evaluateChecksum( uint32 tick, const vector<int64>& checksums )
     {
         int64 expected = constant::invalid_index::kInt64;
         for ( int32 player = 0; player < _playerCount; ++player )
         {
             if ( isPresentAt( player, tick ) == false )
                 continue; // 이탈한 플레이어는 그 틱부터 다른 입력으로 진행했을 수 있으므로 비교하지 않는다
-            const int64 value = listChecksum[static_cast<size_t>( player )];
+            const int64 value = checksums[static_cast<size_t>( player )];
             if ( value < 0 )
                 return false;
             if ( expected < 0 )
@@ -282,15 +282,15 @@ namespace sw
         const bool bRejectChecksum = player < 0 || player >= _playerCount || _bDesynced == SW_TRUE || bInWindow == false;
         if ( bRejectChecksum )
             return;
-        vector<int64>* pListChecksum = _listTickChecksum.find( tick );
-        if ( pListChecksum == nullptr )
+        vector<int64>* pChecksums = _tickChecksums.find( tick );
+        if ( pChecksums == nullptr )
         {
-            pListChecksum = &_listTickChecksum.claim( tick );
-            pListChecksum->assign( static_cast<size_t>( _playerCount ), constant::invalid_index::kInt32 );
+            pChecksums = &_tickChecksums.claim( tick );
+            pChecksums->assign( static_cast<size_t>( _playerCount ), constant::invalid_index::kInt32 );
         }
-        ( *pListChecksum )[static_cast<size_t>( player )] = static_cast<int64>( checksum );
-        if ( evaluateChecksum( tick, *pListChecksum ) )
-            _listTickChecksum.remove( tick );
+        ( *pChecksums )[static_cast<size_t>( player )] = static_cast<int64>( checksum );
+        if ( evaluateChecksum( tick, *pChecksums ) )
+            _tickChecksums.remove( tick );
     }
 
     void LockstepSession::reportChecksum( uint32 tick, uint32 checksum )
@@ -307,15 +307,15 @@ namespace sw
 
     void LockstepSession::applyLeave( int32 player, uint32 tick )
     {
-        _listLeaveTick[static_cast<size_t>( player )] = tick;
+        _leaveTicks[static_cast<size_t>( player )] = tick;
         // 그 플레이어만 기다리던 체크섬은 이제 비교할 수 있다. 창 안을 틱 순서로 훑으며, 어긋난 첫 틱이 desync 틱이 된다.
         const uint32 windowFirst = _currentTick > kChecksumWindow ? _currentTick - kChecksumWindow : 0u;
         const uint32 windowEnd   = _currentTick + kChecksumWindow;
         for ( uint32 checkTick = MathUtil::max( tick, windowFirst ); checkTick < windowEnd; ++checkTick )
         {
-            const vector<int64>* pListChecksum = _listTickChecksum.find( checkTick );
-            if ( pListChecksum != nullptr && evaluateChecksum( checkTick, *pListChecksum ) )
-                _listTickChecksum.remove( checkTick );
+            const vector<int64>* pChecksums = _tickChecksums.find( checkTick );
+            if ( pChecksums != nullptr && evaluateChecksum( checkTick, *pChecksums ) )
+                _tickChecksums.remove( checkTick );
         }
     }
 
@@ -326,7 +326,7 @@ namespace sw
         if ( bIgnoreDisconnect )
             return;
         // 서버가 받은 마지막 입력의 다음 틱을 이탈 틱으로 한다. 그 이전의 입력은 이미 모두에게 신뢰 순서로 나갔고, 그 이후의 입력은 아무도 받지 못했다.
-        const uint32 tick = MathUtil::max( _listNextInputTick[static_cast<size_t>( player )], _currentTick );
+        const uint32 tick = MathUtil::max( _nextInputTicks[static_cast<size_t>( player )], _currentTick );
         applyLeave( player, tick );
         LockstepLeaveBody body;
         body._matchID = _matchID;

@@ -72,7 +72,7 @@ namespace sw
     {
         string                  _storeName{};
         string                  _transactionID{}; ///< 스토어의 거래 id 이다. 원장 분개 키가 되며 96바이트 이하이다
-        vector<ReceiptLineItem> _listItem{};      ///< 이 거래로 산 것 전부이다(스팀 주문은 여러 줄이다). Valid 면 모두 지급할 수 있는 줄이다
+        vector<ReceiptLineItem> _itemList{};      ///< 이 거래로 산 것 전부이다(스팀 주문은 여러 줄이다). Valid 면 모두 지급할 수 있는 줄이다
         string                  _failureText{};   ///< 로그용 문자열이며 영어로 쓴다
         string                  _storeBuyerID{};  ///< 스토어 답이 말한 구매자이다(스토어 계정 id 또는 구매 때 찍은 토큰). 말하지 않았으면 비어 있다
         string                  _deliveryKey{};   ///< 비어 있지 않으면 지급한 뒤 스토어에 알려야 한다(`confirmDelivery`). 뜻은 제공자가 안다(구글은 영수증 글)
@@ -166,10 +166,10 @@ namespace sw
         virtual void submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now ) = 0;
         /** @brief 서버 루프의 시각 @p now 로 스토어 통신을 진행합니다(응답 처리 · 시한 · 주기 조회). 결과는 `pollCompletions` · `pollRefunds` 가 꺼냅니다. */
         virtual void update( UnixMilliseconds now ) = 0;
-        /** @brief 끝난 결과를 @p outListResult 뒤에 붙입니다. 진행은 하지 않습니다(`update`). */
-        virtual void pollCompletions( vector<ReceiptValidationResult>& outListResult ) = 0;
-        /** @brief 받은 환불 알림을 @p outListNotification 뒤에 붙입니다. 제공자마다 알림을 받는 길(웹훅, 구독, 보고 조회)이 다르므로 기본 구현을 두지 않습니다. */
-        virtual void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) = 0;
+        /** @brief 끝난 결과를 @p outResults 뒤에 붙입니다. 진행은 하지 않습니다(`update`). */
+        virtual void pollCompletions( vector<ReceiptValidationResult>& outResults ) = 0;
+        /** @brief 받은 환불 알림을 @p outNotifications 뒤에 붙입니다. 제공자마다 알림을 받는 길(웹훅, 구독, 보고 조회)이 다르므로 기본 구현을 두지 않습니다. */
+        virtual void pollRefunds( vector<ReceiptRefundNotification>& outNotifications ) = 0;
         /** @brief 회수를 끝내지 못한 환불을 잊습니다 — 겹친 조회가 다시 알리게 한다. 다시 알릴 길이 없는 제공자는 할 일이 없습니다. */
         virtual void removeRefund( const ReceiptRefundNotification& /*notification*/ ) {}
         /** @brief 환불 조회 구간을 저장소에 남겨야 하는 제공자이면 true 입니다. 서비스가 기동 때 읽어 `restoreRefundCursor` 로 넘기고, 옮겨지면 `takeRefundCursor` 로 받아 씁니다. */
@@ -188,7 +188,7 @@ namespace sw
         {
         }
         /** @brief 끝난 지급 알림을 @p outListOutcome 뒤에 붙입니다. */
-        virtual void pollDeliveryResults( vector<ReceiptDeliveryResult>& /*outListServiceResult*/ ) {}
+        virtual void pollDeliveryResults( vector<ReceiptDeliveryResult>& /*outServiceResults*/ ) {}
         virtual void shutdown() {}
     };
 
@@ -213,7 +213,7 @@ namespace sw
         /** @brief 같은 스토어 이름이 둘이거나 규칙에 맞지 않는 이름이면 오류 로그를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool                registerValidator( IReceiptValidator* pValidator );
         IReceiptValidator*                findValidator( string_view storeName ) const;
-        const vector<IReceiptValidator*>& getValidators() const { return _listValidator; }
+        const vector<IReceiptValidator*>& getValidators() const { return _validators; }
         /** @brief 개발 전용 제공자가 하나라도 있으면 true 입니다. */
         bool hasDevelopmentValidator() const;
         /** @brief 외부 로그인 연동(`ReceiptBuyerBinding::LinkedLogin`)으로 구매자를 묶는 제공자가 하나라도 있으면 true 입니다. */
@@ -222,15 +222,15 @@ namespace sw
         [[nodiscard]] ReceiptSubmitStatus submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket );
         /** @brief 모든 제공자를 서버 루프의 시각 @p now 로 진행합니다. */
         void update( UnixMilliseconds now );
-        void pollCompletions( vector<ReceiptValidationResult>& outListResult );
-        void pollRefunds( vector<ReceiptRefundNotification>& outListNotification );
+        void pollCompletions( vector<ReceiptValidationResult>& outResults );
+        void pollRefunds( vector<ReceiptRefundNotification>& outNotifications );
         /** @brief 회수를 끝내지 못한 환불을 그 제공자에서 잊습니다(겹친 조회가 다시 알린다). */
         void removeRefund( const ReceiptRefundNotification& notification ) const;
         /** @brief 지급 뒤 스토어에 알려야 하는 제공자가 하나라도 있으면 true 입니다. */
         bool usesDeliveryConfirmation() const;
         /** @brief 그 스토어의 제공자에 지급 알림을 맡깁니다. 모르는 스토어이면 false 입니다. */
         [[nodiscard]] bool confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) const;
-        void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult );
+        void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outServiceResults );
         void               shutdown();
 
     private:
@@ -241,8 +241,8 @@ namespace sw
             uint64 _accountID{ 0 };
         };
 
-        vector<IReceiptValidator*> _listValidator;
-        vector<PendingTicket>      _listPending;
+        vector<IReceiptValidator*> _validators;
+        vector<PendingTicket>      _pendingList;
         IDAllocator<uint64>        _ticketAllocator;
     };
 } // namespace sw

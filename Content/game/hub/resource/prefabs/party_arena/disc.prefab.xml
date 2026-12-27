@@ -1,7 +1,7 @@
 <!-- 키트 클라이언트 뷰(PrefabViewPool)가 늘려 쓰는 지름 1 m · 높이 1 m 원기둥 — 트램펄린 무대. 자리 · 크기 · 색은 뷰가 정한다. -->
 <Prefab formatVersion="0" name="RuleDisc">
 	<GameObject _schemaVersion="0" _name="RuleDisc" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

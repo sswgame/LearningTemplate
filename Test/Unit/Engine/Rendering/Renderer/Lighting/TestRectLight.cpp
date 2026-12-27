@@ -26,13 +26,13 @@ namespace
     struct RectLightTestUtil
     {
         /** @brief 셰이더 RectLight::integrateQuad 와 같은 고리 — 꼭짓점 넷(셰이딩 점 기준)의 벡터 폼 팩터입니다. */
-        static float3 integrateQuad( const float3 ( &arrCorner )[4] )
+        static float3 integrateQuad( const float3 ( &corners )[4] )
         {
             float3 sum{};
             for ( uint32 index = 0; index < 4; ++index )
             {
-                const float3 from = arrCorner[index].normalized();
-                const float3 to   = arrCorner[( index + 1 ) % 4].normalized();
+                const float3 from = corners[index].normalized();
+                const float3 to   = corners[( index + 1 ) % 4].normalized();
                 sum               = sum + from.cross( to ) * ShadingMath::computeLTCEdgeWeight( from.dot( to ) );
             }
             return sum;
@@ -47,9 +47,9 @@ namespace
             const float3  heightAxis   = lightNormal.cross( widthAxis );
             const float3  width        = widthAxis * halfWidth;
             const float3  height       = heightAxis * halfHeight;
-            const float3  arrCorner[4] = { center - width - height, center + width - height, center + width + height, center - width + height };
+            const float3  corners[4] = { center - width - height, center + width - height, center + width + height, center - width + height };
             const bool    bFront       = ( float3::Zero - center ).dot( lightNormal ) > 0.0f;
-            const float3  vector       = integrateQuad( arrCorner ) * ( bFront ? -1.0f : 1.0f );
+            const float3  vector       = integrateQuad( corners ) * ( bFront ? -1.0f : 1.0f );
             const float32 factor       = ShadingMath::computeLTCClippedSphereFormFactor( vector.getLength(), vector._z );
             return factor * MathUtil::kPi * intensity / ( 4.0f * halfWidth * halfHeight );
         }
@@ -113,9 +113,9 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     Scene              scene( "RectLight" );
     GameObjectManager* pObjects = scene.getObjectManager();
     SW_REQUIRE_NOT_NULL( pObjects );
-    vector<GPULight>         listLight;
+    vector<GPULight>         lights;
     LightProbeElementBuilder builder;
-    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder );
     SW_EXPECT_NULL( builder.getElements() ); // 면광원이 없으면 표도 없다(비용 0)
 
     GameObject* pObject = pObjects->createGameObject( hashed_string( "Panel" ) );
@@ -127,10 +127,10 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     pLight->setRadius( 5.0f );
     pLight->setTwoSided( true );
     pLight->setLocalPosition( float3{ 1.0f, 2.0f, 3.0f } );
-    GPULightBuffer::collectSceneLights( &scene, listLight, nullptr, &builder );
+    GPULightBuffer::collectSceneLights( &scene, lights, nullptr, &builder );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLight.size() );
-    const GPULight& light      = listLight[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), lights.size() );
+    const GPULight& light      = lights[0];
     const float32   halfWidth  = 1.0f;
     const float32   halfHeight = RectLightComponent::kMinSourceSize * 0.5f;
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeRect ), light._directionType._w, 0.0f );

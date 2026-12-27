@@ -49,9 +49,9 @@ namespace sw
         PROPERTY( Name = "name", Required )
         hashed_string _name{};
         PROPERTY( ChildElement, Required, NonEmpty, Name = "source" )
-        vector<hashed_string> _listSourceBone{};
+        vector<hashed_string> _sourceBones{};
         PROPERTY( ChildElement, Required, NonEmpty, Name = "target" )
-        vector<hashed_string> _listTargetBone{};
+        vector<hashed_string> _targetBones{};
         PROPERTY( Name = "ik_goal" )
         bool _bIKGoal{ false };
     };
@@ -106,11 +106,11 @@ namespace sw
         PROPERTY( ChildElement, Name = "pelvis" )
         optional<RetargetBonePair> _pelvis{};
         PROPERTY( ChildElement, Required, Name = "chains" )
-        vector<RetargetChain> _listChain{};
+        vector<RetargetChain> _chains{};
         PROPERTY( ChildElement, Name = "bone_map" )
-        vector<RetargetBonePair> _listBonePair{};
+        vector<RetargetBonePair> _bonePairs{};
         PROPERTY( ChildElement, Name = "target_pose" )
-        vector<RetargetPoseBone> _listTargetPose{};
+        vector<RetargetPoseBone> _targetPoses{};
 
         RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다
     };
@@ -149,11 +149,11 @@ namespace sw
         /** @brief 프로필 확장자입니다. */
         static constexpr string_view kExtension = ".retarget.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RetargetProfile.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDesc kAssetType{ "RetargetProfile", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "RetargetProfile", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         RetargetProfile();
 
@@ -185,23 +185,23 @@ namespace sw
         const hashed_string&         getSourcePelvis() const { return _sourcePelvis; }
         const hashed_string&         getTargetPelvis() const { return _targetPelvis; }
         RetargetTranslationMode      getTranslationMode() const { return _translationMode; }
-        const vector<RetargetChain>& getChains() const { return _listChain; }
+        const vector<RetargetChain>& getChains() const { return _chains; }
         /** @brief 본 이름 테이블입니다. */
-        const vector<RetargetBonePair>& getBonePairs() const { return _listBonePair; }
+        const vector<RetargetBonePair>& getBonePairs() const { return _bonePairs; }
         /** @brief 같은 이름의 본을 자동으로 짝지을지입니다. */
         bool shouldMapSameNames() const { return _bMapSameNames == SW_TRUE; }
         /** @brief 루트와 골반 이동 비율의 덮어쓰기입니다. 0 이면 골반 높이 비를 계산합니다. */
         float32 getHeightRatioOverride() const { return _heightRatioOverride; }
         /** @brief 사슬을 추가합니다(코드로 만드는 프로필과 테스트용). */
-        void addChain( const RetargetChain& chain ) { _listChain.push_back( chain ); }
+        void addChain( const RetargetChain& chain ) { _chains.push_back( chain ); }
         /** @brief 사슬 목록을 바꿉니다. 이름이 겹치면 다시 읽을 때 오류이므로 넣는 쪽이 지킨다. */
-        void setChains( vector<RetargetChain>&& listChain ) { _listChain = std::move( listChain ); }
+        void setChains( vector<RetargetChain>&& chains ) { _chains = std::move( chains ); }
         /** @brief 본 이름 테이블을 바꿉니다. */
-        void setBonePairs( vector<RetargetBonePair>&& listBonePair ) { _listBonePair = std::move( listBonePair ); }
+        void setBonePairs( vector<RetargetBonePair>&& bonePairs ) { _bonePairs = std::move( bonePairs ); }
         /** @brief 리타깃 포즈 줄입니다(대상 본 순서 무관). */
-        const vector<RetargetPoseBone>& getTargetPose() const { return _listTargetPose; }
+        const vector<RetargetPoseBone>& getTargetPose() const { return _targetPoses; }
         /** @brief 리타깃 포즈 줄을 바꿉니다. 같은 본이 겹치면 다시 읽을 때 오류이므로 넣는 쪽이 지킨다. */
-        void setTargetPose( vector<RetargetPoseBone>&& listPose ) { _listTargetPose = std::move( listPose ); }
+        void setTargetPose( vector<RetargetPoseBone>&& poses ) { _targetPoses = std::move( poses ); }
         /** @brief 두 스켈레톤 경로를 정합니다. */
         void setSkeletonPaths( string_view sourcePath, string_view targetPath );
         /** @brief 같은 이름 자동 짝짓기를 정합니다(코드로 만드는 프로필과 테스트용). */
@@ -220,9 +220,9 @@ namespace sw
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
 
     private:
-        vector<RetargetChain>    _listChain;
-        vector<RetargetBonePair> _listBonePair;
-        vector<RetargetPoseBone> _listTargetPose;
+        vector<RetargetChain>    _chains;
+        vector<RetargetBonePair> _bonePairs;
+        vector<RetargetPoseBone> _targetPoses;
         string                   _sourceSkeletonPath;
         string                   _targetSkeletonPath;
         string                   _baseID; ///< 읽은 글의 `_base`. `saveToFile` 이 부모와의 차이로 쓴다

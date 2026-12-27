@@ -31,8 +31,8 @@ namespace
     /** @brief 게임 API 표의 대역입니다(C 함수 포인터라 정적 칸에 둔다). `makeAPI` 가 칸을 처음 값으로 되돌린다. */
     struct FakeGameModule
     {
-        static constexpr uint8  kArrState[]     = { 3, 1, 4, 1, 5 };
-        static constexpr uint32 kStateByteCount = sizeof( kArrState );
+        static constexpr uint8  kStates[]     = { 3, 1, 4, 1, 5 };
+        static constexpr uint32 kStateByteCount = sizeof( kStates );
 
         static inline int32         s_instance{ 0 };
         static inline uint32        s_destroyCount{ 0 };
@@ -64,7 +64,7 @@ namespace
                 return false;
             for ( uint32 index = 0; index < s_stateByteCount; ++index )
             {
-                pBytes[index] = kArrState[index];
+                pBytes[index] = kStates[index];
             }
             return true;
         }
@@ -250,8 +250,8 @@ SW_TEST_CASE( GameHostLoopTest, ShutdownDoesNotStoreTheGameState )
     FakeGameModule::s_stateByteCount = FakeGameModule::kStateByteCount;
     loop.shutdown();
     SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_destroyCount );
-    vector<uint8> listStored;
-    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, listStored ) );
+    vector<uint8> storedList;
+    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, storedList ) );
 }
 
 /** @brief [GameHostLoopTest] 새 게임이 맡긴 상태를 되찾지 못하면 그 바이트가 맡김 칸에 남고 씬 저장 막기도 그대로다 — 고쳐 다시 올린 게임이 되찾는다 */
@@ -277,12 +277,12 @@ SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
     const bool bSaveStillBlocked = build::kStaticModules || restore._host.getScenes() == nullptr || restore._host.getScenes()->isSaveBlocked();
     SW_EXPECT_TRUE( bSaveStillBlocked );
 
-    vector<uint8> listKept;
-    SW_REQUIRE_TRUE( pStateStore->take( GameHostLoop::kGameStateKey, listKept ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( FakeGameModule::kStateByteCount ), listKept.size() );
+    vector<uint8> keptList;
+    SW_REQUIRE_TRUE( pStateStore->take( GameHostLoop::kGameStateKey, keptList ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( FakeGameModule::kStateByteCount ), keptList.size() );
     for ( uint32 index = 0; index < FakeGameModule::kStateByteCount; ++index )
     {
-        SW_EXPECT_EQUAL( FakeGameModule::kArrState[index], listKept[index] );
+        SW_EXPECT_EQUAL( FakeGameModule::kStates[index], keptList[index] );
     }
 }
 
@@ -345,8 +345,8 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
     SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bEndedAfterDestroy );
     SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bStartingAfterEnded );
     SW_EXPECT_FALSE( pScenes->isSaveBlocked() );
-    vector<uint8> listDiscarded;
-    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, listDiscarded ) );
+    vector<uint8> discardedList;
+    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, discardedList ) );
 
     loop.beginFrame();
     loop.updateGameFrame( StepSeconds{ 0.02f }, 0, GameSeconds{ 0.02f } );

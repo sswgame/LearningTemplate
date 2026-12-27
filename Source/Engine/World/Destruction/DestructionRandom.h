@@ -50,20 +50,20 @@ namespace sw
         static constexpr float32 kMergeDistanceSquared = 1.0e-10f;
 
         /**
-         * @brief @p point 가 이미 놓인 점과 겹치지 않고 @p isInside 가 참이면 @p inoutListSite 에 더합니다. 겹치거나 밖이면 아무것도 하지 않습니다.
+         * @brief @p point 가 이미 놓인 점과 겹치지 않고 @p isInside 가 참이면 @p inoutSites 에 더합니다. 겹치거나 밖이면 아무것도 하지 않습니다.
          * @tparam TPoint `getDistanceSquared( a, b )` 를 가진 점 종류(`float3` · `float2`)
          * @param isInside `bool( const TPoint& )` 로 부를 수 있는 안쪽 판정
          */
         template <typename TPoint, typename TIsInside>
-        static void addIfInside( vector<TPoint>& inoutListSite, const TPoint& point, const TIsInside& isInside )
+        static void addIfInside( vector<TPoint>& inoutSites, const TPoint& point, const TIsInside& isInside )
         {
-            for ( const TPoint& existing : inoutListSite )
+            for ( const TPoint& existing : inoutSites )
             {
                 if ( TPoint::getDistanceSquared( existing, point ) < kMergeDistanceSquared )
                     return;
             }
             if ( isInside( point ) )
-                inoutListSite.push_back( point );
+                inoutSites.push_back( point );
         }
     };
 } // namespace sw

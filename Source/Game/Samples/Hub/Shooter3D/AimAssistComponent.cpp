@@ -16,7 +16,7 @@ namespace sw
         setCanEverTick( false );
     }
 
-    float2 AimAssistComponent::update( const AimAssistFrame& frame, const vector<LockOnCandidate>& listCandidate )
+    float2 AimAssistComponent::update( const AimAssistFrame& frame, const vector<LockOnCandidate>& candidates )
     {
         _aimError = -1.0f;
         if ( frame._bAim == false )
@@ -32,18 +32,18 @@ namespace sw
         _selector.setSettings( rules );
 
         const float3 forward = OrientationUtil::computeLookDirection( frame._yaw, frame._pitch );
-        if ( _selector.update( frame._eye, listCandidate, frame._step ) )
+        if ( _selector.update( frame._eye, candidates, frame._step ) )
         {
-            const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
+            const LockOnCandidate* pHeld = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _selector.getTarget() );
             if ( OrientationUtil::isInCone( frame._eye, forward, _releaseAngle.degrees(), _maxDistance, pHeld->_position ) == false )
                 _selector.release();
             else if ( frame._switchDirection != 0 )
-                (void)_selector.cycle( frame._eye, forward, listCandidate, frame._switchDirection );
+                (void)_selector.cycle( frame._eye, forward, candidates, frame._switchDirection );
         }
         if ( _selector.hasTarget() == false )
-            (void)_selector.pickBest( frame._eye, forward, listCandidate );
+            (void)_selector.pickBest( frame._eye, forward, candidates );
 
-        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
+        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _selector.getTarget() );
         if ( pTarget == nullptr )
             return float2{ 0.0f, 0.0f };
         const float3 toTarget    = pTarget->_position - frame._eye;

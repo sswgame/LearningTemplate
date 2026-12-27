@@ -72,14 +72,14 @@ namespace sw::editor
         void makeKeyLabel( uint32 key, string& outLabel ) const;
         void drawPlayback();
         /** @brief 모터 하나의 곡선과 재생 자리입니다. */
-        void drawCurve( const utf8* pLabel, const vector<float32>& listStrength );
+        void drawCurve( const utf8* pLabel, const vector<float32>& strengths );
         void drawSelectedKey();
 
     private:
         HapticEffectEditModel _model;
         HapticPreviewModel    _preview;
-        vector<float32>       _listLow;  ///< 그리는 저주파 곡선 표본(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
-        vector<float32>       _listHigh; ///< 그리는 고주파 곡선 표본
+        vector<float32>       _lowList;  ///< 그리는 저주파 곡선 표본(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        vector<float32>       _highList; ///< 그리는 고주파 곡선 표본
         uint32                _selectedKey;
     };
 
@@ -96,8 +96,8 @@ namespace sw::editor
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "haptic", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
         , _preview{}
-        , _listLow{}
-        , _listHigh{}
+        , _lowList{}
+        , _highList{}
         , _selectedKey{ 0 }
     {
     }
@@ -106,7 +106,7 @@ namespace sw::editor
     {
         if ( _selectedKey >= getKeyCount() )
             return false;
-        outValue = _model.getEffect()._listKey[_selectedKey]._low;
+        outValue = _model.getEffect()._keys[_selectedKey]._low;
         return true;
     }
 
@@ -131,7 +131,7 @@ namespace sw::editor
 
     void HapticEffectPanel::makeKeyLabel( uint32 key, string& outLabel ) const
     {
-        const HapticKeyDef&                     def = _model.getEffect()._listKey[key];
+        const HapticKeyDef&                     def = _model.getEffect()._keys[key];
         StringBuilder<constant::buffer::kMax64> label;
         label.appendFormat( "%# s   %# / %#", Fmt( def._time, Format().precision( 3 ) ), Fmt( def._low, Format().precision( 2 ) ), Fmt( def._high, Format().precision( 2 ) ) );
         outLabel = label.toString();
@@ -147,9 +147,9 @@ namespace sw::editor
             requestAnimationFrame(); // 재생하는 동안 에디터 유휴로 들지 않는다
         }
         drawPlayback();
-        _model.collectCurves( kCurveSamples, _listLow, _listHigh );
-        drawCurve( SW_LOCKEY( "EdHaptic", "LowMotor" ), _listLow );
-        drawCurve( SW_LOCKEY( "EdHaptic", "HighMotor" ), _listHigh );
+        _model.collectCurves( kCurveSamples, _lowList, _highList );
+        drawCurve( SW_LOCKEY( "EdHaptic", "LowMotor" ), _lowList );
+        drawCurve( SW_LOCKEY( "EdHaptic", "HighMotor" ), _highList );
         drawFieldRows( "effect", _model.getDocument().getParsed().getRootIndex(), *HapticEffectDef::StaticType(), &_model.getEffect() );
         drawSelectedKey();
     }
@@ -168,11 +168,11 @@ namespace sw::editor
             _preview.stop();
     }
 
-    void HapticEffectPanel::drawCurve( const utf8* pLabel, const vector<float32>& listStrength )
+    void HapticEffectPanel::drawCurve( const utf8* pLabel, const vector<float32>& strengths )
     {
         const ScopedEditorID curveID( pLabel );
         ImGui::TextUnformatted( pLabel );
-        EditorWidgets::plotLines( "##hapticCurve", listStrength.data(), static_cast<int32>( listStrength.size() ), 0, nullptr, 0.0f, 1.0f,
+        EditorWidgets::plotLines( "##hapticCurve", strengths.data(), static_cast<int32>( strengths.size() ), 0, nullptr, 0.0f, 1.0f,
                                   EditorSize{ EditorWidth::fill(), EditorHeight::lines( kCurveLines ) } );
         if ( _preview.isPlaying() == false )
             return;
@@ -190,6 +190,6 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdHaptic", "PickKeyHint" ) );
             return;
         }
-        drawFieldRows( "key", _model.getKeyElements()[_selectedKey], *HapticKeyDef::StaticType(), &_model.getEffect()._listKey[_selectedKey] );
+        drawFieldRows( "key", _model.getKeyElements()[_selectedKey], *HapticKeyDef::StaticType(), &_model.getEffect()._keys[_selectedKey] );
     }
 } // namespace sw::editor

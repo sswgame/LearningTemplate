@@ -67,9 +67,9 @@ namespace sw
         DetachedWidget removeChild( Widget* pChild );
         /** @brief 자식을 모두 떼어 지웁니다(트리가 이벤트를 전달하는 중이면 전달이 끝난 뒤 지웁니다). */
         void   clearChildren();
-        uint32 getChildCount() const { return static_cast<uint32>( _listChild.size() ); }
+        uint32 getChildCount() const { return static_cast<uint32>( _children.size() ); }
         /** @brief @p index 번째 자식입니다(범위는 호출하는 쪽이 지킵니다). */
-        Widget* getChild( uint32 index ) const { return _listChild[index].get(); }
+        Widget* getChild( uint32 index ) const { return _children[index].get(); }
         /** @brief @p pChild 의 자식 인덱스입니다. 자식이 아니면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findChildIndex( const Widget* pChild ) const;
         /**
@@ -77,9 +77,9 @@ namespace sw
          */
         virtual bool                   hasCustomPaintOrder() const { return false; }
         PanelWidget*                   asPanel() override { return this; }
-        span<const unique_ptr<Widget>> getChildren() const override { return _listChild; }
+        span<const unique_ptr<Widget>> getChildren() const override { return _children; }
         /** @brief 그리는 순서(뒤가 위)의 자식 인덱스를 담습니다. 히트 테스트는 그 역순입니다. 기본은 자식 순서입니다. */
-        virtual void collectPaintOrder( vector<uint32>& outListIndex ) const;
+        virtual void collectPaintOrder( vector<uint32>& outIndices ) const;
         /** @brief 자식을 자르는 패널(스크롤 패널)이면 true 입니다. 히트 테스트와 그리기가 함께 따릅니다. */
         bool shouldClipChildren() const { return _bClipChildren; }
         /** @brief 자른 자손이 내용을 옮겨 보이게 할 수 있는 패널(스크롤 패널)이면 true 입니다. 포커스 탐색은 이 패널이 자른 자손도 후보로 봅니다. */
@@ -117,7 +117,7 @@ namespace sw
         friend class UILayoutPass;
         friend struct UIPaintContext;
 
-        vector<unique_ptr<Widget>> _listChild;
+        vector<unique_ptr<Widget>> _children;
         PROPERTY( DisplayName = "Clip Children" )
         uint8   _bClipChildren : 1;
         float32 _maxChildSlotHeight;

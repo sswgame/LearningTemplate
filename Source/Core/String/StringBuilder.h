@@ -3,7 +3,7 @@
  * @brief 고정 크기 스택 버퍼로 시작해 용량을 넘으면 힙으로 늘어나는 문자열 빌더(sw::StringBuilder)입니다.
  *
  * [구조와 최적화]
- * 1. 스택 · 힙 혼합 저장: 템플릿 인자 `Capacity` 크기의 스택 배열(`_arrStaticBuffer`)에서 할당 없이 시작합니다.
+ * 1. 스택 · 힙 혼합 저장: 템플릿 인자 `Capacity` 크기의 스택 배열(`_staticBuffers`)에서 할당 없이 시작합니다.
  * 2. 용량 증가(`ensureCapacity`): 스택 용량을 넘을 때만 힙 버퍼(`_dynamicBuffer`)를 두 배씩 늘려 할당하고 포인터를 바꿉니다.
  * 3. 제자리 포맷(`appendFormat`): 타입 안전 포맷터로 스택 · 힙 버퍼에 바로 포맷해 임시 std::string 을 만들지 않습니다.
  * 4. 이동: 힙 버퍼를 가지고 있으면 복사 없이 포인터만 넘깁니다.
@@ -32,19 +32,19 @@ namespace sw
         static constexpr size_t kMinHeapCapacity = 32; ///< 힙으로 넘어갈 때의 최소 용량
 
         /**
-         * @brief 스택 버퍼(_arrStaticBuffer)를 처음 버퍼로 두고 널 문자로 끝냅니다.
-         * @note `_arrStaticBuffer` 는 일부러 값 초기화하지 않습니다. 아래에서 `[0] = '\0'` 으로 널 종료를 세우고, 이후 모든
+         * @brief 스택 버퍼(_staticBuffers)를 처음 버퍼로 두고 널 문자로 끝냅니다.
+         * @note `_staticBuffers` 는 일부러 값 초기화하지 않습니다. 아래에서 `[0] = '\0'` 으로 널 종료를 세우고, 이후 모든
          *       쓰기가 `_length` 와 종료 문자를 함께 유지하므로 `Capacity` 바이트를 0 으로 채우는 것은 낭비입니다. 직렬화는
          *       스칼라 값 하나마다 StringBuilder<8192> 를 만들기 때문에, 0 으로 채우면 값 하나를 쓸 때마다 8KB memset 이 됩니다.
          */
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 위 @note — 스택 버퍼는 첫 바이트만 널로 세운다
         StringBuilder() noexcept
             : _dynamicBuffer{}
-            , _pBuffer{ _arrStaticBuffer }
+            , _pBuffer{ _staticBuffers }
             , _capacity{ Capacity }
             , _length{ 0 }
         {
-            _arrStaticBuffer[0] = '\0';
+            _staticBuffers[0] = '\0';
         }
 
         /**
@@ -63,7 +63,7 @@ namespace sw
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 스택 버퍼는 `takeBufferFrom` 이 쓰는 길이만큼만 채운다(기본 생성자의 @note)
         StringBuilder( StringBuilder&& other ) noexcept
             : _dynamicBuffer{}
-            , _pBuffer{ _arrStaticBuffer }
+            , _pBuffer{ _staticBuffers }
             , _capacity{ Capacity }
             , _length{ 0 }
         {
@@ -201,15 +201,15 @@ namespace sw
         }
 
         /**
-         * @brief 서식 글 한 줄을 @p outListText(`vector<string>` 류) 뒤에 더합니다. 줄 목록(문제 · 실패 · 인자)을 짓는 호출부가 임시 빌더 · `appendFormat` · `emplace_back( view() )` 세 줄을 쓰지 않게 한다.
-         * @details 부르는 모양: `StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", label, name )`.
+         * @brief 서식 글 한 줄을 @p outTexts(`vector<string>` 류) 뒤에 더합니다. 줄 목록(문제 · 실패 · 인자)을 짓는 호출부가 임시 빌더 · `appendFormat` · `emplace_back( view() )` 세 줄을 쓰지 않게 한다.
+         * @details 부르는 모양: `StringBuilder<>::emplaceFormatTo( problems, "%#: %#", label, name )`.
          */
         template <typename TTextList, typename... Args>
-        static void emplaceFormatTo( TTextList& outListText, string_view format, Args&&... args )
+        static void emplaceFormatTo( TTextList& outTexts, string_view format, Args&&... args )
         {
             StringBuilder line;
             line.appendFormat( format, args... );
-            outListText.emplace_back( line.view() );
+            outTexts.emplace_back( line.view() );
         }
 
         /** @brief 널 종료 C 문자열 포인터를 반환합니다. */
@@ -241,7 +241,7 @@ namespace sw
          */
         void secureZero() noexcept
         {
-            Memory::secureZero( _arrStaticBuffer, Capacity );
+            Memory::secureZero( _staticBuffers, Capacity );
             if ( _dynamicBuffer.isValid() )
                 Memory::secureZero( _pBuffer, _capacity );
             _length     = 0;
@@ -299,20 +299,20 @@ namespace sw
             if ( bOtherHeap )
             {
                 _pBuffer        = _dynamicBuffer.getAs<utf8>();
-                other._pBuffer  = other._arrStaticBuffer;
+                other._pBuffer  = other._staticBuffers;
                 other._capacity = Capacity;
             }
             else
             {
-                Memory::copy( _arrStaticBuffer, other._arrStaticBuffer, other._length + 1 );
-                _pBuffer = _arrStaticBuffer;
+                Memory::copy( _staticBuffers, other._staticBuffers, other._length + 1 );
+                _pBuffer = _staticBuffers;
             }
-            other._length             = 0;
-            other._arrStaticBuffer[0] = '\0';
+            other._length           = 0;
+            other._staticBuffers[0] = '\0';
         }
 
     private:
-        utf8        _arrStaticBuffer[Capacity];
+        utf8        _staticBuffers[Capacity];
         MemoryBlock _dynamicBuffer;
         utf8*       _pBuffer;
         uint32      _capacity;

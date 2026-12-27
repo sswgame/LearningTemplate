@@ -55,9 +55,9 @@ namespace sw::editor
         /** @brief 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. 문맥이 없으면 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings() const;
         /** @brief 문서의 바인딩 수입니다(감시 값 `Editor.SequencerBindingCount`). */
-        size_t getBindingCount() const { return _document._asset._listBinding.size(); }
+        size_t getBindingCount() const { return _document._asset._bindingList.size(); }
         /** @brief 문서의 구간 항목 수입니다(카메라 컷 포함, 감시 값 `Editor.SequencerItemCount`). */
-        size_t getItemCount() const { return _document._asset._listItem.size(); }
+        size_t getItemCount() const { return _document._asset._itemList.size(); }
         /** @brief 문서의 카메라 컷 수입니다(컷 차선, 감시 값 `Editor.SequencerCutCount`). */
         [[nodiscard]] size_t countCuts() const;
         /** @brief 키 띠에서 고른 키 수입니다(감시 값 `Editor.SequencerSelectedKeyCount`). */
@@ -140,10 +140,10 @@ namespace sw::editor
         void drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, const utf8* pMark, bool bPreviewOnEdit );
         /** @brief 프로퍼티 트랙의 채널 수가 대상 값의 성분 수와 다르면 맞추는 단추를 그립니다. */
         void drawPropertyChannelFit( SequenceKeyTrack& track );
-        /** @brief 키 추가 · 삭제 · 이전 · 다음 키 이동 단추와 대상을 못 찾았다는 안내입니다. @p pArrCurrent 는 대상의 지금 채널 값입니다. */
-        void drawKeyButtons( SequenceKeyTrack& track, float32 frame, const float32* pArrCurrent, bool bTargetFound );
+        /** @brief 키 추가 · 삭제 · 이전 · 다음 키 이동 단추와 대상을 못 찾았다는 안내입니다. @p pCurrentArray 는 대상의 지금 채널 값입니다. */
+        void drawKeyButtons( SequenceKeyTrack& track, float32 frame, const float32* pCurrentArray, bool bTargetFound );
         /** @brief 채널마다 키 표식 · 값 드래그 필드 · 곡선 열기 단추 한 줄을 그립니다. */
-        void drawChannelRows( SequenceKeyTrack& track, float32 frame, const float32* pArrCurrent );
+        void drawChannelRows( SequenceKeyTrack& track, float32 frame, const float32* pCurrentArray );
         /** @brief 커브 단추로 고른 채널의 커브 편집기를 그립니다. */
         void drawChannelCurve();
         /** @brief 새 키 트랙을 고른 바인딩에 더하고 고릅니다. */
@@ -159,9 +159,9 @@ namespace sw::editor
     private:
         SequenceEditModel              _document; ///< 애셋 · 고른 번호
         unique_ptr<sw::SequencePlayer> _previewPlayer;
-        vector<SequenceClipTiming>     _listTimingBefore; ///< 항목 띠를 그리기 전 배치(멤버라 프레임마다 할당하지 않는다)
-        vector<float32>                _listKeyFrame;     ///< 키 띠가 쓰는 키 프레임(멤버라 프레임마다 할당하지 않는다)
-        vector<int32>                  _listCutItem;      ///< 컷 차선이 그리는 컷 항목 번호(멤버라 프레임마다 할당하지 않는다)
+        vector<SequenceClipTiming>     _timingBeforeList; ///< 항목 띠를 그리기 전 배치(멤버라 프레임마다 할당하지 않는다)
+        vector<float32>                _keyFrames;        ///< 키 띠가 쓰는 키 프레임(멤버라 프레임마다 할당하지 않는다)
+        vector<int32>                  _cutItems;         ///< 컷 차선이 그리는 컷 항목 번호(멤버라 프레임마다 할당하지 않는다)
         SequencerViewModel             _viewModel;        ///< 바인딩 문맥 · 선택 · 미리보기 · 파일(씬 쪽)
         SequencerSceneViewState        _sceneState;       ///< 바인딩 줄이 그리는 씬 쪽 값(`drawBindings` 앞에서 모은다)
         EditorCurveEditorState         _curveState;       ///< 커브 단추로 연 채널의 편집기 상태

@@ -57,39 +57,39 @@ namespace sw
             shared_ptr<const MeshDynamicVertices> _pDynamicVertices{}; ///< 동적 메시의 정점 벌(`SceneVoxelSource`). 정적 메시는 nullptr
         };
 
-        vector<float4>   _listClearRow{};   ///< 지우기 디스패치의 입력 행(칸마다 스레드 하나)
-        vector<float4>   _listPaintRow{};   ///< 칠하기 디스패치의 입력 행(삼각형 토막마다 스레드 하나)
-        vector<float4>   _listRestoreRow{}; ///< 되돌리기 디스패치의 입력 행(칸마다 스레드 하나)
-        vector<float4>   _listMovingRow{};  ///< 움직이는 것 칠하기 디스패치의 입력 행(삼각형 토막마다 스레드 하나)
+        vector<float4>   _clearRows{};   ///< 지우기 디스패치의 입력 행(칸마다 스레드 하나)
+        vector<float4>   _paintRows{};   ///< 칠하기 디스패치의 입력 행(삼각형 토막마다 스레드 하나)
+        vector<float4>   _restoreRows{}; ///< 되돌리기 디스패치의 입력 행(칸마다 스레드 하나)
+        vector<float4>   _movingRows{};  ///< 움직이는 것 칠하기 디스패치의 입력 행(삼각형 토막마다 스레드 하나)
         uint32           _clearThreadCount{ 0 };
         uint32           _paintThreadCount{ 0 };
         uint32           _restoreThreadCount{ 0 };
         uint32           _movingThreadCount{ 0 };
-        vector<MeshSpan> _listMesh{};
+        vector<MeshSpan> _meshes{};
         uint32           _vertexCount{ 0 }; ///< 위치 버퍼에 든 정점 수
         uint32           _indexCount{ 0 };  ///< 인덱스 버퍼에 든 인덱스 수
         /// @brief `planVoxelize` 의 작업 배열입니다. 계획과 함께 프레임을 넘어 쥐어 칸을 다시 쓴다(`clear` 가 비운다).
-        unordered_map<const Mesh*, uint32> _mapSpanScratch{};
-        vector<SceneVoxelGrid::CellRange>  _listRangeScratch{};
+        unordered_map<const Mesh*, uint32> _spanScratchMap{};
+        vector<SceneVoxelGrid::CellRange>  _rangeScratchList{};
 
         /** @brief 다시 칠할 구간이 없으면 true 입니다. */
         bool isEmpty() const { return _clearThreadCount == 0 && _restoreThreadCount == 0; }
         /** @brief 내용을 비웁니다. 저장소는 남기고 메시 참조는 놓는다. */
         void clear()
         {
-            _listClearRow.clear();
-            _listPaintRow.clear();
-            _listRestoreRow.clear();
-            _listMovingRow.clear();
+            _clearRows.clear();
+            _paintRows.clear();
+            _restoreRows.clear();
+            _movingRows.clear();
             _clearThreadCount   = 0;
             _paintThreadCount   = 0;
             _restoreThreadCount = 0;
             _movingThreadCount  = 0;
-            _listMesh.clear();
+            _meshes.clear();
             _vertexCount = 0;
             _indexCount  = 0;
-            _mapSpanScratch.clear();
-            _listRangeScratch.clear();
+            _spanScratchMap.clear();
+            _rangeScratchList.clear();
         }
     };
 
@@ -130,18 +130,18 @@ namespace sw
          */
         [[nodiscard]] static SceneVoxelizeInput makeScene( const PrimitiveRegistry& primitives, Material* pSceneDefault, const AABB& bounds, float32 cellSize );
         /**
-         * @brief 등록 · 해제됐거나 움직였거나 모습이 바뀐 칸(`PrimitiveRegistry::collectMeshChanges`)인 @p listChangedSlot 만 다시 모읍니다(같은 칸이 여럿이어도 된다). 칠한 결과가 바뀌면 true 입니다.
+         * @brief 등록 · 해제됐거나 움직였거나 모습이 바뀐 칸(`PrimitiveRegistry::collectMeshChanges`)인 @p changedSlots 만 다시 모읍니다(같은 칸이 여럿이어도 된다). 칠한 결과가 바뀌면 true 입니다.
          * @details 가리개가 아니거나 격자 밖인 칸의 변화(투사체 · 반투명 · 먼 스폰)와 같은 것으로 다시 든 칸은 건너뛴다 — 장면이 그대로라 GPU 가 다시 칠하지 않는다.
          *          칠해 둔 칸이 처음 바뀌면 정적 층에서 움직이는 층으로 옮기고, 그 뒤로는 움직이는 목록만 고친다(정적 층은 지난 장면과 나눠 든다).
          */
-        [[nodiscard]] static bool updateScene( SceneVoxelizeInput& inoutScene, const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<uint32>& listChangedSlot );
+        [[nodiscard]] static bool updateScene( SceneVoxelizeInput& inoutScene, const PrimitiveRegistry& primitives, Material* pSceneDefault, const vector<uint32>& changedSlots );
         /**
-         * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outListRange 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
+         * @brief 지난 장면 @p painted 를 칠한 격자를 @p scene 으로 바꾸려면 다시 칠할 정적 층의 칸 구간들을 @p outRanges 에 적습니다(바뀐 원천이 덮던 · 덮는 구간).
          * @details 격자 모양이나 발광 목록(순위)이 다르거나 구간들의 칸 합이 격자보다 많으면 격자 전체 하나다. 바뀐 것이 없으면 빈 목록이다.
          */
-        static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outListRange );
-        /** @brief 움직이는 층의 바뀐 원천이 덮던 · 덮는 구간들을 @p inoutListRange 뒤에 덧붙입니다. 구간의 칸 합이 격자보다 많으면 격자 전체 하나로 바꿉니다. */
-        static void appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutListRange );
+        static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outRanges );
+        /** @brief 움직이는 층의 바뀐 원천이 덮던 · 덮는 구간들을 @p inoutRanges 뒤에 덧붙입니다. 구간의 칸 합이 격자보다 많으면 격자 전체 하나로 바꿉니다. */
+        static void appendMovingRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& inoutRanges );
         /**
          * @brief 월드 상자 @p box 인 메시의 삼각형 하나를 구간 @p range 안에서 몇 토막(스레드)으로 나눠 칠할지입니다.
          * @details 삼각형이 덮는 칸 수는 CPU 가 모른다(정점을 읽지 않는다). 상자에서 잡은 줄 수를 √삼각형 수로 나눈다 — 면을 고르게 나눈 메시에서 삼각형 하나가 덮는 줄 수다. 바닥판처럼
@@ -151,8 +151,8 @@ namespace sw
         [[nodiscard]] static uint32 computeSliceCount( const SceneVoxelGrid& grid, const SceneVoxelGrid::CellRange& range, const AABB& box, uint32 triangleCount );
         /**
          * @brief 격자들을 칠할 일을 @p outPlan 에 짭니다 — 다시 칠할 구간마다 칸을 지우고, 구간에 닿는 메시를 구간 안만 칠한다. 행 배치는 `scene_voxelize.hlsl` 머리 주석이다.
-         * @param outPlan 앞 내용을 지우고 채운다(저장소는 다시 쓴다). 장면이 그대로인 프레임(@p listTarget 이 빔)은 비운 채로 둔다 — `isEmpty` 가 참이다.
+         * @param outPlan 앞 내용을 지우고 채운다(저장소는 다시 쓴다). 장면이 그대로인 프레임(@p targets 이 빔)은 비운 채로 둔다 — `isEmpty` 가 참이다.
          */
-        static void planVoxelize( const vector<SceneVoxelizeTarget>& listTarget, SceneVoxelizePlan& outPlan );
+        static void planVoxelize( const vector<SceneVoxelizeTarget>& targets, SceneVoxelizePlan& outPlan );
     };
 } // namespace sw

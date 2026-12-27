@@ -59,7 +59,7 @@ namespace sw::editor
         /**
          * @brief `apply` 를 나눠 겁니다 — 켜진 모디파이어 중 [@p firstIndex, @p endIndex) 만 겁니다. 법선 재계산과 스택 입력 복사는 하지 않습니다.
          * @details 앞부분 결과를 캐시해 뒷부분만 다시 거는 쪽(에디터 세션)이 쓴다. `needsStackInputPosition` 이면 부르는 쪽이 스택 입력(첫 모디파이어 전) 위치를
-         *          `_pListStackInputPosition` 에 넣고, 마지막 구간 뒤에 `finishApply` 를 부른다. 그러면 결과는 `apply` 한 번과 비트 단위로 같다.
+         *          `_pStackInputPositions` 에 넣고, 마지막 구간 뒤에 `finishApply` 를 부른다. 그러면 결과는 `apply` 한 번과 비트 단위로 같다.
          */
         void applyRange( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation, int32 firstIndex, int32 endIndex ) const;
         /** @brief 켜진 모디파이어 중 스택 입력 위치(`needsOriginalPosition`)가 필요한 것이 있으면 true 입니다. */
@@ -83,14 +83,14 @@ namespace sw::editor
         /** @brief 메시 경로에 맞는 베이크 결과 경로(`.../x_modified.mesh`)입니다. */
         static string makeBakedMeshPath( string_view meshPath );
 
-        int32               getModifierCount() const { return static_cast<int32>( _listModifier.size() ); }
+        int32               getModifierCount() const { return static_cast<int32>( _modifiers.size() ); }
         MeshModifier*       findModifier( int32 index );
         const MeshModifier* findModifier( int32 index ) const;
         bool                isRecomputingNormals() const { return _bRecomputeNormals; }
         void                setRecomputingNormals( bool bRecompute ) { _bRecomputeNormals = bRecompute; }
 
     private:
-        vector<unique_ptr<MeshModifier>> _listModifier;
+        vector<unique_ptr<MeshModifier>> _modifiers;
         uint8                            _bRecomputeNormals : 1;
     };
 } // namespace sw::editor

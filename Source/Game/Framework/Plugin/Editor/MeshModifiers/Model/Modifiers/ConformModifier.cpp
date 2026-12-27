@@ -42,21 +42,21 @@ namespace sw::editor
         {
         }
         /** @brief 목록을 넘깁니다. 지난번과 같으면 그대로 둡니다. */
-        void assign( const vector<float3>& listTriangle )
+        void assign( const vector<float3>& triangles )
         {
-            const size_t byteCount = listTriangle.size() * sizeof( float3 );
-            const bool   bSameSize = _bBuilt && listTriangle.size() == _listSource.size();
-            if ( bSameSize && Memory::compare( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
+            const size_t byteCount = triangles.size() * sizeof( float3 );
+            const bool   bSameSize = _bBuilt && triangles.size() == _sources.size();
+            if ( bSameSize && Memory::compare( triangles.data(), _sources.data(), byteCount ) == 0 )
                 return;
-            _listSource = listTriangle;
-            _bBuilt     = SW_TRUE;
+            _sources = triangles;
+            _bBuilt  = SW_TRUE;
             build();
         }
 
         uint32 getTriangleCount() const { return _triangleCount; }
         uint32 getNodeCount() const { return _nodeCount; }
         /** @brief 노드 표(노드마다 float4 둘) 뒤에 삼각형 표(삼각형마다 float4 셋)를 이은 목록입니다. */
-        const vector<float4>& getPacked() const { return _listPacked; }
+        const vector<float4>& getPacked() const { return _packedList; }
 
     private:
         static constexpr float32 kCornerWeight = 1.0f / 3.0f; ///< 무게중심에서 꼭짓점 하나의 몫
@@ -71,61 +71,61 @@ namespace sw::editor
 
         void build()
         {
-            _triangleCount = static_cast<uint32>( _listSource.size() / 3 );
-            _listPacked.clear();
+            _triangleCount = static_cast<uint32>( _sources.size() / 3 );
+            _packedList.clear();
             _nodeCount = 0;
             if ( _triangleCount == 0 )
                 return;
             const float3   padding( MathUtil::kLooseEpsilon );
-            vector<float3> listCentroid( _triangleCount );
-            vector<uint32> listOrder( _triangleCount );
+            vector<float3> centroids( _triangleCount );
+            vector<uint32> orders( _triangleCount );
             for ( uint32 index = 0; index < _triangleCount; ++index )
             {
-                const size_t first  = static_cast<size_t>( index ) * 3;
-                listOrder[index]    = index;
-                listCentroid[index] = ( _listSource[first] + _listSource[first + 1] + _listSource[first + 2] ) * kCornerWeight;
+                const size_t first = static_cast<size_t>( index ) * 3;
+                orders[index]      = index;
+                centroids[index]   = ( _sources[first] + _sources[first + 1] + _sources[first + 2] ) * kCornerWeight;
             }
-            vector<Node> listNode;
-            listNode.reserve( static_cast<size_t>( _triangleCount ) / 2 + 2 );
-            listNode.emplace_back();
-            buildNode( listNode, 0, 0, _triangleCount, listOrder, listCentroid, padding );
-            _nodeCount = static_cast<uint32>( listNode.size() );
-            _listPacked.reserve( static_cast<size_t>( _nodeCount ) * 2 + static_cast<size_t>( _triangleCount ) * 3 );
-            for ( const Node& node : listNode )
+            vector<Node> nodes;
+            nodes.reserve( static_cast<size_t>( _triangleCount ) / 2 + 2 );
+            nodes.emplace_back();
+            buildNode( nodes, 0, 0, _triangleCount, orders, centroids, padding );
+            _nodeCount = static_cast<uint32>( nodes.size() );
+            _packedList.reserve( static_cast<size_t>( _nodeCount ) * 2 + static_cast<size_t>( _triangleCount ) * 3 );
+            for ( const Node& node : nodes )
             {
-                _listPacked.push_back( float4{ node._min._x, node._min._y, node._min._z, static_cast<float32>( node._first ) } );
-                _listPacked.push_back( float4{ node._max._x, node._max._y, node._max._z, static_cast<float32>( node._count ) } );
+                _packedList.push_back( float4{ node._min._x, node._min._y, node._min._z, static_cast<float32>( node._first ) } );
+                _packedList.push_back( float4{ node._max._x, node._max._y, node._max._z, static_cast<float32>( node._count ) } );
             }
-            for ( const uint32 triangle : listOrder )
+            for ( const uint32 triangle : orders )
             {
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    const float3& position = _listSource[triangle * 3 + corner];
-                    _listPacked.push_back( float4{ position._x, position._y, position._z, 0.0f } );
+                    const float3& position = _sources[triangle * 3 + corner];
+                    _packedList.push_back( float4{ position._x, position._y, position._z, 0.0f } );
                 }
             }
         }
 
         /** @brief 순서 표의 [first, first + count) 를 노드 @p nodeIndex 로 만듭니다(재귀 깊이 = 트리 깊이). */
-        void buildNode( vector<Node>& inoutListNode, uint32 nodeIndex, uint32 first, uint32 count, vector<uint32>& inoutListOrder, const vector<float3>& listCentroid,
+        void buildNode( vector<Node>& inoutNodes, uint32 nodeIndex, uint32 first, uint32 count, vector<uint32>& inoutOrders, const vector<float3>& centroids,
                         const float3& padding )
         {
-            float3 boundsMin   = _listSource[static_cast<size_t>( inoutListOrder[first] ) * 3];
+            float3 boundsMin   = _sources[static_cast<size_t>( inoutOrders[first] ) * 3];
             float3 boundsMax   = boundsMin;
-            float3 centroidMin = listCentroid[inoutListOrder[first]];
+            float3 centroidMin = centroids[inoutOrders[first]];
             float3 centroidMax = centroidMin;
             for ( uint32 index = first; index < first + count; ++index )
             {
-                const uint32 triangle = inoutListOrder[index];
+                const uint32 triangle = inoutOrders[index];
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    boundsMin = float3::min( boundsMin, _listSource[triangle * 3 + corner] );
-                    boundsMax = float3::max( boundsMax, _listSource[triangle * 3 + corner] );
+                    boundsMin = float3::min( boundsMin, _sources[triangle * 3 + corner] );
+                    boundsMax = float3::max( boundsMax, _sources[triangle * 3 + corner] );
                 }
-                centroidMin = float3::min( centroidMin, listCentroid[triangle] );
-                centroidMax = float3::max( centroidMax, listCentroid[triangle] );
+                centroidMin = float3::min( centroidMin, centroids[triangle] );
+                centroidMax = float3::max( centroidMax, centroids[triangle] );
             }
-            Node& node = inoutListNode[nodeIndex];
+            Node& node = inoutNodes[nodeIndex];
             node._min  = boundsMin - padding;
             node._max  = boundsMax + padding;
             if ( count <= kLeafSize )
@@ -142,25 +142,25 @@ namespace sw::editor
             else if ( extent._z > extent._x && extent._z > extent._y )
                 axis = 2;
             const uint32 middle = first + count / 2;
-            std::nth_element( inoutListOrder.begin() + first, inoutListOrder.begin() + middle, inoutListOrder.begin() + first + count,
-                              [&listCentroid, axis]( uint32 left, uint32 right )
+            std::nth_element( inoutOrders.begin() + first, inoutOrders.begin() + middle, inoutOrders.begin() + first + count,
+                              [&centroids, axis]( uint32 left, uint32 right )
             {
-                const float3& a = listCentroid[left];
-                const float3& b = listCentroid[right];
+                const float3& a = centroids[left];
+                const float3& b = centroids[right];
                 return ( axis == 0 ? a._x < b._x : ( axis == 1 ? a._y < b._y : a._z < b._z ) );
             } );
-            const uint32 childBase = static_cast<uint32>( inoutListNode.size() );
-            inoutListNode.emplace_back();
-            inoutListNode.emplace_back();
-            inoutListNode[nodeIndex]._first = childBase; // 재할당으로 node 참조가 낡았을 수 있어 다시 쓴다
-            inoutListNode[nodeIndex]._count = 0;
-            buildNode( inoutListNode, childBase, first, middle - first, inoutListOrder, listCentroid, padding );
-            buildNode( inoutListNode, childBase + 1, middle, first + count - middle, inoutListOrder, listCentroid, padding );
+            const uint32 childBase = static_cast<uint32>( inoutNodes.size() );
+            inoutNodes.emplace_back();
+            inoutNodes.emplace_back();
+            inoutNodes[nodeIndex]._first = childBase; // 재할당으로 node 참조가 낡았을 수 있어 다시 쓴다
+            inoutNodes[nodeIndex]._count = 0;
+            buildNode( inoutNodes, childBase, first, middle - first, inoutOrders, centroids, padding );
+            buildNode( inoutNodes, childBase + 1, middle, first + count - middle, inoutOrders, centroids, padding );
         }
 
     private:
-        vector<float3> _listSource;
-        vector<float4> _listPacked;
+        vector<float3> _sources;
+        vector<float4> _packedList;
         uint32         _triangleCount{ 0 };
         uint32         _nodeCount{ 0 };
         uint8          _bBuilt : 1;
@@ -204,21 +204,21 @@ namespace sw::editor
          * @details 셰이더가 스택으로 BVH 를 훑는다(CPU `SurfaceBVH` 와 같은 질의: 최근접점 · 광선). 같은 삼각형이면 BVH 를 다시 짓지 않는다. 삼각형이 `kGPUTriangleLimit` 를 넘으면
          *          프로그램을 만들지 못하고(false) 미리보기가 CPU 경로로 돌아간다 - 거짓으로 일부만 싣지 않는다. 삼각형이 없으면 "못 얻었다" 한 칸만 싣는다(셰이더가 항등으로 둔다).
          */
-        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
+        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outValues ) const override
         {
-            vector<float3> listTriangle;
-            (void)collectTriangles( context, listTriangle );
-            const size_t triangleCount = listTriangle.size() / 3;
+            vector<float3> triangles;
+            (void)collectTriangles( context, triangles );
+            const size_t triangleCount = triangles.size() / 3;
             if ( triangleCount > kGPUTriangleLimit )
                 return false;
             if ( triangleCount == 0 )
             {
-                outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+                outValues.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
                 return true;
             }
-            _gpuTable.assign( listTriangle );
-            outListValue.push_back( float4{ 1.0f, static_cast<float32>( _gpuTable.getTriangleCount() ), static_cast<float32>( _gpuTable.getNodeCount() ), 0.0f } );
-            outListValue.insert( outListValue.end(), _gpuTable.getPacked().begin(), _gpuTable.getPacked().end() );
+            _gpuTable.assign( triangles );
+            outValues.push_back( float4{ 1.0f, static_cast<float32>( _gpuTable.getTriangleCount() ), static_cast<float32>( _gpuTable.getNodeCount() ), 0.0f } );
+            outValues.insert( outValues.end(), _gpuTable.getPacked().begin(), _gpuTable.getPacked().end() );
             return true;
         }
 
@@ -229,22 +229,22 @@ namespace sw::editor
          */
         void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override
         {
-            vector<float3> listTriangle;
-            if ( collectTriangles( context, listTriangle ) == false )
+            vector<float3> triangles;
+            if ( collectTriangles( context, triangles ) == false )
                 return;
             const float32 amount = getFloat( _amountParam );
-            if ( listTriangle.size() < 3 || amount <= 0.0f )
+            if ( triangles.size() < 3 || amount <= 0.0f )
                 return;
-            (void)_surface.rebuildFromTriangles( listTriangle );
+            (void)_surface.rebuildFromTriangles( triangles );
 
             const uint32  chunkCount = MeshModifier::computeChunkCount( inoutMesh.getVertexCount() );
-            vector<uint8> listChunkMoved( chunkCount, 0 );
+            vector<uint8> chunkMovedList( chunkCount, 0 );
             ConformJob    job{};
             job._pSurface    = &_surface;
-            job._pPosition   = inoutMesh._listPosition.data();
-            job._pNormal     = inoutMesh.hasNormal() ? inoutMesh._listNormal.data() : nullptr;
-            job._pWeight     = inoutMesh.hasWeight() ? inoutMesh._listWeight.data() : nullptr;
-            job._pChunkMoved = listChunkMoved.data();
+            job._pPosition   = inoutMesh._positionList.data();
+            job._pNormal     = inoutMesh.hasNormal() ? inoutMesh._normalList.data() : nullptr;
+            job._pWeight     = inoutMesh.hasWeight() ? inoutMesh._weights.data() : nullptr;
+            job._pChunkMoved = chunkMovedList.data();
             job._vertexCount = inoutMesh.getVertexCount();
             job._mode        = static_cast<ConformMode>( getInt( _modeParam ) );
             MeshModifier::setComponent( job._axisDirection, context._axisIndex, -1.0f );
@@ -254,12 +254,12 @@ namespace sw::editor
             MeshModifier::runBlocks( context.getTaskManager(), chunkCount, 2, SW_DELEGATE_METHOD( ParallelBlockDelegate, &ConformJob::run, &job ) );
 
             bool bMoved = false;
-            for ( const uint8 chunkMoved : listChunkMoved )
+            for ( const uint8 chunkMoved : chunkMovedList )
             {
                 bMoved = bMoved || chunkMoved != 0;
             }
             if ( bMoved && inoutMesh.hasNormal() )
-                MeshModifier::computeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+                MeshModifier::computeFaceNormals( inoutMesh._positionList, inoutMesh._normalList );
         }
 
     private:
@@ -298,7 +298,7 @@ namespace sw::editor
             {
                 const size_t       first = static_cast<size_t>( startChunk ) * MeshModifier::kChunkVertexCount;
                 const size_t       last  = MathUtil::min( static_cast<size_t>( endChunk ) * MeshModifier::kChunkVertexCount, _vertexCount );
-                vector<SlotHandle> listScratch;
+                vector<SlotHandle> scratchList;
                 for ( size_t index = first; index < last; ++index )
                 {
                     const float3 point     = _pPosition[index];
@@ -306,7 +306,7 @@ namespace sw::editor
                     if ( _mode == ConformMode::Normal && _pNormal != nullptr )
                         direction = ( _pNormal[index] * -1.0f ).normalizedOr( _axisDirection, MathUtil::kEpsilon );
                     float3 target{ 0.0f, 0.0f, 0.0f };
-                    if ( tryConformPoint( *_pSurface, point, direction, _mode, _offset, _maxDistance, listScratch, target ) == false )
+                    if ( tryConformPoint( *_pSurface, point, direction, _mode, _offset, _maxDistance, scratchList, target ) == false )
                         continue;
                     const float32 weight                                  = _pWeight != nullptr ? _pWeight[index] : 1.0f;
                     _pPosition[index]                                     = float3::lerp( point, target, MathUtil::saturate( _amount * weight ) );
@@ -317,16 +317,16 @@ namespace sw::editor
 
         /**
          * @brief BVH(`SurfaceBVH`)로 한 점을 표면에 맞춥니다. 표면 법선 쪽(원래 점이 있던 쪽)으로 @p offset 만큼 띄우고, 최대 거리 안에서 표면을 찾았으면 true 입니다.
-         * @details 스크래치를 받는 질의는 상태를 바꾸지 않아 스레드마다 @p inoutListScratch 만 따로 가지면 여러 스레드가 같은 표면을 물을 수 있다.
+         * @details 스크래치를 받는 질의는 상태를 바꾸지 않아 스레드마다 @p inoutScratchList 만 따로 가지면 여러 스레드가 같은 표면을 물을 수 있다.
          */
         [[nodiscard]] static bool tryConformPoint( const SurfaceBVH& surface, const float3& point, const float3& rayDirection, ConformMode mode, float32 offset,
-                                                   float32 maxDistance, vector<SlotHandle>& inoutListScratch, float3& outPosition )
+                                                   float32 maxDistance, vector<SlotHandle>& inoutScratchList, float3& outPosition )
         {
             float3 bestPoint{ 0.0f, 0.0f, 0.0f };
             float3 bestNormal{ 0.0f, 1.0f, 0.0f };
             if ( mode == ConformMode::Closest )
             {
-                const optional<GeometryClosestPoint> closest = surface.findClosestPoint( point, maxDistance, inoutListScratch );
+                const optional<GeometryClosestPoint> closest = surface.findClosestPoint( point, maxDistance, inoutScratchList );
                 if ( closest.has_value() == false )
                     return false;
                 bestPoint  = closest->_point;
@@ -334,7 +334,7 @@ namespace sw::editor
             }
             else
             {
-                const optional<GeometryRayHit> hit = surface.findNearestHit( point, rayDirection, maxDistance, inoutListScratch );
+                const optional<GeometryRayHit> hit = surface.findNearestHit( point, rayDirection, maxDistance, inoutScratchList );
                 if ( hit.has_value() == false )
                     return false;
                 bestPoint  = point + rayDirection * hit->_distance;
@@ -380,26 +380,26 @@ namespace sw::editor
             const IMeshModifierInputs* pInputs = context.getInputs();
             if ( pInputs == nullptr || reference.empty() )
                 return false;
-            vector<float3> listWorld;
-            if ( pInputs->tryGetMeshTriangles( reference, listWorld ) == false )
+            vector<float3> worlds;
+            if ( pInputs->tryGetMeshTriangles( reference, worlds ) == false )
                 return false;
-            const size_t count = listWorld.size() - listWorld.size() % 3;
+            const size_t count = worlds.size() - worlds.size() % 3;
             for ( size_t index = 0; index < count; ++index )
             {
-                inoutList.push_back( float3::transform( listWorld[index], context._worldToModifier ) );
+                inoutList.push_back( float3::transform( worlds[index], context._worldToModifier ) );
             }
             return count > 0;
         }
 
         /** @brief 대상 삼각형을 모디파이어 공간으로 모읍니다. 못 찾은 대상은 건너뛰고 남은 대상만 쓴다. 하나라도 얻었으면 true 입니다. */
-        bool collectTriangles( const MeshModifierContext& context, vector<float3>& outListTriangle ) const
+        bool collectTriangles( const MeshModifierContext& context, vector<float3>& outTriangles ) const
         {
             if ( _targetCount == TargetCount::Single )
-                return tryAppendTriangles( context, getText( _targetParam ), outListTriangle );
+                return tryAppendTriangles( context, getText( _targetParam ), outTriangles );
             bool bFound = false;
-            for ( const string& target : getParamValue( _targetParam )._listText )
+            for ( const string& target : getParamValue( _targetParam )._texts )
             {
-                bFound = tryAppendTriangles( context, target, outListTriangle ) || bFound;
+                bFound = tryAppendTriangles( context, target, outTriangles ) || bFound;
             }
             return bFound;
         }

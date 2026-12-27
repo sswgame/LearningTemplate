@@ -17,7 +17,7 @@ namespace sw
 
     CharacterMoveHistorySubsystem::CharacterMoveHistorySubsystem()
         : _mutex{}
-        , _mapKeyToRing{}
+        , _keyToRing{}
         , _characterMoveListener{ *this }
     {
     }
@@ -26,13 +26,13 @@ namespace sw
     {
         // 기록은 살아 있는 캐릭터만 읽는다(HUD 섹션 `movement`). 끝난 게임의 캐릭터 기록은 아무도 읽지 않으니 어느 경계에서든 비운다.
         ScopedLock<mutex> lock{ _mutex };
-        _mapKeyToRing.clear();
+        _keyToRing.clear();
     }
 
     const utf8* CharacterMoveHistorySubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _mapKeyToRing.empty() ? nullptr : "character step history";
+        return _keyToRing.empty() ? nullptr : "character step history";
     }
 
     void CharacterMoveHistorySubsystem::setEnabled( bool bEnabled )
@@ -55,20 +55,20 @@ namespace sw
     {
         const CharacterKey key = makeKey( character );
         ScopedLock<mutex>  lock{ _mutex };
-        _mapKeyToRing[key].push( MoveRecord{ stepVelocity, result } );
+        _keyToRing[key].push( MoveRecord{ stepVelocity, result } );
     }
 
-    void CharacterMoveHistorySubsystem::collect( const CharacterControllerComponent& character, vector<MoveRecord>& outListRecord ) const
+    void CharacterMoveHistorySubsystem::collect( const CharacterControllerComponent& character, vector<MoveRecord>& outRecords ) const
     {
-        outListRecord.clear();
+        outRecords.clear();
         const CharacterKey key = makeKey( character );
         ScopedLock<mutex>  lock{ _mutex };
-        const auto         found = _mapKeyToRing.find( key );
-        if ( found == _mapKeyToRing.end() )
+        const auto         found = _keyToRing.find( key );
+        if ( found == _keyToRing.end() )
             return;
         for ( const MoveRecord& record : found->second )
         {
-            outListRecord.push_back( record );
+            outRecords.push_back( record );
         }
     }
 
@@ -76,16 +76,16 @@ namespace sw
     {
         const CharacterKey key = makeKey( character );
         ScopedLock<mutex>  lock{ _mutex };
-        _mapKeyToRing.erase( key );
+        _keyToRing.erase( key );
     }
 
     namespace
     {
         /** @brief `movement.history on|off` — 캐릭터 이동 디버거(HUD 섹션 `movement`)의 스텝 기록. */
-        DevCommandResult runMovementHistory( const vector<string>& listArgument )
+        DevCommandResult runMovementHistory( const vector<string>& arguments )
         {
             bool bEnabled = false;
-            if ( StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
+            if ( StringUtil::tryParseBool( arguments[0], bEnabled ) == false )
                 return DevCommandFailure::invalidArguments();
             engine::getSubsystem<CharacterMoveHistorySubsystem>().setEnabled( bEnabled );
             return DevCommandReply::ok( bEnabled ? "movement.history on" : "movement.history off" );

@@ -32,22 +32,22 @@ namespace
         /// @brief 표정 하나(Happy — 타깃 둘)와 비즘 둘(sil, AA — 타깃 하나)의 리그입니다.
         static constexpr string_view kRig = "<!-- 시험 리그 -->\n"
                                             "<FacialRig>\n"
-                                            "\t<_listExpression>\n"
+                                            "\t<_expressions>\n"
                                             "\t\t<FacialPose _name=\"Happy\">\n"
-                                            "\t\t\t<_listTarget>\n"
+                                            "\t\t\t<_targets>\n"
                                             "\t\t\t\t<FacialTargetWeight _target=\"smile\" _weight=\"1.0\" />\n"
                                             "\t\t\t\t<FacialTargetWeight _target=\"mouthWide\" _weight=\"0.3\" />\n"
-                                            "\t\t\t</_listTarget>\n"
+                                            "\t\t\t</_targets>\n"
                                             "\t\t</FacialPose>\n"
-                                            "\t</_listExpression>\n"
-                                            "\t<_listViseme>\n"
+                                            "\t</_expressions>\n"
+                                            "\t<_visemes>\n"
                                             "\t\t<FacialPose _name=\"sil\" />\n"
                                             "\t\t<FacialPose _name=\"AA\">\n"
-                                            "\t\t\t<_listTarget>\n"
+                                            "\t\t\t<_targets>\n"
                                             "\t\t\t\t<FacialTargetWeight _target=\"jawOpen\" _weight=\"1.0\" />\n"
-                                            "\t\t\t</_listTarget>\n"
+                                            "\t\t\t</_targets>\n"
                                             "\t\t</FacialPose>\n"
-                                            "\t</_listViseme>\n"
+                                            "\t</_visemes>\n"
                                             "</FacialRig>\n";
 
         /** @brief 케이스 도메인의 @p pFileName 에 리그 글 @p text 를 쓰고 그 에셋 id 를 돌려줍니다. */
@@ -157,10 +157,10 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
     FacialRig    rig;
     SW_REQUIRE_TRUE( rig.loadFromDetachedText( saved, "saved rig" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rig.getVisemes().size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rig.getVisemes()[1]._listTarget.size() );
-    SW_EXPECT_NEAR( 0.5f, rig.getVisemes()[1]._listTarget[0]._weight, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rig.getVisemes()[1]._targets.size() );
+    SW_EXPECT_NEAR( 0.5f, rig.getVisemes()[1]._targets[0]._weight, 1e-6f );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig.getExpressions().size() );
-    SW_EXPECT_NEAR( 1.0f, rig.getExpressions()[0]._listTarget[0]._weight, 1e-6f ); // 고치지 않은 포즈
+    SW_EXPECT_NEAR( 1.0f, rig.getExpressions()[0]._targets[0]._weight, 1e-6f ); // 고치지 않은 포즈
 
     FacialEditModel reopened;
     SW_REQUIRE_TRUE( reopened.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
@@ -174,7 +174,7 @@ SW_TEST_CASE( FacialEditModelTest, RigBreakingARuleIsNotOpened )
 {
     using Internal = FacialEditModelTestInternal;
     SW_EXPECT_LOG( "FacialRig.FacialRigEntryNeeds" );
-    constexpr string_view           kSameNames = "<FacialRig><_listExpression><FacialPose _name=\"Happy\" /><FacialPose _name=\"Happy\" /></_listExpression></FacialRig>";
+    constexpr string_view           kSameNames = "<FacialRig><_expressions><FacialPose _name=\"Happy\" /><FacialPose _name=\"Happy\" /></_expressions></FacialRig>";
     const test::EditorScratchDomain domain;
     const string                    validID     = Internal::writeRig( domain, "valid.facial.xml", Internal::kRig );
     const string                    sameNamesID = Internal::writeRig( domain, "same_names.facial.xml", kSameNames );
@@ -217,8 +217,8 @@ SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
  */
 SW_TEST_CASE( FacialEditModelTest, TrackTimePicksTheStrongestNonSilentViseme )
 {
-    constexpr string_view kTrack = "<VisemeTrack _frameRate=\"10\"><_listViseme><item>sil</item><item>AA</item><item>EE</item></_listViseme>"
-                                   "<_listFrame><Frame>1,0,0</Frame><Frame>0.4,0.6,0</Frame><Frame>0.2,0.1,0.7</Frame></_listFrame></VisemeTrack>";
+    constexpr string_view kTrack = "<VisemeTrack _frameRate=\"10\"><_visemes><item>sil</item><item>AA</item><item>EE</item></_visemes>"
+                                   "<_frames><Frame>1,0,0</Frame><Frame>0.4,0.6,0</Frame><Frame>0.2,0.1,0.7</Frame></_frames></VisemeTrack>";
     const test::EditorScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( domain.makeDiskPath( "voice" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "voice/line.visemes.xml" ), kTrack ).has_value() );
@@ -253,9 +253,9 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
     using Internal = FacialEditModelTestInternal;
     const test::EditorScratchDomain domain;
     const string                    assetID = Internal::writeRig( domain, "own.facial.xml", Internal::kRig );
-    string                          prefab  = "<Prefab formatVersion=\"0\" name=\"Head\"><GameObject _schemaVersion=\"0\" _name=\"Head\" _bActive=\"true\"><_listComponent>"
+    string                          prefab  = "<Prefab formatVersion=\"0\" name=\"Head\"><GameObject _schemaVersion=\"0\" _name=\"Head\" _bActive=\"true\"><_components>"
                                               "<SkeletalMeshComponent _localID=\"1\" /><FacialAnimationComponent _localID=\"2\" _facialRigPath=\"";
-    prefab.append( assetID ).append( "\" /></_listComponent></GameObject></Prefab>" );
+    prefab.append( assetID ).append( "\" /></_components></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "head.prefab.xml" ), prefab ).has_value() );
 
     SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
@@ -279,8 +279,8 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
         {
             const auto readShownWeight = [pFace]()
             {
-                const vector<FacialPose>& listExpression = pFace->getFacialRig().getExpressions();
-                return listExpression.empty() ? -1.0f : listExpression[0]._listTarget[0]._weight;
+                const vector<FacialPose>& expressions = pFace->getFacialRig().getExpressions();
+                return expressions.empty() ? -1.0f : expressions[0]._targets[0]._weight;
             };
             SW_EXPECT_TRUE( pFace->getFacialRigPath().empty() );
             SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
@@ -326,9 +326,9 @@ SW_TEST_CASE( FacialEditModelTest, InheritedPoseEditReachesTheFile )
     FacialRig rig;
     SW_REQUIRE_TRUE( rig.loadFromDetachedText( saved, "saved child rig" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig.getExpressions().size() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rig.getExpressions()[0]._listTarget.size() );
-    SW_EXPECT_NEAR( 0.25f, rig.getExpressions()[0]._listTarget[0]._weight, 1e-6f );
-    SW_EXPECT_NEAR( 0.3f, rig.getExpressions()[0]._listTarget[1]._weight, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rig.getExpressions()[0]._targets.size() );
+    SW_EXPECT_NEAR( 0.25f, rig.getExpressions()[0]._targets[0]._weight, 1e-6f );
+    SW_EXPECT_NEAR( 0.3f, rig.getExpressions()[0]._targets[1]._weight, 1e-6f );
     SW_EXPECT_EQUAL( size_t{ 2 }, rig.getVisemes().size() );
     (void)FileUtil::removeFile( domain.makeDiskPath( "child.facial.xml" ) );
     (void)FileUtil::removeFile( domain.makeDiskPath( "parent.facial.xml" ) );

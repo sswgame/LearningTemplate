@@ -112,12 +112,12 @@ namespace sw
     StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
         , _refundPollSpan{ refundPollSpan }
-        , _mapRequestToCall{}
-        , _listWaiting{}
+        , _requestToCall{}
+        , _waitingList{}
         , _completionBuffer{}
         , _refundBuffer{}
         , _deliveryResultBuffer{}
-        , _uniqueSetNotifiedRefund{}
+        , _notifiedRefundSet{}
         , _pHTTPClient{ pHTTPClient }
         , _bStopped{ SW_FALSE }
         , _bCursorRestored{ SW_FALSE }
@@ -165,9 +165,9 @@ namespace sw
         inoutResult._storeBuyerID = info._storeBuyerID;
         inoutResult._purchaseTime = info._purchaseTime;
         inoutResult._bSandbox     = info._bSandbox;
-        if ( info._listItem.empty() == false )
-            inoutResult._listItem = info._listItem;
-        for ( ReceiptLineItem& item : inoutResult._listItem )
+        if ( info._itemList.empty() == false )
+            inoutResult._itemList = info._itemList;
+        for ( ReceiptLineItem& item : inoutResult._itemList )
         {
             if ( item._productID.empty() )
                 item._productID = query._productID; // 상품을 정해 물었으면 답은 상품을 되풀이하지 않을 수 있다
@@ -189,7 +189,7 @@ namespace sw
             Internal::reject( inoutResult, "the store answered for another order" ); // 묻지 않은 주문의 답으로 지급하지 않는다
             return;
         }
-        for ( const ReceiptLineItem& item : inoutResult._listItem )
+        for ( const ReceiptLineItem& item : inoutResult._itemList )
         {
             if ( query._productID.empty() == false && item._productID != query._productID )
             {
@@ -199,12 +199,12 @@ namespace sw
         }
         if ( info._status != ReceiptStatus::Valid )
             return; // 환불은 지급할 것을 고르지 않는다
-        if ( info._listItem.empty() )
+        if ( info._itemList.empty() )
         {
             Internal::reject( inoutResult, "the store order has no product" ); // 상품이 없는 주문은 지급할 것이 없다
             return;
         }
-        for ( const ReceiptLineItem& item : inoutResult._listItem )
+        for ( const ReceiptLineItem& item : inoutResult._itemList )
         {
             if ( item.isValid() )
                 continue;
@@ -218,17 +218,17 @@ namespace sw
         if ( notification.isValid() == false )
             return;
         string key = StoreReceiptValidatorInternal::makeNotifiedKey( notification );
-        if ( _uniqueSetNotifiedRefund.count( key ) != 0 )
+        if ( _notifiedRefundSet.count( key ) != 0 )
             return;
-        if ( _uniqueSetNotifiedRefund.size() >= StoreReceiptValidatorInternal::kMaxNotifiedRefundCount )
-            _uniqueSetNotifiedRefund.clear(); // 상한. 겹친 알림은 영수증 레코드가 한 번만 거둔다
-        _uniqueSetNotifiedRefund.insert( std::move( key ) );
+        if ( _notifiedRefundSet.size() >= StoreReceiptValidatorInternal::kMaxNotifiedRefundCount )
+            _notifiedRefundSet.clear(); // 상한. 겹친 알림은 영수증 레코드가 한 번만 거둔다
+        _notifiedRefundSet.insert( std::move( key ) );
         _refundBuffer.push( std::move( notification ) );
     }
 
     void StoreReceiptValidator::removeRefund( const ReceiptRefundNotification& notification )
     {
-        _uniqueSetNotifiedRefund.erase( StoreReceiptValidatorInternal::makeNotifiedKey( notification ) );
+        _notifiedRefundSet.erase( StoreReceiptValidatorInternal::makeNotifiedKey( notification ) );
     }
 
     ReceiptValidationResult StoreReceiptValidator::makeResult( const ReceiptCall& call ) const
@@ -240,7 +240,7 @@ namespace sw
         result._transactionID = call._query._transactionID;
         result._buyerRule     = _buyerRule;
         if ( call._query._productID.empty() == false )
-            result._listItem.push_back( ReceiptLineItem{ call._query._productID, 0 } ); // 수는 답이 정한다
+            result._itemList.push_back( ReceiptLineItem{ call._query._productID, 0 } ); // 수는 답이 정한다
         return result;
     }
 
@@ -263,7 +263,7 @@ namespace sw
             // 요청에 실을 수 없는 영수증은 스토어에 묻지 않고 거절한다(다른 인자를 끼워 넣는 길을 막는다).
             ReceiptValidationResult result = makeResult( call );
             result._transactionID.clear();
-            result._listItem.clear();
+            result._itemList.clear();
             result._status      = ReceiptStatus::Invalid;
             result._failureText = string( read.error().message() );
             _completionBuffer.push( std::move( result ) );
@@ -283,12 +283,12 @@ namespace sw
             }
             case AuthState::Waiting:
             {
-                _listWaiting.push_back( std::move( call ) );
+                _waitingList.push_back( std::move( call ) );
                 break;
             }
             case AuthState::Failed:
             {
-                _listWaiting.push_back( std::move( call ) );
+                _waitingList.push_back( std::move( call ) );
                 flushWaiting( false, now );
                 break;
             }
@@ -305,8 +305,8 @@ namespace sw
             failCall( call, request.error().message() );
             return;
         }
-        const uint64 id       = _pHTTPClient->submitRequest( *request );
-        _mapRequestToCall[id] = std::move( call );
+        const uint64 id    = _pHTTPClient->submitRequest( *request );
+        _requestToCall[id] = std::move( call );
     }
 
     void StoreReceiptValidator::failCall( const ReceiptCall& call, string_view reason )
@@ -334,11 +334,11 @@ namespace sw
 
     void StoreReceiptValidator::flushWaiting( bool bGranted, UnixMilliseconds now )
     {
-        vector<ReceiptCall> listWaiting;
-        listWaiting.swap( _listWaiting );
+        vector<ReceiptCall> waitingList;
+        waitingList.swap( _waitingList );
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%# credentials are not available", getStoreName() );
-        for ( ReceiptCall& call : listWaiting )
+        for ( ReceiptCall& call : waitingList )
         {
             if ( bGranted )
                 send( std::move( call ), now );
@@ -466,9 +466,9 @@ namespace sw
         _deliveryResultBuffer.push( ReceiptDeliveryResult{ getStoreName(), call._recordKey, status } );
     }
 
-    void StoreReceiptValidator::pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult )
+    void StoreReceiptValidator::pollDeliveryResults( vector<ReceiptDeliveryResult>& outServiceResults )
     {
-        _deliveryResultBuffer.takeAll( outListServiceResult );
+        _deliveryResultBuffer.takeAll( outServiceResults );
     }
 
     void StoreReceiptValidator::finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
@@ -536,17 +536,17 @@ namespace sw
             call._type = ReceiptCall::Type::RefundPage;
             dispatch( std::move( call ), now );
         }
-        vector<HTTPClientResponse> listResponse;
-        (void)_pHTTPClient->pollResponses( listResponse );
-        for ( const HTTPClientResponse& response : listResponse )
+        vector<HTTPClientResponse> responses;
+        (void)_pHTTPClient->pollResponses( responses );
+        for ( const HTTPClientResponse& response : responses )
         {
             if ( consumeAuthResponse( response, now ) )
                 continue;
-            const auto callIt = _mapRequestToCall.find( response._requestID );
-            if ( callIt == _mapRequestToCall.end() )
+            const auto callIt = _requestToCall.find( response._requestID );
+            if ( callIt == _requestToCall.end() )
                 continue;
             const ReceiptCall call = std::move( callIt->second );
-            _mapRequestToCall.erase( callIt );
+            _requestToCall.erase( callIt );
             switch ( call._type )
             {
                 case ReceiptCall::Type::Validate:
@@ -568,14 +568,14 @@ namespace sw
         }
     }
 
-    void StoreReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outListResult )
+    void StoreReceiptValidator::pollCompletions( vector<ReceiptValidationResult>& outResults )
     {
-        _completionBuffer.takeAll( outListResult );
+        _completionBuffer.takeAll( outResults );
     }
 
-    void StoreReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outListNotification )
+    void StoreReceiptValidator::pollRefunds( vector<ReceiptRefundNotification>& outNotifications )
     {
-        _refundBuffer.takeAll( outListNotification );
+        _refundBuffer.takeAll( outNotifications );
     }
 
     void StoreReceiptValidator::shutdown()
@@ -583,18 +583,18 @@ namespace sw
         // 날아가던 검증은 같은 영수증으로 다시 시도하게 Retry 로 끝낸다. 지급 알림(저장소에 남아 있다) · 조회는 다음 기동의 일이다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "%# validation was interrupted by shutdown", getStoreName() );
-        for ( const auto& [requestID, call] : _mapRequestToCall )
+        for ( const auto& [requestID, call] : _requestToCall )
         {
             if ( call._type == ReceiptCall::Type::Validate )
                 completeRetry( call, textBuilder.view() );
         }
-        for ( const ReceiptCall& call : _listWaiting )
+        for ( const ReceiptCall& call : _waitingList )
         {
             if ( call._type == ReceiptCall::Type::Validate )
                 completeRetry( call, textBuilder.view() );
         }
-        _mapRequestToCall.clear();
-        _listWaiting.clear();
+        _requestToCall.clear();
+        _waitingList.clear();
         _bStopped = SW_TRUE;
     }
 } // namespace sw

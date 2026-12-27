@@ -53,18 +53,18 @@ namespace sw
                 const bool bPackBreak  = hasBreak( manifest._packFileName ) || hasBreak( manifest._indexSHA256Hex );
                 if ( bBuildBreak || bPackBreak )
                     return true;
-                return ContainerUtil::containsIf( manifest._listRemovedPath, hasBreak );
+                return ContainerUtil::containsIf( manifest._removedPaths, hasBreak );
             }
 
             /**
              * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
              * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
              */
-            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<PathKey, uint64>& outMapPathToHash )
+            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& entries, string_view sourceLabel, unordered_map<PathKey, uint64>& outPathToHash )
             {
-                for ( const PackContentEntry& entry : listEntry )
+                for ( const PackContentEntry& entry : entries )
                 {
-                    if ( outMapPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
+                    if ( outPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build list %# lists '%#' twice - cannot tell which content is right", sourceLabel, entry._path );
                         return false;
@@ -80,26 +80,26 @@ namespace sw
         return PathUtil::normalizePath( path );
     }
 
-    bool PackDelta::compute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
+    bool PackDelta::compute( const vector<PackContentEntry>& bases, const vector<PackContentEntry>& targets, PackDelta& outDelta )
     {
         outDelta = PackDelta{};
-        unordered_map<PathKey, uint64> mapBase;
-        unordered_map<PathKey, uint64> mapTarget;
-        if ( PackPatchManifestInternal::tryMakePathTable( listBase, "base", mapBase ) == false || PackPatchManifestInternal::tryMakePathTable( listTarget, "target", mapTarget ) == false )
+        unordered_map<PathKey, uint64> baseMap;
+        unordered_map<PathKey, uint64> targetMap;
+        if ( PackPatchManifestInternal::tryMakePathTable( bases, "base", baseMap ) == false || PackPatchManifestInternal::tryMakePathTable( targets, "target", targetMap ) == false )
             return false;
-        for ( const PackContentEntry& entry : listTarget )
+        for ( const PackContentEntry& entry : targets )
         {
-            const auto baseIt = mapBase.find( PackContentEntry::makePathKey( entry._path ) );
-            if ( baseIt == mapBase.end() || baseIt->second != entry._contentHash )
-                outDelta._listChangedPath.push_back( entry._path );
+            const auto baseIt = baseMap.find( PackContentEntry::makePathKey( entry._path ) );
+            if ( baseIt == baseMap.end() || baseIt->second != entry._contentHash )
+                outDelta._changedPaths.push_back( entry._path );
         }
-        for ( const PackContentEntry& entry : listBase )
+        for ( const PackContentEntry& entry : bases )
         {
-            if ( mapTarget.find( PackContentEntry::makePathKey( entry._path ) ) == mapTarget.end() )
-                outDelta._listRemovedPath.push_back( entry._path );
+            if ( targetMap.find( PackContentEntry::makePathKey( entry._path ) ) == targetMap.end() )
+                outDelta._removedPaths.push_back( entry._path );
         }
-        VectorUtil::sort( outDelta._listChangedPath );
-        VectorUtil::sort( outDelta._listRemovedPath );
+        VectorUtil::sort( outDelta._changedPaths );
+        VectorUtil::sort( outDelta._removedPaths );
         return true;
     }
 
@@ -113,13 +113,13 @@ namespace sw
         }
         if ( _indexSHA256Hex.empty() )
             return true;
-        vector<uint8> listDecoded;
-        if ( _indexSHA256Hex.size() != PackPatchManifestInternal::kSHA256HexDigits || PackPatchManifestInternal::fromHex( _indexSHA256Hex, listDecoded ) == false )
+        vector<uint8> decodedList;
+        if ( _indexSHA256Hex.size() != PackPatchManifestInternal::kSHA256HexDigits || PackPatchManifestInternal::fromHex( _indexSHA256Hex, decodedList ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestIndexSHA256", "Pack patch manifest %#: indexSHA256 must be %# lowercase hex digits", sourceName, PackPatchManifestInternal::kSHA256HexDigits );
             return false;
         }
-        if ( _signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( _signatureHex, listDecoded ) == false )
+        if ( _signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( _signatureHex, decodedList ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestSignature", "Pack patch manifest %#: signature must be %# lowercase hex digits", sourceName, PackPatchManifestInternal::kSignatureHexDigits );
             return false;
@@ -137,8 +137,8 @@ namespace sw
         writer.writeString( _packFileName );
         writer.writeString( _indexSHA256Hex );
         writer.writeString( _signatureHex );
-        writer.writeUint32( static_cast<uint32>( _listRemovedPath.size() ) );
-        for ( const string& removedPath : _listRemovedPath )
+        writer.writeUint32( static_cast<uint32>( _removedPaths.size() ) );
+        for ( const string& removedPath : _removedPaths )
         {
             writer.writeString( removedPath );
         }
@@ -156,7 +156,7 @@ namespace sw
         manifest._packFileName   = reader.readString();
         manifest._indexSHA256Hex = reader.readString();
         manifest._signatureHex   = reader.readString();
-        (void)reader.readCountedList( manifest._listRemovedPath, PackPatchManifestInternal::kStringMinBytes, [&reader]( string& removedPath )
+        (void)reader.readCountedList( manifest._removedPaths, PackPatchManifestInternal::kStringMinBytes, [&reader]( string& removedPath )
         { removedPath = reader.readString(); } ); // 실패는 읽기에 남고 끝 검사가 본다
         if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
             return false;
@@ -185,17 +185,17 @@ namespace sw
         writer.writeUint8( static_cast<uint8>( _patching ) );
         if ( _patching == PackPatchMode::None )
             return; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
-        vector<const PackContentEntry*> listSorted;
-        listSorted.reserve( _listEntry.size() );
-        for ( const PackContentEntry& entry : _listEntry )
+        vector<const PackContentEntry*> sortedList;
+        sortedList.reserve( _entryList.size() );
+        for ( const PackContentEntry& entry : _entryList )
         {
-            listSorted.push_back( &entry );
+            sortedList.push_back( &entry );
         }
-        VectorUtil::sort( listSorted, []( const PackContentEntry* pLeft, const PackContentEntry* pRight )
+        VectorUtil::sort( sortedList, []( const PackContentEntry* pLeft, const PackContentEntry* pRight )
         { return pLeft->_path < pRight->_path; } );
         writer.writeString( _build );
-        writer.writeUint32( static_cast<uint32>( listSorted.size() ) );
-        for ( const PackContentEntry* pEntry : listSorted )
+        writer.writeUint32( static_cast<uint32>( sortedList.size() ) );
+        for ( const PackContentEntry* pEntry : sortedList )
         {
             writer.writeString( pEntry->_path );
             writer.writeUint64( pEntry->_contentHash );
@@ -220,7 +220,7 @@ namespace sw
         if ( record._patching == PackPatchMode::Chain )
         {
             record._build = reader.readString();
-            (void)reader.readCountedList( record._listEntry, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
+            (void)reader.readCountedList( record._entryList, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
             {
                 entry._path        = reader.readString();
                 entry._contentHash = reader.readUint64();
@@ -233,16 +233,16 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching chain needs a build number", sourceLabel );
             return false;
         }
-        unordered_map<string, uint64> mapPathToHash;
-        if ( PackPatchManifestInternal::tryMakePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
+        unordered_map<string, uint64> pathToHash;
+        if ( PackPatchManifestInternal::tryMakePathTable( record._entryList, sourceLabel, pathToHash ) == false )
             return false;
         *this = std::move( record );
         return true;
     }
 
-    bool PackPatchManifest::orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& listManifest, vector<size_t>& outListOrder, string& outLatestBuild )
+    bool PackPatchManifest::orderChainToLatest( string_view installedBuild, const vector<PackPatchManifest>& manifests, vector<size_t>& outOrders, string& outLatestBuild )
     {
-        outListOrder.clear();
+        outOrders.clear();
         outLatestBuild = string( installedBuild );
         // 시작 빌드마다 (마지막 패치 번호, 패치 수)를 한 번 색인한다 — 걸음마다 목록 전체를 훑으면 쌓인 패치 수의 제곱이다.
         struct StartRecord
@@ -250,17 +250,17 @@ namespace sw
             size_t _lastIndex{ 0 };
             int32  _count{ 0 };
         };
-        unordered_map<string, StartRecord> mapStart;
-        for ( size_t manifestIndex = 0; manifestIndex < listManifest.size(); ++manifestIndex )
+        unordered_map<string, StartRecord> startMap;
+        for ( size_t manifestIndex = 0; manifestIndex < manifests.size(); ++manifestIndex )
         {
-            StartRecord& start = mapStart[listManifest[manifestIndex]._fromBuild];
+            StartRecord& start = startMap[manifests[manifestIndex]._fromBuild];
             start._lastIndex   = manifestIndex;
             ++start._count;
         }
         while ( true )
         {
-            const auto startIter = mapStart.find( outLatestBuild );
-            if ( startIter == mapStart.end() )
+            const auto startIter = startMap.find( outLatestBuild );
+            if ( startIter == startMap.end() )
                 break;
             const size_t nextIndex  = startIter->second._lastIndex;
             const int32  startCount = startIter->second._count;
@@ -269,25 +269,25 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackPatch.PackPatchChainForks", "Pack patch chain forks: %# patches start at build '%#'", startCount, outLatestBuild );
                 return false;
             }
-            if ( outListOrder.size() >= listManifest.size() )
+            if ( outOrders.size() >= manifests.size() )
             {
                 SW_LOG_ERROR_ID( "PackPatch.PackPatchChainBuild", "Pack patch chain from build '%#' loops back to '%#'", installedBuild, outLatestBuild );
                 return false;
             }
-            outListOrder.push_back( nextIndex );
-            outLatestBuild = listManifest[nextIndex]._toBuild;
+            outOrders.push_back( nextIndex );
+            outLatestBuild = manifests[nextIndex]._toBuild;
         }
-        vector<uint8> listReached( listManifest.size(), uint8{ 0 } );
-        for ( const size_t manifestIndex : outListOrder )
+        vector<uint8> reachedList( manifests.size(), uint8{ 0 } );
+        for ( const size_t manifestIndex : outOrders )
         {
-            listReached[manifestIndex] = 1;
+            reachedList[manifestIndex] = 1;
         }
-        for ( size_t manifestIndex = 0; manifestIndex < listManifest.size(); ++manifestIndex )
+        for ( size_t manifestIndex = 0; manifestIndex < manifests.size(); ++manifestIndex )
         {
-            if ( listReached[manifestIndex] != 0 )
+            if ( reachedList[manifestIndex] != 0 )
                 continue;
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchBuildCannot", "Pack patch from build '%#' to '%#' (%#) cannot be reached from the installed build '%#' - a patch in between is missing", listManifest[manifestIndex]._fromBuild,
-                             listManifest[manifestIndex]._toBuild, listManifest[manifestIndex]._packFileName, installedBuild );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchBuildCannot", "Pack patch from build '%#' to '%#' (%#) cannot be reached from the installed build '%#' - a patch in between is missing", manifests[manifestIndex]._fromBuild,
+                             manifests[manifestIndex]._toBuild, manifests[manifestIndex]._packFileName, installedBuild );
             return false;
         }
         return true;
@@ -310,11 +310,11 @@ namespace sw
         appendLine( "to", string_view{ manifest._toBuild } );
         appendLine( "pack", string_view{ manifest._packFileName } );
         appendLine( "indexSHA256", string_view{ manifest._indexSHA256Hex } );
-        utf8 arrCount[PackPatchManifestInternal::kCountTextCapacity];
+        utf8 counts[PackPatchManifestInternal::kCountTextCapacity];
         // 24 칸에 64 비트 십진수가 들어가므로 오류 코드는 보지 않는다.
-        [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( arrCount, arrCount + sizeof( arrCount ), manifest._listRemovedPath.size() );
-        appendLine( "removedCount", string_view{ arrCount, static_cast<size_t>( pCountEnd - arrCount ) } );
-        for ( const string& removedPath : manifest._listRemovedPath )
+        [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( counts, counts + sizeof( counts ), manifest._removedPaths.size() );
+        appendLine( "removedCount", string_view{ counts, static_cast<size_t>( pCountEnd - counts ) } );
+        for ( const string& removedPath : manifest._removedPaths )
         {
             appendLine( "removed", string_view{ removedPath } );
         }
@@ -326,7 +326,7 @@ namespace sw
         // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
         // 사본에서 만들고 성공해야 넘긴다. 실패한 목록이 "요약만 있고 서명 없는" 꼴(읽기가 거절하는 모양)로 남지 않는다.
         PackPatchManifest signedManifest = inoutManifest;
-        signedManifest._indexSHA256Hex   = HexUtil::encodeBytes( indexDigest._arrByte, sizeof( indexDigest._arrByte ) );
+        signedManifest._indexSHA256Hex   = HexUtil::encodeBytes( indexDigest._byteArray, sizeof( indexDigest._byteArray ) );
         signedManifest._signatureHex.clear();
         if ( PackPatchManifestInternal::hasLineBreakField( signedManifest ) )
         {
@@ -349,15 +349,15 @@ namespace sw
         outSignatureHex.clear();
         if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
             return false;
-        vector<uint8> listSignature;
-        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPEM, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature ) == false )
+        vector<uint8> signatureBytes;
+        if ( provider.signData( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPEM, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), signatureBytes ) == false )
             return false;
-        if ( listSignature.size() != PackPatchManifestInternal::kSignatureSize )
+        if ( signatureBytes.size() != PackPatchManifestInternal::kSignatureSize )
         {
-            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", listSignature.size(), PackPatchManifestInternal::kSignatureSize );
+            SW_LOG_ERROR_ID( "PackPatch.PackPatchSignatureBytes", "Pack list signature is %# bytes - ES256 gives %#", signatureBytes.size(), PackPatchManifestInternal::kSignatureSize );
             return false;
         }
-        outSignatureHex = HexUtil::encodeBytes( listSignature.data(), listSignature.size() );
+        outSignatureHex = HexUtil::encodeBytes( signatureBytes.data(), signatureBytes.size() );
         return true;
     }
 
@@ -365,12 +365,12 @@ namespace sw
     {
         if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
             return PackSignatureResult::WrongKey;
-        vector<uint8> listSignature;
-        if ( signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( signatureHex, listSignature ) == false )
+        vector<uint8> signatureBytes;
+        if ( signatureHex.size() != PackPatchManifestInternal::kSignatureHexDigits || PackPatchManifestInternal::fromHex( signatureHex, signatureBytes ) == false )
             return PackSignatureResult::Malformed;
         if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
             return PackSignatureResult::Mismatch;
-        const bool bVerified = provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) );
+        const bool bVerified = provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), signatureBytes.data(), static_cast<int32>( signatureBytes.size() ) );
         return bVerified ? PackSignatureResult::Verified : PackSignatureResult::Mismatch;
     }
 
@@ -386,8 +386,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestLine", "Pack patch manifest %# has a line break in a field", sourceName );
             return nullopt;
         }
-        vector<uint8> listIndexDigest;
-        if ( PackPatchManifestInternal::fromHex( manifest._indexSHA256Hex, listIndexDigest ) == false || listIndexDigest.size() != kPackDigestSize )
+        vector<uint8> indexDigestBytes;
+        if ( PackPatchManifestInternal::fromHex( manifest._indexSHA256Hex, indexDigestBytes ) == false || indexDigestBytes.size() != kPackDigestSize )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformedIndex", "Pack patch manifest %# has a malformed indexSHA256", sourceName );
             return nullopt;
@@ -410,7 +410,7 @@ namespace sw
         }
         // 팩 바이트는 여기서 읽지 않는다. 마운트가 여는 핸들로 색인을 이 요약과 견주고, 읽을 때 블록마다 견준다(`PackReader::open`).
         PackDigest indexDigest;
-        Memory::copy( indexDigest._arrByte, listIndexDigest.data(), kPackDigestSize );
+        Memory::copy( indexDigest._byteArray, indexDigestBytes.data(), kPackDigestSize );
         return PackIndexTrust{ provider, indexDigest };
     }
 

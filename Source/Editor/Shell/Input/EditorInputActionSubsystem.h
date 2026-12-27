@@ -35,7 +35,7 @@ namespace sw::editor
     /** @brief OS 파일 끌어 놓기 상태입니다. 넣고 꺼내는 규칙은 `EditorFileDrop` 이 가진다. */
     struct EditorFileDropState
     {
-        vector<string> _listDroppedPath{};
+        vector<string> _droppedPaths{};
         float2         _hoverPosition{};
         float2         _dropPosition{};
         uint32         _pendingFrameCount{ 0 }; ///< 놓은 뒤 지난 프레임 끝 수(`EditorFileDrop::endFrame`)
@@ -62,7 +62,7 @@ namespace sw::editor
         SW_SUBSYSTEM_NAME( "EditorInputActionSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override
         {
-            _listQueuedCommand.clear();
+            _queuedCommands.clear();
             _contextMenu        = EditorOpenContextMenu{};
             _fileDrop           = EditorFileDropState{};
             _bCommandsSuspended = SW_FALSE;
@@ -132,7 +132,7 @@ namespace sw::editor
         };
 
         EditorShortcutMap     _shortcuts;              ///< 맵 · 판정 · 재배치(Model)
-        vector<QueuedCommand> _listQueuedCommand;      ///< `queueCommand` 가 넣은 것(다음 `processFrame` 이 비운다)
+        vector<QueuedCommand> _queuedCommands;         ///< `queueCommand` 가 넣은 것(다음 `processFrame` 이 비운다)
         HeldKeyForwarder      _keyForwarder;           ///< 에디터 창에서 넣은 눌린 키(키보드를 놓으면 놓는다. 큐가 거절한 뗌은 다음 프레임에 다시 넣는다)
         EditorOpenContextMenu _contextMenu;            ///< 열린 맥락 메뉴(한 번에 하나)
         EditorFileDropState   _fileDrop;               ///< OS 파일 끌어 놓기(`EditorFileDrop` 이 넣고 꺼낸다)

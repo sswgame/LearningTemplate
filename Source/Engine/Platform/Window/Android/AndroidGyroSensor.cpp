@@ -111,17 +111,17 @@ namespace sw
 
     void AndroidGyroSensor::takeEvents()
     {
-        ASensorEvent arrEvent[AndroidGyroSensorInternal::kEventBatch];
+        ASensorEvent events[AndroidGyroSensorInternal::kEventBatch];
         for ( ;; )
         {
-            const ssize_t count = ASensorEventQueue_getEvents( _pQueue, arrEvent, AndroidGyroSensorInternal::kEventBatch );
+            const ssize_t count = ASensorEventQueue_getEvents( _pQueue, events, AndroidGyroSensorInternal::kEventBatch );
             if ( count <= 0 )
                 break;
             if ( _bEnabled == SW_FALSE )
                 continue; // 끈 뒤에 남은 표본은 버린다(포커스를 잃어 비운 각속도가 되살아나지 않게)
             for ( ssize_t index = 0; index < count; ++index )
             {
-                _sum = float3{ _sum._x + arrEvent[index].data[0], _sum._y + arrEvent[index].data[1], _sum._z + arrEvent[index].data[2] };
+                _sum = float3{ _sum._x + events[index].data[0], _sum._y + events[index].data[1], _sum._z + events[index].data[2] };
                 ++_sampleCount;
             }
         }

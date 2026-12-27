@@ -9,14 +9,14 @@ namespace sw
 {
     const JobDef* JobTreeRules::findJob( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&JobDef::_id>( _listJob, id );
+        return VectorUtil::findBy<&JobDef::_id>( _jobs, id );
     }
 
-    bool JobTree::isMet( const vector<JobRequirement>& listRequire, const vector<NamedCount>& listLevel )
+    bool JobTree::isMet( const vector<JobRequirement>& requires, const vector<NamedCount>& levelList )
     {
-        for ( const JobRequirement& require : listRequire )
+        for ( const JobRequirement& require : requires )
         {
-            if ( NamedCount::get( listLevel, require._job ) < require._level )
+            if ( NamedCount::get( levelList, require._job ) < require._level )
                 return false;
         }
         return true;
@@ -25,7 +25,7 @@ namespace sw
     bool JobTree::canTake( const JobTreeRules& rules, const hashed_string& jobID ) const
     {
         const JobDef* pDef = rules.findJob( jobID );
-        return pDef != nullptr && isMet( pDef->_listRequire, _listLevel );
+        return pDef != nullptr && isMet( pDef->_requires, _levels );
     }
 
     bool JobTree::setMainJob( const JobTreeRules& rules, const hashed_string& jobID )
@@ -33,7 +33,7 @@ namespace sw
         if ( canTake( rules, jobID ) == false || jobID == _sub )
             return false;
         _main        = jobID;
-        int32& level = NamedCount::edit( _listLevel, jobID );
+        int32& level = NamedCount::edit( _levels, jobID );
         level        = MathUtil::max( 1, level );
         return true;
     }
@@ -49,6 +49,6 @@ namespace sw
     void JobTree::addLevel( int32 levels )
     {
         if ( _main.empty() == false && levels > 0 )
-            NamedCount::edit( _listLevel, _main ) += levels;
+            NamedCount::edit( _levels, _main ) += levels;
     }
 } // namespace sw

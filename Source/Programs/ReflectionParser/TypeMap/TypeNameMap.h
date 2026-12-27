@@ -32,7 +32,7 @@ namespace sw
         static string joinScope( const string_view outer, const string_view leaf );
 
         /** @brief `stem<a, b>` 꼴로 잇습니다. 인자를 하나씩 바꾼 뒤 다시 짜는 쪽(`TypeNameMap::normalize` · 별칭 벗기기)이 함께 쓴다. */
-        static string joinTemplate( const string_view stem, const vector<string>& listArgument );
+        static string joinTemplate( const string_view stem, const vector<string>& argumentList );
 
         /** @brief 이름에 `::` 가 있는지 봅니다(`Ns::kX`, `Enum::Value`). */
         static bool isQualified( const string_view name ) { return name.find( constant::reflection::kScopeDelimiter ) != string_view::npos; }
@@ -53,7 +53,7 @@ namespace sw
     /** @brief `ReflectBuiltins.xxx` 의 TYPE 줄 하나가 파서에 알리는 모양 · 역할입니다. 손 표(고정 배치 수학 표 · Interp 허용 목록)를 대신하는 정본입니다. */
     struct BuiltinTypeTraits
     {
-        vector<string>         _listMember; ///< f32 · i32 의 멤버 이름(선언 순서). 레이아웃 스키마가 `offsetof` 로 쓴다
+        vector<string>         _members; ///< f32 · i32 의 멤버 이름(선언 순서). 레이아웃 스키마가 `offsetof` 로 쓴다
         ReflectBuiltinLayout   _layout;
         ReflectBuiltinRole     _roles;        ///< Roles 칸. Interp 면 `PROPERTY( Interp )`, State 면 `PROPERTY( RuntimeState )` 를 받는다
         uint8                  _bPacked  : 1; ///< 글 처리기가 `packed` 다
@@ -78,7 +78,7 @@ namespace sw
 
         /** @brief canonical·네임스페이스·별칭을 맵에 등록합니다. */
         void registerEntry( const string& canonical, const string& nameSpace,
-                            const vector<string>& listAlias );
+                            const vector<string>& aliases );
 
         /** @brief 정규 이름 @p canonical 의 모양 · 역할을 적습니다(`ParserSession::loadReflectBuiltins` 가 줄마다 한 번). */
         void registerTraits( const string& canonical, const BuiltinTypeTraits& traits );
@@ -86,7 +86,7 @@ namespace sw
         const BuiltinTypeTraits* findTraits( const string& canonical ) const;
 
         /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. ParserConfig 의 `type_strip_prefixes` 입니다. */
-        void setStripPrefixes( const vector<string>& listPrefix ) { _listStripPrefix = listPrefix; }
+        void setStripPrefixes( const vector<string>& prefixes ) { _stripPrefixes = prefixes; }
 
         /** @brief clang 수식어(`type_strip_prefixes` — const · class 등)와 참조를 제거합니다. 수식어 목록의 정본이라 컨테이너 규칙 맞추기도 이것을 거친다. */
         string_view stripDecorations( string_view spelling ) const;
@@ -96,9 +96,9 @@ namespace sw
         void addKey( const string& key, const string& canonical );
 
     private:
-        unordered_map<string, string>            _mapAliasToCanonical;
-        vector<string>                           _listStripPrefix;
-        unordered_map<string, BuiltinTypeTraits> _mapTraits;
+        unordered_map<string, string>            _aliasToCanonical;
+        vector<string>                           _stripPrefixes;
+        unordered_map<string, BuiltinTypeTraits> _traitsMap;
     };
 
     // ------------------------------------------------------------------------------
@@ -132,6 +132,6 @@ namespace sw
         void registerRule( const ContainerTypeRule& rule );
 
     private:
-        vector<ContainerTypeRule> _listRule;
+        vector<ContainerTypeRule> _ruleList;
     };
 } // namespace sw

@@ -31,7 +31,7 @@ namespace
         data.getFlagLayer( sw::TileFlagLayer::Walkable ).assign( count, 1 );
         data.getFlagLayer( sw::TileFlagLayer::Encounter ).assign( count, 0 );
         data.getFlagLayer( sw::TileFlagLayer::PassThrough ).assign( count, 0 );
-        data._listVisual.assign( count, sw::TileMapData::Visual{} );
+        data._visualList.assign( count, sw::TileMapData::Visual{} );
 
         for ( size_t tileIndex = 0; tileIndex < count; ++tileIndex )
         {
@@ -45,7 +45,7 @@ namespace
             tileVisual._tintG           = static_cast<uint8>( 20 + tileIndex );
             tileVisual._tintB           = static_cast<uint8>( 30 + tileIndex );
             tileVisual._atlasID         = static_cast<uint8>( tileIndex % 4 );
-            data._listVisual[tileIndex] = tileVisual;
+            data._visualList[tileIndex] = tileVisual;
         }
 
         sw::TileMapData::Warp warp;
@@ -55,7 +55,7 @@ namespace
         warp._targetTileX = 5;
         warp._targetTileY = 7;
         warp._pairID      = "cave-entrance";
-        data._listWarp.push_back( warp );
+        data._warps.push_back( warp );
 
         return data;
     }
@@ -70,36 +70,36 @@ namespace
         SW_EXPECT_EQUAL( expected._spawnX, actual._spawnX );
         SW_EXPECT_EQUAL( expected._spawnY, actual._spawnY );
 
-        for ( const sw::TileFlagLayerInfo& info : sw::kArrTileFlagLayerInfo )
+        for ( const sw::TileFlagLayerInfo& info : sw::kTileFlagLayerInfos )
         {
-            const sw::vector<uint8>& listExpected = expected.getFlagLayer( info._layer );
-            const sw::vector<uint8>& listActual   = actual.getFlagLayer( info._layer );
-            SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
-            for ( size_t tileIndex = 0; tileIndex < listExpected.size(); ++tileIndex )
+            const sw::vector<uint8>& expectedList = expected.getFlagLayer( info._layer );
+            const sw::vector<uint8>& actualList   = actual.getFlagLayer( info._layer );
+            SW_REQUIRE_EQUAL( expectedList.size(), actualList.size() );
+            for ( size_t tileIndex = 0; tileIndex < expectedList.size(); ++tileIndex )
             {
-                SW_EXPECT_EQUAL( uint32( listExpected[tileIndex] ), uint32( listActual[tileIndex] ) );
+                SW_EXPECT_EQUAL( uint32( expectedList[tileIndex] ), uint32( actualList[tileIndex] ) );
             }
         }
 
-        SW_REQUIRE_EQUAL( expected._listVisual.size(), actual._listVisual.size() );
-        for ( size_t tileIndex = 0; tileIndex < expected._listVisual.size(); ++tileIndex )
+        SW_REQUIRE_EQUAL( expected._visualList.size(), actual._visualList.size() );
+        for ( size_t tileIndex = 0; tileIndex < expected._visualList.size(); ++tileIndex )
         {
-            SW_EXPECT_EQUAL( uint32( expected._listVisual[tileIndex]._height ), uint32( actual._listVisual[tileIndex]._height ) );
-            SW_EXPECT_EQUAL( uint32( expected._listVisual[tileIndex]._tintR ), uint32( actual._listVisual[tileIndex]._tintR ) );
-            SW_EXPECT_EQUAL( uint32( expected._listVisual[tileIndex]._tintG ), uint32( actual._listVisual[tileIndex]._tintG ) );
-            SW_EXPECT_EQUAL( uint32( expected._listVisual[tileIndex]._tintB ), uint32( actual._listVisual[tileIndex]._tintB ) );
-            SW_EXPECT_EQUAL( uint32( expected._listVisual[tileIndex]._atlasID ), uint32( actual._listVisual[tileIndex]._atlasID ) );
+            SW_EXPECT_EQUAL( uint32( expected._visualList[tileIndex]._height ), uint32( actual._visualList[tileIndex]._height ) );
+            SW_EXPECT_EQUAL( uint32( expected._visualList[tileIndex]._tintR ), uint32( actual._visualList[tileIndex]._tintR ) );
+            SW_EXPECT_EQUAL( uint32( expected._visualList[tileIndex]._tintG ), uint32( actual._visualList[tileIndex]._tintG ) );
+            SW_EXPECT_EQUAL( uint32( expected._visualList[tileIndex]._tintB ), uint32( actual._visualList[tileIndex]._tintB ) );
+            SW_EXPECT_EQUAL( uint32( expected._visualList[tileIndex]._atlasID ), uint32( actual._visualList[tileIndex]._atlasID ) );
         }
 
-        SW_REQUIRE_EQUAL( expected._listWarp.size(), actual._listWarp.size() );
-        for ( size_t warpIndex = 0; warpIndex < expected._listWarp.size(); ++warpIndex )
+        SW_REQUIRE_EQUAL( expected._warps.size(), actual._warps.size() );
+        for ( size_t warpIndex = 0; warpIndex < expected._warps.size(); ++warpIndex )
         {
-            SW_EXPECT_EQUAL( expected._listWarp[warpIndex]._tileX, actual._listWarp[warpIndex]._tileX );
-            SW_EXPECT_EQUAL( expected._listWarp[warpIndex]._tileY, actual._listWarp[warpIndex]._tileY );
-            SW_EXPECT_TRUE( expected._listWarp[warpIndex]._targetMap == actual._listWarp[warpIndex]._targetMap );
-            SW_EXPECT_EQUAL( expected._listWarp[warpIndex]._targetTileX, actual._listWarp[warpIndex]._targetTileX );
-            SW_EXPECT_EQUAL( expected._listWarp[warpIndex]._targetTileY, actual._listWarp[warpIndex]._targetTileY );
-            SW_EXPECT_TRUE( expected._listWarp[warpIndex]._pairID == actual._listWarp[warpIndex]._pairID );
+            SW_EXPECT_EQUAL( expected._warps[warpIndex]._tileX, actual._warps[warpIndex]._tileX );
+            SW_EXPECT_EQUAL( expected._warps[warpIndex]._tileY, actual._warps[warpIndex]._tileY );
+            SW_EXPECT_TRUE( expected._warps[warpIndex]._targetMap == actual._warps[warpIndex]._targetMap );
+            SW_EXPECT_EQUAL( expected._warps[warpIndex]._targetTileX, actual._warps[warpIndex]._targetTileX );
+            SW_EXPECT_EQUAL( expected._warps[warpIndex]._targetTileY, actual._warps[warpIndex]._targetTileY );
+            SW_EXPECT_TRUE( expected._warps[warpIndex]._pairID == actual._warps[warpIndex]._pairID );
         }
     }
 } // namespace
@@ -128,10 +128,10 @@ SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
     sw::AssetIndex::record( *sw::AssetGUID::tryParse( "0000000000000000000000000000ca7e" ), "game/maps/test/cave.tilemap.xml" );
 
     sw::TileMapData source         = makeSampleMap();
-    source._listWarp[0]._targetMap = "game/maps/test/cave.tilemap.xml";
-    source._listWarp.push_back( source._listWarp[0] );
-    source._listWarp[1]._tileX = 0;
-    source._listWarp[1]._targetMap.clear();
+    source._warps[0]._targetMap = "game/maps/test/cave.tilemap.xml";
+    source._warps.push_back( source._warps[0] );
+    source._warps[1]._tileX = 0;
+    source._warps[1]._targetMap.clear();
     const sw::string xml = source.toXML();
     SW_EXPECT_TRUE( xml.find( "guid:0000000000000000000000000000ca7e" ) != sw::string::npos );
 
@@ -141,8 +141,8 @@ SW_TEST_CASE( TileMapXMLTest, WarpMapIsWrittenAsAGUIDAndReadAsAPath )
 
     // 손으로 적은 빈 글도 같은 맵이다.
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><warps><warp x=\"0\" y=\"0\" map=\"\" tx=\"0\" ty=\"0\"/></warps></TileMap>" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listWarp.size() );
-    SW_EXPECT_TRUE( loaded._listWarp[0]._targetMap.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._warps.size() );
+    SW_EXPECT_TRUE( loaded._warps[0]._targetMap.empty() );
 
     SW_EXPECT_LOG( "AssetRef.UnknownGUID" );
     SW_EXPECT_LOG( "AssetRef.WrongType" );
@@ -195,7 +195,7 @@ SW_TEST_CASE( TileMapXMLTest, SavingWithShortTileArraysStaysInsideTheArrays )
     SW_EXPECT_EQUAL( 4, loaded._width );
     SW_EXPECT_EQUAL( 4, loaded._height );
     SW_REQUIRE_EQUAL( size_t( 16 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
-    SW_REQUIRE_EQUAL( size_t( 16 ), loaded._listVisual.size() );
+    SW_REQUIRE_EQUAL( size_t( 16 ), loaded._visualList.size() );
 
     // 모자란 칸은 읽기 쪽 기본값(통행 가능 · 기본 틴트)과 같아야 왕복이 어긋나지 않는다.
     const sw::TileMapData::Visual defaultVisual{};
@@ -204,9 +204,9 @@ SW_TEST_CASE( TileMapXMLTest, SavingWithShortTileArraysStaysInsideTheArrays )
         SW_EXPECT_EQUAL( uint32( 1 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::Walkable )[tileIndex] ) );
         SW_EXPECT_EQUAL( uint32( 0 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::Encounter )[tileIndex] ) );
         SW_EXPECT_EQUAL( uint32( 0 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::PassThrough )[tileIndex] ) );
-        SW_EXPECT_EQUAL( uint32( defaultVisual._tintR ), uint32( loaded._listVisual[tileIndex]._tintR ) );
-        SW_EXPECT_EQUAL( uint32( defaultVisual._tintG ), uint32( loaded._listVisual[tileIndex]._tintG ) );
-        SW_EXPECT_EQUAL( uint32( defaultVisual._tintB ), uint32( loaded._listVisual[tileIndex]._tintB ) );
+        SW_EXPECT_EQUAL( uint32( defaultVisual._tintR ), uint32( loaded._visualList[tileIndex]._tintR ) );
+        SW_EXPECT_EQUAL( uint32( defaultVisual._tintG ), uint32( loaded._visualList[tileIndex]._tintG ) );
+        SW_EXPECT_EQUAL( uint32( defaultVisual._tintB ), uint32( loaded._visualList[tileIndex]._tintB ) );
     }
 }
 
@@ -244,9 +244,9 @@ SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreIgnored )
     sw::TileMapData loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), loaded._listVisual.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), loaded._visualList.size() );
     SW_EXPECT_EQUAL( uint32( 0 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::Walkable )[0] ) );
-    SW_EXPECT_EQUAL( uint32( 3 ), uint32( loaded._listVisual[1]._height ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), uint32( loaded._visualList[1]._height ) );
 }
 
 /**
@@ -316,8 +316,8 @@ SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
                                                   "<t h=\"999\" tr=\"300\" tg=\"-1\" tb=\"128\">1</t></tiles></TileMap>" ) );
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><tiles>"
                                                   "<t h=\"255\" tr=\"255\" tg=\"0\" tb=\"128\">1</t></tiles></TileMap>" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listVisual.size() );
-    const sw::TileMapData::Visual& visual = loaded._listVisual[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._visualList.size() );
+    const sw::TileMapData::Visual& visual = loaded._visualList[0];
     SW_EXPECT_EQUAL( 255, static_cast<int32>( visual._height ) );
     SW_EXPECT_EQUAL( 255, static_cast<int32>( visual._tintR ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( visual._tintG ) );
@@ -334,17 +334,17 @@ SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
  */
 SW_TEST_CASE( TileMapXMLTest, FlagLayerTableKeepsTheFileFormat )
 {
-    static_assert( SW_COUNT_OF( sw::kArrTileFlagLayerInfo ) == sw::kTileFlagLayerCount, "레이어마다 한 줄" );
+    static_assert( SW_COUNT_OF( sw::kTileFlagLayerInfos ) == sw::kTileFlagLayerCount, "레이어마다 한 줄" );
     for ( size_t layerIndex = 0; layerIndex < sw::kTileFlagLayerCount; ++layerIndex )
     {
-        SW_EXPECT_TRUE( sw::kArrTileFlagLayerInfo[layerIndex]._layer == static_cast<sw::TileFlagLayer>( layerIndex ) );
+        SW_EXPECT_TRUE( sw::kTileFlagLayerInfos[layerIndex]._layer == static_cast<sw::TileFlagLayer>( layerIndex ) );
     }
 
-    const sw::TileFlagLayerInfo& walkable = sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::Walkable )];
+    const sw::TileFlagLayerInfo& walkable = sw::kTileFlagLayerInfos[static_cast<size_t>( sw::TileFlagLayer::Walkable )];
     SW_EXPECT_NULL( walkable._pXMLAttribute );
     SW_EXPECT_EQUAL( uint32( 1 ), uint32( walkable._defaultValue ) );
-    SW_EXPECT_EQUAL( sw::string_view( "enc" ), sw::string_view( sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::Encounter )]._pXMLAttribute ) );
-    SW_EXPECT_EQUAL( sw::string_view( "pt" ), sw::string_view( sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::PassThrough )]._pXMLAttribute ) );
+    SW_EXPECT_EQUAL( sw::string_view( "enc" ), sw::string_view( sw::kTileFlagLayerInfos[static_cast<size_t>( sw::TileFlagLayer::Encounter )]._pXMLAttribute ) );
+    SW_EXPECT_EQUAL( sw::string_view( "pt" ), sw::string_view( sw::kTileFlagLayerInfos[static_cast<size_t>( sw::TileFlagLayer::PassThrough )]._pXMLAttribute ) );
 }
 
 /**
@@ -353,7 +353,7 @@ SW_TEST_CASE( TileMapXMLTest, FlagLayerTableKeepsTheFileFormat )
  */
 SW_TEST_CASE( TileMapXMLTest, EveryFlagLayerRoundTripsAlone )
 {
-    for ( const sw::TileFlagLayerInfo& info : sw::kArrTileFlagLayerInfo )
+    for ( const sw::TileFlagLayerInfo& info : sw::kTileFlagLayerInfos )
     {
         sw::TileMapData source;
         SW_REQUIRE_TRUE( source.resetTiles( 3, 2 ) );
@@ -362,15 +362,15 @@ SW_TEST_CASE( TileMapXMLTest, EveryFlagLayerRoundTripsAlone )
 
         sw::TileMapData loaded;
         SW_REQUIRE_TRUE( loaded.loadFromDetachedText( source.toXML() ) );
-        for ( const sw::TileFlagLayerInfo& other : sw::kArrTileFlagLayerInfo )
+        for ( const sw::TileFlagLayerInfo& other : sw::kTileFlagLayerInfos )
         {
-            const sw::vector<uint8>& listFlag = loaded.getFlagLayer( other._layer );
-            SW_REQUIRE_EQUAL( size_t( 6 ), listFlag.size() );
-            for ( size_t tileIndex = 0; tileIndex < listFlag.size(); ++tileIndex )
+            const sw::vector<uint8>& flags = loaded.getFlagLayer( other._layer );
+            SW_REQUIRE_EQUAL( size_t( 6 ), flags.size() );
+            for ( size_t tileIndex = 0; tileIndex < flags.size(); ++tileIndex )
             {
                 const bool  bFlippedTile = other._layer == info._layer && tileIndex == 4;
                 const uint8 expected     = bFlippedTile ? flipped : other._defaultValue;
-                SW_EXPECT_EQUAL( uint32( expected ), uint32( listFlag[tileIndex] ) );
+                SW_EXPECT_EQUAL( uint32( expected ), uint32( flags[tileIndex] ) );
             }
         }
     }
@@ -447,7 +447,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
 
     sw::TileMapData restored;
     SW_REQUIRE_TRUE( restored.loadFromDetachedText( data.toXML() ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), restored._listDataLayer.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), restored._dataLayerList.size() );
     int32 value = 0;
     SW_EXPECT_TRUE( restored.findDataLayer( "cost" ) == 0u );
     SW_EXPECT_TRUE( restored.findDataLayer( "footstep" ) == 1u );
@@ -460,7 +460,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
     SW_EXPECT_TRUE( restored.tryGetCellData( costLayer, 3, 3, value ) && value == 1 );
 
     const sw::string_view kHead       = "<TileMap name=\"Bad\" width=\"2\" height=\"1\"><tiles><t>1</t><t>1</t></tiles><dataLayers>";
-    const sw::string_view arrBroken[] = {
+    const sw::string_view brokenArray[] = {
         "<layer default=\"0\">1 2</layer>",                                                             // 이름 없음
         "<layer name=\"cost\">1 2</layer>",                                                             // 기본값 없음
         "<layer name=\"cost\" default=\"0\">1</layer>",                                                 // 값이 셀보다 적다
@@ -470,13 +470,13 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
     SW_EXPECT_LOG( "TileMap.InvalidDataLayer" );       // 아래 자료는 모두 일부러 깨져 있다
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" ); // 이름 · 기본값 없는 레이어(TileDataLayerParams 의 Required)
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );      // 숫자가 아닌 값(본문 칸)
-    for ( const sw::string_view broken : arrBroken )
+    for ( const sw::string_view broken : brokenArray )
     {
         sw::TileMapData                               map;
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "%#%#</dataLayers></TileMap>", kHead, broken );
         SW_EXPECT_FALSE( map.loadFromDetachedText( xml.view() ) );
-        SW_EXPECT_TRUE( map._listDataLayer.empty() && map._width == 0 );
+        SW_EXPECT_TRUE( map._dataLayerList.empty() && map._width == 0 );
     }
 }
 

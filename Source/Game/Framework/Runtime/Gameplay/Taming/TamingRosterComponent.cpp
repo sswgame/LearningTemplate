@@ -59,7 +59,7 @@ namespace sw
         }
         TamedCreatureRecord record = pTameable->makeRecord( *ratio );
         record._receipt            = creature.getObjectID();
-        _listRecord.push_back( record );
+        _records.push_back( record );
         pTameable->destroyAfterTransfer( *pManager, makeStoreUndo( record ) );
         return true;
     }
@@ -85,12 +85,12 @@ namespace sw
 
     bool TamingRosterComponent::takeBackStored( uint64 receipt, const hashed_string& speciesID )
     {
-        for ( size_t index = 0; index < _listRecord.size(); ++index )
+        for ( size_t index = 0; index < _records.size(); ++index )
         {
             // 보관한 채 진화시켰으면 재료를 이미 썼다
-            if ( _listRecord[index]._receipt != receipt || _listRecord[index]._speciesID != speciesID )
+            if ( _records[index]._receipt != receipt || _records[index]._speciesID != speciesID )
                 continue;
-            _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( index ) );
+            _records.erase( _records.begin() + static_cast<ptrdiff_t>( index ) );
             return true;
         }
         return false; // 이미 소환했다
@@ -102,7 +102,7 @@ namespace sw
         const bool               bInRange = 0 <= index && index < getStoredCount();
         if ( hasAuthority() == false || bInRange == false )
             return false;
-        const TamedCreatureRecord&    record   = _listRecord[static_cast<size_t>( index )];
+        const TamedCreatureRecord&    record   = _records[static_cast<size_t>( index )];
         const auto                    pCatalog = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies = pCatalog != nullptr ? pCatalog->findSpecies( record._speciesID ) : nullptr;
         const SceneComponent* const   pOwner   = findOwnerScene();
@@ -112,7 +112,7 @@ namespace sw
         position._x += TamingRosterComponentInternal::kSummonOffset;
         if ( TameableComponent::spawnFromRecord( *pManager, *pSpecies, record, getOwner().getHandle(), position, "Summoned" ) == nullptr )
             return false;
-        _listRecord.erase( _listRecord.begin() + index );
+        _records.erase( _records.begin() + index );
         return true;
     }
 
@@ -121,7 +121,7 @@ namespace sw
         const bool bInRange = 0 <= index && index < getStoredCount();
         if ( hasAuthority() == false || bInRange == false )
             return false;
-        TamedCreatureRecord&          record     = _listRecord[static_cast<size_t>( index )];
+        TamedCreatureRecord&          record     = _records[static_cast<size_t>( index )];
         const auto                    pCatalog   = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( record._speciesID ) : nullptr;
         InventoryComponent* const     pBag       = InventoryComponent::findForUser( getOwner() );
@@ -129,7 +129,7 @@ namespace sw
         EvolutionContext              context;
         context._level                    = record._level;
         context._friendship               = record._loyalty;
-        const EvolutionDef* const pChoice = pSpecies != nullptr ? EvolutionDef::findChoice( pSpecies->_listEvolution, context, targetID, pInventory ) : nullptr;
+        const EvolutionDef* const pChoice = pSpecies != nullptr ? EvolutionDef::findChoice( pSpecies->_evolutions, context, targetID, pInventory ) : nullptr;
         if ( pChoice == nullptr || record._evolution.commit( *pChoice, record._speciesID, pInventory, true ) == false )
         {
             SW_LOG_WARNING_ID( "Taming.EvolveRefused", "'%#' 는 지금 '%#' 로 진화할 수 없다(충성도 · 레벨 · 아이템 · 재료)", record._speciesID.c_str(), targetID.c_str() );
@@ -145,7 +145,7 @@ namespace sw
         const bool bInRange = 0 <= index && index < getStoredCount();
         if ( hasAuthority() == false || bInRange == false )
             return false;
-        TamedCreatureRecord&          record = _listRecord[static_cast<size_t>( index )];
+        TamedCreatureRecord&          record = _records[static_cast<size_t>( index )];
         const optional<hashed_string> past   = record._evolution.revert();
         if ( past.has_value() == false )
             return false;

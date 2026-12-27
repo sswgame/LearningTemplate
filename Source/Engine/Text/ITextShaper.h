@@ -65,7 +65,7 @@ namespace sw
         ITextShaper( ITextShaper&& )                 = delete;
         ITextShaper& operator=( ITextShaper&& )      = delete;
 
-        /** @brief @p run 을 셰이핑해 @p inoutListGlyph 뒤에 붙입니다. */
-        virtual void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const = 0;
+        /** @brief @p run 을 셰이핑해 @p inoutGlyphs 뒤에 붙입니다. */
+        virtual void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutGlyphs ) const = 0;
     };
 } // namespace sw

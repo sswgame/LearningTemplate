@@ -38,6 +38,6 @@ namespace sw
         /** @brief 값을 버퍼 크기와 셰이더 가정이 깨지지 않는 범위로 자릅니다. */
         void sanitize();
         /** @brief 쉬는 모양의 점을 가닥 순서로 채웁니다(점 수 = 가닥 × 점). xyz 는 로컬 자리, w 는 뿌리 0 에서 끝 1 까지의 비율입니다. `sanitize` 를 거친 값이어야 합니다. */
-        void buildRestPoints( vector<float4>& outListPoint ) const;
+        void buildRestPoints( vector<float4>& outPoints ) const;
     };
 } // namespace sw

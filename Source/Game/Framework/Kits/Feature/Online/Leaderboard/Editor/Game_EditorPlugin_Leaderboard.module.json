@@ -2,7 +2,7 @@
     "_name": "Game_EditorPlugin_Leaderboard",
     "_type": "EditorExtension",
     "_description": "Leaderboard 키트의 에디터 확장 — 순위표(*.leaderboards.xml)의 보드 · 시즌 · 보상 구간 · 업적을 서버와 같은 규칙으로 검사하며 고치는 Leaderboard Editor 패널",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "EditorModule"
         },
@@ -10,10 +10,10 @@
             "_name": "Game_Leaderboard"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

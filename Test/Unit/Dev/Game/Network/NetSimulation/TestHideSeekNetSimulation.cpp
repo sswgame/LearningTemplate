@@ -43,11 +43,11 @@ namespace
         static constexpr uint32      kPlayerCount = 3;
         static constexpr float32     kSpacing     = 8.0f; ///< 잡는 반지름보다 멀다
         static constexpr float32     kOutside     = 200.0f;
-        static constexpr const utf8* kArrPlayerName[kPlayerCount]{ "Player0", "Player1", "Player2" };
+        static constexpr const utf8* kPlayerNames[kPlayerCount]{ "Player0", "Player1", "Player2" };
 
         bool _bClientPawn{ false }; ///< 클라이언트의 1 번 자리 몸에도 폰을 둬 세션이 입력을 보내고 예측을 남기게 한다
 
-        static GameObject* findPlayer( NetSimulationWorld& world, uint32 index ) { return world.getObjectManager().findGameObjectByName( hashed_string( kArrPlayerName[index] ) ); }
+        static GameObject* findPlayer( NetSimulationWorld& world, uint32 index ) { return world.getObjectManager().findGameObjectByName( hashed_string( kPlayerNames[index] ) ); }
 
         static size_t countStrokes( NetSimulationWorld& world, uint32 index )
         {
@@ -74,7 +74,7 @@ namespace
             pMatch->addComponent<HideSeekNetSessionComponent>();
             for ( uint32 index = 0; index < kPlayerCount; ++index )
             {
-                GameObject* pPlayer = manager.createGameObject( hashed_string( kArrPlayerName[index] ) );
+                GameObject* pPlayer = manager.createGameObject( hashed_string( kPlayerNames[index] ) );
                 pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ kSpacing * static_cast<float32>( index ), 0.0f, 0.0f } );
                 pPlayer->addTag( "HideSeek.Player"_tag );
                 pPlayer->addComponent<PaintColorComponent>();

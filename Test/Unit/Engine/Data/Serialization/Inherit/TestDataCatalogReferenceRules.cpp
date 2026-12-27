@@ -51,12 +51,12 @@ namespace
     constexpr const utf8* kKeyTable = R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <Field owner="LootComponent" field="_item" tag="ItemDef"/>
-  <Field owner="LootComponent" field="_listItem" tag="ItemDef"/>
+  <Field owner="LootComponent" field="_itemList" tag="ItemDef"/>
 </DataCatalogReferenceTable>)";
 
-    constexpr const utf8* kLootScene = R"(<Scene><gameObjects><node id="1"><GameObject><_listComponent>
-  <LootComponent _item="helmet_knight"><_listItem><item>cape_rogue</item><item> my_extra </item></_listItem></LootComponent>
-</_listComponent></GameObject></node></gameObjects></Scene>)";
+    constexpr const utf8* kLootScene = R"(<Scene><gameObjects><node id="1"><GameObject><_components>
+  <LootComponent _item="helmet_knight"><_itemList><item>cape_rogue</item><item> my_extra </item></_itemList></LootComponent>
+</_components></GameObject></node></gameObjects></Scene>)";
 
     /** @brief 글 @p xmlText 를 데이터 문서로 읽어(`_base` 를 펼친다) @p inoutCheck 에 넘깁니다. */
     void addDataText( DataCatalogKeyCheck& inoutCheck, string_view xmlText, string_view sourceName )
@@ -288,11 +288,11 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     SW_REQUIRE_TRUE( rules.findKeyTarget( "ItemDef" ) != nullptr );
     SW_EXPECT_EQUAL( string( "id" ), rules.findKeyTarget( "ItemDef" )->_targetKey );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_listItem" ) != nullptr );
+    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_itemList" ) != nullptr );
     SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_other" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Field owner="A" field="_b" tag="Missing"/></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_listItem" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
+    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_itemList" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
     SW_EXPECT_TRUE( rules.findKeyField( "A", "_b" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E"/><CatalogKey tag="T" catalog="C" entry="E"/></DataCatalogReferenceTable>)", "table" ) );
@@ -333,7 +333,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
-    addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_listItem><item>my_extra</item><item>None</item><item>gone</item></_listItem></LootComponent></GameObject></Prefab>)",
+    addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_itemList><item>my_extra</item><item>None</item><item>gone</item></_itemList></LootComponent></GameObject></Prefab>)",
                  "game/prefabs/test/loot.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
@@ -342,7 +342,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
     // 열거자 표(`EnumArray<E, CatalogKey<T>>`)의 `<entry>` 값도 본다. 빈 값은 명시적 없음이다.
     DataCatalogKeyCheck mapCheck( rules );
     addDataText( mapCheck, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
-    addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_listItem><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_listItem></LootComponent></GameObject></Prefab>)",
+    addDataText( mapCheck, R"(<Prefab><GameObject><LootComponent><_itemList><entry key="A">my_extra</entry><entry key="B"></entry><entry key="C">gone</entry></_itemList></LootComponent></GameObject></Prefab>)",
                  "game/prefabs/test/lootmap.prefab.xml" );
     SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
     SW_EXPECT_FALSE( mapCheck.validate() );
@@ -384,9 +384,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, SingleEntryFileDefinesItsEntry )
     SW_EXPECT_TRUE( check.validate() );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( R"(<Item id="helmet_knight"/>)", "test" ) );
-    vector<string_view> listID;
-    DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *rules.findKeyTarget( "ItemDef" ), listID );
-    SW_EXPECT_EQUAL( size_t( 1 ), listID.size() );
+    vector<string_view> ids;
+    DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *rules.findKeyTarget( "ItemDef" ), ids );
+    SW_EXPECT_EQUAL( size_t( 1 ), ids.size() );
 }
 
 /**
@@ -423,12 +423,12 @@ SW_TEST_CASE( DataCatalogReferencesTest, ElementRowFindsCatalogDefinitionKeys )
   <CatalogKey tag="ActionDef" catalog="Western" entry="Honor/Action"/>
   <Element type="TurretDef" catalog="Turrets" path="Turret"/>
   <Field owner="TurretDef" field="_lootID" tag="ItemDef" attribute="loot"/>
-  <Field owner="TurretDef" field="_listSpare" tag="ItemDef"/>
+  <Field owner="TurretDef" field="_spareList" tag="ItemDef"/>
   <Field owner="TurretDef" field="_action" tag="ActionDef"/>
 </DataCatalogReferenceTable>)",
                                                  "table" ) );
     SW_EXPECT_EQUAL( string( "loot" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_lootID" ) ) );
-    SW_EXPECT_EQUAL( string( "listSpare" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_listSpare" ) ) );
+    SW_EXPECT_EQUAL( string( "listSpare" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_spareList" ) ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<Turrets><Turret id="t" loot="coin" listSpare="coin, gone" action="help"/></Turrets>)", "game/data/test/turrets.xml" );
     addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
@@ -464,8 +464,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     SW_REQUIRE_TRUE( pRules != nullptr );
     const DataCatalogReferenceRules&  rules = *pRules;
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
-    vector<PropertyRecord>            listRecord;
-    vector<pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
+    vector<PropertyRecord>            records;
+    vector<pair<string, string>> parents; // (형식, 부모 형식 이름 — 이름공간 뺌)
     TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
@@ -473,8 +473,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         const size_t      colon    = parent.rfind( ':' );
         const string_view leafName = colon == string_view::npos ? parent : parent.substr( colon + 1 );
         if ( leafName.empty() == false )
-            listParent.emplace_back( string( type._name.view() ), string( leafName ) );
-        for ( const PropertyInfo& prop : type._listProperty )
+            parents.emplace_back( string( type._name.view() ), string( leafName ) );
+        for ( const PropertyInfo& prop : type._propertyList )
         {
             PropertyRecord record;
             record._owner           = string( type._name.view() );
@@ -485,52 +485,52 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             record._attribute       = XMLFields::getAttributeName( prop );
             record._bContainer      = prop._bIsContainer != SW_FALSE;
             record._bComponentOwner = type._addComponent != nullptr;
-            listRecord.push_back( std::move( record ) );
+            records.push_back( std::move( record ) );
         }
     } );
     const auto isKey = [&keyTypeName]( const PropertyRecord& record )
     { return record._typeName == keyTypeName.view() || record._elementTypeName == keyTypeName.view(); };
-    const auto findRecord = [&listRecord]( string_view owner, string_view field ) -> const PropertyRecord*
+    const auto findRecord = [&records]( string_view owner, string_view field ) -> const PropertyRecord*
     {
-        return VectorUtil::findIf( listRecord, [owner, field]( const PropertyRecord& record )
+        return VectorUtil::findIf( records, [owner, field]( const PropertyRecord& record )
         { return record._owner == owner && record._field == field; } );
     };
-    const auto isLoadedType = [&listRecord]( string_view owner )
+    const auto isLoadedType = [&records]( string_view owner )
     {
-        return ContainerUtil::containsIf( listRecord, [owner]( const PropertyRecord& record )
+        return ContainerUtil::containsIf( records, [owner]( const PropertyRecord& record )
         { return record._owner == owner; } );
     };
     // 키를 든 형식: 키 칸이 있거나 `<Struct>` 줄의 주인이다(구조체 안의 구조체).
-    unordered_set<string> uniqueKeyHolder;
-    unordered_set<string> uniqueComponent;
-    unordered_set<string> uniqueSequenceElement;
-    for ( const PropertyRecord& record : listRecord )
+    unordered_set<string> keyHolderSet;
+    unordered_set<string> componentSet;
+    unordered_set<string> sequenceElementSet;
+    for ( const PropertyRecord& record : records )
     {
         if ( isKey( record ) )
-            uniqueKeyHolder.insert( record._owner );
+            keyHolderSet.insert( record._owner );
         if ( record._bComponentOwner )
-            uniqueComponent.insert( record._owner );
+            componentSet.insert( record._owner );
         if ( record._bContainer && record._elementTypeName.empty() == false )
-            uniqueSequenceElement.insert( record._elementTypeName );
+            sequenceElementSet.insert( record._elementTypeName );
     }
     for ( const DataCatalogKeyStruct& row : rules.getStructRows() )
     {
-        uniqueKeyHolder.insert( row._owner );
+        keyHolderSet.insert( row._owner );
     }
-    vector<string>                           listProblem;
+    vector<string>                           problems;
     StringBuilder<constant::buffer::kMax512> problem;
     // 키를 든 형식을 물려받은 형식도 키를 든다(바탕의 바탕까지 — 더 늘지 않을 때까지 돈다).
     for ( bool bGrown = true; bGrown; )
     {
         bGrown = false;
-        for ( const auto& [typeName, parentName] : listParent )
+        for ( const auto& [typeName, parentName] : parents )
         {
-            if ( ContainerUtil::contains( uniqueKeyHolder, parentName ) == false )
+            if ( ContainerUtil::contains( keyHolderSet, parentName ) == false )
                 continue;
             const DataCatalogKeyDerived* pRow = rules.findKeyDerived( typeName );
-            if ( ContainerUtil::contains( uniqueKeyHolder, typeName ) == false )
+            if ( ContainerUtil::contains( keyHolderSet, typeName ) == false )
             {
-                uniqueKeyHolder.insert( typeName );
+                keyHolderSet.insert( typeName );
                 bGrown = true;
             }
             else if ( pRow != nullptr )
@@ -541,11 +541,11 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             {
                 problem.clear();
                 problem.appendFormat( "%# derives from the key holder %# but has no <Derived type base> row with that base - the cook would not see the inherited key fields", typeName, parentName );
-                VectorUtil::addUnique( listProblem, problem.view() );
+                VectorUtil::addUnique( problems, problem.view() );
             }
         }
     }
-    for ( const PropertyRecord& record : listRecord )
+    for ( const PropertyRecord& record : records )
     {
         if ( isKey( record ) )
         {
@@ -556,10 +556,10 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             else if ( pRow->_tag != record._tag )
                 problem.appendFormat( "%#::%# is CatalogKey<%#> but its row says %#", record._owner, record._field, record._tag, pRow->_tag );
             if ( problem.size() > 0 )
-                listProblem.push_back( string( problem.view() ) );
+                problems.push_back( string( problem.view() ) );
             continue;
         }
-        if ( record._bContainer == false && ContainerUtil::contains( uniqueKeyHolder, record._typeName ) )
+        if ( record._bContainer == false && ContainerUtil::contains( keyHolderSet, record._typeName ) )
         {
             const DataCatalogKeyStruct* pRow = rules.findKeyStruct( record._owner, record._field );
             problem.clear();
@@ -568,7 +568,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             else if ( pRow->_type != record._typeName )
                 problem.appendFormat( "%#::%# is %# but its <Struct> row says %#", record._owner, record._field, record._typeName, pRow->_type );
             if ( problem.size() > 0 )
-                listProblem.push_back( string( problem.view() ) );
+                problems.push_back( string( problem.view() ) );
         }
     }
     for ( const DataCatalogKeyField& row : rules.getFieldRows() )
@@ -580,36 +580,36 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "%#::%# row names no CatalogKey field", row._owner, row._field );
-            listProblem.push_back( string( problem.view() ) );
+            problems.push_back( string( problem.view() ) );
             continue;
         }
         const bool                   bStructType = ContainerUtil::containsIf( rules.getStructRows(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
-        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
+        const bool                   bKnownOwner = ContainerUtil::contains( componentSet, row._owner ) || ContainerUtil::contains( sequenceElementSet, row._owner ) || bStructType || pElement != nullptr;
         if ( bKnownOwner == false )
         {
             problem.clear();
             problem.appendFormat( "%# (field %#) is not a component, a list element, a <Struct> type or an <Element> type - the cook cannot find it", row._owner, row._field );
-            listProblem.push_back( string( problem.view() ) );
+            problems.push_back( string( problem.view() ) );
         }
         if ( pElement != nullptr && DataCatalogReferenceRules::findElementAttribute( row ) != pRecord->_attribute )
         {
             problem.clear();
             problem.appendFormat( "%#::%# is written as '%#' in the catalog but the row reads '%#'", row._owner, row._field, pRecord->_attribute,
                                   DataCatalogReferenceRules::findElementAttribute( row ) );
-            listProblem.push_back( string( problem.view() ) );
+            problems.push_back( string( problem.view() ) );
         }
     }
     for ( const DataCatalogKeyDerived& row : rules.getDerivedRows() )
     {
-        const bool bMatches = ContainerUtil::containsIf( listParent, [&row]( const pair<string, string>& parent )
+        const bool bMatches = ContainerUtil::containsIf( parents, [&row]( const pair<string, string>& parent )
         { return parent.first == row._type && parent.second == row._base; } );
         if ( isLoadedType( row._type ) && bMatches == false )
         {
             problem.clear();
             problem.appendFormat( "<Derived type=\"%#\" base=\"%#\"> row does not match the reflected base type", row._type, row._base );
-            listProblem.push_back( string( problem.view() ) );
+            problems.push_back( string( problem.view() ) );
         }
     }
     for ( const DataCatalogKeyStruct& row : rules.getStructRows() )
@@ -622,14 +622,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             problem.clear();
             problem.appendFormat( "%#::%# <Struct> row names no %# field", row._owner, row._field, row._type );
-            listProblem.push_back( string( problem.view() ) );
+            problems.push_back( string( problem.view() ) );
         }
     }
-    for ( const string& problem : listProblem )
+    for ( const string& problem : problems )
     {
         SW_LOG_ERROR_ID( "DataCatalogReferencesTest.FieldRowMismatch", "%# (%#)", problem, DataCatalogReferenceRules::kTableAssetID );
     }
-    SW_EXPECT_TRUE( listProblem.empty() );
+    SW_EXPECT_TRUE( problems.empty() );
 }
 
 SW_TEST_FILE_END()

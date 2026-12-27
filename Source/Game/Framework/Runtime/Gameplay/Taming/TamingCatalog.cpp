@@ -43,7 +43,7 @@ namespace sw
         EvolutionContext context;
         context._level      = level;
         context._friendship = loyalty;
-        for ( const EvolutionDef& evolution : _listEvolution )
+        for ( const EvolutionDef& evolution : _evolutions )
         {
             if ( evolution.isMet( context ) && evolution.hasMaterials( nullptr, false ) )
                 return &evolution;
@@ -53,25 +53,25 @@ namespace sw
 
     bool TamingCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<TamingCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<TamingCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&TamingCatalog::loadSpecies>( "Species" ).uncounted(),
         };
         // 진화 대상 종의 존재는 카탈로그 공용 참조 검사(XMLCatalog.UnknownReference)가 본다
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ).isClean();
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ).isClean();
     }
 
     bool TamingCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
         PropertyReadResult<TamingSpeciesDef> read = XMLFields::readProperties<TamingSpeciesDef>( node, context );
         using Element                             = XMLCatalogElement<TamingSpeciesDef>;
-        static constexpr Element kArrElement[]    = {
-            Element::of<&TamingSpeciesDef::_listEvolution>( "Evolve" ),
+        static constexpr Element kElements[]      = {
+            Element::of<&TamingSpeciesDef::_evolutions>( "Evolve" ),
         };
-        bool bValid = XMLElementReadResult::readChildren( read._value, node, context, kArrElement, XMLSourceText{} ).isClean() && read._bValid;
+        bool bValid = XMLElementReadResult::readChildren( read._value, node, context, kElements, XMLSourceText{} ).isClean() && read._bValid;
         // 길든 생물에는 시간대 · 장소 · 교환을 주는 곳이 없다.
         constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kMaterial;
-        for ( const EvolutionDef& evolution : read._value._listEvolution )
+        for ( const EvolutionDef& evolution : read._value._evolutions )
         {
             const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
             if ( pUnsupported == nullptr )

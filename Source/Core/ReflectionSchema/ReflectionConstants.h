@@ -35,7 +35,7 @@ namespace sw::constant::reflection
     inline constexpr ReadLimits kParentChainLimits = ReadLimits::depthOnly( 32 );
     /**
      * @brief 값 하나를 걸을 때(구조체 값 · 시퀀스 원소로 내려가기) 중첩 깊이의 상한입니다.
-     * @details 재귀 데이터(`struct Node { vector<Node> _listChild; }`)는 데이터가 깊이를 정해 상한에 닿을 수 있다. 닿으면 걷기 · 검증은 오류로 알리고 멈춘다.
+     * @details 재귀 데이터(`struct Node { vector<Node> _children; }`)는 데이터가 깊이를 정해 상한에 닿을 수 있다. 닿으면 걷기 · 검증은 오류로 알리고 멈춘다.
      *          조용히 끝내면 저장이 칸을 빠뜨리고 검증이 통과로 끝난다. 타입 그래프의 순환 막기(값 타입이 서로를 담는 사슬 — 상태 배치 해시 · 상태 읽기 포함)도 이 상한을 쓴다.
      */
     inline constexpr ReadLimits kValueLimits = ReadLimits::depthOnly( 32 );

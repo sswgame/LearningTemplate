@@ -1,9 +1,9 @@
 <AssetMeta _guid="d2daae35aafbba4a0aa48e5edd65414b" _source="t_guns_batch1_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="4217a9dd685535f5132751b867270b93" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

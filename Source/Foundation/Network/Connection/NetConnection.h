@@ -143,8 +143,8 @@ namespace sw
          * @details 메시지는 1 바이트 이상(첫 바이트가 종류)이고 `kMaxSingleMessageSize` 이하여야 합니다. 어기면 오류 로그와 함께 false 이고 통지도 나지 않습니다.
          */
         [[nodiscard]] bool sendNotifiedMessage( const uint8* pData, int32 size, uint32 tag, NetReliableOrder order = NetReliableOrder::Independent );
-        /** @brief 판정이 난 전달 통지를 @p inoutListNotification 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
-        void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification );
+        /** @brief 판정이 난 전달 통지를 @p inoutNotifications 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
+        void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutNotifications );
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
         static int32 getMaxMessageSize( NetChannelType channel );
         /**
@@ -187,7 +187,7 @@ namespace sw
         const NetConnectionStats& getStats() const { return _stats; }
         int32                     getPendingReliableCount() const;
         /** @brief 보낼 줄에서 기다리는 비신뢰 메시지 수입니다. 0 보다 크면 앞 패킷이 다 싣지 못했다(대역폭 포화). */
-        int32 getQueuedUnreliableCount() const { return static_cast<int32>( _listOutgoingUnreliable.size() ); }
+        int32 getQueuedUnreliableCount() const { return static_cast<int32>( _outgoingUnreliableList.size() ); }
         /**
          * @brief 트레이스 흐름 id 를 만들 연결 신원(양쪽 솔트의 XOR 토큰, 이쪽 역할)을 줍니다. `NetEndpoint` 가 연결이 맺어질 때 부릅니다. `reset` 이 지웁니다.
          * @details 신원이 있는 동안 모든 채널의 메시지가 흐름을 남긴다(`NetFlowLog` — 타임라인이 기록할 때만). 채널마다 양쪽이 같게 아는 번호가 다르다(`recordFlow`).
@@ -200,9 +200,9 @@ namespace sw
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
-            uint16               _arrReliableID[kMaxReliablePerPacket]{};
-            uint32               _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
-            uint8                _arrNotifiedType[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
+            uint16               _reliableIDs[kMaxReliablePerPacket]{};
+            uint32               _notifiedTags[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
+            uint8                _notifiedTypes[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
             MonotonicNanoseconds _time{};
             int32                _byteCount{ 0 };
             int32                _reliableCount{ 0 };
@@ -266,7 +266,7 @@ namespace sw
         /** @brief 채널 하나의 받은 메시지 큐입니다. 넣고 꺼낼 때 `pushIncoming` · `popIncoming` 이 바이트를 함께 센다. */
         struct IncomingQueue
         {
-            deque<SecretBuffer> _listMessage{};
+            deque<SecretBuffer> _messages{};
             int32               _byteCount{ 0 }; ///< 쌓인 메시지 바이트 + 메시지마다 `kIncomingMessageOverheadBytes`
         };
 
@@ -326,11 +326,11 @@ namespace sw
         /** @brief 순서만 메시지를 종류마다 가장 새 것 하나씩 싣습니다. 못 실은 것은 다음 패킷으로 남깁니다. */
         void writeSequencedMessages( PacketBody& body );
         /** @brief 순서만 채널 흐름 목록에서 @p type 의 흐름을 찾고, 없으면 번호 0 으로 더합니다. */
-        static SequencedStream& getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 type );
+        static SequencedStream& getOrCreateSequencedStream( vector<SequencedStream>& streams, uint8 type );
         /** @brief 비신뢰 메시지를 들어가는 만큼 싣습니다. 못 실은 것은 다음 패킷으로 남깁니다. */
         void writeUnreliableMessages( PacketBody& body );
 
-        /** @brief 패킷의 메시지를 모두 읽어 `_listParsedScratch` 에 둡니다. 깨졌으면 false 이고, 그때는 아무것도 적용하지 않습니다. */
+        /** @brief 패킷의 메시지를 모두 읽어 `_parsedScratchList` 에 둡니다. 깨졌으면 false 이고, 그때는 아무것도 적용하지 않습니다. */
         [[nodiscard]] bool parseMessages( BitReader& reader );
         /**
          * @brief 읽은 메시지 하나를 채널 규칙대로 받은 큐나 신뢰 슬롯에 넣습니다(중복 · 창 밖 · 늦은 순서만은 버린다).
@@ -372,23 +372,23 @@ namespace sw
         KeyedRingBuffer<ReceivedPacket, NetSequence, kPacketWindow>                            _receivedPackets;
         KeyedRingBuffer<OutgoingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _outgoingReliable;
         KeyedRingBuffer<IncomingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _incomingReliable;
-        EnumArray<NetChannelType, IncomingQueue>                                               _arrIncoming;
-        vector<SecretBuffer>                                                                   _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
-        deque<QueuedUnreliable>                                                                _listOutgoingUnreliable;
-        vector<HeldUnreliable>                                                                 _listHeldUnreliable;       ///< 앞선 신뢰 메시지를 기다리는 받은 비신뢰(온 순서)
-        vector<ParsedMessage>                                                                  _listParsedScratch;        ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
-        vector<SequencedStream>                                                                _listSequencedReceive;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
-        vector<SequencedStream>                                                                _listSequencedSend;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
-        SecretBuffer                                                                           _listReliableAssembly;     ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
-        vector<SecretBuffer>                                                                   _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(지운 용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
-        vector<NetDeliveryNotification>                                                        _listDeliveryNotification; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
+        EnumArray<NetChannelType, IncomingQueue>                                               _incomingArray;
+        vector<SecretBuffer>                                                                   _outgoingSequencedList; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
+        deque<QueuedUnreliable>                                                                _outgoingUnreliableList;
+        vector<HeldUnreliable>                                                                 _heldUnreliableList;    ///< 앞선 신뢰 메시지를 기다리는 받은 비신뢰(온 순서)
+        vector<ParsedMessage>                                                                  _parsedScratchList;     ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
+        vector<SequencedStream>                                                                _sequencedReceives;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
+        vector<SequencedStream>                                                                _sequencedSends;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
+        SecretBuffer                                                                           _reliableAssemblyBytes; ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
+        vector<SecretBuffer>                                                                   _spareBuffers;          ///< 다 쓴 메시지 버퍼(지운 용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
+        vector<NetDeliveryNotification>                                                        _deliveryNotifications; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
         NetConnectionStats                                                                     _stats;
         MonotonicNanoseconds                                                                   _lastStatsTime;
         MonotonicNanoseconds                                                                   _lastAckRequestTime;   ///< 확인을 요청한 패킷을 마지막으로 보낸 시각. min() 이면 아직 없다.
         uint64                                                                                 _orderedSentCount;     ///< 신뢰 순서 채널에 넣은 메시지 수
         uint64                                                                                 _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
         uint64                                                                                 _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)
-        int32                                                                                  _heldByteCount;        ///< `_listHeldUnreliable` 의 바이트(메시지마다 `kIncomingMessageOverheadBytes` 를 더한다)
+        int32                                                                                  _heldByteCount;        ///< `_heldUnreliableList` 의 바이트(메시지마다 `kIncomingMessageOverheadBytes` 를 더한다)
         uint8                                                                                  _bFlowIdentity;        ///< 흐름 신원이 있다 — 없으면 흐름을 남기지 않는다
         NetPeerRole                                                                            _flowLocalRole;        ///< 이쪽 역할(흐름 id 의 보낸 쪽을 가른다)
         uint16                                                                                 _nextPacketSequence;

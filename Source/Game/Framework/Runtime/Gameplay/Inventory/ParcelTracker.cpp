@@ -23,7 +23,7 @@ namespace sw
     } // namespace
 
     ParcelTracker::ParcelTracker( const DeliveryRules& rates )
-        : _listParcel{}
+        : _parcels{}
         , _rates{ rates }
         , _nextID{ 1 }
     {
@@ -57,7 +57,7 @@ namespace sw
 
         const int32    perDay = MathUtil::max( 1, _rates._distancePerDay );
         DeliveryParcel parcel;
-        parcel._listPiece.push_back( bag.takeFromSlot( bagSlot, count ) );
+        parcel._pieces.push_back( bag.takeFromSlot( bagSlot, count ) );
         parcel._origin      = origin;
         parcel._destination = destination;
         parcel._feeDue      = bCollectOnDelivery ? fee : 0;
@@ -66,33 +66,33 @@ namespace sw
         parcel._daysLeft    = parcel._travelDays;
         if ( pOutParcelID != nullptr )
             *pOutParcelID = parcel._id;
-        _listParcel.push_back( std::move( parcel ) );
+        _parcels.push_back( std::move( parcel ) );
         return DeliveryResult::Ok;
     }
 
     DeliveryResult ParcelTracker::claim( int32 parcelID, const hashed_string& place, StorageVault& vault, Wallet& wallet )
     {
-        const optional<int32> index = VectorUtil::findIndexBy<&DeliveryParcel::_id, int32>( _listParcel, parcelID );
+        const optional<int32> index = VectorUtil::findIndexBy<&DeliveryParcel::_id, int32>( _parcels, parcelID );
         if ( index.has_value() == false )
             return DeliveryResult::UnknownParcel;
-        const DeliveryParcel& parcel = _listParcel[static_cast<size_t>( *index )];
+        const DeliveryParcel& parcel = _parcels[static_cast<size_t>( *index )];
         if ( parcel._destination != place )
             return DeliveryResult::NotHere;
         if ( parcel._daysLeft > 0 )
             return DeliveryResult::InTransit;
         if ( wallet.canAfford( _rates._currency, parcel._feeDue ) == false )
             return DeliveryResult::NotEnoughMoney;
-        if ( vault.receive( parcel._listPiece ) != StorageResult::Ok )
+        if ( vault.receive( parcel._pieces ) != StorageResult::Ok )
             return DeliveryResult::NoRoom;
         if ( parcel._feeDue > 0 )
             (void)wallet.trySpend( _rates._currency, parcel._feeDue ); // 위에서 잔액을 확인했고 그 사이 지갑을 쓰지 않았다
-        VectorUtil::removeAt( _listParcel, static_cast<size_t>( *index ) );
+        VectorUtil::removeAt( _parcels, static_cast<size_t>( *index ) );
         return DeliveryResult::Ok;
     }
 
     void ParcelTracker::advanceDay()
     {
-        for ( DeliveryParcel& parcel : _listParcel )
+        for ( DeliveryParcel& parcel : _parcels )
         {
             if ( parcel._daysLeft > 0 )
             {
@@ -115,20 +115,20 @@ namespace sw
 
     const DeliveryParcel* ParcelTracker::findParcel( int32 parcelID ) const
     {
-        return VectorUtil::findBy<&DeliveryParcel::_id>( _listParcel, parcelID );
+        return VectorUtil::findBy<&DeliveryParcel::_id>( _parcels, parcelID );
     }
 
     void ParcelTracker::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
         io.value( _nextID );
-        uint32 parcelCount = static_cast<uint32>( _listParcel.size() );
+        uint32 parcelCount = static_cast<uint32>( _parcels.size() );
         io.count( ParcelTrackerInternal::kParcelMinBytes, parcelCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-            _listParcel.assign( parcelCount, DeliveryParcel{} );
-        for ( DeliveryParcel& parcel : _listParcel )
+            _parcels.assign( parcelCount, DeliveryParcel{} );
+        for ( DeliveryParcel& parcel : _parcels )
         {
             io.value( parcel._origin );
             io.value( parcel._destination );
@@ -138,14 +138,14 @@ namespace sw
             io.value( parcel._daysLeft );
             io.value( parcel._daysWaiting );
             io.value( parcel._bReturned );
-            uint32 pieceCount = static_cast<uint32>( parcel._listPiece.size() );
+            uint32 pieceCount = static_cast<uint32>( parcel._pieces.size() );
             io.count( Inventory::kSlotStateMinBytes, pieceCount );
             const bool bParcelValid = 0 <= parcel._feeDue && 0 < parcel._id && parcel._id < _nextID && 0 <= parcel._daysLeft && 0 <= parcel._daysWaiting && 0 < pieceCount;
             if ( io.validate( bParcelValid ) == false )
                 return;
             if ( io.isReading() )
-                parcel._listPiece.assign( pieceCount, InventorySlot{} );
-            for ( InventorySlot& piece : parcel._listPiece )
+                parcel._pieces.assign( pieceCount, InventorySlot{} );
+            for ( InventorySlot& piece : parcel._pieces )
             {
                 Inventory::serializeSlot( io, piece );
             }

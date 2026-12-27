@@ -38,7 +38,7 @@ namespace
         {
             if ( tokenSize != kTokenSize || pToken[0] != kKnownToken )
                 return false;
-            for ( uint8& byte : outSecret._arrByte )
+            for ( uint8& byte : outSecret._byteArray )
             {
                 byte = kSecretByte;
             }
@@ -89,9 +89,9 @@ namespace
         [[nodiscard]] bool makeBotParams( uint8 tokenByte, uint32 wireVersion, NetSessionParams& outParams ) const
         {
             NetConnectCredentials credentials;
-            credentials._arrToken[0] = tokenByte;
+            credentials._tokens[0] = tokenByte;
             credentials._tokenSize   = kTokenSize;
-            for ( uint8& byte : credentials._secret._arrByte )
+            for ( uint8& byte : credentials._secret._byteArray )
             {
                 byte = kSecretByte;
             }

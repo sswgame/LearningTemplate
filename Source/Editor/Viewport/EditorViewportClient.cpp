@@ -69,7 +69,7 @@ namespace sw::editor
         , _hudView{}
         , _visualizerStats{}
         , _visualizerDrawList{}
-        , _listScreenBillboard{}
+        , _screenBillboards{}
         , _assetPlacement{}
         , _contextMenuObjectID{ 0 }
         , _contextMenuWorldPosition{}
@@ -90,7 +90,7 @@ namespace sw::editor
 
     uint32 EditorViewportClient::findDrawnBillboardGlyph( uint64 objectID ) const
     {
-        for ( const EditorVisualizerScreenBillboard& badge : _listScreenBillboard )
+        for ( const EditorVisualizerScreenBillboard& badge : _screenBillboards )
         {
             if ( badge._objectID == objectID )
                 return badge._codePoint;
@@ -234,10 +234,10 @@ namespace sw::editor
         {
             const float4x4& viewProj = frame._viewProj;
 
-            float32 arrView[EditorViewportClientInternal::kGizmoMatrixSize];
-            float32 arrProj[EditorViewportClientInternal::kGizmoMatrixSize];
-            EditorViewportProjection::storeGizmoMatrix( arrView, frame._view );
-            EditorViewportProjection::storeGizmoMatrix( arrProj, frame._projection );
+            float32 views[EditorViewportClientInternal::kGizmoMatrixSize];
+            float32 projs[EditorViewportClientInternal::kGizmoMatrixSize];
+            EditorViewportProjection::storeGizmoMatrix( views, frame._view );
+            EditorViewportProjection::storeGizmoMatrix( projs, frame._projection );
 
             // 격자, 시각화, 자, 통계, 방향 큐브는 창의 그리기 목록에 그린다. 캔버스로 자르지 않으면 화면 밖으로 뻗은 선(카메라 절두체 등)이
             // 탭과 툴바 위까지 그려진다. 기즈모는 ImGuizmo 가 같은 사각형(SetRect)으로 자른다.
@@ -245,7 +245,7 @@ namespace sw::editor
             const ImVec2 canvasMax{ imagePosition.x + canvasSize._x, imagePosition.y + canvasSize._y };
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             if ( _overlayBars._bShowGrid )
-                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
+                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, views, projs, _camera.getPosition(), _overlayBars._viewDimension );
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
             EditorViewportToolSubsystem& tools = getInEditorScope<EditorViewportToolSubsystem>();
@@ -265,9 +265,9 @@ namespace sw::editor
             // 선택 상자는 변환 세대가 오른 프레임에 다시 모은다 — 밀린 변환을 먼저 반영해야 새 세대에 옛 상자를 담지 않는다.
             EditorViewportClientViewModel::flushSceneTransforms();
             _visualizerDrawList.gatherAll( visualizerArgs, _overlayBars._visualizerToggles );
-            EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _listScreenBillboard );
+            EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _screenBillboards );
 
-            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _overlayBars._bShowRuler, _overlayBars._viewDimension );
+            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, views, projs, _overlayBars._bShowRuler, _overlayBars._viewDimension );
             pCanvasDrawList->PopClipRect();
 
             // 피킹과 호버는 기즈모보다 먼저 본다. ImGuizmo::IsOver · IsUsing 은 지난 프레임에 그린 기즈모의 상태다.
@@ -277,15 +277,15 @@ namespace sw::editor
             const optional<uint32>                            cubeHandle = _overlayBars._bShowOrientationCube && bCanvasHovered ? cubeLayout.findHandleAt( mousePosition ) : nullopt;
             const bool                                        bCubePress = cubeHandle.has_value() && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
             if ( bCubePress )
-                _camera.orbitTo( cubeLayout._arrHandle[*cubeHandle]._targetRotation );
+                _camera.orbitTo( cubeLayout._handles[*cubeHandle]._targetRotation );
             const bool              bGizmoBusy = _gizmo.isMouseOverDrawnGizmo();
             EditorViewportPickInput pickInput{};
-            pickInput._viewProj             = viewProj;
-            pickInput._canvasPosition       = canvasPosition;
-            pickInput._canvasSize           = canvasSize;
-            pickInput._skipObjectID         = frame._cameraObjectID;
-            pickInput._pListScreenBillboard = &_listScreenBillboard;
-            pickInput._viewDimension        = _overlayBars._viewDimension;
+            pickInput._viewProj          = viewProj;
+            pickInput._canvasPosition    = canvasPosition;
+            pickInput._canvasSize        = canvasSize;
+            pickInput._skipObjectID      = frame._cameraObjectID;
+            pickInput._pScreenBillboards = &_screenBillboards;
+            pickInput._viewDimension     = _overlayBars._viewDimension;
             _picker.processClick( pickInput, bCanvasClicked && tools.getMouseCapture().isCaptured() == false && cubeHandle.has_value() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
@@ -302,7 +302,7 @@ namespace sw::editor
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.
                     EditorViewportClientViewModel::gatherGizmo( _gizmoState );
-                    _gizmo.draw( _gizmoState, arrView, arrProj, canvasPosition, canvasSize, _overlayBars, "sceneView.gizmoCenter" );
+                    _gizmo.draw( _gizmoState, views, projs, canvasPosition, canvasSize, _overlayBars, "sceneView.gizmoCenter" );
                     EditorViewportClientViewModel::applyGizmo( _gizmoViewModel, _gizmo.getCommands() );
                 }
             }
@@ -355,11 +355,11 @@ namespace sw::editor
         subject._bCallerDecidesOpen = true;
         subject._bOpenRequested     = bOpen;
         // 메뉴를 여는 프레임에만 선택 id 를 모은다 — 열린 뒤의 대상은 `drawContextMenu` 가 든다.
-        vector<uint64> listSelectedID;
+        vector<uint64> selectedIDs;
         if ( bOpen )
-            EditorViewportPickViewModel::getSelectedIDs( listSelectedID );
-        subject._pListSelectedID = &listSelectedID;
-        subject._selectOnly      = &EditorViewportPickViewModel::selectOnly;
+            EditorViewportPickViewModel::getSelectedIDs( selectedIDs );
+        subject._pSelectedIDs = &selectedIDs;
+        subject._selectOnly   = &EditorViewportPickViewModel::selectOnly;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 } // namespace sw::editor

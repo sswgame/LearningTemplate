@@ -38,15 +38,15 @@ namespace
     };
 
     /** @brief 받은 비밀번호를 견준 답입니다. 실행은 가리지 않은 줄로 돈다. */
-    DevCommandResult runSecretLogin( const vector<string>& listArgument )
+    DevCommandResult runSecretLogin( const vector<string>& arguments )
     {
-        return DevCommandReply::ok( listArgument.size() == 2 && listArgument[1] == "hunter2" ? "accepted" : "wrong" );
+        return DevCommandReply::ok( arguments.size() == 2 && arguments[1] == "hunter2" ? "accepted" : "wrong" );
     }
 
     /** @brief `ok` 면 성공, `fail` 이면 까닭을 담은 실패입니다. 인자 개수는 보지 않는다 — 사용법 글과 다르면 입구가 본문 전에 거절한다. */
-    DevCommandResult runResultCommand( const vector<string>& listArgument )
+    DevCommandResult runResultCommand( const vector<string>& arguments )
     {
-        if ( listArgument[0] == "fail" )
+        if ( arguments[0] == "fail" )
             return DevCommandFailure::make( "boom" );
         return DevCommandReply::ok( "done" );
     }
@@ -117,11 +117,11 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     SW_EXPECT_TRUE( console.submit( "get gv_testToken" ) == DevConsoleResult::Ok );
     SW_EXPECT_TRUE( console.submit( "gv_testLabel visible" ) == DevConsoleResult::Ok );
 
-    const string arrHistory[] = { string( "gv_testToken ***" ), string( "set gv_testToken ***" ), string( "get gv_testToken" ), string( "gv_testLabel visible" ) };
-    SW_REQUIRE_EQUAL( size_t{ SW_COUNT_OF( arrHistory ) }, console.getHistory().size() );
-    for ( size_t lineIndex = 0; lineIndex < SW_COUNT_OF( arrHistory ); ++lineIndex )
+    const string histories[] = { string( "gv_testToken ***" ), string( "set gv_testToken ***" ), string( "get gv_testToken" ), string( "gv_testLabel visible" ) };
+    SW_REQUIRE_EQUAL( size_t{ SW_COUNT_OF( histories ) }, console.getHistory().size() );
+    for ( size_t lineIndex = 0; lineIndex < SW_COUNT_OF( histories ); ++lineIndex )
     {
-        SW_EXPECT_EQUAL( arrHistory[lineIndex], console.getHistory()[lineIndex] );
+        SW_EXPECT_EQUAL( histories[lineIndex], console.getHistory()[lineIndex] );
     }
     for ( const DevConsoleLine& line : console.getOutput() )
     {
@@ -157,9 +157,9 @@ SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
     const DevConsoleReply reply = console.execute( "clear" );
     SW_EXPECT_TRUE( reply.has_value() && reply->empty() );
 
-    vector<string> listCandidate;
-    console.collectCompletions( "cle", listCandidate );
-    SW_EXPECT_TRUE( VectorUtil::contains( listCandidate, string( "clear" ) ) );
+    vector<string> candidates;
+    console.collectCompletions( "cle", candidates );
+    SW_EXPECT_TRUE( VectorUtil::contains( candidates, string( "clear" ) ) );
 }
 
 /**

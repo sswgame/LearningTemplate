@@ -33,8 +33,8 @@ namespace sw
     {
         if ( isMember() == false )
             return NPCGuildResult::NotMember;
-        vector<InventorySlot> listTaken;
-        if ( bag.takeItem( _rules._commissionItem, _rules._commissionCount, listTaken ) == false )
+        vector<InventorySlot> takenList;
+        if ( bag.takeItem( _rules._commissionItem, _rules._commissionCount, takenList ) == false )
             return NPCGuildResult::MissingItem;
         const int32 cap = _rules._maxRank * MathUtil::max( 1, _rules._rankStep ); // 최고 등급 위의 평판은 쌓지 않는다
         _reputation     = MathUtil::min( cap, _reputation + _rules._commissionReputation );

@@ -55,8 +55,8 @@ namespace sw
         const StatefulComponentAutoRegister<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
     } // namespace
 
-    TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )
-        : _listTarget{ listTarget }
+    TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& targets, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )
+        : _targets{ targets }
         , _blockers{ blockers }
         , _pManager{ nullptr }
         , _pTable{ nullptr }
@@ -67,7 +67,7 @@ namespace sw
     {
     }
 
-    void TurretShotWorld::publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& listEvent )
+    void TurretShotWorld::publishSmokeHoles( const GameObjectManager& manager, const ProjectileSimulation& simulation, const vector<ProjectileEvent>& events )
     {
         // shortcut: 걸음마다 구멍 하나라 오래 나는 탄의 앞 구간은 구름의 상한(`kMaxHoleCount`)에 밀린다. 눈에 띄면 구간을 이어 붙인다.
         for ( const ProjectileState& projectile : simulation.getProjectiles() )
@@ -75,7 +75,7 @@ namespace sw
             if ( projectile._bStuck == SW_FALSE )
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, projectile._position ) );
         }
-        for ( const ProjectileEvent& event : listEvent )
+        for ( const ProjectileEvent& event : events )
         {
             // 끝난 탄은 목록에서 빠졌다. 마지막 구간은 사건에 실려 온다.
             if ( event._projectile._bAlive == SW_FALSE && event._projectile._bStuck == SW_FALSE )
@@ -98,7 +98,7 @@ namespace sw
         const float3 heading = float3{ projectile._velocity }.normalized();
         float32      best    = 0.0f;
         bool         bFound  = false;
-        for ( const TurretShotTarget& target : _listTarget )
+        for ( const TurretShotTarget& target : _targets )
         {
             const float32 ahead = heading.dot( ( target._position - projectile._position ).normalized() );
             if ( ahead > best )
@@ -183,18 +183,18 @@ namespace sw
         ray._direction = path * ( 1.0f / length );
         float32 best   = length;
         bool    bFound = false;
-        for ( size_t targetIndex = 0; targetIndex < _listTarget.size(); ++targetIndex )
+        for ( size_t targetIndex = 0; targetIndex < _targets.size(); ++targetIndex )
         {
             float32 hit = 0.0f;
-            if ( Ray::intersectSphere( ray, _listTarget[targetIndex]._position, _hitRadius + projectile._radius, best, hit ) == false )
+            if ( Ray::intersectSphere( ray, _targets[targetIndex]._position, _hitRadius + projectile._radius, best, hit ) == false )
                 continue;
             best             = hit;
             bFound           = true;
             outHit._other    = ProjectileTargetID{ static_cast<uint32>( targetIndex ) };
             outHit._position = from + ray._direction * hit;
-            outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
+            outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _targets[targetIndex]._position, ray._direction );
             outHit._type     = ProjectileHitType::Target;
-            outHit._objectID = _listTarget[targetIndex]._objectID;
+            outHit._objectID = _targets[targetIndex]._objectID;
         }
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
         WorldRayHit  blocker;
@@ -212,16 +212,16 @@ namespace sw
 
     bool TurretShotWorld::isTarget( uint64 objectID ) const
     {
-        return objectID != 0 && ContainerUtil::containsIf( _listTarget, [objectID]( const TurretShotTarget& target )
+        return objectID != 0 && ContainerUtil::containsIf( _targets, [objectID]( const TurretShotTarget& target )
         { return target._objectID == objectID; } );
     }
 
     TurretComponent::TurretComponent( GameObject& owner )
         : Component{ owner }
         , _bFireForward{ SW_FALSE }
-        , _listCandidate{}
-        , _listTagged{}
-        , _listShotTarget{}
+        , _candidates{}
+        , _taggedList{}
+        , _shotTargets{}
         , _projectiles{}
         , _targetTeleport{}
         , _previousTargetPosition{}
@@ -242,8 +242,8 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        vector<ProjectileState> listRecovered;
-        _recoveredCount += static_cast<int32>( _projectiles.takeStuck( pScene->getWorldPosition(), _recoverRadius, listRecovered ) );
+        vector<ProjectileState> recoveredList;
+        _recoveredCount += static_cast<int32>( _projectiles.takeStuck( pScene->getWorldPosition(), _recoverRadius, recoveredList ) );
     }
 
     bool TurretComponent::computeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
@@ -267,23 +267,23 @@ namespace sw
         const GameObjectManager* pManager = owner.getManager(); // 틱에서 부른다 — 읽기 · 피해는 명령 버퍼(`GimmickUtil`)
         if ( _projectiles.getProjectiles().empty() || pManager == nullptr )
             return;
-        _listShotTarget.clear();
+        _shotTargets.clear();
         const SceneLinkSubsystem& links = pManager->getSubsystem<SceneLinkSubsystem>();
-        for ( const GameObject* pObject : _listTagged )
+        for ( const GameObject* pObject : _taggedList )
         {
             // 다른 세계의 몸은 탄이 지나간다 — 세계는 같은 공간에 떨어져 놓여 긴 탄이 닿을 수 있다
             const SceneComponent* pScene = pObject->getPrimarySceneComponent();
             if ( pScene != nullptr && links.areInSameWorld( owner, *pObject ) )
-                _listShotTarget.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
+                _shotTargets.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
         }
         const ScenePhysicsRaycastQuery sceneQuery{ *pManager };
-        TurretShotWorld                world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
+        TurretShotWorld                world{ _shotTargets, _hitRadius, sceneQuery, owner.getObjectID() };
         if ( _surfaceTableRef != nullptr )
             world.setSurfaceContext( *pManager, *_surfaceTableRef, _shotTags );
         world.setBlastWindSpeed( _projectileBlastWindSpeed );
-        const vector<ProjectileEvent>& listEvent = _projectiles.step( constant::time::kDefaultFixedStepSeconds, world );
-        TurretShotWorld::publishSmokeHoles( *pManager, _projectiles, listEvent );
-        for ( const ProjectileEvent& event : listEvent )
+        const vector<ProjectileEvent>& events = _projectiles.step( constant::time::kDefaultFixedStepSeconds, world );
+        TurretShotWorld::publishSmokeHoles( *pManager, _projectiles, events );
+        for ( const ProjectileEvent& event : events )
         {
             handleProjectileEvent( owner, world, event );
         }
@@ -300,7 +300,7 @@ namespace sw
             SurfaceProjectileResult _result;
             int32 TurretComponent::* _pCount;
         };
-        static constexpr ResultCounter kArrResultCounter[] = {
+        static constexpr ResultCounter kResultCounters[] = {
             {  SurfaceProjectileResult::Stick,   &TurretComponent::_stickCount},
             { SurfaceProjectileResult::Bounce,  &TurretComponent::_bounceCount},
             { SurfaceProjectileResult::Pierce,  &TurretComponent::_pierceCount},
@@ -308,7 +308,7 @@ namespace sw
             {SurfaceProjectileResult::Destroy, &TurretComponent::_destroyCount},
             {SurfaceProjectileResult::Explode, &TurretComponent::_explodeCount},
         };
-        for ( const ResultCounter& counter : kArrResultCounter )
+        for ( const ResultCounter& counter : kResultCounters )
         {
             if ( counter._result == event._result )
                 ++( this->*counter._pCount );
@@ -335,7 +335,7 @@ namespace sw
         uint32            hitCount      = 0;
         const GameObject* pDirectVictim = nullptr;
         if ( event._hit._type == ProjectileHitType::Target )
-            pDirectVictim = manager.findGameObjectByID( _listTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
+            pDirectVictim = manager.findGameObjectByID( _targets[static_cast<size_t>( event._hit._other._value )]._objectID );
         if ( pDirectVictim != nullptr )
         {
             ++hitCount;
@@ -348,7 +348,7 @@ namespace sw
         const float32 windSpeed = _blastWindSpeed;
         manager.executeOrDeferPostTickOnScene( [center, blastRadius, windSpeed]( GameObjectManager& sceneManager )
         { GimmickUtil::publishBlast( sceneManager, center, blastRadius, windSpeed ); } );
-        for ( const TurretShotTarget& target : _listTarget )
+        for ( const TurretShotTarget& target : _targets )
         {
             if ( float3::getDistanceSquared( target._position, event._hit._position ) > blastRadius * blastRadius )
                 continue;
@@ -451,7 +451,7 @@ namespace sw
         viewer._objectID = owner.getObjectID();
         if ( _bFireForward == SW_TRUE )
         {
-            pManager->getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
+            pManager->getTagIndex().findObjectsWithTags( _targetTags, _taggedList );
             stepProjectiles( owner );
             if ( _cooldownSteps > 0 || _projectileSpeed <= 0.0f )
                 return;
@@ -461,10 +461,10 @@ namespace sw
             return;
         }
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다). 대상 태그가 비면 색인이 아무것도 돌려주지 않는다.
-        vector<InteractionCandidate>& listCandidate = _listCandidate;
-        listCandidate.clear();
-        pManager->getTagIndex().findObjectsWithTags( _targetTags, _listTagged );
-        for ( const GameObject* pObject : _listTagged )
+        vector<InteractionCandidate>& candidates = _candidates;
+        candidates.clear();
+        pManager->getTagIndex().findObjectsWithTags( _targetTags, _taggedList );
+        for ( const GameObject* pObject : _taggedList )
         {
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr || TargetFilter::isSelectableBy( owner, *pObject ) == false ) // 다른 세계(영역 선포)로 간 대상은 놓는다
@@ -480,10 +480,10 @@ namespace sw
             // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다). 연막을 도는 값이 커서 사거리 · 각 안의 것만 잰다.
             if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, candidate._position ) < SmokeCloudComponent::kBlockingTransmittance )
                 continue;
-            listCandidate.push_back( candidate );
+            candidates.push_back( candidate );
         }
-        const optional<int32>   pick    = InteractionView::selectBest( viewer, listCandidate, pManager );
-        const GameObject* const pTarget = pick.has_value() ? pManager->findGameObjectByID( listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
+        const optional<int32>   pick    = InteractionView::selectBest( viewer, candidates, pManager );
+        const GameObject* const pTarget = pick.has_value() ? pManager->findGameObjectByID( candidates[static_cast<size_t>( *pick )]._objectID ) : nullptr;
         _target                         = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
         stepProjectiles( owner ); // 대상을 놓쳐도 이미 쏜 탄은 날아간다
         if ( pick.has_value() == false )
@@ -493,7 +493,7 @@ namespace sw
         }
 
         // 조준: 요를 겨눌 곳 쪽으로 돌린다. 날아가는 탄은 대상이 움직인 만큼 앞을 겨눈다 — 처음 본 스텝은 속도를 모르므로 멈춘 것으로 본다.
-        const float3                targetPosition = listCandidate[static_cast<size_t>( *pick )]._position;
+        const float3                targetPosition = candidates[static_cast<size_t>( *pick )]._position;
         const SceneComponent* const pTargetScene   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         const bool                  bSerialMoved   = pTargetScene != nullptr && _targetTeleport.consume( *pTargetScene ).has_value();
         const bool                  bTeleported    = _restoredTeleport.has_value() ? *_restoredTeleport : bSerialMoved; // 되돌린 뒤 첫 스텝의 커서는 새 것이다

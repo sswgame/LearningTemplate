@@ -173,7 +173,7 @@ namespace sw
         PROPERTY( RuntimeState )
         OverworldTileMover _mover{}; ///< 칸 사이 검사(워프 대기 ↔ 맵)는 그 형식의 `validateRead`
         PROPERTY( Transient )
-        vector<Villager> _listVillager;
+        vector<Villager> _villagers;
         PROPERTY( Transient )
         float3 _mapOrigin; ///< 땅 레이어의 왼위 모서리(월드)
         PROPERTY( Transient )

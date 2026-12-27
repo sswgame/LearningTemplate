@@ -29,7 +29,7 @@ namespace
 {
     struct PartyTestUtil
     {
-        static constexpr const utf8* kDefinitionField = "_listDefinition";
+        static constexpr const utf8* kDefinitionField = "_definitions";
         static constexpr const utf8* kMaxActiveField  = "_maxActive";
 
         static PartyMemberDef makeDef( const utf8* pID, PartyMemberType type, const utf8* pRecruitWhen = "", const utf8* pLeaveWhen = "" )
@@ -46,11 +46,11 @@ namespace
         static PartyComponent* spawnParty( GameObjectManager& manager )
         {
             PartyComponent* pParty = manager.createGameObject( hashed_string( "Party" ) )->addComponent<PartyComponent>();
-            vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberType::Companion ), makeDef( "b", PartyMemberType::Companion ),
+            vector<PartyMemberDef> definitions{ makeDef( "a", PartyMemberType::Companion ), makeDef( "b", PartyMemberType::Companion ),
                                                          makeDef( "pet", PartyMemberType::Pet ), makeDef( "guild", PartyMemberType::Companion, "reputation(town) >= 1" ),
                                                          makeDef( "scholar", PartyMemberType::Companion, "questDone(intro)" ),
                                                          makeDef( "rival", PartyMemberType::Companion, "", "reputation(town) >= 5" ), makeDef( "pet2", PartyMemberType::Pet ) };
-            test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, kDefinitionField ) = std::move( listDefinition ); // 정의에는 operator== 가 없어 setValue 대신 자리를 바꾼다
+            test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, kDefinitionField ) = std::move( definitions ); // 정의에는 operator== 가 없어 setValue 대신 자리를 바꾼다
             test::ReflectedFieldRead::write( *pParty, kMaxActiveField, int32{ 1 } );
             manager.beginPlay();
             return pParty;
@@ -256,9 +256,9 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
                                                       "PartyFriendshipTest" ) );
     GameObjectManager manager;
     PartyComponent*   pParty = Util::spawnParty( manager );
-    vector<PartyMemberDef>& listDefinition = test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, Util::kDefinitionField );
-    listDefinition[0]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "vow" ) );
-    listDefinition[1]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "errand" ) );
+    vector<PartyMemberDef>& definitions = test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, Util::kDefinitionField );
+    definitions[0]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "vow" ) );
+    definitions[1]._recruitQuest        = CatalogKey<QuestDef>( hashed_string( "errand" ) );
     ReputationComponent* pReputation = pParty->getOwner().addComponent<ReputationComponent>();
     QuestLogComponent*   pQuestLog   = pParty->getOwner().addComponent<QuestLogComponent>();
     (void)pReputation->initialize( friendship );
@@ -273,7 +273,7 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::QuestLost );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "b" ) ) == PartyResult::QuestRequired );
 
-    listDefinition[0]._recruitQuest = CatalogKey<QuestDef>();
+    definitions[0]._recruitQuest = CatalogKey<QuestDef>();
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
     pParty->recordSharedActivity( 1 );
     pParty->recordSharedActivity( 1 ); // 하루 한 번

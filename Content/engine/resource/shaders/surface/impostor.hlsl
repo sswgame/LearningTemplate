@@ -191,12 +191,12 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     float3       weight;
     Impostor::selectFrames( localView, material._impostorGrid.x, frame0, frame1, frame2, weight );
 
-    const uint2 arrFrame[3] = { frame0, frame1, frame2 };
-    float2      arrUV[3];
+    const uint2 frames[3] = { frame0, frame1, frame2 };
+    float2      uvs[3];
     SW_UNROLL for ( uint slot = 0u; slot < 3u; ++slot )
     {
         const float  last     = material._impostorGrid.x - 1.0f;
-        const float3 localDir = Impostor::decodeHemisphereOctahedral( float2( arrFrame[slot] ) / last );
+        const float3 localDir = Impostor::decodeHemisphereOctahedral( float2( frames[slot] ) / last );
         float3       localRight;
         float3       localUp;
         Impostor::makeFrameBasis( localDir, localRight, localUp );
@@ -204,12 +204,12 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
         const float3 direction = localDir.x * card._axisX + localDir.y * card._axisY + localDir.z * card._axisZ;
         const float3 right     = localRight.x * card._axisX + localRight.y * card._axisY + localRight.z * card._axisZ;
         const float3 up        = localUp.x * card._axisX + localUp.y * card._axisY + localUp.z * card._axisZ;
-        arrUV[slot]            = Impostor::projectToFrame( eye, card._vertex, card._center, direction, right, up, card._radius );
+        uvs[slot]              = Impostor::projectToFrame( eye, card._vertex, card._center, direction, right, up, card._radius );
     }
 
     MaterialVaryings varyings;
-    varyings._uv01          = float4( arrUV[0], arrUV[1] );
-    varyings._uv2Weights    = float4( arrUV[2], weight.x, weight.y );
+    varyings._uv01          = float4( uvs[0], uvs[1] );
+    varyings._uv2Weights    = float4( uvs[2], weight.x, weight.y );
     varyings._frames        = uint4( material._albedoMap, material._normalMap, frame0.x | ( frame0.y << 8u ) | ( frame1.x << 16u ) | ( frame1.y << 24u ),
                                      frame2.x | ( frame2.y << 8u ) | ( uint( material._impostorGrid.x ) << 16u ) | ( uint( material._impostorGrid.y ) << 24u ) );
     varyings._tintCutoff    = float4( material._tint.rgb * context._instance.computeTint().rgb, material._alphaCutoff );
@@ -228,12 +228,12 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
  * @details 높이는 프레임 그림 면 위 점의 메시 공간 y 를 세 프레임 무게로 섞고 표면까지의 오프셋을 더한 값이다. 프레임 위 축의 y 는 프레임 방향의 수평 길이고(`makeFrameBasis`),
  *          위 성분 / 반지름 = 1 - 2v 다(`projectToFrame` 의 UV 규약).
  */
-float computeRootShade( MaterialVaryings user, float3 arrFrameDirection[3], float2 arrUV[3], float3 weight, float surfaceOffsetY )
+float computeRootShade( MaterialVaryings user, float3 frameDirections[3], float2 uvs[3], float3 weight, float surfaceOffsetY )
 {
     float heightOverRadius = surfaceOffsetY;
     SW_UNROLL for ( uint slot = 0u; slot < 3u; ++slot )
     {
-        heightOverRadius += weight[slot] * length( arrFrameDirection[slot].xz ) * ( 1.0f - 2.0f * arrUV[slot].y );
+        heightOverRadius += weight[slot] * length( frameDirections[slot].xz ) * ( 1.0f - 2.0f * uvs[slot].y );
     }
     return computeFoliageRootShade( user._axisX.w + user._axisY.w * heightOverRadius );
 }
@@ -274,15 +274,15 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     // 정규화한 노멀은 길이의 역수만큼 밝다. 길이는 프레임마다 재서 섞는다(다른 프레임의 노멀을 섞어 짧아진 것은 잎의 갈림이 아니다).
     // shortcut: G버퍼가 정규화한 노멀만 실어 길이를 알베도에 곱한다(앰비언트도 같이 준다). 확산 배율 칸이 G버퍼에 생기면 직접광에만 곱한다.
     const float  normalLength = saturate( length( localNormal0 ) * weight.x + length( localNormal1 ) * weight.y + length( localNormal2 ) * weight.z );
-    const float2 arrUV[3]     = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
+    const float2 uvs[3]       = { user._uv01.xy, user._uv01.zw, user._uv2Weights.xy };
     // 구운 깊이는 프레임 그림 면에서 그 프레임 방향(카메라 쪽)으로 잰 표면 높이다. 세 프레임의 높이를 제 방향으로 섞은 것이 판 위 점에서 표면까지의 오프셋이다(메시 공간, 반지름 단위).
     // 프레임은 지금 패스의 눈으로 골랐으므로 그림자 패스에서는 오프셋이 빛 쪽을 향한다. 빈 텍셀의 깊이는 높이 0 이라 판 위에 남는다.
-    const float     lastFrame            = framesPerAxis - 1.0f;
-    const float3    arrFrameDirection[3] = { Impostor::decodeHemisphereOctahedral( float2( frame0 ) / lastFrame ), Impostor::decodeHemisphereOctahedral( float2( frame1 ) / lastFrame ),
-                                             Impostor::decodeHemisphereOctahedral( float2( frame2 ) / lastFrame ) };
-    const float3    localOffset          = arrFrameDirection[0] * ( weight.x * ImpostorMath::decodeDepth( normalDepth0.a ) ) + arrFrameDirection[1] * ( weight.y * ImpostorMath::decodeDepth( normalDepth1.a ) ) +
-                                           arrFrameDirection[2] * ( weight.z * ImpostorMath::decodeDepth( normalDepth2.a ) );
-    const float     rootShade            = computeRootShade( user, arrFrameDirection, arrUV, weight, localOffset.y );
+    const float     lastFrame          = framesPerAxis - 1.0f;
+    const float3    frameDirections[3] = { Impostor::decodeHemisphereOctahedral( float2( frame0 ) / lastFrame ), Impostor::decodeHemisphereOctahedral( float2( frame1 ) / lastFrame ),
+                                           Impostor::decodeHemisphereOctahedral( float2( frame2 ) / lastFrame ) };
+    const float3    localOffset        = frameDirections[0] * ( weight.x * ImpostorMath::decodeDepth( normalDepth0.a ) ) + frameDirections[1] * ( weight.y * ImpostorMath::decodeDepth( normalDepth1.a ) ) +
+                                         frameDirections[2] * ( weight.z * ImpostorMath::decodeDepth( normalDepth2.a ) );
+    const float     rootShade          = computeRootShade( user, frameDirections, uvs, weight, localOffset.y );
     MaterialSurface surface;
     // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
     surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb * rootShade * normalLength, albedo.a );

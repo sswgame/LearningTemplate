@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="superhero_female_full_body">
 	<GameObject _schemaVersion="0" _name="superhero_female_full_body" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
 			                       _localID="1"
 			                       _bActive="true"
@@ -20,6 +20,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:90b0ddf55b8dc21c0db135947d5c40dd"
 			                      _sectionName="mi_superhero_female" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

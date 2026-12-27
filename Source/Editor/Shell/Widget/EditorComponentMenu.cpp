@@ -27,9 +27,9 @@ namespace sw::editor
 
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const EditorComponentTypeMenu&         menu     = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
-        const vector<EditorComponentTypeItem>& listItem = menu._listItem;
-        if ( listItem.empty() )
+        const EditorComponentTypeMenu&         menu  = getInEditorScope<EditorWidgetStateSubsystem>().acquireComponentTypeMenu();
+        const vector<EditorComponentTypeItem>& items = menu._itemList;
+        if ( items.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoComponentTypes" ) );
             return {};
@@ -60,7 +60,7 @@ namespace sw::editor
         {
             ImGui::Separator();
             const EditorComponentTypeItem* pFirstMatch = nullptr;
-            for ( const EditorComponentTypeItem& item : listItem )
+            for ( const EditorComponentTypeItem& item : items )
             {
                 if ( compFilter.matchesAny( { string_view{ item._pDisplayName }, item._typeName.view() } ) == false )
                     continue;
@@ -77,21 +77,21 @@ namespace sw::editor
             return picked;
         }
 
-        for ( const auto& [category, listIndex] : menu._mapCategorized )
+        for ( const auto& [category, indices] : menu._categorizedMap )
         {
             if ( category == "General" )
             {
-                for ( const size_t index : listIndex )
+                for ( const size_t index : indices )
                 {
-                    drawItem( listItem[index] );
+                    drawItem( items[index] );
                 }
                 continue;
             }
             if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
-                for ( const size_t index : listIndex )
+                for ( const size_t index : indices )
                 {
-                    drawItem( listItem[index] );
+                    drawItem( items[index] );
                 }
             }
         }

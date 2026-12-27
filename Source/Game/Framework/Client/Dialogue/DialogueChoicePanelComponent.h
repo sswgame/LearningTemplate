@@ -50,9 +50,9 @@ namespace sw
     private:
         /** @brief 러너의 선택지 @p row 를 고릅니다(라이브 · 재생이 함께 쓴다). */
         bool applyChoice( int32 row );
-        void handleChoices( const vector<string>& listChoice );
+        void handleChoices( const vector<string>& choices );
         void handleRow( int32 row );
-        void populateRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outRows );
         /** @brief 줄을 다시 그릴 때를 가르는 수입니다 — 선택 노드가 바뀌면 달라진다. */
         uint64 pollRevision();
         /** @brief 러너가 선택을 기다리면 화면을 열고, 아니면 닫습니다. 사람이 닫은 화면도 다시 연다(고르지 않으면 대화가 이어지지 않는다). */

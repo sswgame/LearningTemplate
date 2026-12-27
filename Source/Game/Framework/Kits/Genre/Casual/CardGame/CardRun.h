@@ -60,7 +60,7 @@ namespace sw
         [[nodiscard]] static optional<CardRun> make( const CardBattleCatalog& catalog, const CatalogKey<CardRunDef>& runKey, uint32 seed );
 
         /** @brief 지금 갈 수 있는 노드입니다(지도 단계). */
-        void collectChoices( vector<int32>& outListNode ) const { _map.collectChoices( outListNode ); }
+        void collectChoices( vector<int32>& outNodes ) const { _map.collectChoices( outNodes ); }
         /** @brief 판 정의 @p def 의 노드 종류 @p type 로 가면 열리는 단계입니다(쉼터 · 제단 · 전투). */
         static CardRunPhase getNodePhase( const CardRunDef& def, const hashed_string& type );
         /** @brief 노드로 가서 그 종류의 단계를 엽니다. */
@@ -97,15 +97,15 @@ namespace sw
         CardRunPhase getStep() const { return _step; }
         MatchResult  getResult() const { return _result; }
         int32        getPlayerHP() const { return _playerHP; }
-        int32        getDeckSize() const { return static_cast<int32>( _listDeck.size() ); }
-        int32        getImprintCount() const { return static_cast<int32>( _listImprint.size() ); }
+        int32        getDeckSize() const { return static_cast<int32>( _decks.size() ); }
+        int32        getImprintCount() const { return static_cast<int32>( _imprints.size() ); }
         int32        getFloor() const;
         /** @brief 지금 노드의 열입니다(0 = 맨 왼쪽). 첫 노드를 고르기 전이면 -1 입니다. */
         int32                            getColumn() const;
         const hashed_string&             getRunID() const { return _runID; }
-        const vector<hashed_string>&     getDeck() const { return _listDeck; }
-        const vector<CardBattleImprint>& getImprints() const { return _listImprint; }
-        const vector<hashed_string>&     getRewards() const { return _listReward; }
+        const vector<hashed_string>&     getDeck() const { return _decks; }
+        const vector<CardBattleImprint>& getImprints() const { return _imprints; }
+        const vector<hashed_string>&     getRewards() const { return _rewards; }
         const RunMap&                    getMap() const { return _map; }
         const hashed_string&             getEnemyID() const { return _enemyID; }
 
@@ -122,11 +122,11 @@ namespace sw
         PROPERTY( RuntimeState )
         RunMap _map{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listDeck{};
+        vector<hashed_string> _decks{};
         PROPERTY( RuntimeState )
-        vector<CardBattleImprint> _listImprint{};
+        vector<CardBattleImprint> _imprints{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listReward{};
+        vector<hashed_string> _rewards{};
         PROPERTY( RuntimeState )
         hashed_string _runID{};
         PROPERTY( RuntimeState )

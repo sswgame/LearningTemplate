@@ -21,7 +21,7 @@ namespace sw::editor
         struct EditorRemoteInspectorInternal
         {
             /** @brief 채널이 받는 줄 가운데 `help` 의 명령 목록 밖에 있는 것입니다 — 서버 루프 명령과 콘솔 내장 명령. */
-            static constexpr const utf8* kArrBuiltinName[] = { "get", "help", "pause", "resume", "set", "step" };
+            static constexpr const utf8* kBuiltinNames[] = { "get", "help", "pause", "resume", "set", "step" };
             /** @brief `help` 답에서 개발 명령 한 줄의 머리입니다(`  <사용법> - <설명>`). */
             static constexpr string_view kCommandLinePrefix = "  ";
         };
@@ -29,9 +29,9 @@ namespace sw::editor
 
     EditorRemoteInspector::EditorRemoteInspector()
         : _client{ make_unique<DebugChannelClient>() }
-        , _listObjectRow{}
-        , _listCommandName{}
-        , _listConsoleLine{}
+        , _objectRows{}
+        , _commandNames{}
+        , _consoleLines{}
         , _selectedName{}
         , _dumpText{}
         , _lastError{}
@@ -49,9 +49,9 @@ namespace sw::editor
     {
         disconnect();
         ++_revision;
-        _listObjectRow.clear();
-        _listCommandName.clear();
-        _listConsoleLine.clear();
+        _objectRows.clear();
+        _commandNames.clear();
+        _consoleLines.clear();
         _selectedName.clear();
         _dumpText.clear();
         _lastError.clear();
@@ -75,7 +75,7 @@ namespace sw::editor
             disconnect();
             return false;
         }
-        parseCommandNames( helpBody, _listCommandName );
+        parseCommandNames( helpBody, _commandNames );
         ++_revision;
         return true;
     }
@@ -108,14 +108,14 @@ namespace sw::editor
         string body;
         if ( request( "scene.tree", body ) == false )
             return false;
-        optional<vector<SceneTreeRow>> listRow = SceneTreeRow::tryParseReply( body );
+        optional<vector<SceneTreeRow>> rows = SceneTreeRow::tryParseReply( body );
         ++_revision;
-        if ( listRow.has_value() == false )
+        if ( rows.has_value() == false )
         {
             _lastError = "scene.tree answered in an unknown format";
             return false;
         }
-        _listObjectRow.swap( *listRow );
+        _objectRows.swap( *rows );
         return true;
     }
 
@@ -156,28 +156,28 @@ namespace sw::editor
 
     void EditorRemoteInspector::appendConsoleLine( string line )
     {
-        _listConsoleLine.push_back( std::move( line ) );
+        _consoleLines.push_back( std::move( line ) );
         ++_revision;
-        if ( _listConsoleLine.size() > kMaxConsoleLine )
-            _listConsoleLine.erase( _listConsoleLine.begin(), _listConsoleLine.begin() + static_cast<ptrdiff_t>( _listConsoleLine.size() - kMaxConsoleLine ) );
+        if ( _consoleLines.size() > kMaxConsoleLine )
+            _consoleLines.erase( _consoleLines.begin(), _consoleLines.begin() + static_cast<ptrdiff_t>( _consoleLines.size() - kMaxConsoleLine ) );
     }
 
-    void EditorRemoteInspector::collectCompletions( string_view prefix, vector<string>& outListName ) const
+    void EditorRemoteInspector::collectCompletions( string_view prefix, vector<string>& outNames ) const
     {
-        outListName.clear();
-        for ( const string& name : _listCommandName )
+        outNames.clear();
+        for ( const string& name : _commandNames )
         {
             if ( StringUtil::startsWith( name, prefix, TextCase::IgnoreCase ) )
-                outListName.push_back( name );
+                outNames.push_back( name );
         }
     }
 
-    void EditorRemoteInspector::parseCommandNames( string_view helpBody, vector<string>& outListName )
+    void EditorRemoteInspector::parseCommandNames( string_view helpBody, vector<string>& outNames )
     {
-        outListName.clear();
-        for ( const utf8* pName : EditorRemoteInspectorInternal::kArrBuiltinName )
+        outNames.clear();
+        for ( const utf8* pName : EditorRemoteInspectorInternal::kBuiltinNames )
         {
-            outListName.emplace_back( pName );
+            outNames.emplace_back( pName );
         }
         size_t      cursor = 0;
         string_view line;
@@ -189,8 +189,8 @@ namespace sw::editor
             const size_t      nameEnd = usage.find( ' ' );
             const string_view name    = usage.substr( 0, nameEnd );
             if ( name.empty() == false )
-                outListName.emplace_back( name );
+                outNames.emplace_back( name );
         }
-        VectorUtil::sortUnique( outListName );
+        VectorUtil::sortUnique( outNames );
     }
 } // namespace sw::editor

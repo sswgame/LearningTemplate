@@ -1,9 +1,9 @@
 <AssetMeta _guid="1e3a829b7464da3292ce558936718164" _source="t_enemies_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="6fdd7f4482e64caf187e9084990cec61" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

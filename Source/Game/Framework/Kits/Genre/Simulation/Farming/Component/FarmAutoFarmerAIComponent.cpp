@@ -51,7 +51,7 @@ namespace sw
             static constexpr TileJobKeys kTileJobKeys{};
 
             /** @brief 손에 든 도구의 참거짓 키입니다(`FarmTool` 순서). */
-            static constexpr BlackboardKey<bool> kArrHoldingKey[] = { { "HoldingHoe" }, { "HoldingWateringCan" }, { "HoldingSeeds" }, { "HoldingHand" } };
+            static constexpr BlackboardKey<bool> kHoldingKeys[] = { { "HoldingHoe" }, { "HoldingWateringCan" }, { "HoldingSeeds" }, { "HoldingHand" } };
 
             static constexpr BlackboardKey<bool>    kFarmReadyKey{ "FarmReady" };
             static constexpr BlackboardKey<float32> kActionTimerKey{ "ActionTimer" };       ///< 트리가 두고 감각이 줄인다(행동 간격)
@@ -72,12 +72,12 @@ namespace sw
             static constexpr BlackboardKey<float3>  kShopSpotKey{ "ShopSpot" };
 
             /** @brief 이번 계절에 자라는 씨앗의 순번입니다(가진 것 먼저). 없으면 없음입니다. */
-            static optional<int32> findSeasonalSeed( const CropCatalog& catalog, const Inventory& bag, const vector<hashed_string>& listSeed, const hashed_string& season )
+            static optional<int32> findSeasonalSeed( const CropCatalog& catalog, const Inventory& bag, const vector<hashed_string>& seeds, const hashed_string& season )
             {
                 optional<int32> seasonalSeed;
-                for ( int32 seedIndex = 0; seedIndex < static_cast<int32>( listSeed.size() ); ++seedIndex )
+                for ( int32 seedIndex = 0; seedIndex < static_cast<int32>( seeds.size() ); ++seedIndex )
                 {
-                    const CropDef* pCrop = catalog.findCropBySeed( listSeed[static_cast<size_t>( seedIndex )] );
+                    const CropDef* pCrop = catalog.findCropBySeed( seeds[static_cast<size_t>( seedIndex )] );
                     if ( pCrop == nullptr || pCrop->canGrowIn( season ) == false )
                         continue;
                     if ( seasonalSeed.has_value() == false || bag.getItemCount( pCrop->_seedItem ) > 0 )
@@ -108,8 +108,8 @@ namespace sw
             {
                 // 갈린 칸 수는 갈기를 셀 때만 쓴다(씨앗이 없으면 밭 전체를 한 번 더 훑지 않는다).
                 const int32                             cultivatedCount = bHasSeasonalSeed ? static_cast<int32>( field.getTilledCount() ) : 0;
-                const span<const BlackboardKey<float3>> listJobKey      = TileJobRows::view( kTileJobKeys );
-                bool                                    arrFound[TileJobRows::kCount]{};
+                const span<const BlackboardKey<float3>> jobKeys         = TileJobRows::view( kTileJobKeys );
+                bool                                    foundArray[TileJobRows::kCount]{};
                 size_t                                  foundCount = 0;
                 for ( int32 y = 0; y < field.getHeight() && foundCount < TileJobRows::kCount; ++y ) // 네 일이 다 찼으면 남은 칸을 보지 않는다
                 {
@@ -130,17 +130,17 @@ namespace sw
                         if ( pJob == nullptr )
                             continue;
                         const size_t jobIndex = TileJobRows::getIndex( kTileJobKeys, pJob );
-                        if ( arrFound[jobIndex] )
+                        if ( foundArray[jobIndex] )
                             continue;
-                        arrFound[jobIndex] = true;
+                        foundArray[jobIndex] = true;
                         ++foundCount;
-                        blackboard.set( listJobKey[jobIndex], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
+                        blackboard.set( jobKeys[jobIndex], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
                     }
                 }
-                for ( size_t jobIndex = 0; jobIndex < listJobKey.size(); ++jobIndex )
+                for ( size_t jobIndex = 0; jobIndex < jobKeys.size(); ++jobIndex )
                 {
-                    if ( arrFound[jobIndex] == false )
-                        blackboard.clearValue( listJobKey[jobIndex] );
+                    if ( foundArray[jobIndex] == false )
+                        blackboard.clearValue( jobKeys[jobIndex] );
                 }
             }
         };
@@ -157,7 +157,7 @@ namespace sw
         {
             blackboard.declare( key );
         }
-        for ( const BlackboardKey<bool>& key : Internal::kArrHoldingKey )
+        for ( const BlackboardKey<bool>& key : Internal::kHoldingKeys )
         {
             blackboard.declare( key );
         }
@@ -217,23 +217,23 @@ namespace sw
         const FarmGameModeComponent& gameMode = *pGameMode;
         const Inventory&             bag      = pBag->requireInventory();
         const CropCatalog&           catalog  = gameMode.getCropCatalog();
-        const vector<hashed_string>& listSeed = gameMode.getSeeds();
+        const vector<hashed_string>& seeds    = gameMode.getSeeds();
         blackboard.set( Internal::kPlayerPositionKey, pManager->getWorldOrigin().toLocal( gameMode.getPlayerPosition() ) ); // 블랙보드의 자리는 씬 자리다(원점 이동이 옮긴다)
         blackboard.set( Internal::kFacingUpKey, gameMode.getFacing()._z > 0.5f );
         blackboard.set( Internal::kNearShopKey, gameMode.isNearShop() );
         blackboard.set( Internal::kStaminaKey, gameMode.getStamina() );
         blackboard.set( Internal::kTiredKey, gameMode.getStamina() < Internal::kTiredStamina || gameMode.getHourOfDay() >= Internal::kTiredHour || gameMode.getDayStarted() < pState->getClock().getDay() );
         blackboard.set( Internal::kProduceCountKey, Internal::countProduce( catalog, bag ) );
-        blackboard.set( Internal::kSelectedSeedCountKey, listSeed.empty() ? 0 : bag.getItemCount( listSeed[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) );
-        for ( size_t toolIndex = 0; toolIndex < SW_COUNT_OF( Internal::kArrHoldingKey ); ++toolIndex )
+        blackboard.set( Internal::kSelectedSeedCountKey, seeds.empty() ? 0 : bag.getItemCount( seeds[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) );
+        for ( size_t toolIndex = 0; toolIndex < SW_COUNT_OF( Internal::kHoldingKeys ); ++toolIndex )
         {
-            blackboard.set( Internal::kArrHoldingKey[toolIndex], static_cast<size_t>( gameMode.getTool() ) == toolIndex );
+            blackboard.set( Internal::kHoldingKeys[toolIndex], static_cast<size_t>( gameMode.getTool() ) == toolIndex );
         }
 
         // 이번 계절 씨앗(가진 것 먼저) — 디렉터의 고른 씨앗이 다르면 트리가 다음 씨앗을 누른다(판단마다 한 칸).
-        const optional<int32> seasonalSeed  = Internal::findSeasonalSeed( catalog, bag, listSeed, pState->getClock().getSeasonName() );
-        const CropDef*        pSeasonalCrop = seasonalSeed.has_value() ? catalog.findCropBySeed( listSeed[static_cast<size_t>( *seasonalSeed )] ) : nullptr;
-        const bool            bHasSeed      = seasonalSeed.has_value() && bag.getItemCount( listSeed[static_cast<size_t>( *seasonalSeed )] ) > 0;
+        const optional<int32> seasonalSeed  = Internal::findSeasonalSeed( catalog, bag, seeds, pState->getClock().getSeasonName() );
+        const CropDef*        pSeasonalCrop = seasonalSeed.has_value() ? catalog.findCropBySeed( seeds[static_cast<size_t>( *seasonalSeed )] ) : nullptr;
+        const bool            bHasSeed      = seasonalSeed.has_value() && bag.getItemCount( seeds[static_cast<size_t>( *seasonalSeed )] ) > 0;
         blackboard.set( Internal::kSeedSelectedKey, seasonalSeed.has_value() == false || gameMode.getSelectedSeedIndex() == *seasonalSeed );
         blackboard.set( Internal::kHasSeedKey, bHasSeed );
         blackboard.set( Internal::kCanAffordSeedKey, pSeasonalCrop != nullptr && pWallet->getWallet().canAfford( gameMode.getCurrency(), pSeasonalCrop->_seedPrice ) );

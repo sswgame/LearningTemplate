@@ -32,11 +32,11 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
 
-    const vector<RawInputEvent>& listEvent = input.getLastFrameEvents();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == RawInputEventType::KeyDown && listEvent[0]._payload._keyData._key == Key::B );
-    SW_EXPECT_TRUE( listEvent[1]._type == RawInputEventType::MouseMove );
-    SW_EXPECT_TRUE( listEvent[2]._type == RawInputEventType::KeyDown && listEvent[2]._payload._keyData._key == Key::A );
+    const vector<RawInputEvent>& events = input.getLastFrameEvents();
+    SW_REQUIRE_EQUAL( size_t{ 3 }, events.size() );
+    SW_EXPECT_TRUE( events[0]._type == RawInputEventType::KeyDown && events[0]._payload._keyData._key == Key::B );
+    SW_EXPECT_TRUE( events[1]._type == RawInputEventType::MouseMove );
+    SW_EXPECT_TRUE( events[2]._type == RawInputEventType::KeyDown && events[2]._payload._keyData._key == Key::A );
     input.endFrame();
     input.shutdown();
 }
@@ -64,10 +64,10 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
     input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::C ) );
-    const vector<RawInputEvent>& listEvent = input.getLastFrameEvents();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._payload._keyData._key == Key::A ); // 남겨 둔 칸이 그 뒤에 넣은 칸보다 앞이다
-    SW_EXPECT_TRUE( listEvent[1]._payload._keyData._key == Key::C );
+    const vector<RawInputEvent>& events = input.getLastFrameEvents();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, events.size() );
+    SW_EXPECT_TRUE( events[0]._payload._keyData._key == Key::A ); // 남겨 둔 칸이 그 뒤에 넣은 칸보다 앞이다
+    SW_EXPECT_TRUE( events[1]._payload._keyData._key == Key::C );
     input.endFrame();
     input.shutdown();
 }

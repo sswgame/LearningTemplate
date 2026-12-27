@@ -46,9 +46,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, DisplayName = "Windows", Tooltip = "Judgment windows, narrowest first" )
-        vector<RhythmJudgeWindow> _listWindow{};
+        vector<RhythmJudgeWindow> _windows{};
         PROPERTY( Required, DisplayName = "Ranks", Tooltip = "Result ranks by accuracy (%) - the highest threshold the accuracy reaches wins" )
-        vector<GradeThreshold> _listRank{}; ///< 비어 있으면 `initialize` 가 거절한다(등급 표는 데이터가 정한다)
+        vector<GradeThreshold> _ranks{}; ///< 비어 있으면 `initialize` 가 거절한다(등급 표는 데이터가 정한다)
         PROPERTY( Required, Tooltip = "Rank of a failed song" )
         hashed_string _failedRank{};
         PROPERTY( Required, DisplayName = "Miss Life", Tooltip = "Life added by a miss (negative takes life)" )
@@ -111,7 +111,7 @@ namespace sw
      *            판정하고, 창 밖으로 이르면 끝은 Miss 이다. 머리를 놓치면 끝도 Miss 이다.
      *          - 놓침: `TimingJudge::hasExpired` 가 참이 된 노트는 Miss 이다.
      *          - 콤보는 Miss 와 `_bBreaksCombo` 창에서 끊긴다. 라이프가 0 이 되면 실패하고 더 판정하지 않는다.
-     *          판정기는 설정의 창(`RhythmPlayRules::_listWindow`)으로 판이 세운다. 채보는 빌려 쓰므로 판보다 오래 살아야 하고 바뀌지 않아야 한다. 같은 입력이면 같은 결과가 나온다(난수 없음).
+     *          판정기는 설정의 창(`RhythmPlayRules::_windows`)으로 판이 세운다. 채보는 빌려 쓰므로 판보다 오래 살아야 하고 바뀌지 않아야 한다. 같은 입력이면 같은 결과가 나온다(난수 없음).
      */
     REFLECT()
     class SW_KIT_API RhythmPlaySession
@@ -135,7 +135,7 @@ namespace sw
         void release( int32 lane, float32 time );
 
         /** @brief 쌓인 이벤트를 넘기고 비웁니다. */
-        void pollEvents( vector<RhythmEvent>& outListEvent );
+        void pollEvents( vector<RhythmEvent>& outEvents );
 
         /**
          * @brief 레인마다 판정 위치와 누르고 있는 롱노트, 등급별 판정 수, 입력 기록, 점수, 정확도 합, 라이프, 지금 시각, 콤보, 놓침, 판정 수, 상태를 씁니다.
@@ -162,7 +162,7 @@ namespace sw
         int32                            getMissCount() const { return _missCount; }
         int32                            getJudgedCount() const { return _judgedCount; }
         float32                          getLife() const { return _life; }
-        const vector<RhythmInputRecord>& getInputRecords() const { return _listInputRecord; }
+        const vector<RhythmInputRecord>& getInputRecords() const { return _inputRecords; }
         /** @brief 레인이 롱노트를 누르고 있는지 반환합니다. */
         bool isHolding( int32 lane ) const;
 
@@ -170,8 +170,8 @@ namespace sw
         /** @brief 레인 하나의 대기열입니다. */
         struct LaneQueue
         {
-            vector<int32> _listNoteIndex{}; ///< 그 레인의 노트(시각 순)
-            size_t        _cursor{ 0 };     ///< 아직 머리를 판정하지 않은 첫 노트이다
+            vector<int32> _noteIndices{}; ///< 그 레인의 노트(시각 순)
+            size_t        _cursor{ 0 };   ///< 아직 머리를 판정하지 않은 첫 노트이다
             int32         _holdingNote{ constant::invalid_index::kInt32 };
         };
 
@@ -187,15 +187,15 @@ namespace sw
         PROPERTY( Transient )
         RhythmPlayRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( CustomState )
-        vector<LaneQueue> _listLane; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
+        vector<LaneQueue> _lanes; ///< 노트 목록은 채보에서 다시 만들고, 판정 위치 · 누르는 노트만 채보와 맞춰 보며 손으로 싣는다
         PROPERTY( RuntimeState, Min = 0 )
-        vector<int32> _listGradeCount{}; ///< 설정의 창 순서(좁은 것부터)를 따른다
+        vector<int32> _gradeCounts{}; ///< 설정의 창 순서(좁은 것부터)를 따른다
         PROPERTY( Transient )
         NotificationBuffer<RhythmEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<RhythmInputRecord> _listInputRecord{};
+        vector<RhythmInputRecord> _inputRecords{};
         PROPERTY( Transient )
-        TimingJudge        _judge; ///< 설정의 창으로 `initialize` 가 세운다. 창 순서가 `_settings._listWindow` 와 같다
+        TimingJudge        _judge; ///< 설정의 창으로 `initialize` 가 세운다. 창 순서가 `_settings._windows` 와 같다
         const RhythmChart* _pChart;
         PROPERTY( RuntimeState )
         int64 _score{ 0 };

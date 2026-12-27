@@ -199,7 +199,7 @@ namespace sw
         int32         getStartingCash() const { return _startingCash; }
         /** @brief 공원 규칙(`<Rules>`)입니다. 로드에 성공한 배치는 반드시 한 줄을 가진다(정문 · 입장료는 루트 속성이 따로 정한다). */
         const ThemeParkRules&            getRules() const { return _rules; }
-        const vector<ParkRidePlacement>& getPlacements() const { return _listPlacement; }
+        const vector<ParkRidePlacement>& getPlacements() const { return _placements; }
         /** @brief 파일에서 읽을 때 받은 같은 팩의 코스터 레이아웃입니다(공유 캐시의 한 벌). 글에서 읽었으면 nullptr 입니다. */
         const SharedAssetRef<CoasterLayoutCatalog>& getCoasterLayouts() const { return _pCoasterLayouts; }
 
@@ -218,7 +218,7 @@ namespace sw
 
     private:
         ThemeParkRules                       _rules;
-        vector<ParkRidePlacement>            _listPlacement;
+        vector<ParkRidePlacement>            _placements;
         float3                               _gatePosition;
         int32                                _entryFee;
         int32                                _startingCash;

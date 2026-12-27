@@ -26,20 +26,20 @@ namespace sw
         return optional<PartySeriesState>{ std::move( progress ) };
     }
 
-    bool PartySeriesState::reportRound( const vector<int32>& listRoundScore )
+    bool PartySeriesState::reportRound( const vector<int32>& roundScores )
     {
         const int32 playerCount = getPlayerCount();
-        if ( _series.getPhase() != RoundSeriesPhase::RoundActive || listRoundScore.size() != static_cast<size_t>( playerCount ) )
+        if ( _series.getPhase() != RoundSeriesPhase::RoundActive || roundScores.size() != static_cast<size_t>( playerCount ) )
             return false;
 
         // 순위 이벤트는 라운드를 넘기기 전에 보낸다. 끝난 라운드의 id 를 실어야 하기 때문이다.
         for ( int32 player = 0; player < playerCount; ++player )
         {
-            const int32 rank = RoundSeries::computeRank( listRoundScore, player );
+            const int32 rank = RoundSeries::computeRank( roundScores, player );
             pushEvent( PartySeriesEvent::Type::RoundRanked, player, rank, _series.getPlacementPoint( rank ) );
         }
         // 위에서 같은 조건을 확인했으므로 거절되지 않는다. 대기가 0 이라 끝나지 않으면 바로 다음 라운드이다.
-        const RoundSeriesResult result = _series.reportRound( listRoundScore );
+        const RoundSeriesResult result = _series.reportRound( roundScores );
         if ( result == RoundSeriesResult::Finished )
             return true;
         pushEvent( PartySeriesEvent::Type::RoundStarted, nullopt, getRoundNumber(), 0 );
@@ -56,13 +56,13 @@ namespace sw
 
     const PartyRoundDef& PartySeriesState::getCurrentRound() const
     {
-        const vector<PartyRoundDef>& listRound = _pCatalog->getRounds();
-        return listRound[static_cast<size_t>( getRoundNumber() ) % listRound.size()];
+        const vector<PartyRoundDef>& rounds = _pCatalog->getRounds();
+        return rounds[static_cast<size_t>( getRoundNumber() ) % rounds.size()];
     }
 
-    void PartySeriesState::pollEvents( vector<PartySeriesEvent>& outListEvent )
+    void PartySeriesState::pollEvents( vector<PartySeriesEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void PartySeriesState::pushEvent( PartySeriesEvent::Type type, optional<int32> player, int32 value, int32 points )

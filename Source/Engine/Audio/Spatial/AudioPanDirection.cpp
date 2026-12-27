@@ -37,27 +37,27 @@ namespace sw
             };
 
             /** @brief 등전력 스테레오 법칙을 앞 두 채널에 씁니다. */
-            static void computeFrontStereo( float32 pan, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] )
+            static void computeFrontStereo( float32 pan, float32 ( &outGains )[AudioChannelLayoutInfo::kMaxChannelCount] )
             {
                 // 등전력: θ = (pan + 1)/2 · π/2, L = cos θ, R = sin θ.
                 const float32 theta = ( MathUtil::clamp( pan, -1.0f, 1.0f ) + 1.0f ) * MathUtil::kHalfPi * 0.5f;
-                outArrGain[0]       = MathUtil::cos( theta );
-                outArrGain[1]       = MathUtil::sin( theta );
+                outGains[0]         = MathUtil::cos( theta );
+                outGains[1]         = MathUtil::sin( theta );
             }
 
             /** @brief 방위 @p azimuth(라디안)가 놓인 두 스피커 사이를 등전력으로 나눕니다(점 음원). */
             template <size_t TCount>
-            static void computeRing( const Speaker ( &arrRing )[TCount], float32 azimuth, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] )
+            static void computeRing( const Speaker ( &rings )[TCount], float32 azimuth, float32 ( &outGains )[AudioChannelLayoutInfo::kMaxChannelCount] )
             {
                 // 마지막 스피커에서 첫 스피커로 넘어가는 쌍(뒤쪽)이 기본이고, 그 사이에 있으면 안쪽 쌍을 고른다.
                 size_t  lowerIndex = TCount - 1;
                 size_t  upperIndex = 0;
-                float32 lower      = arrRing[TCount - 1]._azimuthDegrees * MathUtil::kDegreeToRadian;
-                float32 span       = arrRing[0]._azimuthDegrees * MathUtil::kDegreeToRadian + MathUtil::kTwoPi - lower;
+                float32 lower      = rings[TCount - 1]._azimuthDegrees * MathUtil::kDegreeToRadian;
+                float32 span       = rings[0]._azimuthDegrees * MathUtil::kDegreeToRadian + MathUtil::kTwoPi - lower;
                 for ( size_t ringIndex = 0; ringIndex + 1 < TCount; ++ringIndex )
                 {
-                    const float32 from        = arrRing[ringIndex]._azimuthDegrees * MathUtil::kDegreeToRadian;
-                    const float32 to          = arrRing[ringIndex + 1]._azimuthDegrees * MathUtil::kDegreeToRadian;
+                    const float32 from        = rings[ringIndex]._azimuthDegrees * MathUtil::kDegreeToRadian;
+                    const float32 to          = rings[ringIndex + 1]._azimuthDegrees * MathUtil::kDegreeToRadian;
                     const bool    bInsidePair = from <= azimuth && azimuth < to;
                     if ( bInsidePair )
                     {
@@ -71,9 +71,9 @@ namespace sw
                 float32 offset = azimuth - lower;
                 if ( offset < 0.0f )
                     offset += MathUtil::kTwoPi;
-                const float32 t                               = MathUtil::saturate( offset / span );
-                outArrGain[arrRing[lowerIndex]._channelIndex] = MathUtil::cos( t * MathUtil::kHalfPi );
-                outArrGain[arrRing[upperIndex]._channelIndex] = MathUtil::sin( t * MathUtil::kHalfPi );
+                const float32 t                           = MathUtil::saturate( offset / span );
+                outGains[rings[lowerIndex]._channelIndex] = MathUtil::cos( t * MathUtil::kHalfPi );
+                outGains[rings[upperIndex]._channelIndex] = MathUtil::sin( t * MathUtil::kHalfPi );
             }
         };
     } // namespace
@@ -94,9 +94,9 @@ namespace sw
         _front                 = MathUtil::clamp( _front, -frontMax, frontMax );
     }
 
-    void AudioPanDirection::computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] )
+    void AudioPanDirection::computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outGains )[AudioChannelLayoutInfo::kMaxChannelCount] )
     {
-        for ( float32& gain : outArrGain )
+        for ( float32& gain : outGains )
         {
             gain = 0.0f;
         }
@@ -105,11 +105,11 @@ namespace sw
         const bool bFrontStereo = bTwoChannel || direction._mode == AudioPanMode::FrontStereo;
         if ( bFrontStereo )
         {
-            AudioPanDirectionInternal::computeFrontStereo( direction._right, outArrGain );
+            AudioPanDirectionInternal::computeFrontStereo( direction._right, outGains );
             return;
         }
 
-        float32       arrPoint[AudioChannelLayoutInfo::kMaxChannelCount]{};
+        float32       points[AudioChannelLayoutInfo::kMaxChannelCount]{};
         const float32 azimuth = MathUtil::atan2( direction._right, direction._front );
         switch ( layout )
         {
@@ -121,12 +121,12 @@ namespace sw
             }
             case AudioChannelLayout::Surround51:
             {
-                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr51Ring, azimuth, arrPoint );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr51Ring, azimuth, points );
                 break;
             }
             case AudioChannelLayout::Surround71:
             {
-                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr71Ring, azimuth, arrPoint );
+                AudioPanDirectionInternal::computeRing( AudioPanDirectionInternal::kArr71Ring, azimuth, points );
                 break;
             }
         }
@@ -139,7 +139,7 @@ namespace sw
         {
             if ( AudioChannelLayoutInfo::isLfeChannel( layout, channelIndex ) )
                 continue;
-            outArrGain[channelIndex] = MathUtil::sqrt( focusPower * arrPoint[channelIndex] * arrPoint[channelIndex] + uniformPower );
+            outGains[channelIndex] = MathUtil::sqrt( focusPower * points[channelIndex] * points[channelIndex] + uniformPower );
         }
     }
 } // namespace sw

@@ -21,10 +21,10 @@ namespace sw
     struct SW_GAME_API ResolvedShot : ProjectileDef
     {
         /**
-         * @brief 탄 @p projectile 에 @p listWeaponModifier(무기의 `<Modifier>`)를, 그다음 @p listAttachment(부착물 · 버프)를 적힌 순서대로 얹습니다.
+         * @brief 탄 @p projectile 에 @p weaponModifiers(무기의 `<Modifier>`)를, 그다음 @p attachments(부착물 · 버프)를 적힌 순서대로 얹습니다.
          * @details 얹은 값이 음수가 되는 칸(피해 · 속도 · 사거리 · 수명 · 반지름 · 관통 · 튕김)은 0 에서 멈춘다 — 수정자 합이 음수를 만들면 "없음" 이지 거꾸로 나는 탄이 아니다.
          */
-        [[nodiscard]] static ResolvedShot resolve( const ProjectileDef& projectile, const vector<ShotModifierDef>& listWeaponModifier, const vector<ShotModifierDef>& listAttachment );
+        [[nodiscard]] static ResolvedShot resolve( const ProjectileDef& projectile, const vector<ShotModifierDef>& weaponModifiers, const vector<ShotModifierDef>& attachments );
 
         /** @brief 광선(히트스캔)인지 나타냅니다. */
         bool isHitscan() const { return _speed <= 0.0f; }

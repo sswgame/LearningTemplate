@@ -149,15 +149,15 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         uint8& editDrawPieces() { return _bDrawPieces; }
         uint8& editDrawLinks() { return _bDrawLinks; }
-        /** @brief 켠 겹쳐 그리기의 선분을 @p outListLine 에 모읍니다(비우고 채운다). 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 비어 있습니다. */
-        void collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const;
+        /** @brief 켠 겹쳐 그리기의 선분을 @p outLines 에 모읍니다(비우고 채운다). 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 비어 있습니다. */
+        void collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outLines ) const;
         /**
-         * @brief 파쇄 에셋 @p asset 의 조각 상자 모서리(@p bPieces)와 연결 선(@p bLinks)을 @p inoutListLine 끝에 더합니다.
-         * @param listPose 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
+         * @brief 파쇄 에셋 @p asset 의 조각 상자 모서리(@p bPieces)와 연결 선(@p bLinks)을 @p inoutLines 끝에 더합니다.
+         * @param poses 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
          * @param pState 구조 상태입니다. 시작한 상태면 끊긴 연결을 뺀다. nullptr 이면 모든 연결을 그린다.
          */
-        static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
-                                        vector<DestructionPreviewLine>& inoutListLine );
+        static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> poses, const DestructionState* pState, bool bPieces, bool bLinks,
+                                        vector<DestructionPreviewLine>& inoutLines );
 
         // ------------------------------------------------------------------------------
         // 다시 쪼개기 — `.fracture` 는 모델 임포트의 산출물이라 직접 쓰지 않는다. 원본의 임포트 예외 `fracture` 를 고쳐 그 원본만 다시 임포트한다

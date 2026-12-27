@@ -13,25 +13,25 @@ namespace sw::editor
 {
     vector<EditorComponentTypeItem> EditorComponentTypeItem::collectVisible()
     {
-        const vector<hashed_string>     listType = GameObjectManager::getRegisteredComponentTypeNames();
-        vector<EditorComponentTypeItem> listItem;
-        if ( listType.empty() )
-            return listItem;
+        const vector<hashed_string>     types = GameObjectManager::getRegisteredComponentTypeNames();
+        vector<EditorComponentTypeItem> items;
+        if ( types.empty() )
+            return items;
         const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
-        listItem.reserve( listType.size() );
-        for ( const hashed_string& typeName : listType )
+        items.reserve( types.size() );
+        for ( const hashed_string& typeName : types )
         {
             const TypeInfo* pTypeInfo = registry.findType( typeName );
             if ( pTypeInfo == nullptr )
             {
-                listItem.push_back( EditorComponentTypeItem{ typeName, typeName.c_str(), {}, {} } );
+                items.push_back( EditorComponentTypeItem{ typeName, typeName.c_str(), {}, {} } );
                 continue;
             }
             if ( pTypeInfo->isHiddenInMenu() )
                 continue;
-            listItem.push_back( EditorComponentTypeItem{ typeName, pTypeInfo->getDisplayName(), pTypeInfo->getTooltip(), pTypeInfo->getCategory() } );
+            items.push_back( EditorComponentTypeItem{ typeName, pTypeInfo->getDisplayName(), pTypeInfo->getTooltip(), pTypeInfo->getCategory() } );
         }
-        return listItem;
+        return items;
     }
 
     void EditorComponentTypeMenu::refresh()
@@ -42,12 +42,12 @@ namespace sw::editor
         if ( generation == _generation )
             return;
         _generation = generation;
-        _listItem   = EditorComponentTypeItem::collectVisible();
-        _mapCategorized.clear();
-        for ( size_t index = 0; index < _listItem.size(); ++index )
+        _itemList   = EditorComponentTypeItem::collectVisible();
+        _categorizedMap.clear();
+        for ( size_t index = 0; index < _itemList.size(); ++index )
         {
-            const EditorComponentTypeItem& item = _listItem[index];
-            _mapCategorized[string{ item._category.empty() ? string_view{ "General" } : item._category }].push_back( index );
+            const EditorComponentTypeItem& item = _itemList[index];
+            _categorizedMap[string{ item._category.empty() ? string_view{ "General" } : item._category }].push_back( index );
         }
     }
 } // namespace sw::editor

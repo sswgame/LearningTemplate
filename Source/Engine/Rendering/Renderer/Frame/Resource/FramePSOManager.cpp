@@ -102,7 +102,7 @@ namespace sw
             bool bInside = true;
             for ( const ShaderBindingSlot& slot : layout.getSlots() )
             {
-                for ( const ShaderVariableInfo& member : slot._listCbMember )
+                for ( const ShaderVariableInfo& member : slot._cbMembers )
                 {
                     EngineTextureRole role       = EngineTextureRole::Invalid;
                     const bool        bReadsRole = member._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( member._name, role );
@@ -154,7 +154,7 @@ namespace sw
         {
             string                      _shaderPath;
             string                      _entryPoint; ///< 비면 스테이지 기본값입니다
-            vector<string>              _listDefine;
+            vector<string>              _defines;
             hashed_string               _pipelinePassName; ///< 파이프라인 컴퓨트 패스면 그 이름입니다(비면 엔진 슬롯 `_passType`)
             hashed_string               _passType{ hashed_string{} };
             ComputeShaderParameterTable _parameters{};       ///< 셰이더의 매개변수 표(PSO 를 만들 때 리플렉션에 푼다)
@@ -172,13 +172,13 @@ namespace sw
         RenderPSOCache _cache;
         /// @brief 찾고 넣는 저장소입니다. 주 렌더러는 자기 `_cache`, 미리보기 씬 렌더러는 주 렌더러의 것입니다(`shareCache`).
         RenderPSOCache* _pCache;
-        /// @brief 파이프라인 패스(`_listPass` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
-        vector<hashed_string> _listPassPSOOwner;
+        /// @brief 파이프라인 패스(`_passList` 차례)마다 그 PSO 를 가진 패스의 이름입니다 — 자기 이름이거나, 서술 · 머티리얼 필터가 같은 앞 패스의 이름이다. 비면 PSO 가 없다(`createPassPSOs` 가 정한다).
+        vector<hashed_string> _passPSOOwners;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantManager _variants;
         /// @brief `warmGraphicsShaders` 가 지었고 `getOrCreateGlobalPSO` 가 아직 꺼내지 않은 코드 PSO 의 앞단입니다(키 = 서술 지문, 렌더 스레드만 쓴다).
         ///        핫 리로드 · 해제가 비운다 — 옛 바이트코드 · 버린 레이아웃을 들고 있다.
-        unordered_map<uint64, PreparedGraphicsPSO> _mapPreparedGlobalPSO;
+        unordered_map<uint64, PreparedGraphicsPSO> _preparedGlobalPSOMap;
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }
@@ -186,9 +186,9 @@ namespace sw
             , _frameSettings{ frameSettings }
             , _cache{}
             , _pCache{ &_cache }
-            , _listPassPSOOwner{}
-            , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _listPassPSOOwner }
-            , _mapPreparedGlobalPSO{}
+            , _passPSOOwners{}
+            , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _passPSOOwners }
+            , _preparedGlobalPSOMap{}
         {
         }
 
@@ -220,7 +220,7 @@ namespace sw
             return reportPassPSOKept( previous, job._passType, job._layoutDesc );
         }
 
-        void collectOutputPSOJobs( vector<PassPSOJob>& inoutListJob )
+        void collectOutputPSOJobs( vector<PassPSOJob>& inoutJobs )
         {
             // 주 출력에 그리는 패스(Present · Canvas · Present 를 대신하는 FSR 의 RCAS)의 대상은 백버퍼(디바이스가 실제 채택한 포맷), 오프스크린 렌더 타깃(에디터 씬 뷰 · 게임 뷰 등,
             // 계약값 kOffscreenColorFormat), 스크린샷 캡처 텍스처(계약값 kBackBufferFormat)다. 모두 셋업에서 만들어 둔다.
@@ -229,37 +229,37 @@ namespace sw
             const RHICapabilities caps        = _pDevice->getCapabilities();
             const bool            bDisplayHDR = caps.hasHDRDisplayOutput();
             // 첫 칸은 화면 UI 대상 포맷(SDR 이면 백버퍼 포맷)이다 — HDR 이면 백버퍼(R10G10B10A2 · R16F)에 그리는 출력 패스는 인코딩 하나뿐이라 그 포맷의 변형을 만들지 않는다.
-            const RHIFormat arrTargetFormat[] = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
-                                                  bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
-            for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
+            const RHIFormat targetFormats[] = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
+                                                bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
+            for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
             {
                 const hashed_string        passType{ info.getName() };
                 const RenderGraphPassDesc* pTonemap       = info.isTonemapStage() ? _pipeline.findUniquePass( passType ) : nullptr;
                 const bool                 bDirectTonemap = pTonemap != nullptr && pTonemap->hasOptionalStage() == false;
                 if ( info.isOutputPass() == false && bDirectTonemap == false )
                     continue;
-                for ( const RHIFormat format : arrTargetFormat )
+                for ( const RHIFormat format : targetFormats )
                 {
                     RHIPipelineStateHandle existing{ 0 };
                     if ( format == RHIFormat::Unknown || _pCache->findOutputPSO( passType, format, existing ) )
                         continue;
                     // 백버퍼 포맷과 캡처 포맷이 같을 수 있다 — 같은 변형을 두 번 만들지 않는다.
                     bool bQueued{ false };
-                    for ( const PassPSOJob& queued : inoutListJob )
+                    for ( const PassPSOJob& queued : inoutJobs )
                     {
                         bQueued = bQueued || ( queued._passType == passType && queued._outputFormat == format );
                     }
                     if ( bQueued )
                         continue;
                     PassPSOJob job;
-                    job._passType                  = passType;
-                    job._outputFormat              = format;
-                    job._readableRoleMask          = info.getReadableRoleMask();
-                    const RHIFormat arrRTVFormat[] = { format };
+                    job._passType                = passType;
+                    job._outputFormat            = format;
+                    job._readableRoleMask        = info.getReadableRoleMask();
+                    const RHIFormat rtvFormats[] = { format };
                     // 주 출력에 그리는 PSO 다 — 없으면 화면에 아무것도 낼 수 없고, 다른 PSO · 복사로 대신하지 않으므로 여기서 멈춘다.
-                    if ( makePassPSODesc( passType, _pipeline.findUniquePass( passType ), arrRTVFormat, job._desc ) == false )
+                    if ( makePassPSODesc( passType, _pipeline.findUniquePass( passType ), rtvFormats, job._desc ) == false )
                         reportFatalError( "Output pass %# could not create its PSO for target format %# - nothing can be presented", passType, static_cast<uint32>( format ) );
-                    inoutListJob.push_back( std::move( job ) );
+                    inoutJobs.push_back( std::move( job ) );
                 }
             }
         }
@@ -273,14 +273,14 @@ namespace sw
             const RenderGraphPassDesc* pTargetDesc =
                 ( pPassDesc == nullptr && info.getTargetSourceType() != hashed_string{} ) ? _pipeline.findUniquePass( info.getTargetSourceType() ) : pPassDesc;
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`RenderPassTypeInfo::enumerateShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
-            const RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, pTargetDesc, _pipeline.getDesc()._listAttachment, engine::getSubsystem<EngineDefaultAssets>() );
+            const RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, pTargetDesc, _pipeline.getDesc()._attachments, engine::getSubsystem<EngineDefaultAssets>() );
 
             RHIPipelineStateDesc& desc = outDesc;
             desc                       = RHIPipelineStateDesc{};
             applyPassRenderState( desc, passType, pPassDesc );
-            for ( const RenderPassShaderStage& stage : stages._listStage )
+            for ( const RenderPassShaderStage& stage : stages._stageList )
             {
-                desc._listShaderDefine = stage._listDefine; // 그래픽스 스테이지는 같은 define 을 쓴다
+                desc._shaderDefines = stage._defines; // 그래픽스 스테이지는 같은 define 을 쓴다
                 if ( stage._stage == ShaderStage::Vertex )
                 {
                     desc._vertexShaderPath = stage._shaderPath;
@@ -312,7 +312,7 @@ namespace sw
             }
             desc._sampleCount = pRTVFormatOverride != nullptr ? 1u : findTargetSampleCount( pTargetDesc );
             // 픽셀 스테이지는 스테이지 목록이 컬러 RT 수로 정했다 — 여기서 센 RT 수와 같은 답이어야 이 desc 를 물려받는 머티리얼 변형(createMaterialPSOVariant)도 쿠커가 구운 조합이다.
-            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._numRenderTargets == 0 && info.writesPixelDepth() == false ) );
+            SW_ASSERT( desc._pixelEntryPoint.empty() == ( desc._renderTargetCount == 0 && info.writesPixelDepth() == false ) );
             return true;
         }
 
@@ -322,7 +322,7 @@ namespace sw
             if ( pPassDesc == nullptr )
                 return 1;
             const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( pPassDesc->_depthAttachment );
-            for ( const hashed_string& output : pPassDesc->_listOutput )
+            for ( const hashed_string& output : pPassDesc->_outputs )
             {
                 if ( pAttachment == nullptr )
                     pAttachment = _pipeline.getDesc().findAttachment( output );
@@ -331,36 +331,36 @@ namespace sw
         }
 
         bool fillPassRenderTargetFormats( RHIPipelineStateDesc& desc, const RenderGraphPassDesc* pPassDesc, const RHIFormat* pRTVFormats,
-                                          uint32 numRenderTargets ) const
+                                          uint32 renderTargetCount ) const
         {
-            desc._numRenderTargets = MathUtil::min( numRenderTargets, kMaxColorAttachments );
+            desc._renderTargetCount = MathUtil::min( renderTargetCount, kMaxColorAttachments );
             if ( pRTVFormats != nullptr )
             {
-                for ( uint32 rtIndex = 0; rtIndex < desc._numRenderTargets; ++rtIndex )
+                for ( uint32 rtIndex = 0; rtIndex < desc._renderTargetCount; ++rtIndex )
                 {
-                    desc._arrRTVFormat[rtIndex] = pRTVFormats[rtIndex];
+                    desc._rtvFormats[rtIndex] = pRTVFormats[rtIndex];
                 }
                 return true;
             }
-            if ( pPassDesc != nullptr && pPassDesc->_listOutput.empty() == false )
+            if ( pPassDesc != nullptr && pPassDesc->_outputs.empty() == false )
             {
                 // 출력 선언에서 컬러 RT 를 센다. 쿠커가 픽셀 스테이지 유무를 판정하는 것과 같은 함수다. Swapchain 출력은 포맷을 모른다(Unknown) —
                 // 그 포맷은 출력 패스의 대상 포맷(pRTVFormats)으로만 정하므로 여기까지 오면 근거가 없다.
-                desc._numRenderTargets = pPassDesc->collectColorOutputFormats( _pipeline.getDesc()._listAttachment, desc._arrRTVFormat, kMaxColorAttachments, numRenderTargets );
-                for ( uint32 rtIndex = 0; rtIndex < desc._numRenderTargets; ++rtIndex )
+                desc._renderTargetCount = pPassDesc->collectColorOutputFormats( _pipeline.getDesc()._attachments, desc._rtvFormats, kMaxColorAttachments, renderTargetCount );
+                for ( uint32 rtIndex = 0; rtIndex < desc._renderTargetCount; ++rtIndex )
                 {
-                    if ( desc._arrRTVFormat[rtIndex] == RHIFormat::Unknown )
+                    if ( desc._rtvFormats[rtIndex] == RHIFormat::Unknown )
                         return false;
                 }
                 return true;
             }
             // 고정 포맷도 출력 선언도 없다 — 컬러가 없는 패스만 맞다(RGBA8 로 짐작하지 않는다).
-            return desc._numRenderTargets == 0;
+            return desc._renderTargetCount == 0;
         }
 
         static bool hasRenderTargetFormatSource( const RenderPassTypeInfo& info, const RenderGraphPassDesc* pTargetDesc )
         {
-            const bool bDeclared = pTargetDesc != nullptr && pTargetDesc->_listOutput.empty() == false;
+            const bool bDeclared = pTargetDesc != nullptr && pTargetDesc->_outputs.empty() == false;
             return info.getColorFormats() != nullptr || info.getColorTargetCount() == 0 || bDeclared;
         }
 
@@ -410,14 +410,14 @@ namespace sw
         if ( _impl->_pDevice == nullptr )
             return;
         // 그래픽스 · 컴퓨트 패스는 desc 를 먼저 모으고(아래 1), 앞단(컴파일 · 레이아웃)을 워커가 나눠 지은 뒤(2), PSO 를 이 스레드가 차례로 만든다(3).
-        vector<Impl::PassPSOJob>    listJob;
-        vector<Impl::ComputePSOJob> listComputeJob;
+        vector<Impl::PassPSOJob>    jobs;
+        vector<Impl::ComputePSOJob> computeJobs;
         // 엔진 PSO 는 패스 종류의 표(RenderPassTypeInfo)를 줄 차례로 훑어 만든다. 셰이더 경로는 파이프라인 XML 패스 설정이 먼저이고
         // 표의 EngineDefaultAssets 경로는 마지막 폴백일 뿐이다. 셰이더 쿠커가 같은 표를 훑는다.
         // 저장소에 이미 있는 패스는 만들지 않는다 — 미리보기 씬 렌더러는 주 렌더러의 저장소를 함께 쓰고(`shareCache`), 주 렌더러가 같은 파이프라인으로 먼저 만들었다.
         const EngineDefaultAssets& engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
         const RHICapabilities      caps                = _impl->_pDevice->getCapabilities();
-        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
+        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
         {
             const hashed_string passType{ info.getName() };
             const bool          bMissing = info.hasDefaultShader() && _impl->_pCache->findEnginePSO( passType ) == nullptr;
@@ -430,14 +430,14 @@ namespace sw
                 continue;
             if ( info.needsPassDesc() && _impl->_pipeline.hasPass( passType ) == false )
                 continue;
-            // 프레임 패스(컬링 · 그리드 · 스키닝 등)는 파이프라인이 `_listFramePass` 에 선언할 때만 돈다 — 선언이 없으면 PSO 도 만들지 않는다.
+            // 프레임 패스(컬링 · 그리드 · 스키닝 등)는 파이프라인이 `_framePasses` 에 선언할 때만 돈다 — 선언이 없으면 PSO 도 만들지 않는다.
             // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
             if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
                 continue;
             // 표만으로 만드는 그래픽스 슬롯은 표의 판정 하나가 고른다(쿠커와 같은 함수) — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인에만 PSO 가 있고(위의 패스 단계),
             // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 슬롯은 RGBA8 로 짐작해 만들지 않는다.
             const RenderGraphPassDesc* pTargetDesc     = info.getTargetSourceType() != hashed_string{} ? _impl->_pipeline.findUniquePass( info.getTargetSourceType() ) : nullptr;
-            const bool                 bTargetDeclared = pTargetDesc != nullptr && pTargetDesc->_listOutput.empty() == false;
+            const bool                 bTargetDeclared = pTargetDesc != nullptr && pTargetDesc->_outputs.empty() == false;
             if ( bGraphics && info.hasEngineGraphicsSlot( bTargetDeclared ) == false )
                 continue;
 
@@ -447,7 +447,7 @@ namespace sw
                 job._passType         = passType;
                 job._readableRoleMask = info.getReadableRoleMask();
                 if ( _impl->makePassPSODesc( passType, nullptr, nullptr, job._desc ) )
-                    listJob.push_back( std::move( job ) );
+                    jobs.push_back( std::move( job ) );
                 else
                     Impl::logPassPSOFailed( passType, info.findDefaultShader( engineDefaultAssets )->c_str() ); // 기본 셰이더가 있는 줄만 여기 온다(bMissing)
                 continue;
@@ -457,27 +457,27 @@ namespace sw
             if ( bCapable == false )
                 continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)
             // 셰이더 경로 · 진입점 · define 은 쿠커와 같은 함수가 정한다(셰이더 assert 변형이 define 으로 온다). 컴퓨트 종류는 CS 하나다.
-            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, nullptr, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
-            if ( stages._listStage.empty() )
+            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, nullptr, nullptr, _impl->_pipeline.getDesc()._attachments, engineDefaultAssets );
+            if ( stages._stageList.empty() )
                 continue;
-            Impl::ComputePSOJob& computeJob = listComputeJob.emplace_back();
-            computeJob._shaderPath          = std::move( stages._listStage.front()._shaderPath );
-            computeJob._entryPoint          = std::move( stages._listStage.front()._entryPoint );
-            computeJob._listDefine          = std::move( stages._listStage.front()._listDefine );
+            Impl::ComputePSOJob& computeJob = computeJobs.emplace_back();
+            computeJob._shaderPath          = std::move( stages._stageList.front()._shaderPath );
+            computeJob._entryPoint          = std::move( stages._stageList.front()._entryPoint );
+            computeJob._defines             = std::move( stages._stageList.front()._defines );
             computeJob._passType            = passType;
             computeJob._parameters          = info.getComputeParameterTable();
             // 웨이브 없는 장치는 같은 커널의 원자 연산 변형을 쓴다(쿠커가 두 변형을 모두 굽는다).
-            RenderPassTypeInfo::appendWaveOperationDefine( passType, caps._bWaveOperations != SW_FALSE, computeJob._listDefine );
+            RenderPassTypeInfo::appendWaveOperationDefine( passType, caps._bWaveOperations != SW_FALSE, computeJob._defines );
         }
 
         // 파이프라인 그래픽스 패스는 패스마다 제 서술로 PSO 를 만든다(열쇠 = 패스 이름). 서술이 앞 패스와 같은 같은 종류의 패스(방향광 · 점광 그림자)는
         // 그 패스의 PSO 를 함께 쓴다. 같은 PSO 와 그 위의 머티리얼 변형(열쇠가 패스 PSO 핸들이다)을 두 벌 만들지 않는다.
-        const vector<RenderGraphPassDesc>& listGraphPass = _impl->_pipeline.getDesc()._listPass;
-        _impl->_listPassPSOOwner.assign( listGraphPass.size(), hashed_string{} );
-        vector<uint64> listPassDescHash( listGraphPass.size(), 0 );
-        for ( size_t passIndex = 0; passIndex < listGraphPass.size(); ++passIndex )
+        const vector<RenderGraphPassDesc>& graphPasses = _impl->_pipeline.getDesc()._passList;
+        _impl->_passPSOOwners.assign( graphPasses.size(), hashed_string{} );
+        vector<uint64> passDescHashes( graphPasses.size(), 0 );
+        for ( size_t passIndex = 0; passIndex < graphPasses.size(); ++passIndex )
         {
-            const RenderGraphPassDesc& pass = listGraphPass[passIndex];
+            const RenderGraphPassDesc& pass = graphPasses[passIndex];
             const RenderPassTypeInfo&  info = RenderPassTypeInfo::find( pass._type );
             // 표에 기본 셰이더가 없는 종류(Fullscreen)는 패스가 고른 셰이더로 만든다 — 둘 다 없으면 검증이 로드 오류로 알렸다.
             const bool bHasShader = info.hasDefaultShader() || pass._shaderPath.empty() == false;
@@ -498,25 +498,25 @@ namespace sw
             hashed_string owner    = pass._name;
             for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
             {
-                const bool bSameDesc = isSamePassPSO( listGraphPass[earlierIndex], pass ) && listPassDescHash[earlierIndex] == descHash;
-                if ( bSameDesc && _impl->_listPassPSOOwner[earlierIndex].empty() == false )
+                const bool bSameDesc = isSamePassPSO( graphPasses[earlierIndex], pass ) && passDescHashes[earlierIndex] == descHash;
+                if ( bSameDesc && _impl->_passPSOOwners[earlierIndex].empty() == false )
                 {
-                    owner = _impl->_listPassPSOOwner[earlierIndex];
+                    owner = _impl->_passPSOOwners[earlierIndex];
                     break;
                 }
             }
-            listPassDescHash[passIndex]         = descHash;
-            _impl->_listPassPSOOwner[passIndex] = owner;
+            passDescHashes[passIndex]        = descHash;
+            _impl->_passPSOOwners[passIndex] = owner;
             RHIPipelineStateHandle existing{ 0 };
             if ( ( owner == pass._name ) == false || _impl->_pCache->findPipelinePassPSO( owner, existing ) )
                 continue; // 앞 패스의 PSO 를 함께 쓰거나 저장소에 이미 있다
             job._pipelinePassName = owner;
-            listJob.push_back( std::move( job ) );
+            jobs.push_back( std::move( job ) );
         }
 
         // 파이프라인 컴퓨트 패스는 셰이더가 패스마다 달라 표가 아니라 그래프를 돈다. 컴퓨트 능력이 없는 백엔드는 이 패스를 돌리지 못한다.
         // 이미 있는 패스는 만들지 않는다 — 다시 부르는 자리(백버퍼 형식 변경 · 셰이더 핫 리로드)에서 덮어쓰면 옛 PSO 가 파괴되지 않고 남는다.
-        for ( const RenderGraphPassDesc& pass : _impl->_pipeline.getDesc()._listPass )
+        for ( const RenderGraphPassDesc& pass : _impl->_pipeline.getDesc()._passList )
         {
             ComputePipeline existingCompute{};
             if ( _impl->_pCache->findPipelineComputePSO( pass._name, existingCompute ) )
@@ -525,20 +525,20 @@ namespace sw
             const bool bComputeImplementation = pass.usesComputeImplementation( _impl->_pDevice->supportsNativeBindlessSampling() );
             if ( bComputeImplementation == false && RenderPassTypeInfo::find( pass._type ).isPipelineComputePass() == false )
                 continue;
-            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, &pass, _impl->_pipeline.getDesc()._listAttachment, engineDefaultAssets );
-            if ( bComputeImplementation ? stages._computeImplementation.has_value() == false : stages._listStage.empty() )
+            RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( pass._type, &pass, &pass, _impl->_pipeline.getDesc()._attachments, engineDefaultAssets );
+            if ( bComputeImplementation ? stages._computeImplementation.has_value() == false : stages._stageList.empty() )
                 continue; // 셰이더가 없는 패스는 로드 검증이 거절했다
-            RenderPassShaderStage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._listStage.front();
-            Impl::ComputePSOJob&   computeJob = listComputeJob.emplace_back();
+            RenderPassShaderStage& stage      = bComputeImplementation ? *stages._computeImplementation : stages._stageList.front();
+            Impl::ComputePSOJob&   computeJob = computeJobs.emplace_back();
             computeJob._shaderPath            = std::move( stage._shaderPath );
             computeJob._entryPoint            = std::move( stage._entryPoint );
-            computeJob._listDefine            = std::move( stage._listDefine );
+            computeJob._defines               = std::move( stage._defines );
             computeJob._pipelinePassName      = pass._name;
             computeJob._passType              = pass._type; // 매개변수 표는 비어 있다 — 첨부는 RW 칸(`bindComputeRWTexture`)과 루트 상수의 번호로만 읽는다
         }
 
         // 출력 패스(Present · Canvas)의 포맷별 변종도 PSO 등록 단계에서 만든다. 기록 중에는 PSO 를 만들 수 없다(findOutputPSO 주석 참고).
-        _impl->collectOutputPSOJobs( listJob );
+        _impl->collectOutputPSOJobs( jobs );
 
         // 2) 앞단 — 스테이지 컴파일 · 정점 리플렉션 · 바인딩 레이아웃을 작업 풀이 나눈다. 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를 기다린다.
         //    본문은 제 잡의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). 기능이 서술을 든 PSO(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기)는
@@ -547,23 +547,23 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             const IRHIDevice&         device  = *_impl->_pDevice;
             ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
-            engine::parallelFor( span<Impl::PassPSOJob>( listJob ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::PassPSOJob& job )
+            engine::parallelFor( span<Impl::PassPSOJob>( jobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::PassPSOJob& job )
             { job._prepared.prepare( device, job._desc, layouts ); } );
-            engine::parallelFor( span<Impl::ComputePSOJob>( listComputeJob ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
+            engine::parallelFor( span<Impl::ComputePSOJob>( computeJobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
             {
-                computeJob._bCompiled = device.compileComputeStage( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine, computeJob._stage );
+                computeJob._bCompiled = device.compileComputeStage( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._defines, computeJob._stage );
                 if ( computeJob._stage.isPresent() == false )
                     return;
                 computeJob._layoutDesc._computeShaderPath = computeJob._shaderPath;
                 computeJob._layoutDesc._computeEntryPoint = computeJob._entryPoint;
-                computeJob._layoutDesc._listShaderDefine  = computeJob._listDefine;
+                computeJob._layoutDesc._shaderDefines     = computeJob._defines;
                 computeJob._pLayout                       = &layouts.getOrCreate( computeJob._layoutDesc, device.getBackendType(), device.getCapabilities() );
             } );
         }
 
         // 3) PSO 생성 — 이 스레드가 모은 차례로. 핸들 칸 번호가 만드는 차례를 따르고(결정적 실행의 결과가 같아야 한다), GL 은 컨텍스트가 이 스레드에 묶인다.
         //    직렬로 남는 몫은 드라이버 호출뿐이다(병렬 생성 이득 9 % 로 기각, `MaterialPSOBuilder.h`).
-        for ( const Impl::ComputePSOJob& computeJob : listComputeJob )
+        for ( const Impl::ComputePSOJob& computeJob : computeJobs )
         {
             RHIPipelineState pso;
             // 다른 패스의 PSO 로 대신하지 않는다 — 이 패스는 그리지 않고 여기서 이유를 한 번 남긴다. 셰이더 핫 리로드가 맡아 둔 이 패스의 옛 PSO 가 있으면 그것으로 계속 돈다.
@@ -595,7 +595,7 @@ namespace sw
             else
                 _impl->_pCache->setEnginePSO( _impl->_pDevice, computeJob._passType, std::move( pso ), bindings );
         }
-        for ( const Impl::PassPSOJob& job : listJob )
+        for ( const Impl::PassPSOJob& job : jobs )
         {
             RHIPipelineState                 pso     = job._prepared.create( *_impl->_pDevice ); // 실패는 아래가 패스와 함께 알린다
             const ShaderBindingLayout* const pLayout = job._prepared.findLayout( pso );
@@ -608,9 +608,9 @@ namespace sw
             const bool bFullscreenPass = job._pPassDesc != nullptr && RenderPassTypeInfo::find( job._pPassDesc->_type ).usesNamedInputs();
             if ( bHasLayout && bFullscreenPass )
             {
-                static const vector<ShaderVariableInfo> kListNoMember{};
+                static const vector<ShaderVariableInfo> kNoMembers{};
                 const ShaderBindingSlot* const          pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
-                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : kListNoMember ); // 오류는 남겼다 — 그래도 그린다. 삼항의 값 복사로 PassCB 멤버 목록을 사본으로 만들지 않는다
+                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_cbMembers : kNoMembers ); // 오류는 남겼다 — 그래도 그린다. 삼항의 값 복사로 PassCB 멤버 목록을 사본으로 만들지 않는다
             }
             if ( job._outputFormat != RHIFormat::Unknown )
             {
@@ -648,12 +648,12 @@ namespace sw
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
         if ( hasOwnCache() )
             _impl->_pCache->releaseAll( _impl->_pDevice );
-        _impl->_mapPreparedGlobalPSO.clear(); // 레이아웃 표가 비었다 — 앞단의 레이아웃 포인터를 남기지 않는다
+        _impl->_preparedGlobalPSOMap.clear(); // 레이아웃 표가 비었다 — 앞단의 레이아웃 포인터를 남기지 않는다
     }
 
     void FramePSOManager::onShaderRecompiled( string_view shaderPath )
     {
-        _impl->_mapPreparedGlobalPSO.clear(); // 옛 바이트코드다 — 다음 데우기 · 생성이 새로 짓는다(어느 셰이더인지 가리지 않는다, 핫 리로드는 드물다)
+        _impl->_preparedGlobalPSOMap.clear(); // 옛 바이트코드다 — 다음 데우기 · 생성이 새로 짓는다(어느 셰이더인지 가리지 않는다, 핫 리로드는 드물다)
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 뺐다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
         if ( hasOwnCache() )
             (void)_impl->_pCache->invalidatePSOsUsingShader( shaderPath ); // 뺀 수는 쓰지 않는다 — 빈 자리는 createPassPSOs · 지연 생성이 채우고, 만들지 못하면 옛 PSO 를 되돌린다
@@ -686,16 +686,16 @@ namespace sw
 
     RHIPipelineStateHandle FramePSOManager::getPassPSO( const RenderGraphPassDesc& pass ) const
     {
-        const vector<RenderGraphPassDesc>& listPass = _impl->_pipeline.getDesc()._listPass;
+        const vector<RenderGraphPassDesc>& passes = _impl->_pipeline.getDesc()._passList;
         // 이 파이프라인의 패스 서술만 받는다 — 순번은 서술의 자리에서 나온다(이름으로 찾지 않는다).
-        const bool bOutsideList = listPass.empty() || &pass < listPass.data() || &pass >= listPass.data() + listPass.size();
+        const bool bOutsideList = passes.empty() || &pass < passes.data() || &pass >= passes.data() + passes.size();
         if ( bOutsideList )
             return nullptr;
-        const size_t passIndex = static_cast<size_t>( &pass - listPass.data() );
-        if ( passIndex >= _impl->_listPassPSOOwner.size() )
+        const size_t passIndex = static_cast<size_t>( &pass - passes.data() );
+        if ( passIndex >= _impl->_passPSOOwners.size() )
             return nullptr;
         RHIPipelineStateHandle pso{ 0 };
-        return _impl->_pCache->findPipelinePassPSO( _impl->_listPassPSOOwner[passIndex], pso ) ? pso : RHIPipelineStateHandle{ 0 };
+        return _impl->_pCache->findPipelinePassPSO( _impl->_passPSOOwners[passIndex], pso ) ? pso : RHIPipelineStateHandle{ 0 };
     }
 
     ComputePipeline FramePSOManager::getComputePSO( hashed_string passType ) const
@@ -730,11 +730,11 @@ namespace sw
             return existing;
         // 데운 앞단이 있으면 드라이버 생성만 남았다(`warmGraphicsShaders`). 없으면 앞단부터 이 스레드가 한다.
         PreparedGraphicsPSO prepared;
-        const auto          itPrepared = _impl->_mapPreparedGlobalPSO.find( descHash );
-        if ( itPrepared != _impl->_mapPreparedGlobalPSO.end() )
+        const auto          itPrepared = _impl->_preparedGlobalPSOMap.find( descHash );
+        if ( itPrepared != _impl->_preparedGlobalPSOMap.end() )
         {
             prepared = std::move( itPrepared->second );
-            _impl->_mapPreparedGlobalPSO.erase( itPrepared );
+            _impl->_preparedGlobalPSOMap.erase( itPrepared );
         }
         else
         {
@@ -764,7 +764,7 @@ namespace sw
         return handle;
     }
 
-    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc )
+    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& descs )
     {
         if ( _impl->_pDevice == nullptr )
             return;
@@ -774,33 +774,33 @@ namespace sw
             uint64                      _descHash{ 0 };
             PreparedGraphicsPSO         _prepared{};
         };
-        vector<WarmSlot>      listSlot;
-        unordered_set<uint64> uniqueQueued;
-        for ( const RHIPipelineStateDesc& desc : listDesc )
+        vector<WarmSlot>      slots;
+        unordered_set<uint64> queuedSet;
+        for ( const RHIPipelineStateDesc& desc : descs )
         {
             const uint64           descHash = desc.computeHash();
             RHIPipelineStateHandle existing{ 0 };
-            const bool             bPending = _impl->_mapPreparedGlobalPSO.find( descHash ) != _impl->_mapPreparedGlobalPSO.end();
+            const bool             bPending = _impl->_preparedGlobalPSOMap.find( descHash ) != _impl->_preparedGlobalPSOMap.end();
             const bool             bKnown   = bPending || _impl->_pCache->findGlobalPSO( descHash, existing );
-            if ( bKnown || uniqueQueued.insert( descHash ).second == false )
+            if ( bKnown || queuedSet.insert( descHash ).second == false )
                 continue; // 이미 PSO 나 앞단이 있거나 이번 목록에 먼저 나왔다
-            WarmSlot& slot = listSlot.emplace_back();
+            WarmSlot& slot = slots.emplace_back();
             slot._pDesc    = &desc;
             slot._descHash = descHash;
         }
-        if ( listSlot.empty() )
+        if ( slots.empty() )
             return;
         // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)만 작업 풀이 나눈다. PSO 는 기능이 `getOrCreateGlobalPSO` 로 제 차례에 만든다 — 만드는 차례가 바뀌지 않아 핸들 값이 그대로다.
         {
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             const IRHIDevice&         device  = *_impl->_pDevice;
             ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
-            engine::parallelFor( span<WarmSlot>( listSlot ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
+            engine::parallelFor( span<WarmSlot>( slots ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
             { slot._prepared.prepare( device, *slot._pDesc, layouts ); } );
         }
-        for ( WarmSlot& slot : listSlot )
+        for ( WarmSlot& slot : slots )
         {
-            _impl->_mapPreparedGlobalPSO.insert_or_assign( slot._descHash, std::move( slot._prepared ) );
+            _impl->_preparedGlobalPSOMap.insert_or_assign( slot._descHash, std::move( slot._prepared ) );
         }
     }
 
@@ -835,10 +835,10 @@ namespace sw
         _impl->_variants.populateBatchPSOTable( viewModeMask );
     }
 
-    bool FramePSOManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
-                                           span<const uint32>& outListVariant ) const
+    bool FramePSOManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
+                                           span<const uint32>& outVariants ) const
     {
-        return _impl->_variants.findBatchPSORow( passPSO, bTransparentBatch, viewMode, outPSO, outListVariant );
+        return _impl->_variants.findBatchPSORow( passPSO, bTransparentBatch, viewMode, pOutPSO, outVariants );
     }
 
 } // namespace sw

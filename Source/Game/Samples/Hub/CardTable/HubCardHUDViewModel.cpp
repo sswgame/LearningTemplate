@@ -17,30 +17,30 @@ namespace sw
         struct HubCardHUDViewModelInternal
         {
             /** @brief 색의 표 키입니다(`SheddingCardColor` 차례 — 와일드는 색이 없다). */
-            static constexpr const utf8* kArrColorKey[] = { SW_LOCKEYREF( "HubCard", "Red" ), SW_LOCKEYREF( "HubCard", "Yellow" ), SW_LOCKEYREF( "HubCard", "Green" ), SW_LOCKEYREF( "HubCard", "Blue" ) };
+            static constexpr const utf8* kColorKeys[] = { SW_LOCKEYREF( "HubCard", "Red" ), SW_LOCKEYREF( "HubCard", "Yellow" ), SW_LOCKEYREF( "HubCard", "Green" ), SW_LOCKEYREF( "HubCard", "Blue" ) };
             /** @brief 숫자가 아닌 값의 표 키입니다(`SheddingCardValue::Skip` 부터 차례). */
-            static constexpr const utf8* kArrValueKey[] = { SW_LOCKEYREF( "HubCard", "Skip" ), SW_LOCKEYREF( "HubCard", "Reverse" ), SW_LOCKEYREF( "HubCard", "DrawTwo" ), SW_LOCKEYREF( "HubCard", "Wild" ), SW_LOCKEYREF( "HubCard", "WildDrawFour" ) };
+            static constexpr const utf8* kValueKeys[]   = { SW_LOCKEYREF( "HubCard", "Skip" ), SW_LOCKEYREF( "HubCard", "Reverse" ), SW_LOCKEYREF( "HubCard", "DrawTwo" ), SW_LOCKEYREF( "HubCard", "Wild" ), SW_LOCKEYREF( "HubCard", "WildDrawFour" ) };
             static constexpr uint32      kFirstKeyValue = static_cast<uint32>( SheddingCardValue::Skip );
             // shortcut: 맞고 카드는 문자열 표 없이 기호로 적는다(월 + 종류 첫 글자 G Y T P = 광 · 열끗 · 띠 · 피). 포커는 `CardPile::makeStandardCardText`. 카드 이름을 말로 보일 때 표 키로 올린다.
-            static constexpr utf8 kArrHwatuTypeMark[] = { 'G', 'Y', 'T', 'P' };
+            static constexpr utf8 kHwatuTypeMarks[] = { 'G', 'Y', 'T', 'P' };
 
             /** @brief 셰딩 카드 하나의 화면 글입니다(그릴 때 지금 언어로 풀린다). */
             static string makeSheddingCardText( const CardPile& deck, uint16 cardID )
             {
                 const Card& card = deck.getAt( cardID ); // 번호는 받을 때 덱 안인지 봤다(`readSeatView`)
-                if ( card._suit >= SW_COUNT_OF( kArrColorKey ) )
-                    return string( kArrValueKey[card._rank - kFirstKeyValue] ); // 와일드
-                LocalizedMessage message = SW_LOCALIZED_MESSAGE( "HubCard", "Card" ).addKey( "color", kArrColorKey[card._suit] );
+                if ( card._suit >= SW_COUNT_OF( kColorKeys ) )
+                    return string( kValueKeys[card._rank - kFirstKeyValue] ); // 와일드
+                LocalizedMessage message = SW_LOCALIZED_MESSAGE( "HubCard", "Card" ).addKey( "color", kColorKeys[card._suit] );
                 if ( card._rank < kFirstKeyValue )
                     return message.addInteger( "value", card._rank ).str();
-                return message.addKey( "value", kArrValueKey[card._rank - kFirstKeyValue] ).str();
+                return message.addKey( "value", kValueKeys[card._rank - kFirstKeyValue] ).str();
             }
 
             static string makeMatgoCardText( const CardPile& deck, uint16 cardID )
             {
                 const Card&   card = deck.getAt( cardID );
                 StringBuilder text;
-                text.append( static_cast<int32>( card._rank ) ).append( kArrHwatuTypeMark[card._suit] );
+                text.append( static_cast<int32>( card._rank ) ).append( kHwatuTypeMarks[card._suit] );
                 return text.toString();
             }
 
@@ -104,22 +104,22 @@ namespace sw
             return;
         CardPile deck;
         Internal::makeDeck( view._gameType, deck );
-        vector<string> listHand;
-        listHand.reserve( view._listHandCardID.size() );
-        for ( const uint16 cardID : view._listHandCardID )
+        vector<string> hands;
+        hands.reserve( view._handCardIDs.size() );
+        for ( const uint16 cardID : view._handCardIDs )
         {
-            listHand.push_back( Internal::makeCardText( view._gameType, deck, cardID ) );
+            hands.push_back( Internal::makeCardText( view._gameType, deck, cardID ) );
         }
         // 셰딩 카드 게임은 버린 더미의 맨 위 한 장, 맞고와 포커는 바닥과 보드의 카드 전부다.
-        vector<string> listTable;
+        vector<string> tables;
         if ( view._gameType == HubCardGameType::Shedding )
-            listTable.push_back( Internal::makeCardText( view._gameType, deck, view._topCardID ) );
-        for ( const uint16 cardID : view._listTableCardID )
+            tables.push_back( Internal::makeCardText( view._gameType, deck, view._topCardID ) );
+        for ( const uint16 cardID : view._tableCardIDs )
         {
-            listTable.push_back( Internal::makeCardText( view._gameType, deck, cardID ) );
+            tables.push_back( Internal::makeCardText( view._gameType, deck, cardID ) );
         }
-        (void)SW_SET_VIEW_MODEL_FIELD( _hand, LocalizedMessage::join( " ", listHand ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _tableCards, LocalizedMessage::join( " ", listTable ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _hand, LocalizedMessage::join( " ", hands ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _tableCards, LocalizedMessage::join( " ", tables ) );
         (void)SW_SET_VIEW_MODEL_FIELD( _opponentCount, view._opponentCardCount );
         (void)SW_SET_VIEW_MODEL_FIELD( _status, Internal::makeStatusText( view ) );
     }

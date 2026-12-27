@@ -36,7 +36,7 @@ namespace sw::editor
     struct CatalogChildNode
     {
         CatalogChildPath         _path{};
-        vector<CatalogChildCell> _listCell{};          ///< 구역의 `_listColumn` 순서
+        vector<CatalogChildCell> _cellList{};          ///< 구역의 `_columns` 순서
         bool                     _bInherited{ false }; ///< 부모에 같은 원소가 있다.
         bool                     _bRemoved{ false };   ///< `_op="Remove"` 로 뺐다. 합친 결과에는 없고 되돌릴 수 있게 보인다.
         bool                     _bMoved{ false };     ///< `_before` · `_after` 를 적었다.
@@ -57,8 +57,8 @@ namespace sw::editor
         string                   _name{};  ///< 원소 이름
         string                   _keyAttribute{};
         CatalogChildPath         _ownerPath{}; ///< 이 원소들을 담는 원소. 비면 항목 자신이다
-        vector<string>           _listColumn{};
-        vector<CatalogChildNode> _listNode{};
+        vector<string>           _columns{};
+        vector<CatalogChildNode> _nodes{};
         CatalogChildSectionType  _type{ CatalogChildSectionType::List };
         bool                     _bHasParent{ false };  ///< 담는 원소에 부모가 있다 — 순서 · 비우기는 물려받을 때만 뜻이 있다.
         bool                     _bCleared{ false };    ///< `Whole`: `_op="Clear"` 로 비웠다.

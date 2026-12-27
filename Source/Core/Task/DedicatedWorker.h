@@ -33,7 +33,7 @@ namespace sw
         using ProcessDelegate = Delegate<void( TJob& job, bool bStopping )>;
 
         DedicatedWorker()
-            : _listQueuedJob{}
+            : _queuedJobs{}
             , _process{}
             , _thread{}
             , _mutex{}
@@ -74,7 +74,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _mutex };
                 if ( _bAccepting == SW_FALSE )
                     return false;
-                _listQueuedJob.push_back( QueuedJob{ std::move( job ), Memory::getCurrentMemoryTag() } );
+                _queuedJobs.push_back( QueuedJob{ std::move( job ), Memory::getCurrentMemoryTag() } );
             }
             _jobReady.notify_one();
             return true;
@@ -111,14 +111,14 @@ namespace sw
                 bool      bStopping = false;
                 {
                     UniqueLock<mutex> lock{ _mutex };
-                    while ( _listQueuedJob.empty() && _bAccepting == SW_TRUE )
+                    while ( _queuedJobs.empty() && _bAccepting == SW_TRUE )
                     {
                         _jobReady.wait( lock );
                     }
-                    if ( _listQueuedJob.empty() )
+                    if ( _queuedJobs.empty() )
                         return; // 멈추는 중이고 남은 일이 없다
-                    queued = std::move( _listQueuedJob.front() );
-                    _listQueuedJob.pop_front();
+                    queued = std::move( _queuedJobs.front() );
+                    _queuedJobs.pop_front();
                     bStopping = _bAccepting == SW_FALSE;
                 }
                 const ScopedMemoryTag jobMemoryTag{ queued._memoryTag };
@@ -127,7 +127,7 @@ namespace sw
         }
 
     private:
-        deque<QueuedJob>   _listQueuedJob;
+        deque<QueuedJob>   _queuedJobs;
         ProcessDelegate    _process;
         sw::thread         _thread;
         mutex              _mutex;

@@ -41,18 +41,18 @@ namespace sw
         LoginSecretVault& operator=( const LoginSecretVault& ) = delete;
 
         /** @brief 키를 정합니다. @p pSecurity 는 빌려 씁니다. */
-        void initialize( INetSecurityProvider* pSecurity, const uint8 ( &arrKey )[kKeySize] );
+        void initialize( INetSecurityProvider* pSecurity, const uint8 ( &keys )[kKeySize] );
         /** @brief 키를 메모리에서 지웁니다. */
         void shutdown();
         bool isReady() const { return _pSecurity != nullptr; }
 
         /** @brief @p plain 을 @p context(제공자 이름)에 묶어 봉인합니다. 준비되지 않았거나 암호화에 실패하면 false 입니다. */
-        [[nodiscard]] bool seal( string_view plain, string_view context, vector<uint8>& outListSealed ) const;
+        [[nodiscard]] bool seal( string_view plain, string_view context, vector<uint8>& outSealedList ) const;
         /** @brief 봉인된 바이트를 풉니다. 머리(표 · 판) · 태그(키 · 문맥)가 틀리면 false 이고 @p outPlain 은 빈다. 푼 값은 사라질 때 지우는 형식으로만 받는다. */
-        [[nodiscard]] bool open( const vector<uint8>& listSealed, string_view context, SecretText& outPlain ) const;
+        [[nodiscard]] bool open( const vector<uint8>& sealedList, string_view context, SecretText& outPlain ) const;
 
     private:
         INetSecurityProvider* _pSecurity;
-        uint8                 _arrKey[kKeySize];
+        uint8                 _keyArray[kKeySize];
     };
 } // namespace sw

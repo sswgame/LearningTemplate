@@ -14,7 +14,7 @@ namespace sw
 {
     VoiceLogComponent::VoiceLogComponent( GameObject& owner )
         : Component{ owner }
-        , _listPostedLine{}
+        , _postedLines{}
         , _usedSubscription{}
     {
     }
@@ -33,14 +33,14 @@ namespace sw
         ISubtitleSink* const pSink = game::findSubsystem<ISubtitleSink>();
         if ( pSink == nullptr )
             return;
-        for ( const uint32 lineID : _listPostedLine )
+        for ( const uint32 lineID : _postedLines )
         {
             pSink->removeSubtitle( lineID );
         }
-        _listPostedLine.clear();
-        for ( const string& line : _listLine )
+        _postedLines.clear();
+        for ( const string& line : _lines )
         {
-            _listPostedLine.push_back( pSink->postSubtitle( _speaker, line, Duration::zero() ) );
+            _postedLines.push_back( pSink->postSubtitle( _speaker, line, Duration::zero() ) );
         }
     }
 

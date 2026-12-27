@@ -25,7 +25,7 @@ namespace sw
             };
 
             /** @brief 종류마다 누름 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). 스틱은 기울기로 따로 본다. */
-            static constexpr auto kArrPressSlotRange = EnumArray<BindingType, PressSlotRange>::makeKeyed( {
+            static constexpr auto kPressSlotRanges = EnumArray<BindingType, PressSlotRange>::makeKeyed( {
                 {       BindingType::SingleSlot, { 0, 1 }},
                 {  BindingType::Axis1DComposite, { 0, 2 }},
                 {BindingType::Vector2DComposite, { 0, 4 }},
@@ -69,7 +69,7 @@ namespace sw
     } // namespace
 
     UIInputConsumption::UIInputConsumption()
-        : _listConsumedSlot{}
+        : _consumedSlots{}
         , _consumedStickMask{ 0 }
     {
     }
@@ -77,7 +77,7 @@ namespace sw
     void UIInputConsumption::update( const InputSubsystem& input )
     {
         // 뗀 프레임은 남기고(뗌으로 발화하는 액션도 막는다) 그 다음 프레임에 뺀다. 그 사이 다시 눌렀으면 새 누름이므로 뺀다.
-        VectorUtil::removeIf( _listConsumedSlot, [&input]( ConsumedSlot& entry )
+        VectorUtil::removeIf( _consumedSlots, [&input]( ConsumedSlot& entry )
         {
             if ( entry._bReleased == SW_TRUE )
                 return true;
@@ -110,10 +110,10 @@ namespace sw
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_type];
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kPressSlotRanges[pBinding->_type];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputKey& slot = pBinding->_arrSlot[slotIndex];
+                const InputKey& slot = pBinding->_slots[slotIndex];
                 if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
                     consumeSlot( slot );
             }
@@ -126,7 +126,7 @@ namespace sw
         consumeSlot( slot );
         if ( event._type != UIPointerEventType::Up )
             return;
-        for ( ConsumedSlot& entry : _listConsumedSlot )
+        for ( ConsumedSlot& entry : _consumedSlots )
         {
             if ( entry._slot == slot )
                 entry._bReleased = SW_TRUE; // 뗀 프레임 — 다음 update 에서 빠진다
@@ -153,10 +153,10 @@ namespace sw
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_type];
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kPressSlotRanges[pBinding->_type];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
-                const InputKey& slot = pBinding->_arrSlot[slotIndex];
+                const InputKey& slot = pBinding->_slots[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.
                 if ( isSlotConsumed( slot, input ) )
                     bSawConsumed = true;
@@ -169,7 +169,7 @@ namespace sw
 
     bool UIInputConsumption::isSlotConsumed( const InputKey& slot ) const
     {
-        return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
+        return VectorUtil::containsBy<&ConsumedSlot::_slot>( _consumedSlots, slot );
     }
 
     bool UIInputConsumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
@@ -188,13 +188,13 @@ namespace sw
 
     void UIInputConsumption::clear()
     {
-        _listConsumedSlot.clear();
+        _consumedSlots.clear();
         _consumedStickMask = 0;
     }
 
     void UIInputConsumption::consumeSlot( const InputKey& slot )
     {
-        for ( ConsumedSlot& entry : _listConsumedSlot )
+        for ( ConsumedSlot& entry : _consumedSlots )
         {
             if ( entry._slot == slot )
             {
@@ -202,6 +202,6 @@ namespace sw
                 return;
             }
         }
-        _listConsumedSlot.push_back( ConsumedSlot{ slot, SW_FALSE } );
+        _consumedSlots.push_back( ConsumedSlot{ slot, SW_FALSE } );
     }
 } // namespace sw

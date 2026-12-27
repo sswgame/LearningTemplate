@@ -240,27 +240,27 @@ namespace sw
         // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
         PortraitRenderer        portrait;
         bool                    bAllSucceeded = portrait.initialize( renderThread, services );
-        vector<PortraitCapture> listCapture;
-        vector<string>          listPath;
+        vector<PortraitCapture> captures;
+        vector<string>          paths;
         size_t                  heldBytes   = 0;
         const auto              flushWrites = [&]
         {
-            vector<AbsolutePath> listBase;
-            listBase.reserve( listPath.size() );
-            for ( const string& path : listPath )
+            vector<AbsolutePath> bases;
+            bases.reserve( paths.size() );
+            for ( const string& path : paths )
             {
-                listBase.push_back( folder.join( makeFileStem( path ) ).appendSuffix( ".portrait" ) );
+                bases.push_back( folder.join( makeFileStem( path ) ).appendSuffix( ".portrait" ) );
             }
-            vector<uint8>                            listWritten( listCapture.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
-            const PortraitRendererInternal::WriteJob job{ listCapture.data(), listBase.data() };
-            engine::parallelFor( span<uint8>( listWritten ), ParallelSchedule::byCost(), job );
-            for ( size_t index = 0; index < listCapture.size(); ++index )
+            vector<uint8>                            writtenList( captures.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
+            const PortraitRendererInternal::WriteJob job{ captures.data(), bases.data() };
+            engine::parallelFor( span<uint8>( writtenList ), ParallelSchedule::byCost(), job );
+            for ( size_t index = 0; index < captures.size(); ++index )
             {
-                bAllSucceeded = bAllSucceeded && listWritten[index] != 0;
-                SW_LOG_INFO_ID( "PortraitRenderer.PortraitDdsPngX", "Portrait '%#' -> %#.dds / .png (%#x%#)", listPath[index].c_str(), listBase[index].c_str(), listCapture[index]._width, listCapture[index]._height );
+                bAllSucceeded = bAllSucceeded && writtenList[index] != 0;
+                SW_LOG_INFO_ID( "PortraitRenderer.PortraitDdsPngX", "Portrait '%#' -> %#.dds / .png (%#x%#)", paths[index].c_str(), bases[index].c_str(), captures[index]._width, captures[index]._height );
             }
-            listCapture.clear();
-            listPath.clear();
+            captures.clear();
+            paths.clear();
             heldBytes = 0;
         };
         for ( const string& path : *parsedList )
@@ -278,8 +278,8 @@ namespace sw
                 continue;
             }
             heldBytes += capture._bytes.size();
-            listCapture.push_back( std::move( capture ) );
-            listPath.push_back( path );
+            captures.push_back( std::move( capture ) );
+            paths.push_back( path );
             if ( heldBytes >= PortraitRendererInternal::kMaxHeldCaptureBytes )
                 flushWrites();
         }
@@ -291,15 +291,15 @@ namespace sw
     expected<vector<string>> PortraitRenderer::parsePrefabList( string_view prefabList )
     {
         // 장은 묶음마다 워커가 제 칸에 쓴다 — 줄기가 같은 두 장은 같은 파일에 함께 쓰거나 뒤 묶음이 앞 장을 덮는다. 목록 전체를 그리기 전에 본다.
-        vector<string>        listPath;
-        unordered_set<string> uniqueStem;
+        vector<string>        paths;
+        unordered_set<string> stemSet;
         for ( const string_view path : StringUtil::split( prefabList, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
-            if ( uniqueStem.insert( string( makeFileStem( path ) ) ).second == false )
+            if ( stemSet.insert( string( makeFileStem( path ) ) ).second == false )
                 return unexpected( Error{ ErrorType::AlreadyExists, "another prefab in the list has the same portrait file name", path } );
-            listPath.emplace_back( path );
+            paths.emplace_back( path );
         }
-        return listPath;
+        return paths;
     }
 
     string_view PortraitRenderer::makeFileStem( string_view prefabPath )

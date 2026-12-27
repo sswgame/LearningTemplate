@@ -81,7 +81,7 @@ namespace sw
                 expected<void> captured{};
                 for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount && captured.has_value(); ++faceIndex )
                 {
-                    ReflectionProbeFaceCapture& face = outFaceSet._arrFace[faceIndex];
+                    ReflectionProbeFaceCapture& face = outFaceSet._faceArray[faceIndex];
                     pCamera->setLocalPosition( capturePosition );
                     pCamera->lookAt( capturePosition + face._forward );
                     manager.flushSceneTransforms();
@@ -97,18 +97,18 @@ namespace sw
         };
     } // namespace
 
-    expected<void> ReflectionProbeCapture::captureProbes( RenderThread& renderThread, Scene& scene, const vector<ReflectionProbeComponent*>& listProbe,
-                                                          vector<ReflectionProbeFaceSet>& outListFaceSet )
+    expected<void> ReflectionProbeCapture::captureProbes( RenderThread& renderThread, Scene& scene, const vector<ReflectionProbeComponent*>& probes,
+                                                          vector<ReflectionProbeFaceSet>& outFaceSets )
     {
-        outListFaceSet.clear();
-        outListFaceSet.resize( listProbe.size() );
+        outFaceSets.clear();
+        outFaceSets.resize( probes.size() );
         SceneCapture   sceneCapture;
         expected<void> baked = sceneCapture.initialize( renderThread, editor::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get() ) ? expected<void>{}
                                                                                                                                                    : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "the capture renderer (deferred pipeline) could not be created" } ) };
-        for ( size_t probeIndex = 0; probeIndex < listProbe.size() && baked.has_value(); ++probeIndex )
+        for ( size_t probeIndex = 0; probeIndex < probes.size() && baked.has_value(); ++probeIndex )
         {
-            const ReflectionProbeComponent* pProbe = listProbe[probeIndex];
-            baked                                  = pProbe != nullptr ? ReflectionProbeCaptureInternal::captureProbe( sceneCapture, scene, *pProbe, outListFaceSet[probeIndex] ) : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "a reflection probe in the list is null" } ) };
+            const ReflectionProbeComponent* pProbe = probes[probeIndex];
+            baked                                  = pProbe != nullptr ? ReflectionProbeCaptureInternal::captureProbe( sceneCapture, scene, *pProbe, outFaceSets[probeIndex] ) : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "a reflection probe in the list is null" } ) };
         }
         sceneCapture.shutdown();
         return baked;

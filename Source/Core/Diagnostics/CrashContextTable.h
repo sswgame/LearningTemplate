@@ -64,7 +64,7 @@ namespace sw
         };
 
         /** @brief 키의 글자(문맥 파일 · 보고 묶음이 쓰고 읽는 이름)입니다. */
-        static const utf8* getKeyName( CrashContextKey key ) { return kArrKeyName[key]; }
+        static const utf8* getKeyName( CrashContextKey key ) { return kKeyNames[key]; }
 
         /** @brief 키의 값을 넣거나 덮어씁니다(길면 잘린다). 어느 스레드에서나 부른다. */
         void set( CrashContextKey key, string_view value );
@@ -79,7 +79,7 @@ namespace sw
             for ( const CrashContextKey key : EnumRange<CrashContextKey>{} )
             {
                 Entry entry;
-                if ( _arrCell[key].tryRead( entry._value ) )
+                if ( _cells[key].tryRead( entry._value ) )
                 {
                     entry._pKey = getKeyName( key );
                     visitor( static_cast<const Entry&>( entry ) );
@@ -88,7 +88,7 @@ namespace sw
         }
 
     private:
-        static constexpr auto kArrKeyName = EnumArray<CrashContextKey, const utf8*>::makeKeyed( {
+        static constexpr auto kKeyNames = EnumArray<CrashContextKey, const utf8*>::makeKeyed( {
             {             CrashContextKey::LogFile,                 "LogFile"},
             {               CrashContextKey::Build,                   "Build"},
             {            CrashContextKey::Platform,                "Platform"},
@@ -106,7 +106,7 @@ namespace sw
         } );
 
         /// 키마다의 값 칸. 크래시 경로가 읽는다
-        EnumArray<CrashContextKey, SeqlockCell<fixed_string<kMaxValueLength>, SeqlockWriters::Multiple>> _arrCell;
+        EnumArray<CrashContextKey, SeqlockCell<fixed_string<kMaxValueLength>, SeqlockWriters::Multiple>> _cells;
     };
 
     /**

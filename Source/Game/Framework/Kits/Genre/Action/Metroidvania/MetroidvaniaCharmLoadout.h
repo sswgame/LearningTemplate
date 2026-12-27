@@ -64,7 +64,7 @@ namespace sw
         /** @brief 낀 것이면 벗고 아니면 낍니다(넘겨 끼기 규칙은 `equip` 과 같다). */
         MetroidvaniaCharmResult toggle( const hashed_string& charmID ) { return isEquipped( charmID ) ? unequip( charmID ) : equip( charmID ); }
         /** @brief 가진 부적(얻은 순서)입니다. */
-        const vector<hashed_string>& getOwned() const { return _listOwned; }
+        const vector<hashed_string>& getOwned() const { return _ownedList; }
 
         /** @brief 낀 부적 능력치를 @p outStats 에 더합니다(먼저 비우지 않습니다). */
         void  mergeStats( StatBlock& outStats ) const;
@@ -80,7 +80,7 @@ namespace sw
         bool isEquipped( const hashed_string& charmID ) const;
 
         int32                        getNotchCount() const { return _notchCount; }
-        const vector<hashed_string>& getEquipped() const { return _listEquipped; }
+        const vector<hashed_string>& getEquipped() const { return _equippedList; }
 
         /**
          * @brief 가진 부적, 낀 부적(낀 순서), 슬롯 수를 씁니다. 카탈로그는 만들 때 받은 것이라 싣지 않습니다.
@@ -98,9 +98,9 @@ namespace sw
         const MetroidvaniaCatalog* _pCatalog;
         const ItemCatalog*         _pItemCatalog;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listOwned{};
+        vector<hashed_string> _ownedList{};
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listEquipped{}; ///< 낀 순서
+        vector<hashed_string> _equippedList{}; ///< 낀 순서
         PROPERTY( RuntimeState, Min = 0 )
         int32 _notchCount{ 0 };
     };

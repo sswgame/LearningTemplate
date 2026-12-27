@@ -78,10 +78,10 @@ namespace sw::editor
         /** @brief 고른 NPC 의 오늘 계획을 한 행의 구간으로 줍니다(언리얼 Sequencer 섹션 트랙 꼴). 누른 시각으로 가는 것은 위젯이 한다. */
         struct SchedulePlanTrack final : IEditorTimelineTrackSource
         {
-            const vector<ScheduleTimelineRow>& _listRow;
+            const vector<ScheduleTimelineRow>& _rows;
 
-            explicit SchedulePlanTrack( const vector<ScheduleTimelineRow>& listRow )
-                : _listRow{ listRow }
+            explicit SchedulePlanTrack( const vector<ScheduleTimelineRow>& rows )
+                : _rows{ rows }
             {
             }
 
@@ -89,14 +89,14 @@ namespace sw::editor
             float32 getRowHeightLines( int32 /*row*/ ) const override { return ScheduleDebugPanelInternal::kPlanRowLines; }
             void    drawRowLabel( int32 /*row*/, float32 /*width*/ ) override {}
 
-            void collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
+            void collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outKeys*/, vector<EditorTimelineSection>& outSections ) override
             {
                 const uint32 color     = ImGui::GetColorU32( ImGuiCol_Header );
                 const uint32 pastColor = ImGui::GetColorU32( ImGuiCol_Header, ScheduleDebugPanelInternal::kPastSectionAlpha );
-                for ( const ScheduleTimelineRow& row : _listRow )
+                for ( const ScheduleTimelineRow& row : _rows )
                 {
-                    outListSection.emplace_back( static_cast<float64>( row._startMinute ), static_cast<float64>( row._endMinute ), row._bPast ? pastColor : color, row._activity.c_str(),
-                                                 row._bActive );
+                    outSections.emplace_back( static_cast<float64>( row._startMinute ), static_cast<float64>( row._endMinute ), row._bPast ? pastColor : color, row._activity.c_str(),
+                                              row._bActive );
                 }
             }
 
@@ -155,12 +155,12 @@ namespace sw::editor
     {
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdSchedule", "NPCListTitle" ) );
         ImGui::Separator();
-        EditorVirtualList virtualList( static_cast<int32>( _state._listNPC.size() ) ); // 일정 시스템의 NPC 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _state._npcs.size() ) ); // 일정 시스템의 NPC 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 npcIndex = virtualList.getBegin(); npcIndex < virtualList.getEnd(); ++npcIndex )
             {
-                const string&        npcID     = _state._listNPC[static_cast<size_t>( npcIndex )];
+                const string&        npcID     = _state._npcs[static_cast<size_t>( npcIndex )];
                 const bool           bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == npcIndex;
                 const ScopedEditorID idScope( npcIndex );
                 if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
@@ -179,8 +179,8 @@ namespace sw::editor
         ImGui::TextDisabled( "%s %s (day %d)", SW_LOCKEY( "EdSchedule", "GameTime" ), ScheduleTimelineRows::formatClock( _state._nowMinute ).c_str(), _state._day );
 
         // 하루 시간축: 눈금자와 계획 트랙. 누르거나 끌면 미리 볼 시각이 그리로 가고 시계 따라가기가 꺼진다. 보이는 범위는 하루로 고정한다.
-        static constexpr EditorTimelineScale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
-                                                          static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
+        static constexpr EditorTimelineScale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kClockTickSteps,
+                                                          static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kClockTickSteps ) ) };
         EditorTimeline                       timeline;
         timeline._pID      = "##scheduleDay";
         timeline._viewEnd  = static_cast<float64>( constant::time::kMinutesPerDay );
@@ -189,15 +189,15 @@ namespace sw::editor
         timeline._snap     = 1.0; // 1 분
         timeline._pScale   = &kClockScale;
         timeline._pMark    = "schedule.previewMinute";
-        SchedulePlanTrack           planTrack{ _state._listRow };
+        SchedulePlanTrack           planTrack{ _state._rows };
         const EditorTimelineResult  rulerResult = timeline.drawRuler( _timelineState );
         const EditorTimelineResult  trackResult = timeline.drawTracks( _timelineState, planTrack );
         const EditorTimelineResult& result      = rulerResult._bTimeChanged != SW_FALSE ? rulerResult : trackResult;
         if ( result._bTimeChanged != SW_FALSE )
             _model.setPreviewMinute( MathUtil::roundToInt<int32>( result._time ) );
 
-        const vector<ScheduleTimelineRow>& listRow = _state._listRow;
-        const ImGuiTableFlags              flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
+        const vector<ScheduleTimelineRow>& rows  = _state._rows;
+        const ImGuiTableFlags              flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ScheduleTimeline",
                                                                               { { SW_LOCKEY( "EdSchedule", "ColumnTime" ) },
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnTravel" ) },
@@ -206,7 +206,7 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
                                                                               flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( ScheduleDebugPanelInternal::kPlanTableLines ) } ) )
         {
-            for ( const ScheduleTimelineRow& row : listRow )
+            for ( const ScheduleTimelineRow& row : rows )
             {
                 ImGui::TableNextRow();
                 if ( row._bActive )
@@ -225,7 +225,7 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( row._source.c_str() );
             }
-            if ( listRow.empty() )
+            if ( rows.empty() )
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );

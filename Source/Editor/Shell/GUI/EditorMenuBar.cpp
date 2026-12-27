@@ -113,12 +113,12 @@ namespace sw::editor
         // 폴더는 메뉴를 열 때 · 저장 · 지우기 뒤에만 읽는다 — 메뉴가 열린 동안 프레임마다 디스크를 훑지 않는다.
         if ( ImGui::IsWindowAppearing() || uiState._bLayoutNamesStale )
         {
-            EditorMenuBarViewModel::collectLayoutNames( uiState._listLayoutName );
+            EditorMenuBarViewModel::collectLayoutNames( uiState._layoutNames );
             uiState._bLayoutNamesStale = false;
         }
-        if ( uiState._listLayoutName.empty() )
+        if ( uiState._layoutNames.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoSavedLayouts" ) );
-        for ( const string& name : uiState._listLayoutName )
+        for ( const string& name : uiState._layoutNames )
         {
             const ScopedEditorID idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
@@ -258,11 +258,11 @@ namespace sw::editor
 
     void EditorMenuBar::processOpenPanelRequests()
     {
-        vector<EditorPanelOpenRequest> listRequest;
-        if ( EditorMenuBarViewModel::takeOpenPanelRequests( listRequest ) == false )
+        vector<EditorPanelOpenRequest> requests;
+        if ( EditorMenuBarViewModel::takeOpenPanelRequests( requests ) == false )
             return;
         const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
-        for ( const EditorPanelOpenRequest& request : listRequest )
+        for ( const EditorPanelOpenRequest& request : requests )
         {
             const bool   bByPath = request._documentPath.empty() == false;
             EditorPanel* pPanel  = nullptr;

@@ -4,7 +4,7 @@
 	<gameObjects>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.717128,0.767598,0"
 					                           _localScale="1,1,1"
@@ -20,12 +20,12 @@
 					                           _bCastShadow="true">
 						<_shadowSettings _sourceSize="3" _contactShadowLength="0.6" />
 					</DirectionalLightComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Lamp">
 			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="2.5,2.2,2"
 					                     _localRotation="0,0,0"
 					                     _localScale="1,1,1"
@@ -37,7 +37,7 @@
 					                     _bCastShadow="true">
 						<_shadowSettings _sourceSize="0.15" _contactShadowLength="0.4" />
 					</PointLightComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

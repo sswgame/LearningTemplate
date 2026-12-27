@@ -93,9 +93,9 @@ namespace sw
          * @brief 지금 맞는 분기의 대상 id 를 적힌 순서로 모읍니다(같은 대상은 한 번).
          * @param pBag 계기 아이템 · 재료를 가진 가방입니다. 가방에서 아이템을 골라 쓰는 쪽(펫 · 장비 · 스킬)은 @p context 의 `_itemID` 를 비우고 부릅니다.
          */
-        static void collectMet( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag, vector<hashed_string>& outListTarget );
+        static void collectMet( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const Inventory* pBag, vector<hashed_string>& outTargets );
         /** @brief 대상이 @p targetID 이고 지금 맞는 첫 분기입니다(`collectMet` 과 같은 규칙). 없으면 nullptr 입니다. */
-        static const EvolutionDef* findChoice( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const hashed_string& targetID, const Inventory* pBag );
+        static const EvolutionDef* findChoice( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const hashed_string& targetID, const Inventory* pBag );
     };
 
     /**
@@ -108,7 +108,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPastForm{};
+        vector<hashed_string> _pastForms{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _declinedLevel{ 0 }; ///< 이 레벨까지는 자동 진화를 다시 묻지 않는다(취소 · 되돌리기)
 
@@ -119,7 +119,7 @@ namespace sw
         [[nodiscard]] bool commit( const EvolutionDef& chosen, const hashed_string& currentID, Inventory* pBag, bool bItemFromBag );
         /** @brief 앞 형태를 꺼냅니다. 되돌릴 것이 없으면 없음입니다. 재료는 돌려주지 않습니다. */
         optional<hashed_string> revert();
-        bool                    canRevert() const { return _listPastForm.empty() == false; }
+        bool                    canRevert() const { return _pastForms.empty() == false; }
         /** @brief @p level 까지는 자동 진화를 다시 묻지 않습니다(취소 · 되돌리기 · 진화 직후). 성장이 없는 대상(0)도 막히게 1 로 적습니다. */
         void decline( int32 level ) { _declinedLevel = level > 1 ? level : 1; }
         bool isDeclined( int32 level ) const { return _declinedLevel > 0 && level <= _declinedLevel; }
@@ -135,7 +135,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listTarget{}; ///< 시작할 때 맞은 분기의 대상(화면이 보인다)
+        vector<hashed_string> _targets{}; ///< 시작할 때 맞은 분기의 대상(화면이 보인다)
         PROPERTY( RuntimeState )
         hashed_string _itemID{}; ///< 계기 아이템
         PROPERTY( RuntimeState, Min = 0.0 )
@@ -143,9 +143,9 @@ namespace sw
         PROPERTY( RuntimeState )
         bool _bTrade{ false };
 
-        bool isActive() const { return _listTarget.empty() == false; }
+        bool isActive() const { return _targets.empty() == false; }
         /** @brief 맞는 분기가 있으면 기다리기 시작하고 true 입니다. */
-        [[nodiscard]] bool start( const vector<EvolutionDef>& listEvolution, const EvolutionContext& context, const Inventory* pBag );
+        [[nodiscard]] bool start( const vector<EvolutionDef>& evolutions, const EvolutionContext& context, const Inventory* pBag );
         /** @brief 시간을 @p deltaTime(초) 흘립니다. 분기가 하나이고 @p showTime 이 지나면 그 대상입니다. */
         optional<hashed_string> advance( float32 deltaTime, Duration showTime );
         void                    cancel() { *this = PendingEvolution{}; }

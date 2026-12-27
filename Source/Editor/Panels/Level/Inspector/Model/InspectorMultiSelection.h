@@ -21,7 +21,7 @@ namespace sw::editor
 {
     struct EditorMultiEditGroup;
 
-    /** @brief 다중 선택 판단 묶음입니다. @p listObject 는 선택 순서이고 첫 원소가 주 선택이며 널이 없습니다(`EditorSelectionSubsystem::getSelectedObjects`). */
+    /** @brief 다중 선택 판단 묶음입니다. @p objects 는 선택 순서이고 첫 원소가 주 선택이며 널이 없습니다(`EditorSelectionSubsystem::getSelectedObjects`). */
     struct InspectorMultiSelection
     {
         /** @brief 다중 선택의 Active 칸에 보일 값입니다. */
@@ -32,12 +32,12 @@ namespace sw::editor
         };
 
         /** @brief 모든 오브젝트의 활성 비트를 @p bActive 로 바꿉니다. 바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 값인 오브젝트는 기록하지 않습니다. */
-        static void applyActive( const vector<GameObject*>& listObject, bool bActive );
+        static void applyActive( const vector<GameObject*>& objects, bool bActive );
         /**
-         * @brief 주 선택의 컴포넌트 중 공통 목록(@p listCommon)에 타입이 없는 것의 수입니다.
+         * @brief 주 선택의 컴포넌트 중 공통 목록(@p commonList)에 타입이 없는 것의 수입니다.
          * @details 공통 타입의 두 번째 컴포넌트는 세지 않는다 — "모든 오브젝트에 있지 않은 컴포넌트" 를 보이는 수라서, 같은 타입이 둘이어도 그 타입은 모두에게 있다.
          */
-        static size_t countUnsharedComponents( const GameObject& primary, const vector<EditorMultiEditGroup>& listCommon );
+        static size_t countUnsharedComponents( const GameObject& primary, const vector<EditorMultiEditGroup>& commonList );
     };
 
     /**
@@ -68,9 +68,9 @@ namespace sw::editor
          * @brief 활성 칸의 값을 읽습니다. 자기 비트(`GameObject::isActiveSelf`)를 봅니다 — 꺼진 부모 아래의 자식은 켜져 있습니다(단일 선택의 칸과 같다).
          *        이 객체는 같은 목록에 다시 씁니다.
          */
-        InspectorMultiSelection::ActiveState updateActiveState( const vector<GameObject*>& listObject );
-        /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
-        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent, uint32 valuesPerStep );
+        InspectorMultiSelection::ActiveState updateActiveState( const vector<GameObject*>& objects );
+        /** @brief 프로퍼티 @p prop 의 값이 @p components 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
+        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& components, uint32 valuesPerStep );
 
         /**
          * @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다.

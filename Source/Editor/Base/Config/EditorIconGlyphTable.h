@@ -49,7 +49,7 @@ namespace sw::editor
         static constexpr const utf8* kMissingIconName = "Missing";
 
         PROPERTY( Required, Tooltip = "Icons of the font" )
-        vector<EditorIconGlyph> _listIcon;
+        vector<EditorIconGlyph> _icons;
 
         /**
          * @brief 에셋 경로의 표를 읽고(`ReflectedXMLAsset`), 코드가 쓰는 이름(`EditorIconNameList`)이 모두 있는지 봅니다. 실패하면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다.
@@ -61,7 +61,7 @@ namespace sw::editor
         /** @brief 이름의 글리프(UTF-8)입니다. 없으면 nullptr 입니다. */
         const utf8* findGlyph( const hashed_string& name ) const;
         /** @brief 글꼴에서 읽을 코드포인트 구간입니다. ImGui 글리프 범위 형식(짝마다 처음 · 끝, 0 으로 끝남)입니다. */
-        const vector<uint16>& getGlyphRanges() const { return _listGlyphRange; }
+        const vector<uint16>& getGlyphRanges() const { return _glyphRanges; }
 
         /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
         [[nodiscard]] static bool parseCodepoint( string_view text, uint16& outCodepoint );
@@ -77,9 +77,9 @@ namespace sw::editor
         static const utf8* findGlyphByName( EditorIconName name ) { return findGlyphByName( name.c_str() ); }
 
     private:
-        unordered_map<hashed_string, string> _mapGlyph;       ///< 이름 → 글리프(UTF-8, 읽을 때 만든다). 아이콘을 그릴 때마다 찾는다
-        vector<uint16>                       _listGlyphRange; ///< 읽을 때 만든다
-        vector<hashed_string>                _listReported;   ///< 표에 없다고 이미 알린 이름(`findPublishedGlyph` — 이름마다 한 번). 그리기 스레드 하나가 쓴다
+        unordered_map<hashed_string, string> _glyphMap;     ///< 이름 → 글리프(UTF-8, 읽을 때 만든다). 아이콘을 그릴 때마다 찾는다
+        vector<uint16>                       _glyphRanges;  ///< 읽을 때 만든다
+        vector<hashed_string>                _reportedList; ///< 표에 없다고 이미 알린 이름(`findPublishedGlyph` — 이름마다 한 번). 그리기 스레드 하나가 쓴다
     };
 } // namespace sw::editor
 

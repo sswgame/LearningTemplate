@@ -37,6 +37,6 @@ namespace sw
         static constexpr ConfigFileID<DebugHUDBudgetPolicy> kConfigFile{ kDevConfigFile, "_debugHUDBudget" };
 
         PROPERTY( Required )
-        vector<DebugHUDBudgetEntry> _listBudget{};
+        vector<DebugHUDBudgetEntry> _budgets{};
     };
 } // namespace sw

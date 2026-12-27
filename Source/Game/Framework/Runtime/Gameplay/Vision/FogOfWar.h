@@ -39,7 +39,7 @@ namespace sw
         void reset( int32 width, int32 height );
         /** @brief 팀 수를 적어도 @p teamCount 로 늘립니다. 새 팀은 모두 `Unexplored` 입니다. */
         void  ensureTeamCount( int32 teamCount );
-        int32 getTeamCount() const { return static_cast<int32>( _listTeamCell.size() ); }
+        int32 getTeamCount() const { return static_cast<int32>( _teamCells.size() ); }
 
         /** @brief 시간을 흘리고, 다시 칠할 때가 되었으면 다음 간격 @p interval 을 걸고 true 를 돌려줍니다. */
         [[nodiscard]] bool updateRepaintTimer( GameSeconds frameTime, Duration interval );
@@ -58,7 +58,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        vector<vector<uint8>> _listTeamCell; ///< 팀마다 셀의 FogVisibility
+        vector<vector<uint8>> _teamCells; ///< 팀마다 셀의 FogVisibility
         GridTopology          _topology{};
         Countdown             _repaintTimer{};
     };

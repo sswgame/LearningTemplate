@@ -14,7 +14,7 @@
 #include "lighting/lighting.hlsli"
 
 #if !defined( SW_SSGI_RADIUS ) || !defined( SW_SSGI_DIRECTIONS ) || !defined( SW_SSGI_STEPS ) || !defined( SW_SSGI_INTENSITY )
-    #error "ssgi.hlsl needs SW_SSGI_RADIUS, SW_SSGI_DIRECTIONS, SW_SSGI_STEPS and SW_SSGI_INTENSITY in the pass _listPermutation"
+    #error "ssgi.hlsl needs SW_SSGI_RADIUS, SW_SSGI_DIRECTIONS, SW_SSGI_STEPS and SW_SSGI_INTENSITY in the pass _permutations"
 #endif
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )

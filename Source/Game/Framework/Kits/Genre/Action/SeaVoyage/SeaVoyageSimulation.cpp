@@ -63,9 +63,9 @@ namespace sw
                 return fighter;
             }
 
-            static void writeFighters( const vector<SeaFighter>& listFighter, vector<SeaFighterSnapshot>& outList )
+            static void writeFighters( const vector<SeaFighter>& fighters, vector<SeaFighterSnapshot>& outList )
             {
-                for ( const SeaFighter& fighter : listFighter )
+                for ( const SeaFighter& fighter : fighters )
                 {
                     if ( outList.size() == SeaShipSnapshot::kMaxCrew )
                         break;
@@ -73,10 +73,10 @@ namespace sw
                 }
             }
 
-            static void readFighters( const vector<SeaFighterSnapshot>& listIn, vector<SeaFighter>& outList )
+            static void readFighters( const vector<SeaFighterSnapshot>& inList, vector<SeaFighter>& outList )
             {
                 outList.clear();
-                for ( const SeaFighterSnapshot& in : listIn )
+                for ( const SeaFighterSnapshot& in : inList )
                 {
                     outList.push_back( makeFighter( in ) );
                 }
@@ -112,13 +112,13 @@ namespace sw
                 face( fighter, float2{ to._x - fighter._deck._x, to._y - fighter._deck._y } );
             }
 
-            static int32 findNearest( const vector<SeaFighter>& listFighter, const float2& deck )
+            static int32 findNearest( const vector<SeaFighter>& fighters, const float2& deck )
             {
                 int32   best         = SeaVoyageSimulation::kNone;
                 float32 bestDistance = 0.0f;
-                for ( int32 index = 0; index < static_cast<int32>( listFighter.size() ); ++index )
+                for ( int32 index = 0; index < static_cast<int32>( fighters.size() ); ++index )
                 {
-                    const float32 distance = float2::getDistance( deck, listFighter[index]._deck );
+                    const float32 distance = float2::getDistance( deck, fighters[index]._deck );
                     if ( best < 0 || distance < bestDistance )
                     {
                         best         = index;
@@ -128,15 +128,15 @@ namespace sw
                 return best;
             }
 
-            static void removeFallen( vector<SeaFighter>& listFighter )
+            static void removeFallen( vector<SeaFighter>& fighters )
             {
-                VectorUtil::removeIf( listFighter, []( const SeaFighter& fighter )
+                VectorUtil::removeIf( fighters, []( const SeaFighter& fighter )
                 { return fighter._health <= 0.0f; } );
             }
 
             static void placeCrew( SeaShip& ship )
             {
-                ship._listCrew.clear();
+                ship._crews.clear();
                 const int32 count = ship._pDef->_crewCount + ship._crewBonus;
                 for ( int32 index = 0; index < count; ++index )
                 {
@@ -145,7 +145,7 @@ namespace sw
                     SeaFighter    fighter;
                     fighter._deck   = float2{ side * ship._pDef->_deckHalfWidth, row * ship._pDef->_deckHalfLength * kCrewSpreadRatio };
                     fighter._health = ship._pDef->_crewHealth;
-                    ship._listCrew.push_back( fighter );
+                    ship._crews.push_back( fighter );
                 }
             }
         };
@@ -154,7 +154,7 @@ namespace sw
     float32 SeaShip::computeFlood() const
     {
         float32 sum = 0.0f;
-        for ( const float32 water : _arrWater )
+        for ( const float32 water : _waterArray )
         {
             sum += water;
         }
@@ -164,7 +164,7 @@ namespace sw
     float32 SeaShip::computeHull() const
     {
         float32 sum = 0.0f;
-        for ( const float32 damage : _arrDamage )
+        for ( const float32 damage : _damages )
         {
             sum += damage;
         }
@@ -220,7 +220,7 @@ namespace sw
             return tasks;
         }
         int32 breaches = 0;
-        for ( const float32 damage : ship._arrDamage )
+        for ( const float32 damage : ship._damages )
         {
             breaches += damage > 0.0f ? 1 : 0;
         }
@@ -233,7 +233,7 @@ namespace sw
     float32 SeaVoyageSimulation::computeDepth( const float2& position ) const
     {
         float32 depth = kOpenDepth;
-        for ( const SeaIslandDef& island : _listIsland )
+        for ( const SeaIslandDef& island : _islands )
         {
             depth = MathUtil::min( depth, SeaVoyageSimulationInternal::computeIslandDepth( island, position ) );
         }
@@ -247,7 +247,7 @@ namespace sw
         const float32       clearDepth = ship._pDef->_draft * ( previousThrottle < 0.0f ? Internal::kShoalClearRatio : 1.0f );
         const SeaIslandDef* pShoal     = nullptr;
         float32             minDepth   = clearDepth;
-        for ( const SeaIslandDef& island : _listIsland )
+        for ( const SeaIslandDef& island : _islands )
         {
             const float32 depth = Internal::computeIslandDepth( island, position );
             if ( depth < minDepth )
@@ -267,13 +267,13 @@ namespace sw
 
     bool SeaVoyageSimulation::isAground( int32 ship ) const
     {
-        const SeaShip& state = _arrShip[ship];
+        const SeaShip& state = _ships[ship];
         return state._pDef != nullptr && computeDepth( state._pose._position ) < state._pDef->_draft;
     }
 
     void SeaVoyageSimulation::setPlayerFlood( float32 water )
     {
-        for ( float32& section : _arrShip[kPlayerShip]._arrWater )
+        for ( float32& section : _ships[kPlayerShip]._waterArray )
         {
             section = MathUtil::saturate( water );
         }
@@ -281,7 +281,7 @@ namespace sw
 
     void SeaVoyageSimulation::stepFishing( const SeaVoyageCommand& orders, float32 deltaTime )
     {
-        const bool bStill   = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
+        const bool bStill   = MathUtil::abs( _ships[kPlayerShip]._pose._speed ) <= kDockSpeed;
         const bool bCanFish = bStill && isBoarding() == false && isDiving() == false;
         if ( bCanFish == false )
         {
@@ -298,41 +298,41 @@ namespace sw
             ++_fishCount;
     }
 
-    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
-                                          const vector<SeaUpgradeDef>& listUpgrade )
+    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& sites, const vector<SeaIslandDef>& islands,
+                                          const vector<SeaUpgradeDef>& upgrades )
     {
-        *this                       = SeaVoyageSimulation{};
-        _arrShip[kPlayerShip]._pDef = &playerShip;
-        _arrShip[kEnemyShip]._pDef  = &enemyShip;
-        for ( SeaShip& ship : _arrShip )
+        *this                     = SeaVoyageSimulation{};
+        _ships[kPlayerShip]._pDef = &playerShip;
+        _ships[kEnemyShip]._pDef  = &enemyShip;
+        for ( SeaShip& ship : _ships )
         {
             SeaVoyageSimulationInternal::placeCrew( ship );
         }
-        _currency    = currency;
-        _listSite    = listSite;
-        _listIsland  = listIsland;
-        _listUpgrade = listUpgrade;
-        _listCharted.resize( listSite.size(), SW_FALSE );
-        _listLooted.resize( listSite.size(), SW_FALSE );
+        _currency = currency;
+        _sites    = sites;
+        _islands  = islands;
+        _upgrades = upgrades;
+        _chartedList.resize( sites.size(), SW_FALSE );
+        _lootedList.resize( sites.size(), SW_FALSE );
         _player._health = kPlayerHealth;
     }
 
     void SeaVoyageSimulation::step( const SeaVoyageCommand& orders, float32 deltaTime )
     {
-        SeaShip& player = _arrShip[kPlayerShip];
-        SeaShip& enemy  = _arrShip[kEnemyShip];
+        SeaShip& player = _ships[kPlayerShip];
+        SeaShip& enemy  = _ships[kEnemyShip];
         if ( player._pDef == nullptr )
             return;
         // 이번 걸음에 걷지 않은 사람은 서 있다.
         _player._velocity = float2{};
-        for ( vector<SeaFighter>* pList : { &player._listCrew, &enemy._listCrew, &_listBoarder } )
+        for ( vector<SeaFighter>* pList : { &player._crews, &enemy._crews, &_boarders } )
         {
             for ( SeaFighter& fighter : *pList )
             {
                 fighter._velocity = float2{};
             }
         }
-        for ( SeaShip& ship : _arrShip )
+        for ( SeaShip& ship : _ships )
         {
             stepShip( ship, deltaTime );
         }
@@ -346,19 +346,19 @@ namespace sw
         if ( bCanGrapple && bMayBoard )
         {
             // 갈고리를 걸면 붙으러 온 쪽이 상대 배의 맞닿은 현으로 건너간다. 내가 건너가면 플레이어도 함께 간다.
-            const bool     bRaid = isClosingIn() && enemy._listCrew.empty() == false;
+            const bool     bRaid = isClosingIn() && enemy._crews.empty() == false;
             SeaShip&       deck  = bRaid ? player : enemy;
             const SeaShip& from  = bRaid ? enemy : player;
             const float32  side  = toDeck( deck._pose, from._pose._position )._x >= 0.0f ? 1.0f : -1.0f;
             _bBoarding           = SW_TRUE;
             _bRaided             = bRaid ? SW_TRUE : SW_FALSE;
-            _listBoarder         = from._listCrew;
-            for ( SeaFighter& boarder : _listBoarder )
+            _boarders            = from._crews;
+            for ( SeaFighter& boarder : _boarders )
             {
                 boarder._deck._x = side * deck._pDef->_deckHalfWidth;
             }
             if ( bRaid )
-                enemy._listCrew.clear();
+                enemy._crews.clear();
             else
                 _player._deck = float2{ side * enemy._pDef->_deckHalfWidth, 0.0f };
         }
@@ -396,10 +396,10 @@ namespace sw
     void SeaVoyageSimulation::stepShip( SeaShip& ship, float32 deltaTime ) const
     {
         const SeaShipDef& def = *ship._pDef;
-        ship._tasks           = assignCrew( ship, static_cast<int32>( ship._listCrew.size() ), isBoarding() );
+        ship._tasks           = assignCrew( ship, static_cast<int32>( ship._crews.size() ), isBoarding() );
         if ( ship.isSunk() )
         {
-            for ( float32& water : ship._arrWater )
+            for ( float32& water : ship._waterArray )
             {
                 water = MathUtil::min( 1.0f, water + SeaVoyageSimulationInternal::kSinkFillRate * deltaTime ); // 가라앉기 시작하면 남은 칸도 찬다
             }
@@ -408,19 +408,19 @@ namespace sw
         float32 repair = def._repairRate * static_cast<float32>( ship._tasks._repair ) * deltaTime;
         for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
         {
-            const float32 fixed = MathUtil::min( repair, ship._arrDamage[section] );
-            ship._arrDamage[section] -= fixed;
+            const float32 fixed = MathUtil::min( repair, ship._damages[section] );
+            ship._damages[section] -= fixed;
             repair -= fixed;
-            ship._arrWater[section] = MathUtil::min( 1.0f, ship._arrWater[section] + def._leakRate * ship._leakScale * ship._arrDamage[section] * deltaTime );
+            ship._waterArray[section] = MathUtil::min( 1.0f, ship._waterArray[section] + def._leakRate * ship._leakScale * ship._damages[section] * deltaTime );
         }
         const bool bScraping = computeDepth( ship._pose._position ) < def._draft && MathUtil::abs( ship._pose._speed ) > SeaVoyageSimulationInternal::kGroundMinSpeed;
         if ( bScraping )
         {
-            ship._arrDamage[0] = MathUtil::min( 1.0f, ship._arrDamage[0] + SeaVoyageSimulationInternal::kGroundDamageRate * deltaTime );
-            ship._arrDamage[1] = MathUtil::min( 1.0f, ship._arrDamage[1] + SeaVoyageSimulationInternal::kGroundDamageRate * deltaTime );
+            ship._damages[0] = MathUtil::min( 1.0f, ship._damages[0] + SeaVoyageSimulationInternal::kGroundDamageRate * deltaTime );
+            ship._damages[1] = MathUtil::min( 1.0f, ship._damages[1] + SeaVoyageSimulationInternal::kGroundDamageRate * deltaTime );
         }
         float32 bail = def._bailRate * static_cast<float32>( ship._tasks._bail ) * deltaTime;
-        for ( float32& water : ship._arrWater )
+        for ( float32& water : ship._waterArray )
         {
             const float32 drained = MathUtil::min( bail, water );
             water -= drained;
@@ -428,7 +428,7 @@ namespace sw
         }
         const float32 gunCrew    = def._cannonsPerSide > 0 ? MathUtil::min( 1.0f, static_cast<float32>( ship._tasks._gun ) / static_cast<float32>( def._cannonsPerSide ) ) : 0.0f;
         const float32 reloadTime = def._reloadTime.toSecondsFloat32();
-        for ( float32& reload : ship._arrReload )
+        for ( float32& reload : ship._reloads )
         {
             reload = MathUtil::max( 0.0f, reload - gunCrew * deltaTime / reloadTime );
         }
@@ -436,13 +436,13 @@ namespace sw
 
     void SeaVoyageSimulation::fire( int32 shooter, int32 side )
     {
-        SeaShip&   ship   = _arrShip[shooter];
+        SeaShip&   ship   = _ships[shooter];
         const bool bEmpty = ship._pDef->_cannonsPerSide <= 0 || ship._tasks._gun <= 0;
-        if ( bEmpty || ship._arrReload[side] > 0.0f )
+        if ( bEmpty || ship._reloads[side] > 0.0f )
             return;
-        ship._arrReload[side]     = 1.0f;
+        ship._reloads[side]       = 1.0f;
         const int32    target     = 1 - shooter;
-        const SeaPose& targetPose = _arrShip[target]._pose;
+        const SeaPose& targetPose = _ships[target]._pose;
         const float2   from       = toDeck( targetPose, ship._pose._position );
         const uint32   sideOffset = from._x >= 0.0f ? 0u : 1u;
         for ( int32 cannon = 0; cannon < ship._pDef->_cannonsPerSide; ++cannon )
@@ -454,37 +454,37 @@ namespace sw
             ball._damage     = ship._pDef->_cannonDamage + ship._damageBonus;
             ball._target     = target;
             ball._section    = static_cast<int32>( static_cast<uint32>( cannon % 3 ) * 2u + sideOffset ); // 맞은 현의 선수 · 중앙 · 선미
-            _listBall.push_back( ball );
+            _balls.push_back( ball );
         }
     }
 
     void SeaVoyageSimulation::stepBalls( float32 deltaTime )
     {
-        for ( SeaBall& ball : _listBall )
+        for ( SeaBall& ball : _balls )
         {
             ball._time += deltaTime;
             if ( ball._time < ball._flightTime )
                 continue;
-            SeaShip& target = _arrShip[ball._target];
+            SeaShip& target = _ships[ball._target];
             if ( float2::getDistance( target._pose._position, ball._to ) <= target._pDef->_deckHalfLength + 1.0f )
             {
-                target._arrDamage[ball._section] = MathUtil::min( 1.0f, target._arrDamage[ball._section] + ball._damage );
+                target._damages[ball._section] = MathUtil::min( 1.0f, target._damages[ball._section] + ball._damage );
                 _hitCount += ball._target == kEnemyShip ? 1 : 0;
             }
         }
-        VectorUtil::removeIf( _listBall, []( const SeaBall& ball )
+        VectorUtil::removeIf( _balls, []( const SeaBall& ball )
         { return ball._time >= ball._flightTime; } );
     }
 
     bool SeaVoyageSimulation::isClosingIn() const
     {
-        const SeaShipDef* const pDef = _arrShip[kEnemyShip]._pDef;
+        const SeaShipDef* const pDef = _ships[kEnemyShip]._pDef;
         return pDef != nullptr && _engageTime >= pDef->_closeInDelay.toSecondsFloat32() && isCaptured() == false;
     }
 
     void SeaVoyageSimulation::walk( SeaFighter& fighter, const float2& move, float32 deltaTime ) const
     {
-        const SeaShipDef* const pDeck = _arrShip[getPlayerDeck()]._pDef;
+        const SeaShipDef* const pDeck = _ships[getPlayerDeck()]._pDef;
         if ( pDeck == nullptr )
             return;
         const float2 next{ MathUtil::clamp( fighter._deck._x + move._x * kWalkSpeed * deltaTime, -pDeck->_deckHalfWidth, pDeck->_deckHalfWidth ),
@@ -495,51 +495,51 @@ namespace sw
     void SeaVoyageSimulation::stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime )
     {
         using Internal  = SeaVoyageSimulationInternal;
-        SeaShip& player = _arrShip[kPlayerShip];
-        SeaShip& enemy  = _arrShip[kEnemyShip];
+        SeaShip& player = _ships[kPlayerShip];
+        SeaShip& enemy  = _ships[kEnemyShip];
         walk( _player, orders._move, deltaTime );
         // 방어하는 갑판이 어느 쪽이든 아군과 적의 목록만 바뀐다.
-        vector<SeaFighter>& listAlly = isRaided() ? player._listCrew : _listBoarder;
-        vector<SeaFighter>& listFoe  = isRaided() ? _listBoarder : enemy._listCrew;
+        vector<SeaFighter>& allies = isRaided() ? player._crews : _boarders;
+        vector<SeaFighter>& foes   = isRaided() ? _boarders : enemy._crews;
         if ( _strikeCooldown.updateRepeat( GameSeconds{ deltaTime }, kStrikeTime, orders._bAttack == SW_TRUE ) )
         {
-            const int32 foe = Internal::findNearest( listFoe, _player._deck );
-            if ( foe >= 0 && float2::getDistance( _player._deck, listFoe[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
-                (void)DepletionUtil::take( listFoe[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
+            const int32 foe = Internal::findNearest( foes, _player._deck );
+            if ( foe >= 0 && float2::getDistance( _player._deck, foes[foe]._deck ) <= kMeleeRange + Internal::kStrikeReach )
+                (void)DepletionUtil::take( foes[foe]._health, kPlayerStrike ); // 쓰러진 사람은 아래에서 뺀다
         }
         const float32 stepLength = kWalkSpeed * Internal::kBoarderSpeedRatio * deltaTime;
-        for ( SeaFighter& ally : listAlly )
+        for ( SeaFighter& ally : allies )
         {
-            const int32 foe = Internal::findNearest( listFoe, ally._deck );
+            const int32 foe = Internal::findNearest( foes, ally._deck );
             if ( foe < 0 )
                 break;
-            Internal::approach( ally, listFoe[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
-            if ( float2::getDistance( ally._deck, listFoe[foe]._deck ) <= kMeleeRange )
-                (void)DepletionUtil::take( listFoe[foe]._health, player._pDef->_crewDamage * deltaTime );
+            Internal::approach( ally, foes[foe]._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
+            if ( float2::getDistance( ally._deck, foes[foe]._deck ) <= kMeleeRange )
+                (void)DepletionUtil::take( foes[foe]._health, player._pDef->_crewDamage * deltaTime );
         }
-        for ( SeaFighter& attacker : listFoe )
+        for ( SeaFighter& attacker : foes )
         {
             // 적 선원은 플레이어와 아군 선원 가운데 가까운 쪽에 붙는다.
-            const int32 ally    = Internal::findNearest( listAlly, attacker._deck );
-            const bool  bPlayer = ally < 0 || float2::getDistance( attacker._deck, _player._deck ) < float2::getDistance( attacker._deck, listAlly[ally]._deck );
-            SeaFighter& target  = bPlayer ? _player : listAlly[ally];
+            const int32 ally    = Internal::findNearest( allies, attacker._deck );
+            const bool  bPlayer = ally < 0 || float2::getDistance( attacker._deck, _player._deck ) < float2::getDistance( attacker._deck, allies[ally]._deck );
+            SeaFighter& target  = bPlayer ? _player : allies[ally];
             Internal::approach( attacker, target._deck, stepLength, kMeleeRange * Internal::kCloseRatio, deltaTime );
             if ( float2::getDistance( attacker._deck, target._deck ) <= kMeleeRange )
                 (void)DepletionUtil::take( target._health, enemy._pDef->_crewDamage * deltaTime );
         }
-        Internal::removeFallen( listAlly );
-        Internal::removeFallen( listFoe );
-        if ( listFoe.empty() )
+        Internal::removeFallen( allies );
+        Internal::removeFallen( foes );
+        if ( foes.empty() )
         {
             // 적 선원이 모두 쓰러졌다 — 건너가서 이겼든 막아 냈든 적선에는 싸울 사람이 없다.
             _bCaptured = SW_TRUE;
             _bBoarding = SW_FALSE;
             if ( isRaided() == false )
             {
-                player._listCrew = _listBoarder;
-                _player._deck    = float2{};
+                player._crews = _boarders;
+                _player._deck = float2{};
             }
-            _listBoarder.clear();
+            _boarders.clear();
         }
     }
 
@@ -547,10 +547,10 @@ namespace sw
     {
         int32   best         = kNone;
         float32 bestDistance = 0.0f;
-        for ( int32 index = 0; index < static_cast<int32>( _listSite.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _sites.size() ); ++index )
         {
-            const SeaSiteDef& site     = _listSite[index];
-            const float32     distance = float2::getDistance( _arrShip[kPlayerShip]._pose._position, float2{ site._x, site._z } );
+            const SeaSiteDef& site     = _sites[index];
+            const float32     distance = float2::getDistance( _ships[kPlayerShip]._pose._position, float2{ site._x, site._z } );
             const bool        bNearer  = best < 0 || distance < bestDistance;
             if ( distance <= site._radius * radiusScale && bNearer )
             {
@@ -564,7 +564,7 @@ namespace sw
     int32 SeaVoyageSimulation::getChartedCount() const
     {
         int32 count = 0;
-        for ( const uint8 charted : _listCharted )
+        for ( const uint8 charted : _chartedList )
         {
             count += charted != 0 ? 1 : 0;
         }
@@ -575,20 +575,20 @@ namespace sw
     {
         const int32 sighted = findSiteAround( SeaVoyageSimulationInternal::kSightRadiusScale );
         if ( sighted >= 0 )
-            _listCharted[sighted] = SW_TRUE;
+            _chartedList[sighted] = SW_TRUE;
         if ( isDiving() )
         {
             _breath           = MathUtil::max( 0.0f, _breath - deltaTime / kBreathTime.toSecondsFloat32() );
             const int32 wreck = findSiteAround( 1.0f );
             if ( wreck >= 0 )
             {
-                const SeaSiteDef& site  = _listSite[wreck];
+                const SeaSiteDef& site  = _sites[wreck];
                 const float32     floor = computeDepth( float2{ site._x, site._z } );
                 _diveDepth              = MathUtil::min( floor, _diveDepth + kDiveSpeed * deltaTime );
-                const bool bUntouched   = _listLooted[wreck] == SW_FALSE && site._treasure > 0;
+                const bool bUntouched   = _lootedList[wreck] == SW_FALSE && site._treasure > 0;
                 if ( bUntouched && _diveDepth >= floor )
                 {
-                    _listLooted[wreck] = SW_TRUE;
+                    _lootedList[wreck] = SW_TRUE;
                     (void)_wallet.add( _currency, site._treasure ); // 보물은 카탈로그가 0 보다 크다고 본 값이다
                 }
             }
@@ -608,8 +608,8 @@ namespace sw
         const int32 here = findSiteAround( 1.0f );
         if ( here < 0 || isBoarding() )
             return;
-        const SeaSiteDef& site    = _listSite[here];
-        const bool        bStill  = MathUtil::abs( _arrShip[kPlayerShip]._pose._speed ) <= kDockSpeed;
+        const SeaSiteDef& site    = _sites[here];
+        const bool        bStill  = MathUtil::abs( _ships[kPlayerShip]._pose._speed ) <= kDockSpeed;
         const bool        bMoored = doesAnchorHold() && bStill;
         if ( bMoored == false )
             return;
@@ -623,11 +623,11 @@ namespace sw
             buyNextUpgrade();
         if ( orders._bDock == SW_FALSE )
             return;
-        SeaShip& player = _arrShip[kPlayerShip];
+        SeaShip& player = _ships[kPlayerShip];
         for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
         {
-            player._arrDamage[section] = 0.0f;
-            player._arrWater[section]  = 0.0f;
+            player._damages[section]    = 0.0f;
+            player._waterArray[section] = 0.0f;
         }
         SeaVoyageSimulationInternal::placeCrew( player );
         _player._health = kPlayerHealth;
@@ -636,13 +636,13 @@ namespace sw
 
     const SeaUpgradeDef* SeaVoyageSimulation::findNextUpgrade() const
     {
-        return _upgradeCount < static_cast<int32>( _listUpgrade.size() ) ? &_listUpgrade[static_cast<size_t>( _upgradeCount )] : nullptr;
+        return _upgradeCount < static_cast<int32>( _upgrades.size() ) ? &_upgrades[static_cast<size_t>( _upgradeCount )] : nullptr;
     }
 
     bool SeaVoyageSimulation::isInPort() const
     {
         const int32 here = findSiteAround( 1.0f );
-        return here >= 0 && _listSite[here]._treasure == 0;
+        return here >= 0 && _sites[here]._treasure == 0;
     }
 
     void SeaVoyageSimulation::buyNextUpgrade()
@@ -653,18 +653,18 @@ namespace sw
         ++_upgradeCount;
         applyUpgrades();
         if ( pUpgrade->_crew > 0 )
-            SeaVoyageSimulationInternal::placeCrew( _arrShip[kPlayerShip] ); // 고용한 선원을 갑판에 다시 세운다
+            SeaVoyageSimulationInternal::placeCrew( _ships[kPlayerShip] ); // 고용한 선원을 갑판에 다시 세운다
     }
 
     void SeaVoyageSimulation::applyUpgrades()
     {
-        SeaShip& player     = _arrShip[kPlayerShip];
+        SeaShip& player     = _ships[kPlayerShip];
         player._damageBonus = 0.0f;
         player._leakScale   = 1.0f;
         player._crewBonus   = 0;
         for ( int32 index = 0; index < _upgradeCount; ++index )
         {
-            const SeaUpgradeDef& upgrade = _listUpgrade[static_cast<size_t>( index )];
+            const SeaUpgradeDef& upgrade = _upgrades[static_cast<size_t>( index )];
             player._damageBonus += upgrade._cannonDamage;
             player._leakScale *= upgrade._leakScale;
             player._crewBonus += upgrade._crew;
@@ -673,11 +673,11 @@ namespace sw
 
     bool SeaVoyageSimulation::acceptReadState()
     {
-        const bool bSites  = _listCharted.size() == _listSite.size() && _listLooted.size() == _listSite.size();
-        const bool bShaped = bSites && _upgradeCount <= static_cast<int32>( _listUpgrade.size() );
-        if ( _arrShip[kPlayerShip]._pDef == nullptr || bShaped == false )
+        const bool bSites  = _chartedList.size() == _sites.size() && _lootedList.size() == _sites.size();
+        const bool bShaped = bSites && _upgradeCount <= static_cast<int32>( _upgrades.size() );
+        if ( _ships[kPlayerShip]._pDef == nullptr || bShaped == false )
             return false;
-        for ( const SeaBall& ball : _listBall )
+        for ( const SeaBall& ball : _balls )
         {
             // 떨어지는 걸음이 표적 배와 칸을 번호로 읽고(`stepBalls`), 그리는 쪽은 비행 시간으로 나눈다.
             const bool bTarget  = ball._target == kPlayerShip || ball._target == kEnemyShip;
@@ -693,15 +693,15 @@ namespace sw
 
     void SeaVoyageSimulation::makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const
     {
-        using Internal                 = SeaVoyageSimulationInternal;
-        const uint32 tick              = outSnapshot._tick;
-        outSnapshot                    = SeaVoyageSnapshot{};
-        outSnapshot._tick              = tick;
-        SeaShipSnapshot* pArrShipOut[] = { &outSnapshot._player, &outSnapshot._enemy };
+        using Internal                   = SeaVoyageSimulationInternal;
+        const uint32 tick                = outSnapshot._tick;
+        outSnapshot                      = SeaVoyageSnapshot{};
+        outSnapshot._tick                = tick;
+        SeaShipSnapshot* pShipOutArray[] = { &outSnapshot._player, &outSnapshot._enemy };
         for ( int32 ship = 0; ship < 2; ++ship )
         {
-            const SeaShip&   state    = _arrShip[ship];
-            SeaShipSnapshot& outValue = *pArrShipOut[ship];
+            const SeaShip&   state    = _ships[ship];
+            SeaShipSnapshot& outValue = *pShipOutArray[ship];
             outValue._x               = state._pose._position._x;
             outValue._z               = state._pose._position._y;
             outValue._forwardX        = state._pose._forward._x;
@@ -710,16 +710,16 @@ namespace sw
             for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
             {
                 SeaSectionSnapshot hull;
-                hull._damage = state._arrDamage[section];
-                hull._water  = state._arrWater[section];
-                outValue._listSection.push_back( hull );
+                hull._damage = state._damages[section];
+                hull._water  = state._waterArray[section];
+                outValue._sections.push_back( hull );
             }
-            Internal::writeFighters( state._listCrew, outValue._listCrew );
+            Internal::writeFighters( state._crews, outValue._crews );
         }
-        Internal::writeFighters( _listBoarder, outSnapshot._listBoarder );
-        for ( const SeaBall& ball : _listBall )
+        Internal::writeFighters( _boarders, outSnapshot._boarders );
+        for ( const SeaBall& ball : _balls )
         {
-            if ( outSnapshot._listBall.size() == SeaVoyageSnapshot::kMaxBalls )
+            if ( outSnapshot._balls.size() == SeaVoyageSnapshot::kMaxBalls )
                 break;
             SeaBallSnapshot out;
             out._fromX      = ball._from._x;
@@ -728,7 +728,7 @@ namespace sw
             out._toZ        = ball._to._y;
             out._time       = ball._time;
             out._flightTime = ball._flightTime;
-            outSnapshot._listBall.push_back( out );
+            outSnapshot._balls.push_back( out );
         }
         outSnapshot._fighter      = Internal::makeFighter( _player );
         outSnapshot._breath       = _breath;
@@ -744,37 +744,37 @@ namespace sw
 
     bool SeaVoyageSimulation::applySnapshot( const SeaVoyageSnapshot& snapshot )
     {
-        using Internal                      = SeaVoyageSimulationInternal;
-        const SeaShipSnapshot* pArrShipIn[] = { &snapshot._player, &snapshot._enemy };
-        const bool             bSections    = snapshot._player._listSection.size() == SeaShip::kSectionCount && snapshot._enemy._listSection.size() == SeaShip::kSectionCount;
-        const bool             bUpgrades    = 0 <= snapshot._upgradeCount && snapshot._upgradeCount <= static_cast<int32>( _listUpgrade.size() );
-        const bool             bShaped      = bSections && bUpgrades;
-        if ( _arrShip[kPlayerShip]._pDef == nullptr || bShaped == false )
+        using Internal                        = SeaVoyageSimulationInternal;
+        const SeaShipSnapshot* pShipInArray[] = { &snapshot._player, &snapshot._enemy };
+        const bool             bSections      = snapshot._player._sections.size() == SeaShip::kSectionCount && snapshot._enemy._sections.size() == SeaShip::kSectionCount;
+        const bool             bUpgrades      = 0 <= snapshot._upgradeCount && snapshot._upgradeCount <= static_cast<int32>( _upgrades.size() );
+        const bool             bShaped        = bSections && bUpgrades;
+        if ( _ships[kPlayerShip]._pDef == nullptr || bShaped == false )
             return false;
         for ( int32 ship = 0; ship < 2; ++ship )
         {
-            const SeaShipSnapshot& in    = *pArrShipIn[ship];
-            SeaShip&               state = _arrShip[ship];
+            const SeaShipSnapshot& in    = *pShipInArray[ship];
+            SeaShip&               state = _ships[ship];
             state._pose._position        = float2{ in._x, in._z };
             state._pose._forward         = float2{ in._forwardX, in._forwardZ };
             state._pose._speed           = in._speed;
             for ( uint32 section = 0; section < SeaShip::kSectionCount; ++section )
             {
-                state._arrDamage[section] = in._listSection[section]._damage;
-                state._arrWater[section]  = in._listSection[section]._water;
+                state._damages[section]    = in._sections[section]._damage;
+                state._waterArray[section] = in._sections[section]._water;
             }
-            Internal::readFighters( in._listCrew, state._listCrew );
+            Internal::readFighters( in._crews, state._crews );
         }
-        Internal::readFighters( snapshot._listBoarder, _listBoarder );
-        _listBall.clear();
-        for ( const SeaBallSnapshot& in : snapshot._listBall )
+        Internal::readFighters( snapshot._boarders, _boarders );
+        _balls.clear();
+        for ( const SeaBallSnapshot& in : snapshot._balls )
         {
             SeaBall ball;
             ball._from       = float2{ in._fromX, in._fromZ };
             ball._to         = float2{ in._toX, in._toZ };
             ball._time       = in._time;
             ball._flightTime = MathUtil::max( Internal::kMinFlightTime, in._flightTime ); // 그리는 쪽이 나눈다
-            _listBall.push_back( ball );
+            _balls.push_back( ball );
         }
         _player       = Internal::makeFighter( snapshot._fighter );
         _breath       = snapshot._breath;

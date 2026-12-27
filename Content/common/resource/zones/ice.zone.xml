@@ -3,11 +3,11 @@
   빙판 — 물리 필드의 접지 값(0.05). 걷는 속도가 요청으로 천천히 바뀌어 미끄러진다(걷는 속도 배율이 아니다).
 -->
 <ZoneProfile>
-	<_listModule>
+	<_modules>
 		<ZoneBehaviorDef _name="slip" _type="PhysicsField">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="friction" _value="0.05" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
-	</_listModule>
+	</_modules>
 </ZoneProfile>

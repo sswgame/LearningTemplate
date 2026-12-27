@@ -100,7 +100,7 @@ class ClangdDbTest(unittest.TestCase):
 # ------------------------------------------------------------------------------
 REPOSITORY_ROOT = get_project_root()
 DAY = 86400
-LAYER_LIST = ScriptMember.DerivedDataSettings._listLayer
+LAYER_LIST = ScriptMember.DerivedDataSettings._layers
 LayerField = ScriptMember.DerivedDataLayerSettings
 
 
@@ -115,7 +115,7 @@ def _write_file(path: Path, size: int, age_days: float, now: float) -> Path:
 def _make_config(age_days: int = 7, max_size_gb: int = 1) -> dict:
     policy = {"_unusedFileAgeDays": age_days, "_maxSizeGB": max_size_gb}
     return {
-        "_cacheEviction": {"_listDerivedDataBucket": [{"_name": "Cook", **policy}], "_listCacheFolder": [{"_name": "TidyCache", **policy}]},
+        "_cacheEviction": {"_derivedDataBuckets": [{"_name": "Cook", **policy}], "_cacheFolders": [{"_name": "TidyCache", **policy}]},
         DevConfigSection._derivedData: {LAYER_LIST: [
             {LayerField._name: "Local", LayerField._root: "DDC", LayerField._rootEnvironment: "", LayerField._access: "ReadWrite"},
             {LayerField._name: "Shared", LayerField._root: "", LayerField._rootEnvironment: "SW_TEST_SHARED", LayerField._access: "ReadOnly"},
@@ -222,7 +222,7 @@ class EvictCachesTest(unittest.TestCase):
         with self.assertRaises(ConfigError):
             evict_caches(_make_config(age_days=0), self.derived, self.now, dry_run=True, environment={})
         config = _make_config()
-        del config["_cacheEviction"]["_listCacheFolder"]
+        del config["_cacheEviction"]["_cacheFolders"]
         with self.assertRaises(ConfigError):
             evict_caches(config, self.derived, self.now, dry_run=True, environment={})
 
@@ -240,8 +240,8 @@ class RepositoryTableTest(unittest.TestCase):
         body = re.search(r"enum class DerivedDataBucket\b[^{]*\{(.*?)\}", header, re.S)
         self.assertIsNotNone(body)
         list_engine = [name for name in re.findall(r"^\s*(\w+),", body.group(1), re.M) if name != "Count"]
-        self.assertEqual(sorted(entry["_name"] for entry in section["_listDerivedDataBucket"]), sorted(list_engine))
-        list_cache = [entry["_name"] for entry in section["_listCacheFolder"]]
+        self.assertEqual(sorted(entry["_name"] for entry in section["_derivedDataBuckets"]), sorted(list_engine))
+        list_cache = [entry["_name"] for entry in section["_cacheFolders"]]
         for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR, INCLUDE_INDEX_CACHE_DIR):
             self.assertEqual(cache_dir.parent, Path(DIR_CACHE))
             self.assertIn(cache_dir.name, list_cache)

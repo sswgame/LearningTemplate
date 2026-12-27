@@ -46,9 +46,9 @@ namespace
         /** @brief 세션 ID 로 만들어지는 보고 파일 하나를 읽습니다. */
         [[nodiscard]] bool readReportFile( const utf8* pExtension, string& outText ) const
         {
-            utf8 arrPath[constant::buffer::kMax1024]{};
-            _handler.makeReportPath( arrPath, constant::buffer::kMax1024, pExtension );
-            return FileUtil::readTextFile( FileUtil::toDiskPath( arrPath ), outText ).has_value();
+            utf8 paths[constant::buffer::kMax1024]{};
+            _handler.makeReportPath( paths, constant::buffer::kMax1024, pExtension );
+            return FileUtil::readTextFile( FileUtil::toDiskPath( paths ), outText ).has_value();
         }
     };
 } // namespace
@@ -97,10 +97,10 @@ namespace
 SW_TEST_CASE_F( CrashReportTest, ExtraTextWriterAppendsAndALaterOneReplacesIt )
 {
     SW_REQUIRE_FALSE( useReportFolder( "extra" ).empty() );
-    utf8                       arrFirst[]  = "extra-first";
-    utf8                       arrSecond[] = "extra-second";
-    const CrashExtraTextSource first{ &writeExtraTextForTest, arrFirst };
-    const CrashExtraTextSource second{ &writeExtraTextForTest, arrSecond };
+    utf8                       firstArray[]  = "extra-first";
+    utf8                       seconds[] = "extra-second";
+    const CrashExtraTextSource first{ &writeExtraTextForTest, firstArray };
+    const CrashExtraTextSource second{ &writeExtraTextForTest, seconds };
 
     CrashHandler::ExtraTextSubscription firstSubscription  = _handler.registerExtraTextWriter( &first );
     CrashHandler::ExtraTextSubscription secondSubscription = _handler.registerExtraTextWriter( &second );
@@ -221,12 +221,12 @@ SW_TEST_CASE_F( CrashReportTest, ReportListsFilesToSendAndSkipsTheDumpWhenThereI
     SW_EXPECT_LOG( "Crash.Report" ); // 보고 본문은 오류 로그로도 남는다
     SW_REQUIRE_FALSE( useReportFolder( "reports" ).empty() );
 
-    utf8 arrContextPath[constant::buffer::kMax1024]{};
-    utf8 arrStackPath[constant::buffer::kMax1024]{};
-    utf8 arrDumpPath[constant::buffer::kMax1024]{};
-    _handler.makeReportPath( arrContextPath, constant::buffer::kMax1024, "txt" );
-    _handler.makeReportPath( arrStackPath, constant::buffer::kMax1024, "stack.txt" );
-    _handler.makeReportPath( arrDumpPath, constant::buffer::kMax1024, "dmp" );
+    utf8 contextPaths[constant::buffer::kMax1024]{};
+    utf8 stackPaths[constant::buffer::kMax1024]{};
+    utf8 dumpPaths[constant::buffer::kMax1024]{};
+    _handler.makeReportPath( contextPaths, constant::buffer::kMax1024, "txt" );
+    _handler.makeReportPath( stackPaths, constant::buffer::kMax1024, "stack.txt" );
+    _handler.makeReportPath( dumpPaths, constant::buffer::kMax1024, "dmp" );
 
     // 1) 덤프가 없을 때 — 문맥과 스택 파일만 적혀야 한다.
     _handler.writeReport( "unit test fault", reinterpret_cast<const void*>( 0x1234ull ), nullptr, false );
@@ -236,15 +236,15 @@ SW_TEST_CASE_F( CrashReportTest, ReportListsFilesToSendAndSkipsTheDumpWhenThereI
 
     SW_EXPECT_TRUE( text.find( "unit test fault" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "crash report files" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( arrContextPath ) != string::npos );
-    SW_EXPECT_TRUE_MSG( text.find( arrStackPath ) != string::npos, "the stack file is missing from the list - the file with the stack would not be sent" );
-    SW_EXPECT_TRUE_MSG( text.find( arrDumpPath ) == string::npos, "the list names a minidump that was never written" );
+    SW_EXPECT_TRUE( text.find( contextPaths ) != string::npos );
+    SW_EXPECT_TRUE_MSG( text.find( stackPaths ) != string::npos, "the stack file is missing from the list - the file with the stack would not be sent" );
+    SW_EXPECT_TRUE_MSG( text.find( dumpPaths ) == string::npos, "the list names a minidump that was never written" );
 
     // 2) 덤프를 썼을 때 — 그때만 덤프 경로가 붙는다.
     _handler.writeReport( "unit test fault", reinterpret_cast<const void*>( 0x1234ull ), nullptr, true );
 
     SW_REQUIRE_TRUE( readReportFile( "stack.txt", text ) );
-    SW_EXPECT_TRUE( text.find( arrDumpPath ) != string::npos );
+    SW_EXPECT_TRUE( text.find( dumpPaths ) != string::npos );
 }
 
 /**
@@ -261,10 +261,10 @@ SW_TEST_CASE_F( CrashReportTest, SessionIDIsStableAndAppearsInReportPaths )
     const string folder = useReportFolder( "reports" );
     SW_REQUIRE_FALSE( folder.empty() );
 
-    utf8 arrPath[constant::buffer::kMax1024]{};
-    _handler.makeReportPath( arrPath, constant::buffer::kMax1024, "dmp" );
+    utf8 paths[constant::buffer::kMax1024]{};
+    _handler.makeReportPath( paths, constant::buffer::kMax1024, "dmp" );
 
-    const string path{ arrPath };
+    const string path{ paths };
     SW_EXPECT_TRUE( path.find( folder ) != string::npos );
     SW_EXPECT_TRUE( path.find( pFirst ) != string::npos );
     SW_EXPECT_TRUE( path.find( ".dmp" ) != string::npos );
@@ -342,10 +342,10 @@ SW_TEST_CASE_F( CrashReportTest, FilterEndsAReportedCrashWithoutPassingItOn )
     // 보고를 남겼기에 끝낸 것이다(남기지 못한 크래시는 이전 필터로 넘긴다).
     string text;
     SW_EXPECT_TRUE( readReportFile( "stack.txt", text ) && text.find( "CRASH" ) != string::npos );
-    utf8 arrDumpPath[constant::buffer::kMax1024]{};
-    _handler.makeReportPath( arrDumpPath, constant::buffer::kMax1024, "dmp" );
+    utf8 dumpPaths[constant::buffer::kMax1024]{};
+    _handler.makeReportPath( dumpPaths, constant::buffer::kMax1024, "dmp" );
     FileStat dumpStat{};
-    SW_EXPECT_TRUE( FileUtil::getFileStat( FileUtil::toDiskPath( arrDumpPath ), dumpStat ) && dumpStat._sizeBytes > 0 );
+    SW_EXPECT_TRUE( FileUtil::getFileStat( FileUtil::toDiskPath( dumpPaths ), dumpStat ) && dumpStat._sizeBytes > 0 );
 }
 #endif
 

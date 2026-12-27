@@ -92,11 +92,11 @@ namespace sw::editor
          * @details 처리하는 순간의 포커스로 고른다 — 포커스를 옮긴 바로 그 프레임의 Ctrl+Z 도 새 창의 스택으로 간다. 메뉴의 Edit > Undo 는 메뉴가 포커스라 앞 창의 것이다.
          *          앞 포커스는 스택 포인터가 아니라 패널 id 로 기억한다 — 스택이 사라지거나 창이 닫힐 때 손으로 풀 일이 없고(풀기를 잊으면 사라진 스택을 겨눴다), 닫힌 패널은 목록에 없다.
          */
-        static CommandStack* chooseFocusedCommandStack( uint32 focusedWindowID, const vector<EditorPanelCommandStack>& listPanel, string_view rememberedPanelID, CommandStack* pMain )
+        static CommandStack* chooseFocusedCommandStack( uint32 focusedWindowID, const vector<EditorPanelCommandStack>& panels, string_view rememberedPanelID, CommandStack* pMain )
         {
             if ( focusedWindowID != 0 )
             {
-                for ( const EditorPanelCommandStack& panel : listPanel )
+                for ( const EditorPanelCommandStack& panel : panels )
                 {
                     if ( panel._windowID != focusedWindowID )
                         continue;
@@ -105,7 +105,7 @@ namespace sw::editor
                     return panel._pStack != nullptr ? panel._pStack : pMain;
                 }
             }
-            for ( const EditorPanelCommandStack& panel : listPanel )
+            for ( const EditorPanelCommandStack& panel : panels )
             {
                 if ( rememberedPanelID.empty() == false && panel._panelID == rememberedPanelID )
                     return panel._pStack != nullptr ? panel._pStack : pMain;

@@ -43,7 +43,7 @@ namespace sw::editor
     struct ScheduleRoutineRow
     {
         string                   _id{};
-        vector<ScheduleBlockRow> _listBlock{};
+        vector<ScheduleBlockRow> _blockList{};
         int32                    _element{ 0 }; ///< 칸을 담는 원소(`<Routine>` · `<Event>`)
     };
 
@@ -51,7 +51,7 @@ namespace sw::editor
     struct ScheduleOwnerRow
     {
         string                     _id{};
-        vector<ScheduleRoutineRow> _listRoutine{};
+        vector<ScheduleRoutineRow> _routines{};
         ScheduleOwnerType          _type{ ScheduleOwnerType::NPC };
     };
 
@@ -84,8 +84,8 @@ namespace sw::editor
 
         explicit ScheduleEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<ScheduleOwnerRow>& getOwnerRows() const { return _listOwner; }
-        const vector<SchedulePlaceRow>& getPlaceRows() const { return _listPlace; }
+        const vector<ScheduleOwnerRow>& getOwnerRows() const { return _owners; }
+        const vector<SchedulePlaceRow>& getPlaceRows() const { return _places; }
         /** @brief 칸 @p block 입니다. 번호가 틀리면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
         const ScheduleBlockRow* findBlock( const ScheduleBlockRef& block ) const;
 
@@ -108,11 +108,11 @@ namespace sw::editor
 
     private:
         void rebuildRows() override;
-        /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outListBlock 에 담습니다(먼저 비운다). */
-        void collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const;
+        /** @brief @p parent 의 `<Block>` 자식 가운데 시각을 적은 것을 @p outBlocks 에 담습니다(먼저 비운다). */
+        void collectBlocks( int32 parent, vector<ScheduleBlockRow>& outBlocks ) const;
 
     private:
-        vector<ScheduleOwnerRow> _listOwner; ///< NPC · 아키타입 · 행사(문서 순서)
-        vector<SchedulePlaceRow> _listPlace; ///< 장소(문서 순서)
+        vector<ScheduleOwnerRow> _owners; ///< NPC · 아키타입 · 행사(문서 순서)
+        vector<SchedulePlaceRow> _places; ///< 장소(문서 순서)
     };
 } // namespace sw::editor

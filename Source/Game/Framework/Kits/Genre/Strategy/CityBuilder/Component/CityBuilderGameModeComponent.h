@@ -70,7 +70,7 @@ namespace sw
         shared_ptr<const CityCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
         // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
         /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙 · 클라이언트의 소리가 같은 목록을 읽는다. */
-        const vector<CityEvent>& getStepEvents() const { return _listStepEvent; }
+        const vector<CityEvent>& getStepEvents() const { return _stepEvents; }
         /** @brief 도시가 쓰는 금고입니다. 없으면 nullptr 입니다. */
         virtual const Wallet* findCityWallet() const = 0;
         /** @brief 금고의 도시 통화 잔고입니다. 금고가 없으면 값이 없다. */
@@ -103,10 +103,10 @@ namespace sw
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 
         /**
-         * @brief 시계 알림 @p listClockEvent 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
+         * @brief 시계 알림 @p clockEvents 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
          * @details 시계는 날 넘김을 해 넘김보다 먼저 알린다. 두 디렉터(공유 시계 · 자기 달력)가 이 함수로 결산해야 한쪽만 해 넘김을 놓치는 일이 없다.
          */
-        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent );
+        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents );
 
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
@@ -144,7 +144,7 @@ namespace sw
         optional<CitySimulation> _city;           ///< 열린 판에만 있다. 파생의 상태 본문(`serializeGameState`)이 싣는다
         ConsumerToken            _cityEventToken; ///< 도시 이벤트를 꺼내는 표(이 디렉터 하나만 꺼낸다)
         PROPERTY( Transient )
-        vector<CityEvent> _listStepEvent; ///< `getStepEvents`
+        vector<CityEvent> _stepEvents; ///< `getStepEvents`
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{};       ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
         DevCounter       _buildCount;    ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수

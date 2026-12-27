@@ -27,7 +27,7 @@ namespace sw
     {
         struct CookJobInternal
         {
-            inline static thread_local CookJob* _t_pCurrent{ nullptr };
+            inline static thread_local CookJob* t_pCurrent{ nullptr };
 
             /** @brief 에셋 읽기 입력의 id 입니다(`normalizeAssetID` 로 맞춘다). 루트 밖으로 나가는 id(`..`)는 입력이 될 수 없어 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool tryMakeInputID( const AssetID& id, string& outID )
@@ -107,23 +107,23 @@ namespace sw
 
     CookJob::CookJob( CookJobDesc desc )
         : _desc{ std::move( desc ) }
-        , _listInput{}
-        , _pOuter{ CookJobInternal::_t_pCurrent }
+        , _inputs{}
+        , _pOuter{ CookJobInternal::t_pCurrent }
     {
-        CookJobInternal::_t_pCurrent = this;
+        CookJobInternal::t_pCurrent = this;
     }
 
     CookJob::~CookJob()
     {
         // 사슬이 죽은 작업을 가리키면 뒤의 읽기 기록이 해제된 메모리에 쓴다 — 모든 구성에서 멈춘다.
-        if ( CookJobInternal::_t_pCurrent != this )
+        if ( CookJobInternal::t_pCurrent != this )
             reportFatalError( "CookJob destroyed out of order or on another thread - the thread's job chain would point at a dead job" );
-        CookJobInternal::_t_pCurrent = _pOuter;
+        CookJobInternal::t_pCurrent = _pOuter;
     }
 
     bool CookJob::isInsideJob()
     {
-        return CookJobInternal::_t_pCurrent != nullptr;
+        return CookJobInternal::t_pCurrent != nullptr;
     }
 
     expected<optional<uint64>> CookInput::computeCurrentHash() const
@@ -189,7 +189,7 @@ namespace sw
 
     bool CookJob::recordReadInput( const AssetID& id, const uint8* pData, size_t size )
     {
-        CookJob* pJob = CookJobInternal::_t_pCurrent;
+        CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return CookJobInternal::allowReadOutsideJob( id.view() );
         string inputID;
@@ -201,7 +201,7 @@ namespace sw
 
     bool CookJob::recordDiskReadInput( const DiskPath& diskPath, const uint8* pData, size_t size )
     {
-        CookJob* pJob = CookJobInternal::_t_pCurrent;
+        CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return CookJobInternal::allowReadOutsideJob( diskPath.str() );
         return pJob->recordDiskInput( diskPath, ContentHash::computeBytesHash( pData, size ) );
@@ -210,7 +210,7 @@ namespace sw
     bool CookJob::needsCallingThreadRead()
     {
         const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
-        return CookJobInternal::_t_pCurrent != nullptr || ( pAssetPaths != nullptr && pAssetPaths->isCookSessionOpen() );
+        return CookJobInternal::t_pCurrent != nullptr || ( pAssetPaths != nullptr && pAssetPaths->isCookSessionOpen() );
     }
 
     bool CookJob::allowAsyncRead( const AssetID& id )
@@ -223,7 +223,7 @@ namespace sw
 
     void CookJob::recordMissingRead( const AssetID& id )
     {
-        CookJob* pJob = CookJobInternal::_t_pCurrent;
+        CookJob* pJob = CookJobInternal::t_pCurrent;
         string   inputID;
         if ( pJob != nullptr && CookJobInternal::tryMakeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
             CookJobInternal::recordContentInput( *pJob, CookInputType::Asset, std::move( inputID ), nullopt );
@@ -231,20 +231,20 @@ namespace sw
 
     void CookJob::recordMissingDiskRead( const DiskPath& diskPath )
     {
-        CookJob* pJob = CookJobInternal::_t_pCurrent;
+        CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob != nullptr )
             (void)pJob->recordDiskInput( diskPath, nullopt ); // 실패는 오류 로그로 남는다 — 읽기는 이미 실패라 돌려줄 것이 없다
     }
 
-    bool CookJob::collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outListFile )
+    bool CookJob::collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outFiles )
     {
-        outListFile.clear();
+        outFiles.clear();
         // 폴더가 없으면 빈 목록이 맞다(목록 해시 없음으로 기록된다). 도중에 멈춘 부분 목록은 구울 것을 빠뜨리므로 실패다(`FileUtil::collectFiles` 가 경로를 알린다).
         const bool bFolder = FileUtil::isFolder( folderPath );
-        if ( bFolder && FileUtil::collectFiles( folderPath, extension, outListFile, ScanDepth::Recursive ) == false )
+        if ( bFolder && FileUtil::collectFiles( folderPath, extension, outFiles, ScanDepth::Recursive ) == false )
             return false;
-        VectorUtil::sort( outListFile );
-        CookJob* pJob = CookJobInternal::_t_pCurrent;
+        VectorUtil::sort( outFiles );
+        CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return true;
         CookInput input;
@@ -255,7 +255,7 @@ namespace sw
         input._source    = folderPath.str();
         input._extension = string( extension );
         if ( bFolder )
-            input._contentHash = computeListingHash( folderPath, outListFile );
+            input._contentHash = computeListingHash( folderPath, outFiles );
         pJob->recordInput( input );
         return true;
     }
@@ -264,26 +264,26 @@ namespace sw
     {
         if ( FileUtil::isFolder( folderPath ) == false )
             return optional<uint64>{};
-        vector<AbsolutePath> listFile;
+        vector<AbsolutePath> files;
         // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
-        if ( FileUtil::collectFiles( folderPath, extension, listFile, ScanDepth::Recursive ) == false )
+        if ( FileUtil::collectFiles( folderPath, extension, files, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
-        return optional<uint64>{ computeListingHash( folderPath, listFile ) };
+        return optional<uint64>{ computeListingHash( folderPath, files ) };
     }
 
-    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
+    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files )
     {
         const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
-        vector<string> listRelative;
-        listRelative.reserve( listFile.size() );
-        for ( const AbsolutePath& filePath : listFile )
+        vector<string> relativeList;
+        relativeList.reserve( files.size() );
+        for ( const AbsolutePath& filePath : files )
         {
             const string normalized = PathUtil::normalizeSeparators( filePath.str() );
-            listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
+            relativeList.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
-        VectorUtil::sort( listRelative );
+        VectorUtil::sort( relativeList );
         string canonical;
-        for ( const string& relative : listRelative )
+        for ( const string& relative : relativeList )
         {
             canonical.append( relative ).append( "\n" );
         }
@@ -318,37 +318,37 @@ namespace sw
         const string sourceKey = input.makeSourceKey(); // 바깥 작업마다 다시 만들지 않는다
         for ( CookJob* pJob = this; pJob != nullptr; pJob = pJob->_pOuter )
         {
-            if ( pJob->_uniqueSetKnownSource.insert( sourceKey ).second )
-                pJob->_listInput.push_back( input );
+            if ( pJob->_knownSourceSet.insert( sourceKey ).second )
+                pJob->_inputs.push_back( input );
         }
     }
 
-    void CookJob::replayInputs( span<const CookInput> listInput )
+    void CookJob::replayInputs( span<const CookInput> inputs )
     {
-        CookJob* const pJob = CookJobInternal::_t_pCurrent;
+        CookJob* const pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return;
-        for ( const CookInput& input : listInput )
+        for ( const CookInput& input : inputs )
         {
             pJob->recordInput( input );
         }
     }
 
-    uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput )
+    uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& inputs )
     {
-        const string canonical = makeKeyDescription( desc, listInput );
+        const string canonical = makeKeyDescription( desc, inputs );
         return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
-    string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& listInput )
+    string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& inputs )
     {
-        vector<const CookInput*> listSorted;
-        listSorted.reserve( listInput.size() );
-        for ( const CookInput& input : listInput )
+        vector<const CookInput*> sortedList;
+        sortedList.reserve( inputs.size() );
+        for ( const CookInput& input : inputs )
         {
-            listSorted.push_back( &input );
+            sortedList.push_back( &input );
         }
-        VectorUtil::sort( listSorted, []( const CookInput* pLeft, const CookInput* pRight )
+        VectorUtil::sort( sortedList, []( const CookInput* pLeft, const CookInput* pRight )
         {
             if ( pLeft->_type != pRight->_type )
                 return pLeft->_type < pRight->_type;
@@ -364,7 +364,7 @@ namespace sw
         canonical.append( "\ntarget=" ).append( desc._target ).append( "\nsettings=" ).append( sw::to_string( desc._settingsHash ) ).append( "\n" );
         if ( desc._output.empty() == false )
             canonical.append( "output=" ).append( desc._output ).append( "\n" );
-        for ( const CookInput* pInput : listSorted )
+        for ( const CookInput* pInput : sortedList )
         {
             canonical.append( getEnumName( pInput->_type ) ).append( "\t" ).append( pInput->_source ).append( "\t" );
             canonical.append( pInput->_extension ).append( "\t" );

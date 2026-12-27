@@ -2,7 +2,7 @@
 <!--
   달빛 결투 미니게임(maps/moon_duel)의 캐릭터 둘 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 definitions/moon_duel/moon_duel.moves.xml.
   평면 2D 카탈로그(planar)다: 횡이동이 없고 위 방향이 점프(7 뒤 · 8 제자리 · 9 앞)라 sidestep · sidestepDown · jump 를 적지 않는다.
-  버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
+  버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
   둘 다 공중에서 한 번 더 뛰고(airJumps) 앞을 두 번 넣어 공중 대시 한 번(airDash)을 쓴다. 뒤+H 는 투사체(한 발씩), 공중의 L 은 내려찍기다.
 -->
 <FighterCatalog moves="guid:d84a84ac03954b6fbc2a25adf337dae3" buttons="L,M,H,S" planar="true">

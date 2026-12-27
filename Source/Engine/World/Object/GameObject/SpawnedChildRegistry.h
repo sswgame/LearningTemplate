@@ -36,25 +36,25 @@ namespace sw
 
         /** @brief @p derived 를 @p spawner 가 @p key 로 세운 파생으로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 이미 적힌 것이면 주인과 열쇠를 새로 적습니다(풀에서 다시 꺼냄). */
         void record( GameObject& derived, ComponentHandle spawner, SpawnedChildKey key );
-        /** @brief 살아 있고(삭제 대기 아님) 켜졌고 주인도 사는 기록을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다). */
-        void collectAll( vector<SpawnedChildRecord>& outListRecord ) const;
-        /** @brief @p spawner 가 세운 것 가운데 살아 있고 켜진 기록을 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
-        void collectOf( ComponentHandle spawner, vector<SpawnedChildRecord>& outListRecord ) const;
+        /** @brief 살아 있고(삭제 대기 아님) 켜졌고 주인도 사는 기록을 @p outRecords 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다). */
+        void collectAll( vector<SpawnedChildRecord>& outRecords ) const;
+        /** @brief @p spawner 가 세운 것 가운데 살아 있고 켜진 기록을 열쇠 순으로 @p outRecords 에 채웁니다(먼저 비운다). */
+        void collectOf( ComponentHandle spawner, vector<SpawnedChildRecord>& outRecords ) const;
         /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. */
         [[nodiscard]] bool hasStateOf( ComponentHandle spawner ) const;
         /** @brief 상태 복원이 읽은 @p spawner 의 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). */
-        void restoreStates( ComponentHandle spawner, vector<SpawnedChildState> listState );
+        void restoreStates( ComponentHandle spawner, vector<SpawnedChildState> states );
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다. */
         [[nodiscard]] bool hasRestoredState( ComponentHandle spawner, SpawnedChildKey key ) const;
-        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. */
-        void collectRestoredStates( ComponentHandle spawner, vector<SpawnedChildState>& outListState ) const;
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outStates 뒤에 붙입니다. */
+        void collectRestoredStates( ComponentHandle spawner, vector<SpawnedChildState>& outStates ) const;
         /**
-         * @brief 주인이 다시 세워 짝지은 상태를 @p outListMatched 로 꺼냅니다. 짝이 없는데 주인이 사라졌거나 이미 시작한 상태는 버립니다(그 열쇠를 다시 세우지 않았다).
+         * @brief 주인이 다시 세워 짝지은 상태를 @p outMatchedList 로 꺼냅니다. 짝이 없는데 주인이 사라졌거나 이미 시작한 상태는 버립니다(그 열쇠를 다시 세우지 않았다).
          * @details 시작 단계 머리(`GameObjectManager::dispatchPendingBeginPlay`)가 부른다.
          */
-        void takeMatchedStates( vector<MatchedState>& outListMatched );
-        /** @brief 지연 파괴가 놓은 오브젝트 @p listObjectID 의 기록을 지웁니다(`GameObjectManager::processDeferredDestruction` 의 소멸 알림). */
-        void removeObjects( span<const uint64> listObjectID );
+        void takeMatchedStates( vector<MatchedState>& outMatchedList );
+        /** @brief 지연 파괴가 놓은 오브젝트 @p objectIDs 의 기록을 지웁니다(`GameObjectManager::processDeferredDestruction` 의 소멸 알림). */
+        void removeObjects( span<const uint64> objectIDs );
         /** @brief 기록과 읽고 아직 입히지 않은 몸 상태를 모두 버립니다(씬 비우기). */
         void clear();
 
@@ -74,9 +74,9 @@ namespace sw
 
     private:
         const GameObjectRegistry&                 _registry;
-        unordered_map<uint64, SpawnedChildRecord> _mapDerivedSpawn;   ///< 파생 오브젝트 id → 기록. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 놓인 것은 소멸 알림(`removeObjects`)이 지운다
-        unordered_map<uint64, vector<uint64>>     _mapSpawnerDerived; ///< 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id. 다른 주인이 꺼내면 `record` 가, 놓이면 `removeObjects` 가 뺀다
-        vector<RestoredState>                     _listRestored;
+        unordered_map<uint64, SpawnedChildRecord> _derivedSpawnMap;   ///< 파생 오브젝트 id → 기록. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 놓인 것은 소멸 알림(`removeObjects`)이 지운다
+        unordered_map<uint64, vector<uint64>>     _spawnerDerivedMap; ///< 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id. 다른 주인이 꺼내면 `record` 가, 놓이면 `removeObjects` 가 뺀다
+        vector<RestoredState>                     _restoredList;
         mutable mutex                             _mutex;
     };
 } // namespace sw

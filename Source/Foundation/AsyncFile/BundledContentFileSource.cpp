@@ -55,21 +55,21 @@ namespace sw
         // shortcut: 하위 폴더만 든 폴더 · 빈 폴더는 없는 폴더로 본다. NDK 의 AAssetDir 은 파일 이름만 돌려주고 없는 폴더도 빈 목록으로 열어
         //           둘을 가를 길이 없다(Java AssetManager.list 만 폴더를 준다). 묶음 팩 폴더의 하위 폴더는 이름이 정해진 한 겹(`PackFolderLayout`)이고 파일이 있는 것만 쓴다.
         //           이름을 모르는 하위 폴더를 나열해야 할 때 JNI 목록이나 팩 쿠킹 때 쓴 폴더 목록으로 올린다.
-        vector<string> listFileName;
-        return _reader.collectFileNames( bundledName, listFileName ) && listFileName.empty() == false;
+        vector<string> fileNames;
+        return _reader.collectFileNames( bundledName, fileNames ) && fileNames.empty() == false;
     }
 
-    bool BundledContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
+    bool BundledContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const
     {
         string bundledName;
         if ( tryMapToBundledName( folder.str(), _mountRoot.str(), _bundledFolder, bundledName ) == false )
             return false;
-        vector<string> listFileName;
-        if ( _reader.collectFileNames( bundledName, listFileName ) == false )
+        vector<string> fileNames;
+        if ( _reader.collectFileNames( bundledName, fileNames ) == false )
             return false;
-        for ( const string& fileName : listFileName )
+        for ( const string& fileName : fileNames )
         {
-            outListPath.push_back( folder.join( fileName ) );
+            outPaths.push_back( folder.join( fileName ) );
         }
         return true;
     }

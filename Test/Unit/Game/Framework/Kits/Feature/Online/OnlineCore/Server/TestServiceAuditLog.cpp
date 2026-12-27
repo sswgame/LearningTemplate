@@ -113,21 +113,21 @@ SW_TEST_CASE( ServiceAuditLogTest, ListsNewestFirstWithCursor )
     ServiceAuditLog::stageEntry( other, makeEntry( "acct.02", 9 ), 0, 9 );
     SW_REQUIRE_TRUE( database.commit( other ) == ServiceStoreResult::Ok );
 
-    vector<ServiceAuditEntry> listEntry;
+    vector<ServiceAuditEntry> entries;
     string                    cursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", "", 2, listEntry, cursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
-    SW_EXPECT_EQUAL( int64( 5 ), listEntry[0]._time.count() );
-    SW_EXPECT_EQUAL( int64( 4 ), listEntry[1]._time.count() );
-    SW_EXPECT_TRUE( listEntry[0]._instigator == "gm.0000000000000001" && listEntry[0]._action == "admin.sanction" && listEntry[0]._subject == "acct.01" );
-    SW_EXPECT_TRUE( listEntry[0]._before == "{\"banned\":false}" && listEntry[0]._after == "{\"banned\":true}" && listEntry[0]._memo == "spam" );
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", "", 2, entries, cursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), entries.size() );
+    SW_EXPECT_EQUAL( int64( 5 ), entries[0]._time.count() );
+    SW_EXPECT_EQUAL( int64( 4 ), entries[1]._time.count() );
+    SW_EXPECT_TRUE( entries[0]._instigator == "gm.0000000000000001" && entries[0]._action == "admin.sanction" && entries[0]._subject == "acct.01" );
+    SW_EXPECT_TRUE( entries[0]._before == "{\"banned\":false}" && entries[0]._after == "{\"banned\":true}" && entries[0]._memo == "spam" );
     SW_EXPECT_FALSE( cursor.empty() );
 
-    listEntry.clear();
+    entries.clear();
     const string secondCursor = cursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", secondCursor, 10, listEntry, cursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listEntry.size() ); // 다른 주체(acct.02)는 섞이지 않는다
-    SW_EXPECT_EQUAL( int64( 1 ), listEntry[2]._time.count() );
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( database, "acct.01/", secondCursor, 10, entries, cursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 3 ), entries.size() ); // 다른 주체(acct.02)는 섞이지 않는다
+    SW_EXPECT_EQUAL( int64( 1 ), entries[2]._time.count() );
     SW_EXPECT_TRUE( cursor.empty() );
 }
 

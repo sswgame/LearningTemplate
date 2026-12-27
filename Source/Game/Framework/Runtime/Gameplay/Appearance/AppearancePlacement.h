@@ -25,12 +25,12 @@ namespace sw
      */
     struct AppearancePlacement
     {
-        vector<hashed_string> _listSocket{};
+        vector<hashed_string> _sockets{};
         float3                _offset{};
         EulerAngles           _rotation{};
 
-        bool isEmpty() const { return _listSocket.empty(); }
-        bool operator==( const AppearancePlacement& other ) const { return _listSocket == other._listSocket && _offset == other._offset && _rotation == other._rotation; }
+        bool isEmpty() const { return _sockets.empty(); }
+        bool operator==( const AppearancePlacement& other ) const { return _sockets == other._sockets && _offset == other._offset && _rotation == other._rotation; }
     };
 
     /** @brief 배치를 적는 원소(`<Part>` · `<Place>`)가 함께 받는 칸(`socket` · `offset` · `rotation`)입니다. */
@@ -40,19 +40,19 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "socket" )
-        vector<hashed_string> _listSocket{}; ///< 소켓 후보(`socket="Back,Hip"`)
+        vector<hashed_string> _sockets{}; ///< 소켓 후보(`socket="Back,Hip"`)
         PROPERTY( Units = m )
         float3 _offset{};
         PROPERTY()
         EulerAngles _rotation{};
 
-        AppearancePlacement makePlacement() const { return AppearancePlacement{ _listSocket, _offset, _rotation }; }
+        AppearancePlacement makePlacement() const { return AppearancePlacement{ _sockets, _offset, _rotation }; }
     };
 
     /** @brief 이름 붙은 소켓 하나를 옮기거나 새로 만듭니다. 외형 레이어이며, 스켈레톤과 메시 레이어 위에 이름으로 덮어씁니다. */
     struct AppearanceSocketOverride
     {
-        AppearancePlacement _placement{}; ///< `_listSocket` 은 부모 후보(본 이름이나 소켓 이름)
+        AppearancePlacement _placement{}; ///< `_sockets` 은 부모 후보(본 이름이나 소켓 이름)
         hashed_string       _name{};
 
         bool operator==( const AppearanceSocketOverride& other ) const { return _placement == other._placement && _name == other._name; }
@@ -65,7 +65,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "parent" )
-        vector<hashed_string> _listParent{}; ///< 부모 후보(본 이름이나 소켓 이름). 하나 이상 적는다(읽기가 본다)
+        vector<hashed_string> _parents{}; ///< 부모 후보(본 이름이나 소켓 이름). 하나 이상 적는다(읽기가 본다)
         PROPERTY( Units = m )
         float3 _offset{};
         PROPERTY()
@@ -73,6 +73,6 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
 
-        AppearancePlacement makePlacement() const { return AppearancePlacement{ _listParent, _offset, _rotation }; }
+        AppearancePlacement makePlacement() const { return AppearancePlacement{ _parents, _offset, _rotation }; }
     };
 } // namespace sw

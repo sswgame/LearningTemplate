@@ -79,11 +79,11 @@ namespace sw
                 return piece;
             }
 
-            static void appendPieces( const ItemStackList& items, vector<InventorySlot>& outListPiece )
+            static void appendPieces( const ItemStackList& items, vector<InventorySlot>& outPieces )
             {
                 for ( const ItemStack& item : items.getItems() )
                 {
-                    outListPiece.push_back( makePiece( item._itemID, item._count ) );
+                    outPieces.push_back( makePiece( item._itemID, item._count ) );
                 }
             }
 
@@ -104,7 +104,7 @@ namespace sw
                     return nullptr;
                 EvolutionContext context;
                 context._level = target._enhanceLevel;
-                return EvolutionDef::findChoice( pDef->_listEvolution, context, targetID, &costBag );
+                return EvolutionDef::findChoice( pDef->_evolutions, context, targetID, &costBag );
             }
 
             /** @brief @p target 을 @p itemID 아이템으로 바꾼 칸입니다. 새 아이템이 지금 상태를 받지 못하면 없음입니다. */
@@ -115,12 +115,12 @@ namespace sw
                 const ItemDef* const  pOld    = catalog.find( target._itemID );
                 const ItemDef* const  pNew    = catalog.find( itemID );
                 const bool            bKnown  = pOld != nullptr && pNew != nullptr;
-                vector<hashed_string> listSocketed; // 칸 종류는 id 로 가린다(품질은 형태와 무관하다)
-                for ( const SocketedItem& socketed : target._listSocketed )
+                vector<hashed_string> socketedList; // 칸 종류는 id 로 가린다(품질은 형태와 무관하다)
+                for ( const SocketedItem& socketed : target._socketedList )
                 {
-                    listSocketed.push_back( socketed._itemID );
+                    socketedList.push_back( socketed._itemID );
                 }
-                if ( bKnown == false || ItemWorkshop::canHoldForm( catalog, *pOld, *pNew, listSocketed, target._enhanceLevel ) == false )
+                if ( bKnown == false || ItemWorkshop::canHoldForm( catalog, *pOld, *pNew, socketedList, target._enhanceLevel ) == false )
                     return nullopt;
                 if ( equipSlot.empty() == false && equipment.evaluateEquip( equipSlot, itemID ) != EquipResult::Ok )
                     return nullopt;
@@ -128,7 +128,7 @@ namespace sw
                 form._itemID       = itemID;
                 form._durability   = pNew->_maxDurability;
                 form._damage       = 0.0f;
-                form._listDetachedPart.clear();
+                form._detachedParts.clear();
                 (void)form.setCustomization( CustomizationValueSet{} ); // 빈 집합은 늘 받는다
                 return form;
             }
@@ -138,13 +138,13 @@ namespace sw
             {
                 if ( equipSlot.empty() )
                     return bag.restoreSlot( bagSlot, form );
-                vector<InventorySlot> listRemoved;
-                if ( equipment.equip( equipSlot, form, listRemoved ) != EquipResult::Ok )
+                vector<InventorySlot> removedList;
+                if ( equipment.equip( equipSlot, form, removedList ) != EquipResult::Ok )
                     return false;
                 // 첫째는 바뀌기 앞의 장비라 사라진다. 새 형태 때문에 조건이 깨진 나머지는 가방으로 간다.
-                for ( size_t index = 1; index < listRemoved.size(); ++index )
+                for ( size_t index = 1; index < removedList.size(); ++index )
                 {
-                    bag.addStackOrOverflow( listRemoved[index] );
+                    bag.addStackOrOverflow( removedList[index] );
                 }
                 return true;
             }
@@ -163,9 +163,9 @@ namespace sw
         if ( pTarget == nullptr )
             return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
         const ItemDef* pDef = bag.getCatalog().find( pTarget->_itemID );
-        if ( pDef == nullptr || pDef->_listSocket.empty() )
+        if ( pDef == nullptr || pDef->_sockets.empty() )
             return InventoryCommandResult::NotUsable;
-        const bool bSocketInRange = 0 <= socket && socket < static_cast<int32>( pDef->_listSocket.size() );
+        const bool bSocketInRange = 0 <= socket && socket < static_cast<int32>( pDef->_sockets.size() );
         const bool bKnownGemSlot  = 0 <= gemSlot && gemSlot < bag.getSlotCount();
         const bool bTargetItself  = equipSlot.empty() && gemSlot == bagSlot;
         const bool bGemSlotUsable = bKnownGemSlot && bTargetItself == false;
@@ -295,9 +295,9 @@ namespace sw
             const bool bDestroyed = equipSlot.empty() ? bag.takeFromSlot( bagSlot, 1 ).isEmpty() == false : equipment.destroyEquipped( equipSlot, bag );
             if ( bDestroyed == false )
                 return InventoryCommandResult::InvalidSlot;
-            vector<InventorySlot> listReturned;
-            updated.appendSocketedPieces( listReturned );
-            for ( const InventorySlot& returned : listReturned )
+            vector<InventorySlot> returnedList;
+            updated.appendSocketedPieces( returnedList );
+            for ( const InventorySlot& returned : returnedList )
             {
                 bag.addStackOrOverflow( returned );
             }
@@ -319,7 +319,7 @@ namespace sw
         if ( pDef == nullptr || pDef->_optionCount <= 0 )
             return InventoryCommandResult::NotUsable;
         // 전부 잠그면 값만 치르고 아무것도 바뀌지 않는다.
-        const bool bValidLock = 0 <= lockedCount && lockedCount <= static_cast<int32>( pTarget->_listOption.size() ) && lockedCount < pDef->_optionCount;
+        const bool bValidLock = 0 <= lockedCount && lockedCount <= static_cast<int32>( pTarget->_optionList.size() ) && lockedCount < pDef->_optionCount;
         return bValidLock ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
     }
 
@@ -330,21 +330,21 @@ namespace sw
             return checked;
         InventorySlot  updated = *findTarget( bag, equipment, equipSlot, bagSlot );
         const ItemDef& def     = *bag.getCatalog().find( updated._itemID );
-        ItemOptionDef::reroll( def._listOption, def._optionCount, lockedCount, random, updated._listOption );
+        ItemOptionDef::reroll( def._optionList, def._optionCount, lockedCount, random, updated._optionList );
         return ItemWorkshopInternal::writeTarget( bag, equipment, equipSlot, bagSlot, updated ) ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidSlot;
     }
 
-    void ItemWorkshop::collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget )
+    void ItemWorkshop::collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outTargets )
     {
-        outListTarget.clear();
+        outTargets.clear();
         const InventorySlot* const pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
         const ItemDef* const       pDef    = pTarget != nullptr ? bag.getCatalog().find( pTarget->_itemID ) : nullptr;
         if ( pDef == nullptr )
             return;
-        for ( const EvolutionDef& evolution : pDef->_listEvolution )
+        for ( const EvolutionDef& evolution : pDef->_evolutions )
         {
             if ( evaluateEvolve( bag, equipment, equipSlot, bagSlot, evolution._targetID ) == InventoryCommandResult::Ok )
-                (void)VectorUtil::addUnique( outListTarget, evolution._targetID ); // 이미 있으면 그대로다
+                (void)VectorUtil::addUnique( outTargets, evolution._targetID ); // 이미 있으면 그대로다
         }
     }
 
@@ -381,7 +381,7 @@ namespace sw
             return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
         if ( pTarget->_evolution.canRevert() == false )
             return InventoryCommandResult::NotUsable;
-        const hashed_string& pastID = pTarget->_evolution._listPastForm.back();
+        const hashed_string& pastID = pTarget->_evolution._pastForms.back();
         return ItemWorkshopInternal::makeForm( bag, equipment, equipSlot, *pTarget, pastID ).has_value() ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
     }
 
@@ -420,13 +420,13 @@ namespace sw
         ScopedRollback<Inventory> rollback{ bag };
         const InventorySlot       piece = bag.takeFromSlot( bagSlot, 1 );
         const ItemDef&            def   = *bag.getCatalog().find( piece._itemID );
-        vector<InventorySlot>     listOutput;
-        ItemWorkshopInternal::appendPieces( def._salvage, listOutput );
+        vector<InventorySlot>     outputs;
+        ItemWorkshopInternal::appendPieces( def._salvage, outputs );
         const EnhanceLevelDef* pLevel = bag.getCatalog().findEnhanceLevel( def, piece._enhanceLevel );
         if ( pLevel != nullptr )
-            ItemWorkshopInternal::appendPieces( pLevel->_salvage, listOutput );
-        piece.appendSocketedPieces( listOutput );
-        if ( bag.addStacks( listOutput, rollback ) == false )
+            ItemWorkshopInternal::appendPieces( pLevel->_salvage, outputs );
+        piece.appendSocketedPieces( outputs );
+        if ( bag.addStacks( outputs, rollback ) == false )
             return InventoryCommandResult::NoRoom;
         rollback.commit();
         return InventoryCommandResult::Ok;
@@ -453,15 +453,15 @@ namespace sw
         return result;
     }
 
-    bool ItemWorkshop::canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& listSocketed, int32 enhanceLevel )
+    bool ItemWorkshop::canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& socketedList, int32 enhanceLevel )
     {
         if ( newDef._equipSlot != oldDef._equipSlot )
             return false;
-        for ( size_t socket = 0; socket < listSocketed.size(); ++socket )
+        for ( size_t socket = 0; socket < socketedList.size(); ++socket )
         {
-            if ( listSocketed[socket].empty() )
+            if ( socketedList[socket].empty() )
                 continue;
-            const ItemDef* const pSocketed = catalog.find( listSocketed[socket] );
+            const ItemDef* const pSocketed = catalog.find( socketedList[socket] );
             if ( pSocketed == nullptr || newDef.canSocket( static_cast<int32>( socket ), *pSocketed ) == false )
                 return false;
         }

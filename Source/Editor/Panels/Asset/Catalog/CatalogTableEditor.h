@@ -69,10 +69,10 @@ namespace sw::editor
 
     private:
         /** @brief 그룹 하나의 제목 · 표 · "Add row" 단추를 그립니다. 자체 시험 표식(`bFirstCell` · `bFirstCurveButton`)은 문서 전체에서 처음 한 번만 남기도록 호출 사이로 이어 받습니다. */
-        void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton,
-                        bool& inoutbFirstVariantButton );
+        void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& visibleRows, bool bFirstGroup, bool& bInOutFirstCell, bool& bInOutFirstCurveButton,
+                        bool& bInOutFirstVariantButton );
         /** @brief 표의 한 행(칸 · 자식 수 · 곡선 단추 · 제거 단추)을 그립니다. */
-        void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
+        void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& bInOutFirstCell, bool& bInOutFirstCurveButton, bool& bInOutFirstVariantButton );
         /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
         void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
         /** @brief 칸 하나에서 사용자가 고른 편집입니다. */
@@ -92,9 +92,9 @@ namespace sw::editor
         [[nodiscard]] CellEdit drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted );
         /** @brief "자식 원소" 창입니다 - 행의 자식 원소를 규칙대로 펼쳐 보이고 고칩니다. 적은 칸만 저장합니다(`CatalogDocument::setChildCell`). */
         void drawChildPopup( const CatalogDocument& document );
-        void drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove );
-        void drawChildSectionActions( const CatalogChildSection& section, bool& inoutbFirstAdd );
-        void drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& inoutbFirstCell, bool& inoutbFirstRemove );
+        void drawChildSection( const CatalogChildSection& section, bool& bInOutFirstCell, bool& bInOutFirstAdd, bool& bInOutFirstRemove );
+        void drawChildSectionActions( const CatalogChildSection& section, bool& bInOutFirstAdd );
+        void drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& bInOutFirstCell, bool& bInOutFirstRemove );
         /** @brief "곡선 편집" 창입니다 - @p _curveOwner 원소 아래의 모든 곡선을 그래프 · 그래디언트 띠 · 키 표로 고칩니다(키 칸은 `drawCell` 과 같은 길이라 되돌리기 한 단계 = 칸 편집 한 번). */
         void drawCurvePopup( const CatalogDocument& document );
         void drawGradientBar( const CatalogGradient& gradient );
@@ -106,24 +106,24 @@ namespace sw::editor
         [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:
-        vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
-        vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
-        CatalogCollectKey                       _curveKey;          ///< `_listCurve` · `_listGradient` 를 모은 곳
-        CatalogCollectKey                       _childKey;          ///< `_listChildSection` 을 모은 곳
-        vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
-        unordered_map<int32, bool>              _mapRowHasCurve;    ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
-        const CatalogDocument*                  _pProbeDocument;    ///< `_mapRowHasCurve` 가 물은 문서(주소만 견준다)
-        uint32                                  _probeGeneration;   ///< `_mapRowHasCurve` 가 물은 문서 세대
-        string                                  _cellText;          ///< 칸 입력 버퍼 재사용(칸마다 사본을 짓지 않는다)
-        vector<float32>                         _listSample;        ///< 곡선 표본 재사용 버퍼
-        vector<float4>                          _listGradientColor; ///< 그래디언트 표본 재사용 버퍼
-        CatalogVisibleRows                      _visibleRow;        ///< 표마다 행 거르개에 맞는 행(문서 세대 · 거르개 글이 같으면 다시 거르지 않는다)
-        vector<CatalogChildSection>             _listChildSection;  ///< 자식 창이 이번 프레임에 그리는 표들
-        optional<int32>                         _curveOwner;        ///< 곡선 창이 보는 원소(비면 닫힘)
-        optional<int32>                         _childOwner;        ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
-        string                                  _graphCurveLabel;   ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
-        EditorDeferredPopup                     _openCurvePopup;    ///< 다음 그리기에서 창을 연다
-        EditorDeferredPopup                     _openChildPopup;    ///< 다음 그리기에서 자식 창을 연다
+        vector<CatalogCurve>                    _curves;          ///< 곡선 창이 이번 프레임에 그리는 곡선
+        vector<CatalogGradient>                 _gradients;       ///< 그 가운데 네 채널이 갖춰진 묶음
+        CatalogCollectKey                       _curveKey;        ///< `_curves` · `_gradients` 를 모은 곳
+        CatalogCollectKey                       _childKey;        ///< `_childSections` 을 모은 곳
+        vector<CatalogCurve>                    _probeCurves;     ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
+        unordered_map<int32, bool>              _rowHasCurveMap;  ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
+        const CatalogDocument*                  _pProbeDocument;  ///< `_rowHasCurveMap` 가 물은 문서(주소만 견준다)
+        uint32                                  _probeGeneration; ///< `_rowHasCurveMap` 가 물은 문서 세대
+        string                                  _cellText;        ///< 칸 입력 버퍼 재사용(칸마다 사본을 짓지 않는다)
+        vector<float32>                         _samples;         ///< 곡선 표본 재사용 버퍼
+        vector<float4>                          _gradientColors;  ///< 그래디언트 표본 재사용 버퍼
+        CatalogVisibleRows                      _visibleRow;      ///< 표마다 행 거르개에 맞는 행(문서 세대 · 거르개 글이 같으면 다시 거르지 않는다)
+        vector<CatalogChildSection>             _childSections;   ///< 자식 창이 이번 프레임에 그리는 표들
+        optional<int32>                         _curveOwner;      ///< 곡선 창이 보는 원소(비면 닫힘)
+        optional<int32>                         _childOwner;      ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
+        string                                  _graphCurveLabel; ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
+        EditorDeferredPopup                     _openCurvePopup;  ///< 다음 그리기에서 창을 연다
+        EditorDeferredPopup                     _openChildPopup;  ///< 다음 그리기에서 자식 창을 연다
         string                                  _editText;
         string                                  _lastActionText;
         uint32                                  _editID;

@@ -50,7 +50,7 @@ namespace sw
 
         /** @brief 도시 금고는 플레이어 지갑입니다. 없으면 nullptr 입니다. */
         const Wallet* findCityWallet() const override;
-        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void          collectMinigameResult( vector<MinigameResultValue>& outValues ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;

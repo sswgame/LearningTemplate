@@ -102,7 +102,7 @@ namespace sw
         None       = 0,
         DepthTest  = 1u << 0, ///< PSO 기본값으로 깊이 테스트를 쓴다(XML 로 끌 수는 있어도 켤 수는 없다).
         DepthWrite = 1u << 1, ///< PSO 기본값으로 깊이 쓰기를 한다. 없는 종류는 XML 이 깊이 쓰기를 켤 수 없다(로드 오류 `PassDepthWriteNotWritable`).
-        /// 고정 컬러 포맷을 G버퍼 명세(`GBufferLayout::kArrAttachment`)에서 슬롯 차례로 뽑는다 — 첨부 수가 바뀌어도 고칠 목록이 없다. `_listColorFormat` 과 함께 적을 수 없다.
+        /// 고정 컬러 포맷을 G버퍼 명세(`GBufferLayout::kAttachments`)에서 슬롯 차례로 뽑는다 — 첨부 수가 바뀌어도 고칠 목록이 없다. `_colorFormats` 과 함께 적을 수 없다.
         ColorFormatsFromGBufferLayout = 1u << 2,
         DepthOnly                     = 1u << 3, ///< 깊이만 쓴다. 출력 선언이 없을 때 컬러 RT 수가 0이 되는 근거다.
         DrawsSceneMeshes              = 1u << 4, ///< 씬 메시(GPUScene 배치)를 그린다. 머티리얼 변형 PSO 를 만들 대상이다.
@@ -116,7 +116,7 @@ namespace sw
          */
         UsesWaveOperations = 1u << 9,
         RequiresGPUCulling = 1u << 10, ///< 컴퓨트 PSO 를 `_bGPUCulling` 일 때만 만든다(아니면 `_bCompute`).
-        HasInputContract   = 1u << 11, ///< 입력 계약(`_listRequiredInput` · `_listOptionalInput`)이 이 패스의 입력을 검사한다. 목록이 비어도 적은 줄은 선언한 입력을 검사한다.
+        HasInputContract   = 1u << 11, ///< 입력 계약(`_requiredInputs` · `_optionalInputs`)이 이 패스의 입력을 검사한다. 목록이 비어도 적은 줄은 선언한 입력을 검사한다.
         CullFront          = 1u << 12, ///< PSO 기본값으로 앞면 컬링을 쓴다(인버티드 헐 외곽선). XML 은 None 으로만 바꿀 수 있다(Back 은 로드 오류 `PassCullFrontType`).
         /**
          * @brief 후처리 체인(post_chain.hlsl)의 패스다(톤맵 자리 · Present) — 톤맵 · 표시 부호화 · 보기 모드의 화면 버퍼 합성을 패스의 퍼뮤테이션이 고른다(`RenderGraphPassDesc::usesTonemap`).
@@ -247,9 +247,9 @@ namespace sw
     enum class RenderPassScope : uint8
     {
         Unset,          ///< 줄이 적지 않았다 — 표 검사(`RenderPassTypeTable::validate`)가 거절한다
-        View,           ///< 뷰 그래프(`_listPass`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
+        View,           ///< 뷰 그래프(`_passList`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
         RepeatableView, ///< 뷰 그래프에 여럿 둘 수 있다(`RenderPassTypeInfo::isRepeatableViewPass`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다
-        Frame,          ///< 프레임 그래프(`_listFramePass`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassRecorder`)
+        Frame,          ///< 프레임 그래프(`_framePasses`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassRecorder`)
         Internal,       ///< XML 에 적을 수 없다 — 엔진 내부 슬롯 · 다른 패스 안의 디스패치 · Invalid
     };
 
@@ -278,7 +278,7 @@ namespace sw
     enum class RenderPassCacheInputs : uint8
     {
         None = 0,            ///< 늘 다시 굽는다
-        Atmosphere,          ///< 대기 칸(`SkyLUTInputs::_arrAtmosphere`)만 본다(전달률 · 다중 산란 LUT)
+        Atmosphere,          ///< 대기 칸(`SkyLUTInputs::_atmospheres`)만 본다(전달률 · 다중 산란 LUT)
         AtmosphereLight,     ///< 대기 칸과 해 방향(하늘 보기 LUT)
         AtmosphereLightView, ///< 대기 칸 · 해 방향 · 뷰-투영(공중 원근 LUT)
         CloudLayer,          ///< 차례 밖 — 구름 · 빛 값과 바람이 흘린 칸(`CloudFarInputs`)만 본다. 시선 · 카메라는 보지 않는다(먼 구름 맵)
@@ -289,7 +289,7 @@ namespace sw
      * @brief 뷰 패스가 이번 뷰에서 할 일이 있는 조건입니다(패스 종류 표의 칸 `_viewCondition`). 값을 읽어 판정하는 곳은 뷰 패스 고르기 하나다(`FrameViewResources::applyViewPassSelection`).
      * @details 종류마다 `case` 를 두던 자리다 — 종류를 더할 때 고르기 코드를 고치지 않고 표의 줄이 조건을 고른다. 조건이 보는 값은 뷰 설정 · 프레임 설정 · 씬 상태(`ViewPassSceneState`)다.
      *          "장면을 그리는 뷰" 는 값 보기 · 와이어프레임이 아닌 뷰다(`RenderViewModeInfo::usesSceneEffects`).
-     *          강조 방식을 적은 종류(`_listHighlightStyle`)는 이 칸과 따로, 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 곧 조건이라 다시 적지 않는다.
+     *          강조 방식을 적은 종류(`_highlightStyles`)는 이 칸과 따로, 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 곧 조건이라 다시 적지 않는다.
      */
     ENUM()
     enum class RenderPassViewCondition : uint8
@@ -322,7 +322,7 @@ namespace sw
 
     /**
      * @enum RenderPassRule
-     * @brief 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(패스 종류 표의 칸 `_listRule`). 규칙의 몸통은 파이프라인 읽기(`RenderPipelineAsset` 의 검증 · 조회 표)가 들고 어느 종류가 받는지는 줄이 고른다.
+     * @brief 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(패스 종류 표의 칸 `_ruleList`). 규칙의 몸통은 파이프라인 읽기(`RenderPipelineAsset` 의 검증 · 조회 표)가 들고 어느 종류가 받는지는 줄이 고른다.
      * @details 코드가 종류 이름을 견주던 자리다(`pass._type == "Sky"`) — 같은 규칙을 받는 종류를 더할 때 검증 코드를 고치지 않는다. 새 규칙은 열거자 하나와 그 몸통이다.
      *          패스가 하는 일(그리는 대상 · PSO 상태)은 깃발(`RenderPassTraitFlag`)이고, 여기는 파이프라인 XML 의 선언이 지켜야 하는 모양만 둔다.
      */
@@ -393,7 +393,7 @@ namespace sw
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.
          * @details 경로는 패스 서술의 `_shaderPath` 가 우선이고, 비어 있으면 표의 기본 셰이더를 씁니다. define 은 패스 서술의
-         *          `_listPermutation` 뒤에 표의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
+         *          `_permutations` 뒤에 표의 패스 define 을 (겹치지 않게) 붙인 것입니다. 둘이 어긋나면 런타임이 찾는 해시를
          *          아무도 쿠킹하지 않아 Shipping 에서 그 패스의 드로우가 사라집니다.
          *          화면 속도를 쓰는 패스(`writesVelocityTo`)는 `kPassVelocityDefine` 을 붙입니다. G버퍼(`usesGBufferLayout`)는 빼고 — 그 셰이더는 이 define 을 읽지 않습니다.
          * @param pPassDesc 파이프라인의 패스 서술입니다. nullptr 이면 표의 기본값만 씁니다.
@@ -414,10 +414,10 @@ namespace sw
          *          경로 · define 은 `selectShader` 다. 픽셀 스테이지는 컬러 RT 수(고정 포맷이면 표의 수, 아니면 @p pTargetDesc 의 출력 선언)가 0 보다 크거나 픽셀 깊이를 쓰는 종류(`WritesPixelDepth`)에만 있다.
          * @param pPassDesc   파이프라인의 패스 서술입니다. nullptr 이면 표만으로 정한다(엔진 슬롯).
          * @param pTargetDesc 컬러 출력을 정하는 서술입니다. 파이프라인 패스는 @p pPassDesc 와 같고, 내부 슬롯은 대신 그리는 패스의 서술입니다.
-         * @param listAttachment 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
+         * @param attachments 파이프라인의 첨부 선언입니다(컬러 출력 수를 센다).
          */
         SW_API static RenderPassShaderStages enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
-                                                                    const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets );
+                                                                    const vector<RenderPassAttachment>& attachments, const EngineDefaultAssets& engineDefaultAssets );
 
         /** @brief 진단 패스(`isDiagnostic`)를 켜는 정책 스위치가 이 실행에서 켜졌는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( hashed_string type );
@@ -426,7 +426,7 @@ namespace sw
          * @brief 웨이브 연산을 쓰는 패스(`UsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `kNoWaveOperationsDefine` 을 더합니다.
          * @details 런타임 PSO 생성은 장치 능력으로, 쿠커는 참 · 거짓 둘 다로 부른다 — 장치 능력은 쿠킹 때 모르므로 두 변형을 모두 굽는다.
          */
-        SW_API static void appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutListDefine );
+        SW_API static void appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutDefines );
 
         /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더가 있으면 true 입니다. 없으면 엔진 PSO 가 없습니다. */
         bool hasDefaultShader() const { return _defaultShader.empty() == false; }
@@ -435,10 +435,10 @@ namespace sw
          * @details 이름과 칸의 짝은 리플렉션이 든다(칸의 `PROPERTY` 가 곧 등록이다). 이름이 그 형식의 경로 칸인지는 표 검사가 로드 때 본다.
          */
         [[nodiscard]] SW_API const DataPath* findDefaultShader( const EngineDefaultAssets& engineDefaultAssets ) const;
-        /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_listPermutation` 뒤에 붙는다). 빈 글이면 없습니다. */
+        /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_permutations` 뒤에 붙는다). 빈 글이면 없습니다. */
         const string& getPassDefine() const { return _passDefine; }
         /** @brief 고정 컬러 포맷(`getColorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 쓴다. */
-        const RHIFormat* getColorFormats() const { return _listColorFormat.empty() ? nullptr : _listColorFormat.data(); }
+        const RHIFormat* getColorFormats() const { return _colorFormats.empty() ? nullptr : _colorFormats.data(); }
         /** @brief PSO 기본 블렌드입니다(패스 서술이 있으면 그 값이 우선한다). */
         RenderPassBlend getBlend() const { return _blend; }
         /** @brief 이 종류가 읽는 입력의 역할입니다. `hasInputContract` 일 때만 뜻이 있다. */
@@ -498,7 +498,7 @@ namespace sw
          *          가리키는 쪽 한 곳에만 적으므로 두 줄이 어긋날 수 없다. 그런 슬롯이 종류 하나에 둘이면 표 검사가 거절한다.
          */
         const hashed_string& getDepthPrimedSlot() const { return _depthPrimedSlot; }
-        /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_listRule`). */
+        /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_ruleList`). */
         bool hasRule( RenderPassRule rule ) const { return ( _ruleMask & EnumUtil::bit<uint32>( rule ) ) != 0; }
 
         // 깃발(`RenderPassTraitFlag`)은 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
@@ -545,7 +545,7 @@ namespace sw
         bool isDiagnostic() const { return _diagnosticRequest != RenderDiagnosticSwitch::None; }
 
         // 아래 판정은 드로우 루프 · 머티리얼 PSO 변형(`FramePSOManager`) · 셰이더 쿠커(`ShaderCookRequestCollector`)가 같은 답을 보려고 이 표 하나에 둔다.
-        // @p pListMaterialDefine 은 배치 머티리얼의 define 목록이고, nullptr 이면 머티리얼이 없는 배치다.
+        // @p pMaterialDefines 은 배치 머티리얼의 define 목록이고, nullptr 이면 머티리얼이 없는 배치다.
 
         bool isDepthOnly() const { return hasFlag( RenderPassTraitFlag::DepthOnly ); }
 
@@ -582,7 +582,7 @@ namespace sw
          */
         bool usesDeferredTiles() const { return usesEngineResource( RenderPassEngineResource::DeferredTileList ); }
 
-        /** @brief 뷰 그래프(`_listPass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
+        /** @brief 뷰 그래프(`_passList`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 뷰마다 다시 도는 패스입니다(내부 슬롯 · 프레임 패스 · Invalid 는 제외합니다). */
         bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
         /**
          * @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있으면 true 입니다(표의 범위 `RepeatableView`). 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다.
@@ -611,7 +611,7 @@ namespace sw
         /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
         bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & EnumUtil::bit<uint32>( resource ) ) != 0; }
         /**
-         * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
+         * @brief 프레임 그래프(`_framePasses`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
          * @details 이 종류들이 곧 "그래프 앞에 C++ 가 박아 두던 일" 의 전부다. 파이프라인이 선언하지 않은 종류는 PSO 도 없고 돌지 않는다(`FramePSOManager::createPassPSOs`).
          *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset · VisibleInstanceBlockOffsets · VisibleInstanceCompact 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
          *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다. 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).
@@ -668,9 +668,9 @@ namespace sw
          *          PSO 미리 만들기(`MaterialPSOVariantManager::warmPinnedMaterialPSOs`), 파이프라인의 머티리얼 패스 판정(`RenderPipelineAsset::findMissingMaterialPass`), 셰이더 쿠커가 같은 함수를 부른다.
          *          언리얼 `FMeshPassProcessor` 가 블렌드 모드로 메시 배치를 패스마다 거르는 자리다(베이스 패스는 반투명을, 반투명 패스는 불투명을 받지 않아 그 셰이더도 만들지 않는다).
          */
-        bool shouldDrawBatchListOf( const vector<string>* pListMaterialDefine ) const
+        bool shouldDrawBatchListOf( const vector<string>* pMaterialDefines ) const
         {
-            return usesTransparentBatch() == hasMaterialDefine( pListMaterialDefine, kMaterialTranslucentDefine );
+            return usesTransparentBatch() == hasMaterialDefine( pMaterialDefines, kMaterialTranslucentDefine );
         }
 
         /**
@@ -685,14 +685,14 @@ namespace sw
          *          갈아타는 머티리얼 셰이더는 `SW_PASS_SHADOW` · `SW_PASS_DEPTH_PREPASS` 퍼뮤테이션을 가져야 한다(뼈대 material_shader_main.hlsli 가 둘 다 만든다).
          *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
-        bool usesMaterialShaderForDepth( const vector<string>* pListMaterialDefine ) const
+        bool usesMaterialShaderForDepth( const vector<string>* pMaterialDefines ) const
         {
             if ( isDepthOnly() == false )
                 return false;
             if ( usesMaterialShader() )
                 return true;
-            return hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) ||
-                   hasMaterialDefine( pListMaterialDefine, kMaterialVertexDeformDefine );
+            return hasMaterialDefine( pMaterialDefines, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pMaterialDefines, kMaterialDisplacementDefine ) ||
+                   hasMaterialDefine( pMaterialDefines, kMaterialVertexDeformDefine );
         }
 
         /**
@@ -700,11 +700,11 @@ namespace sw
          * @details 머티리얼 셰이더로 그리는 패스(본 · G버퍼 · 외곽선)와 머티리얼 셰이더로 갈아탄 깊이 패스가 변위 머티리얼(`MATERIAL_DISPLACEMENT`)을 그릴 때다.
          *          패스 셰이더로 그리는 배치는 머티리얼의 헐 · 도메인을 모른다. 런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
-        bool isMaterialTessellated( const vector<string>* pListMaterialDefine ) const
+        bool isMaterialTessellated( const vector<string>* pMaterialDefines ) const
         {
-            if ( hasMaterialDefine( pListMaterialDefine, kMaterialDisplacementDefine ) == false )
+            if ( hasMaterialDefine( pMaterialDefines, kMaterialDisplacementDefine ) == false )
                 return false;
-            return usesMaterialShader() || usesMaterialShaderForDepth( pListMaterialDefine );
+            return usesMaterialShader() || usesMaterialShaderForDepth( pMaterialDefines );
         }
 
         /**
@@ -712,10 +712,10 @@ namespace sw
          * @details 정점 변형만이면 정점 스테이지뿐이다. 컬러 출력이 없으므로 픽셀 셰이더는 아무것도 쓰지 않고 `clip` 만 한다.
          *          등장 디더를 빼면 프리패스가 물체의 깊이를 다 써 기본 패스가 버린 픽셀 자리에 뒤의 물체가 그려지지 않는다(구멍 — 패스 셰이더 쪽 `needsFadeDitherPixelStage` 와 같다).
          */
-        bool hasMaterialDepthPixelStage( const vector<string>* pListMaterialDefine ) const
+        bool hasMaterialDepthPixelStage( const vector<string>* pMaterialDefines ) const
         {
-            return usesMaterialShaderForDepth( pListMaterialDefine ) &&
-                   ( hasMaterialDefine( pListMaterialDefine, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pListMaterialDefine, kAppearanceDitherDefine ) );
+            return usesMaterialShaderForDepth( pMaterialDefines ) &&
+                   ( hasMaterialDefine( pMaterialDefines, kMaterialAlphaCutoffDefine ) || hasMaterialDefine( pMaterialDefines, kAppearanceDitherDefine ) );
         }
 
         /**
@@ -725,13 +725,13 @@ namespace sw
          *          머티리얼 셰이더로 그리는 깊이 배치는 `hasMaterialDepthPixelStage` 가 같은 까닭으로 픽셀 스테이지를 붙인다.
          *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 같은 함수를 부른다.
          */
-        bool needsFadeDitherPixelStage( const vector<string>* pListMaterialDefine ) const
+        bool needsFadeDitherPixelStage( const vector<string>* pMaterialDefines ) const
         {
-            return isDepthOnly() && usesMaterialShaderForDepth( pListMaterialDefine ) == false && hasMaterialDefine( pListMaterialDefine, kAppearanceDitherDefine );
+            return isDepthOnly() && usesMaterialShaderForDepth( pMaterialDefines ) == false && hasMaterialDefine( pMaterialDefines, kAppearanceDitherDefine );
         }
 
         /**
-         * @brief 이 패스가 머티리얼 define 목록 @p listMaterialDefine 의 배치를 그릴 때 셰이더가 받는 머티리얼 define 을 패스의 define 목록 @p inoutListDefine 에 합칩니다. 합친 것이 있으면 true 입니다.
+         * @brief 이 패스가 머티리얼 define 목록 @p materialDefines 의 배치를 그릴 때 셰이더가 받는 머티리얼 define 을 패스의 define 목록 @p inoutDefines 에 합칩니다. 합친 것이 있으면 true 입니다.
          * @details 머티리얼의 셰이더로 그리는 배치(`usesMaterialShader` · `usesMaterialShaderForDepth`)는 표지(`MaterialPermutation::isMaterialTag`)만 빼고 모두 받는다 — 같은 이름은 머티리얼 값으로 바꾼다(`MaterialPermutation::mergeDefine`).
          *          표지는 패스 거르기와 렌더러만 읽어 셰이더 글을 바꾸지 않는다. 얹으면 표지만 다른 머티리얼(외곽선 스위치를 켠 · 끈 툰, 그림자를 끈 식생)이 같은 바이트코드를 다른 해시로 요청한다.
          *          패스 자신의 셰이더로 그리는 배치(그림자 · 깊이 프리패스의 shadow_depth.hlsl, 인스턴스 강조의 highlight_outline.hlsl)는 깊이 패스의 등장 디더(`needsFadeDitherPixelStage`)만 받는다.
@@ -741,14 +741,14 @@ namespace sw
          *          언리얼이 Masked · World Position Offset 이 아닌 머티리얼의 깊이 · 그림자 패스를 기본 머티리얼의 셰이더 하나로 그리는 자리다.
          *          런타임 PSO 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 셰이더 쿠커가 이 함수 하나로 합쳐 같은 목록이 된다.
          */
-        SW_API bool mergeMaterialDefines( const vector<string>& listMaterialDefine, vector<string>& inoutListDefine ) const;
+        SW_API bool mergeMaterialDefines( const vector<string>& materialDefines, vector<string>& inoutDefines ) const;
 
         /** @brief 머티리얼 define 목록에 이 define 이 있는지 반환합니다. nullptr(머티리얼 없는 배치)이면 false 입니다. */
-        static bool hasMaterialDefine( const vector<string>* pListMaterialDefine, const utf8* pDefine )
+        static bool hasMaterialDefine( const vector<string>* pMaterialDefines, const utf8* pDefine )
         {
-            if ( pListMaterialDefine == nullptr )
+            if ( pMaterialDefines == nullptr )
                 return false;
-            return VectorUtil::contains( *pListMaterialDefine, pDefine );
+            return VectorUtil::contains( *pMaterialDefines, pDefine );
         }
 
     private:
@@ -797,19 +797,19 @@ namespace sw
         PROPERTY()
         uint32 _colorTargetCount{ 1 };
         PROPERTY( SkipIfEmpty )
-        vector<RHIFormat> _listColorFormat; ///< 고정 컬러 포맷입니다. 적으면 컬러 RT 수는 이 길이다(포맷과 수를 따로 적지 않는다)
+        vector<RHIFormat> _colorFormats; ///< 고정 컬러 포맷입니다. 적으면 컬러 RT 수는 이 길이다(포맷과 수를 따로 적지 않는다)
         PROPERTY()
         RenderPassBlend _blend{ RenderPassBlend::None };
         PROPERTY( SkipIfEmpty )
-        vector<EngineTextureRole> _listRequiredInput; ///< 입력 계약의 필수 역할입니다(`HasInputContract` 와 함께 적는다)
+        vector<EngineTextureRole> _requiredInputs; ///< 입력 계약의 필수 역할입니다(`HasInputContract` 와 함께 적는다)
         PROPERTY( SkipIfEmpty )
-        vector<EngineTextureRole> _listOptionalInput; ///< 입력 계약의 선택 역할입니다
+        vector<EngineTextureRole> _optionalInputs; ///< 입력 계약의 선택 역할입니다
         PROPERTY()
         EngineTextureRole _defaultHistoryRole{ EngineTextureRole::Invalid };
         PROPERTY( SkipIfEmpty )
         hashed_string _targetSourceType; ///< 이 내부 슬롯이 대신 그리는 파이프라인 패스 종류의 이름입니다(표에 있는 이름인지는 표 검사가 본다)
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassEngineResource> _listEngineResource; ///< 쓰는 엔진 자원입니다(`usesEngineResource`)
+        vector<RenderPassEngineResource> _engineResources; ///< 쓰는 엔진 자원입니다(`usesEngineResource`)
         PROPERTY()
         RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
         PROPERTY()
@@ -817,9 +817,9 @@ namespace sw
         PROPERTY()
         RenderDiagnosticSwitch _diagnosticRequest{ RenderDiagnosticSwitch::None }; ///< 이 패스를 켜는 진단 정책의 스위치입니다(None 이면 진단 패스가 아니다)
         PROPERTY( SkipIfEmpty )
-        vector<InstanceHighlightStyle> _listHighlightStyle; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
+        vector<InstanceHighlightStyle> _highlightStyles; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
         PROPERTY( SkipIfEmpty )
-        vector<RenderPassRule> _listRule; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
+        vector<RenderPassRule> _ruleList; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
 
         // 아래는 읽은 뒤 단계(`RenderPassTypeTable::postLoad`)가 위 칸에서 한 번 푼 값이다(직렬화 대상이 아니다). 프레임마다 도는 질의가 목록 · 글을 다시 훑지 않는다.
         RenderPassInputSignature      _inputContract{};
@@ -846,7 +846,7 @@ namespace sw
 
         /** @brief 종류마다 한 줄입니다(줄 번호 = `RenderPassTypeInfo::getIndex`). 모든 종류를 훑는 곳(엔진 PSO · 쿠커의 표 단계)은 이 목록을 돈다. */
         PROPERTY()
-        vector<RenderPassTypeInfo> _listType;
+        vector<RenderPassTypeInfo> _types;
 
         /**
          * @brief 읽은 표를 검사합니다(`ReflectedXMLFile::finishAsset`). 빠진 칸 · 겹친 이름 · 모르는 이름(기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 대신 그리는 종류) · 줄 사이 규칙을 오류로 적는다.
@@ -862,8 +862,8 @@ namespace sw
         [[nodiscard]] const RenderPassTypeInfo* tryGet( RenderPassTypeKey type ) const;
 
     private:
-        vector<NameHash> _listNameHash; ///< 줄 이름의 해시입니다(오름차순). `postLoad` 가 짓는다
-        vector<uint32>   _listNameRow;  ///< `_listNameHash` 와 같은 자리의 줄 번호입니다
+        vector<NameHash> _nameHashes; ///< 줄 이름의 해시입니다(오름차순). `postLoad` 가 짓는다
+        vector<uint32>   _nameRows;   ///< `_nameHashes` 와 같은 자리의 줄 번호입니다
     };
 
     /**
@@ -873,7 +873,7 @@ namespace sw
     struct RenderPassShaderSelection
     {
         string         _shaderPath;
-        vector<string> _listDefine;
+        vector<string> _defines;
     };
 
     /** @struct RenderPassShaderStage @brief 패스 PSO 하나가 컴파일하는 셰이더 스테이지 하나입니다. */
@@ -882,21 +882,21 @@ namespace sw
         ShaderStage    _stage{};
         string         _shaderPath;
         string         _entryPoint; ///< 해석한 진입점입니다(XML 이 비우면 스테이지 기본값). 지오메트리 · 헐 · 도메인은 XML 이 적은 패스만 나온다
-        vector<string> _listDefine;
+        vector<string> _defines;
     };
 
     /** @struct RenderPassShaderStages @brief 패스 하나가 컴파일하는 셰이더 스테이지 전부입니다(`RenderPassTypeInfo::enumerateShaderStages`). */
     struct RenderPassShaderStages
     {
         /** @brief 패스 PSO 의 스테이지입니다 — 컴퓨트 종류는 CS 하나, 그래픽스는 VS 에 컬러 출력(또는 픽셀 깊이)이 있으면 PS, XML 이 적으면 GS · HS · DS 입니다. */
-        vector<RenderPassShaderStage> _listStage;
+        vector<RenderPassShaderStage> _stageList;
         /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
         optional<RenderPassShaderStage> _computeImplementation;
 
         /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
         [[nodiscard]] bool hasStage( ShaderStage stage ) const
         {
-            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _listStage, stage );
+            return VectorUtil::containsBy<&RenderPassShaderStage::_stage>( _stageList, stage );
         }
     };
 } // namespace sw

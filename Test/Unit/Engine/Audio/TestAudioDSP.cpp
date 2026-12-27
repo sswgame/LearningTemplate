@@ -44,36 +44,36 @@ namespace
             }
         }
 
-        static float32 computeRms( const sw::vector<float32>& listSample, uint32 channel, uint32 firstFrame, uint32 frameCount )
+        static float32 computeRms( const sw::vector<float32>& samples, uint32 channel, uint32 firstFrame, uint32 frameCount )
         {
             float64 sum = 0.0;
             for ( uint32 frameIndex = firstFrame; frameIndex < firstFrame + frameCount; ++frameIndex )
             {
-                const float64 value = static_cast<float64>( listSample[static_cast<size_t>( frameIndex ) * 2 + channel] );
+                const float64 value = static_cast<float64>( samples[static_cast<size_t>( frameIndex ) * 2 + channel] );
                 sum += value * value;
             }
             return static_cast<float32>( sw::MathUtil::sqrt( sum / static_cast<float64>( frameCount ) ) );
         }
 
-        static float32 computePeak( const sw::vector<float32>& listSample, uint32 channel, uint32 firstFrame, uint32 frameCount )
+        static float32 computePeak( const sw::vector<float32>& samples, uint32 channel, uint32 firstFrame, uint32 frameCount )
         {
             float32 peak = 0.0f;
             for ( uint32 frameIndex = firstFrame; frameIndex < firstFrame + frameCount; ++frameIndex )
             {
-                peak = sw::MathUtil::max( peak, sw::MathUtil::abs( listSample[static_cast<size_t>( frameIndex ) * 2 + channel] ) );
+                peak = sw::MathUtil::max( peak, sw::MathUtil::abs( samples[static_cast<size_t>( frameIndex ) * 2 + channel] ) );
             }
             return peak;
         }
 
         /** @brief @p frequencyHz 성분의 진폭입니다(그 주파수 하나의 DFT). */
-        static float32 computeToneAmplitude( const sw::vector<float32>& listSample, uint32 channel, uint32 firstFrame, uint32 frameCount, float32 frequencyHz )
+        static float32 computeToneAmplitude( const sw::vector<float32>& samples, uint32 channel, uint32 firstFrame, uint32 frameCount, float32 frequencyHz )
         {
             float64 real      = 0.0;
             float64 imaginary = 0.0;
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
                 const float64 phase = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / static_cast<float64>( sw::AudioBlockView::kSampleRate );
-                const float64 value = static_cast<float64>( listSample[static_cast<size_t>( firstFrame + frameIndex ) * 2 + channel] );
+                const float64 value = static_cast<float64>( samples[static_cast<size_t>( firstFrame + frameIndex ) * 2 + channel] );
                 real += value * sw::MathUtil::cos( phase );
                 imaginary += value * sw::MathUtil::sin( phase );
             }
@@ -81,14 +81,14 @@ namespace
         }
 
         /** @brief 이름의 이펙트를 만들고 파라미터를 이름으로 겁니다. */
-        static sw::unique_ptr<sw::AudioEffect> createEffect( const utf8* pType, std::initializer_list<sw::pair<const utf8*, float32>> listParameter )
+        static sw::unique_ptr<sw::AudioEffect> createEffect( const utf8* pType, std::initializer_list<sw::pair<const utf8*, float32>> parameters )
         {
             sw::AudioEffectDef desc;
             desc._type                              = sw::hashed_string( pType );
             sw::unique_ptr<sw::AudioEffect> pEffect = sw::AudioEffectRegistry::createEffect( desc, sw::AudioChannelLayout::Stereo );
             if ( pEffect == nullptr )
                 return pEffect;
-            for ( const sw::pair<const utf8*, float32>& parameter : listParameter )
+            for ( const sw::pair<const utf8*, float32>& parameter : parameters )
             {
                 const sw::optional<uint32> parameterIndex = pEffect->findParameterIndex( sw::hashed_string( parameter.first ) );
                 if ( parameterIndex.has_value() == false )
@@ -104,15 +104,15 @@ namespace
         /** @brief 두 채널 같은 사인 버퍼(스테레오 교차)입니다. */
         static sw::vector<float32> makeStereoSine( float32 frequencyHz, float32 amplitude, uint32 frameCount )
         {
-            sw::vector<float32> listSample( static_cast<size_t>( frameCount ) * 2 );
+            sw::vector<float32> samples( static_cast<size_t>( frameCount ) * 2 );
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
                 const float64 phase                                   = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / 48000.0;
                 const float32 value                                   = amplitude * static_cast<float32>( sw::MathUtil::sin( phase ) );
-                listSample[static_cast<size_t>( frameIndex ) * 2]     = value;
-                listSample[static_cast<size_t>( frameIndex ) * 2 + 1] = value;
+                samples[static_cast<size_t>( frameIndex ) * 2]     = value;
+                samples[static_cast<size_t>( frameIndex ) * 2 + 1] = value;
             }
-            return listSample;
+            return samples;
         }
 
         /** @brief 사인을 이펙트에 통과시켜 정상 상태(앞 0.1 초를 버린 4800 프레임)의 그 주파수 이득(dB)입니다. */
@@ -120,32 +120,32 @@ namespace
         {
             effect.reset();
             constexpr uint32    kFrameCount = 9600;
-            sw::vector<float32> listSample  = makeStereoSine( frequencyHz, 0.25f, kFrameCount );
+            sw::vector<float32> samples  = makeStereoSine( frequencyHz, 0.25f, kFrameCount );
             for ( uint32 offset = 0; offset < kFrameCount; offset += sw::AudioBlockView::kBlockFrameCount )
             {
-                AudioDSPTestInternal::processEffect( effect, listSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, kFrameCount - offset ) );
+                AudioDSPTestInternal::processEffect( effect, samples.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, kFrameCount - offset ) );
             }
-            const float32 amplitude = AudioDSPTestInternal::computeToneAmplitude( listSample, 0, 4800, 4800, frequencyHz );
+            const float32 amplitude = AudioDSPTestInternal::computeToneAmplitude( samples, 0, 4800, 4800, frequencyHz );
             return sw::AudioMath::linearToDb( amplitude / 0.25f );
         }
 
         /** @brief 버퍼 전체를 블록으로 나눠 처리합니다. */
-        static void processAll( sw::AudioEffect& effect, sw::vector<float32>& inoutListSample )
+        static void processAll( sw::AudioEffect& effect, sw::vector<float32>& inoutSamples )
         {
-            const uint32 frameCount = static_cast<uint32>( inoutListSample.size() / 2 );
+            const uint32 frameCount = static_cast<uint32>( inoutSamples.size() / 2 );
             for ( uint32 offset = 0; offset < frameCount; offset += sw::AudioBlockView::kBlockFrameCount )
             {
-                AudioDSPTestInternal::processEffect( effect, inoutListSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, frameCount - offset ) );
+                AudioDSPTestInternal::processEffect( effect, inoutSamples.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, frameCount - offset ) );
             }
         }
 
         /** @brief 임펄스(첫 샘플 1) 버퍼입니다. */
         static sw::vector<float32> makeImpulse( uint32 frameCount )
         {
-            sw::vector<float32> listSample( static_cast<size_t>( frameCount ) * 2, 0.0f );
-            listSample[0] = 1.0f;
-            listSample[1] = 1.0f;
-            return listSample;
+            sw::vector<float32> samples( static_cast<size_t>( frameCount ) * 2, 0.0f );
+            samples[0] = 1.0f;
+            samples[1] = 1.0f;
+            return samples;
         }
     };
 } // namespace
@@ -213,24 +213,24 @@ SW_TEST_CASE( AudioDSPTest, CompressorGainReduction )
     } );
     SW_REQUIRE_TRUE( pCompressor != nullptr );
 
-    sw::vector<float32> listLoud = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.5f, 48000 );
-    AudioDSPTestInternal::processAll( *pCompressor, listLoud );
-    const float32 loudPeakDb = sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( listLoud, 0, 43200, 4800 ) );
+    sw::vector<float32> loudList = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.5f, 48000 );
+    AudioDSPTestInternal::processAll( *pCompressor, loudList );
+    const float32 loudPeakDb = sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( loudList, 0, 43200, 4800 ) );
     SW_EXPECT_NEAR( -19.5f, loudPeakDb, 0.75f );
 
     pCompressor->reset();
-    sw::vector<float32> listQuiet = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.01f, 48000 );
-    AudioDSPTestInternal::processAll( *pCompressor, listQuiet );
-    SW_EXPECT_NEAR( -40.0f, sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( listQuiet, 0, 43200, 4800 ) ), 0.1f );
+    sw::vector<float32> quietList = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.01f, 48000 );
+    AudioDSPTestInternal::processAll( *pCompressor, quietList );
+    SW_EXPECT_NEAR( -40.0f, sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( quietList, 0, 43200, 4800 ) ), 0.1f );
 
     // 메이크업 게인은 그대로 더해진다.
     const sw::optional<uint32> makeupIndex = pCompressor->findParameterIndex( sw::hashed_string( "makeupDb" ) );
     SW_REQUIRE_TRUE( makeupIndex.has_value() );
     pCompressor->setParameter( *makeupIndex, 6.0f );
     pCompressor->reset();
-    listQuiet = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.01f, 48000 );
-    AudioDSPTestInternal::processAll( *pCompressor, listQuiet );
-    SW_EXPECT_NEAR( -34.0f, sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( listQuiet, 0, 43200, 4800 ) ), 0.1f );
+    quietList = AudioDSPTestInternal::makeStereoSine( 1000.0f, 0.01f, 48000 );
+    AudioDSPTestInternal::processAll( *pCompressor, quietList );
+    SW_EXPECT_NEAR( -34.0f, sw::AudioMath::linearToDb( AudioDSPTestInternal::computePeak( quietList, 0, 43200, 4800 ) ), 0.1f );
 }
 
 /**
@@ -246,21 +246,21 @@ SW_TEST_CASE( AudioDSPTest, LimiterHoldsTheCeiling )
     SW_REQUIRE_TRUE( pLimiter != nullptr );
     const float32 ceiling = sw::AudioMath::dbToLinear( -1.0f );
 
-    sw::vector<float32> listLoud = AudioDSPTestInternal::makeStereoSine( 220.0f, 2.0f, 48000 );
+    sw::vector<float32> loudList = AudioDSPTestInternal::makeStereoSine( 220.0f, 2.0f, 48000 );
     // 갑자기 튀는 샘플(트랜지언트)도 섞는다.
-    listLoud[size_t{ 20000 } * 2] = 4.0f;
-    AudioDSPTestInternal::processAll( *pLimiter, listLoud );
-    SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( listLoud, 0, 0, 48000 ) <= ceiling + 1e-5f );
-    SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( listLoud, 0, 24000, 24000 ) > ceiling * 0.9f );
+    loudList[size_t{ 20000 } * 2] = 4.0f;
+    AudioDSPTestInternal::processAll( *pLimiter, loudList );
+    SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( loudList, 0, 0, 48000 ) <= ceiling + 1e-5f );
+    SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( loudList, 0, 24000, 24000 ) > ceiling * 0.9f );
 
     pLimiter->reset();
-    sw::vector<float32>       listQuiet    = AudioDSPTestInternal::makeStereoSine( 220.0f, 0.1f, 9600 );
-    const sw::vector<float32> listOriginal = listQuiet;
-    AudioDSPTestInternal::processAll( *pLimiter, listQuiet );
+    sw::vector<float32>       quietList    = AudioDSPTestInternal::makeStereoSine( 220.0f, 0.1f, 9600 );
+    const sw::vector<float32> originalList = quietList;
+    AudioDSPTestInternal::processAll( *pLimiter, quietList );
     // 미리 보기 2 ms = 96 프레임 늦춘 같은 소리다.
     for ( uint32 frameIndex = 96; frameIndex < 9600; frameIndex += 37 )
     {
-        SW_EXPECT_NEAR( listOriginal[( frameIndex - 96 ) * 2], listQuiet[frameIndex * 2], 1e-5f );
+        SW_EXPECT_NEAR( originalList[( frameIndex - 96 ) * 2], quietList[frameIndex * 2], 1e-5f );
     }
 }
 
@@ -269,34 +269,34 @@ SW_TEST_CASE( AudioDSPTest, LimiterHoldsTheCeiling )
  */
 SW_TEST_CASE( AudioDSPTest, ReverbTailGrowsWithRoomSize )
 {
-    float32       arrLateRms[2]  = { 0.0f, 0.0f };
-    const float32 arrRoomSize[2] = { 0.3f, 0.9f };
+    float32       lateRms[2]  = { 0.0f, 0.0f };
+    const float32 roomSizes[2] = { 0.3f, 0.9f };
     for ( uint32 caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
         sw::unique_ptr<sw::AudioEffect> pReverb = AudioDSPTestInternal::createEffect( "Reverb", {
-                                                                                                    {"roomSize", arrRoomSize[caseIndex]},
+                                                                                                    {"roomSize", roomSizes[caseIndex]},
                                                                                                     {     "wet",                   1.0f},
                                                                                                     {     "dry",                   0.0f}
         } );
         SW_REQUIRE_TRUE( pReverb != nullptr );
-        sw::vector<float32> listSample = AudioDSPTestInternal::makeImpulse( 72000 );
-        AudioDSPTestInternal::processAll( *pReverb, listSample );
+        sw::vector<float32> samples = AudioDSPTestInternal::makeImpulse( 72000 );
+        AudioDSPTestInternal::processAll( *pReverb, samples );
         // 첫 반사(가장 짧은 콤 ≈ 24 ms) 전에는 조용하다.
-        SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( listSample, 0, 1, 1000 ), 1e-6f );
-        arrLateRms[caseIndex] = AudioDSPTestInternal::computeRms( listSample, 0, 48000, 24000 );
-        SW_EXPECT_TRUE( AudioDSPTestInternal::computeRms( listSample, 0, 2400, 9600 ) > 1e-3f );
+        SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( samples, 0, 1, 1000 ), 1e-6f );
+        lateRms[caseIndex] = AudioDSPTestInternal::computeRms( samples, 0, 48000, 24000 );
+        SW_EXPECT_TRUE( AudioDSPTestInternal::computeRms( samples, 0, 2400, 9600 ) > 1e-3f );
     }
     // 1 초 뒤의 꼬리: 큰 방이 훨씬 남는다.
-    SW_EXPECT_TRUE( arrLateRms[1] > arrLateRms[0] * 10.0f );
+    SW_EXPECT_TRUE( lateRms[1] > lateRms[0] * 10.0f );
 
     sw::unique_ptr<sw::AudioEffect> pDryOnly = AudioDSPTestInternal::createEffect( "Reverb", {
                                                                                                  {"wet", 0.0f},
                                                                                                  {"dry", 1.0f}
     } );
-    sw::vector<float32>             listSine = AudioDSPTestInternal::makeStereoSine( 440.0f, 0.3f, 4800 );
-    const sw::vector<float32>       listCopy = listSine;
-    AudioDSPTestInternal::processAll( *pDryOnly, listSine );
-    SW_EXPECT_TRUE( listSine == listCopy );
+    sw::vector<float32>             sines = AudioDSPTestInternal::makeStereoSine( 440.0f, 0.3f, 4800 );
+    const sw::vector<float32>       copies = sines;
+    AudioDSPTestInternal::processAll( *pDryOnly, sines );
+    SW_EXPECT_TRUE( sines == copies );
 }
 
 /**
@@ -311,13 +311,13 @@ SW_TEST_CASE( AudioDSPTest, DelayEchoLandsAtTheDelayTime )
                                                                                               {     "dry",   1.0f}
     } );
     SW_REQUIRE_TRUE( pDelay != nullptr );
-    sw::vector<float32> listSample = AudioDSPTestInternal::makeImpulse( 14400 );
-    AudioDSPTestInternal::processAll( *pDelay, listSample );
-    SW_EXPECT_NEAR( 1.0f, listSample[0], 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, listSample[4800 * 2], 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, listSample[9600 * 2], 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( listSample, 0, 1, 4799 ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( listSample, 0, 4801, 4799 ), 1e-6f );
+    sw::vector<float32> samples = AudioDSPTestInternal::makeImpulse( 14400 );
+    AudioDSPTestInternal::processAll( *pDelay, samples );
+    SW_EXPECT_NEAR( 1.0f, samples[0], 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, samples[4800 * 2], 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, samples[9600 * 2], 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( samples, 0, 1, 4799 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, AudioDSPTestInternal::computePeak( samples, 0, 4801, 4799 ), 1e-6f );
 }
 
 SW_TEST_FILE_END()

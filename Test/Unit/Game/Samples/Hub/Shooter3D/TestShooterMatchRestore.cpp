@@ -67,7 +67,7 @@ namespace
 SW_TEST_CASE( ShooterMatchRestoreTest, StateBytesRoundTripAndRejectsBadInput )
 {
     ShooterMatchState state;
-    ShooterMatchPlayerSlot& seat = state._listSeat.emplace_back();
+    ShooterMatchPlayerSlot& seat = state._seats.emplace_back();
     seat._accountID        = 11;
     seat._matchID          = 7;
     seat._killCount        = 3;
@@ -80,14 +80,14 @@ SW_TEST_CASE( ShooterMatchRestoreTest, StateBytesRoundTripAndRejectsBadInput )
 
     ShooterMatchState read;
     SW_REQUIRE_TRUE( read.decode( bytes, 4 ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listSeat.size() );
-    SW_EXPECT_TRUE( read._listSeat[0]._accountID == 11 && read._listSeat[0]._killCount == 3 && read._listSeat[0]._bScoreReported == SW_TRUE );
-    SW_EXPECT_NEAR( 3.0f, read._listSeat[0]._feet._z, 1.0e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._seats.size() );
+    SW_EXPECT_TRUE( read._seats[0]._accountID == 11 && read._seats[0]._killCount == 3 && read._seats[0]._bScoreReported == SW_TRUE );
+    SW_EXPECT_NEAR( 3.0f, read._seats[0]._feet._z, 1.0e-6f );
 
     SW_EXPECT_FALSE( read.decode( bytes, 0 ) );
     bytes.pop_back();
     SW_EXPECT_FALSE( read.decode( bytes, 4 ) );
-    SW_EXPECT_TRUE( read._listSeat.empty() );
+    SW_EXPECT_TRUE( read._seats.empty() );
 }
 
 /** @brief [ShooterMatchRestoreTest] 다시 세운 서버에 같은 계정이 들어오면 처치 수 · 체력을 잇고, 다른 계정은 받지 않으며, 모두 떠나면 저장이 지워진다 */
@@ -116,8 +116,8 @@ SW_TEST_CASE( ShooterMatchRestoreTest, RestartedServerContinuesTheSameAccount )
     }
     ShooterMatchState saved;
     SW_REQUIRE_TRUE( saved.decode( store._bytes, 4 ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listSeat.size() );
-    SW_EXPECT_TRUE( saved._listSeat[0]._killCount == 2 && saved._listSeat[0]._matchID == 7 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._seats.size() );
+    SW_EXPECT_TRUE( saved._seats[0]._killCount == 2 && saved._seats[0]._matchID == 7 );
 
     KitFixture             kit{ store };
     ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Absent };
@@ -155,7 +155,7 @@ SW_TEST_CASE( ShooterMatchRestoreTest, OtherMatchStartsFreshAndLeaverIsDropped )
     ShooterMatchState state;
     for ( const uint64 accountID : { uint64{ 11 }, uint64{ 22 } } )
     {
-        ShooterMatchPlayerSlot& seat = state._listSeat.emplace_back();
+        ShooterMatchPlayerSlot& seat = state._seats.emplace_back();
         seat._accountID        = accountID;
         seat._matchID          = 7;
         seat._killCount        = 4;
@@ -176,8 +176,8 @@ SW_TEST_CASE( ShooterMatchRestoreTest, OtherMatchStartsFreshAndLeaverIsDropped )
     }
     ShooterMatchState saved;
     SW_REQUIRE_TRUE( saved.decode( store._bytes, 4 ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listSeat.size() );
-    SW_EXPECT_TRUE( saved._listSeat[0]._accountID == 22 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._seats.size() );
+    SW_EXPECT_TRUE( saved._seats[0]._accountID == 22 );
 
     store._matchID = 8;
     KitFixture             kit{ store };

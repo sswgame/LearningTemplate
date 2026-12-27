@@ -5,7 +5,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="6,16,-10.08"
@@ -27,14 +27,14 @@
 					                         _initialPreset="meadow"
 					                         _focusPoint="6,0,1.5"
 					                         _bReadInput="false">
-						<_listGroupTarget />
+						<_groupTargets />
 					</CameraDirectorComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -49,72 +49,72 @@
 					                           _shadowExtent="20"
 					                           _shadowDistance="40"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 협동 자리를 대신 조종하는 AI — 평소에는 폰이 없다 -->
 		<node id="12" name="PlayerStandIn">
 			<GameObject _schemaVersion="0" _name="PlayerStandIn" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CompanionAIControllerComponent _localID="7402215839506623503" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="13" name="PlayerStandIn2">
 			<GameObject _schemaVersion="0" _name="PlayerStandIn2" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CompanionAIControllerComponent _localID="7402215839506623504" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 협동 자리의 폰이 서는 자리 — 게임 카메라 화면 안이다 -->
 		<node id="16" name="CoopSpawn">
 			<GameObject _schemaVersion="0" _name="CoopSpawn" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749354" _localPosition="-5,0,-6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 걷는 폰이 딛는 바닥(윗면 y=0). 화면의 땅은 밭 · 집 타일이 그린다 -->
 		<node id="17" name="VillageGround">
 			<GameObject _schemaVersion="0" _name="VillageGround" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302790" _localPosition="6,-0.5,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="30,0.5,30" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 주울 약초 둘 — 협동에서는 받는 사람을 CoopGroupComponent 의 규칙이 정한다. 부탁 meadow_forage 가 센다. -->
 		<node id="14" name="HerbBundleA">
 			<GameObject _schemaVersion="0" _name="HerbBundleA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749352" _localPosition="-5,0,-7" />
 					<MeshComponent _localID="163493842152903305" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113518" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821868" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="15" name="HerbBundleB">
 			<GameObject _schemaVersion="0" _name="HerbBundleB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749353" _localPosition="-5,0,-5" />
 					<MeshComponent _localID="163493842152903306" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113519" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821869" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
 		<node id="9" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
 					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<QuestLogComponent _localID="6142667033349566711" _componentName="QuestLogComponent" _bActive="true" />
@@ -123,43 +123,43 @@
 					<HubServerBagComponent _localID="6208417593021874423" _componentName="HubServerBagComponent" _bActive="true" />
 					<!-- 새싹이 합류 — 첫 부탁(meadow_request)을 들어준 뒤에 따라나선다. 함께 지낸 날은 together 호감이 쌓인다 -->
 					<PartyComponent _localID="7402215839506623481" _componentName="PartyComponent" _bActive="true">
-						<_listDefinition>
+						<_definitions>
 							<PartyMemberDef _id="creature.sprout" _type="Pet" _recruitQuest="meadow_request" />
 							<PartyMemberDef _id="resident.willow" _type="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
-						</_listDefinition>
+						</_definitions>
 					</PartyComponent>
 					<!-- 새싹이 육성 — 하루 두 칸. 놀아 주면 유대(평판 play)가 오르고, 달리기로 체력이 차면 지킴이가 된다 -->
 					<RaisingComponent _localID="8125503917662048173" _componentName="RaisingComponent" _bActive="true"
 					                  _bondID="creature.sprout"
 					                  _inheritSpread="0">
-						<_listActivity>
+						<_activities>
 							<RaisingActivityDef _id="run" _fatigue="30" _mood="-5">
-								<_listGain>
+								<_gains>
 									<RaisingGain _statID="stamina" _amount="5" />
-								</_listGain>
+								</_gains>
 							</RaisingActivityDef>
 							<RaisingActivityDef _id="play" _fatigue="10" _mood="10" _bondActivity="play">
-								<_listGain>
+								<_gains>
 									<RaisingGain _statID="charm" _amount="2" />
-								</_listGain>
+								</_gains>
 							</RaisingActivityDef>
 							<RaisingActivityDef _id="nap" _fatigue="-40" _mood="5" />
 							<RaisingActivityDef _id="feed" _fatigue="-10" _mood="15" _cost="herb_wild">
-								<_listGain>
+								<_gains>
 									<RaisingGain _statID="stamina" _amount="1" />
-								</_listGain>
+								</_gains>
 							</RaisingActivityDef>
-						</_listActivity>
-						<_listForm>
+						</_activities>
+						<_forms>
 							<RaisingFormDef _form="guardian" _when="raisingStat(stamina) >= 10 &amp;&amp; flag(meadow.evolution)" _flag="meadow.sproutGuardian" />
-						</_listForm>
+						</_forms>
 					</RaisingComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="VillageState">
 			<GameObject _schemaVersion="0" _name="VillageState" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
 					                _bActive="true"
 					                _localPosition="0,0,-7"
@@ -171,14 +171,14 @@
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
 					<!-- 콘텐츠 규칙 — 형태 진화를 끄면 육성 조건(flag(meadow.evolution))이 닫힌다. 일시 정지 메뉴의 게임 규칙에서도 바꾼다 -->
 					<ContentRulesComponent _localID="7310149000000000001">
-						<_listRule>
+						<_ruleList>
 							<ContentRuleDef _id="evolution" _name="Creature evolution" _category="Game" _minValue="0" _maxValue="1" _defaultValue="1" _flag="meadow.evolution">
-								<_listChoice>
+								<_choiceList>
 									<item>Off</item>
 									<item>On</item>
-								</_listChoice>
+								</_choiceList>
 							</ContentRuleDef>
-						</_listRule>
+						</_ruleList>
 					</ContentRulesComponent>
 					<ContentRulesScreenComponent _localID="7310149000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<!-- _stateSettings: 하루 2 분(1 초 = 게임 12 분), 계절 넷 × 28 일, 공유 땅 40 x 40 칸(칸 1 m — 하우징 카탈로그의 칸과 같다, 밭 · 마을 · 집 부지를 덮는다) -->
@@ -195,12 +195,12 @@
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_stateSettings _landWidth="40" _landHeight="40" _landCellSize="1" _landOrigin="-20,0,-20">
 							<_clock _dayLength="120" _startHour="6" _daysPerSeason="28">
-								<_listSeason>
+								<_seasons>
 									<item>Spring</item>
 									<item>Summer</item>
 									<item>Fall</item>
 									<item>Winter</item>
-								</_listSeason>
+								</_seasons>
 							</_clock>
 						</_stateSettings>
 					</FarmPlotGameModeComponent>
@@ -225,16 +225,16 @@
 					                               _fixedWeatherID="sunny"
 					                               _upgradeHabitat="orchard"
 					                               _upgradePrice="50">
-						<_listStartObject>
+						<_startObjects>
 							<CreatureTownPlacement _object="grass" _x="0" _y="0" />
 							<CreatureTownPlacement _object="grass" _x="1" _y="0" />
 							<CreatureTownPlacement _object="grass" _x="3" _y="0" />
-						</_listStartObject>
-						<_listUpgradeObject>
+						</_startObjects>
+						<_upgradeObjects>
 							<CreatureTownPlacement _object="tree" _x="0" _y="2" />
 							<CreatureTownPlacement _object="tree" _x="1" _y="2" />
-						</_listUpgradeObject>
-						<_arrEventSound>
+						</_upgradeObjects>
+						<_eventSounds>
 							<entry key="HabitatFormed">CreatureTownHabitat</entry>
 							<entry key="HabitatLost">CreatureTownHabitatLost</entry>
 							<entry key="CreatureArrived">CreatureTownArrived</entry>
@@ -242,7 +242,7 @@
 							<entry key="RequestCompleted">CreatureTownRequest</entry>
 							<entry key="AbilityUsed">CreatureTownAbility</entry>
 							<entry key="AppealTierChanged">CreatureTownAppeal</entry>
-						</_arrEventSound>
+						</_eventSounds>
 					</CreatureTownGameModeComponent>
 					<CreatureTownViewComponent _localID="3650821947715502638" _componentName="CreatureTownViewComponent"
 					                           _bActive="true"
@@ -264,20 +264,20 @@
 						                           _inviteAction="CreatureTown.Invite"
 						                           _inheritAction="CreatureTown.Inherit"
 						                           _inheritPartner="VillageState">
-						<_listRaisingInput>
+						<_raisingInputs>
 							<CreatureCareInput _action="CreatureTown.Train" _activity="run" />
 							<CreatureCareInput _action="CreatureTown.Play" _activity="play" />
 							<CreatureCareInput _action="CreatureTown.Nap" _activity="nap" />
 							<CreatureCareInput _action="CreatureTown.Feed" _activity="feed" />
-						</_listRaisingInput>
-						<_listObjectView>
+						</_raisingInputs>
+						<_objectViewList>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
 							<CreatureTownObjectView _object="tree" _prefab="guid:d8d0810cf61ba829d5e16308b36d2d5b" />
 							<CreatureTownObjectView _object="house" _prefab="guid:f8adfc981c7d4f1685787330ecaaf965" />
-						</_listObjectView>
-						<_listCreatureView>
+						</_objectViewList>
+						<_creatureViewList>
 							<CreatureTownCreatureView _species="sprout" _prefab="guid:88de8ab1043e8ea2b920f72790cc2906" />
-						</_listCreatureView>
+						</_creatureViewList>
 					</CreatureTownViewComponent>
 					<HousingPlotComponent _localID="9951375036076253157" _componentName="HousingPlotComponent"
 					                      _bActive="true"
@@ -290,17 +290,17 @@
 					                      _ghostBlockedPrefab="guid:749adc2b10104e54b24605d4218118e7">
 						<!-- 부지 500 골드, 확장 두 단계. 8 x 7 까지는 밭(y 20 부터) · 마을(x 26, y 20 부터)과 겹치지 않는다 -->
 						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" _price="500">
-							<_listExpansion>
+							<_expansions>
 								<HousingPlotExpansion _sizeX="8" _sizeZ="6" _price="300" />
 								<HousingPlotExpansion _sizeX="8" _sizeZ="7" _price="400" />
-							</_listExpansion>
+							</_expansions>
 						</_settings>
 					</HousingPlotComponent>
 					<MeadowHomeGameModeComponent _localID="10875432985987803690" _componentName="MeadowHomeGameModeComponent"
 					                             _bActive="true"
 					                             _bAutoPlay="false"
 					                             _stepInterval="0.25">
-						<_listStep>
+						<_steps>
 							<MeadowBuildStep _partID="floor" _position="0.5,0.5" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="floor" _position="1.5,0.5" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="floor" _position="2.5,0.5" _level="0" _yaw="0" />
@@ -310,10 +310,10 @@
 							<MeadowBuildStep _partID="wall" _position="0.5,1.5" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="door" _position="1.3,1.6" _level="0" _yaw="0" />
 							<MeadowBuildStep _partID="table" _position="2,0.5" _level="0" _yaw="0" />
-						</_listStep>
+						</_steps>
 					</MeadowHomeGameModeComponent>
 					<MeadowHomeInputComponent _localID="7311429580164239917" _componentName="MeadowHomeInputComponent" _bActive="true">
-						<_listAction>
+						<_actions>
 							<MeadowHomeAction _action="Housing.Claim" _command="Claim" />
 							<MeadowHomeAction _action="Housing.Expand" _command="Expand" />
 							<MeadowHomeAction _action="Housing.Open" _command="ToggleVisit" />
@@ -326,19 +326,19 @@
 							<MeadowHomeAction _action="Housing.Craft" _command="Craft" _part="workbench" _targetID="wood_plank" />
 							<MeadowHomeAction _action="Housing.Talk" _command="Resident" _targetID="resident.willow" _activity="talk" />
 							<MeadowHomeAction _action="Housing.Gift" _command="Resident" _targetID="resident.willow" _activity="gift" _item="herb_wild" />
-						</_listAction>
+						</_actions>
 					</MeadowHomeInputComponent>
 					<HousingNetSessionComponent _localID="9837538470771312631" _componentName="HousingNetSessionComponent" _bActive="true" _maxRequestsPerTick="8" />
 					<!-- 협동 파티 — 자리의 연결이 떠나면 PlayerStandIn 이 폰을 맡는다. 둘째 자리의 플레이어는 앉을 때 프리팹으로 세운다. 편성은 서버가 정본이고 PartyNetSessionComponent 가 복제한다 -->
 					<CoopGroupComponent _localID="7402215839506623501" _componentName="CoopGroupComponent" _bActive="true" _questShareRange="40"
 					                    _playerPrefab="guid:c9a0fdce1bdd4f8a97e197ad01fb8c7d" _pawnPrefab="guid:efdb5ee28b9648cea43c2218cbfd2ac0" _lootRule="TakeTurns" _pawnStart="16">
-						<_listSeatDef>
+						<_seatDefs>
 							<CoopSeatDef _player="9" _aiController="12" />
 							<CoopSeatDef _aiController="13" />
-						</_listSeatDef>
-						<_listSharedQuest>
+						</_seatDefs>
+						<_sharedQuests>
 							<item>meadow_forage</item>
-						</_listSharedQuest>
+						</_sharedQuests>
 					</CoopGroupComponent>
 					<PartyNetSessionComponent _localID="7402215839506623502" _componentName="PartyNetSessionComponent" _bActive="true" />
 					<!-- 앉은 연결의 입력을 그 자리의 서버 폰에 싣고, 자리마다의 폰을 클라이언트에 보인다 -->
@@ -347,12 +347,12 @@
 					<MarkComponent _localID="7402215839506623505" _componentName="MarkComponent" _bActive="true" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="CreatureTown.MarkWheel" _pingButton="CreatureTown.Ping" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Cc0.crops_dirt_single">
 			<GameObject _schemaVersion="0" _name="Cc0.crops_dirt_single" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-20,0,-20"
@@ -366,12 +366,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Cc0.ground_grass">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_grass" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="6,0,1"
@@ -385,12 +385,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Cc0.ground_path_tile">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_path_tile" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-14,0,-20"
@@ -404,12 +404,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Cc0.ground_river_tile">
 			<GameObject _schemaVersion="0" _name="Cc0.ground_river_tile" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
 					               _localPosition="-11,0,-20"
@@ -423,12 +423,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="8" name="OrchardSite">
 			<GameObject _schemaVersion="0" _name="OrchardSite" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="9,0,1.5"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -436,7 +436,7 @@
 					                _attachComponent="None" />
 					<!-- 부탁(meadow_request)의 목표 자리 — 과수원 서식지가 열린 동안만 화면 마커가 뜬다(받으면 뜨고 끝나면 사라진다). -->
 					<QuestObjectiveMarkerComponent _localID="56469045843044874" _quest="meadow_request" _type="Habitat" _target="orchard" _arrowColor="1,0.82,0.25,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -86,15 +86,15 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     AIStimulusSourceComponent* pNear = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
     (void)Util::makeSource( manager, "Far", float3{ 50.0f, 0.0f, 0.0f } );
 
-    vector<AIStimulus> listStimulus;
-    vector<Component*> listKey;
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
-    SW_EXPECT_EQUAL( pNear->getOwner().getObjectID(), listStimulus[0].getID() );
-    SW_EXPECT_NEAR( 3.0f, listStimulus[0].getPosition()._x, 1e-5f );
+    vector<AIStimulus> stimuli;
+    vector<Component*> keys;
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, stimuli.size() );
+    SW_EXPECT_EQUAL( pNear->getOwner().getObjectID(), stimuli[0].getID() );
+    SW_EXPECT_NEAR( 3.0f, stimuli[0].getPosition()._x, 1e-5f );
 
-    AIStimulusSourceComponent::collectStimuli( manager, 0, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() ); // 자기 팀은 묻지 않는다
+    AIStimulusSourceComponent::collectStimuli( manager, 0, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() ); // 자기 팀은 묻지 않는다
 
     AIPerception perception;
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
@@ -104,8 +104,8 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
 
     const uint64 nearID = pNear->getOwner().getObjectID();
     SW_REQUIRE_TRUE( pNear->getOwner().removeComponent( pNear ) );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
     pTarget = perception.findTarget( nearID );
     SW_REQUIRE_NOT_NULL( pTarget ); // 기억은 남는다
@@ -127,12 +127,12 @@ SW_TEST_CASE( AIPerceptionTest, RestoredSourceUsesTheSavedTeam )
     GameObject*       pRestored = restoredManager.createGameObject( hashed_string( "Restored" ) );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
 
-    vector<AIStimulus> listStimulus;
-    vector<Component*> listKey;
-    AIStimulusSourceComponent::collectStimuli( restoredManager, 2, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() ); // 자기 팀이다
-    AIStimulusSourceComponent::collectStimuli( restoredManager, 0, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+    vector<AIStimulus> stimuli;
+    vector<Component*> keys;
+    AIStimulusSourceComponent::collectStimuli( restoredManager, 2, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() ); // 자기 팀이다
+    AIStimulusSourceComponent::collectStimuli( restoredManager, 0, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stimuli.size() );
 }
 
 /** @brief [AIPerceptionTest] 열린 링크 너머의 원천은 문 너머의 겉보기 자리로 보이고, 닫힌 문 너머는 잡히지 않는다 */
@@ -188,18 +188,18 @@ SW_TEST_CASE( AIPerceptionTest, HiddenObjectIsHeardButNotSeen )
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
     GameObject&                owner   = pSource->getOwner();
-    vector<AIStimulus>         listStimulus;
-    vector<Component*>         listKey;
+    vector<AIStimulus>         stimuli;
+    vector<Component*>         keys;
     owner.addTag( TargetFilter::getHiddenTag() );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
     pSource->reportNoise( 5.0f );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stimuli.size() );
     pSource->clearNoise();
     owner.removeTag( TargetFilter::getHiddenTag() );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stimuli.size() );
 }
 
 /** @brief [AIPerceptionTest] 쓰러졌거나(`State.Dead`) 꺼진 대상은 보이지 않는다 — 시체 · 풀에 돌아간 몸을 쫓지 않는다 */
@@ -208,18 +208,18 @@ SW_TEST_CASE( AIPerceptionTest, DeadOrInactiveObjectIsNotSeen )
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
     GameObject&                owner   = pSource->getOwner();
-    vector<AIStimulus>         listStimulus;
-    vector<Component*>         listKey;
+    vector<AIStimulus>         stimuli;
+    vector<Component*>         keys;
     owner.addTag( TargetFilter::getDeadTag() );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
     owner.removeTag( TargetFilter::getDeadTag() );
     owner.setActive( false );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
     owner.setActive( true );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stimuli.size() );
 }
 
 /**
@@ -273,25 +273,25 @@ SW_TEST_CASE( AIPerceptionTest, NoiseWidensTheHearingEntry )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pLoud = Util::makeSource( manager, "Loud", float3{ 15.0f, 0.0f, 0.0f } );
-    vector<AIStimulus>         listStimulus;
-    vector<Component*>         listKey;
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    vector<AIStimulus>         stimuli;
+    vector<Component*>         keys;
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
 
     pLoud->reportNoise( 8.0f ); // 틱 밖이라 바로 고친다
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
-    SW_EXPECT_NEAR( 8.0f, listStimulus[0].getNoiseRadius(), 1e-5f );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, stimuli.size() );
+    SW_EXPECT_NEAR( 8.0f, stimuli[0].getNoiseRadius(), 1e-5f );
 
     pLoud->reportNoise( 4.0f ); // 보통 귀의 상자(10 + 4 m)에는 들지 않는 소리(15 m) — 밝은 귀는 반경 × 배율까지 후보를 넓힌다
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 3.0f, listStimulus, listKey );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 3.0f, stimuli, keys );
+    SW_EXPECT_EQUAL( size_t{ 1 }, stimuli.size() );
 
     pLoud->clearNoise();
-    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, listStimulus, listKey );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    AIStimulusSourceComponent::collectStimuli( manager, 1, float3{}, 10.0f, 1.0f, stimuli, keys );
+    SW_EXPECT_TRUE( stimuli.empty() );
 }
 
 /**
@@ -358,26 +358,26 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     perception.sense( float3{}, float3{ 0.0f, 0.0f, 1.0f }, { AIStimulus::makeHearing( float3{ 3.0f, 0.0f, 2.0f }, 7u, 10.0f ) }, nullptr, 0.1f );
     Archive written;
     perception.writeState( written );
-    vector<uint8>     listByte( written.getData(), written.getData() + written.getSize() );
+    vector<uint8>     byteList( written.getData(), written.getData() + written.getSize() );
     constexpr float32 kRememberedX = 3.0f;
     const float32     nan          = std::numeric_limits<float32>::quiet_NaN();
-    uint8             arrRememberedX[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    Memory::copy( arrRememberedX, &kRememberedX, sizeof( arrRememberedX ) );
-    size_t foundAt = listByte.size();
-    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
+    uint8             rememberedXs[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    Memory::copy( rememberedXs, &kRememberedX, sizeof( rememberedXs ) );
+    size_t foundAt = byteList.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= byteList.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && Memory::compare( listByte.data() + offset, arrRememberedX, sizeof( arrRememberedX ) ) == 0 )
+        if ( foundAt == byteList.size() && Memory::compare( byteList.data() + offset, rememberedXs, sizeof( rememberedXs ) ) == 0 )
             foundAt = offset;
     }
-    SW_REQUIRE_TRUE( foundAt < listByte.size() );
+    SW_REQUIRE_TRUE( foundAt < byteList.size() );
 
     AIPerception intact;
-    Archive      intactReading( listByte.data(), listByte.size() );
+    Archive      intactReading( byteList.data(), byteList.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) );
 
-    Memory::copy( listByte.data() + foundAt, &nan, sizeof( float32 ) );
+    Memory::copy( byteList.data() + foundAt, &nan, sizeof( float32 ) );
     AIPerception restored;
-    Archive      patchedReading( listByte.data(), listByte.size() );
+    Archive      patchedReading( byteList.data(), byteList.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_NULL( restored.findTarget( 7u ) );
 }

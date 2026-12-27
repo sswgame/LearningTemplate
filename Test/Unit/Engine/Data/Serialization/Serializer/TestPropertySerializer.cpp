@@ -138,18 +138,18 @@ SW_TEST_CASE( ValueSerializerTest, OutOfRangeIntegerTextIsRejectedNotWrapped )
 /** @brief [PropertySerializerTest] 키는 대소문자를 무시해 맞추고 철자가 갈리면 경고한다. 모르는 이름 해시는 목록 끝(없음)이다 */
 SW_TEST_CASE( PropertySerializerTest, KeysIgnoreCaseAndUnknownNamesAreNotFound )
 {
-    const vector<PropertyInfo>& listProp = getSampleType()._listProperty;
-    const optional<uint32>      keyIndex = PropertySerializer::findPropertyIndexByKey( listProp, "_count" );
+    const vector<PropertyInfo>& props = getSampleType()._propertyList;
+    const optional<uint32>      keyIndex = PropertySerializer::findPropertyIndexByKey( props, "_count" );
     SW_REQUIRE_TRUE( keyIndex.has_value() );
-    SW_EXPECT_TRUE( listProp[*keyIndex]._name == hashed_string( "_count" ) );
+    SW_EXPECT_TRUE( props[*keyIndex]._name == hashed_string( "_count" ) );
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
-    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByKey( listProp, "_Count" ) == keyIndex );
-    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( listProp, "_missing" ).has_value() );
+    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByKey( props, "_Count" ) == keyIndex );
+    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( props, "_missing" ).has_value() );
     const uint32 unknownHash = static_cast<uint32>( hashed_string::computeHash( string_view{ "_notAField" } ) );
-    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( listProp, unknownHash ).has_value() );
-    const optional<uint32> countIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, hashed_string( "_count" ).getHash() );
+    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( props, unknownHash ).has_value() );
+    const optional<uint32> countIndex = PropertySerializer::findPropertyIndexByNameHash( props, hashed_string( "_count" ).getHash() );
     SW_REQUIRE_TRUE( countIndex.has_value() );
-    SW_EXPECT_TRUE( listProp[*countIndex]._name == hashed_string( "_count" ) );
+    SW_EXPECT_TRUE( props[*countIndex]._name == hashed_string( "_count" ) );
 }
 
 /**
@@ -197,20 +197,20 @@ SW_TEST_CASE( PropertySerializerTest, PropertyValuesCompareByType )
     SW_EXPECT_FALSE( isEqualField( "_name", changed, upper ) );
 
     const TypeInfo&     groupType = *SerializerSampleGroup::StaticType();
-    const PropertyInfo* pList     = groupType.findProperty( hashed_string( "_listText" ) );
+    const PropertyInfo* pList     = groupType.findProperty( hashed_string( "_texts" ) );
     const PropertyInfo* pPart     = groupType.findProperty( hashed_string( "_part" ) );
     SW_REQUIRE_NOT_NULL( pList );
     SW_REQUIRE_NOT_NULL( pPart );
     SerializerSampleGroup left;
-    left._listText = { "a", "b" };
+    left._texts = { "a", "b" };
     SerializerSampleGroup right{ left };
     SW_EXPECT_TRUE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
     SW_EXPECT_TRUE( PropertySerializer::isPropertyValueEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
-    right._listText[1] = "c"; // 개수는 같다
+    right._texts[1] = "c"; // 개수는 같다
     right._part._extra = 2.0f;
     SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
     SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pPart, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
-    right._listText = { "a" };
+    right._texts = { "a" };
     SW_EXPECT_FALSE( PropertySerializer::isPropertyValueEqual( *pList, ObjectAddress{ &left }, ObjectAddress{ &right }, getContext() ) );
 }
 
@@ -280,8 +280,8 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     SW_REQUIRE_NOT_NULL( pReadFloat );
     SW_REQUIRE_NOT_NULL( pReadDouble );
 
-    const uint32 arrFloatBits[] = { 0x7FC00000u, 0x7F800000u, 0xFF800000u };
-    for ( const uint32 bits : arrFloatBits )
+    const uint32 floatBitsArray[] = { 0x7FC00000u, 0x7F800000u, 0xFF800000u };
+    for ( const uint32 bits : floatBitsArray )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint32( bytes, bits );
@@ -301,7 +301,7 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     // `Radians` 는 실수형이 아니라 Layout `angle` 갈래로 거른다
     const SerializeContext::BinaryReadFunction* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
     SW_REQUIRE_NOT_NULL( pReadAngle );
-    for ( const uint32 bits : arrFloatBits )
+    for ( const uint32 bits : floatBitsArray )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint32( bytes, bits );
@@ -363,10 +363,10 @@ SW_TEST_CASE( PropertyConstraintsTest, DeclaredRangeIsInclusiveAndViolationsAreL
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( getSampleType(), ObjectAddress{ &sample } ) );
 
     sample._count = 101;
-    vector<string> listError;
-    PropertyConstraints::collectRangeErrors( getSampleType(), ObjectAddress{ &sample }, "", listError );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_count" ) != string::npos );
+    vector<string> errors;
+    PropertyConstraints::collectRangeErrors( getSampleType(), ObjectAddress{ &sample }, "", errors );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_count" ) != string::npos );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( getSampleType(), ObjectAddress{ &sample } ) );
 }
@@ -385,9 +385,9 @@ SW_TEST_CASE( PropertySerializerTest, DeclaredDefaultIsAppliedOnlyWhereDeclared 
 /** @brief [SchemaMigrateTest] 판은 정확히 같아야 한다 — 옛 판(앞선 빌드의 데이터)은 이관하지 않고 거절하며, 오류에 텍스트 orphan 의 적힌 이름이 실린다 */
 SW_TEST_CASE( SchemaMigrateTest, AnotherVersionIsRejectedWithoutMigration )
 {
-    const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_oldName" ) };
+    const vector<SchemaOrphanValue> orphans{ makeTextOrphan( "_oldName" ) };
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 1, 2, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 1, 2, getSampleType(), orphans, SchemaOrphanPolicy::Ignore ) );
     SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 3, 2, getSampleType(), {}, SchemaOrphanPolicy::Ignore ) ); // 앞선 판도 받지 않는다
     SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 2, 2, getSampleType(), {}, SchemaOrphanPolicy::Reject ) );
 }
@@ -395,11 +395,11 @@ SW_TEST_CASE( SchemaMigrateTest, AnotherVersionIsRejectedWithoutMigration )
 /** @brief [SchemaMigrateTest] 판이 같을 때 orphan 은 정책을 따른다 — 텍스트(Ignore)는 버리고 한 번 알리고, 바이너리(Reject)는 하나라도 있으면 거절한다 */
 SW_TEST_CASE( SchemaMigrateTest, OrphanPolicyDropsWithAWarningOrRejects )
 {
-    const vector<SchemaOrphanValue> listOrphan{ makeTextOrphan( "_typo" ), makeTextOrphan( "_typo" ), makeTextOrphan( "_gone" ) };
+    const vector<SchemaOrphanValue> orphans{ makeTextOrphan( "_typo" ), makeTextOrphan( "_typo" ), makeTextOrphan( "_gone" ) };
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
     SW_EXPECT_LOG( "Schema.OrphansRejected" );
-    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
-    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Reject ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), orphans, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_FALSE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), orphans, SchemaOrphanPolicy::Reject ) );
 }
 
 /**
@@ -408,15 +408,15 @@ SW_TEST_CASE( SchemaMigrateTest, OrphanPolicyDropsWithAWarningOrRejects )
  */
 SW_TEST_CASE( SchemaMigrateTest, ManyDroppedNamesWarnOnceInBoundedText )
 {
-    vector<SchemaOrphanValue> listOrphan;
+    vector<SchemaOrphanValue> orphans;
     for ( uint32 index = 0; index < 20000; ++index )
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.appendFormat( "_flood%#", index % 10000 ); // 같은 이름이 두 번씩 온다
-        listOrphan.push_back( SchemaOrphanValue::makeUnknownName( name.view(), nullptr, "1" ) );
+        orphans.push_back( SchemaOrphanValue::makeUnknownName( name.view(), nullptr, "1" ) );
     }
     SW_EXPECT_LOG( "Schema.FieldsDropped" );
-    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), listOrphan, SchemaOrphanPolicy::Ignore ) );
+    SW_EXPECT_TRUE( SchemaReadUtil::finishVersionedRead( 0, 0, getSampleType(), orphans, SchemaOrphanPolicy::Ignore ) );
 }
 
 /** @brief [SchemaMigrateTest] JSON 읽기: 모르는 키와 틀린 형식의 값은 넘기고 아는 칸은 읽는다. 틀린 칸은 읽기 전 값으로 남고, 옛 판 문서는 거절한다 */
@@ -614,8 +614,8 @@ SW_TEST_CASE( SchemaMigrateTest, CoercedBitFieldWritesOnlyItsBit )
 /** @brief [SchemaMigrateTest] 스크래치 인스턴스는 기본 생성된 값으로 서고(글 칸은 빈 글), 짝을 맞춰 파괴된다 */
 SW_TEST_CASE( SchemaMigrateTest, ScratchInstanceStartsDefaultAndIsDestroyed )
 {
-    vector<uint8> listStorage;
-    void*         pScratch = SchemaReadUtil::createScratchInstance( getSampleType(), listStorage );
+    vector<uint8> storages;
+    void*         pScratch = SchemaReadUtil::createScratchInstance( getSampleType(), storages );
     SW_REQUIRE_NOT_NULL( pScratch );
     const SerializerSample& scratch = *static_cast<const SerializerSample*>( pScratch );
     SW_EXPECT_TRUE( scratch._name.empty() );
@@ -647,15 +647,15 @@ SW_TEST_CASE( SchemaMigrateTest, ScratchLifetimeIsPaired )
     TypeInfo paired                 = getSampleType();
     paired._destroyInstance         = &XScratchDestroyCounter::destroy;
     XScratchDestroyCounter::s_count = 0;
-    vector<uint8> listStorage;
-    void*         pScratch = SchemaReadUtil::createScratchInstance( paired, listStorage );
+    vector<uint8> storages;
+    void*         pScratch = SchemaReadUtil::createScratchInstance( paired, storages );
     SW_REQUIRE_NOT_NULL( pScratch );
     SchemaReadUtil::destroyScratchInstance( pScratch, paired );
     SW_EXPECT_EQUAL( 1, XScratchDestroyCounter::s_count );
 
     TypeInfo unpaired         = getSampleType();
     unpaired._destroyInstance = nullptr;
-    pScratch                  = SchemaReadUtil::createScratchInstance( unpaired, listStorage );
+    pScratch                  = SchemaReadUtil::createScratchInstance( unpaired, storages );
     SW_REQUIRE_NOT_NULL( pScratch );
     SW_EXPECT_TRUE( static_cast<const SerializerSample*>( pScratch )->_name.empty() ); // 칸 단위로 세운 글 칸
     SchemaReadUtil::destroyScratchInstance( pScratch, unpaired );
@@ -728,7 +728,7 @@ SW_TEST_CASE( SchemaMigrateTest, WireTypeNameIsFoundOrEmpty )
 SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
 {
     SerializerSampleGroup source;
-    source._listText    = { "alpha", "beta" };
+    source._texts    = { "alpha", "beta" };
     source._part._count = 11;
     source._part._name  = "part";
     source._part._extra = 2.25f;
@@ -746,7 +746,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
 
     const auto expectSame = [&source]( const SerializerSampleGroup& read )
     {
-        SW_EXPECT_TRUE( read._listText == source._listText );
+        SW_EXPECT_TRUE( read._texts == source._texts );
         SW_EXPECT_EQUAL( source._part._count, read._part._count );
         SW_EXPECT_EQUAL( source._part._name, read._part._name );
         SW_EXPECT_EQUAL( source._part._extra, read._part._extra );
@@ -757,9 +757,9 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     SW_REQUIRE_TRUE( BinarySerializer::deserialize( &strictRead, type, layoutBytes.data(), layoutBytes.size(), {}, cookContext ).isRead() );
     expectSame( strictRead );
     SerializerSampleGroup     softRead;
-    vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &softRead, type, layoutBytes.data(), layoutBytes.size(), SerializeReadParams::soft( listOrphan ), cookContext )._result == SerializeReadResult::Read );
-    SW_EXPECT_TRUE( listOrphan.empty() );
+    vector<SchemaOrphanValue> orphans;
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &softRead, type, layoutBytes.data(), layoutBytes.size(), SerializeReadParams::soft( orphans ), cookContext )._result == SerializeReadResult::Read );
+    SW_EXPECT_TRUE( orphans.empty() );
     expectSame( softRead );
 
     // 한 Archive 에 배치 스트림과 태그 스트림을 이어 써도 스스로 끝을 안다.
@@ -790,12 +790,12 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     otherLayout[sizeof( uint32 )] ^= 1;
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutMismatch" );
     SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), {}, cookContext ).isRead() );
-    listOrphan.clear();
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), SerializeReadParams::soft( listOrphan ), cookContext )._result == SerializeReadResult::Rejected );
+    orphans.clear();
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), SerializeReadParams::soft( orphans ), cookContext )._result == SerializeReadResult::Rejected );
     // 잘린 스트림은 읽지 않는다.
     SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), 2, {}, cookContext ).isRead() );
     SW_EXPECT_EQUAL( 0, untouched._count );
-    SW_EXPECT_TRUE( untouched._listText.empty() );
+    SW_EXPECT_TRUE( untouched._texts.empty() );
     SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), layoutBytes.size() - 1, {}, cookContext ).isRead() );
 }
 
@@ -803,7 +803,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
 SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
 {
     SerializerSampleGroup source;
-    source._listText = { "alpha" };
+    source._texts = { "alpha" };
     source._count    = 42;
 
     const TypeInfo&  type        = *SerializerSampleGroup::StaticType();
@@ -819,10 +819,10 @@ SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
     const auto expectRejected = [&type]( const vector<uint8>& bytes, const SerializeContext& context )
     {
         SerializerSampleGroup     read;
-        vector<SchemaOrphanValue> listOrphan;
+        vector<SchemaOrphanValue> orphans;
         SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), {}, context ).isRead() );
-        SW_EXPECT_TRUE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ), context )._result == SerializeReadResult::NotParsed );
-        SW_EXPECT_TRUE( read._listText.empty() );
+        SW_EXPECT_TRUE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), SerializeReadParams::soft( orphans ), context )._result == SerializeReadResult::NotParsed );
+        SW_EXPECT_TRUE( read._texts.empty() );
         SW_EXPECT_EQUAL( 0, read._count );
     };
     // 첫 값의 크기 칸 — 태그 스트림은 머리 · 이름 해시 · 형식 해시 뒤, 배치 스트림은 머리 · 배치 해시 뒤다.
@@ -858,8 +858,8 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutRejectsWhatItCannotHold )
     unknown._nameHash = hashed_string::computeHash( "_fieldOfAnotherBuild" );
     vector<uint8> bytes;
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutCannotHold" );
-    const vector<SchemaOrphanValue> listUnknown{ unknown };
-    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, SerializeWriteParams{}.withUnknown( listUnknown ), cookContext ) );
+    const vector<SchemaOrphanValue> unknownList{ unknown };
+    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, SerializeWriteParams{}.withUnknown( unknownList ), cookContext ) );
     SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, {}, saveContext ) );
 }
 
@@ -869,15 +869,15 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     const auto readOrphanCount = []( string_view text ) -> size_t
     {
         SerializerSampleGroup     group;
-        vector<SchemaOrphanValue> listOrphan;
-        SW_EXPECT_TRUE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
-        return listOrphan.size();
+        vector<SchemaOrphanValue> orphans;
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), text, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read );
+        return orphans.size();
     };
-    SW_EXPECT_EQUAL( size_t{ 0 }, readOrphanCount( R"(<SerializerSampleGroup _count="3"><_listText><item>a</item></_listText><_part _count="2" /></SerializerSampleGroup>)" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_listText><item>a</item></_listText><_listText><item>b</item></_listText></SerializerSampleGroup>)" ) ); // 둘째 목록은 읽지 않는다
+    SW_EXPECT_EQUAL( size_t{ 0 }, readOrphanCount( R"(<SerializerSampleGroup _count="3"><_texts><item>a</item></_texts><_part _count="2" /></SerializerSampleGroup>)" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_texts><item>a</item></_texts><_texts><item>b</item></_texts></SerializerSampleGroup>)" ) ); // 둘째 목록은 읽지 않는다
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_part _count="1" /><_part _count="2" /></SerializerSampleGroup>)" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ) );                // 속성이어야 할 값
-    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup _listText="a" />)" ) );                                          // 원소여야 할 값
+    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup _texts="a" />)" ) );                                          // 원소여야 할 값
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_part><_count>5</_count></_part></SerializerSampleGroup>)" ) ); // 안쪽 원소도 같다
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_unknown _name="_count" /></SerializerSampleGroup>)" ) );       // 아는 칸 이름을 `_name` 속성에 적어도 모르는 자식이다
 
@@ -902,14 +902,14 @@ SW_TEST_CASE( XMLSerializerPropertyTest, OrphanCountLimitRejectsTheObject )
     const uint64 maxCount = ObjectReadSession::kOrphanLimits._maxCount;
 
     SerializerSampleGroup     atLimit;
-    vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &atLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read );
-    SW_EXPECT_EQUAL( maxCount, static_cast<uint64>( listOrphan.size() ) );
+    vector<SchemaOrphanValue> orphans;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &atLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount ), SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( maxCount, static_cast<uint64>( orphans.size() ) );
 
     SW_EXPECT_LOG( "Serialization.TooManyOrphans" );
     SerializerSampleGroup overLimit;
-    listOrphan.clear();
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &overLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount + 1 ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Rejected );
+    orphans.clear();
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &overLimit, *SerializerSampleGroup::StaticType(), makeText( maxCount + 1 ), SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Rejected );
 }
 
 /**
@@ -932,39 +932,39 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, partType, bytes ) );
 
-    vector<uint32> listExpectedHash{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
-    VectorUtil::sort( listExpectedHash );
-    const auto expectSameRead = [&listExpectedHash]( const bool bRead, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
+    vector<uint32> expectedHashes{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
+    VectorUtil::sort( expectedHashes );
+    const auto expectSameRead = [&expectedHashes]( const bool bRead, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& orphans )
     {
         SW_EXPECT_TRUE( bRead );
         SW_EXPECT_EQUAL( 9, read._count );
-        SW_EXPECT_TRUE( read._listText == vector<string>{ "kept" } ); // 적히지 않은 칸은 읽기 전 값이다
-        vector<uint32> listHash;
-        for ( const SchemaOrphanValue& orphan : listOrphan )
+        SW_EXPECT_TRUE( read._texts == vector<string>{ "kept" } ); // 적히지 않은 칸은 읽기 전 값이다
+        vector<uint32> hashes;
+        for ( const SchemaOrphanValue& orphan : orphans )
         {
-            listHash.push_back( orphan._nameHash );
+            hashes.push_back( orphan._nameHash );
         }
-        VectorUtil::sort( listHash );
-        SW_EXPECT_TRUE( listHash == listExpectedHash );
+        VectorUtil::sort( hashes );
+        SW_EXPECT_TRUE( hashes == expectedHashes );
     };
 
     {
         SerializerSampleGroup read;
-        read._listText = { "kept" };
-        vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( JSONSerializer::deserialize( &read, groupType, *json, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
+        read._texts = { "kept" };
+        vector<SchemaOrphanValue> orphans;
+        expectSameRead( JSONSerializer::deserialize( &read, groupType, *json, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read, read, orphans );
     }
     {
         SerializerSampleGroup read;
-        read._listText = { "kept" };
-        vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( XMLSerializer::deserialize( &read, groupType, xml, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::Read, read, listOrphan );
+        read._texts = { "kept" };
+        vector<SchemaOrphanValue> orphans;
+        expectSameRead( XMLSerializer::deserialize( &read, groupType, xml, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::Read, read, orphans );
     }
     {
         SerializerSampleGroup read;
-        read._listText = { "kept" };
-        vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ) ).isRead(), read, listOrphan );
+        read._texts = { "kept" };
+        vector<SchemaOrphanValue> orphans;
+        expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), SerializeReadParams::soft( orphans ) ).isRead(), read, orphans );
     }
 }
 
@@ -1239,16 +1239,16 @@ SW_TEST_CASE( PropertyConstraintsTest, NameValueTypeByCanonicalName )
 /** @brief [PropertySerializerTest] 태그 찾기는 기대 자리(직전 + 1)를 먼저 보고, 맞지 않으면 훑어 같은 답을 낸다 — 기대 자리가 범위 밖이어도 된다 */
 SW_TEST_CASE( PropertySerializerTest, NameHashLookupTriesExpectedIndexFirst )
 {
-    const vector<PropertyInfo>& listProp  = getSampleType()._listProperty;
+    const vector<PropertyInfo>& props  = getSampleType()._propertyList;
     const uint32                countHash = hashed_string( "_count" ).getHash();
-    const optional<uint32>      scanned   = PropertySerializer::findPropertyIndexByNameHash( listProp, countHash );
+    const optional<uint32>      scanned   = PropertySerializer::findPropertyIndexByNameHash( props, countHash );
     SW_REQUIRE_TRUE( scanned.has_value() );
     // 기대 자리가 맞을 때, 다른 자리일 때, 범위 밖일 때 모두 훑기와 같은 답이다.
-    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( listProp, countHash, *scanned ) == scanned );
-    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( listProp, countHash, *scanned + 1 ) == scanned );
-    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( listProp, countHash, static_cast<uint32>( listProp.size() ) + 3 ) == scanned );
+    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( props, countHash, *scanned ) == scanned );
+    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( props, countHash, *scanned + 1 ) == scanned );
+    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByNameHash( props, countHash, static_cast<uint32>( props.size() ) + 3 ) == scanned );
     const uint32 unknownHash = static_cast<uint32>( hashed_string::computeHash( string_view{ "_notAField" } ) );
-    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( listProp, unknownHash, 0 ).has_value() );
+    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( props, unknownHash, 0 ).has_value() );
 }
 
 /** @brief [ValueSerializerTest] 텍스트 길도 묶음을 쓴다 — 묶음으로 쓴 글이 이름으로 쓴 글과 같고, 묶음으로 다시 읽힌다(JSON · XML 이 같은 길을 탄다) */
@@ -1304,10 +1304,10 @@ SW_TEST_CASE( SchemaMigrateTest, TextVersionedParamsRoundTripAndJudgeTheVersion 
     SW_EXPECT_TRUE( JSONSerializer::deserialize( &other, getSampleType(), *json, SerializeReadParams::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
     SW_EXPECT_TRUE( XMLSerializer::deserialize( &other, getSampleType(), xml, SerializeReadParams::versioned( 4, ReadStrictness::Soft ) )._result == SerializeReadResult::VersionMismatch );
 
-    const vector<SchemaOrphanValue> listUnknown;
-    SW_EXPECT_FALSE( JSONSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( listUnknown ) ).has_value() );
+    const vector<SchemaOrphanValue> unknownList;
+    SW_EXPECT_FALSE( JSONSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( unknownList ) ).has_value() );
     SW_EXPECT_LOG( "XMLSerializer.KeptUnknownNotWritable" );
-    SW_EXPECT_TRUE( XMLSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( listUnknown ) ).empty() );
+    SW_EXPECT_TRUE( XMLSerializer::serialize( &source, getSampleType(), SerializeWriteParams().withUnknown( unknownList ) ).empty() );
 }
 
 /**
@@ -1363,15 +1363,15 @@ SW_TEST_CASE( ValueSerializerTest, RangeChecksTimePointTicksAndVectorComponents 
     inside._openAt   = UnixMilliseconds{ 2000 };
     inside._deadline = MonotonicMilliseconds{ 10 };
     inside._offset   = float3( -1.0f, 0.0f, 1.0f );
-    inside._listOpenAt.push_back( UnixMilliseconds{ 0 } );
+    inside._openAtList.push_back( UnixMilliseconds{ 0 } );
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &inside } ) );
 
     SerializerSampleRanged lateOpen = inside;
     lateOpen._openAt                = UnixMilliseconds{ 2001 };
-    vector<string> listError;
-    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &lateOpen }, string(), listError, nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_openAt = " ) != string::npos );
+    vector<string> errors;
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &lateOpen }, string(), errors, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_openAt = " ) != string::npos );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &lateOpen } ) );
 
@@ -1381,20 +1381,20 @@ SW_TEST_CASE( ValueSerializerTest, RangeChecksTimePointTicksAndVectorComponents 
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &earlyDeadline } ) );
 
     SerializerSampleRanged negativeOpenAt = inside;
-    negativeOpenAt._listOpenAt.push_back( UnixMilliseconds{ -1 } );
-    listError.clear();
-    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &negativeOpenAt }, string(), listError, nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_listOpenAt[1] = " ) != string::npos );
+    negativeOpenAt._openAtList.push_back( UnixMilliseconds{ -1 } );
+    errors.clear();
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &negativeOpenAt }, string(), errors, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_openAtList[1] = " ) != string::npos );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &negativeOpenAt } ) );
 
     SerializerSampleRanged wideOffset = inside;
     wideOffset._offset                = float3( 0.0f, 1.5f, 0.0f );
-    listError.clear();
-    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &wideOffset }, string(), listError, nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_offset.y = " ) != string::npos );
+    errors.clear();
+    PropertyConstraints::collectRangeErrors( rangedType, ObjectAddress{ &wideOffset }, string(), errors, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_offset.y = " ) != string::npos );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( rangedType, ObjectAddress{ &wideOffset } ) );
 }
@@ -1408,30 +1408,30 @@ SW_TEST_CASE( ValueSerializerTest, MaxCountRejectsLongerValuesOnRead )
     const TypeInfo& countedType = *SerializerSampleCounted::StaticType();
 
     SerializerSampleCounted fits;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fits, countedType, R"({"_name":"abcd","_listValue":[1,2],"_listFree":[1,2,3,4,5]})" ).isRead() );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fits, countedType, R"({"_name":"abcd","_valueList":[1,2],"_freeList":[1,2,3,4,5]})" ).isRead() );
     SW_EXPECT_EQUAL( string( "abcd" ), fits._name );
     SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( countedType, ObjectAddress{ &fits } ) );
 
     SerializerSampleCounted longName = fits;
     longName._name                   = "abcde";
-    vector<string> listError;
-    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longName }, string(), listError, nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_name has 5 entries, more than MaxCount 4" ) != string::npos );
+    vector<string> errors;
+    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longName }, string(), errors, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_name has 5 entries, more than MaxCount 4" ) != string::npos );
 
     SerializerSampleCounted longList = fits;
-    longList._listValue.push_back( 3 );
-    listError.clear();
-    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longList }, string(), listError, nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listError.size() );
-    SW_EXPECT_TRUE( listError[0].find( "_listValue has 3 entries" ) != string::npos );
+    longList._valueList.push_back( 3 );
+    errors.clear();
+    PropertyConstraints::collectRangeErrors( countedType, ObjectAddress{ &longList }, string(), errors, nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), errors.size() );
+    SW_EXPECT_TRUE( errors[0].find( "_valueList has 3 entries" ) != string::npos );
 
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_FALSE( PropertyConstraints::isEveryValueWithinDeclaredRange( countedType, ObjectAddress{ &longList } ) );
     SerializerSampleCounted fromLongName;
     SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongName, countedType, R"({"_name":"abcde"})" ).isRead() );
     SerializerSampleCounted fromLongList;
-    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_listValue":[1,2,3]})" ).isRead() );
+    SW_EXPECT_FALSE( JSONSerializer::deserialize( &fromLongList, countedType, R"({"_valueList":[1,2,3]})" ).isRead() );
 }
 
 SW_TEST_FILE_END()

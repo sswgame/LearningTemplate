@@ -22,18 +22,18 @@ namespace sw::editor
 {
     ProfilerTimelineViewModel::ProfilerTimelineViewModel()
         : _pNameSource{ nullptr }
-        , _listThread{}
-        , _listRect{}
-        , _listLaneCount{}
-        , _listFrameBegin{}
+        , _threads{}
+        , _rects{}
+        , _laneCounts{}
+        , _frameBegins{}
         , _windowBegin{ 0 }
         , _windowEnd{ 0 }
         , _viewBegin{ 0 }
         , _viewEnd{ 0 }
         , _frameCount{ 4 }
         , _callTree{}
-        , _listCallFrame{}
-        , _listCallFrameBegin{}
+        , _callFrames{}
+        , _callFrameBegins{}
         , _callTreeFrameEnd{ 0 }
         , _callTreeOrderTime{ MonotonicNanoseconds::min() }
         , _bTimelineFrozen{ SW_FALSE }
@@ -43,10 +43,10 @@ namespace sw::editor
         , _bSelectTimelineTab{ SW_FALSE }
         , _bDrawStale{ SW_TRUE }
         , _loadedTrace{}
-        , _listDraw{}
-        , _listLoadedFrameDraw{}
+        , _draws{}
+        , _loadedFrameDraws{}
         , _traceStatus{}
-        , _arrTraceSearch{}
+        , _traceSearches{}
         , _drawShift{ 0 }
         , _traceSearchMatched{ 0 }
     {
@@ -138,50 +138,50 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::collect( const ProfilerTimeline& timeline )
     {
-        const bool bHadLive = _listThread.empty() == false;
-        if ( _bTimelineFrozen == SW_FALSE && timeline.collectRecentFrames( _frameCount, _listThread, _windowBegin, _windowEnd ) == false )
-            _listThread.clear();
+        const bool bHadLive = _threads.empty() == false;
+        if ( _bTimelineFrozen == SW_FALSE && timeline.collectRecentFrames( _frameCount, _threads, _windowBegin, _windowEnd ) == false )
+            _threads.clear();
         followWindow();
-        composeDraw( _bTimelineFrozen == SW_FALSE && ( bHadLive || _listThread.empty() == false ) );
-        _listFrameBegin.clear();
+        composeDraw( _bTimelineFrozen == SW_FALSE && ( bHadLive || _threads.empty() == false ) );
+        _frameBegins.clear();
         if ( getDrawThreads().empty() )
             return;
-        timeline.collectFrameBegins( _viewBegin, _viewEnd, _listFrameBegin );
+        timeline.collectFrameBegins( _viewBegin, _viewEnd, _frameBegins );
         if ( _bLoadedTrace == SW_TRUE )
         {
-            for ( const uint64 frameBegin : _listLoadedFrameDraw )
+            for ( const uint64 frameBegin : _loadedFrameDraws )
             {
                 if ( _viewBegin <= frameBegin && frameBegin <= _viewEnd )
-                    _listFrameBegin.push_back( frameBegin );
+                    _frameBegins.push_back( frameBegin );
             }
         }
     }
 
     const vector<ProfilerTimelineThread>& ProfilerTimelineViewModel::getDrawThreads() const
     {
-        return _bLoadedTrace == SW_TRUE ? _listDraw : _listThread;
+        return _bLoadedTrace == SW_TRUE ? _draws : _threads;
     }
 
     const vector<string>* ProfilerTimelineViewModel::getLoadedSlotNames() const
     {
-        return _bLoadedTrace == SW_TRUE ? &_loadedTrace._listSlotName : nullptr;
+        return _bLoadedTrace == SW_TRUE ? &_loadedTrace._slotNames : nullptr;
     }
 
     void ProfilerTimelineViewModel::layout( float32 trackWidth )
     {
-        const vector<ProfilerTimelineThread>& listThread = getDrawThreads();
-        ProfilerTimelineLayout::layoutRects( listThread, _viewBegin, _viewEnd, trackWidth, _listRect, _listLaneCount );
+        const vector<ProfilerTimelineThread>& threads = getDrawThreads();
+        ProfilerTimelineLayout::layoutRects( threads, _viewBegin, _viewEnd, trackWidth, _rects, _laneCounts );
         // 검색어가 없으면 모두 맞는다 — 사각형이 수천 개라 이름을 찾지 않는다
-        const EditorListFilter filter{ _arrTraceSearch };
+        const EditorListFilter filter{ _traceSearches };
         if ( filter.isActive() == false )
         {
-            _traceSearchMatched = static_cast<uint32>( _listRect.size() ); // `layoutRects` 의 `_bMatched` 기본값이 SW_TRUE 다
+            _traceSearchMatched = static_cast<uint32>( _rects.size() ); // `layoutRects` 의 `_bMatched` 기본값이 SW_TRUE 다
             return;
         }
         _traceSearchMatched = 0;
-        for ( ProfilerTimelineRect& rect : _listRect )
+        for ( ProfilerTimelineRect& rect : _rects )
         {
-            const utf8* pName = findSlotName( listThread[rect._threadIndex]._listEvent[rect._eventIndex]._slot );
+            const utf8* pName = findSlotName( threads[rect._threadIndex]._events[rect._eventIndex]._slot );
             rect._bMatched    = filter.matches( pName != nullptr ? string_view{ pName } : string_view{} ) ? SW_TRUE : SW_FALSE;
             if ( rect._bMatched == SW_TRUE )
                 ++_traceSearchMatched;
@@ -222,7 +222,7 @@ namespace sw::editor
         _bLoadedTrace    = SW_TRUE;
         _bTimelineZoomed = SW_FALSE;
         _bDrawStale      = SW_TRUE;
-        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathUtil::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._listThread.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._listSlotName.size() ) ) );
+        _traceStatus     = SW_LOCKEYFORMAT( "EdStatus", "TraceLoaded", TextArgumentList().addText( "file", PathUtil::getFileNamePart( path.str() ) ).addInteger( "threadCount", static_cast<int64>( _loadedTrace._threads.size() ) ).addInteger( "scopeCount", static_cast<int64>( _loadedTrace._slotNames.size() ) ) );
         SW_LOG_INFO_ID( "ProfilerTimelineViewModel.TraceLoaded", "Trace loaded: %#", _traceStatus );
         return true;
     }
@@ -257,12 +257,12 @@ namespace sw::editor
     {
         if ( _bLoadedTrace == SW_FALSE )
         {
-            _listDraw.clear();
-            _listLoadedFrameDraw.clear();
+            _draws.clear();
+            _loadedFrameDraws.clear();
             return;
         }
         // 살아 있는 기록이 있으면 불러온 트레이스의 첫 시각을 그 구간 시작에 맞춘다. 둘은 다른 프로세스의 단조 시계라 절대 시각으로는 겹칠 수 없다.
-        const bool   bLive    = _listThread.empty() == false;
+        const bool   bLive    = _threads.empty() == false;
         const uint64 anchor   = bLive ? _windowBegin : _loadedTrace._beginNanos;
         const int64  shift    = static_cast<int64>( anchor ) - static_cast<int64>( _loadedTrace._beginNanos );
         const uint64 shiftEnd = static_cast<uint64>( static_cast<int64>( _loadedTrace._endNanos ) + shift );
@@ -287,27 +287,27 @@ namespace sw::editor
     {
         _drawShift  = shift;
         _bDrawStale = SW_FALSE;
-        _listLoadedFrameDraw.clear();
-        _listDraw = _listThread;
-        for ( const ProfilerTimelineThread& source : _loadedTrace._listThread )
+        _loadedFrameDraws.clear();
+        _draws = _threads;
+        for ( const ProfilerTimelineThread& source : _loadedTrace._threads )
         {
             ProfilerTimelineThread                   copy;
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "[loaded] %#", source._name );
             copy._name = nameBuilder.toString();
-            copy._listEvent.reserve( source._listEvent.size() );
-            for ( ProfilerTimelineEvent event : source._listEvent )
+            copy._events.reserve( source._events.size() );
+            for ( ProfilerTimelineEvent event : source._events )
             {
                 event._beginNanos = static_cast<uint64>( static_cast<int64>( event._beginNanos ) + shift );
                 event._endNanos   = static_cast<uint64>( static_cast<int64>( event._endNanos ) + shift );
                 event._slot += kLoadedSlotBase;
-                copy._listEvent.push_back( event );
+                copy._events.push_back( event );
             }
-            _listDraw.push_back( std::move( copy ) );
+            _draws.push_back( std::move( copy ) );
         }
-        for ( const uint64 frameBegin : _loadedTrace._listFrameBegin )
+        for ( const uint64 frameBegin : _loadedTrace._frameBegins )
         {
-            _listLoadedFrameDraw.push_back( static_cast<uint64>( static_cast<int64>( frameBegin ) + shift ) );
+            _loadedFrameDraws.push_back( static_cast<uint64>( static_cast<int64>( frameBegin ) + shift ) );
         }
     }
 
@@ -330,14 +330,14 @@ namespace sw::editor
             return;
         // 지난번 뒤로 끝난 프레임을 하나씩 더한다 — 두 그리기 사이에 여럿 끝났어도 빠뜨리지 않는다. 마지막 시작은 지금 도는 프레임이라 끝이 없다.
         // 창보다 많이 밀렸으면(처음 · 오래 그리지 않았다) 창 크기만큼만 더한다 — 앞 것은 `addFrame` 이 곧 빼므로 헛일이다.
-        timeline.collectFrameBegins( _callTreeFrameEnd, std::numeric_limits<uint64>::max(), _listCallFrameBegin );
-        const size_t beginCount = _listCallFrameBegin.size();
+        timeline.collectFrameBegins( _callTreeFrameEnd, std::numeric_limits<uint64>::max(), _callFrameBegins );
+        const size_t beginCount = _callFrameBegins.size();
         const size_t firstBegin = beginCount > size_t{ _frameCount } + 1 ? beginCount - _frameCount - 1 : 0;
         for ( size_t beginIndex = firstBegin; beginIndex + 1 < beginCount; ++beginIndex )
         {
-            timeline.collectSpan( _listCallFrameBegin[beginIndex], _listCallFrameBegin[beginIndex + 1], _listCallFrame );
-            _callTree.addFrame( _listCallFrame );
-            _callTreeFrameEnd = _listCallFrameBegin[beginIndex + 1];
+            timeline.collectSpan( _callFrameBegins[beginIndex], _callFrameBegins[beginIndex + 1], _callFrames );
+            _callTree.addFrame( _callFrames );
+            _callTreeFrameEnd = _callFrameBegins[beginIndex + 1];
         }
         const bool bOrderDue            = now - _callTreeOrderTime >= kCallTreeOrderInterval;
         const bool bFirstRootsAvailable = _callTree.getRoots().empty() && _callTree.getFrameCount() > 0;
@@ -383,21 +383,21 @@ namespace sw::editor
         return static_cast<float32>( offset / span * static_cast<float64>( width ) );
     }
 
-    void ProfilerTimelineLayout::layoutRects( const vector<ProfilerTimelineThread>& listThread, uint64 visibleBegin, uint64 visibleEnd, float32 width,
-                                              vector<ProfilerTimelineRect>& outListRect, vector<uint16>& outListLaneCount )
+    void ProfilerTimelineLayout::layoutRects( const vector<ProfilerTimelineThread>& threads, uint64 visibleBegin, uint64 visibleEnd, float32 width,
+                                              vector<ProfilerTimelineRect>& outRects, vector<uint16>& outLaneCounts )
     {
-        outListRect.clear();
-        outListLaneCount.assign( listThread.size(), 1 );
+        outRects.clear();
+        outLaneCounts.assign( threads.size(), 1 );
         if ( visibleEnd <= visibleBegin || width <= 0.0f )
             return;
 
-        for ( uint32 threadIndex = 0; threadIndex < static_cast<uint32>( listThread.size() ); ++threadIndex )
+        for ( uint32 threadIndex = 0; threadIndex < static_cast<uint32>( threads.size() ); ++threadIndex )
         {
-            const vector<ProfilerTimelineEvent>& listEvent = listThread[threadIndex]._listEvent;
-            for ( uint32 eventIndex = 0; eventIndex < static_cast<uint32>( listEvent.size() ); ++eventIndex )
+            const vector<ProfilerTimelineEvent>& events = threads[threadIndex]._events;
+            for ( uint32 eventIndex = 0; eventIndex < static_cast<uint32>( events.size() ); ++eventIndex )
             {
-                const ProfilerTimelineEvent& event = listEvent[eventIndex];
-                outListLaneCount[threadIndex]      = MathUtil::max( outListLaneCount[threadIndex], static_cast<uint16>( event._depth + 1 ) );
+                const ProfilerTimelineEvent& event = events[eventIndex];
+                outLaneCounts[threadIndex]         = MathUtil::max( outLaneCounts[threadIndex], static_cast<uint16>( event._depth + 1 ) );
                 const bool bOutside                = event._endNanos <= visibleBegin || event._beginNanos >= visibleEnd;
                 if ( bOutside )
                     continue;
@@ -409,7 +409,7 @@ namespace sw::editor
                 rect._eventIndex  = eventIndex;
                 rect._depth       = event._depth;
                 rect._bShowsLabel = ( rect._x1 - rect._x0 ) >= kMinLabelWidthPixels ? SW_TRUE : SW_FALSE;
-                outListRect.push_back( rect );
+                outRects.push_back( rect );
             }
         }
     }

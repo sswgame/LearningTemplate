@@ -124,15 +124,15 @@ namespace sw
             const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
             if ( status == AsyncLoadState::Pending )
                 return;
-            vector<uint8>& listByte = _listScratchReadbackByte;
-            const bool     bTaken   = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            vector<uint8>& byteList = _scratchReadbackBytes;
+            const bool     bTaken   = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, byteList );
             if ( bTaken == false )
                 _pDevice->discardTextureReadback( view._exposureReadbackTicket );
-            float32 arrEv[2]{};
-            if ( bTaken && listByte.size() >= sizeof( arrEv ) )
+            float32 evs[2]{};
+            if ( bTaken && byteList.size() >= sizeof( evs ) )
             {
-                Memory::copy( arrEv, listByte.data(), sizeof( arrEv ) );
-                view._exposureAdaptationEv = MathUtil::abs( arrEv[1] - arrEv[0] );
+                Memory::copy( evs, byteList.data(), sizeof( evs ) );
+                view._exposureAdaptationEv = MathUtil::abs( evs[1] - evs[0] );
             }
             view._exposureReadbackTicket = RHITransferTicket{};
             return;

@@ -36,7 +36,7 @@ namespace sw
             static constexpr uint32 kUserStickBlockSize  = 11;
             static constexpr uint32 kStickBlockSize      = 9;
             static constexpr uint32 kMagicSize           = 2;
-            static constexpr uint8  kArrUserMagic[]      = { 0xB2, 0xA1 };
+            static constexpr uint8  kUserMagics[]        = { 0xB2, 0xA1 };
             static constexpr uint32 kVibrationReportSize = 10;
 
             static constexpr float32 kVibrationHighAmplitude = 0.23f; ///< 이 위는 log2(amp * 8.7) * 32
@@ -81,7 +81,7 @@ namespace sw
             static constexpr uint8  kNibbleMask        = 0x0F; ///< 12 비트 값의 위 4 비트 · 순번 0 ~ 15
             static constexpr uint8  kAckBit            = 0x80;
             static constexpr uint8  kEnableArgument    = 0x01;
-            static constexpr uint8  kArrMotorIdle[]    = { 0x00, 0x01, 0x40, 0x40 }; ///< 쉬는 진동 값(왼 · 오른 한 벌씩)
+            static constexpr uint8  kMotorIdleArray[]  = { 0x00, 0x01, 0x40, 0x40 }; ///< 쉬는 진동 값(왼 · 오른 한 벌씩)
             static constexpr uint32 kMotorSize         = 4;
 
             static constexpr float32 kDefaultStickCenter = 2000.0f;
@@ -97,7 +97,7 @@ namespace sw
                 GamepadButton _button;
             };
 
-            static constexpr ButtonBit kArrButtonBit[] = {
+            static constexpr ButtonBit kButtonBits[] = {
                 { 0,             GamepadButton::X}, // Y(왼쪽)
                 { 1,             GamepadButton::Y}, // X(위)
                 { 2,             GamepadButton::A}, // B(아래)
@@ -117,7 +117,7 @@ namespace sw
             static constexpr uint32 kLeftTriggerBit  = 23; ///< ZL
 
             /** @brief 가로로 쥔 왼쪽 Joy-Con. 방향 버튼이 얼굴 버튼이 되고 SL · SR 이 어깨 버튼이다(SDL `HandleMiniControllerStateL`). */
-            static constexpr ButtonBit kArrLeftSidewaysBit[] = {
+            static constexpr ButtonBit kLeftSidewaysBits[] = {
                 { 8,         GamepadButton::Start}, // -
                 {11,     GamepadButton::LeftThumb},
                 {16,             GamepadButton::B}, // 아래 방향
@@ -128,7 +128,7 @@ namespace sw
                 {21,  GamepadButton::LeftShoulder}, // SL
             };
             /** @brief 가로로 쥔 오른쪽 Joy-Con(SDL `HandleMiniControllerStateR`). */
-            static constexpr ButtonBit kArrRightSidewaysBit[] = {
+            static constexpr ButtonBit kRightSidewaysBits[] = {
                 { 0,             GamepadButton::Y}, // Y
                 { 1,             GamepadButton::B}, // X
                 { 2,             GamepadButton::X}, // B
@@ -140,10 +140,10 @@ namespace sw
             };
 
             template <uint32 Count>
-            static uint32 makeMask( const ButtonBit ( &arrButtonBit )[Count], uint32 bits )
+            static uint32 makeMask( const ButtonBit ( &buttonBits )[Count], uint32 bits )
             {
                 uint32 mask = 0;
-                for ( const ButtonBit& entry : arrButtonBit )
+                for ( const ButtonBit& entry : buttonBits )
                 {
                     if ( ( bits & ( 1u << entry._bit ) ) != 0 )
                         mask |= EnumUtil::bit<uint32>( entry._button );
@@ -195,7 +195,7 @@ namespace sw
     SwitchPadProtocol::SwitchPadProtocol()
         : _gyroOffset{}
         , _gyroScale{}
-        , _arrStick{}
+        , _sticks{}
         , _waited{}
         , _sinceVibration{}
         , _vibrationLow{ 0.0f }
@@ -238,7 +238,7 @@ namespace sw
         _gyroOffset         = float3{};
         const float32 scale = Internal::kGyroPrecision / Internal::kGyroResolution;
         _gyroScale          = float3{ scale, scale, scale };
-        for ( StickAxis& axis : _arrStick )
+        for ( StickAxis& axis : _sticks )
         {
             axis = StickAxis{ Internal::kDefaultStickCenter, Internal::kDefaultStickRange, Internal::kDefaultStickRange };
         }
@@ -403,7 +403,7 @@ namespace sw
             uint8* pMotor = outBytes.data() + Internal::kMotorOffset + static_cast<size_t>( side ) * Internal::kMotorSize;
             for ( uint32 byteIndex = 0; byteIndex < Internal::kMotorSize; ++byteIndex )
             {
-                pMotor[byteIndex] = Internal::kArrMotorIdle[byteIndex];
+                pMotor[byteIndex] = Internal::kMotorIdleArray[byteIndex];
             }
         }
         outBytes[Internal::kSubcommandOffset] = subcommand;
@@ -439,7 +439,7 @@ namespace sw
         {
             for ( uint32 index = 0; index < Internal::kMotorSize; ++index )
             {
-                pOutFour[index] = Internal::kArrMotorIdle[index];
+                pOutFour[index] = Internal::kMotorIdleArray[index];
             }
             return;
         }
@@ -500,10 +500,10 @@ namespace sw
     void SwitchPadProtocol::readStick( uint32 stickIndex, const uint8* pData )
     {
         using Internal = SwitchPadProtocolInternal;
-        uint32 arrValue[6]{};
+        uint32 values[6]{};
         for ( size_t pairIndex = 0; pairIndex < 3; ++pairIndex )
         {
-            Internal::unpackPair( pData + pairIndex * 3, arrValue[pairIndex * 2], arrValue[pairIndex * 2 + 1] );
+            Internal::unpackPair( pData + pairIndex * 3, values[pairIndex * 2], values[pairIndex * 2 + 1] );
         }
         // 왼쪽은 (위 폭, 중심, 아래 폭), 오른쪽은 (중심, 아래 폭, 위 폭) 순서이고 각각 X · Y 다
         const uint32 centerAt = stickIndex == 0 ? 2 : 0;
@@ -511,13 +511,13 @@ namespace sw
         const uint32 belowAt  = stickIndex == 0 ? 4 : 2;
         for ( uint32 axisIndex = 0; axisIndex < 2; ++axisIndex )
         {
-            const uint32 center      = arrValue[centerAt + axisIndex];
-            const uint32 above       = arrValue[aboveAt + axisIndex];
-            const uint32 below       = arrValue[belowAt + axisIndex];
+            const uint32 center      = values[centerAt + axisIndex];
+            const uint32 above       = values[aboveAt + axisIndex];
+            const uint32 below       = values[belowAt + axisIndex];
             const bool   bEmptyWidth = above == 0 || below == 0;
             if ( center == Internal::kUnsetStickValue || bEmptyWidth )
                 continue;
-            _arrStick[stickIndex * 2 + axisIndex] = StickAxis{ static_cast<float32>( center ), static_cast<float32>( above ), static_cast<float32>( below ) };
+            _sticks[stickIndex * 2 + axisIndex] = StickAxis{ static_cast<float32>( center ), static_cast<float32>( above ), static_cast<float32>( below ) };
         }
     }
 
@@ -527,7 +527,7 @@ namespace sw
         for ( uint32 stickIndex = 0; stickIndex < 2; ++stickIndex )
         {
             const uint8* pBlock = pData + static_cast<size_t>( stickIndex ) * Internal::kUserStickBlockSize;
-            if ( pBlock[0] == Internal::kArrUserMagic[0] && pBlock[1] == Internal::kArrUserMagic[1] )
+            if ( pBlock[0] == Internal::kUserMagics[0] && pBlock[1] == Internal::kUserMagics[1] )
                 readStick( stickIndex, pBlock + Internal::kMagicSize );
         }
     }
@@ -641,7 +641,7 @@ namespace sw
         {
             readUserStickCalibration( pData );
         }
-        else if ( pData[0] == Internal::kArrUserMagic[0] && pData[1] == Internal::kArrUserMagic[1] )
+        else if ( pData[0] == Internal::kUserMagics[0] && pData[1] == Internal::kUserMagics[1] )
         {
             readGyroCalibration( pData + Internal::kMagicSize );
         }
@@ -664,33 +664,33 @@ namespace sw
         const uint8* pButtons = report.data() + Internal::kButtonOffset;
         const uint32 bits     = static_cast<uint32>( pButtons[0] ) | ( static_cast<uint32>( pButtons[1] ) << 8 ) | ( static_cast<uint32>( pButtons[2] ) << 16 );
 
-        float32 arrAxis[4];
+        float32 axes[4];
         for ( size_t stickIndex = 0; stickIndex < 2; ++stickIndex )
         {
             uint32 rawX = 0;
             uint32 rawY = 0;
             Internal::unpackPair( report.data() + Internal::kLeftStickOffset + stickIndex * Internal::kStickSize, rawX, rawY );
-            arrAxis[stickIndex * 2]     = _arrStick[stickIndex * 2].normalize( rawX );
-            arrAxis[stickIndex * 2 + 1] = _arrStick[stickIndex * 2 + 1].normalize( rawY ); // 원시 Y 는 위가 +
+            axes[stickIndex * 2]     = _sticks[stickIndex * 2].normalize( rawX );
+            axes[stickIndex * 2 + 1] = _sticks[stickIndex * 2 + 1].normalize( rawY ); // 원시 Y 는 위가 +
         }
 
         const bool bLeft = _type == SwitchPadType::JoyConLeft;
         if ( _bSideways == SW_TRUE )
         {
             // 한 짝을 가로로 쥐면 제 스틱 하나가 왼 스틱이 된다. 왼쪽은 반시계, 오른쪽은 시계 방향으로 90 도 돌아 있다
-            outState._buttonMask   = bLeft ? Internal::makeMask( Internal::kArrLeftSidewaysBit, bits ) : Internal::makeMask( Internal::kArrRightSidewaysBit, bits );
+            outState._buttonMask   = bLeft ? Internal::makeMask( Internal::kLeftSidewaysBits, bits ) : Internal::makeMask( Internal::kRightSidewaysBits, bits );
             outState._leftTrigger  = 0.0f;
             outState._rightTrigger = 0.0f;
-            outState._leftStick    = bLeft ? float2{ -arrAxis[1], arrAxis[0] } : float2{ arrAxis[3], -arrAxis[2] };
+            outState._leftStick    = bLeft ? float2{ -axes[1], axes[0] } : float2{ axes[3], -axes[2] };
             outState._rightStick   = float2{};
         }
         else
         {
-            outState._buttonMask   = Internal::makeMask( Internal::kArrButtonBit, bits );
+            outState._buttonMask   = Internal::makeMask( Internal::kButtonBits, bits );
             outState._leftTrigger  = ( bits & ( 1u << Internal::kLeftTriggerBit ) ) != 0 ? 1.0f : 0.0f;
             outState._rightTrigger = ( bits & ( 1u << Internal::kRightTriggerBit ) ) != 0 ? 1.0f : 0.0f;
-            outState._leftStick    = float2{ arrAxis[0], arrAxis[1] };
-            outState._rightStick   = float2{ arrAxis[2], arrAxis[3] };
+            outState._leftStick    = float2{ axes[0], axes[1] };
+            outState._rightStick   = float2{ axes[2], axes[3] };
         }
 
         // 보고 하나에 5 ms 간격 표본 셋이 든다 — 평균을 낸다

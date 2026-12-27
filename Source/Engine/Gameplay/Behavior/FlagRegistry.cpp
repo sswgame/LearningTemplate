@@ -42,9 +42,9 @@ namespace sw
         return unexpected( Error{ ErrorType::NotFound, "the flag is not declared", name } );
     }
 
-    void FlagRegistry::collectAll( vector<FlagName>& outListFlag )
+    void FlagRegistry::collectAll( vector<FlagName>& outFlags )
     {
-        FlagNameTable::collectAll( outListFlag );
+        FlagNameTable::collectAll( outFlags );
     }
 
     expected<void> FlagRegistry::remove( FlagName flag )

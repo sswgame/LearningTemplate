@@ -217,7 +217,7 @@ namespace sw
         int32 getEnraged() const { return _enrage.isActive() ? 1 : 0; }
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
-        int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
+        int32 getLearnedSkillCount() const { return static_cast<int32>( _learnedSkills.size() ); }
         /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. 끼운 스킬 · 변이원 · 레벨이 바뀔 때 `refreshSignIntensity` 가 다시 구한 값이라 HUD 가 프레임마다 불러도 능력치를 다시 모으지 않는다. */
         int32 getSignIntensity() const { return _signIntensity; }
         FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
@@ -241,13 +241,13 @@ namespace sw
         FUNCTION( Watch = "MonsterHunt.PlayerX", Tooltip = "Absolute ground-plane X (m) of the hunter" )
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
-        void collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const;
+        void collectNearbyClues( vector<const MonsterHuntClueDef*>& outClues ) const;
         /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. 도감이 바뀔 때만 다시 구한 값이라 HUD 가 프레임마다 불러도 목록을 만들지 않는다. */
         bool isWeaknessKnown() const { return _bWeaknessKnown == SW_TRUE; }
 
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -327,7 +327,7 @@ namespace sw
         PROPERTY( Category = "Gear", DisplayName = "Brew Recipe", Tooltip = "Recipe (recipe catalog) the hunter can brew; empty = no brewing" )
         CatalogKey<RecipeDef> _brewRecipe{};
         PROPERTY( Category = "Gear", DisplayName = "Brew Items", Tooltip = "Item ids in the bag at the start for brewing (list an id twice for two)" )
-        vector<CatalogKey<ItemDef>> _listBrewItem{};
+        vector<CatalogKey<ItemDef>> _brewItems{};
         PROPERTY( Category = "Gear", DisplayName = "Sign", Tooltip = "Sign id (catalog) the hunter casts" )
         CatalogKey<MonsterHuntSignDef> _sign{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog; empty = a hunter without skills" )
@@ -339,7 +339,7 @@ namespace sw
         PROPERTY( Category = "Skills", DisplayName = "Hunter Level", Tooltip = "Level that opens skills and slot groups", Min = 1 )
         int32 _hunterLevel{ 1 };
         PROPERTY( Category = "Skills", DisplayName = "Mutagens", Tooltip = "Mutagen ids (catalog) the hunter carries" )
-        vector<CatalogKey<MonsterHuntMutagenDef>> _listMutagen{};
+        vector<CatalogKey<MonsterHuntMutagenDef>> _mutagenList{};
         PROPERTY( Category = "Skills", DisplayName = "Attack Stat", Tooltip = "Stat (percent) from skills and mutagens that scales weapon damage" )
         hashed_string _attackStat{};
         PROPERTY( Category = "Gear", DisplayName = "Bag Slots", Min = 3 )
@@ -400,7 +400,7 @@ namespace sw
         PROPERTY( Transient )
         MonsterHuntProgress _progress{};
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventType Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventType; an empty value is silent (every key must be written)" )
-        EnumArray<MonsterHuntInvestigationEventType, hashed_string> _arrInvestigationSound;
+        EnumArray<MonsterHuntInvestigationEventType, hashed_string> _investigationSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )
         hashed_string _contractSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Knowledge Sound" )
@@ -432,10 +432,10 @@ namespace sw
         PROPERTY( CustomState )
         optional<QuestLog> _questLog; ///< 계약 퀘스트(`MonsterHuntContractDef::_questID`)만 진행한다 — 조사가 빌린다. 의뢰가 열린 동안만 있다(`startQuest`)
         PROPERTY( Transient )
-        vector<QuestEvent>              _listQuestEvent;
+        vector<QuestEvent>              _questEvents;
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
         PROPERTY( Transient )
-        SkillTreeState _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
+        SkillTreeState _skills; ///< 배운 차례(`_learnedSkills`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
         PROPERTY( Transient )
         int32 _signIntensity{ 0 }; ///< `getSignIntensity` 의 값(상태에서 다시 구하므로 싣지 않는다)
         PROPERTY( Transient )
@@ -446,9 +446,9 @@ namespace sw
         PROPERTY( CustomState )
         optional<MonsterHuntGameState> _run; ///< 의뢰가 열린 동안만 있다(`startGame`). 조사가 `_questLog` 를 빌리므로 그 뒤에 선언한다
         PROPERTY( Transient )
-        vector<MonsterHuntInvestigationEvent> _listInvestigationEvent;
+        vector<MonsterHuntInvestigationEvent> _investigationEvents;
         PROPERTY( Transient )
-        vector<MonsterHuntBestiaryEvent> _listBestiaryEvent;
+        vector<MonsterHuntBestiaryEvent> _bestiaryEvents;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
@@ -456,7 +456,7 @@ namespace sw
         PROPERTY( Transient )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listLearnedSkill{}; ///< 랭크를 올린 스킬(차례대로)
+        vector<hashed_string> _learnedSkills{}; ///< 랭크를 올린 스킬(차례대로)
         PROPERTY( RuntimeState )
         RateAccumulator _healProgress{}; ///< 물약이 채운 1 HP 에 못 미친 몫(0 이상 1 미만 밖은 상태 코덱이 거절한다)
         PROPERTY( RuntimeState, Min = 0 )

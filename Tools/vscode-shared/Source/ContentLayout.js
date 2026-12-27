@@ -31,7 +31,7 @@ class ContentLayout {
         /** @brief 콘텐츠 뿌리 폴더 이름(`Content`)입니다. */
         this.contentFolder = layoutTable._contentFolder;
         this._listDomain = requireList(layoutTable, '_domains', kLayoutTablePath);
-        this._listImported = requireList(identityTable, '_listImportedFolder', kIdentityTablePath);
+        this._listImported = requireList(identityTable, '_importedFolders', kIdentityTablePath);
         /** @brief 종류 → `_typeFolders` 줄입니다. */
         this._mapKind = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
         for (const kind of Object.values(ContentKind)) {
@@ -86,8 +86,8 @@ class ContentLayout {
         const lowerName = outputName.toLowerCase();
         for (const imported of this._listImported) {
             const bPackedSource = imported._bPackedSource === true;
-            const extension = imported._listSourceExtension.find((suffix) => lowerRelative.endsWith(suffix));
-            if (bPackedSource === (source.kind === ContentKind.Source) || extension === undefined || !imported._listOutputSuffix.some((suffix) => lowerName.endsWith(suffix)))
+            const extension = imported._sourceExtensions.find((suffix) => lowerRelative.endsWith(suffix));
+            if (bPackedSource === (source.kind === ContentKind.Source) || extension === undefined || !imported._outputSuffixes.some((suffix) => lowerName.endsWith(suffix)))
                 continue;
             if (bPackedSource && !`/${lowerRelative}`.includes(`/${imported._folder}/`))
                 continue;
@@ -101,7 +101,7 @@ class ContentLayout {
 
 /** @brief 형식 폴더로 나누는 산출물을 그 폴더로 옮깁니다: `models/a/b/materials/x.material` → `materials/a/b/x.material`(`AssetImportedFolder::placeOutput`). */
 function placeOutputInternal(imported, relative) {
-    const format = (imported._listFormatFolder || []).find((row) => relative.endsWith(row._suffix));
+    const format = (imported._formatFolders || []).find((row) => relative.endsWith(row._suffix));
     if (format === undefined)
         return relative;
     const nameStart = relative.lastIndexOf('/') + 1;

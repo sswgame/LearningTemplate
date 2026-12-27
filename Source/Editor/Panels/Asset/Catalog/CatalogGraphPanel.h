@@ -22,16 +22,16 @@ namespace sw::editor
     struct CatalogGraphNode
     {
         string         _title{};
-        vector<string> _listNote{};   ///< 제목 아래의 흐린 줄
-        vector<string> _listOutput{}; ///< 나가는 핀의 이름표. 빈 글이면 핀만 그린다
-        int32          _column{ 0 };  ///< 왼쪽에서 몇 번째 열인가(깊이)
+        vector<string> _notes{};     ///< 제목 아래의 흐린 줄
+        vector<string> _outputs{};   ///< 나가는 핀의 이름표. 빈 글이면 핀만 그린다
+        int32          _column{ 0 }; ///< 왼쪽에서 몇 번째 열인가(깊이)
     };
 
     /** @brief 그래프의 연결 하나입니다. */
     struct CatalogGraphLink
     {
         uint32 _fromNode{ 0 };
-        uint32 _fromOutput{ 0 }; ///< 나가는 핀 번호(`CatalogGraphNode::_listOutput`)
+        uint32 _fromOutput{ 0 }; ///< 나가는 핀 번호(`CatalogGraphNode::_outputs`)
         uint32 _toNode{ 0 };
     };
 
@@ -57,8 +57,8 @@ namespace sw::editor
         virtual uint32        getNodeCount( uint32 entry ) const           = 0;
         virtual const string& getNodeID( uint32 entry, uint32 node ) const = 0;
         /** @brief 항목 @p entry 의 노드와 연결을 모읍니다(빈 목록에 더한다). 노드 수 · 순서는 `getNodeCount` 와 같다. */
-        virtual void        collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const = 0;
-        virtual const utf8* getAddNodeLabel() const                                                                                          = 0;
+        virtual void        collectGraph( uint32 entry, vector<CatalogGraphNode>& outNodes, vector<CatalogGraphLink>& outLinks ) const = 0;
+        virtual const utf8* getAddNodeLabel() const                                                                                    = 0;
         /** @brief 고른 노드가 없을 때와 이을 노드를 고르는 동안의 안내입니다. */
         virtual const utf8* getSelectHint() const = 0;
         virtual const utf8* getPickHint() const   = 0;
@@ -67,8 +67,8 @@ namespace sw::editor
         [[nodiscard]] virtual optional<uint32> addNode( uint32 entry )                               = 0;
         [[nodiscard]] virtual bool             addLink( uint32 entry, const CatalogGraphLink& link ) = 0;
         // 여럿을 골라 지워도 되돌리기 한 단계다 — 하나씩 빼면 중간 글을 로더가 거절할 수도 있다. 목록은 비어 있지 않고 겹치지 않는다.
-        [[nodiscard]] virtual bool removeNodes( uint32 entry, const vector<uint32>& listNode )           = 0;
-        [[nodiscard]] virtual bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) = 0;
+        [[nodiscard]] virtual bool removeNodes( uint32 entry, const vector<uint32>& nodes )           = 0;
+        [[nodiscard]] virtual bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& links ) = 0;
         /** @brief `beginPick` 으로 고르기를 시작한 뒤 노드 @p picked 를 눌렀을 때의 잇기입니다. @p output 은 `beginPick` 이 받은 번호입니다. */
         [[nodiscard]] virtual bool addPickedLink( uint32 entry, uint32 node, uint32 output, uint32 picked ) = 0;
         /** @brief 고른 노드의 칸입니다. 편집 명령을 부른 뒤에는 행을 읽지 않고 돌아온다(행이 다시 지어진다). */
@@ -92,16 +92,16 @@ namespace sw::editor
         /** @brief 목록이나 그래프에서 노드를 눌렀습니다. 잇는 중이면 잇고 고르기는 그대로 둔다. */
         void pressNode( uint32 node );
         void applyAddNode();
-        void applyRemoveNodes( const vector<uint32>& listNode );
+        void applyRemoveNodes( const vector<uint32>& nodes );
         void drawGraph();
         void drawNodes();
         bool tryGetPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
-        void collectAddTypes( vector<EditorGraphNodeType>& outListType );
+        void collectAddTypes( vector<EditorGraphNodeType>& outTypes );
 
     private:
         EditorNodeGraph          _nodeGraph;
-        vector<CatalogGraphNode> _listNode; ///< 이번 프레임에 그리는 노드
-        vector<CatalogGraphLink> _listLink; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
+        vector<CatalogGraphNode> _nodes;    ///< 이번 프레임에 그리는 노드
+        vector<CatalogGraphLink> _linkList; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
         const utf8*              _pNodeType;
         optional<uint32>         _pickOutput; ///< 이을 노드를 고르는 중이면 그 나가는 핀 번호
         uint32                   _selectedEntry;

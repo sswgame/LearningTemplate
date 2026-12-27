@@ -28,7 +28,7 @@ namespace sw
      * @class WidgetTree
      * @brief 루트 위젯 하나와 그 아래 모든 위젯의 번호, 이름, 무효화 목록을 가집니다(언리얼의 UWidgetTree, 유니티의 패널에 해당).
      * @details 화면(`UIScreen`) 하나가 트리 하나를 가진다. 무효화는 이유별 목록으로 모인다. 레이아웃은 부모 쪽으로 레이아웃 경계까지 올라가 그
-     *          "다시 측정할 루트" 만 적고(`_listLayoutDirtyRoot`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
+     *          "다시 측정할 루트" 만 적고(`_layoutDirtyRoots`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
      *          포커스: 포커스 관리자(`UIFocusManager`)가 이 트리에 포커스를 두면 그 위젯 번호가 여기에 적힌다. 그 위젯이 떨어지면 트리가 포커스를 해제한다.
      *          트리를 가리키는 상태(포커스 관리자, 호버 · 잡기를 든 `UIPointerState`)는 트리에 제 자리를 적고, 트리 소멸자가 모두 끊는다.
      *          화면 밖 트리(월드 위젯 · 에디터 미리보기)도 같은 길을 타므로 지우기 전에 부를 함수가 없다.
@@ -77,14 +77,14 @@ namespace sw
         }
         /** @brief 번호로 찾습니다. 떨어졌거나 지워졌으면 nullptr 입니다. */
         Widget* findWidgetByID( const WidgetID& id ) const;
-        uint32  getWidgetCount() const { return static_cast<uint32>( _mapIDToWidget.size() ); }
+        uint32  getWidgetCount() const { return static_cast<uint32>( _idToWidget.size() ); }
 
         /** @brief 위젯이 무효화를 알립니다(`Widget::invalidate` 만 부릅니다). */
         void notifyDirty( Widget& widget, uint32 dirtyReason );
         /** @brief 무효화 뒤 처리할 것(레이아웃, 그리기, 스타일)이 있으면 true 입니다. 없으면 프레임이 트리를 건너뜁니다. */
         bool hasPendingJobs() const;
         /** @brief 그림(또는 변환, 불투명도)이 바뀐 위젯 번호입니다. 그리기 순회가 읽고 비웁니다. */
-        const vector<WidgetID>& getPaintDirtyWidgets() const { return _listPaintDirty; }
+        const vector<WidgetID>& getPaintDirtyWidgets() const { return _paintDirtyList; }
         /**
          * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
          * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.
@@ -97,8 +97,8 @@ namespace sw
         /** @brief 이 트리에서 포커스를 가진 위젯입니다(포커스가 다른 트리에 있거나 없으면 무효). */
         WidgetID getFocusedWidget() const { return _focusedWidget; }
 
-        /** @brief 루트부터 모든 위젯을 깊이 우선 문서 순서(부모 다음 자식, 자식은 앞에서부터)로 @p outListWidget 에 담습니다. */
-        void collectWidgetsInDocumentOrder( vector<Widget*>& outListWidget ) const;
+        /** @brief 루트부터 모든 위젯을 깊이 우선 문서 순서(부모 다음 자식, 자식은 앞에서부터)로 @p outWidgets 에 담습니다. */
+        void collectWidgetsInDocumentOrder( vector<Widget*>& outWidgets ) const;
         /**
          * @brief 구조 세대입니다. 위젯이 붙거나 떨어지거나(자식 넣기 · 빼기 · 루트 바꾸기) 이름이 바뀔 때마다 오릅니다. 값 · 레이아웃 · 그리기 무효화로는 오르지 않습니다.
          * @details 트리에 들고 나는 길은 모두 `registerWidget` · `unregisterWidget`, 이름은 `registerName` · `unregisterName` 을 지나므로 거기서만 올린다.
@@ -135,16 +135,16 @@ namespace sw
 
     private:
         unique_ptr<Widget>                    _root;
-        unordered_map<WidgetID, Widget*>      _mapIDToWidget;
-        unordered_map<hashed_string, Widget*> _mapNameToWidget;
-        vector<WidgetID>                      _listLayoutDirtyRoot; ///< kLayout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
-        vector<WidgetID>                      _listPaintDirty;
-        vector<WidgetID>                      _listStyleDirty;
-        vector<WidgetID>                      _listLayoutPassScratch; ///< 배치 패스가 더티 루트 목록과 맞바꿔 도는 버퍼(용량을 프레임 사이에 지킨다)
-        vector<WidgetID>                      _listStylePassScratch;  ///< 스타일 패스의 같은 버퍼
-        unordered_set<WidgetID>               _uniqueStyleTransition; ///< 스타일 전환 중인 위젯(`UIStyleTransitionState` 이 진행한다). 집합이라 같은 위젯이 두 번 들어오지 않고 순서는 상관없다.
+        unordered_map<WidgetID, Widget*>      _idToWidget;
+        unordered_map<hashed_string, Widget*> _nameToWidget;
+        vector<WidgetID>                      _layoutDirtyRoots; ///< kLayout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
+        vector<WidgetID>                      _paintDirtyList;
+        vector<WidgetID>                      _styleDirtyList;
+        vector<WidgetID>                      _layoutPassScratchList; ///< 배치 패스가 더티 루트 목록과 맞바꿔 도는 버퍼(용량을 프레임 사이에 지킨다)
+        vector<WidgetID>                      _stylePassScratchList;  ///< 스타일 패스의 같은 버퍼
+        unordered_set<WidgetID>               _styleTransitionSet;    ///< 스타일 전환 중인 위젯(`UIStyleTransitionState` 이 진행한다). 집합이라 같은 위젯이 두 번 들어오지 않고 순서는 상관없다.
         UIFocusManager*                       _pFocusManager;         ///< 지금 이 트리에 포커스를 둔 관리자입니다(없으면 nullptr 이며, 트리가 지워질 때 알립니다).
-        vector<UIPointerState*>               _listPointerState;      ///< 이 트리에 호버나 잡기를 둔 포인터 상태입니다(트리가 지워질 때 알립니다).
+        vector<UIPointerState*>               _pointerStates;         ///< 이 트리에 호버나 잡기를 둔 포인터 상태입니다(트리가 지워질 때 알립니다).
         UIScreen*                             _pScreen;               ///< 소유한 화면입니다(UIScreen 생성자가 적습니다).
         WidgetID                              _focusedWidget;
         float32                               _layoutUIScale;        ///< 지난 레이아웃 순회의 UI 배율입니다(바뀌면 전체를 다시 처리합니다. UILayoutPass).
@@ -159,7 +159,7 @@ namespace sw
         uint64                                _structureGeneration;  ///< 붙기 · 떨어지기 · 이름 바꾸기마다 오릅니다(`getStructureGeneration`).
         uint32                                _layoutSerial;         ///< 레이아웃 순회 번호입니다(0 은 "측정한 적 없음" — UILayoutPass). 순회마다 올라 같은 순회 안의 중복 측정을 막습니다
         uint32                                _measureCount;         ///< `computeDesiredSize` 호출 수(누적)입니다. `UILayoutPass::update` 가 앞뒤 차이로 이번 순회의 호출 수를 냅니다
-        vector<unique_ptr<Widget>>            _listRetiredWidget;    ///< 전달 중에 떨어져 전달이 끝나면 지울 위젯입니다(`retireWidget`).
+        vector<unique_ptr<Widget>>            _retiredWidgets;       ///< 전달 중에 떨어져 전달이 끝나면 지울 위젯입니다(`retireWidget`).
         uint32                                _dispatchDepth;        ///< 겹친 `ScopedEventDispatch` 수입니다.
     };
 } // namespace sw

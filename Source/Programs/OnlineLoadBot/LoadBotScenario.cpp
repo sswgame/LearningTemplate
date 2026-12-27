@@ -50,7 +50,7 @@ namespace sw
         PROPERTY( ExternalKey = "_weight" )
         optional<int32> _weight{};
         PROPERTY( ExtraAttributes )
-        vector<NamedText> _listArgument{};
+        vector<NamedText> _arguments{};
     };
 
     /**
@@ -76,18 +76,18 @@ namespace sw
         optional<int32> _arrivalRatePerSecond{};
         PROPERTY( ExternalKey = "_gracefulStop", Units = ms )
         optional<Duration> _gracefulStop{};
-        PROPERTY( ExternalKey = "_listStep" )
-        vector<LoadBotStepHeader> _listStep{}; ///< 비면 읽기 오류다(`loadFromDetachedText`)
+        PROPERTY( ExternalKey = "_steps" )
+        vector<LoadBotStepHeader> _steps{}; ///< 비면 읽기 오류다(`loadFromDetachedText`)
     };
 
     namespace
     {
-        /** @brief 단계의 열린 키 @p listArgument 를 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 키 이름과 함께 로그에 남는다. */
+        /** @brief 단계의 열린 키 @p arguments 를 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 키 이름과 함께 로그에 남는다. */
         template <typename TParams>
-        [[nodiscard]] bool readStepParams( const vector<NamedText>& listArgument, string_view actionName, LoadBotStep& outStep )
+        [[nodiscard]] bool readStepParams( const vector<NamedText>& arguments, string_view actionName, LoadBotStep& outStep )
         {
             ValidationContext                 context( actionName );
-            const PropertyReadResult<TParams> read = XMLFields::readNamedValues<TParams>( actionName, listArgument, context );
+            const PropertyReadResult<TParams> read = XMLFields::readNamedValues<TParams>( actionName, arguments, context );
             (void)context.report();
             if ( read._bValid )
                 outStep._params = read._value;
@@ -96,9 +96,9 @@ namespace sw
 
         struct LoadBotScenarioInternal
         {
-            using ReadParamsFunction = bool ( * )( const vector<NamedText>& listArgument, string_view actionName, LoadBotStep& outStep );
+            using ReadParamsFunction = bool ( * )( const vector<NamedText>& arguments, string_view actionName, LoadBotStep& outStep );
             /** @brief 품은 단계 목록의 키입니다(`repeat` · `pick`). */
-            static constexpr string_view kChildListKey = "_listStep";
+            static constexpr string_view kChildListKey = "_steps";
 
             /** @brief 동작 표 한 줄 — 시나리오 `_action` 이름 · 보고의 동작 이름, 칸 읽기(nullptr 면 `_action` · `_weight` 밖의 칸이 없다), 첫 칸이 받는 값(비면 아무 값). */
             struct ActionRow
@@ -110,41 +110,41 @@ namespace sw
             };
 
             /** @brief 동작 표 — 이름 찾기 · 칸 읽기 · 값 검사가 이 표 하나를 쓴다. 열거형 순서와 같다. */
-            static constexpr auto kArrAction = EnumArray<LoadBotAction, ActionRow>::makeKeyed( {
-                {             LoadBotAction::Login,                        { "login", &readStepParams<LoadBotModeParams>, LoadBotStep::kArrLoginMode, SW_COUNT_OF( LoadBotStep::kArrLoginMode ) }},
-                {            LoadBotAction::Logout,                                                                                                             { "logout", nullptr, nullptr, 0 }},
-                {        LoadBotAction::Disconnect,                                                                                                         { "disconnect", nullptr, nullptr, 0 }},
-                {         LoadBotAction::Reconnect,                                                                                                          { "reconnect", nullptr, nullptr, 0 }},
-                {              LoadBotAction::Wait,                                                                                    { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
-                {            LoadBotAction::Repeat,                                                                                { "repeat", &readStepParams<LoadBotRepeatParams>, nullptr, 0 }},
-                {   LoadBotAction::DirectoryStatus,                                                                                                   { "directory_status", nullptr, nullptr, 0 }},
-                {   LoadBotAction::DirectoryAssign,                                                                        { "directory_assign", &readStepParams<LoadBotTypeParams>, nullptr, 0 }},
-                {          LoadBotAction::ChatJoin,                                                                            { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
-                {          LoadBotAction::ChatSend,                                                                           { "chat_send", &readStepParams<LoadBotChatSendParams>, nullptr, 0 }},
-                {       LoadBotAction::ChatHistory,                                                                     { "chat_history", &readStepParams<LoadBotChatHistoryParams>, nullptr, 0 }},
-                {    LoadBotAction::SocialPresence, { "social_presence", &readStepParams<LoadBotPresenceParams>, LoadBotStep::kArrPresenceStatus.data(), LoadBotStep::kArrPresenceStatus.size() }},
-                {LoadBotAction::SocialFriendRandom,                                                                                               { "social_friend_random", nullptr, nullptr, 0 }},
-                {    LoadBotAction::LeaderboardTop,                                                                   { "leaderboard_top", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
-                { LoadBotAction::LeaderboardAround,                                                                { "leaderboard_around", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
-                {  LoadBotAction::MatchmakingQueue,                                                                       { "matchmaking_queue", &readStepParams<LoadBotModeParams>, nullptr, 0 }},
-                {         LoadBotAction::WaitMatch,                                                                           { "wait_match", &readStepParams<LoadBotTimeoutParams>, nullptr, 0 }},
-                {       LoadBotAction::PartyCreate,                                                                                                       { "party_create", nullptr, nullptr, 0 }},
-                {      LoadBotAction::LiveOpsState,                                                                                                      { "liveops_state", nullptr, nullptr, 0 }},
-                {       LoadBotAction::GameConnect,                                                                                                       { "game_connect", nullptr, nullptr, 0 }},
-                {    LoadBotAction::GameDisconnect,                                                                                                    { "game_disconnect", nullptr, nullptr, 0 }},
-                {              LoadBotAction::Pick,                                                                                                               { "pick", nullptr, nullptr, 0 }},
-                {     LoadBotAction::EconomyWallet,                                                                                                     { "economy_wallet", nullptr, nullptr, 0 }},
-                {   LoadBotAction::EconomyPurchase,                                                                       { "economy_purchase", &readStepParams<LoadBotOfferParams>, nullptr, 0 }},
-                {     LoadBotAction::EconomyRedeem,                                                                       { "economy_redeem", &readStepParams<LoadBotProductParams>, nullptr, 0 }},
-                {   LoadBotAction::MailboxClaimAll,                                                                                                  { "mailbox_claim_all", nullptr, nullptr, 0 }},
-                {             LoadBotAction::Trade,                                                                                  { "trade", &readStepParams<LoadBotTradeParams>, nullptr, 0 }},
-                {       LoadBotAction::GuildCreate,                                                                                                       { "guild_create", nullptr, nullptr, 0 }},
-                {      LoadBotAction::GuildDeposit,                                                                          { "guild_deposit", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
-                {     LoadBotAction::GuildWithdraw,                                                                         { "guild_withdraw", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
-                { LoadBotAction::LeaderboardSubmit,                                                               { "leaderboard_submit", &readStepParams<LoadBotBoardSubmitParams>, nullptr, 0 }},
+            static constexpr auto kActions = EnumArray<LoadBotAction, ActionRow>::makeKeyed( {
+                {             LoadBotAction::Login,                          { "login", &readStepParams<LoadBotModeParams>, LoadBotStep::kLoginModes, SW_COUNT_OF( LoadBotStep::kLoginModes ) }},
+                {            LoadBotAction::Logout,                                                                                                           { "logout", nullptr, nullptr, 0 }},
+                {        LoadBotAction::Disconnect,                                                                                                       { "disconnect", nullptr, nullptr, 0 }},
+                {         LoadBotAction::Reconnect,                                                                                                        { "reconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Wait,                                                                                  { "wait", &readStepParams<LoadBotWaitParams>, nullptr, 0 }},
+                {            LoadBotAction::Repeat,                                                                              { "repeat", &readStepParams<LoadBotRepeatParams>, nullptr, 0 }},
+                {   LoadBotAction::DirectoryStatus,                                                                                                 { "directory_status", nullptr, nullptr, 0 }},
+                {   LoadBotAction::DirectoryAssign,                                                                      { "directory_assign", &readStepParams<LoadBotTypeParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatJoin,                                                                          { "chat_join", &readStepParams<LoadBotChannelParams>, nullptr, 0 }},
+                {          LoadBotAction::ChatSend,                                                                         { "chat_send", &readStepParams<LoadBotChatSendParams>, nullptr, 0 }},
+                {       LoadBotAction::ChatHistory,                                                                   { "chat_history", &readStepParams<LoadBotChatHistoryParams>, nullptr, 0 }},
+                {    LoadBotAction::SocialPresence, { "social_presence", &readStepParams<LoadBotPresenceParams>, LoadBotStep::kPresenceStatuses.data(), LoadBotStep::kPresenceStatuses.size() }},
+                {LoadBotAction::SocialFriendRandom,                                                                                             { "social_friend_random", nullptr, nullptr, 0 }},
+                {    LoadBotAction::LeaderboardTop,                                                                 { "leaderboard_top", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardAround,                                                              { "leaderboard_around", &readStepParams<LoadBotBoardRangeParams>, nullptr, 0 }},
+                {  LoadBotAction::MatchmakingQueue,                                                                     { "matchmaking_queue", &readStepParams<LoadBotModeParams>, nullptr, 0 }},
+                {         LoadBotAction::WaitMatch,                                                                         { "wait_match", &readStepParams<LoadBotTimeoutParams>, nullptr, 0 }},
+                {       LoadBotAction::PartyCreate,                                                                                                     { "party_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::LiveOpsState,                                                                                                    { "liveops_state", nullptr, nullptr, 0 }},
+                {       LoadBotAction::GameConnect,                                                                                                     { "game_connect", nullptr, nullptr, 0 }},
+                {    LoadBotAction::GameDisconnect,                                                                                                  { "game_disconnect", nullptr, nullptr, 0 }},
+                {              LoadBotAction::Pick,                                                                                                             { "pick", nullptr, nullptr, 0 }},
+                {     LoadBotAction::EconomyWallet,                                                                                                   { "economy_wallet", nullptr, nullptr, 0 }},
+                {   LoadBotAction::EconomyPurchase,                                                                     { "economy_purchase", &readStepParams<LoadBotOfferParams>, nullptr, 0 }},
+                {     LoadBotAction::EconomyRedeem,                                                                     { "economy_redeem", &readStepParams<LoadBotProductParams>, nullptr, 0 }},
+                {   LoadBotAction::MailboxClaimAll,                                                                                                { "mailbox_claim_all", nullptr, nullptr, 0 }},
+                {             LoadBotAction::Trade,                                                                                { "trade", &readStepParams<LoadBotTradeParams>, nullptr, 0 }},
+                {       LoadBotAction::GuildCreate,                                                                                                     { "guild_create", nullptr, nullptr, 0 }},
+                {      LoadBotAction::GuildDeposit,                                                                        { "guild_deposit", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                {     LoadBotAction::GuildWithdraw,                                                                       { "guild_withdraw", &readStepParams<LoadBotAssetParams>, nullptr, 0 }},
+                { LoadBotAction::LeaderboardSubmit,                                                             { "leaderboard_submit", &readStepParams<LoadBotBoardSubmitParams>, nullptr, 0 }},
             } ); // LoadBotAction 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
-            static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
+            static const ActionRow& getRow( LoadBotAction action ) { return kActions[action]; }
 
             static constexpr ReadLimits kRepeatLimits = ReadLimits::depthOnly( 8 ); ///< `repeat` · `pick` 이 단계 목록을 품는 중첩 상한
 
@@ -166,15 +166,15 @@ namespace sw
                 return VectorUtil::contains( span<const string_view>( row._pAllowedText, row._allowedTextCount ), value );
             }
 
-            static bool hasActionInSteps( const vector<LoadBotStep>& listStep, LoadBotAction action )
+            static bool hasActionInSteps( const vector<LoadBotStep>& stepList, LoadBotAction action )
             {
-                return ContainerUtil::containsIf( listStep, [action]( const LoadBotStep& step )
-                { return step._action == action || hasActionInSteps( step._listStep, action ); } );
+                return ContainerUtil::containsIf( stepList, [action]( const LoadBotStep& step )
+                { return step._action == action || hasActionInSteps( step._steps, action ); } );
             }
 
             /** @brief 읽은 머리 @p header 의 단계 하나를 짓습니다. @p bWeighted 면(`pick` 의 자식) `_weight` 가 필수이고, 아니면 `_weight` 는 오류다. */
             [[nodiscard]] static expected<void> readStep( const LoadBotStepHeader& header, LoadBotStep& outStep, uint32 depth, bool bWeighted );
-            [[nodiscard]] static expected<void> readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted );
+            [[nodiscard]] static expected<void> readStepList( const vector<LoadBotStepHeader>& headers, vector<LoadBotStep>& outSteps, uint32 depth, bool bWeighted );
             /** @brief 실행기 칸(`_executor` · `_arrivalRatePerSecond` · `_gracefulStop`)을 읽습니다 — 숨은 기본값 없이 시나리오가 정한다. */
             [[nodiscard]] static expected<void> readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario );
         };
@@ -198,13 +198,13 @@ namespace sw
         return getEnumText( executor );
     }
 
-    expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& listHeader, vector<LoadBotStep>& outListStep, uint32 depth, bool bWeighted )
+    expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& headers, vector<LoadBotStep>& outSteps, uint32 depth, bool bWeighted )
     {
-        if ( listHeader.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_listStep must be a non-empty array" } );
-        for ( const LoadBotStepHeader& header : listHeader )
+        if ( headers.empty() )
+            return unexpected( Error{ ErrorType::InvalidArgument, "_steps must be a non-empty array" } );
+        for ( const LoadBotStepHeader& header : headers )
         {
-            const expected<void> step = readStep( header, outListStep.emplace_back(), depth, bWeighted );
+            const expected<void> step = readStep( header, outSteps.emplace_back(), depth, bWeighted );
             if ( step.has_value() == false )
                 return step;
         }
@@ -219,7 +219,7 @@ namespace sw
         bool          bFound     = false;
         for ( const LoadBotAction action : EnumRange<LoadBotAction>{} )
         {
-            if ( kArrAction[action]._name == actionName )
+            if ( kActions[action]._name == actionName )
             {
                 outStep._action = action;
                 bFound          = true;
@@ -238,25 +238,25 @@ namespace sw
             outStep._weight = *header._weight;
         }
 
-        // 열린 키는 동작의 칸 구조체가 읽는다. 품은 단계 목록(`_listStep`)만 갈라 같은 머리로 다시 읽는다 — 반복 · 고르기만 받는다.
+        // 열린 키는 동작의 칸 구조체가 읽는다. 품은 단계 목록(`_steps`)만 갈라 같은 머리로 다시 읽는다 — 반복 · 고르기만 받는다.
         const bool        bRepeat = outStep._action == LoadBotAction::Repeat;
         const bool        bPick   = outStep._action == LoadBotAction::Pick;
         const bool        bParent = bRepeat || bPick;
         const ActionRow&  row     = getRow( outStep._action );
-        vector<NamedText> listParam;
+        vector<NamedText> paramList;
         const NamedText*  pChildList = nullptr;
-        for ( const NamedText& argument : header._listArgument )
+        for ( const NamedText& argument : header._arguments )
         {
             if ( bParent && hashed_string::matchesWrittenName( argument._name, kChildListKey ) )
                 pChildList = &argument;
             else
-                listParam.push_back( argument );
+                paramList.push_back( argument );
         }
         // 모르는 키 · 빠진 필수 키 · 읽지 못한 값 · 범위 밖 값은 칸 읽기가 키 이름과 함께 로그에 남긴다. 칸 없는 동작은 머리 키만 받는다.
-        if ( row._pReadParams != nullptr && row._pReadParams( listParam, actionName, outStep ) == false )
+        if ( row._pReadParams != nullptr && row._pReadParams( paramList, actionName, outStep ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
-        if ( row._pReadParams == nullptr && listParam.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the action takes no key but one is written", actionName }.appendDetail( " / " ).appendDetail( listParam.front()._name ) );
+        if ( row._pReadParams == nullptr && paramList.empty() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "the action takes no key but one is written", actionName }.appendDetail( " / " ).appendDetail( paramList.front()._name ) );
         // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
         const LoadBotWaitParams* pWait = std::get_if<LoadBotWaitParams>( &outStep._params );
         if ( pWait != nullptr && pWait->getEffectiveMaxWait() < pWait->_minWait )
@@ -267,10 +267,10 @@ namespace sw
         if ( bParent == false )
             return {};
         // 품은 단계 목록은 배열 글이다 — 같은 머리 형식으로 다시 읽는다. 없거나 배열이 아니면 빈 목록이라 아래에서 멈춘다.
-        vector<LoadBotStepHeader> listChild;
-        if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, kChildListKey, listChild ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_listStep has an unknown, missing or unreadable key (the log names it)", actionName } );
-        return readStepList( listChild, outStep._listStep, depth + 1, bPick );
+        vector<LoadBotStepHeader> children;
+        if ( pChildList != nullptr && JSONFields::readListText( pChildList->_value, kChildListKey, children ) == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "_steps has an unknown, missing or unreadable key (the log names it)", actionName } );
+        return readStepList( children, outStep._steps, depth + 1, bPick );
     }
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
@@ -333,7 +333,7 @@ namespace sw
         const expected<void> executor = LoadBotScenarioInternal::readExecutor( head, scenario );
         if ( executor.has_value() == false )
             return unexpected( executor.error() );
-        const expected<void> steps = LoadBotScenarioInternal::readStepList( head._listStep, scenario._listStep, 0, false );
+        const expected<void> steps = LoadBotScenarioInternal::readStepList( head._steps, scenario._steps, 0, false );
         if ( steps.has_value() == false )
             return unexpected( steps.error() );
         return scenario;
@@ -360,7 +360,7 @@ namespace sw
 
     bool LoadBotScenario::hasAction( const LoadBotAction action ) const
     {
-        return LoadBotScenarioInternal::hasActionInSteps( _listStep, action );
+        return LoadBotScenarioInternal::hasActionInSteps( _steps, action );
     }
 
     LoadBotSchedule::LoadBotSchedule( LoadBotPacing pacing )

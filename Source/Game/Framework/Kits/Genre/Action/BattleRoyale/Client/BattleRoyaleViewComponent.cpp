@@ -117,9 +117,9 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Ping Action", Tooltip = "Marks what the player looks at (Mark Component on the same object)" )
         hashed_string _pingAction{};
         PROPERTY( Category = "Scene", DisplayName = "Vehicles", Tooltip = "Objects shown as the vehicles, in vehicle order" )
-        vector<GameObjectHandle> _listVehicleBody{};
+        vector<GameObjectHandle> _vehicleBodies{};
         PROPERTY( Category = "Scene", DisplayName = "Hazards", Tooltip = "Unit objects shown as smoke, fire and bombing areas" )
-        vector<GameObjectHandle> _listHazardBody{};
+        vector<GameObjectHandle> _hazardBodies{};
         PROPERTY( Category = "Scene", DisplayName = "Eye Camera", Tooltip = "Camera of the first person view" )
         GameObjectHandle _eyeCamera{};
         PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera (written over the eye camera every frame)", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
@@ -127,7 +127,7 @@ namespace sw
         PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _aimFieldOfView{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
-        vector<GameObjectHandle> _listPersonBody{};
+        vector<GameObjectHandle> _personBodies{};
         PROPERTY( Category = "Scene", DisplayName = "Zone Disc", Tooltip = "Unit-diameter object scaled to the safe zone" )
         GameObjectHandle _zoneDisc{};
         PROPERTY( Category = "Scene", DisplayName = "Next Zone Disc", Tooltip = "Unit-diameter object scaled to the next safe zone" )
@@ -215,28 +215,28 @@ namespace sw
 
     void BattleRoyaleViewComponent::updateField( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
     {
-        const vector<BattleRoyaleVehicle>& listVehicle = director.getVehicles();
-        for ( size_t index = 0; index < _listVehicleBody.size(); ++index )
+        const vector<BattleRoyaleVehicle>& vehicles = director.getVehicles();
+        for ( size_t index = 0; index < _vehicleBodies.size(); ++index )
         {
-            if ( index >= listVehicle.size() )
+            if ( index >= vehicles.size() )
             {
-                hideBody( manager, _listVehicleBody[index] );
+                hideBody( manager, _vehicleBodies[index] );
                 continue;
             }
             const float3 lift( 0.0f, kVehicleHeight * 0.5f, 0.0f );
-            (void)placeBody( manager, _listVehicleBody[index], director.toAbsolute( listVehicle[index]._position ) + lift, float3( kVehicleWidth, kVehicleHeight, kVehicleLength ) );
+            (void)placeBody( manager, _vehicleBodies[index], director.toAbsolute( vehicles[index]._position ) + lift, float3( kVehicleWidth, kVehicleHeight, kVehicleLength ) );
         }
-        const vector<BattleRoyaleHazard>& listHazard = director.getHazards();
-        for ( size_t index = 0; index < _listHazardBody.size(); ++index )
+        const vector<BattleRoyaleHazard>& hazards = director.getHazards();
+        for ( size_t index = 0; index < _hazardBodies.size(); ++index )
         {
-            if ( index >= listHazard.size() )
+            if ( index >= hazards.size() )
             {
-                hideBody( manager, _listHazardBody[index] );
+                hideBody( manager, _hazardBodies[index] );
                 continue;
             }
-            const BattleRoyaleHazard& hazard = listHazard[index];
+            const BattleRoyaleHazard& hazard = hazards[index];
             const float32             height = hazard._type == BattleRoyaleHazardType::Smoke && hazard.isWaiting() == false ? kSmokeHeight : kFlatHazardHeight;
-            (void)placeBody( manager, _listHazardBody[index], director.toAbsolute( hazard._position ) + float3( 0.0f, height * 0.5f, 0.0f ),
+            (void)placeBody( manager, _hazardBodies[index], director.toAbsolute( hazard._position ) + float3( 0.0f, height * 0.5f, 0.0f ),
                              float3( hazard._radius * 2.0f, height, hazard._radius * 2.0f ) );
         }
     }
@@ -278,19 +278,19 @@ namespace sw
 
     void BattleRoyaleViewComponent::updatePeople( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
     {
-        for ( size_t index = 0; index < _listPersonBody.size(); ++index )
+        for ( size_t index = 0; index < _personBodies.size(); ++index )
         {
             const int32                     person  = static_cast<int32>( index );
             const BattleRoyalePlayer* const pPlayer = director.getMatch().findPlayer( person );
             if ( pPlayer == nullptr || pPlayer->isDead() )
             {
-                hideBody( manager, _listPersonBody[index] );
+                hideBody( manager, _personBodies[index] );
                 continue;
             }
             float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
             if ( director.isPersonProne( person ) )
                 height = _personHeight * kProneHeightRatio;
-            (void)placeBody( manager, _listPersonBody[index], director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( _personWidth, height, _personWidth ) );
+            (void)placeBody( manager, _personBodies[index], director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( _personWidth, height, _personWidth ) );
         }
     }
 

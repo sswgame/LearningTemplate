@@ -23,8 +23,8 @@ namespace
     /** @brief 서브시스템이 불린 순서를 적습니다 — "I:" 초기화, "P:" 멈춤(stop), "S:" 종료, "D:" 소멸. */
     struct SubsystemRecorder
     {
-        vector<string>      _listEvent{};
-        vector<MemoryTag>   _listInitializeMemoryTag{}; ///< 초기화가 불린 동안의 할당 태그(초기화한 순서)
+        vector<string>      _events{};
+        vector<MemoryTag>   _initializeMemoryTags{}; ///< 초기화가 불린 동안의 할당 태그(초기화한 순서)
         string              _failName{};                ///< 이 이름의 초기화가 `_failResult` 를 돌려준다
         SubsystemInitResult _failResult{ SubsystemInitResult::Succeeded };
 
@@ -32,7 +32,7 @@ namespace
         string joinEvents( utf8 type ) const
         {
             string joined;
-            for ( const string& event : _listEvent )
+            for ( const string& event : _events )
             {
                 if ( event[0] != type )
                     continue;
@@ -51,10 +51,10 @@ namespace
     public:
         static constexpr MemoryTag kSubsystemMemoryTag = TTag;
 
-        RecordingTestSubsystem( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> listDependency, SubsystemHostMask host = SubsystemHostMask::All )
+        RecordingTestSubsystem( SubsystemRecorder& recorder, const utf8* pName, vector<const utf8*> dependencies, SubsystemHostMask host = SubsystemHostMask::All )
             : _recorder{ recorder }
             , _pName{ pName }
-            , _listDependency{ std::move( listDependency ) }
+            , _dependencies{ std::move( dependencies ) }
             , _host{ host }
         {
         }
@@ -63,14 +63,14 @@ namespace
         SubsystemInitResult initializeSubsystem() override
         {
             recordEvent( 'I' );
-            _recorder._listInitializeMemoryTag.push_back( Memory::getCurrentMemoryTag() );
+            _recorder._initializeMemoryTags.push_back( Memory::getCurrentMemoryTag() );
             return _recorder._failName == _pName ? _recorder._failResult : SubsystemInitResult::Succeeded;
         }
         void stopSubsystem() override { recordEvent( 'P' ); }
         void shutdownSubsystem() override { recordEvent( 'S' ); }
 
         const utf8*             getSubsystemName() const override { return _pName; }
-        span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+        span<const utf8* const> getSubsystemDependencies() const override { return _dependencies; }
         SubsystemHostMask       getSubsystemHost() const override { return _host; }
 
     private:
@@ -79,13 +79,13 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> eventBuilder;
             eventBuilder.appendFormat( "%#:%#", phase, _pName );
-            _recorder._listEvent.push_back( string( eventBuilder.view() ) );
+            _recorder._events.push_back( string( eventBuilder.view() ) );
         }
 
     private:
         SubsystemRecorder&  _recorder;
         const utf8*         _pName;
-        vector<const utf8*> _listDependency;
+        vector<const utf8*> _dependencies;
         SubsystemHostMask   _host;
     };
     using RecordingSubsystem = RecordingTestSubsystem<>;
@@ -113,13 +113,13 @@ namespace
     /** @brief 이름 목록을 거꾸로 이어 붙입니다. */
     string reverseNames( string_view names )
     {
-        const vector<string_view> listName = StringUtil::split( names, " " );
+        const vector<string_view> nameList = StringUtil::split( names, " " );
         string                    joined;
-        for ( size_t index = listName.size(); index > 0; --index )
+        for ( size_t index = nameList.size(); index > 0; --index )
         {
             if ( joined.empty() == false )
                 joined += ' ';
-            joined.append( listName[index - 1] );
+            joined.append( nameList[index - 1] );
         }
         return joined;
     }
@@ -138,23 +138,23 @@ SW_TEST_CASE( SubsystemCollectionTest, DependenciesOrderAndNameBreaksTies )
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
     SW_EXPECT_EQUAL( string( kRendererShapedOrder ), recorder.joinEvents( 'I' ) );
 
-    static constexpr const utf8* kArrDDependency[] = { "A", "B" };
-    static constexpr const utf8* kArrADependency[] = { "C" };
-    const vector<SubsystemNode>  listNode          = {
-        {"D", kArrDDependency},
+    static constexpr const utf8* kDDependencies[] = { "A", "B" };
+    static constexpr const utf8* kADependencies[] = { "C" };
+    const vector<SubsystemNode>  nodes          = {
+        {"D", kDDependencies},
         {"C",              {}},
         {"B",              {}},
-        {"A", kArrADependency}
+        {"A", kADependencies}
     };
-    const expected<SubsystemGraph> result = SubsystemCollection::computeGraph( listNode );
+    const expected<SubsystemGraph> result = SubsystemCollection::computeGraph( nodes );
     SW_REQUIRE_TRUE( result.has_value() );
     const SubsystemGraph& graph = *result;
     string                order;
-    for ( const uint32 nodeIndex : graph._listOrder )
+    for ( const uint32 nodeIndex : graph._orders )
     {
         if ( order.empty() == false )
             order += ' ';
-        order += listNode[nodeIndex]._pName;
+        order += nodes[nodeIndex]._pName;
     }
     SW_EXPECT_EQUAL( string( "B C A D" ), order );
 }
@@ -208,15 +208,15 @@ SW_TEST_CASE( SubsystemCollectionTest, StopPassRunsBeforeEveryShutdown )
     SubsystemCollection collection;
     addRendererShapedGraph( collection, recorder );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
-    recorder._listEvent.clear();
+    recorder._events.clear();
     collection.shutdownAll();
 
     const size_t count = 8;
-    SW_REQUIRE_EQUAL( count * 2, recorder._listEvent.size() );
-    for ( size_t eventIndex = 0; eventIndex < recorder._listEvent.size(); ++eventIndex )
+    SW_REQUIRE_EQUAL( count * 2, recorder._events.size() );
+    for ( size_t eventIndex = 0; eventIndex < recorder._events.size(); ++eventIndex )
     {
         const utf8 expectedType = eventIndex < count ? 'P' : 'S';
-        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedType, recorder._listEvent[eventIndex] );
+        SW_EXPECT_TRUE_MSG( recorder._events[eventIndex][0] == expectedType, recorder._events[eventIndex] );
     }
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'P' ) );
 }
@@ -270,12 +270,12 @@ SW_TEST_CASE( SubsystemCollectionTest, DestroyRunsAfterEveryShutdownInReverseOrd
         SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
     }
     const size_t count = 8;
-    SW_REQUIRE_EQUAL( count * 4, recorder._listEvent.size() );
+    SW_REQUIRE_EQUAL( count * 4, recorder._events.size() );
     constexpr utf8 kTypeByPass[] = { 'I', 'P', 'S', 'D' };
-    for ( size_t eventIndex = 0; eventIndex < recorder._listEvent.size(); ++eventIndex )
+    for ( size_t eventIndex = 0; eventIndex < recorder._events.size(); ++eventIndex )
     {
         const utf8 expectedType = kTypeByPass[eventIndex / count];
-        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedType, recorder._listEvent[eventIndex] );
+        SW_EXPECT_TRUE_MSG( recorder._events[eventIndex][0] == expectedType, recorder._events[eventIndex] );
     }
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'D' ) );
 }
@@ -302,18 +302,18 @@ SW_TEST_CASE( SubsystemCollectionTest, DestroyWithoutInitializeOnlyDestroys )
  */
 SW_TEST_CASE( SubsystemCollectionTest, DependentsInitializeAfterTheDeclarer )
 {
-    static constexpr const utf8* kArrDependent[] = { "Alpha", "NotRegistered" };
+    static constexpr const utf8* kDependentArray[] = { "Alpha", "NotRegistered" };
     SubsystemNode                later{ "Alpha", {} };
     SubsystemNode                declarer{ "Zulu", {} };
-    declarer._listDependent               = kArrDependent;
+    declarer._dependentList               = kDependentArray;
     const expected<SubsystemGraph> result = SubsystemCollection::computeGraph( { later, declarer } );
     SW_REQUIRE_TRUE( result.has_value() );
     const SubsystemGraph& graph = *result;
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), graph._listOrder.size() );
-    SW_EXPECT_EQUAL( 1u, graph._listOrder[0] ); // Zulu 가 먼저
-    SW_EXPECT_EQUAL( 0u, graph._listOrder[1] );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), graph._listDependency[0].size() );
-    SW_EXPECT_EQUAL( 1u, graph._listDependency[0][0] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), graph._orders.size() );
+    SW_EXPECT_EQUAL( 1u, graph._orders[0] ); // Zulu 가 먼저
+    SW_EXPECT_EQUAL( 0u, graph._orders[1] );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), graph._dependencies[0].size() );
+    SW_EXPECT_EQUAL( 1u, graph._dependencies[0][0] );
 }
 
 /**
@@ -330,13 +330,13 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
     SW_EXPECT_FALSE( collection.sort() );
     SW_EXPECT_EQUAL( string( "Subsystems in or behind a dependency cycle: A B C" ), collection.getError() );
     SW_EXPECT_FALSE( collection.initializeAll( kTestClient ) );
-    SW_EXPECT_TRUE( recorder._listEvent.empty() );
+    SW_EXPECT_TRUE( recorder._events.empty() );
     collection.destroyAll();
     SW_EXPECT_EQUAL( string( "D C B A" ), recorder.joinEvents( 'D' ) );
 
-    static constexpr const utf8*   kArrMissing[] = { "Missing" };
+    static constexpr const utf8*   kMissingArray[] = { "Missing" };
     const expected<SubsystemGraph> missing       = SubsystemCollection::computeGraph( {
-        { "A", kArrMissing }
+        { "A", kMissingArray }
     } );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
@@ -395,13 +395,13 @@ SW_TEST_CASE( SubsystemCollectionTest, DependentsRestartWithTheSameBodies )
             pDevice = &collection.getSubsystem( index );
     }
     SW_REQUIRE_TRUE( pDevice != nullptr );
-    recorder._listEvent.clear();
+    recorder._events.clear();
 
     collection.shutdownDependents( *pDevice );
     SW_EXPECT_EQUAL( string( "SceneDevice RenderThread Renderer" ), recorder.joinEvents( 'P' ) );
     SW_EXPECT_EQUAL( string( "SceneDevice RenderThread Renderer" ), recorder.joinEvents( 'S' ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 6 ), recorder._listEvent.size() );
-    SW_EXPECT_TRUE( recorder._listEvent[2][0] == 'P' && recorder._listEvent[3][0] == 'S' ); // 모두 멈춘 뒤에 종료한다
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 6 ), recorder._events.size() );
+    SW_EXPECT_TRUE( recorder._events[2][0] == 'P' && recorder._events[3][0] == 'S' ); // 모두 멈춘 뒤에 종료한다
 
     SW_EXPECT_TRUE( collection.restartStopped() );
     SW_EXPECT_EQUAL( string( "Renderer RenderThread SceneDevice" ), recorder.joinEvents( 'I' ) );
@@ -409,7 +409,7 @@ SW_TEST_CASE( SubsystemCollectionTest, DependentsRestartWithTheSameBodies )
     SW_EXPECT_EQUAL( string( "Renderer RenderThread SceneDevice" ), recorder.joinEvents( 'I' ) );
 
     // 다시 선 것도 성공한 초기화 한 번마다 stop · 종료를 한 번씩 받는다.
-    recorder._listEvent.clear();
+    recorder._events.clear();
     collection.shutdownAll();
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'P' ) );
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'S' ) );
@@ -436,7 +436,7 @@ SW_TEST_CASE( SubsystemCollectionTest, FailedRestartLeavesTheRestStopped )
     recorder._failResult = SubsystemInitResult::Failed;
     SW_EXPECT_FALSE( collection.restartStopped() );
 
-    recorder._listEvent.clear();
+    recorder._events.clear();
     collection.shutdownAll();
     SW_EXPECT_EQUAL( string( "Tools Scene Resource Renderer Device Config" ), recorder.joinEvents( 'P' ) );
     SW_EXPECT_EQUAL( string( "Tools Scene Resource Renderer Device Config" ), recorder.joinEvents( 'S' ) );
@@ -457,12 +457,12 @@ SW_TEST_CASE( SubsystemCollectionTest, InitializeRunsUnderTheSubsystemMemoryTag 
     SubsystemCollection collection;
     addRendererShapedGraph( collection, recorder );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 8 ), recorder._listInitializeMemoryTag.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 8 ), recorder._initializeMemoryTags.size() );
     // 순서: Config Device Renderer RenderThread Resource Scene SceneDevice Tools
-    SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[0] == MemoryTag::EngineMisc );
-    SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[1] == MemoryTag::RenderCPU );
-    SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[4] == MemoryTag::Asset );
-    SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[5] == MemoryTag::Scene );
+    SW_EXPECT_TRUE( recorder._initializeMemoryTags[0] == MemoryTag::EngineMisc );
+    SW_EXPECT_TRUE( recorder._initializeMemoryTags[1] == MemoryTag::RenderCPU );
+    SW_EXPECT_TRUE( recorder._initializeMemoryTags[4] == MemoryTag::Asset );
+    SW_EXPECT_TRUE( recorder._initializeMemoryTags[5] == MemoryTag::Scene );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == callerTag ); // 구간이 끝나면 부른 쪽의 태그로 돌아온다(선 엔진의 주 스레드는 Unknown 이 아닐 수 있다)
 
     // 한 형식이 여러 용도를 맡는 짝은 형식 상수가 아니라 만들 때 받은 용도로 시작한다.
@@ -489,11 +489,11 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsEverySubsystem 
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "First", vector<const utf8*>{} ) );
     SubsystemTimingReport::enableTiming( collection );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
-    const vector<SubsystemCollection::SubsystemTiming>& listInitTiming = collection.getInitTimings();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listInitTiming.size() );
-    SW_EXPECT_EQUAL( string( "First" ), string( listInitTiming[0]._pName ) ); // 초기화한 순서
-    SW_EXPECT_EQUAL( string( "Second" ), string( listInitTiming[1]._pName ) );
-    SW_EXPECT_TRUE( listInitTiming[0]._micros >= 0 && listInitTiming[1]._micros >= 0 );
+    const vector<SubsystemCollection::SubsystemTiming>& initTimings = collection.getInitTimings();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), initTimings.size() );
+    SW_EXPECT_EQUAL( string( "First" ), string( initTimings[0]._pName ) ); // 초기화한 순서
+    SW_EXPECT_EQUAL( string( "Second" ), string( initTimings[1]._pName ) );
+    SW_EXPECT_TRUE( initTimings[0]._micros >= 0 && initTimings[1]._micros >= 0 );
     collection.shutdownAll();
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), collection.getShutdownTimings().size() );
     SW_EXPECT_EQUAL( string( "Second" ), string( collection.getShutdownTimings()[0]._pName ) ); // 내린 순서
@@ -507,12 +507,12 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsEverySubsystem 
 /** @brief [SubsystemTimingReportTest] 요약 글은 오래 걸린 순 `이름=ms` 이고 1 ms 미만은 뺀다 */
 SW_TEST_CASE( SubsystemTimingReportTest, DescribeSortsByCostAndDropsSubMillisecond )
 {
-    const vector<SubsystemCollection::SubsystemTiming> listTiming = {
+    const vector<SubsystemCollection::SubsystemTiming> timings = {
         {"Fast",  3000},
         {"Tiny",   999},
         {"Slow", 12500}
     };
-    SW_EXPECT_EQUAL( string( "Slow=12, Fast=3" ), SubsystemTimingReport::describe( listTiming ) );
+    SW_EXPECT_EQUAL( string( "Slow=12, Fast=3" ), SubsystemTimingReport::describe( timings ) );
     SW_EXPECT_TRUE( SubsystemTimingReport::describe( {} ).empty() );
 }
 
@@ -521,14 +521,14 @@ SW_TEST_CASE( SubsystemTimingReportTest, DescribeSortsByCostAndDropsSubMilliseco
  */
 SW_TEST_CASE( DelegateGameInstanceSubsystemTest, BoundaryReachesTheOwnerFunctions )
 {
-    static constexpr const utf8*  kArrDependency[] = { "Owner" };
-    vector<GameInstanceBoundary>  listBoundary;
+    static constexpr const utf8*  kDependencies[] = { "Owner" };
+    vector<GameInstanceBoundary>  boundaries;
     const utf8*                   pRemainingName = "leftover";
     DelegateGameInstanceSubsystem subsystem(
-        "OwnerInstanceState", kArrDependency, kTestClient,
-        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [&listBoundary, &pRemainingName]( GameInstanceBoundary boundary )
+        "OwnerInstanceState", kDependencies, kTestClient,
+        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [&boundaries, &pRemainingName]( GameInstanceBoundary boundary )
     {
-        listBoundary.push_back( boundary );
+        boundaries.push_back( boundary );
         pRemainingName = nullptr;
     } ),
         SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [&pRemainingName]()
@@ -541,12 +541,12 @@ SW_TEST_CASE( DelegateGameInstanceSubsystemTest, BoundaryReachesTheOwnerFunction
     SW_REQUIRE_TRUE( subsystem.findGameInstanceStateName() != nullptr ); // 비우기 전에는 남은 상태를 이름으로 알린다
     SW_EXPECT_EQUAL( string( "leftover" ), string( subsystem.findGameInstanceStateName() ) );
     subsystem.resetGameInstanceState( GameInstanceBoundary::Ended );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listBoundary.size() );
-    SW_EXPECT_TRUE( listBoundary[0] == GameInstanceBoundary::Ended );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), boundaries.size() );
+    SW_EXPECT_TRUE( boundaries[0] == GameInstanceBoundary::Ended );
     SW_EXPECT_TRUE( subsystem.findGameInstanceStateName() == nullptr );
     subsystem.resetGameInstanceState( GameInstanceBoundary::Starting );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listBoundary.size() );
-    SW_EXPECT_TRUE( listBoundary[1] == GameInstanceBoundary::Starting );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), boundaries.size() );
+    SW_EXPECT_TRUE( boundaries[1] == GameInstanceBoundary::Starting );
 
     DelegateGameInstanceSubsystem unbound( "Unbound", {}, SubsystemHostMask::All, {}, {} );
     unbound.resetGameInstanceState( GameInstanceBoundary::Ended );

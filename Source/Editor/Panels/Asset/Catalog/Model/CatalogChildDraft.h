@@ -38,7 +38,7 @@ namespace sw::editor
         [[nodiscard]] optional<int32> find( const CatalogChildPath& path ) const;
         /** @brief 경로의 원소를 없으면 위부터 열쇠만 적어 만듭니다. 실패하면 비어 있고 이유는 문서의 상태 글에 있습니다. */
         [[nodiscard]] optional<int32> ensure( const CatalogChildPath& path );
-        [[nodiscard]] bool            appendChild( int32 ownerIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute );
+        [[nodiscard]] bool            appendChild( int32 ownerIndex, string_view name, const vector<CatalogXMLNewAttribute>& attributes );
         /** @brief 원소의 원문을 그대로 @p ownerIndex 의 마지막 자식으로 옮깁니다. */
         [[nodiscard]] bool moveToEnd( int32 elementIndex );
         [[nodiscard]] bool setAttribute( int32 elementIndex, string_view name, string_view value );

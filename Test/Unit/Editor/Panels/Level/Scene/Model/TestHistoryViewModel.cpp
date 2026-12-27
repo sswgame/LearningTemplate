@@ -50,9 +50,9 @@ SW_TEST_CASE( HistoryViewModelTest, GatherAndJumpFollowTheStack )
     sw::editor::EditorUndoHistorySnapshot state;
     state.captureFrom( &stack );
     SW_EXPECT_TRUE( state._bAvailable );
-    SW_REQUIRE_TRUE( state._listLabel.size() == 2u );
-    SW_EXPECT_TRUE( state._listLabel[0] == "Move" );
-    SW_EXPECT_TRUE( state._listLabel[1] == "Command" );
+    SW_REQUIRE_TRUE( state._labels.size() == 2u );
+    SW_EXPECT_TRUE( state._labels[0] == "Move" );
+    SW_EXPECT_TRUE( state._labels[1] == "Command" );
     SW_EXPECT_TRUE( state._currentIndex == 2u );
     SW_EXPECT_TRUE( state._bCanUndo && state._bCanRedo == false );
 

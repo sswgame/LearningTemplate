@@ -23,9 +23,9 @@ namespace sw
              *        다시 켤 때까지 "안" 으로 남았다 — 언리얼 콜리전 끔 → EndOverlap · Godot `monitoring` 끔과 같게 나간다. 다시 켜지면 다음 갱신에서 진입한다.
              */
             template <typename T>
-            static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutListScratch )
+            static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutScratchList )
             {
-                manager.forEachInactiveRegistered<T>( inoutListScratch, [&manager]( T& zone )
+                manager.forEachInactiveRegistered<T>( inoutScratchList, [&manager]( T& zone )
                 { zone.releaseOccupants( manager ); } );
             }
 
@@ -39,7 +39,7 @@ namespace sw
     } // namespace
 
     ZoneSystem::ZoneSystem()
-        : _listHandleScratch{}
+        : _handleScratchList{}
     {
     }
 
@@ -74,17 +74,17 @@ namespace sw
     {
         if ( deltaTime > GameSeconds{} )
         {
-            ZoneSystemInternal::releaseInactive<ZoneVolumeComponent>( manager, _listHandleScratch );
-            ZoneSystemInternal::releaseInactive<ZoneContactComponent>( manager, _listHandleScratch );
-            manager.forEachActiveRegistered<ZoneVolumeComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneVolumeComponent& volume )
+            ZoneSystemInternal::releaseInactive<ZoneVolumeComponent>( manager, _handleScratchList );
+            ZoneSystemInternal::releaseInactive<ZoneContactComponent>( manager, _handleScratchList );
+            manager.forEachActiveRegistered<ZoneVolumeComponent>( _handleScratchList, [&manager, deltaTime]( ZoneVolumeComponent& volume )
             { volume.updateZone( manager, deltaTime.count() ); } );
-            manager.forEachActiveRegistered<ZoneContactComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneContactComponent& contact )
+            manager.forEachActiveRegistered<ZoneContactComponent>( _handleScratchList, [&manager, deltaTime]( ZoneContactComponent& contact )
             { contact.updateContacts( manager, deltaTime.count() ); } );
         }
-        manager.forEachActiveRegistered<RemoveStacksOnJumpComponent>( _listHandleScratch, []( RemoveStacksOnJumpComponent& escape )
+        manager.forEachActiveRegistered<RemoveStacksOnJumpComponent>( _handleScratchList, []( RemoveStacksOnJumpComponent& escape )
         { escape.updateRemoveStacksOnJump(); } );
         // 화면 반응은 이번 프레임 볼륨 · 접촉이 건 태그를 본다(일시정지면 가중치가 그대로다).
-        manager.forEachActiveRegistered<TagPostProcessComponent>( _listHandleScratch, [&manager, deltaTime]( TagPostProcessComponent& screen )
+        manager.forEachActiveRegistered<TagPostProcessComponent>( _handleScratchList, [&manager, deltaTime]( TagPostProcessComponent& screen )
         { screen.updateScreen( manager, deltaTime.count() ); } );
     }
 } // namespace sw

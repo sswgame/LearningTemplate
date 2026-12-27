@@ -52,16 +52,16 @@ def make_online_files(name: str) -> dict[str, str]:
     "_name": "Game_{name}",
     "_type": "Kit",
     "_description": "{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
-    "_listDependency": [
+    "_dependencies": [
         {{
             "_name": "GameFramework"
         }}
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]
@@ -179,7 +179,7 @@ namespace sw
     "_name": "Game_Server_{name}",
     "_type": "Kit",
     "_description": "{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
-    "_listDependency": [
+    "_dependencies": [
         {{
             "_name": "GameFramework"
         }},
@@ -190,11 +190,11 @@ namespace sw
             "_name": "Game_{name}"
         }}
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Server"
     ]
 }}
@@ -354,7 +354,7 @@ def add_kit_name(text: str, name: str) -> str:
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`create-kit` 이 찍는다).
-NEXT_STEP = f"add the kit to the online config `{ScriptMember.OnlineServerConfig._mapKit}` (and Programs/OnlineLoadBot to run its tests)"
+NEXT_STEP = f"add the kit to the online config `{ScriptMember.OnlineServerConfig._kitMap}` (and Programs/OnlineLoadBot to run its tests)"
 #: 키트마다 한 줄씩 더하는 중앙 표 — (저장소 기준 경로, 줄을 더하는 함수).
 LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))
 
@@ -375,7 +375,7 @@ def _make_manifest(name: str, kind: str, description: str, dependencies: list[st
 
     dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
     return (f'{{\n    "_name": "{name}",\n    "_type": "{kind}",\n    "_description": "{description}",\n'
-            f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + ",\n" + make_list("_listTarget", targets) + "\n}\n")
+            f'    "_dependencies": [\n{dependency_rows}\n    ],\n' + make_list("_configurations", configurations) + ",\n" + make_list("_targets", targets) + "\n}\n")
 
 
 def _make_game_mode_files(name: str, include: str) -> dict[str, str]:
@@ -600,10 +600,10 @@ namespace sw
     XMLElementReadResult {name}Catalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {{
         using Element                          = XMLCatalogElement<{name}Catalog>;
-        static constexpr Element kArrElement[] = {{
+        static constexpr Element kElements[] = {{
             Element::of<&{name}Catalog::_catalog>( "Entry" ),
         }};
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement ); // 틀린 항목이 하나라도 있으면 로드 실패다
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements ); // 틀린 항목이 하나라도 있으면 로드 실패다
     }}
 
     /** @brief `{name}Catalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
@@ -759,9 +759,9 @@ namespace sw::editor
         {{
             static constexpr int32 kOrder = 900;
 
-            static bool hasEntry( const vector<shared_ptr<const {name}Catalog>>& listCatalog, const CatalogKey<{name}Def>& key )
+            static bool hasEntry( const vector<shared_ptr<const {name}Catalog>>& catalogs, const CatalogKey<{name}Def>& key )
             {{
-                for ( const shared_ptr<const {name}Catalog>& pCatalog : listCatalog )
+                for ( const shared_ptr<const {name}Catalog>& pCatalog : catalogs )
                 {{
                     if ( pCatalog->findEntry( key ) != nullptr )
                         return true;
@@ -771,21 +771,21 @@ namespace sw::editor
 
             static void validateEntries( const GameObjectManager& manager, EditorMapCheckReport& outReport )
             {{
-                vector<shared_ptr<const {name}Catalog>> listCatalog;
-                vector<const AssetTypeDesc*>             listType;
+                vector<shared_ptr<const {name}Catalog>> catalogs;
+                vector<const AssetTypeDesc*>             types;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {{
-                    AssetTypeRegistry::collectPathMatches( assetID, listType );
-                    if ( listType.size() != 1 || string_view{{ listType[0]->_name }} != string_view{{ {name}Catalog::kAssetType._name }} )
+                    AssetTypeRegistry::collectPathMatches( assetID, types );
+                    if ( types.size() != 1 || string_view{{ types[0]->_name }} != string_view{{ {name}Catalog::kAssetType._name }} )
                         continue;
                     const shared_ptr<const {name}Catalog> pCatalog = SharedAssetCache<{name}Catalog>::acquire( assetID ).snapshot();
                     if ( pCatalog != nullptr )
-                        listCatalog.push_back( pCatalog ); // 읽지 못하는 카탈로그는 카탈로그 검사가 알린다
+                        catalogs.push_back( pCatalog ); // 읽지 못하는 카탈로그는 카탈로그 검사가 알린다
                 }}
                 for ( const {name}Component* pComponent : manager.getComponentRegistry().getAll<{name}Component>() )
                 {{
                     const CatalogKey<{name}Def>& key = pComponent->getEntry();
-                    if ( key.empty() || hasEntry( listCatalog, key ) )
+                    if ( key.empty() || hasEntry( catalogs, key ) )
                         continue; // 빈 필수 칸은 오브젝트 검증이 알린다
                     const hashed_string                      label = pComponent->getOwner().getName();
                     StringBuilder<constant::buffer::kMax256> message;

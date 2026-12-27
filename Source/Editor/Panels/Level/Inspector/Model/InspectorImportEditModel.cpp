@@ -117,8 +117,8 @@ namespace sw::editor
         {
             _assetID.clear();
             _metaText.clear();
-            _listRow.clear();
-            _listMaterialSlot.clear();
+            _rows.clear();
+            _materialSlots.clear();
             _type = SourceType::None;
             return false;
         }
@@ -131,40 +131,40 @@ namespace sw::editor
         AssetMeta meta;
         if ( readMeta( meta ) == false )
         {
-            _listRow.clear();
-            _listMaterialSlot.clear();
+            _rows.clear();
+            _materialSlots.clear();
             _ruleName.clear();
             _error = "The .meta of this asset cannot be read (see the log).";
             return true;
         }
-        rebuild( meta._listImportOverride );
+        rebuild( meta._importOverrides );
         rebuildMaterialSlots();
         return true;
     }
 
-    string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& listOverride, bool bFillRows )
+    string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& overrides, bool bFillRows )
     {
         if ( _type == SourceType::Model )
         {
             ModelImportConfig config;
             if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
                 return "The model import rules cannot be read (see the log).";
-            const ModelImportRuleMatch match = config.resolveRule( _assetID, listOverride );
+            const ModelImportRuleMatch match = config.resolveRule( _assetID, overrides );
             if ( bFillRows )
             {
                 _ruleName = match._bMatched ? match._rule._name : string{};
-                appendRows( *ModelImportRule::StaticType(), &match._rule, listOverride );
+                appendRows( *ModelImportRule::StaticType(), &match._rule, overrides );
             }
             return match._error;
         }
         TextureImportConfig config;
         if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return "The texture import rules cannot be read (see the log).";
-        const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
+        const TextureImportRuleMatch match = config.resolveRule( _assetID, overrides );
         if ( bFillRows )
         {
             _ruleName = match._bMatched ? string( getEnumName( match._rule._type ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
-            appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
+            appendRows( *TextureImportRule::StaticType(), &match._rule, overrides );
         }
         return match._error;
     }
@@ -174,14 +174,14 @@ namespace sw::editor
         return _type != SourceType::None && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
-    void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& listOverride )
+    void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& overrides )
     {
-        _listRow.clear();
+        _rows.clear();
         _ruleName.clear();
-        _error = resolve( listOverride, true );
+        _error = resolve( overrides, true );
     }
 
-    void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
+    void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& overrides )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : ruleType.getProperties() )
@@ -191,40 +191,40 @@ namespace sw::editor
             if ( AssetImportPathFilter::isSelectorKey( row._key ) )
                 continue; // 규칙을 고르는 칸은 예외로 쓸 수 없어 표에도 보이지 않는다(임포터와 같은 판정)
             row._valueText = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pRule }, context );
-            _listRow.push_back( std::move( row ) );
+            _rows.push_back( std::move( row ) );
         }
         // 예외 칸은 서술의 글 그대로 보인다(고칠 때 같은 꼴로 친다). 규칙 구조체에 칸이 없는 예외(틀린 키)는 줄을 더한다.
-        for ( const AssetImportOverride& entry : listOverride )
+        for ( const AssetImportOverride& entry : overrides )
         {
             InspectorImportRow* pRow = nullptr;
-            for ( InspectorImportRow& row : _listRow )
+            for ( InspectorImportRow& row : _rows )
             {
                 if ( row._key == entry._key )
                     pRow = &row;
             }
             if ( pRow == nullptr )
             {
-                _listRow.push_back( InspectorImportRow{ entry._key, string{}, 0 } );
-                pRow = &_listRow.back();
+                _rows.push_back( InspectorImportRow{ entry._key, string{}, 0 } );
+                pRow = &_rows.back();
             }
             pRow->_valueText = entry._value;
             pRow->_bOverride = SW_TRUE;
         }
     }
 
-    bool InspectorImportEditModel::writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel )
+    bool InspectorImportEditModel::writeOverrides( const vector<AssetImportOverride>& overrides, string_view undoLabel )
     {
         AssetMeta meta;
         if ( readMeta( meta ) == false )
             return false;
         // 임포터와 같은 해석으로 먼저 본다 — 모르는 키 · 틀린 값은 서술에 쓰지 않는다(쓰면 그 원본의 임포트가 진다).
-        const string resolveError = resolve( listOverride, false );
+        const string resolveError = resolve( overrides, false );
         if ( resolveError.empty() == false )
         {
             _error = resolveError;
             return false;
         }
-        meta._listImportOverride = listOverride;
+        meta._importOverrides = overrides;
         return writeMeta( meta, undoLabel );
     }
 
@@ -255,9 +255,9 @@ namespace sw::editor
         const optional<string> overrideText = InspectorImportEditModelInternal::makeOverrideText( valueText );
         if ( overrideText.has_value() == false )
             return false;
-        vector<AssetImportOverride> listOverride = meta._listImportOverride;
-        bool                        bFound       = false;
-        for ( AssetImportOverride& entry : listOverride )
+        vector<AssetImportOverride> overrides = meta._importOverrides;
+        bool                        bFound    = false;
+        for ( AssetImportOverride& entry : overrides )
         {
             if ( string_view{ entry._key } == key )
             {
@@ -270,9 +270,9 @@ namespace sw::editor
             AssetImportOverride entry;
             entry._key   = string{ key };
             entry._value = *overrideText;
-            listOverride.push_back( std::move( entry ) );
+            overrides.push_back( std::move( entry ) );
         }
-        return writeOverrides( listOverride, "Edit Import Setting" );
+        return writeOverrides( overrides, "Edit Import Setting" );
     }
 
     bool InspectorImportEditModel::clearOverride( string_view key )
@@ -280,27 +280,27 @@ namespace sw::editor
         AssetMeta meta;
         if ( readMeta( meta ) == false )
             return false;
-        vector<AssetImportOverride> listOverride = meta._listImportOverride;
-        const size_t                countBefore  = listOverride.size();
-        (void)VectorUtil::removeIf( listOverride, [key]( const AssetImportOverride& entry )
+        vector<AssetImportOverride> overrides   = meta._importOverrides;
+        const size_t                countBefore = overrides.size();
+        (void)VectorUtil::removeIf( overrides, [key]( const AssetImportOverride& entry )
         { return string_view{ entry._key } == key; } ); // 지운 수는 아래 크기 비교가 본다
-        if ( listOverride.size() == countBefore )
+        if ( overrides.size() == countBefore )
             return true;
-        return writeOverrides( listOverride, "Revert Import Setting" );
+        return writeOverrides( overrides, "Revert Import Setting" );
     }
 
     void InspectorImportEditModel::rebuildMaterialSlots()
     {
-        _listMaterialSlot.clear();
+        _materialSlots.clear();
         if ( _type != SourceType::Model )
             return;
-        const expected<vector<ModelMaterialSlot>> listSlot = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
-        if ( listSlot.has_value() == false )
+        const expected<vector<ModelMaterialSlot>> slots = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
+        if ( slots.has_value() == false )
         {
-            _error = toString( listSlot.error() );
+            _error = toString( slots.error() );
             return;
         }
-        _listMaterialSlot = *listSlot;
+        _materialSlots = *slots;
     }
 
     bool InspectorImportEditModel::extractMaterials()
@@ -328,10 +328,10 @@ namespace sw::editor
         AssetMeta meta;
         if ( _type != SourceType::Model || readMeta( meta ) == false )
             return false;
-        const size_t countBefore = meta._listMaterialRemap.size();
-        (void)VectorUtil::removeIf( meta._listMaterialRemap, [slot]( const AssetMaterialRemap& remap )
+        const size_t countBefore = meta._materialRemaps.size();
+        (void)VectorUtil::removeIf( meta._materialRemaps, [slot]( const AssetMaterialRemap& remap )
         { return slot.empty() || string_view{ remap._slot } == slot; } ); // 지운 수는 아래 크기 비교가 본다
-        if ( meta._listMaterialRemap.size() == countBefore )
+        if ( meta._materialRemaps.size() == countBefore )
             return true;
         return writeMeta( meta, "Clear Material Remap" );
     }

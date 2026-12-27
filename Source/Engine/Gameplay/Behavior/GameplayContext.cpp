@@ -10,16 +10,16 @@ namespace sw
     {
         for ( uint32 index = 0; index < _slotCount; ++index )
         {
-            if ( _arrSlot[index]._id == slotID )
+            if ( _slots[index]._id == slotID )
             {
-                _arrSlot[index]._pValue = pValue;
+                _slots[index]._pValue = pValue;
                 return;
             }
         }
         if ( SW_ENSURE( _slotCount < kMaxSlot, "GameplayContext: slot %# does not fit - raise kMaxSlot (%#)", slotID, kMaxSlot ) == false )
             return;
-        _arrSlot[_slotCount]._id     = slotID;
-        _arrSlot[_slotCount]._pValue = pValue;
+        _slots[_slotCount]._id     = slotID;
+        _slots[_slotCount]._pValue = pValue;
         ++_slotCount;
     }
 } // namespace sw

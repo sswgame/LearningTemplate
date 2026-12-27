@@ -1,6 +1,6 @@
 /**
  * @file TradeKitConfig.h
- * @brief 거래 키트의 서버 설정입니다(`_mapKit` 의 `trade` 객체).
+ * @brief 거래 키트의 서버 설정입니다(`_kitMap` 의 `trade` 객체).
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -38,12 +38,12 @@ namespace sw
     struct TradeKitConfig
     {
         REFLECT_BODY();
-        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_listTradableDefinitionID` 가운데 하나는 비어 있지 않아야 합니다. */
+        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_tradableDefinitionIDs` 가운데 하나는 비어 있지 않아야 합니다. */
         PROPERTY()
-        vector<LedgerAssetType> _listTradableType{};
+        vector<LedgerAssetType> _tradableTypes{};
         /** @brief 거래할 수 있는 정의 id 입니다(예: `cur.gold`). 인스턴스 아이템은 정의 id `item.<정의>` 로 맞춘다(`LedgerAssetID::getDefinitionID`). */
         PROPERTY()
-        vector<string> _listTradableDefinitionID{};
+        vector<string> _tradableDefinitionIDs{};
         /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
         PROPERTY( Required, Min = 1 )
         int32 _maxLegsPerSide{ 0 };

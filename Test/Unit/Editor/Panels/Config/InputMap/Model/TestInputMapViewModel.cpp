@@ -228,7 +228,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     const ActionBinding* pBinding = document.getInputMap().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
     SW_EXPECT_TRUE( pBinding->_type == BindingType::Shortcut );
-    SW_EXPECT_TRUE( pBinding->_arrSlot[0] == InputKey::fromKey( Key::D ) );
+    SW_EXPECT_TRUE( pBinding->_slots[0] == InputKey::fromKey( Key::D ) );
     SW_EXPECT_EQUAL( ctrl, pBinding->_modifierMask );
 
     // 수식 키 없이 잡으면 단일 키가 된다 — 수식 키가 남으면 Ctrl+D 로 읽힌다.
@@ -260,7 +260,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
     InputMapCaptureFrame released{};
     document.advanceKeyCapture( released );
     SW_EXPECT_FALSE( document.isCapturingKey() );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_arrSlot[0] == InputKey::fromKey( Key::LeftShift ) );
+    SW_EXPECT_TRUE( document.getInputMap().getBinding( hashed_string( "Run" ), 0 )->_slots[0] == InputKey::fromKey( Key::LeftShift ) );
 }
 
 SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
@@ -296,7 +296,7 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     document.beginNewBindingCapture();
     SW_REQUIRE_TRUE( document.finishSlotCapture( button ) );
     SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_arrSlot[0] == button );
+    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_slots[0] == button );
 
     document.beginKeyCapture( 1 ); // 단일 바인딩은 버튼을 바꿀 수 있다
     SW_EXPECT_TRUE( document.finishSlotCapture( InputKey::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
@@ -349,15 +349,15 @@ SW_TEST_CASE( InputMapViewModelTest, FilterLooksAtNameAndKey )
     Util::addKeyBinding( document, "Jump", Key::Space );
     Util::addKeyBinding( document, "Fire", Key::F );
 
-    vector<hashed_string> listAction;
-    document.collectVisibleActions( EditorListFilter{ string_view( "" ) }, listAction );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listAction.size() );
-    document.collectVisibleActions( EditorListFilter{ string_view( "fir" ) }, listAction );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listAction.size() );
-    SW_EXPECT_TRUE( listAction[0] == hashed_string( "Fire" ) );
-    document.collectVisibleActions( EditorListFilter{ string_view( "space" ) }, listAction );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listAction.size() );
-    SW_EXPECT_TRUE( listAction[0] == hashed_string( "Jump" ) );
+    vector<hashed_string> actions;
+    document.collectVisibleActions( EditorListFilter{ string_view( "" ) }, actions );
+    SW_EXPECT_EQUAL( size_t{ 2 }, actions.size() );
+    document.collectVisibleActions( EditorListFilter{ string_view( "fir" ) }, actions );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, actions.size() );
+    SW_EXPECT_TRUE( actions[0] == hashed_string( "Fire" ) );
+    document.collectVisibleActions( EditorListFilter{ string_view( "space" ) }, actions );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, actions.size() );
+    SW_EXPECT_TRUE( actions[0] == hashed_string( "Jump" ) );
 }
 
 // ---------------------------------------------------------------------- 충돌
@@ -366,68 +366,68 @@ SW_TEST_CASE( InputMapViewModelTest, FilterLooksAtNameAndKey )
 SW_TEST_CASE( InputMapConflictsTest, SameKeyWithDifferentTriggersIsNotAConflict )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapConflict> conflicts;
     map.bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_TRUE( listConflict.empty() );
+    InputMapConflict::collect( map, conflicts );
+    SW_EXPECT_TRUE( conflicts.empty() );
 
     map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
-    SW_EXPECT_TRUE( listConflict[0]._actionA == hashed_string( "Dodge" ) );
-    SW_EXPECT_TRUE( listConflict[0]._actionB == hashed_string( "Jump" ) );
+    InputMapConflict::collect( map, conflicts );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, conflicts.size() );
+    SW_EXPECT_TRUE( conflicts[0]._actionA == hashed_string( "Dodge" ) );
+    SW_EXPECT_TRUE( conflicts[0]._actionB == hashed_string( "Jump" ) );
 }
 
 // 합성 축은 누르는 동안 값을 읽으므로 발화 규칙과 상관없이 겹친다.
 SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapConflict> conflicts;
     map.bindAxis1DComposite( hashed_string( "Move" ), Key::A, Key::D, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
-    SW_EXPECT_TRUE( listConflict[0]._slot == InputKey::fromKey( Key::D ) );
+    InputMapConflict::collect( map, conflicts );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, conflicts.size() );
+    SW_EXPECT_TRUE( conflicts[0]._slot == InputKey::fromKey( Key::D ) );
 }
 
 // 조합은 조합 전체가 같아야 겹치고, 레이어가 다르면 겹치지 않는다.
 SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapConflict> conflicts;
     const uint8              ctrl = static_cast<uint8>( ModifierKey::Ctrl );
     map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_TRUE( listConflict.empty() );
+    InputMapConflict::collect( map, conflicts );
+    SW_EXPECT_TRUE( conflicts.empty() );
 
     map.bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listConflict.size() );
+    InputMapConflict::collect( map, conflicts );
+    SW_EXPECT_EQUAL( size_t{ 1 }, conflicts.size() );
 }
 
 // 충돌 칸은 고른 액션 쪽에서 본 줄을 받는다.
 SW_TEST_CASE( InputMapConflictsTest, ViewIsSeenFromTheAction )
 {
     InputMap                 map;
-    vector<InputMapConflict> listConflict;
+    vector<InputMapConflict> conflicts;
     map.bind( hashed_string( "A" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "A" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
-    InputMapConflict::collect( map, listConflict );
-    SW_EXPECT_TRUE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 1 ) );
-    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "A" ), 0 ) );
-    SW_EXPECT_FALSE( InputMapConflict::hasConflict( listConflict, hashed_string( "C" ) ) );
+    InputMapConflict::collect( map, conflicts );
+    SW_EXPECT_TRUE( InputMapConflict::hasConflict( conflicts, hashed_string( "A" ), 1 ) );
+    SW_EXPECT_FALSE( InputMapConflict::hasConflict( conflicts, hashed_string( "A" ), 0 ) );
+    SW_EXPECT_FALSE( InputMapConflict::hasConflict( conflicts, hashed_string( "C" ) ) );
 
-    vector<InputMapConflictView> listView;
-    InputMapConflict::collectForAction( listConflict, hashed_string( "B" ), listView );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listView.size() );
-    SW_EXPECT_TRUE( listView[0]._otherAction == hashed_string( "A" ) );
-    SW_EXPECT_EQUAL( uint32{ 0 }, listView[0]._bindIndex );
-    SW_EXPECT_EQUAL( uint32{ 1 }, listView[0]._otherBindIndex );
+    vector<InputMapConflictView> views;
+    InputMapConflict::collectForAction( conflicts, hashed_string( "B" ), views );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, views.size() );
+    SW_EXPECT_TRUE( views[0]._otherAction == hashed_string( "A" ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, views[0]._bindIndex );
+    SW_EXPECT_EQUAL( uint32{ 1 }, views[0]._otherBindIndex );
 }
 
 // 다시 잡아 겹치면 바꾸되 알린다. 충돌 표는 바인딩 번호가 바뀐 때만 다시 모으므로, 바인딩을 바꾸는 모든 길(액션 지우기 포함)이 번호를 올려야 한다.
@@ -539,15 +539,15 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
 /** @brief [InputMapViewModelTest] 깨진 묶음 글(바이트 수가 글보다 길다 · 빈 글)은 나누지 않는다 */
 SW_TEST_CASE( InputMapViewModelTest, BrokenSourceListTextIsRejected )
 {
-    vector<InputMapSourceText> listSource;
-    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "a.input.xml\n99\n<InputMap/>", listSource ) );
-    listSource.clear();
-    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "", listSource ) );
-    listSource.clear();
-    SW_REQUIRE_TRUE( InputMapViewModel::parseSourceListText( "a.input.xml\n3\nabcb.input.xml\n0\n", listSource ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
-    SW_EXPECT_EQUAL( string( "abc" ), listSource[0]._text );
-    SW_EXPECT_EQUAL( string( "b.input.xml" ), listSource[1]._assetPath );
+    vector<InputMapSourceText> sources;
+    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "a.input.xml\n99\n<InputMap/>", sources ) );
+    sources.clear();
+    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "", sources ) );
+    sources.clear();
+    SW_REQUIRE_TRUE( InputMapViewModel::parseSourceListText( "a.input.xml\n3\nabcb.input.xml\n0\n", sources ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, sources.size() );
+    SW_EXPECT_EQUAL( string( "abc" ), sources[0]._text );
+    SW_EXPECT_EQUAL( string( "b.input.xml" ), sources[1]._assetPath );
 }
 
 SW_TEST_FILE_END()

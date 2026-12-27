@@ -231,7 +231,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = SocialLimit::kMaxLinkPage )
-        vector<SocialLink> _listLink{}; ///< 상한은 `SocialLimit::kMaxLinkPage` 와 같다
+        vector<SocialLink> _linkList{}; ///< 상한은 `SocialLimit::kMaxLinkPage` 와 같다
     };
 
     /** @brief 친구 접속 상태(`FriendPresence`)의 응답입니다. */
@@ -240,7 +240,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = SocialLimit::kMaxFriend )
-        vector<SocialPresence> _listPresence{}; ///< 상한은 `SocialLimit::kMaxFriend` 와 같다
+        vector<SocialPresence> _presences{}; ///< 상한은 `SocialLimit::kMaxFriend` 와 같다
     };
 
     /** @brief 길드 정보의 응답입니다(`GuildCreate` 는 id 와 이름, `GuildGet` 은 전체 정보). */
@@ -260,11 +260,11 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxStoragePage )
-        vector<GuildStorageItem> _listStorage{}; ///< 상한은 `GuildLimit::kMaxStoragePage` 와 같다
+        vector<GuildStorageItem> _storages{}; ///< 상한은 `GuildLimit::kMaxStoragePage` 와 같다
         PROPERTY()
         GuildStorageCursor _nextCursor{}; ///< 쪽이 가득 찼으면 다음 요청의 `_cursor` 이다. 비면(`isEnd`) 더 없다
         PROPERTY( MaxCount = GuildLimit::kMaxStorageGrant )
-        vector<GuildStorageGrant> _listGrant{}; ///< 내가 준 꺼내기 허용. 목록의 첫 쪽에만 싣는다
+        vector<GuildStorageGrant> _grants{}; ///< 내가 준 꺼내기 허용. 목록의 첫 쪽에만 싣는다
         PROPERTY()
         SocialResult _result{ SocialResult::Ok };
     };
@@ -286,7 +286,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxApplication )
-        vector<GuildApplication> _listApplication{}; ///< 상한은 `GuildLimit::kMaxApplication` 와 같다
+        vector<GuildApplication> _applications{}; ///< 상한은 `GuildLimit::kMaxApplication` 와 같다
         PROPERTY()
         SocialResult _result{ SocialResult::Ok };
     };

@@ -29,8 +29,8 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
     MeshLODSettings settings;
 
     SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot ).isRead() );
-    vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    vector<SchemaOrphanValue> orphans;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::NotParsed );
     SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::versioned( 0, ReadStrictness::Soft ) )._result ==
                     SerializeReadResult::NotParsed );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, "wrong root" ) );
@@ -46,8 +46,8 @@ SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
     SW_EXPECT_EQUAL( 2.0f, fromStrict._skinnedBoundsScale );
 
     MeshLODSettings           fromSoft;
-    vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadParams::soft( listOrphan ) ).isRead() );
+    vector<SchemaOrphanValue> orphans;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadParams::soft( orphans ) ).isRead() );
     SW_EXPECT_EQUAL( 0.5f, fromSoft._refineHysteresis );
 
     MeshLODSettings fromConfig;
@@ -70,9 +70,9 @@ SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
     MeshLODSettings typo;
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLElement( &typo, *MeshLODSettings::StaticType(), root.findChild( "Typo" ), "typo" ) );
 
-    vector<SchemaOrphanValue> listOrphan;
+    vector<SchemaOrphanValue> orphans;
     MeshLODSettings           missing;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadParams::soft( orphans ) )._result == SerializeReadResult::NotParsed );
 }
 
 SW_TEST_FILE_END()

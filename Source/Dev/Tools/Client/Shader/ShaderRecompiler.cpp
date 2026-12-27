@@ -90,24 +90,24 @@ namespace sw
 
         // 등록 목록을 따로 두지 않는다. 이 실행에서 실제로 컴파일된 셰이더가 곧 리로드 대상이다
         // (따로 채우는 목록은 채우는 쪽을 빠뜨리면 단축키가 빈 목록을 돈다).
-        vector<ShaderCompileDesc> listDesc;
-        pShaderCache->collectCompiledDescs( listDesc );
+        vector<ShaderCompileDesc> descs;
+        pShaderCache->collectCompiledDescs( descs );
         // 그 뒤에 지운 소스(본문을 고칠 때마다 새 해시 이름을 쓰는 그래프 생성물, 지운 `<Scratch>` 사본)는 뺀다 — 남기면 매번 진 목록에 남는다.
         const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( *pPaths );
         if ( resolver.has_value() )
         {
-            vector<string> listMissing;
-            ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
+            vector<string> missingList;
+            ShaderRequestLog::removeMissingSources( descs, *resolver, missingList );
         }
 
         UniqueLock<shared_mutex> lock{ _mutex };
-        _listPendingReload = std::move( listDesc );
+        _pendingReloads = std::move( descs );
     }
 
     vector<ShaderReloadFailure> ShaderRecompiler::copyLastFailures() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _listLastFailure;
+        return _lastFailures;
     }
 
     void ShaderRecompiler::reportPipelineKept( const RHIPipelineStateDesc& desc, string_view label )
@@ -115,62 +115,62 @@ namespace sw
         ShaderReloadFailure kept{};
         for ( const string* const pStagePath : { &desc._pixelShaderPath, &desc._computeShaderPath, &desc._vertexShaderPath } )
         {
-            if ( pStagePath->empty() == false && VectorUtil::contains( kept._listPipelineShader, *pStagePath ) == false )
-                kept._listPipelineShader.push_back( *pStagePath );
+            if ( pStagePath->empty() == false && VectorUtil::contains( kept._pipelineShaders, *pStagePath ) == false )
+                kept._pipelineShaders.push_back( *pStagePath );
         }
-        if ( kept._listPipelineShader.empty() )
+        if ( kept._pipelineShaders.empty() )
             return; // 셰이더가 없는 서술은 리로드가 건드리지 않는다
-        kept._path = kept._listPipelineShader.front();
+        kept._path = kept._pipelineShaders.front();
         StringBuilder<constant::buffer::kMax256> message; // 알림 글이라 잘려도 된다 — 전체 글은 되돌린 쪽의 오류 로그에 있다
         message.appendFormat( "The pipeline of '%#' could not be rebuilt after the shader reload - the previous pipeline keeps drawing", label );
         kept._errorMessage = message.toString();
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            for ( ShaderReloadFailure& failure : _listLastFailure )
+            for ( ShaderReloadFailure& failure : _lastFailures )
             {
                 if ( ShaderBindingLayoutCache::matchesShaderPath( failure._path, kept._path ) == false )
                     continue;
                 // 그 파일의 줄이 이미 있다 — 알림 글은 그대로다. 되돌린 줄이면 이 PSO 의 셰이더를 보탠다(어느 것이 바뀌어도 그 줄을 지우게).
-                for ( string& stagePath : kept._listPipelineShader )
+                for ( string& stagePath : kept._pipelineShaders )
                 {
-                    if ( failure._listPipelineShader.empty() == false && VectorUtil::contains( failure._listPipelineShader, stagePath ) == false )
-                        failure._listPipelineShader.push_back( std::move( stagePath ) );
+                    if ( failure._pipelineShaders.empty() == false && VectorUtil::contains( failure._pipelineShaders, stagePath ) == false )
+                        failure._pipelineShaders.push_back( std::move( stagePath ) );
                 }
                 return;
             }
-            _listLastFailure.push_back( std::move( kept ) );
+            _lastFailures.push_back( std::move( kept ) );
         }
         _failureSerial.fetch_add( 1, std::memory_order_release ); // 목록을 바꾼 뒤다 — 번호가 바뀐 것을 본 쪽이 이 줄을 읽는다
     }
 
-    void ShaderRecompiler::removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath )
+    void ShaderRecompiler::removeRetriedPipelines( vector<ShaderReloadFailure>& inoutFailures, const vector<string>& changedPaths )
     {
-        VectorUtil::removeIf( inoutListFailure, [&listChangedPath]( const ShaderReloadFailure& failure )
+        VectorUtil::removeIf( inoutFailures, [&changedPaths]( const ShaderReloadFailure& failure )
         {
-            return ContainerUtil::containsIf( failure._listPipelineShader, [&listChangedPath]( const string& stagePath )
+            return ContainerUtil::containsIf( failure._pipelineShaders, [&changedPaths]( const string& stagePath )
             {
-                return ContainerUtil::containsIf( listChangedPath, [&stagePath]( const string& changedPath )
+                return ContainerUtil::containsIf( changedPaths, [&stagePath]( const string& changedPath )
                 { return ShaderBindingLayoutCache::matchesShaderPath( stagePath, changedPath ); } );
             } );
         } );
     }
 
-    vector<ShaderReloadFailure> ShaderRecompiler::mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious )
+    vector<ShaderReloadFailure> ShaderRecompiler::mergeBatchFailures( vector<ShaderReloadFailure> compileFailures, vector<ShaderReloadFailure> previousList )
     {
-        const size_t compileFailureCount = listCompileFailure.size();
-        for ( ShaderReloadFailure& previous : listPrevious )
+        const size_t compileFailureCount = compileFailures.size();
+        for ( ShaderReloadFailure& previous : previousList )
         {
-            if ( previous._listPipelineShader.empty() )
+            if ( previous._pipelineShaders.empty() )
                 continue;
             bool bCompileFailed = false;
             for ( size_t index = 0; index < compileFailureCount; ++index )
             {
-                bCompileFailed = bCompileFailed || ShaderBindingLayoutCache::matchesShaderPath( listCompileFailure[index]._path, previous._path );
+                bCompileFailed = bCompileFailed || ShaderBindingLayoutCache::matchesShaderPath( compileFailures[index]._path, previous._path );
             }
             if ( bCompileFailed == false )
-                listCompileFailure.push_back( std::move( previous ) );
+                compileFailures.push_back( std::move( previous ) );
         }
-        return listCompileFailure;
+        return compileFailures;
     }
 
     void ShaderRecompiler::update()
@@ -178,13 +178,13 @@ namespace sw
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
             return;
 
-        vector<ShaderCompileDesc> listToCompile;
+        vector<ShaderCompileDesc> toCompileList;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            if ( _listPendingReload.empty() )
+            if ( _pendingReloads.empty() )
                 return;
-            listToCompile = std::move( _listPendingReload );
-            _listPendingReload.clear();
+            toCompileList = std::move( _pendingReloads );
+            _pendingReloads.clear();
         }
 
         const Stopwatch               stopwatch;
@@ -195,42 +195,42 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderRecompiler.CompileNotAllowed", "Shader reload was requested in a scenario that does not declare compilesShaders=\"true\" - nothing was compiled" );
             return;
         }
-        vector<string>                   listChangedPath;
+        vector<string>                   changedPaths;
         uint32                           changed  = 0;
         uint32                           failed   = 0;
         HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
-        vector<ReloadBatchResult>        listReloadResult; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
-        listReloadResult.reserve( listToCompile.size() );
+        vector<ReloadBatchResult>        reloadResults; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
+        reloadResults.reserve( toCompileList.size() );
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를
         // 타지 않는다. DDC 항목은 소스와 자기가 연 헤더의 내용(의존 기록)을 보므로, 바뀐 헤더를
         // 연 셰이더만 실제로 다시 컴파일된다. 한 번에 묶어 워커에서 컴파일한다 — 공용 헤더를 고치면 수백 개가 낡아, 하나씩 하면 게임 스레드가 그 합만큼 멈춘다.
         // 캐시의 실시간 컴파일과 같은 요청으로 컴파일한다(진단 정책의 디버그 코드젠). 요청 그대로 컴파일하면 리로드한
         // 셰이더만 디버그 정보를 잃는다.
         // 엔진 설정 값은 지금 캐시의 사본으로 싣는다 — 모은 요청에는 그 항목을 넣을 때의 사본이 실려 있다.
-        vector<ShaderCompileDesc> listLiveDesc;
-        listLiveDesc.reserve( listToCompile.size() );
-        for ( const ShaderCompileDesc& desc : listToCompile )
+        vector<ShaderCompileDesc> liveDescs;
+        liveDescs.reserve( toCompileList.size() );
+        for ( const ShaderCompileDesc& desc : toCompileList )
         {
-            listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isRuntimeDebugCodegen() ) );
-            listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
+            liveDescs.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isRuntimeDebugCodegen() ) );
+            liveDescs.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
-        const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( *pKey, listLiveDesc, ShaderRecordScope::Request );
-        vector<ShaderReloadFailure>       listFailure;
-        for ( size_t index = 0; index < listToCompile.size(); ++index )
+        const vector<ShaderCompileResult> results = ShaderCompiler::compileBatch( *pKey, liveDescs, ShaderRecordScope::Request );
+        vector<ShaderReloadFailure>       failures;
+        for ( size_t index = 0; index < toCompileList.size(); ++index )
         {
-            const ShaderCompileDesc&   desc      = listToCompile[index];
-            const ShaderCompileResult& newResult = listResult[index];
+            const ShaderCompileDesc&   desc      = toCompileList[index];
+            const ShaderCompileResult& newResult = results[index];
             if ( newResult._bSuccess == false )
             {
                 ++failed;
                 bool bPathListed = false;
-                for ( const ShaderReloadFailure& failure : listFailure )
+                for ( const ShaderReloadFailure& failure : failures )
                 {
                     bPathListed = bPathListed || failure._path == desc._source.str();
                 }
                 if ( bPathListed == false )
-                    listFailure.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultType::Failed } );
+                    failures.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultType::Failed } );
                 SW_LOG_ERROR_ID( "ShaderRecompiler.ShaderReloadFailedEntry", "Shader reload failed for %# (Entry: %#):\n%#",
                                  desc._source.c_str(), desc._entryPoint.c_str(), newResult._errorMessage.c_str() );
                 continue;
@@ -242,7 +242,7 @@ namespace sw
             const bool    bBytesChanged = shaderCache.findCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
             if ( bBytesChanged == false )
             {
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Unchanged } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Unchanged } );
                 continue;
             }
 
@@ -250,12 +250,12 @@ namespace sw
             if ( shaderCache.replaceCompiled( desc, newResult ) == false )
             {
                 ++failed;
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ReloadBatchResultType::Failed } );
+                reloadResults.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ReloadBatchResultType::Failed } );
                 continue;
             }
             ++changed;
-            listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Reloaded } );
-            listChangedPath.emplace_back( desc._source.str() );
+            reloadResults.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Reloaded } );
+            changedPaths.emplace_back( desc._source.str() );
         }
 
         if ( changed > 0 )
@@ -264,35 +264,35 @@ namespace sw
             // 다시 맞춘다(Material::isShaderLayoutSynced). 비우지 않으면 맞춘 레이아웃이 옛 셰이더 것 그대로 남는다.
             shaderCache.getReflectionManifests().clear();
         }
-        if ( listChangedPath.empty() == false )
+        if ( changedPaths.empty() == false )
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            removeRetriedPipelines( _listLastFailure, listChangedPath );
+            removeRetriedPipelines( _lastFailures, changedPaths );
         }
         // 알림은 항목을 바꾸고 리플렉션을 비운 뒤에 한다 — 받는 쪽(렌더러)이 PSO 를 다시 만들 때 새 바이트코드 · 레이아웃을 집는다.
-        if ( listChangedPath.empty() == false && _onAnyRecompiled.isBound() )
-            _onAnyRecompiled.get()( listChangedPath );
+        if ( changedPaths.empty() == false && _onAnyRecompiled.isBound() )
+            _onAnyRecompiled.get()( changedPaths );
 
         if ( pTracker != nullptr )
         {
-            pTracker->recordBatch( HotReloadType::Shader, listReloadResult );
+            pTracker->recordBatch( HotReloadType::Shader, reloadResults );
             pTracker->recordElapsed( HotReloadType::Shader, stopwatch.getElapsed() );
         }
         {
             UniqueLock<shared_mutex> lock{ _mutex };
             // 되돌린 PSO 의 줄은 남긴다 — 이번에 셰이더가 바뀐 것은 알리기 전에 지웠고, 남은 것은 다시 만들어 보지 않아 되돌린 채이거나 이번 알림 뒤에 다시 온 것이다.
-            _listLastFailure = mergeBatchFailures( std::move( listFailure ), std::move( _listLastFailure ) );
+            _lastFailures = mergeBatchFailures( std::move( failures ), std::move( _lastFailures ) );
         }
         _failureSerial.fetch_add( 1, std::memory_order_release );
         _completedPassCount.fetch_add( 1, std::memory_order_release ); // 실패 목록을 바꾼 뒤다 — 수가 바뀐 것을 본 쪽이 이 묶음의 목록을 읽는다
         SW_LOG_INFO_ID( "ShaderRecompiler.ShaderReloadCheckedUpdated", "Shader reload: %# checked, %# updated, %# failed.",
-                        static_cast<uint32>( listToCompile.size() ), changed, failed );
+                        static_cast<uint32>( toCompileList.size() ), changed, failed );
     }
 
     void ShaderRecompiler::shutdown()
     {
         UniqueLock<shared_mutex> lock{ _mutex };
-        _listPendingReload.clear();
+        _pendingReloads.clear();
         _bInitialized.store( false, std::memory_order_release );
     }
 } // namespace sw

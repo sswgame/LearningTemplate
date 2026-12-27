@@ -17,7 +17,7 @@ namespace sw
     class AudioDumpSubsystem final : public Subsystem
     {
     public:
-        vector<float32> _listSample;
+        vector<float32> _samples;
 
         SW_SUBSYSTEM_NAME( "AudioDumpSubsystem", MemoryTag::Audio );
     };

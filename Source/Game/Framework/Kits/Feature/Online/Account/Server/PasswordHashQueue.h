@@ -47,14 +47,14 @@ namespace sw
         static constexpr int32 kMaxHashCount = 2;
 
         SecretText         _password{}; ///< 워커가 해시를 끝내면 지운다
-        PasswordHashParams _arrHashParams[kMaxHashCount]{};
+        PasswordHashParams _hashParamsArray[kMaxHashCount]{};
         int32              _hashCount{ 0 };
     };
 
     /** @brief 해시 일 하나의 결과입니다. `_bComputed` 가 거짓이면 실패(제공자 오류) 또는 취소(`_bCancelled`)입니다. */
     struct PasswordHashCompletion
     {
-        uint8  _arrHash[PasswordHashRequest::kMaxHashCount][LoginConstant::kPasswordHashSize]{};
+        uint8  _hashes[PasswordHashRequest::kMaxHashCount][LoginConstant::kPasswordHashSize]{};
         uint64 _jobID{ 0 };
         uint8  _bComputed  : 1;
         uint8  _bCancelled : 1;
@@ -113,12 +113,12 @@ namespace sw
         [[nodiscard]] optional<PasswordHashReservation> tryReserve();
         /** @brief 티켓의 자리로 해시를 맡깁니다. 돌 자리가 있으면 바로 작업 풀에, 없으면 기다리는 줄에 넣습니다. 반환값은 완료의 `_jobID` 입니다. */
         uint64 submit( PasswordHashReservation ticket, PasswordHashRequest&& request );
-        /** @brief 끝난 해시를 @p outListCompletion 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
-        int32 pollCompletions( vector<PasswordHashCompletion>& outListCompletion );
+        /** @brief 끝난 해시를 @p outCompletions 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
+        int32 pollCompletions( vector<PasswordHashCompletion>& outCompletions );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */
         int32 getOpenCount() const { return _reservedCount; }
-        /** @brief 도는 해시를 끝까지 기다리고(완료는 @p outListCompletion 에), 기다리던 일은 취소 완료(`_bCancelled`)로 돌려줍니다. 주인 스레드에서 부릅니다. */
-        void shutdown( vector<PasswordHashCompletion>& outListCompletion );
+        /** @brief 도는 해시를 끝까지 기다리고(완료는 @p outCompletions 에), 기다리던 일은 취소 완료(`_bCancelled`)로 돌려줍니다. 주인 스레드에서 부릅니다. */
+        void shutdown( vector<PasswordHashCompletion>& outCompletions );
 
     private:
         friend class PasswordHashReservation;
@@ -140,8 +140,8 @@ namespace sw
 
     private:
         LockedSwapQueue<HashJob*>   _finishedQueue; ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
-        vector<unique_ptr<HashJob>> _listRunning;   ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
-        deque<unique_ptr<HashJob>>  _listWaiting;   ///< 돌 자리를 기다리는 일(맡긴 순서)
+        vector<unique_ptr<HashJob>> _runningList;   ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
+        deque<unique_ptr<HashJob>>  _waitingList;   ///< 돌 자리를 기다리는 일(맡긴 순서)
         TaskGroupHandle             _stage;         ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*              _pTaskManager;
         IPasswordHasher*            _pHasher;

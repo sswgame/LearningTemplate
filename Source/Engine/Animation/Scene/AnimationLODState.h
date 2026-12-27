@@ -55,7 +55,7 @@ namespace sw
         float32  _significance{ 1.0f };         ///< 예산 배분의 우선순위(지금은 화면 크기)
         Duration _nodeFade{};                   ///< 등급으로 꺼지고 켜지는 노드 · 레이어가 가중치를 옮기는 시간(`AnimationLODSettings::_nodeFade`, 0 이면 즉시)
         uint32   _updateRateDivisor{ 1 };       ///< 포즈를 만드는 주기(프레임). 예산이 늘렸을 수 있다
-        uint8    _rateLevel{ 0 };               ///< 고른 주기 단계(`AnimationLODSettings::_listRateLevel`)
+        uint8    _rateLevel{ 0 };               ///< 고른 주기 단계(`AnimationLODSettings::_rateLevels`)
         uint8    _lodGrade{ 0 };                ///< LOD 등급 — 주기 단계에 예산이 주기를 두 배로 늘린 횟수를 더한 것. 그래프 · 리그 노드의 `max_lod` 와 견준다(0 = 가장 가깝다)
         uint8    _boneLODLevel{ 0 };            ///< 본 LOD 단계(0 = 모든 본)
         uint8    _bInterpolate{ SW_FALSE };     ///< 건너뛴 프레임을 직전 두 포즈 사이 보간으로 채운다
@@ -136,7 +136,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Update-rate levels from the largest on-screen size to 0 (at least one; the last must start at 0)" )
-        vector<AnimationLODRateLevel> _listRateLevel;
+        vector<AnimationLODRateLevel> _rateLevels;
         PROPERTY( Min = 1, Tooltip = "Update divisor for skeletalMeshes that are not visible but refresh bones (AlwaysTickPoseAndRefreshBones); the rest build no pose offscreen" )
         uint32 _offscreenUpdateRateDivisor{ 1 };
         PROPERTY( Min = 1, Tooltip = "Upper bound the budget allocator may raise a divisor to" )

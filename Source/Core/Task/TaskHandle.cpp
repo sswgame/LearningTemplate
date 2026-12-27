@@ -106,34 +106,34 @@ namespace sw
          */
         bool canReachThroughSuccessors( TaskNode* pFrom, const TaskNode* pTarget )
         {
-            vector<TaskNode*>        listPending;
-            vector<TaskNode*>        listSuccessor;
-            unordered_set<TaskNode*> uniqueSetVisited;
+            vector<TaskNode*>        pendingList;
+            vector<TaskNode*>        successors;
+            unordered_set<TaskNode*> visitedSet;
 
             TaskNode* pNode = pFrom;
             for ( ;; )
             {
-                listSuccessor.clear();
-                pNode->_successors.appendTo( listSuccessor );
+                successors.clear();
+                pNode->_successors.appendTo( successors );
                 // `whenAny` 트리거의 숨은 간선(트리거 → 후속)도 간선이다 — 목록에 없어도 기다림을 만든다.
                 if ( pNode->_pAnyOfSuccessor != nullptr )
-                    listSuccessor.push_back( pNode->_pAnyOfSuccessor );
+                    successors.push_back( pNode->_pAnyOfSuccessor );
                 TaskNode* const pParent = pNode->_pParent.load( std::memory_order_acquire );
                 if ( pParent != nullptr )
-                    listSuccessor.push_back( pParent );
-                for ( TaskNode* pSuccessor : listSuccessor )
+                    successors.push_back( pParent );
+                for ( TaskNode* pSuccessor : successors )
                 {
                     if ( pSuccessor == pTarget )
                         return true;
                     if ( isNodeCompleted( pSuccessor ) )
                         continue;
-                    if ( uniqueSetVisited.insert( pSuccessor ).second )
-                        listPending.push_back( pSuccessor );
+                    if ( visitedSet.insert( pSuccessor ).second )
+                        pendingList.push_back( pSuccessor );
                 }
-                if ( listPending.empty() )
+                if ( pendingList.empty() )
                     return false;
-                pNode = listPending.back();
-                listPending.pop_back();
+                pNode = pendingList.back();
+                pendingList.pop_back();
             }
         }
     } // namespace

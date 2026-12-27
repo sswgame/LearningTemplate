@@ -42,7 +42,7 @@ namespace sw::editor
     /** @brief 시계열의 표본 하나입니다. */
     struct EditorNetProfilerSample
     {
-        EnumArray<EditorNetProfilerChannel, float32> _arrValue{};
+        EnumArray<EditorNetProfilerChannel, float32> _valueArray{};
 
         // 시계열과 비중의 계산입니다. 탭과 테스트가 같이 씁니다.
         /** @brief 자식 프로세스에 보고를 묻는 간격입니다. 응답 줄이 자식 로그에도 남으므로 느리게 묻습니다. */
@@ -60,14 +60,14 @@ namespace sw::editor
          *        누적 값이 줄었으면(다시 연결해 연결 통계가 새로 시작) 0 입니다.
          */
         static EditorNetProfilerSample makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report );
-        /** @brief 여러 보고의 종류별 집계를 종류마다 합치고 바이트 비율을 계산해, 바이트가 큰 순서로 @p outListShare 에 다시 씁니다. */
-        static void computeTypeShares( const vector<NetStatsTypeEntry>& listEntry, vector<EditorNetTypeShare>& outListShare );
+        /** @brief 여러 보고의 종류별 집계를 종류마다 합치고 바이트 비율을 계산해, 바이트가 큰 순서로 @p outShares 에 다시 씁니다. */
+        static void computeTypeShares( const vector<NetStatsTypeEntry>& entries, vector<EditorNetTypeShare>& outShares );
         /**
-         * @brief 복제 셈(누적)의 두 보고 차를 초당 값으로 바꿔 초당 바이트가 큰 순서로 @p outListRate 에 다시 씁니다.
+         * @brief 복제 셈(누적)의 두 보고 차를 초당 값으로 바꿔 초당 바이트가 큰 순서로 @p outRates 에 다시 씁니다.
          * @details 앞 보고에 없던 이름(상위 목록에 새로 든 것)과 줄어든 값은 0 입니다 — 기준선이 없는 값을 누적 전체로 읽지 않는다. 시간이 흐르지 않았으면 비웁니다.
          */
-        static void computeReplicaRates( const vector<NetStatsReplicaEntry>& listPrevious, const vector<NetStatsReplicaEntry>& listCurrent, float64 elapsedSeconds,
-                                         vector<EditorNetReplicaRate>& outListRate );
+        static void computeReplicaRates( const vector<NetStatsReplicaEntry>& previousList, const vector<NetStatsReplicaEntry>& currentList, float64 elapsedSeconds,
+                                         vector<EditorNetReplicaRate>& outRates );
     };
 
     /** @brief 메시지 종류 하나의 비중입니다(받은 바이트 기준). */

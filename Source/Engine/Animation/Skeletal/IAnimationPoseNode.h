@@ -172,11 +172,11 @@ namespace sw
     private:
         const IAnimationPlayable* _pInput;
         AnimationMirrorAxis       _axis;
-        mutable vector<float4x4>  _listModel;          ///< 입력 포즈의 모델 공간(평가 임시)
-        mutable vector<float4x4>  _listMirroredModel;  ///< 뒤집은 모델 공간(평가 임시)
-        mutable vector<float4x4>  _listFrameOffset;    ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
-        mutable IdentityToken     _cachedSkeletonID;   ///< `_listFrameOffset` 을 구한 스켈레톤의 내용 토큰(`Skeleton::getContentID`, 기준 포즈가 바뀌면 새로 받는다)
-        mutable vector<uint32>    _listCachedMirrored; ///< `_listFrameOffset` 을 구한 짝 표(내용으로 견준다)
+        mutable vector<float4x4>  _models;             ///< 입력 포즈의 모델 공간(평가 임시)
+        mutable vector<float4x4>  _mirroredModels;     ///< 뒤집은 모델 공간(평가 임시)
+        mutable vector<float4x4>  _frameOffsets;       ///< 본마다 "비춘 짝 → 이 본" 레퍼런스 차이다. 아래 둘이 같은 동안 다시 구하지 않는다
+        mutable IdentityToken     _cachedSkeletonID;   ///< `_frameOffsets` 을 구한 스켈레톤의 내용 토큰(`Skeleton::getContentID`, 기준 포즈가 바뀌면 새로 받는다)
+        mutable vector<uint32>    _cachedMirroredList; ///< `_frameOffsets` 을 구한 짝 표(내용으로 견준다)
     };
 
     /**
@@ -208,7 +208,7 @@ namespace sw
             hashed_string _branchParameter{};
         };
 
-        MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& listSection );
+        MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& sections );
 
         float32  getPlayLength() const override { return _playLength; }
         LoopMode getDefaultLoopMode() const override { return LoopMode::Once; }
@@ -232,8 +232,8 @@ namespace sw
             float32 _end{ 0.0f };
         };
 
-        /** @brief @p cursor 를 @p delta 초만큼 섹션 링크를 따라 옮긴 자리입니다. @p pOutListSpan 이 있으면 지난 클립 구간을 차례로 덧붙입니다. 상태를 바꾸지 않습니다. */
-        Cursor advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutListSpan ) const;
+        /** @brief @p cursor 를 @p delta 초만큼 섹션 링크를 따라 옮긴 자리입니다. @p pOutSpans 이 있으면 지난 클립 구간을 차례로 덧붙입니다. 상태를 바꾸지 않습니다. */
+        Cursor advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutSpans ) const;
         /** @brief 플레이어 시각 @p time 의 자리입니다 — 마지막으로 정한 시각 뒤면 그 자리에서, 아니면 첫 섹션부터 걷는다. 상태를 바꾸지 않습니다. */
         Cursor findCursor( float32 time, const AnimationParameterSet& parameter ) const;
         /**
@@ -245,18 +245,18 @@ namespace sw
 
     private:
         const IAnimationPlayable* _pInput;
-        vector<Section>           _listSection;
+        vector<Section>           _sections;
         float32                   _playLength;
         mutable float32           _lastTime; ///< 마지막으로 커서를 정한 플레이어 시각(음수 = 아직 정하지 않음)
         PROPERTY( Transient )
         mutable float32 _clipTime; ///< 입력 클립 시각
         PROPERTY( Transient )
-        mutable uint32           _currentSection;  ///< 지금 섹션 번호
-        mutable vector<ClipSpan> _listScratchSpan; ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
+        mutable uint32           _currentSection; ///< 지금 섹션 번호
+        mutable vector<ClipSpan> _scratchSpans;   ///< 루트 모션 구간 임시(인스턴스마다 한 스레드에서 쓴다)
     };
 
-    /** @brief 포즈 노드 하나를 만드는 함수입니다. @p listInput 은 정의의 입력을 클립 풀이로 푼 것이고, 개수는 종류의 `_inputCount` 와 같습니다. 입력과 정의가 맞지 않으면 오류를 남기고 nullptr 입니다. */
-    using AnimationPoseNodeFactory = unique_ptr<IAnimationPoseNode> ( * )( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view nodeName );
+    /** @brief 포즈 노드 하나를 만드는 함수입니다. @p inputs 은 정의의 입력을 클립 풀이로 푼 것이고, 개수는 종류의 `_inputCount` 와 같습니다. 입력과 정의가 맞지 않으면 오류를 남기고 nullptr 입니다. */
+    using AnimationPoseNodeFactory = unique_ptr<IAnimationPoseNode> ( * )( const vector<const IAnimationPlayable*>& inputs, const AnimationGraphPoseNodeDef& def, string_view nodeName );
     /** @brief 종류가 요구하는 칸(weight · 축 · 섹션)을 봅니다. 어긴 까닭을 오류로 남기고 false 입니다. 입력 수는 표가 따로 본다. */
     using AnimationPoseNodeValidator = bool ( * )( const AnimationGraphPoseNodeDef& def, string_view nodeName );
     /** @brief 종류가 요구하는 칸에 계약을 지키는 첫 값을 씁니다(에디터의 "노드 더하기" — 언리얼 AnimGraph 노드의 기본 핀 값 자리). 입력 이름은 표가 채운다. */
@@ -337,7 +337,7 @@ namespace sw
         /** @brief 노드를 모두 놓습니다(입력으로 빌린 클립 · 상태를 먼저 놓아야 할 때). */
         void clear();
         /** @brief 만든 포즈 노드 수입니다. */
-        uint32 getNodeCount() const { return static_cast<uint32>( _listEntry.size() ); }
+        uint32 getNodeCount() const { return static_cast<uint32>( _entryList.size() ); }
 
     private:
         /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
@@ -350,7 +350,7 @@ namespace sw
             hashed_string                  _name;
             unique_ptr<IAnimationPoseNode> _node;
         };
-        vector<Entry>                   _listEntry;
+        vector<Entry>                   _entryList;
         const IAnimationPlayableSource* _pClipSource;
     };
 } // namespace sw

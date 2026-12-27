@@ -36,13 +36,13 @@ namespace
         /** @brief 타일 (0,0) 에 둘, (1,0) · (2,0) 에 하나씩 — (0,0) 의 둘째 덩어리는 아무와도 잇지 않는다. */
         static NavClusterGraph makeLine()
         {
-            vector<NavCluster> listCluster = {
+            vector<NavCluster> clusters = {
                 makeCluster( 0, 0, float3{ 2.0f, 0.0f, 2.0f } ),
                 makeCluster( 0, 0, float3{ 2.0f, 5.0f, 2.0f } ),
                 makeCluster( 1, 0, float3{ 12.0f, 0.0f, 2.0f } ),
                 makeCluster( 2, 0, float3{ 22.0f, 0.0f, 2.0f } ),
             };
-            const vector<NavClusterLink> listLink = {
+            const vector<NavClusterLink> links = {
                 NavClusterLink{0, 2},
                 NavClusterLink{2, 0},
                 NavClusterLink{0, 2}, // 같은 이음이 여럿이어도 간선 하나다
@@ -50,7 +50,7 @@ namespace
                 NavClusterLink{3, 2},
             };
             NavClusterGraph graph;
-            SW_EXPECT_TRUE( graph.build( std::move( listCluster ), listLink ) );
+            SW_EXPECT_TRUE( graph.build( std::move( clusters ), links ) );
             return graph;
         }
 
@@ -75,7 +75,7 @@ namespace
         {
             const NavMeshSettings settings = test::NavTestSettings::makeSingleAgent();
             unique_ptr<INavMesh>  pBaked   = NavMeshBackend::createNavMesh();
-            if ( pBaked == nullptr || pBaked->initialize( settings._listAgentType[0], settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false )
+            if ( pBaked == nullptr || pBaked->initialize( settings._agentTypes[0], settings, NavMeshAsset::computeBakeBounds( geometry ) ) == false )
                 return false;
             return NavMeshAsset::bakeAllTiles( *pBaked, geometry ) && pBaked->collectClusterGraph( outGraph );
         }
@@ -91,14 +91,14 @@ SW_TEST_CASE( NavClusterGraphTest, RouteFollowsLinkedClusters )
     SW_EXPECT_EQUAL( size_t{ 4 }, graph.getEdges().size() );
     SW_EXPECT_EQUAL( 1u, graph.getClusterList()[0]._edgeCount );
 
-    vector<uint32> listRoute;
-    SW_REQUIRE_TRUE( graph.findRoute( 0, 3, listRoute ) );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listRoute.size() );
-    SW_EXPECT_EQUAL( 0u, listRoute[0] );
-    SW_EXPECT_EQUAL( 2u, listRoute[1] );
-    SW_EXPECT_EQUAL( 3u, listRoute[2] );
-    SW_EXPECT_FALSE( graph.findRoute( 1, 3, listRoute ) );
-    SW_EXPECT_TRUE( listRoute.empty() );
+    vector<uint32> routes;
+    SW_REQUIRE_TRUE( graph.findRoute( 0, 3, routes ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, routes.size() );
+    SW_EXPECT_EQUAL( 0u, routes[0] );
+    SW_EXPECT_EQUAL( 2u, routes[1] );
+    SW_EXPECT_EQUAL( 3u, routes[2] );
+    SW_EXPECT_FALSE( graph.findRoute( 1, 3, routes ) );
+    SW_EXPECT_TRUE( routes.empty() );
 
     // 한 타일의 덩어리 둘은 높이까지 재어 가까운 것을 고른다(다리 위 · 아래).
     SW_EXPECT_EQUAL( 0u, graph.findCluster( 0, 0, float3{ 3.0f, 0.5f, 2.0f } ) );
@@ -126,31 +126,31 @@ SW_TEST_CASE( NavClusterGraphTest, BadInputLeavesTheGraphEmpty )
 SW_TEST_CASE( NavClusterGraphTest, BytesRoundTripAndRejectCorruption )
 {
     const NavClusterGraph graph = Util::makeLine();
-    vector<uint8>         listByte;
-    ByteWriter            writer{ listByte };
+    vector<uint8>         byteList;
+    ByteWriter            writer{ byteList };
     graph.write( writer );
 
     NavClusterGraph loaded;
-    ByteReader      reader{ listByte.data(), listByte.size() };
+    ByteReader      reader{ byteList.data(), byteList.size() };
     SW_REQUIRE_TRUE( loaded.read( reader ) );
     SW_EXPECT_TRUE( reader.isFullyRead() );
     SW_REQUIRE_EQUAL( graph.getClusterList().size(), loaded.getClusterList().size() );
     SW_REQUIRE_EQUAL( graph.getEdges().size(), loaded.getEdges().size() );
-    vector<uint32> listRoute;
-    SW_EXPECT_TRUE( loaded.findRoute( 0, 3, listRoute ) );
+    vector<uint32> routes;
+    SW_EXPECT_TRUE( loaded.findRoute( 0, 3, routes ) );
 
     // 마지막 간선의 도착 자리를 클러스터 밖으로 — 읽기가 거절하고 앞서 읽은 그래프를 둔다.
-    vector<uint8> listBad = listByte;
+    vector<uint8> badList = byteList;
     const uint32  outside = 99;
-    Memory::copy( listBad.data() + listBad.size() - sizeof( NavClusterEdge ), &outside, sizeof( outside ) );
-    ByteReader badReader{ listBad.data(), listBad.size() };
+    Memory::copy( badList.data() + badList.size() - sizeof( NavClusterEdge ), &outside, sizeof( outside ) );
+    ByteReader badReader{ badList.data(), badList.size() };
     SW_EXPECT_FALSE( loaded.read( badReader ) );
     SW_EXPECT_EQUAL( graph.getEdges().size(), loaded.getEdges().size() );
 
-    ByteReader shortReader{ listByte.data(), listByte.size() - 1 };
+    ByteReader shortReader{ byteList.data(), byteList.size() - 1 };
     SW_EXPECT_FALSE( loaded.read( shortReader ) );
     SW_EXPECT_EQUAL( graph.getClusterList().size(), loaded.getClusterList().size() );
-    SW_EXPECT_TRUE( loaded.findRoute( 0, 3, listRoute ) );
+    SW_EXPECT_TRUE( loaded.findRoute( 0, 3, routes ) );
 }
 
 /** @brief [NavClusterGraphTest] 실제 백엔드 — 떨어진 두 받침은 덩어리 둘이고 길이 없다. 이웃 타일로 건너는 링크를 놓으면 두 덩어리 사이 간선이 생긴다 */
@@ -163,8 +163,8 @@ SW_TEST_CASE( NavClusterGraphTest, BakedClustersFollowIslandsAndLinks )
     NavClusterGraph apartGraph;
     SW_REQUIRE_TRUE( Util::bakeGraph( apart, apartGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, apartGraph.getClusterList().size() );
-    vector<uint32> listRoute;
-    SW_EXPECT_FALSE( apartGraph.findRoute( 0, 1, listRoute ) );
+    vector<uint32> routes;
+    SW_EXPECT_FALSE( apartGraph.findRoute( 0, 1, routes ) );
 
     NavMeshGeometry linked;
     Util::addPad( linked, 0.0f, 3.0f );
@@ -173,8 +173,8 @@ SW_TEST_CASE( NavClusterGraphTest, BakedClustersFollowIslandsAndLinks )
     NavClusterGraph linkedGraph;
     SW_REQUIRE_TRUE( Util::bakeGraph( linked, linkedGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, linkedGraph.getClusterList().size() );
-    SW_EXPECT_TRUE( linkedGraph.findRoute( 0, 1, listRoute ) );
-    SW_EXPECT_TRUE( linkedGraph.findRoute( 1, 0, listRoute ) ); // 양방향 링크
+    SW_EXPECT_TRUE( linkedGraph.findRoute( 0, 1, routes ) );
+    SW_EXPECT_TRUE( linkedGraph.findRoute( 1, 0, routes ) ); // 양방향 링크
 }
 
 /** @brief [NavClusterGraphTest] 끝이 이웃 타일 밖인 링크는 Detour 가 잇지 못한다 — 굽기가 오류를 남기고 넣지 않는다(조용히 끊긴 다리가 되지 않게) */
@@ -187,8 +187,8 @@ SW_TEST_CASE( NavClusterGraphTest, LinkPastTheNeighbourTileIsRejected )
     SW_REQUIRE_TRUE( geometry.addOffMeshLink( Util::makeLink( 2.5f, 24.5f, 9 ) ) );
     NavClusterGraph graph;
     SW_REQUIRE_TRUE( Util::bakeGraph( geometry, graph ) );
-    vector<uint32> listRoute;
-    SW_EXPECT_FALSE( graph.findRoute( 0, static_cast<uint32>( graph.getClusterList().size() - 1 ), listRoute ) );
+    vector<uint32> routes;
+    SW_EXPECT_FALSE( graph.findRoute( 0, static_cast<uint32>( graph.getClusterList().size() - 1 ), routes ) );
 }
 
 /**
@@ -200,36 +200,36 @@ SW_TEST_CASE( NavClusterGraphTest, RouteCostBench, ._tags = "bench", ._disabledR
     constexpr int32        kSide     = 64;
     constexpr float32      kTileSize = 9.6f;
     constexpr uint32       kRunCount = 100;
-    vector<NavCluster>     listCluster;
-    vector<NavClusterLink> listLink;
+    vector<NavCluster>     clusters;
+    vector<NavClusterLink> links;
     for ( int32 tileZ = 0; tileZ < kSide; ++tileZ )
     {
         for ( int32 tileX = 0; tileX < kSide; ++tileX )
         {
             const uint32 index = static_cast<uint32>( tileZ * kSide + tileX );
-            listCluster.push_back( Util::makeCluster( tileX, tileZ, float3{ ( static_cast<float32>( tileX ) + 0.5f ) * kTileSize, 0.0f, ( static_cast<float32>( tileZ ) + 0.5f ) * kTileSize } ) );
+            clusters.push_back( Util::makeCluster( tileX, tileZ, float3{ ( static_cast<float32>( tileX ) + 0.5f ) * kTileSize, 0.0f, ( static_cast<float32>( tileZ ) + 0.5f ) * kTileSize } ) );
             if ( tileX + 1 < kSide )
             {
-                listLink.push_back( NavClusterLink{ index, index + 1 } );
-                listLink.push_back( NavClusterLink{ index + 1, index } );
+                links.push_back( NavClusterLink{ index, index + 1 } );
+                links.push_back( NavClusterLink{ index + 1, index } );
             }
             if ( tileZ + 1 < kSide )
             {
-                listLink.push_back( NavClusterLink{ index, index + kSide } );
-                listLink.push_back( NavClusterLink{ index + kSide, index } );
+                links.push_back( NavClusterLink{ index, index + kSide } );
+                links.push_back( NavClusterLink{ index + kSide, index } );
             }
         }
     }
     NavClusterGraph graph;
-    SW_REQUIRE_TRUE( graph.build( std::move( listCluster ), listLink ) );
-    vector<uint32>  listRoute;
+    SW_REQUIRE_TRUE( graph.build( std::move( clusters ), links ) );
+    vector<uint32>  routes;
     const Stopwatch watch;
     for ( uint32 run = 0; run < kRunCount; ++run )
     {
-        SW_REQUIRE_TRUE( graph.findRoute( 0, static_cast<uint32>( kSide * kSide - 1 ), listRoute ) );
+        SW_REQUIRE_TRUE( graph.findRoute( 0, static_cast<uint32>( kSide * kSide - 1 ), routes ) );
     }
     const int64 nanos = watch.getElapsed().toNanoseconds();
-    SW_EXPECT_EQUAL( static_cast<size_t>( kSide * 2 - 1 ), listRoute.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kSide * 2 - 1 ), routes.size() );
     SW_LOG_INFO_ID( "NavClusterGraphTest.RouteCostBench", "cluster route on a %# by %# tile grid, corner to corner: %# ns per route", kSide, kSide, nanos / static_cast<int64>( kRunCount ) );
 }
 

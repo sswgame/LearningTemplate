@@ -27,7 +27,7 @@ struct CanvasQuad
     // 일괄 텍스처 번호(0..3), 없음 = kInvalidIndex(C++ CanvasQuad::kNoTextureSlot)
     uint _textureSlot SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
     uint _flags       SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadFlag
-    // 화면 앵커 번호(C++ CanvasFrameData::_listAnchor), 없음 = kInvalidIndex — 앵커는 버퍼 맨 앞 원소들이고 rect 가 (x, y, 배율, -) 다(C++ CanvasAnchor)
+    // 화면 앵커 번호(C++ CanvasFrameData::_anchors), 없음 = kInvalidIndex — 앵커는 버퍼 맨 앞 원소들이고 rect 가 (x, y, 배율, -) 다(C++ CanvasAnchor)
     uint _anchor SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
 };
 

@@ -19,8 +19,8 @@ namespace sw::editor
     /** @brief 위젯이 한 번 그릴 때 읽는 HUD 값입니다(ViewState). 이름 · 제목 글은 등록 줄의 정적 글이라 그리는 동안 산다. */
     struct EditorDebugHUDControlsState
     {
-        vector<EditorDebugHUDSectionRow> _listSection;
-        vector<const utf8*>              _listCornerName; ///< `UICorner` 차례의 모서리 이름
+        vector<EditorDebugHUDSectionRow> _sections;
+        vector<const utf8*>              _cornerNames; ///< `UICorner` 차례의 모서리 이름
         int32                            _corner{ 0 };
         float32                          _opacity{ 1.0f };
         float32                          _minOpacity{ 0.0f };

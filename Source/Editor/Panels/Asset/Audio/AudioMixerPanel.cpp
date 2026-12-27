@@ -105,27 +105,27 @@ namespace sw::editor
 
     void AudioMixerPanel::drawPreviewBar()
     {
-        const vector<hashed_string>& listEventName = _model.getEventNames();
+        const vector<hashed_string>& eventNames = _model.getEventNames();
 
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Event" ) );
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( kEventComboColumns );
-        const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
+        const utf8* pPreview = eventNames.empty() ? "(no event library loaded)" : eventNames[_model.getSelectedEvent()].c_str();
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
-            EditorVirtualList virtualList( static_cast<int32>( listEventName.size() ) ); // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다
+            EditorVirtualList virtualList( static_cast<int32>( eventNames.size() ) ); // 모든 라이브러리의 이벤트라 길이가 묶이지 않는다
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
                     const uint32 index = static_cast<uint32>( rowIndex );
-                    if ( EditorWidgets::drawSelectable( { listEventName[index].c_str(), index == _model.getSelectedEvent() } ) )
+                    if ( EditorWidgets::drawSelectable( { eventNames[index].c_str(), index == _model.getSelectedEvent() } ) )
                         _model.selectEvent( index );
                 }
             }
         }
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( eventNames.empty() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
                 _model.postSelectedEvent();
             EditorAutomationTags::record( "audiomixer.postEvent" );

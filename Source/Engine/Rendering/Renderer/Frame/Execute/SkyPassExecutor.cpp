@@ -40,7 +40,7 @@ namespace sw
             if ( bHasTargets == false || skyPSO == nullptr )
                 return;
             FramePassContext&    context     = input._context;
-            const hashed_string& colorTarget = input._listDeclaredColor[0]._attachment;
+            const hashed_string& colorTarget = input._declaredColors[0]._attachment;
             // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 걸린다(없으면 셰이더는 구름을 얹지 않는다).
             // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
             recorder.registerDeclaredInputs( context, input._passDesc );
@@ -59,7 +59,7 @@ namespace sw
         {
             FrameRecorder&       recorder = input._recorder;
             FramePassContext&    context  = input._context;
-            const hashed_string& target   = input._listDeclaredColor[0]._attachment;
+            const hashed_string& target   = input._declaredColors[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             // 기록 칸 · 표본은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 지난 프레임에 구름이 없음)은 기록 비율을 0 으로 둬 새로 채우기만 한다.
             float4     volume    = recorder._state._frameSky._cloudVolume;
@@ -76,7 +76,7 @@ namespace sw
             FrameRecorder& recorder = input._recorder;
             if ( recorder.prepareGenericFullscreenPass( input ) == false )
                 return;
-            const hashed_string&         target = input._listDeclaredColor[0]._attachment;
+            const hashed_string&         target = input._declaredColors[0]._attachment;
             const RHIPipelineStateHandle pso    = recorder._psoManager.getPassPSO( input._passDesc );
             // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
             if ( recorder._pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )

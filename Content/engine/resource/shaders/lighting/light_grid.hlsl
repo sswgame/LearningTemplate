@@ -45,8 +45,8 @@ static const uint kClusterCount = SW_LIGHT_GRID_CLUSTER_COUNT;
 static const uint kIndexBase    = SW_LIGHT_GRID_HEADER_WORD_COUNT + kClusterCount * SW_LIGHT_GRID_WORDS_PER_CLUSTER;
 static const uint kChunkSize    = ( kClusterCount + SW_LIGHT_GRID_GPU_THREAD_COUNT - 1u ) / SW_LIGHT_GRID_GPU_THREAD_COUNT;
 
-groupshared uint s_arrClusterCount[SW_LIGHT_GRID_CLUSTER_COUNT]; // 1) 개수, 2) 뒤로는 채우기 커서
-groupshared uint s_arrThreadSum[SW_LIGHT_GRID_GPU_THREAD_COUNT];
+groupshared uint s_clusterCounts[SW_LIGHT_GRID_CLUSTER_COUNT]; // 1) 개수, 2) 뒤로는 채우기 커서
+groupshared uint s_threadSums[SW_LIGHT_GRID_GPU_THREAD_COUNT];
 groupshared uint s_globalCount;
 groupshared uint s_globalCursor;
 
@@ -143,7 +143,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
 
     for ( uint clearCluster = thread; clearCluster < kClusterCount; clearCluster += SW_LIGHT_GRID_GPU_THREAD_COUNT )
     {
-        s_arrClusterCount[clearCluster] = 0u;
+        s_clusterCounts[clearCluster] = 0u;
     }
     if ( thread == 0u )
     {
@@ -168,7 +168,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
                 {
                     for ( uint countX = minimum.x; countX <= maximum.x; ++countX )
                     {
-                        InterlockedAdd( s_arrClusterCount[computeClusterIndex( uint3( countX, countY, countZ ) )], 1u );
+                        InterlockedAdd( s_clusterCounts[computeClusterIndex( uint3( countX, countY, countZ ) )], 1u );
                     }
                 }
             }
@@ -182,9 +182,9 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     uint       chunkSum   = 0u;
     for ( uint sumCluster = chunkFirst; sumCluster < chunkLast; ++sumCluster )
     {
-        chunkSum += s_arrClusterCount[sumCluster];
+        chunkSum += s_clusterCounts[sumCluster];
     }
-    s_arrThreadSum[thread] = chunkSum;
+    s_threadSums[thread] = chunkSum;
     GroupMemoryBarrierWithGroupSync();
     if ( thread == 0u )
     {
@@ -192,8 +192,8 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         uint running = s_globalCount;
         for ( uint sumThread = 0u; sumThread < SW_LIGHT_GRID_GPU_THREAD_COUNT; ++sumThread )
         {
-            const uint threadSum      = s_arrThreadSum[sumThread];
-            s_arrThreadSum[sumThread] = running;
+            const uint threadSum    = s_threadSums[sumThread];
+            s_threadSums[sumThread] = running;
             running += threadSum;
         }
         const uint base                                       = view._gridBase;
@@ -209,16 +209,16 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         g_LightGridRW[base + SW_LIGHT_GRID_WORD_ENTRY_COUNT]  = running;
     }
     GroupMemoryBarrierWithGroupSync();
-    uint offset = s_arrThreadSum[thread];
+    uint offset = s_threadSums[thread];
     for ( uint startCluster = chunkFirst; startCluster < chunkLast; ++startCluster )
     {
         // 넘친 클러스터는 개수를 상한까지 자른다 — 그 뒤 클러스터의 시작은 모두 상한 밖이라 개수가 0 이다.
-        const uint count                = s_arrClusterCount[startCluster];
-        const uint kept                 = min( count, SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT - min( offset, SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT ) );
-        const uint wordIndex            = view._gridBase + SW_LIGHT_GRID_HEADER_WORD_COUNT + startCluster * SW_LIGHT_GRID_WORDS_PER_CLUSTER;
-        g_LightGridRW[wordIndex]        = offset;
-        g_LightGridRW[wordIndex + 1u]   = kept;
-        s_arrClusterCount[startCluster] = offset;
+        const uint count              = s_clusterCounts[startCluster];
+        const uint kept               = min( count, SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT - min( offset, SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT ) );
+        const uint wordIndex          = view._gridBase + SW_LIGHT_GRID_HEADER_WORD_COUNT + startCluster * SW_LIGHT_GRID_WORDS_PER_CLUSTER;
+        g_LightGridRW[wordIndex]      = offset;
+        g_LightGridRW[wordIndex + 1u] = kept;
+        s_clusterCounts[startCluster] = offset;
         offset += count;
     }
     GroupMemoryBarrierWithGroupSync();
@@ -246,7 +246,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
                     for ( uint fillX = minimum.x; fillX <= maximum.x; ++fillX )
                     {
                         uint slot = 0u;
-                        InterlockedAdd( s_arrClusterCount[computeClusterIndex( uint3( fillX, fillY, fillZ ) )], 1u, slot );
+                        InterlockedAdd( s_clusterCounts[computeClusterIndex( uint3( fillX, fillY, fillZ ) )], 1u, slot );
                         if ( slot < SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT )
                             g_LightGridRW[indexWord + slot] = fillLight;
                     }

@@ -30,8 +30,8 @@ namespace sw
 
     span<const utf8* const> NetListenLaunchSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { NetSessionSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { NetSessionSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemInitResult NetListenLaunchSubsystem::initializeSubsystem()

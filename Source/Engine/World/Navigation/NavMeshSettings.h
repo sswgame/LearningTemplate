@@ -127,9 +127,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Agent kinds; each bakes its own navmesh" )
-        vector<NavAgentTypeDef> _listAgentType;
+        vector<NavAgentTypeDef> _agentTypes;
         PROPERTY( Tooltip = "Areas in index order (at most 16); index 0 is plain ground" )
-        vector<NavAreaDef> _listArea;
+        vector<NavAreaDef> _areas;
         PROPERTY( Tooltip = "Agent kind used when an agent or surface names none (empty = the first)" )
         hashed_string _defaultAgentType{};
         PROPERTY( Min = 1, Max = 256, Tooltip = "Tile rebakes running on workers at once; more wait for the next frame" )

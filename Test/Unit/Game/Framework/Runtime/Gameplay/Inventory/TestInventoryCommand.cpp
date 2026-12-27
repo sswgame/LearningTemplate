@@ -32,7 +32,7 @@ namespace
         sw::ItemCatalog               _items;
         sw::Inventory                 _bag{ _items, 4 };
         sw::Equipment                 _equipment{ _items, "Head,MainHand", nullptr, nullptr };
-        sw::vector<sw::InventorySlot> _listDropped;
+        sw::vector<sw::InventorySlot> _droppedList;
 
         BagFixture()
         {
@@ -46,7 +46,7 @@ namespace
 
         sw::InventoryCommandResult move( int32 from, int32 to ) { return sw::InventoryCommand::moveItem( _bag, from, to ); }
         sw::InventoryCommandResult split( int32 from, int32 count ) { return sw::InventoryCommand::splitItem( _bag, from, count ); }
-        sw::InventoryCommandResult drop( int32 from, int32 count ) { return sw::InventoryCommand::dropItem( _bag, from, count, _listDropped ); }
+        sw::InventoryCommandResult drop( int32 from, int32 count ) { return sw::InventoryCommand::dropItem( _bag, from, count, _droppedList ); }
         sw::InventoryCommandResult equip( int32 from, const utf8* pEquipSlot = "" ) { return sw::InventoryCommand::equipItem( _bag, _equipment, from, sw::hashed_string( pEquipSlot ) ); }
         sw::InventoryCommandResult unequip( const utf8* pEquipSlot ) { return sw::InventoryCommand::unequipItem( _bag, _equipment, sw::hashed_string( pEquipSlot ) ); }
         sw::InventoryCommandResult use( int32 from ) { return sw::InventoryCommand::useItem( _bag, from ); }
@@ -87,7 +87,7 @@ SW_TEST_CASE( InventoryCommandTest, CommandCallBytesRoundTripThroughIntent )
     SW_REQUIRE_TRUE( sw::GameCommandCall::write( commandWriter, "equipItem", 3, sw::string_view( "MainHand" ) ) );
 
     sw::ControlIntent intent{};
-    intent._listCommandByte.assign( commandWriter.getBytes().data(), commandWriter.getBytes().data() + commandWriter.getByteCount() );
+    intent._commandBytes.assign( commandWriter.getBytes().data(), commandWriter.getBytes().data() + commandWriter.getByteCount() );
     sw::BitWriter intentWriter;
     SW_REQUIRE_TRUE( intent.write( intentWriter ) );
     sw::ControlIntent read{};
@@ -98,7 +98,7 @@ SW_TEST_CASE( InventoryCommandTest, CommandCallBytesRoundTripThroughIntent )
     // 되읽은 바이트는 그 이름의 명령 함수를 부른다 — 시작 전 컴포넌트라 함수 몸까지 가서 `InvalidSlot` 으로 답한다.
     sw::GameObject                  characterOwner;
     sw::CharacterEquipmentComponent character{ characterOwner };
-    sw::BitReader                   commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
+    sw::BitReader                   commandReader( read._commandBytes.data(), static_cast<int32>( read._commandBytes.size() ) );
     const sw::optional<sw::InventoryCommandResult> called =
         sw::GameCommandCall::invoke<sw::InventoryCommandResult>( commandReader, *sw::CharacterEquipmentComponent::StaticType(), &character );
     SW_REQUIRE_TRUE( called.has_value() );
@@ -217,7 +217,7 @@ SW_TEST_CASE( InventoryCommandTest, RejectsForgedRequests )
     SW_EXPECT_TRUE( fixture.use( 2 ) == sw::InventoryCommandResult::EmptySlot );
     SW_EXPECT_EQUAL( revision, fixture._bag.getRevision() );
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
-    SW_EXPECT_TRUE( fixture._listDropped.empty() );
+    SW_EXPECT_TRUE( fixture._droppedList.empty() );
 }
 
 /** @brief [InventoryCommandTest] 버리기는 꺼낸 조각을 넘기고, 장착 · 해제는 장비 칸과 가방을 오가며 능력치가 따라온다. 쓰임이 없는 것은 쓰지 못한다 */
@@ -229,8 +229,8 @@ SW_TEST_CASE( InventoryCommandTest, DropEquipUnequipAndUse )
     SW_REQUIRE_EQUAL( 1, fixture._bag.addItem( sw::hashed_string( "stone" ), 1 ) );
 
     SW_EXPECT_TRUE( fixture.drop( 0, 2 ) == sw::InventoryCommandResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listDropped.size() );
-    SW_EXPECT_EQUAL( 2, fixture._listDropped[0]._count );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._droppedList.size() );
+    SW_EXPECT_EQUAL( 2, fixture._droppedList[0]._count );
     SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
 
     SW_EXPECT_TRUE( fixture.equip( 0, "MainHand" ) == sw::InventoryCommandResult::Refused ); // 포션은 무기 칸에 못 낀다
@@ -325,8 +325,8 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
     sw::InventorySlot helm;
     helm._itemID = sw::hashed_string( "helm" );
     helm._count  = 1;
-    sw::vector<sw::InventorySlot> listRemoved;
-    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Head" ), helm, listRemoved ) == sw::EquipResult::Ok );
+    sw::vector<sw::InventorySlot> removedList;
+    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Head" ), helm, removedList ) == sw::EquipResult::Ok );
     SW_EXPECT_TRUE( equipment.canEquip( sw::hashed_string( "Back" ), sw::hashed_string( "cape" ) ) );
 }
 
@@ -350,10 +350,10 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
     sw::InventorySlot item;
     item._count  = 1;
     item._itemID = sw::hashed_string( "crown" );
-    sw::vector<sw::InventorySlot> listRemoved;
-    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Head" ), item, listRemoved ) == sw::EquipResult::Ok );
+    sw::vector<sw::InventorySlot> removedList;
+    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Head" ), item, removedList ) == sw::EquipResult::Ok );
     item._itemID = sw::hashed_string( "belt" );
-    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Waist" ), item, listRemoved ) == sw::EquipResult::Ok );
+    SW_REQUIRE_TRUE( equipment.equip( sw::hashed_string( "Waist" ), item, removedList ) == sw::EquipResult::Ok );
 
     character._tags.clear();
     character._bodyShape = sw::hashed_string( "Heavy" );

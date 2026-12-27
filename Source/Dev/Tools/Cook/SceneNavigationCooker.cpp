@@ -39,13 +39,13 @@ namespace sw
         }
         GameObjectManager&        manager    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
-        vector<hashed_string>     listAgentType;
-        navigation.collectSurfaceAgentTypes( listAgentType ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
+        vector<hashed_string>     agentTypes;
+        navigation.collectSurfaceAgentTypes( agentTypes ); // 런타임이 쿠킹본을 기대하는 범위와 같은 판정(켜진 표면)
         // 매니저 순회는 순서를 약속하지 않는다. 쿠킹 항목이 방문 순서에 따라 달라지지 않게 이름순으로 정렬하고, 같은 에이전트 타입은 한 번만 베이크한다.
-        VectorUtil::sortUnique( listAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
+        VectorUtil::sortUnique( agentTypes, []( const hashed_string& lhs, const hashed_string& rhs )
         { return lhs.view() < rhs.view(); } );
         bool bAll = true;
-        for ( const hashed_string& agentType : listAgentType )
+        for ( const hashed_string& agentType : agentTypes )
         {
             NavMeshAssetEntry entry;
             if ( navigation.makeCookedEntry( agentType, entry ) == false )
@@ -58,7 +58,7 @@ namespace sw
         }
         // 처음 꺼진 데이터 레이어에만 표면이 있는 종류는 위에서 굽지 않아 쿠킹본에 항목이 없다. 쿠킹 실행은 런타임에 굽지 않으므로(`SceneNavigationSubsystem::installCooked`) 그 레이어를 켜도
         // 그 종류의 내비가 없고 다시 쿠킹해도 같다. 배포본에서 처음 드러나지 않게 쿠킹을 지게 한다. 처음 꺼진 레이어가 없는 씬은 한 번 더 짓지 않는다.
-        if ( VectorUtil::containsBy<&SceneDataLayerDef::_bInitiallyActive>( document._sceneSettings._listDataLayer, false ) == false )
+        if ( VectorUtil::containsBy<&SceneDataLayerDef::_bInitiallyActive>( document._sceneSettings._dataLayerList, false ) == false )
             return bAll;
         Scene layeredScene{ "NavMeshCookLayers", services };
         if ( layeredScene.instantiateAllDataLayers( document ) == false || layeredScene.getObjectManager() == nullptr )
@@ -67,11 +67,11 @@ namespace sw
             return false;
         }
         SceneNavigationSubsystem& layeredNavigation = layeredScene.getObjectManager()->getSubsystem<SceneNavigationSubsystem>();
-        vector<hashed_string>     listLayeredAgentType;
-        layeredNavigation.collectSurfaceAgentTypes( listLayeredAgentType );
-        VectorUtil::sortUnique( listLayeredAgentType, []( const hashed_string& lhs, const hashed_string& rhs )
+        vector<hashed_string>     layeredAgentTypes;
+        layeredNavigation.collectSurfaceAgentTypes( layeredAgentTypes );
+        VectorUtil::sortUnique( layeredAgentTypes, []( const hashed_string& lhs, const hashed_string& rhs )
         { return lhs.view() < rhs.view(); } );
-        for ( const hashed_string& agentType : listLayeredAgentType )
+        for ( const hashed_string& agentType : layeredAgentTypes )
         {
             // 항목 이름은 푼 종류 이름이다(빈 이름은 기본 종류) — 런타임이 항목을 찾는 이름과 같다.
             const NavAgentTypeDef* pType = layeredNavigation.getSettings().findAgentType( agentType );
@@ -89,9 +89,9 @@ namespace sw
                                            uint32& outFailedCount )
     {
         const CookJobDesc   desc = CookJobDesc::make( CookerID::NavMesh, reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
-        vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
-        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        vector<string_view> sourceSuffixes;
+        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, sourceSuffixes );
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ contentRoot, cookedDir, sourceSuffixes }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string&      relativePath = source.getAssetID();
             const string       outputID     = NavMeshAsset::makeCookedPath( relativePath );

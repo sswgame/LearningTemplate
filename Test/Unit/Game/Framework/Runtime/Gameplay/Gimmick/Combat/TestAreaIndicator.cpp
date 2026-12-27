@@ -41,13 +41,13 @@ SW_TEST_CASE( AreaIndicatorTest, DrawnPointsAreInsideTheShape )
 
 SW_TEST_CASE( AreaIndicatorTest, BuildKeepsVertexCount )
 {
-    vector<float3> listPoint( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
-    listPoint.back() = float3{ 1.0f, 0.0f, 1.0f };
-    vector<MeshVertex> listVertex;
-    AreaIndicatorComponent::rebuildVertices( listPoint, 1, listVertex );
-    SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), listVertex.size() );
+    vector<float3> points( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
+    points.back() = float3{ 1.0f, 0.0f, 1.0f };
+    vector<MeshVertex> vertices;
+    AreaIndicatorComponent::rebuildVertices( points, 1, vertices );
+    SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), vertices.size() );
     // 채우지 않은 행은 첫 점에 접는다.
-    SW_EXPECT_NEAR( 0.0f, listVertex.back().getPosition()._x, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, vertices.back().getPosition()._x, 0.0001f );
 }
 
 SW_TEST_FILE_END()

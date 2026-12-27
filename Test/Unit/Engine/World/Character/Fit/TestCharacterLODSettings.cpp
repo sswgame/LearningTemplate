@@ -30,29 +30,29 @@ namespace
          */
         static shared_ptr<Mesh> makeTwoSectionGrid( bool bSkin = true, bool bCheckerSecond = false )
         {
-            vector<MeshVertex>     listVertex;
-            vector<uint32>         listIndex;
-            vector<MeshSkinVertex> listSkin;
-            vector<MeshSection>    listSection;
+            vector<MeshVertex>     vertices;
+            vector<uint32>         indices;
+            vector<MeshSkinVertex> skins;
+            vector<MeshSection>    sections;
             for ( uint32 section = 0; section < 2u; ++section )
             {
-                const uint32 first      = static_cast<uint32>( listVertex.size() );
-                const uint32 firstIndex = static_cast<uint32>( listIndex.size() );
+                const uint32 first      = static_cast<uint32>( vertices.size() );
+                const uint32 firstIndex = static_cast<uint32>( indices.size() );
                 for ( uint32 y = 0; y <= kGrid; ++y )
                 {
                     for ( uint32 x = 0; x <= kGrid; ++x )
                     {
                         MeshVertex vertex{};
-                        vertex._arrPosition[0] = static_cast<float>( x + section * ( kGrid + 2u ) );
-                        vertex._arrPosition[1] = static_cast<float>( y );
-                        vertex._arrPosition[2] = ( bCheckerSecond && section == 1u ) ? static_cast<float>( ( x + y ) % 2u ) : 0.0f;
-                        vertex._arrNormal[2]   = 1.0f;
-                        vertex._arrColor[3]    = 1.0f;
-                        listVertex.push_back( vertex );
+                        vertex._positionArray[0] = static_cast<float>( x + section * ( kGrid + 2u ) );
+                        vertex._positionArray[1] = static_cast<float>( y );
+                        vertex._positionArray[2] = ( bCheckerSecond && section == 1u ) ? static_cast<float>( ( x + y ) % 2u ) : 0.0f;
+                        vertex._normalArray[2]   = 1.0f;
+                        vertex._colorArray[3]    = 1.0f;
+                        vertices.push_back( vertex );
                         MeshSkinVertex skin{};
-                        skin._arrJoint[0]  = static_cast<uint16>( section );
-                        skin._arrWeight[0] = 1.0f;
-                        listSkin.push_back( skin );
+                        skin._jointArray[0]  = static_cast<uint16>( section );
+                        skin._weights[0] = 1.0f;
+                        skins.push_back( skin );
                     }
                 }
                 for ( uint32 y = 0; y < kGrid; ++y )
@@ -60,20 +60,20 @@ namespace
                     for ( uint32 x = 0; x < kGrid; ++x )
                     {
                         const uint32 corner = first + y * ( kGrid + 1u ) + x;
-                        listIndex.insert( listIndex.end(), { corner, corner + 1u, corner + kGrid + 2u, corner, corner + kGrid + 2u, corner + kGrid + 1u } );
+                        indices.insert( indices.end(), { corner, corner + 1u, corner + kGrid + 2u, corner, corner + kGrid + 2u, corner + kGrid + 1u } );
                     }
                 }
                 MeshSection meshSection;
                 meshSection._name       = hashed_string( section == 0 ? "s0" : "s1" );
                 meshSection._firstIndex = firstIndex;
-                meshSection._indexCount = static_cast<uint32>( listIndex.size() ) - firstIndex;
-                listSection.push_back( meshSection );
+                meshSection._indexCount = static_cast<uint32>( indices.size() ) - firstIndex;
+                sections.push_back( meshSection );
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( vertices ), std::move( indices ) ) );
             if ( bSkin )
-                SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
-            SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
+                SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            SW_EXPECT_TRUE( mesh->setSections( std::move( sections ) ) );
             return mesh;
         }
 
@@ -81,22 +81,22 @@ namespace
         static float32 bumpHeight( uint32 x, uint32 y ) { return static_cast<float32>( ( x * 7u + y * 3u ) % 5u ) * 0.05f; }
 
         /** @brief ( @p originX .. + @p size, 0 .. @p size ) 격자의 정점과 삼각형을 더합니다. @p bChecker 면 높이가 바둑판(0 · 1)이다. */
-        static void addGrid( uint32 originX, uint32 size, const float32 ( &arrNormal )[3], bool bChecker, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex )
+        static void addGrid( uint32 originX, uint32 size, const float32 ( &normals )[3], bool bChecker, vector<MeshVertex>& inoutVertices, vector<uint32>& inoutIndices )
         {
-            const uint32 first = static_cast<uint32>( inoutListVertex.size() );
+            const uint32 first = static_cast<uint32>( inoutVertices.size() );
             for ( uint32 y = 0; y <= size; ++y )
             {
                 for ( uint32 x = 0; x <= size; ++x )
                 {
                     MeshVertex vertex{};
-                    vertex._arrPosition[0] = static_cast<float32>( originX + x );
-                    vertex._arrPosition[1] = static_cast<float32>( y );
-                    vertex._arrPosition[2] = bChecker ? static_cast<float32>( ( x + y ) % 2u ) : bumpHeight( originX + x, y );
-                    vertex._arrNormal[0]   = arrNormal[0];
-                    vertex._arrNormal[1]   = arrNormal[1];
-                    vertex._arrNormal[2]   = arrNormal[2];
-                    vertex._arrColor[3]    = 1.0f;
-                    inoutListVertex.push_back( vertex );
+                    vertex._positionArray[0] = static_cast<float32>( originX + x );
+                    vertex._positionArray[1] = static_cast<float32>( y );
+                    vertex._positionArray[2] = bChecker ? static_cast<float32>( ( x + y ) % 2u ) : bumpHeight( originX + x, y );
+                    vertex._normalArray[0]   = normals[0];
+                    vertex._normalArray[1]   = normals[1];
+                    vertex._normalArray[2]   = normals[2];
+                    vertex._colorArray[3]    = 1.0f;
+                    inoutVertices.push_back( vertex );
                 }
             }
             for ( uint32 y = 0; y < size; ++y )
@@ -104,22 +104,22 @@ namespace
                 for ( uint32 x = 0; x < size; ++x )
                 {
                     const uint32 corner = first + y * ( size + 1u ) + x;
-                    inoutListIndex.insert( inoutListIndex.end(), { corner, corner + 1u, corner + size + 2u, corner, corner + size + 2u, corner + size + 1u } );
+                    inoutIndices.insert( inoutIndices.end(), { corner, corner + 1u, corner + size + 2u, corner, corner + size + 2u, corner + size + 1u } );
                 }
             }
         }
 
         /** @brief 위치 하나에 정점 @p count 개를 더합니다(삼각형은 부르는 쪽이 잇는다). */
-        static void addVerticesAt( float32 x, float32 y, float32 z, uint32 count, vector<MeshVertex>& inoutListVertex )
+        static void addVerticesAt( float32 x, float32 y, float32 z, uint32 count, vector<MeshVertex>& inoutVertices )
         {
             for ( uint32 index = 0; index < count; ++index )
             {
                 MeshVertex vertex{};
-                vertex._arrPosition[0] = x;
-                vertex._arrPosition[1] = y;
-                vertex._arrPosition[2] = z;
-                vertex._arrNormal[2]   = 1.0f;
-                inoutListVertex.push_back( vertex );
+                vertex._positionArray[0] = x;
+                vertex._positionArray[1] = y;
+                vertex._positionArray[2] = z;
+                vertex._normalArray[2]   = 1.0f;
+                inoutVertices.push_back( vertex );
             }
         }
 
@@ -130,42 +130,42 @@ namespace
          */
         static shared_ptr<Mesh> makeSharedSeamMesh()
         {
-            constexpr float32      arrUp[3]     = { 0.0f, 0.0f, 1.0f };
-            constexpr float32      arrTilted[3] = { 0.0f, 0.6f, 0.8f };
-            vector<MeshVertex>     listVertex;
-            vector<uint32>         listIndex;
-            vector<MeshSection>    listSection;
-            const utf8* const      arrName[3] = { "s0", "s1", "s2" };
+            constexpr float32      upArray[3]     = { 0.0f, 0.0f, 1.0f };
+            constexpr float32      tiltedArray[3] = { 0.0f, 0.6f, 0.8f };
+            vector<MeshVertex>     vertices;
+            vector<uint32>         indices;
+            vector<MeshSection>    sections;
+            const utf8* const      names[3] = { "s0", "s1", "s2" };
             for ( uint32 section = 0; section < 3u; ++section )
             {
-                const uint32 firstIndex = static_cast<uint32>( listIndex.size() );
+                const uint32 firstIndex = static_cast<uint32>( indices.size() );
                 if ( section == 0u )
-                    addGrid( 0u, kGrid, arrUp, false, listVertex, listIndex );
+                    addGrid( 0u, kGrid, upArray, false, vertices, indices );
                 if ( section == 1u )
                 {
-                    addGrid( kGrid, kGrid, arrTilted, false, listVertex, listIndex );
-                    const uint32 detached = static_cast<uint32>( listVertex.size() );
-                    addVerticesAt( 20.0f, 20.0f, 0.1f, 1u, listVertex );
-                    addVerticesAt( 20.2f, 20.0f, 0.1f, 1u, listVertex );
-                    addVerticesAt( 20.0f, 20.2f, 0.1f, 1u, listVertex );
-                    listIndex.insert( listIndex.end(), { detached, detached + 1u, detached + 2u } );
+                    addGrid( kGrid, kGrid, tiltedArray, false, vertices, indices );
+                    const uint32 detached = static_cast<uint32>( vertices.size() );
+                    addVerticesAt( 20.0f, 20.0f, 0.1f, 1u, vertices );
+                    addVerticesAt( 20.2f, 20.0f, 0.1f, 1u, vertices );
+                    addVerticesAt( 20.0f, 20.2f, 0.1f, 1u, vertices );
+                    indices.insert( indices.end(), { detached, detached + 1u, detached + 2u } );
                 }
                 if ( section == 2u )
-                    addGrid( 3u * kGrid, kGrid / 2u, arrUp, true, listVertex, listIndex );
+                    addGrid( 3u * kGrid, kGrid / 2u, upArray, true, vertices, indices );
                 MeshSection meshSection;
-                meshSection._name       = hashed_string( arrName[section] );
+                meshSection._name       = hashed_string( names[section] );
                 meshSection._firstIndex = firstIndex;
-                meshSection._indexCount = static_cast<uint32>( listIndex.size() ) - firstIndex;
-                listSection.push_back( meshSection );
+                meshSection._indexCount = static_cast<uint32>( indices.size() ) - firstIndex;
+                sections.push_back( meshSection );
             }
-            addVerticesAt( 5.0f, -5.0f, 0.0f, 1u, listVertex ); // y 최소
-            addVerticesAt( 1.0f, 1.0f, -1.0f, 2u, listVertex ); // z 최소
-            addVerticesAt( 2.0f, 2.0f, 9.0f, 3u, listVertex );  // z 최대
-            vector<MeshSkinVertex> listSkin( listVertex.size() );
+            addVerticesAt( 5.0f, -5.0f, 0.0f, 1u, vertices ); // y 최소
+            addVerticesAt( 1.0f, 1.0f, -1.0f, 2u, vertices ); // z 최소
+            addVerticesAt( 2.0f, 2.0f, 9.0f, 3u, vertices );  // z 최대
+            vector<MeshSkinVertex> skins( vertices.size() );
             shared_ptr<Mesh>       mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 1u ) ) );
-            SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( vertices ), std::move( indices ) ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 1u ) ) );
+            SW_EXPECT_TRUE( mesh->setSections( std::move( sections ) ) );
             return mesh;
         }
 
@@ -175,7 +175,7 @@ namespace
             CharacterLODLevelRule _rule{};
             uint32                _firstIndex{ 0 };
             uint32                _indexCount{ 0 };
-            vector<uint32>        _listIndex{};
+            vector<uint32>        _indexList{};
             float32               _error{ 0.0f };
             bool                  _bDropped{ false };
             bool                  _bReachedTarget{ true };
@@ -184,55 +184,55 @@ namespace
         /** @brief @p range 를 메시 정점 전체를 넘겨 허용 오차 @p maxError 로 단순화합니다(`CharacterLODSettings::populateLODs` 가 구간 정점만 넘기는 것의 기준). */
         static void simplifyWhole( const Mesh& mesh, float32 maxError, ReferenceRange& range )
         {
-            range._listIndex.clear();
+            range._indexList.clear();
             range._error          = 0.0f;
             range._bReachedTarget = true;
             if ( range._bDropped || range._indexCount == 0 )
                 return;
-            const vector<MeshVertex>& listVertex          = mesh.getCPUView().getVertices();
+            const vector<MeshVertex>& vertices          = mesh.getCPUView().getVertices();
             const uint32              sourceTriangleCount = range._indexCount / 3u;
             const size_t              targetCount         = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * range._rule._triangleRatio ), size_t( 1 ) ) * 3u;
             const unsigned int        flags               = ( range._rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( range._rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
                                            ( range._rule._bPrune ? meshopt_SimplifyPrune : 0u );
-            constexpr float32 arrNormalWeight[3] = { 0.5f, 0.5f, 0.5f };
-            range._listIndex.resize( range._indexCount );
-            const size_t kept = meshopt_simplifyWithAttributes( range._listIndex.data(), mesh.getIndices().data() + range._firstIndex, range._indexCount, &listVertex[0]._arrPosition[0], listVertex.size(),
-                                                                sizeof( MeshVertex ), &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, maxError, flags, &range._error );
+            constexpr float32 normalWeights[3] = { 0.5f, 0.5f, 0.5f };
+            range._indexList.resize( range._indexCount );
+            const size_t kept = meshopt_simplifyWithAttributes( range._indexList.data(), mesh.getIndices().data() + range._firstIndex, range._indexCount, &vertices[0]._positionArray[0], vertices.size(),
+                                                                sizeof( MeshVertex ), &vertices[0]._normalArray[0], sizeof( MeshVertex ), normalWeights, 3, nullptr, targetCount, maxError, flags, &range._error );
             range._bReachedTarget = kept <= targetCount;
-            meshopt_optimizeVertexCache( range._listIndex.data(), range._listIndex.data(), kept, listVertex.size() );
-            range._listIndex.resize( kept );
+            meshopt_optimizeVertexCache( range._indexList.data(), range._indexList.data(), kept, vertices.size() );
+            range._indexList.resize( kept );
         }
 
         /**
          * @brief `CharacterLODSettings::populateLODs` 와 같은 규칙으로 LOD 를 만들되 단순화마다 메시 정점 전체를 넘기는 기준 구현입니다.
          * @details 단계 오차 맞춤(목표에 못 닿은 범위를 닿은 범위의 최대 오차로 다시 줄인다) · 구간 규칙 · 정점 모으기를 같은 차례로 따른다.
          */
-        static bool buildReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule )
+        static bool buildReferenceLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& rules )
         {
-            const vector<MeshSection>&    listSection = inoutMesh.getSections();
-            const vector<MeshVertex>&     listVertex  = inoutMesh.getCPUView().getVertices();
-            const vector<MeshSkinVertex>& listSkin    = inoutMesh.getSkinVertices();
-            vector<MeshLODLevel>          listLevel;
-            vector<ReferenceRange>        listRange( listSection.empty() ? 1u : listSection.size() );
-            const float32                 errorScale    = meshopt_simplifyScale( &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ) );
+            const vector<MeshSection>&    sections = inoutMesh.getSections();
+            const vector<MeshVertex>&     vertices  = inoutMesh.getCPUView().getVertices();
+            const vector<MeshSkinVertex>& skins    = inoutMesh.getSkinVertices();
+            vector<MeshLODLevel>          levels;
+            vector<ReferenceRange>        ranges( sections.empty() ? 1u : sections.size() );
+            const float32                 errorScale    = meshopt_simplifyScale( &vertices[0]._positionArray[0], vertices.size(), sizeof( MeshVertex ) );
             float32                       previousError = 0.0f;
-            for ( size_t rangeIndex = 0; rangeIndex < listRange.size(); ++rangeIndex )
+            for ( size_t rangeIndex = 0; rangeIndex < ranges.size(); ++rangeIndex )
             {
-                listRange[rangeIndex]._firstIndex = listSection.empty() ? 0u : listSection[rangeIndex]._firstIndex;
-                listRange[rangeIndex]._indexCount = listSection.empty() ? inoutMesh.getIndexCount() : listSection[rangeIndex]._indexCount;
+                ranges[rangeIndex]._firstIndex = sections.empty() ? 0u : sections[rangeIndex]._firstIndex;
+                ranges[rangeIndex]._indexCount = sections.empty() ? inoutMesh.getIndexCount() : sections[rangeIndex]._indexCount;
             }
-            for ( size_t levelIndex = 0; levelIndex < settings._listLevel.size(); ++levelIndex )
+            for ( size_t levelIndex = 0; levelIndex < settings._levels.size(); ++levelIndex )
             {
-                const CharacterLODLevelRule& rule = settings._listLevel[levelIndex];
+                const CharacterLODLevelRule& rule = settings._levels[levelIndex];
                 MeshLODLevel                 level{};
-                for ( size_t rangeIndex = 0; rangeIndex < listRange.size(); ++rangeIndex )
+                for ( size_t rangeIndex = 0; rangeIndex < ranges.size(); ++rangeIndex )
                 {
-                    ReferenceRange& range = listRange[rangeIndex];
+                    ReferenceRange& range = ranges[rangeIndex];
                     range._rule           = rule;
                     range._bDropped       = false;
-                    if ( listSection.empty() )
+                    if ( sections.empty() )
                         continue;
-                    const CharacterLODSectionRule* pSectionRule = VectorUtil::findBy<&CharacterLODSectionRule::_section>( listRule, listSection[rangeIndex]._name );
+                    const CharacterLODSectionRule* pSectionRule = VectorUtil::findBy<&CharacterLODSectionRule::_section>( rules, sections[rangeIndex]._name );
                     if ( pSectionRule == nullptr )
                         continue;
                     range._bDropped            = pSectionRule->_dropLevel > 0 && levelIndex + 1u >= pSectionRule->_dropLevel;
@@ -241,7 +241,7 @@ namespace
                 }
                 bool    bAnyReached  = false;
                 float32 reachedError = 0.0f;
-                for ( ReferenceRange& range : listRange )
+                for ( ReferenceRange& range : ranges )
                 {
                     simplifyWhole( inoutMesh, range._rule._maxError, range );
                     const bool bEmpty = range._bDropped || range._indexCount == 0;
@@ -252,39 +252,39 @@ namespace
                 }
                 if ( bAnyReached )
                 {
-                    for ( ReferenceRange& range : listRange )
+                    for ( ReferenceRange& range : ranges )
                     {
                         if ( range._bReachedTarget == false && range._error > reachedError )
                             simplifyWhole( inoutMesh, reachedError, range );
                     }
                 }
                 float32        relativeError = 0.0f;
-                vector<uint32> listLevelIndex;
-                for ( const ReferenceRange& range : listRange )
+                vector<uint32> levelIndices;
+                for ( const ReferenceRange& range : ranges )
                 {
-                    if ( listSection.empty() == false )
-                        level._listSectionRange.push_back( MeshLODSectionRange{ static_cast<uint32>( listLevelIndex.size() ), static_cast<uint32>( range._listIndex.size() ) } );
-                    listLevelIndex.insert( listLevelIndex.end(), range._listIndex.begin(), range._listIndex.end() );
+                    if ( sections.empty() == false )
+                        level._sectionRanges.push_back( MeshLODSectionRange{ static_cast<uint32>( levelIndices.size() ), static_cast<uint32>( range._indexList.size() ) } );
+                    levelIndices.insert( levelIndices.end(), range._indexList.begin(), range._indexList.end() );
                     relativeError = MathUtil::max( relativeError, range._error );
                 }
                 level._error  = MathUtil::max( relativeError * errorScale, previousError );
                 previousError = level._error;
-                vector<uint32> listNewIndex( listVertex.size(), constant::invalid_index::kUint32 );
-                for ( uint32& index : listLevelIndex )
+                vector<uint32> newIndices( vertices.size(), constant::invalid_index::kUint32 );
+                for ( uint32& index : levelIndices )
                 {
-                    if ( listNewIndex[index] == constant::invalid_index::kUint32 )
+                    if ( newIndices[index] == constant::invalid_index::kUint32 )
                     {
-                        listNewIndex[index] = static_cast<uint32>( level._listVertex.size() );
-                        level._listVertex.push_back( listVertex[index] );
-                        if ( listSkin.empty() == false )
-                            level._listSkinVertex.push_back( listSkin[index] );
+                        newIndices[index] = static_cast<uint32>( level._vertexList.size() );
+                        level._vertexList.push_back( vertices[index] );
+                        if ( skins.empty() == false )
+                            level._skinVertices.push_back( skins[index] );
                     }
-                    index = listNewIndex[index];
+                    index = newIndices[index];
                 }
-                level._listIndex = listLevelIndex;
-                listLevel.push_back( std::move( level ) );
+                level._indexList = levelIndices;
+                levels.push_back( std::move( level ) );
             }
-            return inoutMesh.setLODs( std::move( listLevel ) );
+            return inoutMesh.setLODs( std::move( levels ) );
         }
 
         /** @brief 두 메시의 낮은 단계(인덱스 · 정점 · 범위 · 오차)가 비트까지 같은지 봅니다. */
@@ -301,22 +301,22 @@ namespace
                 SW_EXPECT_EQUAL( lhs._indexCount, rhs._indexCount );
                 SW_EXPECT_EQUAL( lhs._firstVertex, rhs._firstVertex );
                 SW_EXPECT_EQUAL( lhs._vertexCount, rhs._vertexCount );
-                SW_REQUIRE_EQUAL( lhs._listSectionRange.size(), rhs._listSectionRange.size() );
-                for ( size_t section = 0; section < lhs._listSectionRange.size(); ++section )
+                SW_REQUIRE_EQUAL( lhs._sectionRanges.size(), rhs._sectionRanges.size() );
+                for ( size_t section = 0; section < lhs._sectionRanges.size(); ++section )
                 {
-                    SW_EXPECT_EQUAL( lhs._listSectionRange[section]._firstIndex, rhs._listSectionRange[section]._firstIndex );
-                    SW_EXPECT_EQUAL( lhs._listSectionRange[section]._indexCount, rhs._listSectionRange[section]._indexCount );
+                    SW_EXPECT_EQUAL( lhs._sectionRanges[section]._firstIndex, rhs._sectionRanges[section]._firstIndex );
+                    SW_EXPECT_EQUAL( lhs._sectionRanges[section]._indexCount, rhs._sectionRanges[section]._indexCount );
                 }
             }
-            const vector<MeshVertex>& listExpected = expected.getCPUView().getLODVertices();
-            const vector<MeshVertex>& listActual   = actual.getCPUView().getLODVertices();
-            SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
-            for ( size_t vertex = 0; vertex < listExpected.size(); ++vertex )
+            const vector<MeshVertex>& expectedList = expected.getCPUView().getLODVertices();
+            const vector<MeshVertex>& actualList   = actual.getCPUView().getLODVertices();
+            SW_REQUIRE_EQUAL( expectedList.size(), actualList.size() );
+            for ( size_t vertex = 0; vertex < expectedList.size(); ++vertex )
             {
                 for ( size_t axis = 0; axis < 3u; ++axis )
                 {
-                    SW_EXPECT_TRUE( listExpected[vertex]._arrPosition[axis] == listActual[vertex]._arrPosition[axis] );
-                    SW_EXPECT_TRUE( listExpected[vertex]._arrNormal[axis] == listActual[vertex]._arrNormal[axis] );
+                    SW_EXPECT_TRUE( expectedList[vertex]._positionArray[axis] == actualList[vertex]._positionArray[axis] );
+                    SW_EXPECT_TRUE( expectedList[vertex]._normalArray[axis] == actualList[vertex]._normalArray[axis] );
                 }
             }
         }
@@ -349,16 +349,16 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
         SW_EXPECT_TRUE( lod._error >= previousError );
         previousError = lod._error;
         // 구간 범위는 단계 안에서 LOD 0 구간 순서로 빈틈없이 이어진다.
-        SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lod._listSectionRange.size() ) );
-        SW_EXPECT_EQUAL( lod._firstIndex, lod._listSectionRange[0]._firstIndex );
-        SW_EXPECT_EQUAL( lod._listSectionRange[0]._firstIndex + lod._listSectionRange[0]._indexCount, lod._listSectionRange[1]._firstIndex );
-        SW_EXPECT_EQUAL( lod._indexCount, lod._listSectionRange[0]._indexCount + lod._listSectionRange[1]._indexCount );
+        SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lod._sectionRanges.size() ) );
+        SW_EXPECT_EQUAL( lod._firstIndex, lod._sectionRanges[0]._firstIndex );
+        SW_EXPECT_EQUAL( lod._sectionRanges[0]._firstIndex + lod._sectionRanges[0]._indexCount, lod._sectionRanges[1]._firstIndex );
+        SW_EXPECT_EQUAL( lod._indexCount, lod._sectionRanges[0]._indexCount + lod._sectionRanges[1]._indexCount );
         SW_EXPECT_TRUE( lod._indexCount < previousIndexCount );
         SW_EXPECT_TRUE( lod._vertexCount < lod0VertexCount );
         previousIndexCount = lod._indexCount;
         for ( uint32 section = 0; section < 2u; ++section )
         {
-            const MeshLODSectionRange& range = lod._listSectionRange[section];
+            const MeshLODSectionRange& range = lod._sectionRanges[section];
             SW_EXPECT_TRUE( 0u < range._indexCount && range._indexCount < sectionIndexCount );
             for ( uint32 index = range._firstIndex; index < range._firstIndex + range._indexCount; ++index )
             {
@@ -366,8 +366,8 @@ SW_TEST_CASE( CharacterMeshLODTest, LevelsKeepSectionsAndOnlyTheirVertices )
                 const uint32 vertex = mesh->getLODIndices()[index - lod0IndexCount];
                 SW_REQUIRE_TRUE( lod._firstVertex <= vertex && vertex < lod._firstVertex + lod._vertexCount );
                 const uint32 local = vertex - lod0VertexCount;
-                SW_EXPECT_EQUAL( section == 0u, mesh->getCPUView().getLODVertices()[local]._arrPosition[0] < static_cast<float>( Internal::kGrid + 1u ) );
-                SW_EXPECT_EQUAL( static_cast<uint16>( section ), mesh->getLODSkinVertices()[local]._arrJoint[0] );
+                SW_EXPECT_EQUAL( section == 0u, mesh->getCPUView().getLODVertices()[local]._positionArray[0] < static_cast<float>( Internal::kGrid + 1u ) );
+                SW_EXPECT_EQUAL( static_cast<uint16>( section ), mesh->getLODSkinVertices()[local]._jointArray[0] );
             }
         }
     }
@@ -380,24 +380,24 @@ SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
 {
     using Internal = CharacterLODSettingsTestInternal;
     CharacterLODSettings settings;
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.05f, true, false, false } );
+    settings._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
+    settings._levels.push_back( CharacterLODLevelRule{ 0.2f, 0.05f, true, false, false } );
 
     const shared_ptr<Mesh> plain = Internal::makeTwoSectionGrid();
     SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *plain, settings, {} ) );
     const shared_ptr<Mesh>                ruled = Internal::makeTwoSectionGrid();
-    const vector<CharacterLODSectionRule> listRule{
+    const vector<CharacterLODSectionRule> rules{
         CharacterLODSectionRule{hashed_string( "s0" ), 1.0f, 2u},
         CharacterLODSectionRule{hashed_string( "s1" ), 2.0f, 0u}
     };
-    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ruled, settings, listRule ) );
+    SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ruled, settings, rules ) );
     SW_REQUIRE_EQUAL( 3u, ruled->getLODCount() );
 
     // s0: LOD 1 은 그대로 줄고, LOD 2 부터 비어 그리지 않는다.
-    SW_EXPECT_TRUE( ruled->getLODs()[0]._listSectionRange[0]._indexCount > 0u );
-    SW_EXPECT_EQUAL( 0u, ruled->getLODs()[1]._listSectionRange[0]._indexCount );
+    SW_EXPECT_TRUE( ruled->getLODs()[0]._sectionRanges[0]._indexCount > 0u );
+    SW_EXPECT_EQUAL( 0u, ruled->getLODs()[1]._sectionRanges[0]._indexCount );
     // s1: 비율이 두 배라 규칙 없는 메시보다 LOD 1 삼각형이 많다.
-    SW_EXPECT_TRUE( ruled->getLODs()[0]._listSectionRange[1]._indexCount > plain->getLODs()[0]._listSectionRange[1]._indexCount );
+    SW_EXPECT_TRUE( ruled->getLODs()[0]._sectionRanges[1]._indexCount > plain->getLODs()[0]._sectionRanges[1]._indexCount );
 }
 
 /**
@@ -408,7 +408,7 @@ SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
     using Internal = CharacterLODSettingsTestInternal;
     // 구간 1(바둑판)은 비율을 작게(`_detail` 0.1), 허용 오차를 크게 받아 목표에 못 닿은 채 오차가 커진다. 구간 0(평면)은 오차 없이 목표에 닿는다.
     CharacterLODSettings settings;
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, false } );
+    settings._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, false } );
     const CharacterLODSectionRule checkerRule{ hashed_string( "s1" ), 0.1f, 0u };
 
     // 대조: 평면 구간을 빼면 목표에 닿은 구간이 없어 바둑판이 낸 오차가 단계 오차다.
@@ -426,8 +426,8 @@ SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
     SW_REQUIRE_EQUAL( 2u, mixed->getLODCount() );
     const MeshLOD& mixedLOD = mixed->getLODs()[0];
     SW_EXPECT_TRUE( mixedLOD._error < aloneLOD._error );
-    SW_EXPECT_TRUE( mixedLOD._listSectionRange[1]._indexCount > aloneLOD._listSectionRange[1]._indexCount );
-    SW_EXPECT_TRUE( mixedLOD._listSectionRange[0]._indexCount > 0u );
+    SW_EXPECT_TRUE( mixedLOD._sectionRanges[1]._indexCount > aloneLOD._sectionRanges[1]._indexCount );
+    SW_EXPECT_TRUE( mixedLOD._sectionRanges[0]._indexCount > 0u );
 }
 
 /**
@@ -439,7 +439,7 @@ SW_TEST_CASE( CharacterMeshLODTest, SettingsRejectNonDecreasingLevels )
     CharacterLODSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/><Level triangle_ratio="0.6" max_error="0.01" lock_border="true" permissive="false" prune="false"/></CharacterLODSettings>)",
                                                     "test" ) );
-    SW_EXPECT_TRUE( settings._listLevel.empty() );
+    SW_EXPECT_TRUE( settings._levels.empty() );
 }
 
 /**
@@ -451,10 +451,10 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     const shared_ptr<Mesh> mesh = Internal::makeTwoSectionGrid( false );
     MeshMorphTarget        target;
     target._name = hashed_string( "smile" );
-    target._listDelta.push_back( MeshMorphDelta{} );
+    target._deltas.push_back( MeshMorphDelta{} );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( { target } ) );
     CharacterLODSettings settings;
-    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
+    settings._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.01f, true, false, false } );
     SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *mesh, settings, {} ) );
 
     const shared_ptr<Mesh> rigid = Mesh::acquireRigidSkinSource( *mesh );
@@ -467,9 +467,9 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     const MeshLOD& expected = mesh->getLODs()[0];
     const MeshLOD& actual   = rigid->getLODs()[0];
     SW_EXPECT_EQUAL( expected._indexCount, actual._indexCount );
-    SW_EXPECT_EQUAL( expected._listSectionRange[1]._firstIndex, actual._listSectionRange[1]._firstIndex );
+    SW_EXPECT_EQUAL( expected._sectionRanges[1]._firstIndex, actual._sectionRanges[1]._firstIndex );
     SW_EXPECT_TRUE( mesh->getLODIndices() == rigid->getLODIndices() );
-    SW_EXPECT_TRUE( actual._listJoint == vector<uint16>{ 0 } ); // 사본 단계의 스킨은 본 0 하나다
+    SW_EXPECT_TRUE( actual._jointList == vector<uint16>{ 0 } ); // 사본 단계의 스킨은 본 0 하나다
 }
 
 /**
@@ -480,23 +480,23 @@ SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
 {
     using Internal = CharacterLODSettingsTestInternal;
     CharacterLODSettings settingsLoose;
-    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.02f, true, false, false } );
-    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.25f, 0.05f, false, true, true } );
-    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.1f, 0.3f, false, true, true } );
+    settingsLoose._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.02f, true, false, false } );
+    settingsLoose._levels.push_back( CharacterLODLevelRule{ 0.25f, 0.05f, false, true, true } );
+    settingsLoose._levels.push_back( CharacterLODLevelRule{ 0.1f, 0.3f, false, true, true } );
     CharacterLODSettings settingsLocked;
-    settingsLocked._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, true } );
-    settingsLocked._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.2f, true, true, false } );
-    const vector<CharacterLODSectionRule> listRule{ CharacterLODSectionRule{ hashed_string( "s2" ), 0.1f, 0u } };
+    settingsLocked._levels.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, true } );
+    settingsLocked._levels.push_back( CharacterLODLevelRule{ 0.2f, 0.2f, true, true, false } );
+    const vector<CharacterLODSectionRule> rules{ CharacterLODSectionRule{ hashed_string( "s2" ), 0.1f, 0u } };
 
     for ( const CharacterLODSettings* pSettings : { &settingsLoose, &settingsLocked } )
     {
         for ( const bool bRuled : { false, true } )
         {
-            const vector<CharacterLODSectionRule> listUsedRule = bRuled ? listRule : vector<CharacterLODSectionRule>{};
+            const vector<CharacterLODSectionRule> usedRules = bRuled ? rules : vector<CharacterLODSectionRule>{};
             const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
             const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
-            SW_REQUIRE_TRUE( Internal::buildReferenceLODs( *whole, *pSettings, listUsedRule ) );
-            SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, listUsedRule ) );
+            SW_REQUIRE_TRUE( Internal::buildReferenceLODs( *whole, *pSettings, usedRules ) );
+            SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, usedRules ) );
             Internal::expectSameLODs( *whole, *ranged );
         }
     }

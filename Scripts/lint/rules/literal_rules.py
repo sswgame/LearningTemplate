@@ -49,7 +49,7 @@ HEX = re.compile(r"(?<![\w.])0[xX][0-9A-Fa-f']+[uUlL]*(?![\w.])")
 INTEGER = re.compile(r"(?<![\w.'\\])\d[\d']+[uUlL]*(?![\w.'])")
 DIGIT = re.compile(r"\d")
 SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
-# 이름 뒤의 배열 차원(`kArrStep[] = {` · `kArrStep[4]{`)도 이름 붙은 정의다.
+# 이름 뒤의 배열 차원(`kSteps[] = {` · `kSteps[4]{`)도 이름 붙은 정의다.
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
@@ -66,7 +66,7 @@ STATEMENT_BREAK = re.compile(r"[;{}]")
 # 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
 ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
-# 칸의 기본값: 선언(`float32 _speed{ 3.5f };` · 배열 칸 `int32 _arrStat[kCount]{ 50, 50 };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다
+# 칸의 기본값: 선언(`float32 _speed{ 3.5f };` · 배열 칸 `int32 _stats[kCount]{ 50, 50 };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다
 # (PROPERTY · 설정 · 카탈로그 칸 — CppStyle.md Constants "조절 값은 데이터다") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
 FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\[[^\]]*\]\s*)*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
 # 에디터 자체 테스트의 파일 이름 꼴(docs/agents/NamingCpp.md `<대상>SelfTests.cpp`)이다. `Source` 아래에 있어도 입력값 · 기대값을 적는 테스트다.
@@ -281,19 +281,19 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("if ( *p == L'\\0' ) {}") == [], "an escaped char literal is not a number"
         assert counted_values("const Vec3 down( 0.0f, -1, 0.0f );") == [], "direction -1 is arithmetic"
         assert counted_values("static constexpr float32 kSpeed = 3.5f;") == [], "a named definition is not counted"
-        assert counted_values("static constexpr float64 kArrStep[] = { 1.0, 15.0, 30.0 };") == [], "a named array definition is not counted"
-        assert counted_values("static constexpr float64 kArrStep[3]{ 1.0, 15.0, 30.0 };") == [], "a sized named array definition is not counted"
+        assert counted_values("static constexpr float64 kSteps[] = { 1.0, 15.0, 30.0 };") == [], "a named array definition is not counted"
+        assert counted_values("static constexpr float64 kSteps[3]{ 1.0, 15.0, 30.0 };") == [], "a sized named array definition is not counted"
         assert counted_values("    { 3.5f, 12, 0x10 },") == [], "an initializer table row is not counted"
-        assert counted_values("static constexpr Row kArrRow[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
+        assert counted_values("static constexpr Row kRows[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
         assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"
         assert counted_values("foo( a );\n    { 3.5f, 12 },") == [], "a closed call does not leak into the next line"
-        assert counted_values("constexpr auto kArrRow = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
+        assert counted_values("constexpr auto kRows = EnumArray<Kind, Row>::makeKeyed( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
         assert counted_values("int32 _target = -1;") == ["-1"], "an index sentinel -1 is counted"
         assert counted_values("io.check( 0 <= a && -1 <= b );") == ["-1"], "-1 after a logical operator is unary"
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"
         assert counted_values("        , _walkSpeed{ 3.5f }") == [], "a constructor initializer is the PROPERTY default's home"
         assert counted_values("        int32 _target{ -1 };") == ["-1"], "a -1 field default is still a sentinel"
-        assert counted_values("        int32 _arrBaseStat[kStatCount]{ 50, 50, 50 };") == [], "an array field default is a field default"
+        assert counted_values("        int32 _baseStats[kStatCount]{ 50, 50, 50 };") == [], "an array field default is a field default"
         assert counted_values("        Duration _arrTime[kTierCount]{ Duration::fromSeconds( 0.6 ), Duration::fromSeconds( 1.3 ) };") == [], "an array field default may call a unit constructor"
         assert counted_values("        arrStat[kStatCount] = 50;") == ["50"], "assigning an array element is code"
         assert counted_values("decision._selfDelta._incomingCount = -1;") == [], "a field of a delta struct is arithmetic"

@@ -26,7 +26,7 @@ namespace sw
 
     const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )
     {
-        for ( const GBufferAttachmentDesc& desc : kArrAttachment )
+        for ( const GBufferAttachmentDesc& desc : kAttachments )
         {
             if ( name == string_view( desc._pName ) )
                 return &desc;
@@ -34,13 +34,13 @@ namespace sw
         return nullptr;
     }
 
-    void GBufferLayout::decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
+    void GBufferLayout::decodeTexel( const GBufferAttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outValues )
     {
-        outListValue.clear();
-        const float32 arrRaw[4] = { raw._x, raw._y, raw._z, raw._w };
+        outValues.clear();
+        const float32 rawArray[4] = { raw._x, raw._y, raw._z, raw._w };
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
-            const GBufferChannelDesc& channelDesc = desc._arrChannel[channel];
+            const GBufferChannelDesc& channelDesc = desc._channelArray[channel];
             switch ( channelDesc._type )
             {
                 case GBufferChannelType::Unused:
@@ -54,24 +54,24 @@ namespace sw
                 case GBufferChannelType::Float:
                 {
                     // 값 그대로 — 화면 속도는 UV 차이(부호 있는 실수)라 풀 것이 없다.
-                    outListValue.push_back( GBufferDecodedValue{
-                        channelDesc._pMeaning, float3{ arrRaw[channel], 0.0f, 0.0f },
+                    outValues.push_back( GBufferDecodedValue{
+                        channelDesc._pMeaning, float3{ rawArray[channel], 0.0f, 0.0f },
                         1
                     } );
                     break;
                 }
                 case GBufferChannelType::OctahedralU:
                 {
-                    const float32 v = channel + 1 < 4 ? arrRaw[channel + 1] : 0.0f;
-                    outListValue.push_back( GBufferDecodedValue{ "Normal", OctahedralNormal::decodeOctant( arrRaw[channel], v ), 3 } );
+                    const float32 v = channel + 1 < 4 ? rawArray[channel + 1] : 0.0f;
+                    outValues.push_back( GBufferDecodedValue{ "Normal", OctahedralNormal::decodeOctant( rawArray[channel], v ), 3 } );
                     break;
                 }
                 case GBufferChannelType::ShadingModel:
                 {
                     // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말하고 값 칸은 읽은 번호 그대로다(표 밖 번호도).
-                    const uint32 number = shadermath::ShadingMath::decodeShadingModel( arrRaw[channel] );
-                    outListValue.push_back( GBufferDecodedValue{
-                        getShadingModelName( decodeShadingModel( arrRaw[channel] ) ), float3{ static_cast<float32>( number ), 0.0f, 0.0f },
+                    const uint32 number = shadermath::ShadingMath::decodeShadingModel( rawArray[channel] );
+                    outValues.push_back( GBufferDecodedValue{
+                        getShadingModelName( decodeShadingModel( rawArray[channel] ) ), float3{ static_cast<float32>( number ), 0.0f, 0.0f },
                         1
                     } );
                     break;

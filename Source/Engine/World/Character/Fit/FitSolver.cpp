@@ -26,38 +26,38 @@ namespace sw
             {
                 if ( inner == outer )
                     return false;
-                const int32 innerOrder = state._listPart[inner]._layerOrder;
-                const int32 outerOrder = state._listPart[outer]._layerOrder;
+                const int32 innerOrder = state._parts[inner]._layerOrder;
+                const int32 outerOrder = state._parts[outer]._layerOrder;
                 return innerOrder < outerOrder || ( innerOrder == outerOrder && inner < outer );
             }
 
             /** @brief 정점마다 감쇠 축을 구합니다. 주 본에서 첫 자식(없으면 부모에서 그 본)으로 가는 방향입니다. 스킨이 없으면 0 입니다. */
-            static void computeFalloffAxes( const AppearanceGeometry& geometry, const CharacterBoneArray* pBones, vector<float3>& outListAxis )
+            static void computeFalloffAxes( const AppearanceGeometry& geometry, const CharacterBoneArray* pBones, vector<float3>& outAxes )
             {
-                outListAxis.assign( geometry.getVertexCount(), float3::Zero );
+                outAxes.assign( geometry.getVertexCount(), float3::Zero );
                 if ( pBones == nullptr || geometry.isSkinned() == false )
                     return;
                 const uint32   boneCount = pBones->getBoneCount();
-                vector<float3> listBoneAxis( boneCount, float3::Zero );
+                vector<float3> boneAxes( boneCount, float3::Zero );
                 for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
                 {
-                    const float3 bonePosition = pBones->_listModel[boneIndex].getTranslation();
+                    const float3 bonePosition = pBones->_models[boneIndex].getTranslation();
                     for ( uint32 childIndex = boneIndex + 1; childIndex < boneCount; ++childIndex )
                     {
-                        if ( pBones->_listParent[childIndex] != static_cast<int32>( boneIndex ) )
+                        if ( pBones->_parents[childIndex] != static_cast<int32>( boneIndex ) )
                             continue;
-                        listBoneAxis[boneIndex] = CharacterGeometryUtil::makeUnitOr( pBones->_listModel[childIndex].getTranslation() - bonePosition, float3::Zero );
+                        boneAxes[boneIndex] = CharacterGeometryUtil::makeUnitOr( pBones->_models[childIndex].getTranslation() - bonePosition, float3::Zero );
                         break;
                     }
-                    const int32 parentIndex = pBones->_listParent[boneIndex];
-                    if ( listBoneAxis[boneIndex] == float3::Zero && parentIndex >= 0 )
-                        listBoneAxis[boneIndex] = CharacterGeometryUtil::makeUnitOr( bonePosition - pBones->_listModel[static_cast<size_t>( parentIndex )].getTranslation(), float3::Zero );
+                    const int32 parentIndex = pBones->_parents[boneIndex];
+                    if ( boneAxes[boneIndex] == float3::Zero && parentIndex >= 0 )
+                        boneAxes[boneIndex] = CharacterGeometryUtil::makeUnitOr( bonePosition - pBones->_models[static_cast<size_t>( parentIndex )].getTranslation(), float3::Zero );
                 }
                 for ( uint32 vertex = 0; vertex < geometry.getVertexCount(); ++vertex )
                 {
-                    const optional<uint32> joint = geometry._listSkin[vertex].findDominantJoint();
+                    const optional<uint32> joint = geometry._skins[vertex].findDominantJoint();
                     if ( joint.has_value() && *joint < boneCount )
-                        outListAxis[vertex] = listBoneAxis[*joint];
+                        outAxes[vertex] = boneAxes[*joint];
                 }
             }
 
@@ -65,35 +65,35 @@ namespace sw
             {
                 if ( morph.empty() )
                     return 1.0f;
-                const BodyMorphWeight* pMorphWeight = VectorUtil::findBy<&BodyMorphWeight::_morph>( input._listMorphWeight, morph );
+                const BodyMorphWeight* pMorphWeight = VectorUtil::findBy<&BodyMorphWeight::_morph>( input._morphWeights, morph );
                 return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 
             static void rebuildMovedSurfaces( FitSolveState& state )
             {
-                vector<uint8> listLayerDirty( state._listLayerSurface.size(), SW_FALSE );
-                for ( FitPartState& part : state._listPart )
+                vector<uint8> layerDirtyList( state._layerSurfaces.size(), SW_FALSE );
+                for ( FitPartState& part : state._parts )
                 {
                     if ( part._bMoved == SW_FALSE )
                         continue;
-                    state._listLayerSurface[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._listPosition );
-                    listLayerDirty[part._layerIndex] = SW_TRUE;
+                    state._layerSurfaces[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._positionList );
+                    layerDirtyList[part._layerIndex] = SW_TRUE;
                     part._bMoved                     = SW_FALSE;
                 }
-                for ( size_t layerIndex = 0; layerIndex < listLayerDirty.size(); ++layerIndex )
+                for ( size_t layerIndex = 0; layerIndex < layerDirtyList.size(); ++layerIndex )
                 {
-                    if ( listLayerDirty[layerIndex] == SW_TRUE )
-                        state._listLayerSurface[layerIndex].build();
+                    if ( layerDirtyList[layerIndex] == SW_TRUE )
+                        state._layerSurfaces[layerIndex].build();
                 }
             }
 
             /** @brief 부품마다 변위 누적을 비웁니다(반복의 시작). */
             static void clearDisplacements( FitSolveState& state )
             {
-                for ( FitPartState& part : state._listPart )
+                for ( FitPartState& part : state._parts )
                 {
-                    std::fill( part._listDisplacement.begin(), part._listDisplacement.end(), float3::Zero );
-                    std::fill( part._listDisplacementCount.begin(), part._listDisplacementCount.end(), 0u );
+                    std::fill( part._displacements.begin(), part._displacements.end(), float3::Zero );
+                    std::fill( part._displacementCounts.begin(), part._displacementCounts.end(), 0u );
                 }
             }
 
@@ -101,17 +101,17 @@ namespace sw
             [[nodiscard]] static bool applyDisplacements( FitSolveState& state )
             {
                 bool bAnyMoved = false;
-                for ( FitPartState& part : state._listPart )
+                for ( FitPartState& part : state._parts )
                 {
-                    for ( size_t vertex = 0; vertex < part._listPosition.size(); ++vertex )
+                    for ( size_t vertex = 0; vertex < part._positionList.size(); ++vertex )
                     {
-                        const uint32 count = part._listDisplacementCount[vertex];
+                        const uint32 count = part._displacementCounts[vertex];
                         if ( count == 0 )
                             continue;
-                        const float3 displacement = part._listDisplacement[vertex] * ( 1.0f / static_cast<float32>( count ) );
+                        const float3 displacement = part._displacements[vertex] * ( 1.0f / static_cast<float32>( count ) );
                         if ( displacement.getLengthSquared() <= kMinDisplacementSquared )
                             continue;
-                        part._listPosition[vertex] += displacement;
+                        part._positionList[vertex] += displacement;
                         part._bMoved = SW_TRUE;
                         bAnyMoved    = true;
                     }
@@ -122,18 +122,18 @@ namespace sw
             /** @brief 손 보정 조각을 체형 모프 가중치만큼 적용합니다. */
             static void applyCorrectives( const FitInput& input, FitSolveState& state )
             {
-                for ( FitPartState& part : state._listPart )
+                for ( FitPartState& part : state._parts )
                 {
                     for ( const FitCorrectiveDef& corrective : part._pInput->_pFitData->getCorrectives() )
                     {
                         const float32 weight = findMorphWeight( input, corrective._morph );
                         if ( weight == 0.0f )
                             continue;
-                        for ( const FitCorrectiveDelta& delta : corrective._listDelta )
+                        for ( const FitCorrectiveDelta& delta : corrective._deltas )
                         {
-                            if ( delta._vertex >= part._listPosition.size() )
+                            if ( delta._vertex >= part._positionList.size() )
                                 continue;
-                            part._listPosition[delta._vertex] += delta._offset * weight;
+                            part._positionList[delta._vertex] += delta._offset * weight;
                             part._bMoved = SW_TRUE;
                         }
                     }
@@ -143,36 +143,36 @@ namespace sw
             /** @brief 숨김 영역을 가진 바깥 부품이 안쪽 부품의 삼각형 중 꼭짓점이 모두 그 영역에 있는 것을 숨김으로 적습니다. */
             static void markHiddenTriangles( const FitTables& tables, FitSolveState& state )
             {
-                const uint32 partCount = static_cast<uint32>( state._listPart.size() );
+                const uint32 partCount = static_cast<uint32>( state._parts.size() );
                 for ( uint32 outer = 0; outer < partCount; ++outer )
                 {
-                    const vector<hashed_string>& listHiddenRegion = state._listPart[outer]._pInput->_pFitData->getHiddenRegions();
-                    if ( listHiddenRegion.empty() )
+                    const vector<hashed_string>& hiddenRegions = state._parts[outer]._pInput->_pFitData->getHiddenRegions();
+                    if ( hiddenRegions.empty() )
                         continue;
-                    vector<uint16> listHiddenIndex;
-                    for ( const hashed_string& region : listHiddenRegion )
+                    vector<uint16> hiddenIndices;
+                    for ( const hashed_string& region : hiddenRegions )
                     {
                         // 표에 없는 영역은 부품 검증(`FitPartDef::validate`)이 이미 알렸다 — 숨길 것이 없다.
                         const optional<uint32> regionIndex = tables.findRegionIndex( region );
                         if ( regionIndex.has_value() )
-                            listHiddenIndex.push_back( static_cast<uint16>( *regionIndex ) );
+                            hiddenIndices.push_back( static_cast<uint16>( *regionIndex ) );
                     }
                     for ( uint32 inner = 0; inner < partCount; ++inner )
                     {
                         if ( isInnerOuterPair( state, inner, outer ) == false )
                             continue;
-                        FitPartState&             innerPart = state._listPart[inner];
+                        FitPartState&             innerPart = state._parts[inner];
                         const AppearanceGeometry& geometry  = *innerPart._pInput->_pGeometry;
                         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                         {
                             bool bAllHidden = true;
                             for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                             {
-                                const uint16 region = innerPart._listVertexRegion[geometry.getCornerVertexIndex( triangle, corner )];
-                                bAllHidden          = VectorUtil::contains( listHiddenIndex, region );
+                                const uint16 region = innerPart._vertexRegions[geometry.getCornerVertexIndex( triangle, corner )];
+                                bAllHidden          = VectorUtil::contains( hiddenIndices, region );
                             }
                             if ( bAllHidden )
-                                innerPart._listHidden[triangle] = SW_TRUE;
+                                innerPart._hiddenList[triangle] = SW_TRUE;
                         }
                     }
                 }
@@ -186,28 +186,28 @@ namespace sw
             {
                 const AppearanceGeometry& geometry = *part._pInput->_pGeometry;
                 outResult._name                    = part._pInput->_name;
-                outResult.initialize( geometry.getTriangleCount(), static_cast<uint32>( part._listPosition.size() ) );
-                outResult._listVertexRegion = std::move( part._listVertexRegion ); // 상태는 결과를 낸 뒤 버린다 — 굽기 쪽 숨김 영역이 다시 구하지 않는다
-                for ( size_t vertex = 0; vertex < part._listPosition.size(); ++vertex )
+                outResult.initialize( geometry.getTriangleCount(), static_cast<uint32>( part._positionList.size() ) );
+                outResult._vertexRegions = std::move( part._vertexRegions ); // 상태는 결과를 낸 뒤 버린다 — 굽기 쪽 숨김 영역이 다시 구하지 않는다
+                for ( size_t vertex = 0; vertex < part._positionList.size(); ++vertex )
                 {
-                    outResult._listVertexDelta[vertex] = part._listPosition[vertex] - part._listBindPosition[vertex];
+                    outResult._vertexDeltas[vertex] = part._positionList[vertex] - part._bindPositions[vertex];
                 }
-                vector<uint8> listTouchesKept( geometry.getVertexCount(), SW_FALSE );
+                vector<uint8> touchesKeptList( geometry.getVertexCount(), SW_FALSE );
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
                 {
-                    if ( part._listCovered[triangle] == SW_TRUE || part._listHidden[triangle] == SW_TRUE )
+                    if ( part._coveredList[triangle] == SW_TRUE || part._hiddenList[triangle] == SW_TRUE )
                         continue;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        listTouchesKept[geometry.getCornerVertexIndex( triangle, corner )] = SW_TRUE;
+                        touchesKeptList[geometry.getCornerVertexIndex( triangle, corner )] = SW_TRUE;
                     }
                 }
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
                 {
-                    bool bCut = part._listHidden[triangle] == SW_TRUE || part._listCovered[triangle] == SW_TRUE;
+                    bool bCut = part._hiddenList[triangle] == SW_TRUE || part._coveredList[triangle] == SW_TRUE;
                     for ( uint32 corner = 0; corner < 3 && bCut; ++corner )
                     {
-                        bCut = listTouchesKept[geometry.getCornerVertexIndex( triangle, corner )] == SW_FALSE;
+                        bCut = touchesKeptList[geometry.getCornerVertexIndex( triangle, corner )] == SW_FALSE;
                     }
                     if ( bCut )
                     {
@@ -223,39 +223,39 @@ namespace sw
     {
         _triangleCount    = triangleCount;
         _cutTriangleCount = 0;
-        _listVisibleBit.assign( ( triangleCount + FitSolverInternal::kBitsPerWord - 1 ) / FitSolverInternal::kBitsPerWord, 0xFFFFFFFFu );
+        _visibleBits.assign( ( triangleCount + FitSolverInternal::kBitsPerWord - 1 ) / FitSolverInternal::kBitsPerWord, 0xFFFFFFFFu );
         const uint32 tailBits = triangleCount % FitSolverInternal::kBitsPerWord;
         if ( tailBits != 0 )
-            _listVisibleBit.back() &= ( 1u << tailBits ) - 1u;
-        _listVertexDelta.assign( vertexCount, float3::Zero );
+            _visibleBits.back() &= ( 1u << tailBits ) - 1u;
+        _vertexDeltas.assign( vertexCount, float3::Zero );
     }
 
     bool FitPartResult::isTriangleVisible( uint32 triangle ) const
     {
         const uint32 word = triangle / FitSolverInternal::kBitsPerWord;
-        if ( word >= _listVisibleBit.size() )
+        if ( word >= _visibleBits.size() )
             return false;
-        return ( _listVisibleBit[word] & ( 1u << ( triangle % FitSolverInternal::kBitsPerWord ) ) ) != 0;
+        return ( _visibleBits[word] & ( 1u << ( triangle % FitSolverInternal::kBitsPerWord ) ) ) != 0;
     }
 
     void FitPartResult::setTriangleVisible( uint32 triangle, bool bVisible )
     {
         const uint32 word = triangle / FitSolverInternal::kBitsPerWord;
-        if ( word >= _listVisibleBit.size() )
+        if ( word >= _visibleBits.size() )
             return;
         const uint32 bit = 1u << ( triangle % FitSolverInternal::kBitsPerWord );
         if ( bVisible )
-            _listVisibleBit[word] |= bit;
+            _visibleBits[word] |= bit;
         else
-            _listVisibleBit[word] &= ~bit;
+            _visibleBits[word] &= ~bit;
     }
 
-    uint32 FitPartResult::hideTriangles( vector_reference<const uint8> listTriangleHidden )
+    uint32 FitPartResult::hideTriangles( vector_reference<const uint8> triangleHiddenList )
     {
         uint32 hiddenCount = 0;
-        for ( uint32 triangle = 0; triangle < _triangleCount && triangle < listTriangleHidden.size(); ++triangle )
+        for ( uint32 triangle = 0; triangle < _triangleCount && triangle < triangleHiddenList.size(); ++triangle )
         {
-            if ( listTriangleHidden[triangle] == 0 || isTriangleVisible( triangle ) == false )
+            if ( triangleHiddenList[triangle] == 0 || isTriangleVisible( triangle ) == false )
                 continue;
             setTriangleVisible( triangle, false );
             ++hiddenCount;
@@ -266,9 +266,9 @@ namespace sw
 
     void FitSolveState::addDisplacement( uint32 part, uint32 vertex, const float3& displacement )
     {
-        FitPartState& partState = _listPart[part];
-        partState._listDisplacement[vertex] += displacement;
-        ++partState._listDisplacementCount[vertex];
+        FitPartState& partState = _parts[part];
+        partState._displacements[vertex] += displacement;
+        ++partState._displacementCounts[vertex];
     }
 
     FitSolver::FitSolver()
@@ -281,12 +281,12 @@ namespace sw
     bool FitSolver::prepareState( const FitTables& tables, const FitInput& input, FitSolveState& outState, FitReport& outReport ) const
     {
         bool bValid = true;
-        outState._listPart.resize( input._listPart.size() );
-        vector<hashed_string> listLayerName;
-        for ( uint32 partIndex = 0; partIndex < input._listPart.size(); ++partIndex )
+        outState._parts.resize( input._parts.size() );
+        vector<hashed_string> layerNames;
+        for ( uint32 partIndex = 0; partIndex < input._parts.size(); ++partIndex )
         {
-            const FitPartInput& partInput = input._listPart[partIndex];
-            FitPartState&       part      = outState._listPart[partIndex];
+            const FitPartInput& partInput = input._parts[partIndex];
+            FitPartState&       part      = outState._parts[partIndex];
             part._pInput                  = &partInput;
             const bool bInvalidPartInput  = partInput._pGeometry == nullptr || partInput._pFitData == nullptr || partInput._pGeometry->isValid() == false;
             if ( bInvalidPartInput )
@@ -308,26 +308,26 @@ namespace sw
                 continue;
             }
             part._layerOrder                 = pLayer->_order;
-            const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
-            part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
+            const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( layerNames, pLayer->_name );
+            part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( layerNames.size() ) );
             if ( layerSlot.has_value() == false )
-                listLayerName.push_back( pLayer->_name );
+                layerNames.push_back( pLayer->_name );
 
             const AppearanceGeometry& geometry = *partInput._pGeometry;
-            part._listBindPosition             = geometry._listPosition;
-            part._listPosition                 = geometry._listPosition;
-            if ( geometry._listNormal.size() == geometry._listPosition.size() )
-                part._listNormal = geometry._listNormal;
+            part._bindPositions                = geometry._positionList;
+            part._positionList                 = geometry._positionList;
+            if ( geometry._normalList.size() == geometry._positionList.size() )
+                part._normalList = geometry._normalList;
             else
-                CharacterGeometryUtil::computeVertexNormals( geometry._listPosition, geometry._listIndex, part._listNormal );
-            part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
-            part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
-            part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
-            part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
+                CharacterGeometryUtil::computeVertexNormals( geometry._positionList, geometry._indexList, part._normalList );
+            part._displacements.assign( geometry.getVertexCount(), float3::Zero );
+            part._displacementCounts.assign( geometry.getVertexCount(), 0 );
+            part._coveredList.assign( geometry.getTriangleCount(), SW_FALSE );
+            part._hiddenList.assign( geometry.getTriangleCount(), SW_FALSE );
             if ( input._pBindBones == nullptr )
-                part._listVertexRegion.assign( geometry.getVertexCount(), CharacterGeometryConstant::kNoGroup );
+                part._vertexRegions.assign( geometry.getVertexCount(), CharacterGeometryConstant::kNoGroup );
             SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
-            FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
+            FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._falloffAxes );
         }
         if ( bValid == false )
             return false;
@@ -335,36 +335,36 @@ namespace sw
         {
             // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
             SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-            engine::parallelFor( span<FitPartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
-            { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
+            engine::parallelFor( span<FitPartState>( outState._parts ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
+            { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._vertexRegions ); } );
         }
 
-        outState._listLayerSurface.clear();
-        outState._listLayerSurface.resize( listLayerName.size() );
-        for ( uint32 partIndex = 0; partIndex < outState._listPart.size(); ++partIndex )
+        outState._layerSurfaces.clear();
+        outState._layerSurfaces.resize( layerNames.size() );
+        for ( uint32 partIndex = 0; partIndex < outState._parts.size(); ++partIndex )
         {
-            FitPartState& part = outState._listPart[partIndex];
-            part._surfaceIndex = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
-                                                                                          part._pInput->_pGeometry->_listIndex );
+            FitPartState& part = outState._parts[partIndex];
+            part._surfaceIndex = outState._layerSurfaces[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._positionList,
+                                                                                       part._pInput->_pGeometry->_indexList );
         }
         SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
-        engine::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
+        engine::parallelFor( span<SurfaceBVH>( outState._layerSurfaces ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
         { surface.build(); } );
         return true;
     }
 
     void FitSolver::runPhase( FitPhase phase, const FitTables& tables, FitSolveState& state ) const
     {
-        vector<const FitInteractionDef*> listInteraction;
-        const uint32                     partCount = static_cast<uint32>( state._listPart.size() );
+        vector<const FitInteractionDef*> interactions;
+        const uint32                     partCount = static_cast<uint32>( state._parts.size() );
         for ( uint32 inner = 0; inner < partCount; ++inner )
         {
             for ( uint32 outer = 0; outer < partCount; ++outer )
             {
                 if ( FitSolverInternal::isInnerOuterPair( state, inner, outer ) == false )
                     continue;
-                tables.collectInteractions( state._listPart[inner]._pProfile->_name, state._listPart[outer]._pProfile->_name, listInteraction );
-                for ( const FitInteractionDef* pInteraction : listInteraction )
+                tables.collectInteractions( state._parts[inner]._pProfile->_name, state._parts[outer]._pProfile->_name, interactions );
+                for ( const FitInteractionDef* pInteraction : interactions )
                 {
                     const IFitOperator* pOperator = _operatorRegistry.findOperator( pInteraction->_operator );
                     if ( pOperator == nullptr || pOperator->getPhase() != phase )
@@ -382,7 +382,7 @@ namespace sw
     // 변형 → 보정 → 덮임 → 검증 → 결과의 순서가 곧 의미인 단계 본문이다. 단계마다 하는 일은 FitSolverInternal 의 함수로 뺐다.
     bool FitSolver::solve( const FitTables& tables, const FitInput& input, FitResult& outResult ) const
     {
-        outResult._listPart.clear();
+        outResult._parts.clear();
         outResult._report = FitReport{};
         for ( const FitInteractionDef& interaction : tables.getInteractions() )
         {
@@ -434,11 +434,11 @@ namespace sw
         runPhase( FitPhase::Validate, tables, state );
 
         // 5) 결과
-        const uint32 partCount = static_cast<uint32>( state._listPart.size() );
-        outResult._listPart.resize( partCount );
+        const uint32 partCount = static_cast<uint32>( state._parts.size() );
+        outResult._parts.resize( partCount );
         for ( uint32 partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            FitSolverInternal::extractPartResult( state._listPart[partIndex], outResult._listPart[partIndex] );
+            FitSolverInternal::extractPartResult( state._parts[partIndex], outResult._parts[partIndex] );
         }
         return true;
     }

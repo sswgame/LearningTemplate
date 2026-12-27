@@ -184,11 +184,11 @@ namespace sw
         /** @brief 이 트랜잭션을 커밋하지 못하게 합니다(`Invalid`). 넣으려던 값이 규칙을 어겨 일부만 쓰면 안 될 때 — 빈 키 같은 가짜 쓰기로 대신하지 않는다. */
         void markMalformed() { _bMalformed = SW_TRUE; }
         /** @brief 쓰기 하나를 그대로 덧붙입니다(조건을 고친 사본을 다시 짤 때 — 읽기 집합 연결 · 운영 쓰기). 값으로 받아 사본을 옮겨 넣는다(값 바이트 복사 · 지우기가 한 번 더 들지 않는다). */
-        void addWrite( ServiceWrite write ) { _listWrite.push_back( std::move( write ) ); }
+        void addWrite( ServiceWrite write ) { _writes.push_back( std::move( write ) ); }
         /** @brief 다른 트랜잭션의 쓰기를 모두 덧붙입니다. 그 트랜잭션이 커밋하지 못하는 것이었으면(`markMalformed`) 이것도 그렇다 — 쓰지 못한 값을 빈 값으로 옮기지 않는다. */
         void append( const ServiceTransaction& source )
         {
-            _listWrite.insert( _listWrite.end(), source._listWrite.begin(), source._listWrite.end() );
+            _writes.insert( _writes.end(), source._writes.begin(), source._writes.end() );
             if ( source._bMalformed == SW_TRUE )
                 _bMalformed = SW_TRUE;
         }
@@ -196,7 +196,7 @@ namespace sw
         // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 쓰기를 이동 반복자로 옮기고 `clear` 로 비운다 — `std::move( source )` 가 없을 뿐 옮겨 받는다
         void append( ServiceTransaction&& source )
         {
-            _listWrite.insert( _listWrite.end(), std::make_move_iterator( source._listWrite.begin() ), std::make_move_iterator( source._listWrite.end() ) );
+            _writes.insert( _writes.end(), std::make_move_iterator( source._writes.begin() ), std::make_move_iterator( source._writes.end() ) );
             if ( source._bMalformed == SW_TRUE )
                 _bMalformed = SW_TRUE;
             source.clear();
@@ -205,25 +205,25 @@ namespace sw
         bool isMalformed() const { return _bMalformed == SW_TRUE; }
         void clear()
         {
-            _listWrite.clear();
+            _writes.clear();
             _bMalformed = SW_FALSE;
         }
 
-        bool                        isEmpty() const { return _listWrite.empty(); }
-        const vector<ServiceWrite>& getWrites() const { return _listWrite; }
+        bool                        isEmpty() const { return _writes.empty(); }
+        const vector<ServiceWrite>& getWrites() const { return _writes; }
         /** @brief 트랜잭션이 올바른지 검사합니다. 비었거나, 상한을 넘거나, 같은 키가 둘이거나, 키 규칙을 어기면 false 입니다. 구현이 커밋 전에 부르며 결과는 `Invalid` 입니다. */
         bool isWellFormed() const;
 
         /** @brief 키가 키 규칙(`[0-9a-z_./-]`, 1..256 B)을 지키면 true 입니다. */
         static bool isValidKey( string_view key );
-        /** @brief 목록 읽기 결과 @p listRecord 의 @p first 번부터 끝까지의 지문(개수 · 키 · 버전)입니다. 범위 조건을 거는 쪽과 견주는 저장소가 같은 함수를 쓴다. */
-        static uint64 computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first );
+        /** @brief 목록 읽기 결과 @p records 의 @p first 번부터 끝까지의 지문(개수 · 키 · 버전)입니다. 범위 조건을 거는 쪽과 견주는 저장소가 같은 함수를 쓴다. */
+        static uint64 computeRangeDigest( const vector<ServiceRecord>& records, size_t first );
 
     private:
         void putBytes( const hashed_string& table, string_view key, SecretBytes bytes, uint64 expectedVersion );
 
     private:
-        vector<ServiceWrite> _listWrite;
+        vector<ServiceWrite> _writes;
         uint8                _bMalformed{ SW_FALSE }; ///< 표 형식으로 쓰지 못한 값이 있었다 — 커밋은 `Invalid` 다
     };
 
@@ -333,10 +333,10 @@ namespace sw
         friend struct ServiceRecordReader;
 
         /**
-         * @brief @p keyPrefix 로 시작하는 키를 키 순서로 @p outListRecord 뒤에 붙입니다. 키, 바이트, 버전을 담습니다.
+         * @brief @p keyPrefix 로 시작하는 키를 키 순서로 @p outRecords 뒤에 붙입니다. 키, 바이트, 버전을 담습니다.
          * @param query 접두어 · 커서 · 개수 · 순서
          */
-        [[nodiscard]] virtual ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) = 0;
+        [[nodiscard]] virtual ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords ) = 0;
     };
 
     template <typename TRecord>

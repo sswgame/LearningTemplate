@@ -116,8 +116,8 @@ namespace sw
         outBytes.clear();
         if ( Internal::isSizeValid( rgbaBytes, width, height ) == false )
             return;
-        static constexpr uint8 kArrSignature[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
-        outBytes.insert( outBytes.end(), kArrSignature, kArrSignature + 8 );
+        static constexpr uint8 kSignatures[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
+        outBytes.insert( outBytes.end(), kSignatures, kSignatures + 8 );
 
         vector<uint8> headerBytes;
         ByteOrderCodec::appendUint32<ByteOrder::Big>( headerBytes, width );

@@ -34,7 +34,7 @@ namespace sw
     /**
      * @struct AudioClipData
      * @brief 재생할 소리 하나입니다. float32 교차 샘플이며, 채널은 1(모노)이나 2(스테레오)입니다. 그보다 많으면 읽을 때 스테레오로 줄입니다.
-     * @details 긴 소리는 샘플 배열 대신 압축 바이트(`_pStream`)를 들고 보이스가 재생하는 만큼만 풉니다(`AudioStreamSource.h`). 그때 `_listSample` 은 비어 있고
+     * @details 긴 소리는 샘플 배열 대신 압축 바이트(`_pStream`)를 들고 보이스가 재생하는 만큼만 풉니다(`AudioStreamSource.h`). 그때 `_samples` 은 비어 있고
      *          `_frameCount` · `_sampleRate` · `_channelCount` 는 전체 소리의 값입니다.
      *          소리 그래프(`*.audiograph.xml`)도 이 형식이다. 샘플 대신 굳힌 그래프(`_pGraph`)를 들고, 보이스마다 실행 상태를 만들어 재생하는 만큼 렌더한다
      *          (모노 · 48 kHz, `_frameCount` 는 그래프 길이, `Graph/AudioGraph.h`).
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetType` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr const AssetTypeDesc& kAssetType = AudioClipAssetType::kAssetType;
 
-        vector<float32>                     _listSample;        ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.
+        vector<float32>                     _samples;           ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.
         shared_ptr<const AudioStreamSource> _pStream{};         ///< 스트리밍 클립의 압축 바이트다(통째로 푼 클립은 nullptr).
         shared_ptr<const AudioGraph>        _pGraph{};          ///< 소리 그래프다(파일 클립은 nullptr).
         uint32                              _frameCount{ 0 };   ///< 채널당 샘플 수다.
@@ -66,7 +66,7 @@ namespace sw
          */
         [[nodiscard]] static bool convertPCM( const AudioPCM& pcm, AudioClipData& outClip );
         /** @brief 채널을 평균해 모노 샘플로 바꿉니다(립싱크 분석에 씁니다). 스트리밍 클립은 샘플이 없어 빈 결과입니다. */
-        void copyMonoSamples( vector<float32>& outListSample ) const;
+        void copyMonoSamples( vector<float32>& outSamples ) const;
         /** @brief 이 클립이 메모리에 든 바이트입니다(푼 샘플 · 스트리밍 압축 바이트 · 그래프 소스 샘플). 캐시 예산이 센다. */
         size_t getByteCount() const;
     };
@@ -157,9 +157,9 @@ namespace sw
         void storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip );
         /**
          * @brief 예산을 넘으면 아무도 잡지 않은 클립을 가장 오래 안 쓴 것부터 뺍니다. @p keepPath 는 빼지 않습니다.
-         * @param outListEvicted 뺀 클립 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(클립 하나가 수 MB 라 잠금 안에서 풀면 오디오 스레드의 찾기가 그만큼 선다).
+         * @param outEvictedList 뺀 클립 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(클립 하나가 수 MB 라 잠금 안에서 풀면 오디오 스레드의 찾기가 그만큼 선다).
          */
-        void evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted ) SW_REQUIRES_LOCK( _mutex );
+        void evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outEvictedList ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /** @brief 캐시 엔트리 하나입니다. */
@@ -178,13 +178,13 @@ namespace sw
         Entry& getOrCreateLocked( const hashed_string& path ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable LRUCache<hashed_string, Entry> _mapPathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
-        AudioFallbackDecodeFunction                            _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
-        Duration                                               _streamMin;              /**< 이보다 긴 소리는 스트리밍합니다. */
-        uint64 _budgetBytes                                    SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
-        uint64 _cachedBytes                                    SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
-        mutable mutex                                          _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */
-        bool _bSubmittedDecode                                 SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::waitLoadTasks`). */
+        mutable LRUCache<hashed_string, Entry> _pathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
+        AudioFallbackDecodeFunction                         _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
+        Duration                                            _streamMin;              /**< 이보다 긴 소리는 스트리밍합니다. */
+        uint64 _budgetBytes                                 SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
+        uint64 _cachedBytes                                 SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
+        mutable mutex                                       _mutex;                  /**< `_pathToEntry` 를 지킵니다. */
+        bool _bSubmittedDecode                              SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::waitLoadTasks`). */
     };
 } // namespace sw
 

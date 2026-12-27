@@ -36,14 +36,14 @@ namespace sw
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { TaskSubsystem::kSubsystemName, AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependents() const
     {
-        static constexpr const utf8* kArrDependent[] = { SceneSubsystem::kSubsystemName };
-        return kArrDependent;
+        static constexpr const utf8* kDependentArray[] = { SceneSubsystem::kSubsystemName };
+        return kDependentArray;
     }
 
     bool PhysicsSubsystem::initialize( const AssetID& assetID )
@@ -65,7 +65,7 @@ namespace sw
             return false;
         PhysicsBackend::initialize2D();
         _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._listChannel.size(), _settings._listMaterial.size(), _settings._subStepCount );
+        SW_LOG_INFO_ID( "PhysicsSubsystem.PhysicsReadyLayersMaterials", "Physics ready: %# collision channels, %# materials, %# sub-steps per fixed step", _settings._channelList.size(), _settings._materials.size(), _settings._subStepCount );
         return true;
     }
 

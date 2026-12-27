@@ -37,19 +37,19 @@ namespace sw::editor
     public:
         ContentBrowserCollection( string_view name, bool bShared )
             : _name{ name }
-            , _listAssetReference{}
-            , _uniqueAssetReference{}
+            , _assetReferences{}
+            , _assetReferenceSet{}
             , _bShared{ bShared ? SW_TRUE : SW_FALSE }
         {
         }
 
         const string& getName() const { return _name; }
         bool          isShared() const { return _bShared == SW_TRUE; }
-        size_t        getAssetCount() const { return _listAssetReference.size(); }
+        size_t        getAssetCount() const { return _assetReferences.size(); }
         /** @brief @p index 번째 에셋의 지금 에셋 id 입니다. 색인에 없는 GUID 는 참조 글 그대로다(빠진 에셋으로 보이고, 줄은 말없이 지우지 않는다). */
         string getAssetID( size_t index ) const;
         /** @brief 파일에 적는 참조 글 목록입니다(더한 순서). */
-        const vector<string>& getAssetReferences() const { return _listAssetReference; }
+        const vector<string>& getAssetReferences() const { return _assetReferences; }
 
         /** @brief 에셋(에셋 id 또는 GUID 참조 글)을 끝에 더합니다. 이미 있으면 false 입니다. */
         bool add( string_view assetID );
@@ -58,9 +58,9 @@ namespace sw::editor
 
     private:
         string                _name;
-        vector<string>        _listAssetReference;   ///< 더한 순서(저장 · 표시 순서)
-        unordered_set<string> _uniqueAssetReference; ///< `_listAssetReference` 와 같은 원소의 색인 — 더할 때마다 목록을 훑지 않는다(파일 읽기가 에셋 수의 제곱이었다)
-        uint8                 _bShared;              ///< 프로젝트와 함께 커밋하는 공유 목록이다
+        vector<string>        _assetReferences;   ///< 더한 순서(저장 · 표시 순서)
+        unordered_set<string> _assetReferenceSet; ///< `_assetReferences` 와 같은 원소의 색인 — 더할 때마다 목록을 훑지 않는다(파일 읽기가 에셋 수의 제곱이었다)
+        uint8                 _bShared;           ///< 프로젝트와 함께 커밋하는 공유 목록이다
     };
 
     /**
@@ -72,8 +72,8 @@ namespace sw::editor
     public:
         ContentBrowserCollectionStore();
 
-        const vector<ContentBrowserSavedSearch>& getSavedSearches() const { return _listSavedSearch; }
-        const vector<ContentBrowserCollection>&  getCollections() const { return _listCollection; }
+        const vector<ContentBrowserSavedSearch>& getSavedSearches() const { return _savedSearches; }
+        const vector<ContentBrowserCollection>&  getCollections() const { return _collections; }
 
         /** @brief 저장 검색을 더하거나(같은 범위 · 같은 이름이면 바꾼다) 고칩니다. 이름이 비면 false 입니다. */
         bool saveSearch( const ContentBrowserSavedSearch& search );
@@ -126,12 +126,12 @@ namespace sw::editor
         [[nodiscard]] bool mergeOutsideChanges( string_view diskText, bool bShared );
 
     private:
-        vector<ContentBrowserSavedSearch> _listSavedSearch;
-        vector<ContentBrowserCollection>  _listCollection;
+        vector<ContentBrowserSavedSearch> _savedSearches;
+        vector<ContentBrowserCollection>  _collections;
         string                            _localBaseline;     ///< 로컬 파일에서 읽은(쓴) 글 — 쓰기 전에 디스크와 견준다
         string                            _sharedBaseline;    ///< 공유 파일에서 읽은(쓴) 글
-        set<string>                       _listLocalChanged;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지). 읽는 동안 줄마다 더하므로 집합이다
-        set<string>                       _listSharedChanged; ///< 읽은 뒤 바꾼 공유 항목
+        set<string>                       _localChangedList;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지). 읽는 동안 줄마다 더하므로 집합이다
+        set<string>                       _sharedChangedList; ///< 읽은 뒤 바꾼 공유 항목
         uint8                             _bLocalUnread  : 1; ///< 로컬 파일을 다 읽지 못했다 — 쓰지 않는다
         uint8                             _bSharedUnread : 1; ///< 공유 파일을 다 읽지 못했다 — 쓰지 않는다
         [[maybe_unused]] uint8            _reserved      : 6;

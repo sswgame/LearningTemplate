@@ -74,7 +74,7 @@ namespace sw
     private:
         const IClock*                       _pClock;
         HTTP2ConnectionDesc                 _http2Settings;
-        vector<unique_ptr<OwnedHTTPClient>> _listHTTPClient;
+        vector<unique_ptr<OwnedHTTPClient>> _httpClients;
     };
 
     /**
@@ -101,14 +101,14 @@ namespace sw
         [[nodiscard]] expected<void> initialize( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock, const HTTP2ConnectionDesc& http2Settings )
         {
             shutdown();
-            vector<TConfig> listConfig;
-            expected<void>  read = OnlineProviderFile::read<TConfig>( providersFile, trustFile, TConfig::kProvidersOption, TConfig::kTrustOption, &TConfig::readEntry, listConfig );
+            vector<TConfig> configs;
+            expected<void>  read = OnlineProviderFile::read<TConfig>( providersFile, trustFile, TConfig::kProvidersOption, TConfig::kTrustOption, &TConfig::readEntry, configs );
             if ( read.has_value() == false )
                 return read;
             const string_view trustText = OnlineProviderFile::getTrustText( trustFile );
-            for ( const TConfig& config : listConfig )
+            for ( const TConfig& config : configs )
             {
-                Entry&                         entry    = _listEntry.emplace_back( clock, http2Settings );
+                Entry&                         entry    = _entryList.emplace_back( clock, http2Settings );
                 expected<unique_ptr<Provider>> provider = TConfig::createProvider( config, trustText, entry._clients );
                 if ( provider.has_value() && *provider == nullptr )
                     provider = unexpected( Error{ ErrorType::InvalidArgument, "the online provider has invalid settings" } );
@@ -141,15 +141,15 @@ namespace sw
         /** @brief HTTP 클라이언트를 먼저 종료하고 제공자와 컨텍스트를 버립니다. */
         void shutdown()
         {
-            for ( Entry& entry : _listEntry )
+            for ( Entry& entry : _entryList )
             {
                 entry._clients.shutdown();
             }
-            _listEntry.clear();
+            _entryList.clear();
         }
 
-        int32     getProviderCount() const { return static_cast<int32>( _listEntry.size() ); }
-        Provider* getProvider( int32 index ) const { return _listEntry[static_cast<size_t>( index )]._provider.get(); }
+        int32     getProviderCount() const { return static_cast<int32>( _entryList.size() ); }
+        Provider* getProvider( int32 index ) const { return _entryList[static_cast<size_t>( index )]._provider.get(); }
 
     private:
         struct Entry
@@ -164,6 +164,6 @@ namespace sw
             }
         };
 
-        vector<Entry> _listEntry{};
+        vector<Entry> _entryList{};
     };
 } // namespace sw

@@ -68,9 +68,9 @@ namespace
         /** @brief 묶음 하나뿐일 때 그 요약입니다. */
         [[nodiscard]] CrashReportSummary readOnlyReport() const
         {
-            vector<CrashReportSummary> listReport;
-            _service.collectReports( listReport );
-            return listReport.size() == 1 ? listReport[0] : CrashReportSummary{};
+            vector<CrashReportSummary> reports;
+            _service.collectReports( reports );
+            return reports.size() == 1 ? reports[0] : CrashReportSummary{};
         }
     };
 
@@ -78,18 +78,18 @@ namespace
     class FakeCrashReportUploader final : public ICrashReportUploader
     {
     public:
-        vector<CrashReportPayload> _listPayload;
+        vector<CrashReportPayload> _payloads;
         TelemetryUploadResult      _result;
 
         explicit FakeCrashReportUploader( TelemetryUploadResult result )
-            : _listPayload{}
+            : _payloads{}
             , _result{ result }
         {
         }
 
         TelemetryUploadResult upload( const CrashReportPayload& payload ) override
         {
-            _listPayload.push_back( payload );
+            _payloads.push_back( payload );
             return _result;
         }
     };
@@ -163,9 +163,9 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, CollectMovesCrashFilesAndSkipsTheCurre
 SW_TEST_CASE_F( CrashReportSubsystemTest, ClientStartupBundlesWithoutTelemetry )
 {
     const CrashReportStartupSubsystem startup;
-    const span<const utf8* const>     listDependency = startup.getSubsystemDependencies();
-    SW_REQUIRE_TRUE( listDependency.size() == 1 );
-    SW_EXPECT_TRUE( StringUtil::equals( listDependency[0], UserSettingsSubsystem::kSubsystemName ) );
+    const span<const utf8* const>     dependencies = startup.getSubsystemDependencies();
+    SW_REQUIRE_TRUE( dependencies.size() == 1 );
+    SW_EXPECT_TRUE( StringUtil::equals( dependencies[0], UserSettingsSubsystem::kSubsystemName ) );
 
     UserSettingsSubsystem settings;
     SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"privacy\"/>"
@@ -224,15 +224,15 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterSendsQueuedReportOnce )
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 1u );
 
-    SW_REQUIRE_EQUAL( uploader._listPayload.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( uploader._listPayload[0]._sessionID, string( "old" ) );
-    SW_EXPECT_EQUAL( uploader._listPayload[0]._listFilePath.size(), size_t{ 4 } ); // crash.txt · crash.dmp · crash.breadcrumbs.txt · last.log
+    SW_REQUIRE_EQUAL( uploader._payloads.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( uploader._payloads[0]._sessionID, string( "old" ) );
+    SW_EXPECT_EQUAL( uploader._payloads[0]._filePaths.size(), size_t{ 4 } ); // crash.txt · crash.dmp · crash.breadcrumbs.txt · last.log
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Sent );
     SW_EXPECT_FALSE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.txt" ) ) );
 
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
-    SW_EXPECT_EQUAL( uploader._listPayload.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( uploader._payloads.size(), size_t{ 1 } );
 }
 
 // 실패는 시도 수만 올리고, 상한에 닿으면 더 올리지 않는다.
@@ -248,7 +248,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterStopsAtTheAttemptLimit )
         SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
     }
 
-    SW_EXPECT_EQUAL( uploader._listPayload.size(), size_t{ CrashReportSubsystem::kMaxAttempts } );
+    SW_EXPECT_EQUAL( uploader._payloads.size(), size_t{ CrashReportSubsystem::kMaxAttempts } );
     SW_EXPECT_EQUAL( readOnlyReport()._attempts, CrashReportSubsystem::kMaxAttempts );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
     SW_EXPECT_TRUE( FileUtil::exists( makeReportFile( "old", "crash.dmp" ) ) );
@@ -285,7 +285,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReporterRejectsFilesOutsideTheReportFo
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 0u );
-    SW_EXPECT_TRUE( uploader._listPayload.empty() );
+    SW_EXPECT_TRUE( uploader._payloads.empty() );
     SW_EXPECT_TRUE( readOnlyReport()._state == CrashReportState::Queued );
 }
 
@@ -356,9 +356,9 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportCapRemovesTheExtraReports )
 
     SW_EXPECT_EQUAL( _service.collectNewCrashes(), count );
 
-    vector<CrashReportSummary> listReport;
-    _service.collectReports( listReport );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listReport.size() ), CrashReportSubsystem::kMaxReports );
+    vector<CrashReportSummary> reports;
+    _service.collectReports( reports );
+    SW_EXPECT_EQUAL( static_cast<uint32>( reports.size() ), CrashReportSubsystem::kMaxReports );
 }
 
 // 다른 프로세스의 보관 개수 정리가 목록을 읽은 뒤에 묶음을 지울 수 있다. 사라진 묶음은 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
@@ -366,9 +366,9 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 {
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_gone" ) ).has_value() );
 
-    vector<CrashReportSummary> listReport;
-    _service.collectReports( listReport );
-    SW_EXPECT_TRUE( listReport.empty() );
+    vector<CrashReportSummary> reports;
+    _service.collectReports( reports );
+    SW_EXPECT_TRUE( reports.empty() );
     SW_EXPECT_FALSE( _service.decide( "gone", true ) );
     SW_EXPECT_FALSE( _service.decide( "neverThere", true ) );
 
@@ -435,8 +435,8 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, UnknownManifestKeysDoNotDropTheReport 
 
     FakeCrashReportUploader uploader( TelemetryUploadResult::Sent );
     SW_EXPECT_EQUAL( CrashReportSubsystem::runReporter( _reportsFolder, uploader ), 1u );
-    SW_REQUIRE_EQUAL( uploader._listPayload.size(), size_t{ 1 } );
-    SW_EXPECT_EQUAL( uploader._listPayload[0]._listFilePath.size(), size_t{ 4 } );
+    SW_REQUIRE_EQUAL( uploader._payloads.size(), size_t{ 1 } );
+    SW_EXPECT_EQUAL( uploader._payloads[0]._filePaths.size(), size_t{ 4 } );
 }
 
 /**
@@ -447,9 +447,9 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_broken" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( makeReportFile( "broken", CrashReportSubsystem::kManifestFileName ), R"({ "session": "broken", "state": "queued" })" ).has_value() );
-    vector<CrashReportSummary> listReport;
-    _service.collectReports( listReport );
-    SW_EXPECT_TRUE( listReport.empty() );
+    vector<CrashReportSummary> reports;
+    _service.collectReports( reports );
+    SW_EXPECT_TRUE( reports.empty() );
 }
 
 SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )

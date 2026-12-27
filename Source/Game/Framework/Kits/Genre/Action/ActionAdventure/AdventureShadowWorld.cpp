@@ -14,7 +14,7 @@ namespace sw
 
     bool AdventureShadowWorldRules::isBlocked( AdventureWorldLayer layer, const float2& position ) const
     {
-        for ( const AdventureLayerWallDef& wall : _listWall )
+        for ( const AdventureLayerWallDef& wall : _walls )
         {
             const bool bInsideX = wall._min._x <= position._x && position._x <= wall._max._x;
             const bool bInsideY = wall._min._y <= position._y && position._y <= wall._max._y;
@@ -40,7 +40,7 @@ namespace sw
             return AdventureWorldShift::Returned;
         }
         bool bAtPortal = _bReturnPortal == SW_TRUE && isNear( position, _returnPortal, rules._portalRadius );
-        for ( const float2& portal : rules._listPortal )
+        for ( const float2& portal : rules._portals )
         {
             bAtPortal = bAtPortal || isNear( position, portal, rules._portalRadius );
         }
@@ -62,7 +62,7 @@ namespace sw
         if ( bHasCharm )
             _bTransformed = SW_FALSE;
         bool bSafe = _layer != AdventureWorldLayer::Shadow || rules._drainQuarters <= 0;
-        for ( const float2& lamp : rules._listLamp )
+        for ( const float2& lamp : rules._lamps )
         {
             bSafe = bSafe || isNear( position, lamp, rules._lampRadius );
         }

@@ -36,13 +36,13 @@ namespace sw
 
     KartItemCatalog::KartItemCatalog()
         : _lootCatalog{}
-        , _listRankTable{}
-        , _listItemID{}
+        , _rankTables{}
+        , _itemIDs{}
         , _referencePlaceCount{ 0 }
     {
     }
 
-    expected<int32> KartItemCatalog::addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry )
+    expected<int32> KartItemCatalog::addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& entries )
     {
         KartRankTable rank;
         rank._fromPlace = MathUtil::max( 1, MathUtil::min( fromPlace, toPlace ) );
@@ -53,21 +53,21 @@ namespace sw
 
         LootTableDef table;
         table._id                   = rank._tableID;
-        table._listEntry            = listEntry;
+        table._entryList            = entries;
         const expected<int32> added = _lootCatalog.tryAdd( table );
         if ( added.has_value() == false )
             return added; // 같은 순위 구간을 두 번 적었다. 앞 표를 지킨다
-        for ( const LootEntry& entry : listEntry )
+        for ( const LootEntry& entry : entries )
         {
-            VectorUtil::addUnique( _listItemID, entry._itemID );
+            VectorUtil::addUnique( _itemIDs, entry._itemID );
         }
-        _listRankTable.push_back( rank ); // 표 id 가 처음이라 같은 구간 줄이 아직 없다
+        _rankTables.push_back( rank ); // 표 id 가 처음이라 같은 구간 줄이 아직 없다
         return added;
     }
 
     const KartRankTable* KartItemCatalog::findRankTable( int32 place, int32 racerCount ) const
     {
-        if ( _listRankTable.empty() )
+        if ( _rankTables.empty() )
             return nullptr;
         int32      tablePlace               = place;
         const bool bShouldScaleByRacerCount = _referencePlaceCount > 1 && racerCount > 1 && racerCount != _referencePlaceCount;
@@ -79,7 +79,7 @@ namespace sw
         }
         const KartRankTable* pNearest    = nullptr;
         int32                nearestDiff = MathUtil::kMaxInt32;
-        for ( const KartRankTable& rank : _listRankTable )
+        for ( const KartRankTable& rank : _rankTables )
         {
             if ( rank._fromPlace <= tablePlace && tablePlace <= rank._toPlace )
                 return &rank;
@@ -101,9 +101,9 @@ namespace sw
         ItemStackList items;
         if ( _lootCatalog.roll( pRank->_tableID, random, items ) == false || items.isEmpty() )
             return {};
-        vector<hashed_string> listItem;
-        items.getItemIDs( listItem );
-        return listItem.front();
+        vector<hashed_string> itemList;
+        items.getItemIDs( itemList );
+        return itemList.front();
     }
 
     float32 KartItemCatalog::computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const
@@ -123,17 +123,17 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<KartItemsRootDef>( context );
         if ( bRootDefRead )
             _referencePlaceCount = rootDef._referencePlaceCount;
-        using Element                          = XMLCatalogElement<KartItemCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<KartItemCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
     }
 
     bool KartItemCatalog::loadRankTable( const XMLNode& node, ValidationContext& context )
     {
         auto [range, bValid] = XMLFields::readProperties<KartRankRangeDef>( node, context );
-        vector<LootEntry> listEntry;
+        vector<LootEntry> entries;
         for ( const XMLNode entryNode : node.children( "Entry" ) )
         {
             auto [entry, bEntryRead] = XMLFields::readProperties<WeightedItemParams>( entryNode, context );
@@ -145,14 +145,14 @@ namespace sw
             LootEntry loot;
             loot._itemID = entry._itemID.key();
             loot._weight = entry._weight;
-            listEntry.push_back( loot );
+            entries.push_back( loot );
         }
-        if ( listEntry.empty() )
+        if ( entries.empty() )
         {
             context.addError( "KartItems.RankTableNeedsEntryChildren", "<RankTable from=\"%#\"> needs <Entry> children", range._fromPlace );
             bValid = false;
         }
-        return bValid && GameDataXML::validateAdded( addRankTable( range._fromPlace, range._toPlace, listEntry ), context );
+        return bValid && GameDataXML::validateAdded( addRankTable( range._fromPlace, range._toPlace, entries ), context );
     }
 
     SW_GAME_ITEM_FRAGMENT( KartItem, KartItemFragment );

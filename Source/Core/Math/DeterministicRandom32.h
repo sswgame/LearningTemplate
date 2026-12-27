@@ -248,7 +248,7 @@ namespace sw
         /**
          * @brief 이 수열로 가중치 하나를 고릅니다(`pickWeightedIndexWithRoll`). 난수는 한 번 쓴다(정수 가중치는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`).
          * @code
-         *     const optional<int32> index = random.pickWeightedIndex( listItem, []( const ItemDef& def ) { return def._weight; } );
+         *     const optional<int32> index = random.pickWeightedIndex( items, []( const ItemDef& def ) { return def._weight; } );
          * @endcode
          */
         template <typename TList, typename TGetWeight>

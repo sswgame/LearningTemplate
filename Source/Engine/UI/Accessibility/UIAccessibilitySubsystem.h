@@ -70,10 +70,10 @@ namespace sw
         /** @brief 캐시 스냅샷을 버립니다 — 다음 `acquireSnapshot` 이 새로 뽑는다. 스크린 리더가 시킨 일(`UIAccessibilityActions`)이 화면을 바꾼 뒤 부른다. */
         void invalidateSnapshot() { _bSnapshotValid = SW_FALSE; }
         /**
-         * @brief @p listScreen(그리기 순서) 가운데 사람이 입력할 수 있는 화면을 위에서 아래로 모읍니다. 입력을 막는 화면(모달) 아래는 없습니다.
+         * @brief @p screens(그리기 순서) 가운데 사람이 입력할 수 있는 화면을 위에서 아래로 모읍니다. 입력을 막는 화면(모달) 아래는 없습니다.
          * @details 스크린 리더가 읽는 화면과 일을 시킬 수 있는 화면(`UIAccessibilityActions`)이 같은 목록을 쓴다 — 규칙이 둘이면 사람이 닿지 못하는 단추를 스크린 리더가 누른다.
          */
-        static void collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& listScreen, vector<UIScreen*>& outListScreen );
+        static void collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& screens, vector<UIScreen*>& outScreens );
 
     private:
         /** @brief UI 갱신의 레이아웃 앞 칸입니다 — 스크린 리더가 붙어 있으면 포커스가 옮겨 갔는지 보고 브리지에 알립니다. */

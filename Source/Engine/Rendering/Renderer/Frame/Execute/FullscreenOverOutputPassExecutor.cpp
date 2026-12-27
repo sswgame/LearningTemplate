@@ -27,7 +27,7 @@ namespace sw
         static void executeFullscreenOverOutputPass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
-            if ( recorder.getActivePool().isForwarded( input._listDeclaredColor[0]._attachment ) )
+            if ( recorder.getActivePool().isForwarded( input._declaredColors[0]._attachment ) )
                 return;
             // PSO 가 없으면(셋업이 알렸다) 원본을 복사해 넘기지 않고 그리지도 않는다.
             recorder.executeFullscreenOverOutput( input, recorder._psoManager.getPassPSO( input._passDesc ) );

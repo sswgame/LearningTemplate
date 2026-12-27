@@ -54,25 +54,25 @@ SW_TEST_CASE( ClipTrackEditModelTest, EveryEditIsOneUndoStep )
     SW_EXPECT_TRUE( model.isUnsaved() );
 
     SW_REQUIRE_TRUE( stack.undo() ); // 키
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._listCurve.size() );
-    SW_EXPECT_TRUE( model.getContent()._listCurve[0]._listKey.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._curves.size() );
+    SW_EXPECT_TRUE( model.getContent()._curves[0]._keys.empty() );
     SW_EXPECT_EQUAL( ClipTrackEditModel::kNoSelection, model.getSelectedKey() );
     SW_REQUIRE_TRUE( stack.undo() ); // 곡선
-    SW_EXPECT_TRUE( model.getContent()._listCurve.empty() );
+    SW_EXPECT_TRUE( model.getContent()._curves.empty() );
     SW_EXPECT_EQUAL( ClipTrackEditModel::kNoSelection, model.getSelectedCurve() );
     SW_REQUIRE_TRUE( stack.undo() ); // 구간
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._listNotify.size() );
-    SW_EXPECT_NEAR( 0.25f, model.getContent()._listNotify[0]._time, 1e-6f );
-    SW_EXPECT_TRUE( model.getContent()._listNotify[0]._duration == Duration::zero() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._notifies.size() );
+    SW_EXPECT_NEAR( 0.25f, model.getContent()._notifies[0]._time, 1e-6f );
+    SW_EXPECT_TRUE( model.getContent()._notifies[0]._duration == Duration::zero() );
     SW_REQUIRE_TRUE( stack.undo() ); // 알림
-    SW_EXPECT_TRUE( model.getContent()._listNotify.empty() );
+    SW_EXPECT_TRUE( model.getContent()._notifies.empty() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 
     SW_REQUIRE_TRUE( stack.redo() );
     SW_REQUIRE_TRUE( stack.redo() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._listNotify.size() );
-    SW_EXPECT_NEAR( 0.5f, model.getContent()._listNotify[0]._time, 1e-6f );
-    SW_EXPECT_TRUE( model.getContent()._listNotify[0]._duration == Duration::fromMilliseconds( 250 ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getContent()._notifies.size() );
+    SW_EXPECT_NEAR( 0.5f, model.getContent()._notifies[0]._time, 1e-6f );
+    SW_EXPECT_TRUE( model.getContent()._notifies[0]._duration == Duration::fromMilliseconds( 250 ) );
 }
 
 /**
@@ -104,8 +104,8 @@ SW_TEST_CASE( ClipTrackEditModelTest, RejectedEditsLeaveNoStep )
     SW_EXPECT_FALSE( model.setCurveKey( 0, 0, 0.75f, 0.0f ).has_value() ); // 뒤 키와 같은 시각
     SW_EXPECT_FALSE( model.setCurveKey( 0, 1, 0.1f, 1.0f ).has_value() );  // 앞 키를 넘는다
     SW_EXPECT_EQUAL( size_t{ 4 }, stack.getCommandCount() );
-    SW_EXPECT_NEAR( 0.5f, model.getContent()._listNotify[0]._time, 1e-6f );
-    SW_EXPECT_NEAR( 0.25f, model.getContent()._listCurve[0]._listKey[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, model.getContent()._notifies[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, model.getContent()._curves[0]._keys[0]._time, 1e-6f );
 }
 
 /**
@@ -134,7 +134,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, DragIsOneUndoStep )
     model.flushEdit();
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_NEAR( 0.25f, model.getContent()._listNotify[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, model.getContent()._notifies[0]._time, 1e-6f );
 }
 
 /**
@@ -151,7 +151,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
-    SW_EXPECT_TRUE( model.getContent()._listNotify.empty() ); // 이 클립의 줄은 아직 없다
+    SW_EXPECT_TRUE( model.getContent()._notifies.empty() ); // 이 클립의 줄은 아직 없다
     SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Step" ), 0.27f ).has_value() );
     SW_REQUIRE_TRUE( model.addNotify( hashed_string( "Swing" ), 0.5f ).has_value() );
     SW_REQUIRE_TRUE( model.setNotifySpan( 1, 0.5f, Duration::fromMilliseconds( 200 ) ).has_value() );
@@ -162,32 +162,32 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( model.save( writer ).has_value() );
     SW_EXPECT_FALSE( model.isUnsaved() );
 
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
-    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, mapExtra.size() );
-    const auto itOther  = mapExtra.find( string( "run" ) );
-    const auto itEdited = mapExtra.find( string( "walk" ) );
-    SW_REQUIRE_TRUE( itOther != mapExtra.end() && itEdited != mapExtra.end() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, itOther->second._listNotify.size() );
-    SW_EXPECT_TRUE( itOther->second._listNotify[0]._name == hashed_string( "FootL" ) );
+    unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, extraMap.size() );
+    const auto itOther  = extraMap.find( string( "run" ) );
+    const auto itEdited = extraMap.find( string( "walk" ) );
+    SW_REQUIRE_TRUE( itOther != extraMap.end() && itEdited != extraMap.end() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itOther->second._notifies.size() );
+    SW_EXPECT_TRUE( itOther->second._notifies[0]._name == hashed_string( "FootL" ) );
     SW_REQUIRE_TRUE( itOther->second._loopMode.has_value() );
     SW_EXPECT_TRUE( *itOther->second._loopMode == LoopMode::Loop );
 
     const ModelImportAnimation::ClipExtra& edited = itEdited->second;
     SW_REQUIRE_TRUE( edited._loopMode.has_value() );
     SW_EXPECT_TRUE( *edited._loopMode == LoopMode::Once );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, edited._listNotify.size() );
-    SW_EXPECT_TRUE( edited._listNotify[0]._name == hashed_string( "Step" ) );
-    SW_EXPECT_NEAR( 0.27f, edited._listNotify[0]._time, 1e-6f );
-    SW_EXPECT_TRUE( edited._listNotify[0]._duration == Duration::zero() );
-    SW_EXPECT_TRUE( edited._listNotify[1]._name == hashed_string( "Swing" ) );
-    SW_EXPECT_NEAR( 0.2f, edited._listNotify[1]._duration.toSecondsFloat32(), 1e-6f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, edited._listCurve.size() );
-    SW_EXPECT_TRUE( edited._listCurve[0]._name == hashed_string( "foot" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, edited._listCurve[0]._listKey.size() );
-    SW_EXPECT_NEAR( 0.0f, edited._listCurve[0]._listKey[0]._time, 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, edited._listCurve[0]._listKey[0]._value, 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, edited._listCurve[0]._listKey[1]._time, 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, edited._notifies.size() );
+    SW_EXPECT_TRUE( edited._notifies[0]._name == hashed_string( "Step" ) );
+    SW_EXPECT_NEAR( 0.27f, edited._notifies[0]._time, 1e-6f );
+    SW_EXPECT_TRUE( edited._notifies[0]._duration == Duration::zero() );
+    SW_EXPECT_TRUE( edited._notifies[1]._name == hashed_string( "Swing" ) );
+    SW_EXPECT_NEAR( 0.2f, edited._notifies[1]._duration.toSecondsFloat32(), 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, edited._curves.size() );
+    SW_EXPECT_TRUE( edited._curves[0]._name == hashed_string( "foot" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, edited._curves[0]._keys.size() );
+    SW_EXPECT_NEAR( 0.0f, edited._curves[0]._keys[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, edited._curves[0]._keys[0]._value, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, edited._curves[0]._keys[1]._time, 1e-6f );
 
     // 고치지 않고 다시 열어 저장하면 같은 바이트다(저장 왕복).
     string firstText;
@@ -195,7 +195,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     CommandStack       reopenedStack{ kTestLimit };
     ClipTrackEditModel reopened{ reopenedStack };
     SW_REQUIRE_TRUE( reopened.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, reopened.getContent()._listNotify.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, reopened.getContent()._notifies.size() );
     SW_REQUIRE_TRUE( reopened.save( writer ).has_value() );
     string secondText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, secondText ).has_value() );
@@ -207,9 +207,9 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     SW_REQUIRE_TRUE( reopened.removeCurve( 0 ).has_value() );
     SW_REQUIRE_TRUE( reopened.setLoopMode( nullopt ).has_value() );
     SW_REQUIRE_TRUE( reopened.save( writer ).has_value() );
-    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, mapExtra.size() );
-    SW_EXPECT_TRUE( mapExtra.find( string( "run" ) ) != mapExtra.end() );
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, extraMap.size() );
+    SW_EXPECT_TRUE( extraMap.find( string( "run" ) ) != extraMap.end() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 
@@ -242,7 +242,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, FileChangedAfterOpeningRefusesTheFirstSave
     // 같은 쓰기 문으로 다시 열면 지금 파일이 기준이다 — 옛 기준으로 거짓 거절하지 않는다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOutside ).has_value() );
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, model.getContent()._listNotify.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, model.getContent()._notifies.size() );
     SW_REQUIRE_TRUE( model.removeNotify( 0 ).has_value() );
     SW_EXPECT_TRUE( model.save( writer ).has_value() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
@@ -291,17 +291,17 @@ SW_TEST_CASE( ClipTrackEditModelTest, NearbyKeyTimesSurviveTheSave )
     SW_REQUIRE_TRUE( model.addCurveKey( 0, 0.333333f, 1.0f ).has_value() );
     SW_REQUIRE_TRUE( model.save( writer ).has_value() );
 
-    unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
-    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
-    const auto itEdited = mapExtra.find( string( "walk" ) );
-    const auto itOther  = mapExtra.find( string( "run" ) );
-    SW_REQUIRE_TRUE( itEdited != mapExtra.end() && itOther != mapExtra.end() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, itEdited->second._listCurve.size() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, itEdited->second._listCurve[0]._listKey.size() );
-    SW_EXPECT_TRUE( itEdited->second._listCurve[0]._listKey[0]._time == 0.333333f );
-    SW_EXPECT_TRUE( itEdited->second._listCurve[0]._listKey[1]._time == 0.33333334f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, itOther->second._listCurve.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, itOther->second._listCurve[0]._listKey.size() );
+    unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
+    SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, extraMap ) );
+    const auto itEdited = extraMap.find( string( "walk" ) );
+    const auto itOther  = extraMap.find( string( "run" ) );
+    SW_REQUIRE_TRUE( itEdited != extraMap.end() && itOther != extraMap.end() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itEdited->second._curves.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, itEdited->second._curves[0]._keys.size() );
+    SW_EXPECT_TRUE( itEdited->second._curves[0]._keys[0]._time == 0.333333f );
+    SW_EXPECT_TRUE( itEdited->second._curves[0]._keys[1]._time == 0.33333334f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, itOther->second._curves.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, itOther->second._curves[0]._keys.size() );
 
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
@@ -327,12 +327,12 @@ SW_TEST_CASE( ClipTrackEditModelTest, ClipNamesDifferingOnlyInCaseAreNotSaved )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( clipDataPath, text ).has_value() );
     SW_EXPECT_TRUE( string_view{ text } == kUpper );
 
-    vector<ClipTrackEntry> listEntry( 2 );
-    listEntry[0]._name = "Run";
-    listEntry[1]._name = "Walk";
-    SW_EXPECT_TRUE( ClipTrackEditModel::makeClipDataText( listEntry ).has_value() );
-    listEntry[1]._name = "Run";
-    SW_EXPECT_FALSE( ClipTrackEditModel::makeClipDataText( listEntry ).has_value() );
+    vector<ClipTrackEntry> entries( 2 );
+    entries[0]._name = "Run";
+    entries[1]._name = "Walk";
+    SW_EXPECT_TRUE( ClipTrackEditModel::makeClipDataText( entries ).has_value() );
+    entries[1]._name = "Run";
+    SW_EXPECT_FALSE( ClipTrackEditModel::makeClipDataText( entries ).has_value() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
 }
 

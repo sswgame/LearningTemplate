@@ -11,26 +11,26 @@
 namespace sw
 {
     MailboxClient::MailboxClient()
-        : _listMail{}
+        : _mails{}
         , _newMailBuffer{}
     {
     }
 
     int32 MailboxClient::countUnread() const
     {
-        return VectorUtil::countBy<&MailView::_state>( _listMail, ServiceMailState::Unread );
+        return VectorUtil::countBy<&MailView::_state>( _mails, ServiceMailState::Unread );
     }
 
     optional<int32> MailboxClient::findMailIndex( const string& mailKey ) const
     {
-        return VectorUtil::findIndexBy<&MailView::_mailKey, int32>( _listMail, mailKey );
+        return VectorUtil::findIndexBy<&MailView::_mailKey, int32>( _mails, mailKey );
     }
 
     void MailboxClient::onCallSucceeded( MailboxMethod::List, const MailboxListRequest& request, const MailboxListReply& reply )
     {
         if ( request._cursor.empty() == false )
             return;
-        _listMail = reply._listMail;
+        _mails = reply._mails;
     }
 
     void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
@@ -38,7 +38,7 @@ namespace sw
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
-        MailView& mail = _listMail[static_cast<size_t>( *mailIndex )];
+        MailView& mail = _mails[static_cast<size_t>( *mailIndex )];
         if ( mail._state == ServiceMailState::Unread )
             mail._state = ServiceMailState::Read;
     }
@@ -48,9 +48,9 @@ namespace sw
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
-        MailView& mail = _listMail[static_cast<size_t>( *mailIndex )];
+        MailView& mail = _mails[static_cast<size_t>( *mailIndex )];
         if ( mail._type == MailboxMailType::Campaign )
-            VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
+            VectorUtil::removeAt( _mails, static_cast<size_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
         else
             mail._state = ServiceMailState::Claimed;
     }
@@ -60,14 +60,14 @@ namespace sw
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
-        VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) );
+        VectorUtil::removeAt( _mails, static_cast<size_t>( *mailIndex ) );
     }
 
     void MailboxClient::onCallSucceeded( MailboxMethod::ReturnParcel, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() )
-            VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 돌려보낸 소포는 우편함에 없다
+            VectorUtil::removeAt( _mails, static_cast<size_t>( *mailIndex ) ); // 돌려보낸 소포는 우편함에 없다
     }
 
     SW_GAME_REGISTER_ONLINE_CLIENT( MailboxClient );

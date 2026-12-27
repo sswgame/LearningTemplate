@@ -36,7 +36,7 @@ namespace sw
         uint64                      _requestID{ 0 };
         uint16                      _errorCode{ 0 };
         LoginServiceResult          _result{ LoginResult::Ok };
-        vector<AccountSanctionView> _listSanction{}; ///< SubmitAppeal, ReadSanctions
+        vector<AccountSanctionView> _sanctions{}; ///< SubmitAppeal, ReadSanctions
         int32                       _maxAppealCount{ 0 };
         AccountMethodID             _operation{ AccountMethodID::Login };
         uint8                       _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
@@ -60,7 +60,7 @@ namespace sw
 
         uint64 registerAccount( string_view loginName, const SecretText& password );
         uint64 login( string_view loginName, const SecretText& password );
-        uint64 guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize] );
+        uint64 guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize] );
         /** @brief @p ticket 은 외부 로그인 결과(`PlatformLoginClientResult::_ticket`)다. 요청은 지우는 비밀 형식(`SecretBytes`)으로 싣는다. */
         uint64 platformLogin( string_view provider, const SecretBuffer& ticket );
         /** @brief 보관 중인 토큰으로 재접속합니다. 토큰이 없으면 바로 InvalidToken 으로 응답합니다. */
@@ -82,8 +82,8 @@ namespace sw
         /** @brief 걸린 제재를 조회합니다. */
         uint64 readSanctions();
 
-        int32 pollReplies( vector<AccountClientReply>& outListReply );
-        int32 pollEvents( vector<AccountRevokedPush>& outListEvent );
+        int32 pollReplies( vector<AccountClientReply>& outReplies );
+        int32 pollEvents( vector<AccountRevokedPush>& outEvents );
 
         bool                     isLoggedIn() const { return _bLoggedIn == SW_TRUE; }
         const LoginSessionToken& getToken() const { return _token; }

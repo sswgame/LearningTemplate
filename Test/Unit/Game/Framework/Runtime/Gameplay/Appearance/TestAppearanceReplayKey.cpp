@@ -54,9 +54,9 @@ namespace
         static string makeBodyPrefab( const utf8* pName, const utf8* pHalfExtents )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent>"
-                                  "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"%#\"/></_listShape></RigidBodyComponent>"
-                                  "</_listComponent></GameObject></Prefab>",
+            builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components>"
+                                  "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_shapeList><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"%#\"/></_shapeList></RigidBodyComponent>"
+                                  "</_components></GameObject></Prefab>",
                                   pName, pName, pHalfExtents );
             return string( builder.view() );
         }
@@ -166,13 +166,13 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
     SW_EXPECT_TRUE( pAppearance->findPartObject( hashed_string( "Blade" ) ).objectID() == capturedSword.objectID() ); // 찍기가 부품을 걷고 다시 세우지 않는다
-    vector<float3> listRecordedSword;
-    vector<float3> listRecordedShield;
+    vector<float3> recordedSwords;
+    vector<float3> recordedShields;
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
+        recordedSwords.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        recordedShields.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -191,8 +191,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), recordedSwords[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), recordedShields[step] ) );
     }
     manager.endPlay();
 }
@@ -201,7 +201,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
  * @brief [AppearanceReplayKeyTest] 결함: 물리로 떨어져 놓은 부품(`releaseDetachedPart`)은 해석에서 빠져 외형의 파생 목록에 없었고, 바디는 살아 있어
  *        리플레이 키의 물리 상태가 그 바디를 짝짓지 못했다(`PhysicsScene.SimulationStateUserDataUnmapped`).
  *        놓은 부품은 (몸, 놓은 차례)로 정체를 이어 받아 상태에 실리고, 되돌리면 복원 안에서 같은 자리에 물리로 다시 선다. 그 뒤 300 스텝이 찍은 뒤와 비트까지 같다.
- * @details 소켓 에셋이 없어 칼을 손으로 몸에 붙인 뒤 선택의 떨어진 부품(`_listDetachedPart`)으로 떨어뜨린다. 방패는 붙지 않은 채 떨어지는 해석 부품이다.
+ * @details 소켓 에셋이 없어 칼을 손으로 몸에 붙인 뒤 선택의 떨어진 부품(`_detachedParts`)으로 떨어뜨린다. 방패는 붙지 않은 채 떨어지는 해석 부품이다.
  */
 SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 {
@@ -251,10 +251,10 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     // 칼만 떨어뜨린다. 다시 조립이 해석에서 빠진 칼을 지우지 않고 물리로 놓는다.
     AppearanceSelection selection;
     pAppearance->captureSelection( selection );
-    for ( AppearanceSlotRequest& slot : selection._listSlot )
+    for ( AppearanceSlotRequest& slot : selection._slots )
     {
         if ( slot._slot == hashed_string( "MainHand" ) )
-            slot._listDetachedPart.push_back( hashed_string( "Blade" ) );
+            slot._detachedParts.push_back( hashed_string( "Blade" ) );
     }
     pAppearance->applySelection( selection );
     for ( uint32 step = 0; step < 20; ++step )
@@ -272,13 +272,13 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
-    vector<float3> listRecordedSword;
-    vector<float3> listRecordedShield;
+    vector<float3> recordedSwords;
+    vector<float3> recordedShields;
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
+        recordedSwords.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        recordedShields.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -289,15 +289,15 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const GameObject* const                   pRestored           = manager.findGameObjectByName( hashed_string( "Knight" ) );
     const CharacterAppearanceComponent* const pRestoredAppearance = pRestored != nullptr ? pRestored->getComponent<CharacterAppearanceComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRestoredAppearance );
-    vector<SpawnedChildRecord> listDerived;
-    manager.collectDerivedSpawns( listDerived );
-    VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const SpawnedChildRecord& record )
+    vector<SpawnedChildRecord> derivedList;
+    manager.collectDerivedSpawns( derivedList );
+    VectorUtil::removeIf( derivedList, [pRestoredAppearance]( const SpawnedChildRecord& record )
     { return record._spawner != pRestoredAppearance->getHandle(); } );
-    VectorUtil::sort( listDerived, []( const SpawnedChildRecord& lhs, const SpawnedChildRecord& rhs )
+    VectorUtil::sort( derivedList, []( const SpawnedChildRecord& lhs, const SpawnedChildRecord& rhs )
     { return lhs._key < rhs._key; } );
-    SW_REQUIRE_EQUAL( listDerived.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
-    const GameObjectHandle restoredShield = listDerived[0]._object;
-    const GameObjectHandle restoredSword  = listDerived[1]._object;
+    SW_REQUIRE_EQUAL( derivedList.size(), size_t{ 2 } ); // 해석 부품(방패) 다음에 놓은 부품(칼)
+    const GameObjectHandle restoredShield = derivedList[0]._object;
+    const GameObjectHandle restoredSword  = derivedList[1]._object;
     const GameObject*      pRestoredSword = manager.resolveGameObject( restoredSword );
     SW_REQUIRE_NOT_NULL( pRestoredSword ); // 다음 프레임이 아니라 복원 안에서 섰다
     SW_EXPECT_TRUE( restoredSword.objectID() != capturedSword.objectID() );
@@ -307,8 +307,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), recordedSwords[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), recordedShields[step] ) );
     }
     manager.endPlay();
 }
@@ -321,8 +321,8 @@ SW_TEST_CASE( AppearanceSocketPartTest, PartFollowsBodyMeshMovedUnderPrimary )
 {
     SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
     const test::ScopedScratchDomain domain;
-    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
-                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_components>)"
+                                                  R"(<SceneComponent _localID="7001"/></_components></GameObject></Prefab>)";
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
     const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
 
@@ -383,8 +383,8 @@ SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitSyncsPartsOnlyWhenTheyAreGone 
     SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
     constexpr float32               kStep = 1.0f / 60.0f;
     const test::ScopedScratchDomain domain;
-    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
-                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_components>)"
+                                                  R"(<SceneComponent _localID="7001"/></_components></GameObject></Prefab>)";
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
     const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
 

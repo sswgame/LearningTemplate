@@ -35,8 +35,8 @@ namespace sw::editor
      */
     struct OutputLogRows
     {
-        /** @brief @p listVisible 로 @p outListRow 를 채웁니다. 먼저 출력 목록을 비웁니다. @p bCollapse 이면 같은 행을 처음 나온 위치에 접고 개수를 셉니다. */
-        static void populate( const vector<const OutputLogEntry*>& listVisible, bool bCollapse, vector<OutputLogRow>& outListRow );
+        /** @brief @p visibleList 로 @p outRows 를 채웁니다. 먼저 출력 목록을 비웁니다. @p bCollapse 이면 같은 행을 처음 나온 위치에 접고 개수를 셉니다. */
+        static void populate( const vector<const OutputLogEntry*>& visibleList, bool bCollapse, vector<OutputLogRow>& outRows );
         /** @brief 한 행의 전체 문자열(시각, 태그, 수준, 메시지)을 만듭니다. 복사가 씁니다. */
         static string formatEntryLine( const LogEntry& entry );
         /** @brief `formatEntryLine` 끝에 찍은 자리(파일:줄)를 더합니다. 자리가 없으면 같습니다. */

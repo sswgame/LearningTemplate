@@ -302,17 +302,17 @@ namespace sw
         friend class XMLCatalog<RuinTrialCatalog>;
 
     public:
-        static constexpr const utf8* kDataType         = "ruintrial";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kDataType        = "ruintrial";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".ruintrial.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         RuinTrialCatalog();
 
         const RuinTrialRules&             getRules() const { return _rules; }
-        const vector<RuinTrialLoadDef>&   getLoads() const { return _listLoad; }
+        const vector<RuinTrialLoadDef>&   getLoads() const { return _loads; }
         const vector<RuinTrialGearDef>&   getGear() const { return _catalogGear.getAll(); }
         const vector<RuinTrialStanceDef>& getStances() const { return _catalogStance.getAll(); }
         const vector<RuinTrialFoeDef>&    getFoes() const { return _catalogFoe.getAll(); }
@@ -347,7 +347,7 @@ namespace sw
 
     private:
         RuinTrialRules                  _rules;
-        vector<RuinTrialLoadDef>        _listLoad;
+        vector<RuinTrialLoadDef>        _loads;
         GameCatalog<RuinTrialGearDef>   _catalogGear;
         GameCatalog<RuinTrialStanceDef> _catalogStance;
         GameCatalog<RuinTrialFoeDef>    _catalogFoe;

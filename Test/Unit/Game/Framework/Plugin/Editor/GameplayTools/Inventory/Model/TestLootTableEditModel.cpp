@@ -49,18 +49,18 @@ SW_TEST_CASE( LootTableEditModelTest, SharesAndDropChancesFollowTheWeights )
     SW_REQUIRE_TRUE( model.load( kLootXML ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getTableRows().size() );
     const LootTableRow& row = model.getTableRows()[kFirstTable];
-    SW_REQUIRE_EQUAL( size_t( 4 ), row._listEntry.size() );
-    SW_EXPECT_EQUAL( string( "pelt" ), row._listEntry[kFirstEntry]._label );
-    SW_EXPECT_EQUAL( string( "table: gems" ), row._listEntry[1]._label );
-    SW_EXPECT_EQUAL( string( "currency: Coins" ), row._listEntry[2]._label );
-    SW_EXPECT_NEAR( 0.5f, row._listEntry[kFirstEntry]._share, kTolerance );
-    SW_EXPECT_NEAR( 0.75f, row._listEntry[kFirstEntry]._dropChance, kTolerance ); // 1 - 0.5^2
-    SW_EXPECT_NEAR( 0.36f, row._listEntry[1]._dropChance, kTolerance );           // 1 - 0.8^2
-    SW_EXPECT_NEAR( 0.19f, row._listEntry[2]._dropChance, kTolerance );           // 1 - 0.9^2
+    SW_REQUIRE_EQUAL( size_t( 4 ), row._entryList.size() );
+    SW_EXPECT_EQUAL( string( "pelt" ), row._entryList[kFirstEntry]._label );
+    SW_EXPECT_EQUAL( string( "table: gems" ), row._entryList[1]._label );
+    SW_EXPECT_EQUAL( string( "currency: Coins" ), row._entryList[2]._label );
+    SW_EXPECT_NEAR( 0.5f, row._entryList[kFirstEntry]._share, kTolerance );
+    SW_EXPECT_NEAR( 0.75f, row._entryList[kFirstEntry]._dropChance, kTolerance ); // 1 - 0.5^2
+    SW_EXPECT_NEAR( 0.36f, row._entryList[1]._dropChance, kTolerance );           // 1 - 0.8^2
+    SW_EXPECT_NEAR( 0.19f, row._entryList[2]._dropChance, kTolerance );           // 1 - 0.9^2
     SW_EXPECT_NEAR( 0.2f, row._noneShare, kTolerance );
-    SW_EXPECT_TRUE( row._listEntry[kAlwaysEntry]._bAlways );
-    SW_EXPECT_NEAR( 0.75f, row._listEntry[kAlwaysEntry]._dropChance, kTolerance );
-    SW_EXPECT_TRUE( model.getTableRows()[kEmptyTable]._listEntry.empty() );
+    SW_EXPECT_TRUE( row._entryList[kAlwaysEntry]._bAlways );
+    SW_EXPECT_NEAR( 0.75f, row._entryList[kAlwaysEntry]._dropChance, kTolerance );
+    SW_EXPECT_TRUE( model.getTableRows()[kEmptyTable]._entryList.empty() );
     SW_EXPECT_NEAR( 1.0f, model.getTableRows()[kEmptyTable]._noneShare, kTolerance );
 }
 
@@ -72,12 +72,12 @@ SW_TEST_CASE( LootTableEditModelTest, WeightEditsRoundTrip )
     SW_REQUIRE_TRUE( model.load( kLootXML ) );
 
     SW_REQUIRE_TRUE( model.setEntryValue( kFirstTable, kFirstEntry, 15.0f ) );
-    SW_EXPECT_NEAR( 0.75f, model.getTableRows()[kFirstTable]._listEntry[kFirstEntry]._share, kTolerance ); // 15 / 20
+    SW_EXPECT_NEAR( 0.75f, model.getTableRows()[kFirstTable]._entryList[kFirstEntry]._share, kTolerance ); // 15 / 20
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 늑대 -->" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().isUnsaved() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kLootXML ), model.getDocument().getText() );
-    SW_EXPECT_NEAR( 0.5f, model.getTableRows()[kFirstTable]._listEntry[kFirstEntry]._share, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, model.getTableRows()[kFirstTable]._entryList[kFirstEntry]._share, kTolerance );
     SW_REQUIRE_TRUE( modelStack.redo() );
 
     SW_REQUIRE_TRUE( model.setEntryValue( kFirstTable, kAlwaysEntry, 0.25f ) );
@@ -86,8 +86,8 @@ SW_TEST_CASE( LootTableEditModelTest, WeightEditsRoundTrip )
 
     LootCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "LootTableEditModelTest" ) );
-    SW_EXPECT_NEAR( 15.0f, reloaded.getAt( kFirstTable )._listEntry[kFirstEntry]._weight, kTolerance );
-    SW_EXPECT_NEAR( 0.25f, reloaded.getAt( kFirstTable )._listAlways[0]._chance, kTolerance );
+    SW_EXPECT_NEAR( 15.0f, reloaded.getAt( kFirstTable )._entryList[kFirstEntry]._weight, kTolerance );
+    SW_EXPECT_NEAR( 0.25f, reloaded.getAt( kFirstTable )._alwaysList[0]._chance, kTolerance );
     SW_EXPECT_NEAR( 0.0f, reloaded.getAt( kFirstTable )._noneWeight, kTolerance );
 }
 
@@ -107,7 +107,7 @@ SW_TEST_CASE( LootTableEditModelTest, RefusedValuesKeepTheDocument )
     SW_EXPECT_FALSE( model.setNoneWeight( 9, 1.0f ) );
     SW_EXPECT_EQUAL( string( kLootXML ), model.getDocument().getText() );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getTableRows().size() );
-    SW_EXPECT_NEAR( 0.5f, model.getTableRows()[kFirstTable]._listEntry[kFirstEntry]._share, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, model.getTableRows()[kFirstTable]._entryList[kFirstEntry]._share, kTolerance );
 }
 
 SW_TEST_FILE_END()

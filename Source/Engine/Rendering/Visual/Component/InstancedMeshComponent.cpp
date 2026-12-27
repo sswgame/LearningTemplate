@@ -28,7 +28,7 @@ namespace sw
         , _materialHandle{}
         , _pBatch{}
         , _meshLoad{}
-        , _listPartLoad{}
+        , _partLoads{}
         , _pPrimitiveRegistry{ nullptr }
     {
     }
@@ -107,19 +107,19 @@ namespace sw
             _pBatch->markAllEntriesDirty();
     }
 
-    void InstancedMeshComponent::setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> listInstance )
+    void InstancedMeshComponent::setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> instances )
     {
         _meshID       = meshID;
         _materialPath = materialPath;
         _sectionName  = sectionName;
-        _listInstance = std::move( listInstance );
+        _instances    = std::move( instances );
         rebuildBatch();
     }
 
-    void InstancedMeshComponent::moveInstances( vector<InstancedMeshTransform> listInstance )
+    void InstancedMeshComponent::moveInstances( vector<InstancedMeshTransform> instances )
     {
-        const bool bSameCount = listInstance.size() == _listInstance.size();
-        _listInstance         = std::move( listInstance );
+        const bool bSameCount = instances.size() == _instances.size();
+        _instances            = std::move( instances );
         if ( bSameCount )
             writeEntryWorlds(); // 배치가 아직 없으면(메시를 읽는 중) 도착 단계가 지금 목록으로 짓는다
         else
@@ -131,24 +131,24 @@ namespace sw
         const string&          meshID     = _meshID.path();
         const shared_ptr<Mesh> mesh       = MeshCache::acquireAssetOrPrimitive( meshID, MeshCPUAccess::ReleaseAfterUpload );
         const bool             bMeshEmpty = mesh == nullptr || mesh->getVertexCount() == 0;
-        if ( bMeshEmpty || _listInstance.empty() )
+        if ( bMeshEmpty || _instances.empty() )
             return false;
         const AABB     local{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() };
         const float4x4 world = getWorldMatrix();
         outBox               = AABB::empty();
-        for ( const InstancedMeshTransform& transform : _listInstance )
+        for ( const InstancedMeshTransform& transform : _instances )
         {
             outBox = outBox.unionWith( local.transformedBy( makeLocalMatrix( transform ) * world ) );
         }
         return true;
     }
 
-    void InstancedMeshComponent::collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const
+    void InstancedMeshComponent::collectDrawnTransforms( vector<float4x4>& inoutWorlds ) const
     {
         const float4x4 world = getWorldMatrix();
-        for ( const InstancedMeshTransform& transform : _listInstance )
+        for ( const InstancedMeshTransform& transform : _instances )
         {
-            inoutListWorld.push_back( makeLocalMatrix( transform ) * world );
+            inoutWorlds.push_back( makeLocalMatrix( transform ) * world );
         }
     }
 
@@ -156,8 +156,8 @@ namespace sw
     {
         if ( _pBatch != nullptr && _pPrimitiveRegistry != nullptr )
         {
-            PrimitiveBatch* const arrBatch[] = { _pBatch.get() };
-            _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( arrBatch, 1 ) );
+            PrimitiveBatch* const batches[] = { _pBatch.get() };
+            _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( batches, 1 ) );
         }
         _pBatch.reset();
         _materialHandle.reset();
@@ -166,7 +166,7 @@ namespace sw
     void InstancedMeshComponent::rebuildBatch()
     {
         releaseBatch();
-        const bool bNothingToBatch = _pPrimitiveRegistry == nullptr || _listInstance.empty();
+        const bool bNothingToBatch = _pPrimitiveRegistry == nullptr || _instances.empty();
         if ( bNothingToBatch || engine::isEveryEngineSubsystemBound() == false )
             return;
         // 메시는 워커가 읽는다 — 다 올 때까지 배치 없이 두고 씬 프레임의 도착 단계가 다시 짓는다(언리얼 ISM 도 메시가 스트리밍되기 전에는 그리지 않는다).
@@ -181,20 +181,20 @@ namespace sw
             return;
 
         _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
-        _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorType::CPU );
+        _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _instances.size() ), ProcessorType::CPU );
         _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();
         _pPrimitiveRegistry->addInstanceBatch( _pBatch.get() );
     }
 
-    bool InstancedMeshComponent::appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex )
+    bool InstancedMeshComponent::appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutVertices, vector<uint32>& inoutIndices )
     {
         const MeshCPUView         view            = mesh.getCPUView();
-        const vector<MeshVertex>& listVertex      = view.getVertices();
-        const vector<MeshVertex>& listLODVertex   = view.getLODVertices();
+        const vector<MeshVertex>& vertices        = view.getVertices();
+        const vector<MeshVertex>& lodVertices     = view.getLODVertices();
         const uint32              baseIndexCount  = mesh.getIndexCount();
-        const uint32              baseVertexCount = static_cast<uint32>( listVertex.size() );
+        const uint32              baseVertexCount = static_cast<uint32>( vertices.size() );
         const MeshLOD*            pLOD            = mesh.getLODs().empty() ? nullptr : &mesh.getLODs().back();
 
         // 그릴 인덱스 흐름(LOD 0 뒤에 낮은 단계)에서 읽을 구간이다.
@@ -225,30 +225,30 @@ namespace sw
         const bool     bMirrored    = part._scale._x * part._scale._y * part._scale._z < 0.0f;
 
         // 쓰는 정점만 한 번씩 옮긴다(낮은 단계 · 구간 하나면 나머지는 쓰지 않는다).
-        vector<uint32> listRemap( static_cast<size_t>( baseVertexCount ) + listLODVertex.size(), constant::invalid_index::kUint32 );
-        const size_t   firstOut = inoutListIndex.size();
+        vector<uint32> remaps( static_cast<size_t>( baseVertexCount ) + lodVertices.size(), constant::invalid_index::kUint32 );
+        const size_t   firstOut = inoutIndices.size();
         for ( uint32 offset = 0; offset < indexCount; ++offset )
         {
             const uint32 streamIndex = firstIndex + offset;
             const uint32 sourceIndex = streamIndex < baseIndexCount ? mesh.getIndices()[streamIndex] : mesh.getLODIndices()[streamIndex - baseIndexCount];
-            uint32&      remapped    = listRemap[sourceIndex];
+            uint32&      remapped    = remaps[sourceIndex];
             if ( remapped == constant::invalid_index::kUint32 )
             {
-                MeshVertex   vertex   = sourceIndex < baseVertexCount ? listVertex[sourceIndex] : listLODVertex[sourceIndex - baseVertexCount];
+                MeshVertex   vertex   = sourceIndex < baseVertexCount ? vertices[sourceIndex] : lodVertices[sourceIndex - baseVertexCount];
                 const float3 position = float3::transform( vertex.getPosition(), matrix );
                 const float3 normal   = float3::transformVector( vertex.getNormal(), normalMatrix ).normalized();
                 vertex.setPosition( position );
                 vertex.setNormal( normal );
-                remapped = static_cast<uint32>( inoutListVertex.size() );
-                inoutListVertex.push_back( vertex );
+                remapped = static_cast<uint32>( inoutVertices.size() );
+                inoutVertices.push_back( vertex );
             }
-            inoutListIndex.push_back( remapped );
+            inoutIndices.push_back( remapped );
         }
         if ( bMirrored )
         {
-            for ( size_t index = firstOut; index + 2 < inoutListIndex.size(); index += 3 )
+            for ( size_t index = firstOut; index + 2 < inoutIndices.size(); index += 3 )
             {
-                std::swap( inoutListIndex[index + 1], inoutListIndex[index + 2] );
+                std::swap( inoutIndices[index + 1], inoutIndices[index + 2] );
             }
         }
         return true;
@@ -258,7 +258,7 @@ namespace sw
     {
         if ( _meshLoad.isLoading() )
             return true;
-        return ContainerUtil::containsIf( _listPartLoad, []( const MeshHandle& load )
+        return ContainerUtil::containsIf( _partLoads, []( const MeshHandle& load )
         { return load.isLoading(); } );
     }
 
@@ -266,23 +266,23 @@ namespace sw
     {
         // 부품마다 요청한다 — 이미 쥔 메시는 바로 오고, 하나라도 읽는 중이면 다 올 때까지 합치지 않는다(반쯤 빠진 대리를 그리지 않는다).
         // 앞서 받은 핸들은 새 핸들을 다 받은 뒤에 놓는다 — 캐시는 약한 참조라 먼저 놓으면 막 온 메시를 다시 읽는다.
-        vector<MeshHandle> listLoad( _listPart.size() );
-        for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
+        vector<MeshHandle> loads( _parts.size() );
+        for ( size_t partIndex = 0; partIndex < _parts.size(); ++partIndex )
         {
-            listLoad[partIndex] = MeshCache::requestAssetPath( _listPart[partIndex]._meshID.path(), MeshCPUAccess::Keep );
+            loads[partIndex] = MeshCache::requestAssetPath( _parts[partIndex]._meshID.path(), MeshCPUAccess::Keep );
         }
-        _listPartLoad = std::move( listLoad );
+        _partLoads = std::move( loads );
         if ( isMeshPending() )
             return AsyncLoadState::Pending;
 
-        vector<MeshVertex> listVertex;
-        vector<uint32>     listIndex;
+        vector<MeshVertex> vertices;
+        vector<uint32>     indices;
         uint32             mergedCount = 0;
-        for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
+        for ( size_t partIndex = 0; partIndex < _parts.size(); ++partIndex )
         {
-            const HLODMeshPart& part = _listPart[partIndex];
-            shared_ptr<Mesh>    mesh = MeshCache::resolveRequested( _listPartLoad[partIndex], part._meshID.path() );
-            if ( mesh != nullptr && appendPart( part, *mesh, listVertex, listIndex ) )
+            const HLODMeshPart& part = _parts[partIndex];
+            shared_ptr<Mesh>    mesh = MeshCache::resolveRequested( _partLoads[partIndex], part._meshID.path() );
+            if ( mesh != nullptr && appendPart( part, *mesh, vertices, indices ) )
             {
                 ++mergedCount;
             }
@@ -292,11 +292,11 @@ namespace sw
                                    part._sectionName.c_str() );
             }
         }
-        _listPartLoad.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
+        _partLoads.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
         if ( mergedCount == 0 )
             return AsyncLoadState::Failed;
         shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
-        if ( merged->setGeometry( std::move( listVertex ), std::move( listIndex ) ) == false )
+        if ( merged->setGeometry( std::move( vertices ), std::move( indices ) ) == false )
             return AsyncLoadState::Failed; // 까닭은 메시가 남겼다
         outMesh = std::move( merged );
         return AsyncLoadState::Ready;
@@ -313,7 +313,7 @@ namespace sw
         outMesh = MeshCache::resolveRequested( _meshLoad, meshID );
         if ( outMesh != nullptr )
             return AsyncLoadState::Ready;
-        SW_LOG_WARNING_ID( "InstancedMeshComponent.MeshNotAcquired", "Instanced mesh '%#' could not be acquired - its %# instances are not drawn", meshID, static_cast<uint32>( _listInstance.size() ) );
+        SW_LOG_WARNING_ID( "InstancedMeshComponent.MeshNotAcquired", "Instanced mesh '%#' could not be acquired - its %# instances are not drawn", meshID, static_cast<uint32>( _instances.size() ) );
         return AsyncLoadState::Failed;
     }
 
@@ -324,9 +324,9 @@ namespace sw
         const float4x4 world  = getWorldMatrix();
         const Mesh*    pMesh  = _pBatch->getRawMesh();
         const float32  radius = pMesh != nullptr ? pMesh->getBoundingRadius() + pMesh->getLocalBoundsCenter().getLength() : 0.0f; // 원점 둘레 반지름 — 항목 바운드는 원점 중심이다
-        for ( uint32 index = 0; index < static_cast<uint32>( _listInstance.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _instances.size() ); ++index )
         {
-            _pBatch->setWorld( index, makeLocalMatrix( _listInstance[index] ) * world );
+            _pBatch->setWorld( index, makeLocalMatrix( _instances[index] ) * world );
             _pBatch->setLocalBoundsRadius( index, radius );
         }
     }

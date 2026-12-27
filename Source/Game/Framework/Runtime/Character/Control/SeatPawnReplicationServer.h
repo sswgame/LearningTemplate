@@ -22,7 +22,7 @@ namespace sw
         SeatPawnReplicationServer() = default;
 
         /** @brief 이번 갱신에 받은 행동을 자리마다 모으고 의도 번호를 올립니다. 호스트 자리(0)와 @p seatCount 밖 자리 · 버튼은 버립니다. */
-        void beginUpdate( const vector<SeatAction>& listAction, int32 seatCount );
+        void beginUpdate( const vector<SeatAction>& actions, int32 seatCount );
         /**
          * @brief 자리 @p seat 의 입력 @p pInput 을 원격 조종자에 넣습니다. 셋 중 하나라도 없으면 그 자리의 행동은 버립니다.
          * @param blockedMask 원격 입력에서 빼는 폰 버튼 비트입니다.
@@ -32,9 +32,9 @@ namespace sw
         uint32 getAppliedInput( int32 seat ) const;
 
     private:
-        vector<uint32> _listPendingButton{};
-        vector<uint32> _listQueuedInput{};
-        vector<uint32> _listAppliedInput{};
+        vector<uint32> _pendingButtons{};
+        vector<uint32> _queuedInputs{};
+        vector<uint32> _appliedInputs{};
         uint32         _intentTick{ 0 }; ///< 갱신마다 하나 — 조종자가 바뀌거나 자리를 옮겨도 뒤로 가지 않는다
     };
 } // namespace sw

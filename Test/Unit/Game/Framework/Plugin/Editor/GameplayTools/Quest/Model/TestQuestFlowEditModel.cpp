@@ -48,17 +48,17 @@ SW_TEST_CASE( QuestFlowEditModelTest, RowsComeFromTheRuntime )
     QuestFlowEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getQuestRows().size() );
-    SW_REQUIRE_EQUAL( size_t( 4 ), model.getQuestRows()[kHerbs]._listStage.size() );
+    SW_REQUIRE_EQUAL( size_t( 4 ), model.getQuestRows()[kHerbs]._stageList.size() );
 
     const QuestStageRow* pTalk = model.findStage( kHerbs, kTalk );
     SW_REQUIRE_NOT_NULL( pTalk );
     SW_EXPECT_EQUAL( string( "Talk" ), pTalk->_text );
     SW_EXPECT_NEAR( 30.0f, pTalk->_timeLimit, 1.0e-4f );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTalk->_listObjective.size() );
-    SW_EXPECT_EQUAL( string( "Talk sprout x1" ), pTalk->_listObjective[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTalk->_objectives.size() );
+    SW_EXPECT_EQUAL( string( "Talk sprout x1" ), pTalk->_objectives[0] );
     SW_EXPECT_TRUE( pTalk->_next == optional<uint32>{ kBring } );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pTalk->_listBranch.size() );
-    SW_EXPECT_TRUE( pTalk->_listBranch[0]._next == optional<uint32>{ kRefuse } );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTalk->_branches.size() );
+    SW_EXPECT_TRUE( pTalk->_branches[0]._next == optional<uint32>{ kRefuse } );
 
     SW_EXPECT_EQUAL( 0, pTalk->_depth );
     SW_EXPECT_EQUAL( 1, model.findStage( kHerbs, kBring )->_depth );
@@ -110,14 +110,14 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingAStageRelinksTheFlow )
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
     SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._listStage.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stageList.size() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // done 이 한 칸 당겨졌다
     SW_EXPECT_EQUAL( string( "done" ), model.findStage( kHerbs, 1 )->_id );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
 
     SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kRefuse } ) );
-    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch.empty() );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_branches.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
 }
@@ -135,15 +135,15 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingSeveralIsOneStep )
     SW_REQUIRE_TRUE( model.setNext( kHerbs, kBring, *added ) );
     const string before = model.getDocument().getText();
     SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring, *added } ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._listStage.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._stageList.size() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // talk → bring → stage5 → done 이 talk → done 이 됐다
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( before, model.getDocument().getText() );
 
     SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kDone, nullopt } } ) ); // done 은 나가는 흐름이 없다
     SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kBring, 0 } } ) );
-    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch.empty() );
-    SW_EXPECT_TRUE( model.findStage( kHerbs, kBring )->_listBranch.empty() );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_branches.empty() );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kBring )->_branches.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( before, model.getDocument().getText() );
 }
@@ -171,14 +171,14 @@ SW_TEST_CASE( QuestFlowEditModelTest, BranchesRoundTrip )
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
     SW_REQUIRE_TRUE( model.addBranch( kHerbs, kTalk, kDone ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), model.findStage( kHerbs, kTalk )->_listBranch.size() );
-    SW_EXPECT_EQUAL( string( "choice2" ), model.findStage( kHerbs, kTalk )->_listBranch[1]._choice );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.findStage( kHerbs, kTalk )->_branches.size() );
+    SW_EXPECT_EQUAL( string( "choice2" ), model.findStage( kHerbs, kTalk )->_branches[1]._choice );
     SW_REQUIRE_TRUE( model.setBranchNext( kHerbs, kTalk, 1, kBring ) );
-    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch[1]._next == optional<uint32>{ kBring } );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_branches[1]._next == optional<uint32>{ kBring } );
     SW_REQUIRE_TRUE( model.setBranchChoice( kHerbs, kTalk, 1, "hurry" ) );
     SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 } } ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), model.findStage( kHerbs, kTalk )->_listBranch.size() );
-    SW_EXPECT_EQUAL( string( "hurry" ), model.findStage( kHerbs, kTalk )->_listBranch[0]._choice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.findStage( kHerbs, kTalk )->_branches.size() );
+    SW_EXPECT_EQUAL( string( "hurry" ), model.findStage( kHerbs, kTalk )->_branches[0]._choice );
     SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 5 } } ) );
 }
 

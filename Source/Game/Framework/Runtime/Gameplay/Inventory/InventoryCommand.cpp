@@ -28,7 +28,7 @@ namespace sw
             static InventoryCommandResult toResult( EquipResult result )
             {
                 // 줄 순서는 `EquipResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrResult = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
+                static constexpr auto kResults = EnumArray<EquipResult, InventoryCommandResult>::makeKeyed( {
                     {                EquipResult::Ok,          InventoryCommandResult::Ok},
                     // Ok
                     {       EquipResult::UnknownSlot, InventoryCommandResult::InvalidSlot},
@@ -47,7 +47,7 @@ namespace sw
                     // EmptySlot
                     {          EquipResult::Excluded,     InventoryCommandResult::Refused},
                 } ); // Excluded
-                return kArrResult[result];
+                return kResults[result];
             }
         };
     } // namespace
@@ -76,7 +76,7 @@ namespace sw
         return bag.splitSlot( fromSlot, count ).has_value() ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
     }
 
-    InventoryCommandResult InventoryCommand::dropItem( Inventory& bag, int32 fromSlot, int32 count, vector<InventorySlot>& outListDropped )
+    InventoryCommandResult InventoryCommand::dropItem( Inventory& bag, int32 fromSlot, int32 count, vector<InventorySlot>& outDroppedList )
     {
         const InventoryCommandResult filled = InventoryCommandInternal::evaluateFilledSlot( bag, fromSlot );
         if ( filled != InventoryCommandResult::Ok )
@@ -86,7 +86,7 @@ namespace sw
             return InventoryCommandResult::Refused; // 귀속 · 서버 개체는 가방을 떠나지 못한다
         if ( count < 1 || count > from._count )
             return InventoryCommandResult::InvalidCount;
-        outListDropped.push_back( bag.takeFromSlot( fromSlot, count ) );
+        outDroppedList.push_back( bag.takeFromSlot( fromSlot, count ) );
         return InventoryCommandResult::Ok;
     }
 

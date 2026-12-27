@@ -132,10 +132,10 @@ namespace sw
         bool                 isClosed() const { return _bClosed == SW_TRUE; }
         float32              getMaxHeight() const { return _maxHeight; }
         float32              getMinHeight() const { return _minHeight; }
-        const vector<Point>& getPoints() const { return _listPoint; }
+        const vector<Point>& getPoints() const { return _pointList; }
 
     private:
-        vector<Point> _listPoint;
+        vector<Point> _pointList;
         float32       _length;
         float32       _maxHeight;
         float32       _minHeight;
@@ -164,7 +164,7 @@ namespace sw
         /** @brief 조각 하나를 이어 붙입니다. */
         void appendPiece( const CoasterTrackPiece& piece );
         /** @brief 조각들을 차례로 이어 붙입니다. */
-        void appendPieces( const vector<CoasterTrackPiece>& listPiece );
+        void appendPieces( const vector<CoasterTrackPiece>& pieces );
         /** @brief 지금까지의 점으로 트랙을 만듭니다. @p bCloseCircuit 가 true 이면 시작점으로 이어 닫습니다. */
         CoasterTrack makeTrack( bool bCloseCircuit ) const;
 
@@ -179,7 +179,7 @@ namespace sw
         void appendPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags );
 
     private:
-        vector<CoasterTrack::Point> _listPoint;
+        vector<CoasterTrack::Point> _pointList;
         float3                      _startPosition;
         float3                      _position;
         float32                     _startHeading;
@@ -202,7 +202,7 @@ namespace sw
         PROPERTY()
         float32 _startHeight{ 1.0f }; ///< 스테이션 높이(m)
 
-        vector<CoasterTrackPiece> _listPiece{}; ///< `<Piece>` 자식에서 읽는다
+        vector<CoasterTrackPiece> _pieces{}; ///< `<Piece>` 자식에서 읽는다
 
         /** @brief 스테이션 자리 @p stationPosition 에서 `_startHeight` 만큼 올려 방향 @p headingDegrees(요, 도)로 조각을 이은 닫힌 트랙을 만듭니다. 건설과 에디터 미리보기가 같이 쓴다. */
         CoasterTrack makeTrack( const float3& stationPosition, float32 headingDegrees ) const;

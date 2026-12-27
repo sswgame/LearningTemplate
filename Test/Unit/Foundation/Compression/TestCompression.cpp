@@ -383,7 +383,7 @@ SW_TEST_CASE( CompressionTest, FuzzTimeoutInputIsRejectedBeforeAllocating )
     SW_EXPECT_LOG( "Compression.SizeExceedsBound" ); // 압축 0 바이트가 요구한 크기는 코덱 상한(0)을 넘는다
 
     // 판 바이트(다섯째)는 지금 판(CompressionHeader::kVersion = 0)으로 고쳤다 — 퍼저가 낸 입력은 판 1 시절이라 그대로면 헤더 검사에서 판으로 끊겨 크기 검사까지 가지 않는다.
-    static constexpr uint8 kArrFuzzInput[] = {
+    static constexpr uint8 kFuzzInputs[] = {
         0x53,
         0x57,
         0x43,
@@ -468,12 +468,12 @@ SW_TEST_CASE( CompressionTest, FuzzTimeoutInputIsRejectedBeforeAllocating )
     };
 
     sw::CompressionHeader header{};
-    SW_REQUIRE_TRUE( sw::CompressionStream::verifyHeader( kArrFuzzInput, sizeof( kArrFuzzInput ), header ) );
+    SW_REQUIRE_TRUE( sw::CompressionStream::verifyHeader( kFuzzInputs, sizeof( kFuzzInputs ), header ) );
     SW_EXPECT_EQUAL( uint64{ 620757059 }, header._uncompressedSize );
     SW_EXPECT_EQUAL( uint64{ 0 }, header._compressedSize );
 
     sw::vector<uint8> out;
-    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( kArrFuzzInput, sizeof( kArrFuzzInput ), out ) );
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( kFuzzInputs, sizeof( kFuzzInputs ), out ) );
     SW_EXPECT_TRUE_MSG( out.capacity() == 0, "620 MB asked by 0 compressed bytes was allocated before the rejection" );
 }
 
@@ -631,9 +631,9 @@ SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
     SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), restored ) );
     SW_EXPECT_TRUE( restored.empty() );
 
-    uint8  arrBuffer[64] = {};
+    uint8  buffers[64] = {};
     size_t restoredSize  = 7;
-    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), arrBuffer, sizeof( arrBuffer ), restoredSize ) );
+    SW_EXPECT_FALSE( sw::CompressionStream::decompressBuffer( stream.data(), stream.size(), buffers, sizeof( buffers ), restoredSize ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, restoredSize );
 
     SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( nullptr, 0, restored ) );

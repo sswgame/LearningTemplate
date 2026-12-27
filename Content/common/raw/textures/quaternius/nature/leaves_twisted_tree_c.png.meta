@@ -1,9 +1,9 @@
 <AssetMeta _guid="fdcbbb4efa75af7b1cdedd998f1f1f52" _source="leaves_twisted_tree_c.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="aceda088c258ab34986cb9b9a546af68" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

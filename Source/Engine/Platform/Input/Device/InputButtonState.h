@@ -15,19 +15,19 @@ namespace sw
     {
     public:
         InputButtonState()
-            : _arrDown{}
-            , _arrPressed{}
-            , _arrReleased{}
+            : _downArray{}
+            , _pressedArray{}
+            , _releasedArray{}
         {
         }
 
-        bool isDown( size_t index ) const { return hasBit( _arrDown, index ); }
-        bool wasPressed( size_t index ) const { return hasBit( _arrPressed, index ); }
-        bool wasReleased( size_t index ) const { return hasBit( _arrReleased, index ); }
+        bool isDown( size_t index ) const { return hasBit( _downArray, index ); }
+        bool wasPressed( size_t index ) const { return hasBit( _pressedArray, index ); }
+        bool wasReleased( size_t index ) const { return hasBit( _releasedArray, index ); }
         /** @brief 이번 프레임에 어느 버튼이든 새로 눌렸으면 true 입니다(입력 글리프 감지). */
         bool wasAnyPressed() const
         {
-            return ContainerUtil::containsIf( _arrPressed, []( const uint64 word )
+            return ContainerUtil::containsIf( _pressedArray, []( const uint64 word )
             { return word != 0; } );
         }
 
@@ -38,16 +38,16 @@ namespace sw
                 return;
             const size_t word     = index / kWordBits;
             const uint64 bit      = 1ULL << ( index % kWordBits );
-            const bool   bWasDown = ( _arrDown[word] & bit ) != 0;
+            const bool   bWasDown = ( _downArray[word] & bit ) != 0;
             if ( bDown && bWasDown == false )
             {
-                _arrDown[word] |= bit;
-                _arrPressed[word] |= bit;
+                _downArray[word] |= bit;
+                _pressedArray[word] |= bit;
             }
             else if ( bDown == false && bWasDown )
             {
-                _arrDown[word] &= ~bit;
-                _arrReleased[word] |= bit;
+                _downArray[word] &= ~bit;
+                _releasedArray[word] |= bit;
             }
         }
         /** @brief 순간 비트를 지운다(프레임 시작 · 끝). 눌림은 그대로다. */
@@ -55,15 +55,15 @@ namespace sw
         {
             for ( size_t word = 0; word < kWordCount; ++word )
             {
-                _arrPressed[word]  = 0;
-                _arrReleased[word] = 0;
+                _pressedArray[word]  = 0;
+                _releasedArray[word] = 0;
             }
         }
         /** @brief 눌림까지 모두 지운다(포커스를 잃음 · 재동기화). */
         void reset()
         {
             clearEdges();
-            for ( uint64& word : _arrDown )
+            for ( uint64& word : _downArray )
             {
                 word = 0;
             }
@@ -73,10 +73,10 @@ namespace sw
         static constexpr size_t kWordBits  = 64;
         static constexpr size_t kWordCount = ( kButtonCount + kWordBits - 1 ) / kWordBits;
 
-        static bool hasBit( const uint64 ( &arrWord )[kWordCount], size_t index ) { return index < kButtonCount && ( arrWord[index / kWordBits] & ( 1ULL << ( index % kWordBits ) ) ) != 0; }
+        static bool hasBit( const uint64 ( &words )[kWordCount], size_t index ) { return index < kButtonCount && ( words[index / kWordBits] & ( 1ULL << ( index % kWordBits ) ) ) != 0; }
 
-        uint64 _arrDown[kWordCount];
-        uint64 _arrPressed[kWordCount];
-        uint64 _arrReleased[kWordCount];
+        uint64 _downArray[kWordCount];
+        uint64 _pressedArray[kWordCount];
+        uint64 _releasedArray[kWordCount];
     };
 } // namespace sw

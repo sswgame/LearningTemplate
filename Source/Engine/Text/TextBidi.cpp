@@ -84,32 +84,32 @@ namespace sw
         };
     } // namespace
 
-    void TextBidi::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
+    void TextBidi::resolveLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels )
     {
 #if defined( SW_TEXT_COMPLEX_SHAPING )
         // 복합 문자 빌드는 전체 UAX #9 가 수준을 정한다(빌드가 고른다 — 실행 중에 바뀌지 않는다).
-        ComplexBidiUtil::resolveLevels( listCodepoint, paragraphDirection, outListLevel );
+        ComplexBidiUtil::resolveLevels( codepoints, paragraphDirection, outLevels );
 #else
-        resolveSimpleLevels( listCodepoint, paragraphDirection, outListLevel );
+        resolveSimpleLevels( codepoints, paragraphDirection, outLevels );
 #endif
     }
 
-    void TextBidi::resolveSimpleLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
+    void TextBidi::resolveSimpleLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels )
     {
         using Internal          = TextBidiInternal;
         using BidiClass         = Internal::BidiClass;
-        const size_t count      = listCodepoint.size();
+        const size_t count      = codepoints.size();
         const uint8  paragraph  = getParagraphLevel( paragraphDirection );
         const bool   bRightPara = isRightToLeftLevel( paragraph );
-        outListLevel.assign( count, paragraph );
+        outLevels.assign( count, paragraph );
 
         // 1) 분류 + 덮어쓰기 한 겹(X4, X5 의 단순 버전) + W7(앞 강한 문자가 L 인 숫자는 L). 단락 구분에서 상태를 되돌린다.
-        vector<BidiClass> listClass( count, BidiClass::Neutral );
+        vector<BidiClass> classes( count, BidiClass::Neutral );
         BidiClass         overrideClass = BidiClass::Neutral; // Neutral 이면 덮어쓰기 없음
         bool              bPreviousLeft = bRightPara == false;
         for ( size_t index = 0; index < count; ++index )
         {
-            const uint32 codepoint = listCodepoint[index];
+            const uint32 codepoint = codepoints[index];
             BidiClass    bidiClass = Internal::classify( codepoint );
             if ( codepoint == PseudoLocalizer::kRightToLeftOverride )
                 overrideClass = BidiClass::Right;
@@ -132,14 +132,14 @@ namespace sw
                 bPreviousLeft = bidiClass == BidiClass::Left;
             else if ( bidiClass == BidiClass::Number && bPreviousLeft )
                 bidiClass = BidiClass::Left;
-            listClass[index] = bidiClass;
+            classes[index] = bidiClass;
         }
 
         // 2) 중립 구간(N1, N2): 앞뒤 강한 방향(숫자는 R, 단락 끝과 텍스트 끝은 문단 방향)이 같으면 그 방향, 다르면 문단 방향이다. 폭 없는 문자는 구간을 끊지 않는다.
         size_t index = 0;
         while ( index < count )
         {
-            if ( listClass[index] != BidiClass::Neutral )
+            if ( classes[index] != BidiClass::Neutral )
             {
                 ++index;
                 continue;
@@ -147,7 +147,7 @@ namespace sw
             const size_t runStart = index;
             while ( index < count )
             {
-                const bool bNeutral = listClass[index] == BidiClass::Neutral || listClass[index] == BidiClass::Boundary;
+                const bool bNeutral = classes[index] == BidiClass::Neutral || classes[index] == BidiClass::Boundary;
                 if ( bNeutral == false )
                     break;
                 ++index;
@@ -155,7 +155,7 @@ namespace sw
             bool bBeforeRight = bRightPara;
             for ( size_t before = runStart; before > 0; --before )
             {
-                const BidiClass previous = listClass[before - 1];
+                const BidiClass previous = classes[before - 1];
                 if ( previous == BidiClass::Separator )
                     break;
                 if ( Internal::isStrongOrNumber( previous ) )
@@ -164,38 +164,38 @@ namespace sw
                     break;
                 }
             }
-            const bool      bAfterRight = index < count && Internal::isStrongOrNumber( listClass[index] ) ? Internal::isRightForNeutrals( listClass[index] ) : bRightPara;
+            const bool      bAfterRight = index < count && Internal::isStrongOrNumber( classes[index] ) ? Internal::isRightForNeutrals( classes[index] ) : bRightPara;
             const BidiClass resolved    = bBeforeRight == bAfterRight ? ( bBeforeRight ? BidiClass::Right : BidiClass::Left )
                                                                       : ( bRightPara ? BidiClass::Right : BidiClass::Left );
             for ( size_t neutral = runStart; neutral < index; ++neutral )
             {
-                if ( listClass[neutral] == BidiClass::Neutral )
-                    listClass[neutral] = resolved;
+                if ( classes[neutral] == BidiClass::Neutral )
+                    classes[neutral] = resolved;
             }
         }
 
         // 3) 수준(I1, I2). 폭 없는 문자는 앞 글자의 수준이다(X9 로 지운 것과 같은 효과).
         for ( size_t position = 0; position < count; ++position )
         {
-            const BidiClass bidiClass = listClass[position];
+            const BidiClass bidiClass = classes[position];
             if ( bidiClass == BidiClass::Boundary )
-                outListLevel[position] = position > 0 && listClass[position - 1] != BidiClass::Separator ? outListLevel[position - 1] : paragraph;
+                outLevels[position] = position > 0 && classes[position - 1] != BidiClass::Separator ? outLevels[position - 1] : paragraph;
             else
-                outListLevel[position] = Internal::computeLevel( bidiClass, paragraph );
+                outLevels[position] = Internal::computeLevel( bidiClass, paragraph );
         }
     }
 
-    void TextBidi::reorderVisually( const vector<uint8>& listLevel, vector<uint32>& outListIndex )
+    void TextBidi::reorderVisually( const vector<uint8>& levels, vector<uint32>& outIndices )
     {
-        const uint32 count = static_cast<uint32>( listLevel.size() );
-        outListIndex.resize( count );
+        const uint32 count = static_cast<uint32>( levels.size() );
+        outIndices.resize( count );
         uint8 highest = 0;
-        uint8 lowest  = count > 0 ? listLevel[0] : 0;
+        uint8 lowest  = count > 0 ? levels[0] : 0;
         for ( uint32 index = 0; index < count; ++index )
         {
-            outListIndex[index] = index;
-            highest             = listLevel[index] > highest ? listLevel[index] : highest;
-            lowest              = listLevel[index] < lowest ? listLevel[index] : lowest;
+            outIndices[index] = index;
+            highest           = levels[index] > highest ? levels[index] : highest;
+            lowest            = levels[index] < lowest ? levels[index] : lowest;
         }
         // 가장 낮은 홀수 수준은 가장 낮은 수준을 홀수로 올린 것이다. 짝수(2)만 있는 줄은 뒤집지 않는다(두 번 뒤집혀 제자리가 된다).
         const uint8 lowestOdd = static_cast<uint8>( lowest | 1u );
@@ -205,21 +205,21 @@ namespace sw
             while ( index < count )
             {
                 // 눈에 보이는 위치 index 의 수준은 그 위치에 놓인 논리 번호의 수준이다.
-                if ( listLevel[outListIndex[index]] < level )
+                if ( levels[outIndices[index]] < level )
                 {
                     ++index;
                     continue;
                 }
                 uint32 runEnd = index;
-                while ( runEnd < count && listLevel[outListIndex[runEnd]] >= level )
+                while ( runEnd < count && levels[outIndices[runEnd]] >= level )
                 {
                     ++runEnd;
                 }
                 for ( uint32 left = index, right = runEnd - 1; left < right; ++left, --right )
                 {
-                    const uint32 swapped = outListIndex[left];
-                    outListIndex[left]   = outListIndex[right];
-                    outListIndex[right]  = swapped;
+                    const uint32 swapped = outIndices[left];
+                    outIndices[left]     = outIndices[right];
+                    outIndices[right]    = swapped;
                 }
                 index = runEnd;
             }

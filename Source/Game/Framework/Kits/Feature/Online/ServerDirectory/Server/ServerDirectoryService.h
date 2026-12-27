@@ -92,7 +92,7 @@ namespace sw
 
         void onPartyFound( uint64 tag, const PartyQueryResult& answer );
         /** @brief 제재를 읽고 조건을 본 뒤 앉힙니다. */
-        void submitEnter( const PendingEnter& pending, vector<AccountID> listMember );
+        void submitEnter( const PendingEnter& pending, vector<AccountID> members );
         bool isQualified( AccountID accountID, const ChannelDef& def ) const;
         void updateChannels( UnixMilliseconds now );
         /** @brief 앉은 계정의 입장 금지를 한 묶음 다시 읽습니다. 앞 묶음의 답을 기다리는 동안은 맡기지 않습니다. */
@@ -103,12 +103,12 @@ namespace sw
     private:
         ChannelLogic                        _channels;
         ChannelDependencies                 _channelDependencies;
-        unordered_map<uint64, PendingEnter> _mapTagToEnter;
-        vector<ChannelMove>                 _listMoveScratch;
+        unordered_map<uint64, PendingEnter> _tagToEnter;
+        vector<ChannelMove>                 _moveScratchList;
         uint64                              _nextTag;
         UnixMilliseconds                    _now;
-        vector<string>                      _listMaintenanceScope; ///< 채널마다의 점검 범위 이름(`channel-<번호>`)이다. 설정의 채널과 같은 순서
-        uint8                               _bRecheckPending;      ///< 제재 다시 읽기 한 묶음이 저장소에 있다
+        vector<string>                      _maintenanceScopes; ///< 채널마다의 점검 범위 이름(`channel-<번호>`)이다. 설정의 채널과 같은 순서
+        uint8                               _bRecheckPending;   ///< 제재 다시 읽기 한 묶음이 저장소에 있다
 
         ServerDirectoryLogic* _pService;
     };

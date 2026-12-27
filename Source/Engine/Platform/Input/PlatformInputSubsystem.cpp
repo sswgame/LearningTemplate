@@ -116,7 +116,7 @@ namespace sw
         {
     #if defined( SW_PLATFORM_WEB )
             // 키 표는 모든 플랫폼에서 짓는다(InputKeyTable — 데스크톱 단위 테스트 PlatformInputTest 가 본다). 여기는 플랫폼 입력에서 code 를 꺼내 넘기기만 한다.
-            static Key mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapWebKeyCode( string_view( input._arrText ) ); }
+            static Key mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapWebKeyCode( string_view( input._texts ) ); }
     #elif defined( SW_PLATFORM_ANDROID )
             static Key mapKey( const PlatformInputEvent& input ) { return InputKeyTable::mapAndroidKeyCode( input._keyCode ); }
 

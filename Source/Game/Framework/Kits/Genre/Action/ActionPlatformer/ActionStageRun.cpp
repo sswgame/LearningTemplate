@@ -37,8 +37,8 @@ namespace sw
     {
         if ( _pStage == nullptr )
             return;
-        _listSecretCommitted.clear();
-        _listSecretPending.clear();
+        _secretCommittedList.clear();
+        _secretPendingList.clear();
         _elapsed = 0.0f;
         _lives   = _pStage->_lives;
         _checkpoints.reset();
@@ -58,7 +58,7 @@ namespace sw
     {
         if ( _state != ActionStageState::Playing )
             return false;
-        const optional<int32> index = VectorUtil::findIndex<int32>( _pStage->_listCheckpoint, checkpointID );
+        const optional<int32> index = VectorUtil::findIndex<int32>( _pStage->_checkpointList, checkpointID );
         if ( index.has_value() == false )
             return false;
         // 앞쪽 체크포인트로 되돌아가지 않는다. 이미 지난 체크포인트를 다시 밟아도 시작점은 그대로다(공통 상태의 앞으로만 규칙).
@@ -79,10 +79,10 @@ namespace sw
 
     bool ActionStageRun::collectSecret( const hashed_string& secretID )
     {
-        const bool bSecretNotCollectable = _state != ActionStageState::Playing || VectorUtil::contains( _pStage->_listSecret, secretID ) == false || isSecretFound( secretID );
+        const bool bSecretNotCollectable = _state != ActionStageState::Playing || VectorUtil::contains( _pStage->_secrets, secretID ) == false || isSecretFound( secretID );
         if ( bSecretNotCollectable )
             return false;
-        _listSecretPending.push_back( secretID );
+        _secretPendingList.push_back( secretID );
         return true;
     }
 
@@ -98,7 +98,7 @@ namespace sw
             return hashed_string{};
         ++_deathCount;
         --_lives;
-        _listSecretPending.clear(); // 확정되지 않은 것은 원래 자리에 다시 놓는다
+        _secretPendingList.clear(); // 확정되지 않은 것은 원래 자리에 다시 놓는다
         if ( _lives <= 0 )
         {
             _lives  = 0;
@@ -129,8 +129,8 @@ namespace sw
         result._clearTime                 = _elapsed;
         result._hitCount                  = _hitCount;
         result._deathCount                = _deathCount;
-        result._secretFound               = static_cast<int32>( _listSecretCommitted.size() );
-        result._secretTotal               = static_cast<int32>( _pStage->_listSecret.size() );
+        result._secretFound               = static_cast<int32>( _secretCommittedList.size() );
+        result._secretTotal               = static_cast<int32>( _pStage->_secrets.size() );
         // 시간은 기준 시간 안이면 만점이고, 넘으면 기준 시간을 걸린 시간으로 나눈 값이다. 피격은 허용 수에 닿으면 0이다(죽음도 한 번의 피격으로 센다). 수집은 찾은 비율이다.
         const float32 parSeconds     = _pStage->_parTime.toSecondsFloat32(); // 누적기(_elapsed)와 견주는 자리에서만 float
         result._timeScore            = _elapsed <= parSeconds ? 1.0f : parSeconds / _elapsed;
@@ -143,7 +143,7 @@ namespace sw
                                                              result._collectScore * grading._collectWeight ) /
                                                            weight
                                                      : 0.0f;
-        const GradeThreshold* pGrade = GradeThreshold::find( grading._listGrade, result._score );
+        const GradeThreshold* pGrade = GradeThreshold::find( grading._grades, result._score );
         if ( pGrade != nullptr )
             result._grade = pGrade->_grade;
         return result;
@@ -151,13 +151,13 @@ namespace sw
 
     bool ActionStageRun::isSecretFound( const hashed_string& secretID ) const
     {
-        return VectorUtil::contains( _listSecretCommitted, secretID ) || VectorUtil::contains( _listSecretPending, secretID );
+        return VectorUtil::contains( _secretCommittedList, secretID ) || VectorUtil::contains( _secretPendingList, secretID );
     }
 
     void ActionStageRun::commitSecrets()
     {
-        _listSecretCommitted.insert( _listSecretCommitted.end(), _listSecretPending.begin(), _listSecretPending.end() );
-        _listSecretPending.clear();
+        _secretCommittedList.insert( _secretCommittedList.end(), _secretPendingList.begin(), _secretPendingList.end() );
+        _secretPendingList.clear();
     }
 
     void ActionStageRun::serializeState( StateIO& io )
@@ -175,8 +175,8 @@ namespace sw
         bool bCheckpointsValid = _checkpoints.isConsistent();
         for ( const CheckpointRecord& record : _checkpoints.getActivated() )
         {
-            const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_listCheckpoint.size() );
-            bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_listCheckpoint[static_cast<size_t>( record._order )] == record._id;
+            const bool bInStage = _pStage != nullptr && 0 <= record._order && record._order < static_cast<int32>( _pStage->_checkpointList.size() );
+            bCheckpointsValid   = bCheckpointsValid && bInStage && _pStage->_checkpointList[static_cast<size_t>( record._order )] == record._id;
         }
         const bool bStageKnown = _state == ActionStageState::NotStarted || _pStage != nullptr;
         if ( io.validate( bCheckpointsValid && bStageKnown ) == false )
@@ -184,16 +184,16 @@ namespace sw
         if ( io.isWriting() )
             return;
         // 비밀은 이 스테이지의 것이고 두 목록을 통틀어 한 번만 있어야 한다(겹치면 수집 점수가 1 을 넘는다).
-        vector<uint8> listSeen( _pStage != nullptr ? _pStage->_listSecret.size() : 0, SW_FALSE ); // 스테이지 비밀마다 이미 나왔는지
-        for ( const vector<hashed_string>* pListSecret : { &_listSecretCommitted, &_listSecretPending } )
+        vector<uint8> seenList( _pStage != nullptr ? _pStage->_secrets.size() : 0, SW_FALSE ); // 스테이지 비밀마다 이미 나왔는지
+        for ( const vector<hashed_string>* pSecrets : { &_secretCommittedList, &_secretPendingList } )
         {
-            for ( const hashed_string& secretID : *pListSecret )
+            for ( const hashed_string& secretID : *pSecrets )
             {
-                const optional<int32> secretIndex = _pStage != nullptr ? VectorUtil::findIndex<int32>( _pStage->_listSecret, secretID ) : nullopt;
-                const bool            bNewSecret  = secretIndex.has_value() && listSeen[static_cast<size_t>( *secretIndex )] == SW_FALSE;
+                const optional<int32> secretIndex = _pStage != nullptr ? VectorUtil::findIndex<int32>( _pStage->_secrets, secretID ) : nullopt;
+                const bool            bNewSecret  = secretIndex.has_value() && seenList[static_cast<size_t>( *secretIndex )] == SW_FALSE;
                 if ( io.validate( bNewSecret ) == false )
                     return;
-                listSeen[static_cast<size_t>( *secretIndex )] = SW_TRUE;
+                seenList[static_cast<size_t>( *secretIndex )] = SW_TRUE;
             }
         }
     }

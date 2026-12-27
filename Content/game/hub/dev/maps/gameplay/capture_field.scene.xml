@@ -5,33 +5,33 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="6,14,-18" _localRotation="0.6,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Shooter">
 			<GameObject _schemaVersion="0" _name="Shooter" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<LatticeDeformComponent _localID="6120984471302210871" _bAnchorBase="false" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_listTag><item>Capture.Shooter</item></_listTag></_tags>
+						<_tags><_tagList><item>Capture.Shooter</item></_tagList></_tags>
 					</TagComponent>
 					<TurretComponent _localID="209058562689039049" _range="30" _fireInterval="0.5" _projectileSpeed="8" _bFireForward="true">
-						<_shotTags><_listTag><item>Ammo.Arrow</item></_listTag></_shotTags>
+						<_shotTags><_tagList><item>Ammo.Arrow</item></_tagList></_shotTags>
 					</TurretComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="CaptureCore">
 			<GameObject _schemaVersion="0" _name="CaptureCore" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.3" _gpuSpinSeed="0" _bVisible="true" />
 					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="3" _holdDuration="1" _orbitSpeed="8" _releaseMode="Return" _releaseSpeed="20" _releaseHomingRate="180" _hitRadius="2.5" _distortionMaterialPath="guid:5bdaac4da0b94ba092cc0c2f264592a3">
-						<_listPathPoint>
+						<_pathPoints>
 							<item>0,0,0</item>
 							<item>1,0,1</item>
 							<item>2,0,0</item>
@@ -40,81 +40,81 @@
 							<item>-1,0,1</item>
 							<item>-2,0,0</item>
 							<item>-1,0,-1</item>
-						</_listPathPoint>
-						<_targetTags><_listTag><item>Capture.Shooter</item></_listTag></_targetTags>
+						</_pathPoints>
+						<_targetTags><_tagList><item>Capture.Shooter</item></_tagList></_targetTags>
 					</CaptureFieldComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _effectPath="guid:1d3f5a7c9e0b4c2d8f6a4e2c0b9d7f35" _seed="3" _bPlayOnBegin="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="BurstCore">
 			<GameObject _schemaVersion="0" _name="BurstCore" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="1" _holdDuration="1" _bBurstOnOverflow="true" _releaseSpeed="6" _distortionMaterialPath="guid:5bdaac4da0b94ba092cc0c2f264592a3">
-						<_listPathPoint>
+						<_pathPoints>
 							<item>1,0,0</item>
 							<item>0,0,1</item>
 							<item>-1,0,0</item>
 							<item>0,0,-1</item>
-						</_listPathPoint>
-						<_bodyTags><_listTag><item>Capture.Body</item></_listTag></_bodyTags>
+						</_pathPoints>
+						<_bodyTags><_tagList><item>Capture.Body</item></_tagList></_bodyTags>
 					</CaptureFieldComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="CrateLeft">
 			<GameObject _schemaVersion="0" _name="CrateLeft" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="12.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="5">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_listTag><item>Capture.Body</item></_listTag></_tags>
+						<_tags><_tagList><item>Capture.Body</item></_tagList></_tags>
 					</TagComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="CrateRight">
 			<GameObject _schemaVersion="0" _name="CrateRight" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="15.5,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Wood" _mass="5">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Wood">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<TagComponent _localID="5249839963692551013">
-						<_tags><_listTag><item>Capture.Body</item></_listTag></_tags>
+						<_tags><_tagList><item>Capture.Body</item></_tagList></_tags>
 					</TagComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Jelly">
 			<GameObject _schemaVersion="0" _name="Jelly" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<LatticeDeformComponent _localID="6120984471302210871" _bLoopSquash="true">
 						<_squashCurve>
-							<_listKey>
+							<_keys>
 								<FloatCurveKey _time="0" _value="0" _interpolation="Linear" />
 								<FloatCurveKey _time="0.3" _value="0.15" _interpolation="Linear" />
 								<FloatCurveKey _time="0.6" _value="0" _interpolation="Linear" />
 								<FloatCurveKey _time="1.5" _value="0" _interpolation="Linear" />
-							</_listKey>
+							</_keys>
 						</_squashCurve>
 					</LatticeDeformComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

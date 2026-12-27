@@ -6,22 +6,22 @@
 
 namespace sw
 {
-    uint32 WaterWaveMath::countActiveWaves( const float4 ( &arrWave )[kMaxWaveCount] )
+    uint32 WaterWaveMath::countActiveWaves( const float4 ( &waves )[kMaxWaveCount] )
     {
         uint32 count{ 0 };
-        for ( const float4& wave : arrWave )
+        for ( const float4& wave : waves )
         {
             count += shadermath::GerstnerMath::countWave( wave._y, wave._z );
         }
         return count;
     }
 
-    float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] )
+    float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount] )
     {
         // 빈 칸도 셰이더처럼 계산한다 — 항이 0 이라 +0 을 더할 뿐이고, 파도 0..3 순서가 셰이더와 같아 합의 반올림도 같다.
-        const uint32 activeCount = countActiveWaves( arrWave );
+        const uint32 activeCount = countActiveWaves( waves );
         float3       displacement{};
-        for ( const float4& wave : arrWave )
+        for ( const float4& wave : waves )
         {
             const shadermath::GerstnerTerm   term   = shadermath::GerstnerMath::computeTerm( wave._x, wave._y, wave._z, wave._w, activeCount, origin._x, origin._y, time, gravity );
             const shadermath::GerstnerOffset offset = shadermath::GerstnerMath::computeOffset( term );
@@ -30,13 +30,13 @@ namespace sw
         return displacement;
     }
 
-    float3 WaterWaveMath::computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] )
+    float3 WaterWaveMath::computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount] )
     {
         // 옮겨 간 면의 두 접선(원점 x 와 z 로 편미분)의 외적이다. GPU Gems 의 근사(옮겨 간 위치에서 위상을 다시 측정한다)가 아니라 정확한 노멀이다.
-        const uint32 activeCount = countActiveWaves( arrWave );
+        const uint32 activeCount = countActiveWaves( waves );
         float3       tangentX{ 1.0f, 0.0f, 0.0f };
         float3       tangentZ{ 0.0f, 0.0f, 1.0f };
-        for ( const float4& wave : arrWave )
+        for ( const float4& wave : waves )
         {
             const shadermath::GerstnerTerm  term  = shadermath::GerstnerMath::computeTerm( wave._x, wave._y, wave._z, wave._w, activeCount, origin._x, origin._y, time, gravity );
             const shadermath::GerstnerSlope slope = shadermath::GerstnerMath::computeSlope( term );
@@ -46,17 +46,17 @@ namespace sw
         return tangentZ.cross( tangentX ).normalized();
     }
 
-    float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount, float2* pOutOrigin )
+    float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount], uint32 iterationCount, float2* pOutOrigin )
     {
         // 원점 p 는 p + 변위(p).xz = 위치 를 풀어서 찾는다. Q 가 고리를 막는 범위라 수평 변위의 기울기가 1 보다 작아 고정점 반복이 수렴한다.
         float2 origin = position;
         for ( uint32 iteration = 0; iteration < iterationCount; ++iteration )
         {
-            const float3 displacement = computeDisplacement( origin, time, gravity, arrWave );
+            const float3 displacement = computeDisplacement( origin, time, gravity, waves );
             origin                    = float2{ position._x - displacement._x, position._y - displacement._z };
         }
         if ( pOutOrigin != nullptr )
             *pOutOrigin = origin;
-        return computeDisplacement( origin, time, gravity, arrWave )._y;
+        return computeDisplacement( origin, time, gravity, waves )._y;
     }
 } // namespace sw

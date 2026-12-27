@@ -364,7 +364,7 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     {
         sw::HTTPClientResponse response;
         response.setStatusCode( 503 );
-        response._listHeader.push_back( sw::HTTPHeader{ "retry-after", sw::string( value ) } );
+        response._headers.push_back( sw::HTTPHeader{ "retry-after", sw::string( value ) } );
         return response.getRetryAfter( sw::UnixMilliseconds{ now } ).toMilliseconds(); // 아래 기대값이 밀리초 수다
     };
     SW_EXPECT_EQUAL( int64( 120000 ), read( "120", kDateMs ) );
@@ -394,8 +394,8 @@ SW_TEST_CASE( HTTPMessageParserTest, RequestIsWrittenIntoASecretBuffer )
     sw::HTTPClientRequest request;
     request._method = sw::HTTPMethod::Post;
     request._url    = sw::SecureURL::parse( "https://api.test/v1/token" ).value();
-    request._listHeader.push_back( sw::HTTPHeader{ "Authorization", "Bearer test-only-value" } );
-    request._listHeader.push_back( sw::HTTPHeader{ "Host", "other.test" } );
+    request._headers.push_back( sw::HTTPHeader{ "Authorization", "Bearer test-only-value" } );
+    request._headers.push_back( sw::HTTPHeader{ "Host", "other.test" } );
     request._bodyBytes.append( "a=1" );
     sw::SecretBuffer bytes;
     SW_REQUIRE_TRUE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
@@ -416,12 +416,12 @@ SW_TEST_CASE( HTTPMessageParserTest, LineBreaksInHeadersAndTargetsAreNotWritten 
 {
     sw::HTTPClientRequest request;
     request._url = sw::SecureURL::parse( "https://api.test/v1" ).value();
-    request._listHeader.push_back( sw::HTTPHeader{ "X-Token", "abc\r\nX-Admin: 1" } );
+    request._headers.push_back( sw::HTTPHeader{ "X-Token", "abc\r\nX-Admin: 1" } );
     sw::SecretBuffer bytes;
     SW_EXPECT_FALSE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    request._listHeader.clear();
-    request._listHeader.push_back( sw::HTTPHeader{ "X-Bad Name", "v" } );
+    request._headers.clear();
+    request._headers.push_back( sw::HTTPHeader{ "X-Bad Name", "v" } );
     SW_EXPECT_FALSE( sw::HTTPClientRequest::write( request, request._url.getAddress(), bytes ) );
 
     sw::HTTPAddress address;
@@ -430,11 +430,11 @@ SW_TEST_CASE( HTTPMessageParserTest, LineBreaksInHeadersAndTargetsAreNotWritten 
     SW_EXPECT_FALSE( sw::HTTPAddress::parse( "https://api\r\n.test/", address ) );
 
     sw::HTTPServerResponse response;
-    response._listHeader.push_back( sw::HTTPHeader{ "Set-Cookie", "a=1\r\nLocation: https://evil.test" } );
+    response._headers.push_back( sw::HTTPHeader{ "Set-Cookie", "a=1\r\nLocation: https://evil.test" } );
     sw::vector<uint8> responseBytes;
     SW_EXPECT_FALSE( sw::HTTPServerResponse::write( response, responseBytes ) );
-    response._listHeader.clear();
-    response._listHeader.push_back( sw::HTTPHeader{ "Transfer-Encoding", "chunked" } );
+    response._headers.clear();
+    response._headers.push_back( sw::HTTPHeader{ "Transfer-Encoding", "chunked" } );
     response._bodyBytes = { 'h', 'i' };
     SW_REQUIRE_TRUE( sw::HTTPServerResponse::write( response, responseBytes ) );
     const sw::string text( reinterpret_cast<const utf8*>( responseBytes.data() ), responseBytes.size() );

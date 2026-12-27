@@ -16,27 +16,27 @@ namespace sw
         const StatefulComponentAutoRegister<ForensicComponent> s_forensicComponentStateRegistration{ "ForensicComponent" };
     } // namespace
 
-    bool ForensicTest::reveal( int32 x, int32 y, vector<int32>& inoutListRevealed ) const
+    bool ForensicTest::reveal( int32 x, int32 y, vector<int32>& inoutRevealedList ) const
     {
         const bool bInside = 0 <= x && x < _width && 0 <= y && y < _height;
         if ( bInside == false )
             return false;
-        for ( const int32 cell : _listTarget )
+        for ( const int32 cell : _targets )
         {
             const int32 dx    = cell % _width - x;
             const int32 dy    = cell / _width - y;
             const bool  bNear = -_radius <= dx && dx <= _radius && -_radius <= dy && dy <= _radius;
-            if ( bNear && VectorUtil::contains( inoutListRevealed, cell ) == false )
-                inoutListRevealed.push_back( cell );
+            if ( bNear && VectorUtil::contains( inoutRevealedList, cell ) == false )
+                inoutRevealedList.push_back( cell );
         }
         return true;
     }
 
-    bool ForensicTest::isShown( const vector<int32>& listRevealed ) const
+    bool ForensicTest::isShown( const vector<int32>& revealedList ) const
     {
-        if ( _listTarget.empty() )
+        if ( _targets.empty() )
             return false;
-        return static_cast<float32>( listRevealed.size() ) >= _requiredShare * static_cast<float32>( _listTarget.size() );
+        return static_cast<float32>( revealedList.size() ) >= _requiredShare * static_cast<float32>( _targets.size() );
     }
 
     ForensicComponent::ForensicComponent( GameObject& owner )
@@ -53,7 +53,7 @@ namespace sw
     bool ForensicComponent::begin( string_view testID )
     {
         const hashed_string id( testID );
-        const bool          bKnown = VectorUtil::findBy<&ForensicTest::_id>( _listTest, id ) != nullptr;
+        const bool          bKnown = VectorUtil::findBy<&ForensicTest::_id>( _tests, id ) != nullptr;
         if ( bKnown == false || _solved.hasClue( id ) )
             return false;
         _active = id;
@@ -64,11 +64,11 @@ namespace sw
     bool ForensicComponent::apply( int32 x, int32 y )
     {
         const ForensicTest* pTest = findActive();
-        if ( pTest == nullptr || pTest->reveal( x, y, _listRevealed ) == false )
+        if ( pTest == nullptr || pTest->reveal( x, y, _revealedList ) == false )
             return false;
         ++_uses;
-        const bool bShown = pTest->isShown( _listRevealed );
-        if ( bShown && pTest->_listCandidate.empty() )
+        const bool bShown = pTest->isShown( _revealedList );
+        if ( bShown && pTest->_candidates.empty() )
             return solve( *pTest );
         const bool bOutOfTries = pTest->_tries > 0 && _uses >= pTest->_tries;
         if ( bShown == false && bOutOfTries )
@@ -79,7 +79,7 @@ namespace sw
     bool ForensicComponent::match( string_view candidateID )
     {
         const ForensicTest* pTest  = findActive();
-        const bool          bShown = pTest != nullptr && pTest->isShown( _listRevealed );
+        const bool          bShown = pTest != nullptr && pTest->isShown( _revealedList );
         if ( bShown == false || pTest->_answer != hashed_string( candidateID ) )
             return false;
         return solve( *pTest );
@@ -87,7 +87,7 @@ namespace sw
 
     const ForensicTest* ForensicComponent::findActive() const
     {
-        return _active.empty() ? nullptr : VectorUtil::findBy<&ForensicTest::_id>( _listTest, _active );
+        return _active.empty() ? nullptr : VectorUtil::findBy<&ForensicTest::_id>( _tests, _active );
     }
 
     bool ForensicComponent::solve( const ForensicTest& test )
@@ -103,7 +103,7 @@ namespace sw
 
     void ForensicComponent::restart()
     {
-        _listRevealed.clear();
+        _revealedList.clear();
         _uses = 0;
     }
 } // namespace sw

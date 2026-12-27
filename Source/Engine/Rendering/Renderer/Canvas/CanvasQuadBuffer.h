@@ -47,7 +47,7 @@ namespace sw
         /** @brief 마지막 `upload` 에서 개발 겹치기 사각형이 버퍼에서 시작하는 위치입니다(주 출력 바로 뒤). */
         uint32 getDevOverlayQuadBase() const { return _devOverlayQuadBase; }
         /** @brief 마지막 `upload` 에서 대상 @p targetIndex 의 사각형이 버퍼에서 시작하는 위치입니다. */
-        uint32 getTargetQuadBase( uint32 targetIndex ) const { return targetIndex < _listTargetQuadBase.size() ? _listTargetQuadBase[targetIndex] : 0; }
+        uint32 getTargetQuadBase( uint32 targetIndex ) const { return targetIndex < _targetQuadBases.size() ? _targetQuadBases[targetIndex] : 0; }
 
     private:
         /** @brief 버퍼에 지금 있는 목록 구간 하나(주 출력 · 개발 겹치기 · 대상 차례)입니다. */
@@ -61,15 +61,15 @@ namespace sw
         /** @brief 내용 번호 @p revision 의 서명입니다(0 = "모른다"). @p salt 는 대상 경로 해시다. */
         static uint64 makeSignature( uint64 revision, uint64 salt );
         /** @brief 구간 @p index 가 지난번과 다르면 @p offset 원소 자리에 올립니다. */
-        void uploadSegment( const RHIUploadPhase& phase, size_t index, const vector<CanvasQuad>& listQuad, uint32 offset, uint64 signature );
+        void uploadSegment( const RHIUploadPhase& phase, size_t index, const vector<CanvasQuad>& quads, uint32 offset, uint64 signature );
         /** @brief 화면 앵커를 버퍼 맨 앞에 업로드합니다. @p bForce 가 아니면 지난번과 같을 때 업로드하지 않습니다. */
-        void uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& listAnchor, bool bForce );
+        void uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& anchors, bool bForce );
 
     private:
-        vector<CanvasQuad>      _listAnchorScratch;   ///< 앵커를 사각형 원소 형태(rect = x, y, 배율, -)로 옮긴 사본
-        vector<CanvasAnchor>    _listUploadedAnchor;  ///< 버퍼 앞에 지금 있는 앵커(같으면 다시 업로드하지 않는다)
-        vector<UploadedSegment> _listUploadedSegment; ///< 버퍼에 지금 있는 목록 구간
-        vector<uint32>          _listTargetQuadBase;  ///< 대상마다 버퍼 안 시작 위치
+        vector<CanvasQuad>      _anchorScratchList; ///< 앵커를 사각형 원소 형태(rect = x, y, 배율, -)로 옮긴 사본
+        vector<CanvasAnchor>    _uploadedAnchors;   ///< 버퍼 앞에 지금 있는 앵커(같으면 다시 업로드하지 않는다)
+        vector<UploadedSegment> _uploadedSegments;  ///< 버퍼에 지금 있는 목록 구간
+        vector<uint32>          _targetQuadBases;   ///< 대상마다 버퍼 안 시작 위치
         RHIStructuredBuffer     _quadBuffer;
         uint32                  _mainQuadBase;       ///< 주 출력 사각형이 버퍼에서 시작하는 위치(앞의 앵커 수)
         uint32                  _devOverlayQuadBase; ///< 개발 겹치기 사각형이 버퍼에서 시작하는 위치(주 출력 뒤)

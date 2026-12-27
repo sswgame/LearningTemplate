@@ -25,14 +25,14 @@ namespace sw
             static constexpr float32 kBareHandDamage = 1.0f;
 
             /** @brief 지역 표의 배치 줄을 액션 룸의 배치 줄로 옮깁니다(두 키트는 서로의 형식을 모른다). */
-            static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& listSpawn )
+            static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& spawns )
             {
-                vector<ActionCombatRoomSpawnDef> listRoomSpawn;
-                for ( const AdventureSpawnDef& spawn : listSpawn )
+                vector<ActionCombatRoomSpawnDef> roomSpawns;
+                for ( const AdventureSpawnDef& spawn : spawns )
                 {
-                    listRoomSpawn.push_back( ActionCombatRoomSpawnDef{ spawn._monsterID, spawn._position } );
+                    roomSpawns.push_back( ActionCombatRoomSpawnDef{ spawn._monsterID, spawn._position } );
                 }
-                return listRoomSpawn;
+                return roomSpawns;
             }
 
             /** @brief 룸이 이 지역에 있음을 이벤트에 싣는 자리입니다(문 · 클리어 이벤트가 지역 id 를 단다 — 지역마다 존 하나). 돌아갈 지역은 지는 때 정한다. */
@@ -44,8 +44,8 @@ namespace sw
             static ActionCombatRoomLayout makeLayout( const AdventureRegionDef& region )
             {
                 ActionCombatRoomLayout layout;
-                layout._listHallSpawn = makeRoomSpawns( region._listHallSpawn );
-                layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
+                layout._hallSpawns = makeRoomSpawns( region._hallSpawns );
+                layout._bossSpawns = makeRoomSpawns( region._bossSpawns );
                 return layout;
             }
 
@@ -93,9 +93,9 @@ namespace sw
         bool bAllFound = true;
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
-            for ( const vector<AdventureSpawnDef>* pListSpawn : { &region._listHallSpawn, &region._listBossSpawn } )
+            for ( const vector<AdventureSpawnDef>* pSpawns : { &region._hallSpawns, &region._bossSpawns } )
             {
-                for ( const AdventureSpawnDef& spawn : *pListSpawn )
+                for ( const AdventureSpawnDef& spawn : *pSpawns )
                 {
                     if ( pMonsters->find( spawn._monsterID ) != nullptr )
                         continue;
@@ -140,12 +140,12 @@ namespace sw
         const float2 position = director.getPlayerPosition();
         const float2 move     = director.getCommandMove();
         const float3 eye{ position._x, 0.0f, position._y };
-        _room.collectLockCandidates( _listLockCandidate );
+        _room.collectLockCandidates( _lockCandidates );
         const bool   bMoving = move.getLength() > FacingDirectionInfo::kAxisDeadZone;
         const float2 aim     = bMoving ? move : float2{ static_cast<float32>( FacingDirectionInfo::getStepX( input._facing ) ), static_cast<float32>( FacingDirectionInfo::getStepY( input._facing ) ) };
         const bool   bHeld   = _bTargetHeld == SW_TRUE;
         if ( bHeld && _targeting.isHeld() == false )
-            (void)_targeting.press( eye, float3::fromHorizontal( aim ), _listLockCandidate ); // 못 잡으면 평행 주목이다
+            (void)_targeting.press( eye, float3::fromHorizontal( aim ), _lockCandidates ); // 못 잡으면 평행 주목이다
         else if ( bHeld == false && _targeting.isHeld() )
             _targeting.release();
 
@@ -163,7 +163,7 @@ namespace sw
             }
         }
         const bool bWasInvulnerable = _targeting.isInvulnerable();
-        (void)_targeting.update( eye, _listLockCandidate, relativeMove, input._bDashPressed == SW_TRUE, frameTime );
+        (void)_targeting.update( eye, _lockCandidates, relativeMove, input._bDashPressed == SW_TRUE, frameTime );
         if ( bWasInvulnerable == false && _targeting.isInvulnerable() )
             _room.extendPlayerInvulnerable( _targetingRules._evadeInvulnerable ); // 회피가 막 시작됐다 — 룸이 이 무적으로 피해를 막는다
         if ( _targeting.hasTarget() )
@@ -281,13 +281,13 @@ namespace sw
         const MonsterCatalog* const pMonsters = game::findSubsystem<const MonsterCatalog>();
         if ( pMonsters == nullptr )
             return; // 서비스가 없으면 `startGame` 이 판을 열지 않았다
-        for ( const hashed_string& monsterID : result._listDefeatedMonster )
+        for ( const hashed_string& monsterID : result._defeatedMonsters )
         {
             const MonsterDef* const pMonster = pMonsters->find( monsterID );
             if ( pMonster == nullptr )
                 continue;
             SW_LOG_INFO_ID( "Velmora.MonsterDefeated", "[Velmora] '%#' fell (bounty %# gold)", pMonster->_name, pMonster->getDrop( hashed_string( AdventureCampaign::kRewardGold ) ) );
-            for ( const MonsterDropDef& drop : pMonster->_listDrop )
+            for ( const MonsterDropDef& drop : pMonster->_drops )
             {
                 director.grantReward( drop._rewardID, drop._amount, monsterID );
             }
@@ -313,7 +313,7 @@ namespace sw
         _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다)
         _room.setSite( VelmoraEncounterGameModeComponentInternal::makeSite( region ) );
         _room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( region ) );
-        if ( region._listHallSpawn.empty() )
+        if ( region._hallSpawns.empty() )
         {
             beginBossWait( director );
             return;
@@ -378,7 +378,7 @@ namespace sw
         }
         if ( result._bClearedThisFrame == SW_FALSE )
             return;
-        if ( _phase == VelmoraPhase::Hall && pArena->_listBossSpawn.empty() == false )
+        if ( _phase == VelmoraPhase::Hall && pArena->_bossSpawns.empty() == false )
         {
             beginBossWait( *pDirector );
             SW_LOG_INFO_ID( "Velmora.HallCleared", "[Velmora] '%#': hall cleared, the boss comes in %# s", pArena->_name, _bossDelayDuration.toSeconds() );

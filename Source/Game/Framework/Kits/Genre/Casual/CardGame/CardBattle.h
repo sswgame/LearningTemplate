@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "effects" )
-        vector<CardBattleEffect> _listEffect{};
+        vector<CardBattleEffect> _effectList{};
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
         PROPERTY()
@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "cards", Required )
-        vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
+        vector<hashed_string> _cards{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
     };
 
     /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "intents" )
-        vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
+        vector<CardBattleEffect> _intents{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
     };
@@ -148,16 +148,16 @@ namespace sw
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 1 };
         PROPERTY( Name = "rewards" )
-        vector<hashed_string> _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
+        vector<hashed_string> _rewards{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
         PROPERTY( Name = "secret" )
         hashed_string _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
         PROPERTY( DefaultName )
         hashed_string _restType{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
         PROPERTY( DefaultName )
         hashed_string               _altarType{ "Altar" }; ///< 카드를 새기는 노드 종류
-        vector<RunNodeRule>         _listNodeRule{};
-        vector<RunForcedFloorDef>   _listForcedFloor{};
-        vector<CardRunEncounterDef> _listEncounter{};
+        vector<RunNodeRule>         _nodeRules{};
+        vector<RunForcedFloorDef>   _forcedFloors{};
+        vector<CardRunEncounterDef> _encounters{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
@@ -179,12 +179,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.deckbattle.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "deckbattle";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<CardBattleCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".deckbattle.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CardBattle.cpp` 의 줄이 로더를 더한다). 팩의 `*.deckbattle.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         CardBattleCatalog();
 
@@ -229,7 +229,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<CardBattleEffect> _listIntent{}; ///< Damage 는 공격, Block 은 방어이다(그 밖의 종류는 무시한다)
+        vector<CardBattleEffect> _intents{}; ///< Damage 는 공격, Block 은 방어이다(그 밖의 종류는 무시한다)
         PROPERTY( Min = 0 )
         int32 _hp{ 0 };
         PROPERTY( Min = 0 )
@@ -240,7 +240,7 @@ namespace sw
         /** @brief 이번 적 차례에 실행할 의도입니다. 의도가 없으면 nullptr 입니다. */
         const CardBattleEffect* findIntent() const
         {
-            return _listIntent.empty() ? nullptr : &_listIntent[static_cast<size_t>( _intentIndex ) % _listIntent.size()];
+            return _intents.empty() ? nullptr : &_intents[static_cast<size_t>( _intentIndex ) % _intents.size()];
         }
     };
 
@@ -255,17 +255,17 @@ namespace sw
         REFLECT_BODY();
 
         /**
-         * @brief 덱(@p listDeckCardID 의 정의 id 목록)을 섞어 첫 턴을 연 전투를 만듭니다. 카탈로그에 없는 id 가 있으면 오류를 남기고 열지 않습니다(빼고 열면 오타 하나가 다른 덱이 된다).
+         * @brief 덱(@p deckCardIDs 의 정의 id 목록)을 섞어 첫 턴을 연 전투를 만듭니다. 카탈로그에 없는 id 가 있으면 오류를 남기고 열지 않습니다(빼고 열면 오타 하나가 다른 덱이 된다).
          * @return 덱이 비거나 모르는 카드가 있으면 빈 값을 반환한다.
          * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다). 카탈로그 없는 전투가 형식으로 없어 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).
          */
-        [[nodiscard]] static optional<CardBattle> make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
-                                                        const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& listImprint = {} );
+        [[nodiscard]] static optional<CardBattle> make( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& deckCardIDs,
+                                                        const CardBattleEnemy& enemy, uint32 seed, const vector<CardBattleImprint>& imprints = {} );
         /**
          * @brief 손의 @p handIndex 번째 패를 씁니다. 에너지가 모자라거나 내 턴이 아니면 false 를 반환합니다.
-         * @param listTributeHandIndex 제물로 바칠 손의 다른 패입니다. 장수가 카드의 `tribute` 와 다르거나, 겹치거나, 낼 패 자신이면 false 입니다.
+         * @param tributeHandIndices 제물로 바칠 손의 다른 패입니다. 장수가 카드의 `tribute` 와 다르거나, 겹치거나, 낼 패 자신이면 false 입니다.
          */
-        [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& listTributeHandIndex = {} );
+        [[nodiscard]] bool playCard( int32 handIndex, const vector<int32>& tributeHandIndices = {} );
         /** @brief 손의 @p handIndex 번째 패를 지금 낼 수 있는지(진행 중 · 손 안 · 에너지 · 바칠 패 충분)입니다. */
         bool canPlay( int32 handIndex ) const;
         /** @brief 카탈로그의 카드 @p cardID 한 장을 덱에 더해 손에 쥐여 줍니다(뽑을 더미의 순서는 그대로다). 진행 중이 아니거나 없는 카드이거나 손이 찼으면 false 입니다. */
@@ -301,13 +301,13 @@ namespace sw
     private:
         /// 카드 번호에서 카탈로그 index 로 가는 매핑이다. 손 본문이 정의 id 로 싣고 읽을 때 지금 카탈로그의 index 로 다시 찾는다.
         PROPERTY( CustomState )
-        vector<int32> _listDefIndex;
+        vector<int32> _defIndices;
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};
         PROPERTY( Transient )
         CardBattleRules _settings; ///< 만들 때 받는 설정이라 싣지 않는다
         PROPERTY( Transient )
-        vector<CardBattleImprint> _listImprint; ///< 만들 때 받는 각인이라 싣지 않는다
+        vector<CardBattleImprint> _imprints; ///< 만들 때 받는 각인이라 싣지 않는다
         const CardBattleCatalog*  _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _playerHP{ 0 };

@@ -31,7 +31,7 @@ namespace sw
      * @class LockFreeObjectPool
      * @brief MPMC lock-free 객체 풀입니다. 최대 Capacity 개의 객체를 스레드 안전하게 재사용합니다.
      * @details 빈 슬롯 목록을 유한 큐로 들면 꺼낸 소비자가 순번을 공개하기 전에 선점됐을 때 반납이 "가득 찼다" 를 받아, 기다리다 끝내 슬롯을 잃었다.
-     *          슬롯 번호 스택은 칸이 슬롯마다 하나(`_arrNext`)라 반납이 실패할 수 없다. 꺼낸 번호를 다른 스레드가 반납해 같은 머리가 다시 보이는
+     *          슬롯 번호 스택은 칸이 슬롯마다 하나(`_nextArray`)라 반납이 실패할 수 없다. 꺼낸 번호를 다른 스레드가 반납해 같은 머리가 다시 보이는
      *          ABA 는 머리에 함께 싣는 태그(바꿀 때마다 1 씩 오른다)가 가른다.
      * @tparam T 풀링할 객체 타입
      * @tparam Capacity 풀에 미리 잡아 둘 최대 객체 수
@@ -43,12 +43,12 @@ namespace sw
 
     public:
         /** @brief 저장 공간의 슬롯을 모두 빈 슬롯 스택에 넣습니다(0 번이 맨 위). */
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): `_arrStorage` 는 객체가 놓일 날 저장소다 — `allocate` 가 슬롯마다 placement new 로 짓는다
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): `_storages` 는 객체가 놓일 날 저장소다 — `allocate` 가 슬롯마다 placement new 로 짓는다
         LockFreeObjectPool()
         {
             for ( uint32 slotIndex = 0; slotIndex < Capacity; ++slotIndex )
             {
-                _arrNext[slotIndex].store( slotIndex + 1 < Capacity ? slotIndex + 1 : kEmptyIndex, std::memory_order_relaxed );
+                _nextArray[slotIndex].store( slotIndex + 1 < Capacity ? slotIndex + 1 : kEmptyIndex, std::memory_order_relaxed );
             }
             _freeHead.store( packHead( 0, 0 ), std::memory_order_release );
         }
@@ -81,8 +81,8 @@ namespace sw
             const uint32 slotIndex = popFreeSlot();
             if ( slotIndex == kEmptyIndex )
                 return nullptr;
-            T* pPointer = reinterpret_cast<T*>( &_arrStorage[static_cast<size_t>( slotIndex ) * sizeof( T )] );
-            _arrSlotInUse[slotIndex].store( 1, std::memory_order_release );
+            T* pPointer = reinterpret_cast<T*>( &_storages[static_cast<size_t>( slotIndex ) * sizeof( T )] );
+            _slotsInUse[slotIndex].store( 1, std::memory_order_release );
             sw_placement_new( pPointer ) T( std::forward<Args>( args )... );
             _activeCount.fetch_add( 1, std::memory_order_relaxed );
             return pPointer;
@@ -97,7 +97,7 @@ namespace sw
         {
             if ( pPointer == nullptr )
                 return false;
-            const uintptr_t base  = reinterpret_cast<uintptr_t>( _arrStorage );
+            const uintptr_t base  = reinterpret_cast<uintptr_t>( _storages );
             const uintptr_t value = reinterpret_cast<uintptr_t>( pPointer );
             if ( value < base || value >= base + static_cast<uintptr_t>( Capacity ) * sizeof( T ) )
                 return false;
@@ -124,7 +124,7 @@ namespace sw
             // 이중 반납은 슬롯의 "쓰는 중" 표시로 가려낸다. 소멸자를 부르기 전에 해야 한다. 같은 슬롯이 스택에 두 번 들어가면 두 `allocate` 가
             // 같은 메모리를 받아 서로의 객체를 덮어쓴다(`ParallelGroupPool` 이 이 풀을 쓴다).
             const uint32 slotIndex = getSlotIndex( pPointer );
-            if ( _arrSlotInUse[slotIndex].exchange( 0, std::memory_order_acq_rel ) == 0 )
+            if ( _slotsInUse[slotIndex].exchange( 0, std::memory_order_acq_rel ) == 0 )
             {
                 SW_LOG_ASSERT( false, "LockFreeObjectPool::free: slot %# was already freed (double free).", slotIndex );
                 pPointer = nullptr;
@@ -140,7 +140,7 @@ namespace sw
         /** @brief 이 풀의 블록 포인터가 몇 번째 슬롯인지입니다(`isOwnerOf` 를 먼저 거친 포인터만). */
         SW_INLINE uint32 getSlotIndex( const T* pPointer ) const
         {
-            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _arrStorage ) ) / sizeof( T ) );
+            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _storages ) ) / sizeof( T ) );
         }
 
         /** @brief 지금 allocate 된 객체 수를 반환합니다. */
@@ -164,7 +164,7 @@ namespace sw
                 if ( slotIndex == kEmptyIndex )
                     return kEmptyIndex;
                 // 다른 스레드가 이 슬롯을 먼저 꺼내 다시 넣었다면 `next` 가 낡았을 수 있지만, 그때는 태그가 바뀌어 아래 CAS 가 진다.
-                const uint32 next = _arrNext[slotIndex].load( std::memory_order_relaxed );
+                const uint32 next = _nextArray[slotIndex].load( std::memory_order_relaxed );
                 if ( _freeHead.compare_exchange_weak( head, packHead( getHeadTag( head ) + 1, next ), std::memory_order_acquire, std::memory_order_acquire ) )
                     return slotIndex;
             }
@@ -176,17 +176,17 @@ namespace sw
             uint64 head = _freeHead.load( std::memory_order_relaxed );
             while ( true )
             {
-                _arrNext[slotIndex].store( getHeadIndex( head ), std::memory_order_relaxed );
+                _nextArray[slotIndex].store( getHeadIndex( head ), std::memory_order_relaxed );
                 if ( _freeHead.compare_exchange_weak( head, packHead( getHeadTag( head ) + 1, slotIndex ), std::memory_order_release, std::memory_order_relaxed ) )
                     return;
             }
         }
 
     private:
-        alignas( alignof( T ) ) uint8 _arrStorage[Capacity * sizeof( T )]; ///< 여러 스레드가 동시에 만지는 블록이라 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
+        alignas( alignof( T ) ) uint8 _storages[Capacity * sizeof( T )]; ///< 여러 스레드가 동시에 만지는 블록이라 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
         atomic<uint64> _freeHead{ packHead( 0, kEmptyIndex ) };
-        atomic<uint32> _arrNext[Capacity]{};      ///< 빈 슬롯 스택에서 이 슬롯 다음 번호
-        atomic<uint8>  _arrSlotInUse[Capacity]{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`free`).
+        atomic<uint32> _nextArray[Capacity]{};  ///< 빈 슬롯 스택에서 이 슬롯 다음 번호
+        atomic<uint8>  _slotsInUse[Capacity]{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`free`).
         atomic<uint32> _activeCount{ 0 };
     };
 } // namespace sw

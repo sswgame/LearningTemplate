@@ -22,7 +22,7 @@ namespace sw::editor
     } // namespace
 
     RenderTargetViewModel::RenderTargetViewModel()
-        : _listTarget{}
+        : _targets{}
         , _listSerial{ 0 }
         , _selectedName{}
         , _lastGeneration{ 0 }
@@ -65,7 +65,7 @@ namespace sw::editor
 
         if ( outState._listSerial != _listSerial )
         {
-            outState._listTarget = _listTarget;
+            outState._targets    = _targets;
             outState._listSerial = _listSerial;
         }
         outState._selectedName                           = _selectedName;
@@ -200,7 +200,7 @@ namespace sw::editor
         outProbe._value    = value;
         outProbe._bDepth   = bDepth ? SW_TRUE : SW_FALSE;
         outProbe._bGBuffer = SW_FALSE;
-        outProbe._listDecodedValue.clear();
+        outProbe._decodedValues.clear();
         if ( bDepth )
         {
             outProbe._linearDepth  = RenderTargetViewParams::linearizeDepth( value._x, _viewParams._nearPlane, _viewParams._farPlane );
@@ -212,12 +212,12 @@ namespace sw::editor
         outProbe._channelCount             = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
         {
-            outProbe._arrMeaning[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_arrChannel[channelIndex]._pMeaning : nullptr;
+            outProbe._meanings[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_channelArray[channelIndex]._pMeaning : nullptr;
         }
         if ( pDesc != nullptr )
         {
             outProbe._bGBuffer = SW_TRUE;
-            GBufferLayout::decodeTexel( *pDesc, value, outProbe._listDecodedValue );
+            GBufferLayout::decodeTexel( *pDesc, value, outProbe._decodedValues );
         }
         return true;
     }
@@ -228,11 +228,11 @@ namespace sw::editor
         RenderTargetRegistrySubsystem& registry = editor::getSubsystem<RenderTargetRegistrySubsystem>();
 
         const uint64 generation = registry.getGeneration();
-        if ( generation == _lastGeneration && _listTarget.empty() == false )
+        if ( generation == _lastGeneration && _targets.empty() == false )
             return;
 
         _lastGeneration = generation;
-        registry.snapshot( _listTarget );
+        registry.snapshot( _targets );
         ++_listSerial;
 
         // 목록이 새로 만들어졌으면 보관하고 있던 텍스처 id 는 이미 사라진 핸들을 가리킬 수 있다.
@@ -250,7 +250,7 @@ namespace sw::editor
 
         // 아무것도 고르지 않았으면 화면에 나가는 것을 고른다. 열자마자 지금 보이는 이미지가 뜬다.
         // 이름순 첫 번째로 두면 AOColor 가 잡혀서 "이게 뭐지" 부터 시작하게 된다.
-        for ( const RenderTargetInfo& info : _listTarget )
+        for ( const RenderTargetInfo& info : _targets )
         {
             if ( info._bPresented != SW_FALSE )
             {
@@ -258,7 +258,7 @@ namespace sw::editor
                 return;
             }
         }
-        for ( const RenderTargetInfo& info : _listTarget )
+        for ( const RenderTargetInfo& info : _targets )
         {
             if ( info._bDepth == SW_FALSE )
             {

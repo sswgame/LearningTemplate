@@ -3,15 +3,15 @@
   즉사 구역(구덩이) — 열쇠(Item.Key)는 제자리로 돌아오고, 그 밖은 즉사(무적을 넘는다 — 래그돌 · 절단이 같은 치명 신호로 따라온다).
 -->
 <ZoneProfile>
-	<_listModule>
+	<_modules>
 		<ZoneBehaviorDef _name="fall" _type="Action">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="on" _value="Enter" />
-			</_listParam>
-			<_listCase>
+			</_paramList>
+			<_cases>
 				<ZoneCaseDef _name="key" _condition="tag(Item.Key)" _do="object.teleport(to=KeyHome)" />
 				<ZoneCaseDef _name="fall" _condition="" _do="health.kill(ignoreInvulnerable=true)" />
-			</_listCase>
+			</_cases>
 		</ZoneBehaviorDef>
-	</_listModule>
+	</_modules>
 </ZoneProfile>

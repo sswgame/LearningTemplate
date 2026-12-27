@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @brief 할당의 용도입니다. 모듈이 아니라 "무엇을 담는가" 로 나눕니다.
-     * @details 줄은 `SW_MEMORY_TAG_LIST` 한 곳에만 더한다 — 열거형과 이름 표(`kArrMemoryTagName`, 보고 · 예산 파일의 키)가 같은 목록에서 나온다.
+     * @details 줄은 `SW_MEMORY_TAG_LIST` 한 곳에만 더한다 — 열거형과 이름 표(`kMemoryTagNames`, 보고 · 예산 파일의 키)가 같은 목록에서 나온다.
      */
     // clang-format off
 #define SW_MEMORY_TAG_LIST( X )                                                                                                   \
@@ -53,7 +53,7 @@ namespace sw
     };
 
     /** @brief 태그마다 이름입니다(열거자 이름 그대로 — 메모리 보고 · 예산 파일의 키). */
-    inline constexpr const utf8* kArrMemoryTagName[] = {
+    inline constexpr const utf8* kMemoryTagNames[] = {
 #define SW_MEMORY_TAG_NAME( name ) #name,
         SW_MEMORY_TAG_LIST( SW_MEMORY_TAG_NAME )
 #undef SW_MEMORY_TAG_NAME
@@ -66,7 +66,7 @@ namespace sw
     [[nodiscard]] constexpr const utf8* getMemoryTagName( MemoryTag tag )
     {
         const uint32 tagIndex = static_cast<uint32>( tag );
-        return tagIndex < kMemoryTagCount ? kArrMemoryTagName[tagIndex] : "Invalid";
+        return tagIndex < kMemoryTagCount ? kMemoryTagNames[tagIndex] : "Invalid";
     }
 
     /** @brief 이름(철자 그대로)으로 태그를 찾습니다. 데이터(예산 표)가 태그를 이름으로 적습니다. 모르는 이름이면 false 이고 @p outTag 는 그대로입니다. */
@@ -74,7 +74,7 @@ namespace sw
     {
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
-            if ( name == kArrMemoryTagName[tagIndex] )
+            if ( name == kMemoryTagNames[tagIndex] )
             {
                 outTag = static_cast<MemoryTag>( tagIndex );
                 return true;

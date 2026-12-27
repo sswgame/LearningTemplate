@@ -187,7 +187,7 @@ namespace sw
                                 varInfo._offset = onlyVarDesc.StartOffset + memberDesc.Offset;
                                 varInfo._size   = computePackedSize<TType, TTypeDesc>( pMemberType );
                                 fillShape( memberDesc, varInfo );
-                                outBuffer._listVariable.push_back( varInfo );
+                                outBuffer._variables.push_back( varInfo );
                             }
                             return;
                         }
@@ -215,7 +215,7 @@ namespace sw
                         pTy->GetDesc( &typeDesc );
                         fillShape( typeDesc, varInfo );
                     }
-                    outBuffer._listVariable.push_back( varInfo );
+                    outBuffer._variables.push_back( varInfo );
                 }
             }
 
@@ -239,7 +239,7 @@ namespace sw
                     input._semantic      = paramDesc.SemanticName;
                     input._semanticIndex = paramDesc.SemanticIndex;
                     input._location      = paramDesc.Register;
-                    outData._listVertexInput.push_back( std::move( input ) );
+                    outData._vertexInputs.push_back( std::move( input ) );
                 }
             }
 
@@ -322,9 +322,9 @@ namespace sw
                     fillConstantBufferMembers<typename TAPI::ConstantBuffer, typename TAPI::Variable, typename TAPI::VariableDesc, typename TAPI::Type,
                                               typename TAPI::TypeDesc>( pCb, cbDesc.Variables, bufferInfo );
                     if ( bStructuredElement == false )
-                        data._listConstantBuffer.push_back( std::move( bufferInfo ) );
-                    else if ( bufferInfo._listVariable.empty() == false )
-                        data._listStructuredElement.push_back( std::move( bufferInfo ) );
+                        data._constantBuffers.push_back( std::move( bufferInfo ) );
+                    else if ( bufferInfo._variables.empty() == false )
+                        data._structuredElements.push_back( std::move( bufferInfo ) );
                 }
 
                 for ( UINT resourceIndex = 0; resourceIndex < shaderDesc.BoundResources; ++resourceIndex )
@@ -338,7 +338,7 @@ namespace sw
                     resourceBinding._bindPoint     = bindDesc.BindPoint;
                     resourceBinding._bindCount     = bindDesc.BindCount; ///< 무제한 배열([])은 0
                     resourceBinding._type          = toBindingType( static_cast<uint32>( bindDesc.Type ) );
-                    data._listResource.push_back( std::move( resourceBinding ) );
+                    data._resources.push_back( std::move( resourceBinding ) );
                 }
 
                 UINT groupX{ 0 };
@@ -366,7 +366,7 @@ namespace sw
 
                 ShaderReflectionData data = fillFromReflection<D3D11ReflectionAPI>( reflection.Get() );
                 SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResources", "ConstantBuffers: %# BoundResources: %#",
-                                 data._listConstantBuffer.size(), data._listResource.size() );
+                                 data._constantBuffers.size(), data._resources.size() );
                 return data;
             }
 
@@ -395,7 +395,7 @@ namespace sw
                 {
                     data = fillFromReflection<D3D12ReflectionAPI>( reflection12.Get() );
                     SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResources", "ConstantBuffers: %# BoundResources: %#",
-                                     data._listConstantBuffer.size(), data._listResource.size() );
+                                     data._constantBuffers.size(), data._resources.size() );
                 }
                 else
                 {
@@ -406,7 +406,7 @@ namespace sw
                     {
                         data = fillFromReflection<D3D11ReflectionAPI>( reflection11.Get() );
                         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResources", "ConstantBuffers: %# BoundResources: %#",
-                                         data._listConstantBuffer.size(), data._listResource.size() );
+                                         data._constantBuffers.size(), data._resources.size() );
                     }
                     else
                     {

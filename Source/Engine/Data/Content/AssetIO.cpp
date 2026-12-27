@@ -360,17 +360,17 @@ namespace sw
         return bFound;
     }
 
-    AssetFolderListing AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outListID )
+    AssetFolderListing AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
     {
-        const AssetFolderListing listing = collectAssetsUnrecorded( folderID, extension, outListID );
-        AssetReadTrace::recordListing( folderID, extension, listing, outListID ); // 파일이 생기거나 사라지면 나열에 기댄 결과가 달라진다
+        const AssetFolderListing listing = collectAssetsUnrecorded( folderID, extension, outIDs );
+        AssetReadTrace::recordListing( folderID, extension, listing, outIDs ); // 파일이 생기거나 사라지면 나열에 기댄 결과가 달라진다
         return listing;
     }
 
-    AssetFolderListing AssetIO::collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outListID )
+    AssetFolderListing AssetIO::collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs )
     {
         const string_view relativeFolder = folderID.view();
-        outListID.clear();
+        outIDs.clear();
         const bool bNotAssetID = relativeFolder.empty() || PathUtil::isAbsolutePath( relativeFolder ) || PathUtil::hasParentComponent( relativeFolder );
         if ( bNotAssetID )
         {
@@ -380,51 +380,51 @@ namespace sw
         const string folder = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) );
 
         // 찾는 순서는 읽기와 같다 — 낱개 파일을 허용하면 디스크가 먼저(같은 이름이면 그 표기가 남는다), 그다음 우선순위 순서의 팩.
-        vector<string>     listCandidate;
+        vector<string>     candidates;
         bool               bFolderFound = false;
         const PackManager* pPackManager = findPackManager();
         if ( isLooseFileAllowed( pPackManager ) || engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( folder ) )
         {
             // 검색 순서의 모든 도메인 폴더를 합친다 — 팩 나열과 같은 합집합(같은 이름은 아래 정렬에서 앞선 표기가 남는다).
-            vector<DiskPath> listDiskFolder;
-            engine::getSubsystem<AssetPaths>().collectLooseFolders( folder, listDiskFolder );
-            for ( const DiskPath& diskFolder : listDiskFolder )
+            vector<DiskPath> diskFolders;
+            engine::getSubsystem<AssetPaths>().collectLooseFolders( folder, diskFolders );
+            for ( const DiskPath& diskFolder : diskFolders )
             {
-                vector<DiskPath> listDiskFile;
-                if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, listDiskFile ) == false )
+                vector<DiskPath> diskFiles;
+                if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, diskFiles ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
                 }
                 bFolderFound = true;
-                for ( const DiskPath& filePath : listDiskFile )
+                for ( const DiskPath& filePath : diskFiles )
                 {
-                    listCandidate.push_back( PathUtil::joinPath( folder, PathUtil::getFileNamePart( filePath.str() ) ) );
+                    candidates.push_back( PathUtil::joinPath( folder, PathUtil::getFileNamePart( filePath.str() ) ) );
                 }
             }
         }
-        const size_t diskCount = listCandidate.size();
+        const size_t diskCount = candidates.size();
         if ( pPackManager != nullptr )
-            pPackManager->collectFolderEntries( folder, listCandidate );
-        bFolderFound = bFolderFound || listCandidate.size() > diskCount;
+            pPackManager->collectFolderEntries( folder, candidates );
+        bFolderFound = bFolderFound || candidates.size() > diskCount;
         if ( bFolderFound == false )
             return AssetFolderListing::FolderMissing;
 
         // (접은 열쇠, 표기) — 열쇠로 안정 정렬해 같은 열쇠의 첫 표기(디스크 · 높은 우선순위 팩)를 남긴다.
-        vector<pair<AssetIDKey, string>> listKeyed;
-        listKeyed.reserve( listCandidate.size() );
-        for ( string& path : listCandidate )
+        vector<pair<AssetIDKey, string>> keyedList;
+        keyedList.reserve( candidates.size() );
+        for ( string& path : candidates )
         {
             const bool bSkip = ( extension.empty() == false && StringUtil::endsWith( path, extension, TextCase::IgnoreCase ) == false ) || engine::getSubsystem<AssetPaths>().isExcludedForHost( path );
             if ( bSkip == false )
-                listKeyed.emplace_back( AssetIDKey( path ), std::move( path ) );
+                keyedList.emplace_back( AssetIDKey( path ), std::move( path ) );
         }
-        VectorUtil::sort<SortStability::Stable>( listKeyed, []( const pair<AssetIDKey, string>& lhs, const pair<AssetIDKey, string>& rhs )
+        VectorUtil::sort<SortStability::Stable>( keyedList, []( const pair<AssetIDKey, string>& lhs, const pair<AssetIDKey, string>& rhs )
         { return lhs.first < rhs.first; } );
-        for ( size_t index = 0; index < listKeyed.size(); ++index )
+        for ( size_t index = 0; index < keyedList.size(); ++index )
         {
-            if ( index == 0 || listKeyed[index].first != listKeyed[index - 1].first )
-                outListID.emplace_back( listKeyed[index].second );
+            if ( index == 0 || keyedList[index].first != keyedList[index - 1].first )
+                outIDs.emplace_back( keyedList[index].second );
         }
         return AssetFolderListing::Listed;
     }

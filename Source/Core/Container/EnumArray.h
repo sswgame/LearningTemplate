@@ -103,46 +103,46 @@ namespace sw
 
         /**
          * @brief 줄마다 열거자를 적은 목록으로 표를 만듭니다. 줄 수가 열거자 수와 다르거나 줄의 열거자가 그 자리와 다르면 컴파일 오류다.
-         * @details `static constexpr auto kArrBlend = EnumArray<BlendFactor, D3D11_BLEND>::makeKeyed( { { BlendFactor::Zero, D3D11_BLEND_ZERO }, … } );`
+         * @details `static constexpr auto kBlends = EnumArray<BlendFactor, D3D11_BLEND>::makeKeyed( { { BlendFactor::Zero, D3D11_BLEND_ZERO }, … } );`
          *          열거자마다 값을 고르는 switch 를 대신한다. switch 는 case 를 빠뜨리거나 break 를 잊어도 컴파일되고,
          *          열거자 없이 값만 나열한 표는 중간에 열거자를 끼우고 줄을 끝에 더해도 줄 수가 맞아 컴파일된다. 표는 constexpr 변수로 둔다(순서 검사가 상수 평가에서 돈다).
          */
         template <size_t N>
-        [[nodiscard]] static constexpr EnumArray makeKeyed( const EnumTableRow<E, T> ( &arrRow )[N] )
+        [[nodiscard]] static constexpr EnumArray makeKeyed( const EnumTableRow<E, T> ( &rows )[N] )
         {
             static_assert( N == kSize, "EnumArray::makeKeyed needs exactly one row per enumerator" );
             for ( size_t index = 0; index < N; ++index )
             {
-                if ( static_cast<size_t>( arrRow[index]._key ) != index )
+                if ( static_cast<size_t>( rows[index]._key ) != index )
                     reportKeyOutOfOrder();
             }
-            return EnumArray( CopyTag{}, arrRow, std::make_index_sequence<N>{} );
+            return EnumArray( CopyTag{}, rows, std::make_index_sequence<N>{} );
         }
 
         [[nodiscard]] constexpr T& operator[]( E key ) noexcept
         {
             SW_CHECK_INDEX( key, kSize ); // `Count` 같은 끝 표식 · 정수에서 바꾼 값이 칸을 넘는다
-            return _arrValue[static_cast<size_t>( key )];
+            return _valueArray[static_cast<size_t>( key )];
         }
         [[nodiscard]] constexpr const T& operator[]( E key ) const noexcept
         {
             SW_CHECK_INDEX( key, kSize );
-            return _arrValue[static_cast<size_t>( key )];
+            return _valueArray[static_cast<size_t>( key )];
         }
 
         [[nodiscard]] static constexpr size_t size() noexcept { return kSize; }
-        [[nodiscard]] constexpr T*            data() noexcept { return _arrValue; }
-        [[nodiscard]] constexpr const T*      data() const noexcept { return _arrValue; }
+        [[nodiscard]] constexpr T*            data() noexcept { return _valueArray; }
+        [[nodiscard]] constexpr const T*      data() const noexcept { return _valueArray; }
 
-        [[nodiscard]] constexpr iterator       begin() noexcept { return _arrValue; }
-        [[nodiscard]] constexpr iterator       end() noexcept { return _arrValue + kSize; }
-        [[nodiscard]] constexpr const_iterator begin() const noexcept { return _arrValue; }
-        [[nodiscard]] constexpr const_iterator end() const noexcept { return _arrValue + kSize; }
+        [[nodiscard]] constexpr iterator       begin() noexcept { return _valueArray; }
+        [[nodiscard]] constexpr iterator       end() noexcept { return _valueArray + kSize; }
+        [[nodiscard]] constexpr const_iterator begin() const noexcept { return _valueArray; }
+        [[nodiscard]] constexpr const_iterator end() const noexcept { return _valueArray + kSize; }
 
         /** @brief 모든 원소를 @p value 로 덮습니다. */
         constexpr void fill( const T& value )
         {
-            for ( T& element : _arrValue )
+            for ( T& element : _valueArray )
             {
                 element = value;
             }
@@ -153,7 +153,7 @@ namespace sw
         {
             for ( size_t index = 0; index < kSize; ++index )
             {
-                if ( ( _arrValue[index] == other._arrValue[index] ) == false )
+                if ( ( _valueArray[index] == other._valueArray[index] ) == false )
                     return false;
             }
             return true;
@@ -168,7 +168,7 @@ namespace sw
 
         template <size_t... Index>
         constexpr EnumArray( CopyTag, const EnumTableRow<E, T>* pRow, std::index_sequence<Index...> )
-            : _arrValue{ pRow[Index]._value... }
+            : _valueArray{ pRow[Index]._value... }
         {
         }
 
@@ -179,7 +179,7 @@ namespace sw
         }
 
     private:
-        T _arrValue[kSize]{};
+        T _valueArray[kSize]{};
     };
 
     /** @brief 열거자를 칸으로 든 표를 거꾸로 찾고 줄 순서를 봅니다. */
@@ -201,16 +201,16 @@ namespace sw
         }
 
         /**
-         * @brief 행마다 열거자 칸 @p pKey 를 든 표 @p arrRow 가 열거자 순서인지 봅니다. 첫 행은 @p firstIndex 번째 열거자다(앞 열거자 `None` 을 빼고 시작하는 표).
+         * @brief 행마다 열거자 칸 @p pKey 를 든 표 @p rows 가 열거자 순서인지 봅니다. 첫 행은 @p firstIndex 번째 열거자다(앞 열거자 `None` 을 빼고 시작하는 표).
          * @details 행 형식이 밖에 드러난 구조(칸으로 열거자를 다시 읽는다)라 `EnumArray::makeKeyed` 로 바꿀 수 없는 표가 `static_assert` 로 쓴다. 줄 수는 부르는 쪽이 따로 본다.
          */
         template <typename TRow, typename E, size_t N>
-        static constexpr bool isEnumKeyedTableOrdered( const TRow ( &arrRow )[N], E TRow::* pKey, size_t firstIndex = 0 ) noexcept
+        static constexpr bool isEnumKeyedTableOrdered( const TRow ( &rows )[N], E TRow::* pKey, size_t firstIndex = 0 ) noexcept
         {
             static_assert( std::is_enum_v<E>, "EnumTableUtil::isEnumKeyedTableOrdered needs an enum key field" );
             for ( size_t index = 0; index < N; ++index )
             {
-                if ( static_cast<size_t>( arrRow[index].*pKey ) != firstIndex + index )
+                if ( static_cast<size_t>( rows[index].*pKey ) != firstIndex + index )
                     return false;
             }
             return true;

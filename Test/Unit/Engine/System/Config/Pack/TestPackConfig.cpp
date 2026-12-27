@@ -84,7 +84,7 @@ SW_TEST_CASE( PackConfigTest, ChunkNamesAreCheckedOnRead )
     {
         PackChunkRule rule;
         rule._name = pName;
-        split._listChunkRule.push_back( rule );
+        split._chunkRules.push_back( rule );
     }
     ValidationContext context( "chunk names" );
     split.validate( context );
@@ -99,13 +99,13 @@ SW_TEST_CASE( PackConfigTest, ChunkNamesAreCheckedOnRead )
 SW_TEST_CASE( PackConfigTest, StorageSettingsMustStoreRangeReadTextures )
 {
     PackStorageSettings withoutTexture;
-    withoutTexture._listStoredExtension = { ".ogg" };
+    withoutTexture._storedExtensions = { ".ogg" };
     ValidationContext missing( "without dds" );
     withoutTexture.validate( missing );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( missing, "PackStorageSettings.RangeReadNotStored" ) );
 
     PackStorageSettings withTexture;
-    withTexture._listStoredExtension = { ".ogg", ".DDS" };
+    withTexture._storedExtensions = { ".ogg", ".DDS" };
     ValidationContext present( "with dds" );
     withTexture.validate( present );
     SW_EXPECT_FALSE( present.hasError() );

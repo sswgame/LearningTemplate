@@ -31,7 +31,7 @@ namespace sw::editor
         if ( pHistory == nullptr || pHistory->getSnapshot()._bAvailable == SW_FALSE )
         {
             outState._bAvailable = false;
-            outState._listLabel.clear();
+            outState._labels.clear();
             outState._currentIndex = 0;
             outState._bCanUndo     = false;
             outState._bCanRedo     = false;
@@ -39,7 +39,7 @@ namespace sw::editor
         }
         const EditorUndoHistorySnapshot& snapshot = pHistory->getSnapshot();
         outState._bAvailable                      = true;
-        outState._listLabel                       = snapshot._listLabel;
+        outState._labels                          = snapshot._labels;
         outState._currentIndex                    = snapshot._currentIndex;
         outState._bCanUndo                        = snapshot._bCanUndo != SW_FALSE;
         outState._bCanRedo                        = snapshot._bCanRedo != SW_FALSE;

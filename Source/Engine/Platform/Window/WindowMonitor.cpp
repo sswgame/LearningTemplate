@@ -25,16 +25,16 @@ namespace sw
         };
     } // namespace
 
-    bool WindowMonitor::tryParseNetWorkArea( const vector<int64>& listValue, int64 desktopIndex, WindowMonitorRect& outArea )
+    bool WindowMonitor::tryParseNetWorkArea( const vector<int64>& values, int64 desktopIndex, WindowMonitorRect& outArea )
     {
         constexpr int64 kValuesPerDesktop = 4;
         const int64     first             = desktopIndex * kValuesPerDesktop;
-        const bool      bInRange          = desktopIndex >= 0 && first + kValuesPerDesktop <= static_cast<int64>( listValue.size() );
+        const bool      bInRange          = desktopIndex >= 0 && first + kValuesPerDesktop <= static_cast<int64>( values.size() );
         if ( bInRange == false )
             return false;
         const size_t index = static_cast<size_t>( first );
-        outArea._position  = int2{ static_cast<int32>( listValue[index] ), static_cast<int32>( listValue[index + 1] ) };
-        outArea._size      = int2{ static_cast<int32>( listValue[index + 2] ), static_cast<int32>( listValue[index + 3] ) };
+        outArea._position  = int2{ static_cast<int32>( values[index] ), static_cast<int32>( values[index + 1] ) };
+        outArea._size      = int2{ static_cast<int32>( values[index + 2] ), static_cast<int32>( values[index + 3] ) };
         return outArea._size._x > 0 && outArea._size._y > 0;
     }
 
@@ -51,41 +51,41 @@ namespace sw
         };
     }
 
-    void WindowMonitor::appendModeResolutions( const vector<WindowMonitorMode>& listMode, const vector<uint64>& listModeID, bool bSwapAxes )
+    void WindowMonitor::appendModeResolutions( const vector<WindowMonitorMode>& modes, const vector<uint64>& modeIDs, bool bSwapAxes )
     {
-        for ( const uint64 modeID : listModeID )
+        for ( const uint64 modeID : modeIDs )
         {
-            for ( const WindowMonitorMode& mode : listMode )
+            for ( const WindowMonitorMode& mode : modes )
             {
                 if ( mode._id == modeID )
-                    _listResolution.push_back( bSwapAxes ? int2{ mode._size._y, mode._size._x } : mode._size );
+                    _resolutions.push_back( bSwapAxes ? int2{ mode._size._y, mode._size._x } : mode._size );
             }
         }
     }
 
     void WindowMonitor::normalizeResolutions()
     {
-        (void)VectorUtil::removeIf( _listResolution, &WindowMonitorInternal::isTooSmall );
+        (void)VectorUtil::removeIf( _resolutions, &WindowMonitorInternal::isTooSmall );
         // 지금 크기(`_area`)는 작아도 남긴다. 빼면 640 보다 작은 패널(휴대용 · 보조 화면)은 목록이 비어 지금 해상도조차 고를 수 없다.
         const int2 current         = _area._size;
         const bool bSmallButActive = current._x > 0 && current._y > 0 && WindowMonitorInternal::isTooSmall( current );
         if ( bSmallButActive )
-            _listResolution.push_back( current );
-        VectorUtil::sortUnique( _listResolution, &WindowMonitorInternal::isResolutionBefore );
+            _resolutions.push_back( current );
+        VectorUtil::sortUnique( _resolutions, &WindowMonitorInternal::isResolutionBefore );
     }
 
-    void WindowMonitor::orderPrimaryFirst( vector<WindowMonitor>& inoutListMonitor )
+    void WindowMonitor::orderPrimaryFirst( vector<WindowMonitor>& inoutMonitors )
     {
-        if ( inoutListMonitor.empty() )
+        if ( inoutMonitors.empty() )
             return;
-        for ( size_t index = 1; index < inoutListMonitor.size(); ++index )
+        for ( size_t index = 1; index < inoutMonitors.size(); ++index )
         {
-            if ( inoutListMonitor[index]._bPrimary )
+            if ( inoutMonitors[index]._bPrimary )
             {
-                std::swap( inoutListMonitor[0], inoutListMonitor[index] );
+                std::swap( inoutMonitors[0], inoutMonitors[index] );
                 break;
             }
         }
-        inoutListMonitor[0]._bPrimary = true;
+        inoutMonitors[0]._bPrimary = true;
     }
 } // namespace sw

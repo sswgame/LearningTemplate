@@ -21,7 +21,7 @@ namespace sw::editor
         struct RawImageDataInternal
         {
             /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
-            static constexpr int32 kArrNeighborOffset[8][2] = {
+            static constexpr int32 kNeighborOffsets[8][2] = {
                 {-1, -1},
                 { 0, -1},
                 { 1, -1},
@@ -127,9 +127,9 @@ namespace sw::editor
         return true;
     }
 
-    bool RawImageData::loadGray16FromMemory( const uint8* pBuffer, size_t bufferSize, vector<uint16>& outListSample, int32& outWidth, int32& outHeight )
+    bool RawImageData::loadGray16FromMemory( const uint8* pBuffer, size_t bufferSize, vector<uint16>& outSamples, int32& outWidth, int32& outHeight )
     {
-        outListSample.clear();
+        outSamples.clear();
         outWidth       = 0;
         outHeight      = 0;
         int32 width    = 0;
@@ -143,16 +143,16 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "RawImageData.StbiLoadMemoryFailed2", "stbi_load_16_from_memory failed: %#", stbi_failure_reason() );
             return false;
         }
-        outListSample.assign( pDecoded, pDecoded + static_cast<size_t>( width ) * static_cast<size_t>( height ) );
+        outSamples.assign( pDecoded, pDecoded + static_cast<size_t>( width ) * static_cast<size_t>( height ) );
         outWidth  = width;
         outHeight = height;
         stbi_image_free( pDecoded );
         return true;
     }
 
-    bool RawImageData::loadFloat4FromMemory( const uint8* pBuffer, size_t bufferSize, vector<float4>& outListTexel, int32& outWidth, int32& outHeight )
+    bool RawImageData::loadFloat4FromMemory( const uint8* pBuffer, size_t bufferSize, vector<float4>& outTexels, int32& outWidth, int32& outHeight )
     {
-        outListTexel.clear();
+        outTexels.clear();
         outWidth       = 0;
         outHeight      = 0;
         int32 width    = 0;
@@ -170,10 +170,10 @@ namespace sw::editor
                 return false;
             }
             const size_t texelCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
-            outListTexel.resize( texelCount );
+            outTexels.resize( texelCount );
             for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
             {
-                outListTexel[texelIndex] = float4{ pDecoded[texelIndex * 4 + 0], pDecoded[texelIndex * 4 + 1], pDecoded[texelIndex * 4 + 2], pDecoded[texelIndex * 4 + 3] };
+                outTexels[texelIndex] = float4{ pDecoded[texelIndex * 4 + 0], pDecoded[texelIndex * 4 + 1], pDecoded[texelIndex * 4 + 2], pDecoded[texelIndex * 4 + 3] };
             }
             stbi_image_free( pDecoded );
         }
@@ -186,13 +186,13 @@ namespace sw::editor
                 return false;
             }
             const size_t texelCount = static_cast<size_t>( width ) * static_cast<size_t>( height );
-            outListTexel.resize( texelCount );
+            outTexels.resize( texelCount );
             for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
             {
-                outListTexel[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * RawImageDataInternal::kByteToUnit };
+                outTexels[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * RawImageDataInternal::kByteToUnit,
+                                                static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * RawImageDataInternal::kByteToUnit,
+                                                static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * RawImageDataInternal::kByteToUnit,
+                                                static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * RawImageDataInternal::kByteToUnit };
             }
             stbi_image_free( pDecoded );
         }
@@ -214,19 +214,19 @@ namespace sw::editor
             Filled,
             Queued,
         };
-        vector<PixelState> listState( pixelCount, PixelState::Empty );
-        vector<uint32>     listRing;
-        vector<uint32>     listNextRing;
+        vector<PixelState> states( pixelCount, PixelState::Empty );
+        vector<uint32>     rings;
+        vector<uint32>     nextRings;
         for ( size_t index = 0; index < pixelCount; ++index )
         {
             if ( _bytes[index * kChannelCount + 3] != 0 )
-                listState[index] = PixelState::Filled;
+                states[index] = PixelState::Filled;
         }
         const auto forEachNeighbor = [width, height]( uint32 index, auto&& function )
         {
             const int32 x = static_cast<int32>( index ) % width;
             const int32 y = static_cast<int32>( index ) / width;
-            for ( const auto& offset : RawImageDataInternal::kArrNeighborOffset )
+            for ( const auto& offset : RawImageDataInternal::kNeighborOffsets )
             {
                 const int32 nx      = x + offset[0];
                 const int32 ny      = y + offset[1];
@@ -240,45 +240,45 @@ namespace sw::editor
         {
             forEachNeighbor( index, [&]( uint32 neighbor )
             {
-                if ( listState[neighbor] != PixelState::Empty )
+                if ( states[neighbor] != PixelState::Empty )
                     return;
-                listState[neighbor] = PixelState::Queued;
-                listNextRing.push_back( neighbor );
+                states[neighbor] = PixelState::Queued;
+                nextRings.push_back( neighbor );
             } );
         };
         for ( uint32 index = 0; index < static_cast<uint32>( pixelCount ); ++index )
         {
-            if ( listState[index] == PixelState::Filled )
+            if ( states[index] == PixelState::Filled )
                 queueEmptyNeighbors( index );
         }
-        while ( listNextRing.empty() == false )
+        while ( nextRings.empty() == false )
         {
-            listRing.swap( listNextRing );
-            listNextRing.clear();
-            for ( const uint32 index : listRing )
+            rings.swap( nextRings );
+            nextRings.clear();
+            for ( const uint32 index : rings )
             {
-                uint32 arrSum[3] = { 0, 0, 0 };
-                uint32 count     = 0;
+                uint32 sums[3] = { 0, 0, 0 };
+                uint32 count   = 0;
                 forEachNeighbor( index, [&]( uint32 neighbor )
                 {
-                    if ( listState[neighbor] != PixelState::Filled )
+                    if ( states[neighbor] != PixelState::Filled )
                         return;
                     for ( size_t channel = 0; channel < 3; ++channel )
                     {
-                        arrSum[channel] += _bytes[static_cast<size_t>( neighbor ) * kChannelCount + channel];
+                        sums[channel] += _bytes[static_cast<size_t>( neighbor ) * kChannelCount + channel];
                     }
                     ++count;
                 } );
                 for ( size_t channel = 0; channel < 3; ++channel )
                 {
-                    _bytes[static_cast<size_t>( index ) * kChannelCount + channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count ); // 겹의 칸은 앞 겹 이웃이 늘 하나 이상이다
+                    _bytes[static_cast<size_t>( index ) * kChannelCount + channel] = static_cast<uint8>( ( sums[channel] + count / 2 ) / count ); // 겹의 칸은 앞 겹 이웃이 늘 하나 이상이다
                 }
             }
-            for ( const uint32 index : listRing )
+            for ( const uint32 index : rings )
             {
-                listState[index] = PixelState::Filled;
+                states[index] = PixelState::Filled;
             }
-            for ( const uint32 index : listRing )
+            for ( const uint32 index : rings )
             {
                 queueEmptyNeighbors( index );
             }
@@ -355,7 +355,7 @@ namespace sw::editor
         const float32 minLengthSquared = RawImageDataInternal::kNormalMinLength * RawImageDataInternal::kNormalMinLength;
         uint32        acceptedCount    = 0;
         uint32        rejectedCount    = 0;
-        uint32        arrSum[3]        = { 0, 0, 0 };
+        uint32        sums[3]          = { 0, 0, 0 };
         for ( int32 gridRow = 0; gridRow < gridHeight; ++gridRow )
         {
             // 격자 칸의 가운데 텍셀을 본다 — 큰 이미지도 표본이 전체에 고르게 놓인다.
@@ -380,7 +380,7 @@ namespace sw::editor
                 ++acceptedCount;
                 for ( size_t channel = 0; channel < 3; ++channel )
                 {
-                    arrSum[channel] += pTexel[channel];
+                    sums[channel] += pTexel[channel];
                 }
             }
         }
@@ -393,9 +393,9 @@ namespace sw::editor
             return ImageContentType::Other;
 
         const float32 averageScale     = 1.0f / static_cast<float32>( acceptedCount );
-        const float32 x                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[0] ) * averageScale );
-        const float32 y                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[1] ) * averageScale );
-        const float32 z                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[2] ) * averageScale );
+        const float32 x                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( sums[0] ) * averageScale );
+        const float32 y                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( sums[1] ) * averageScale );
+        const float32 z                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( sums[2] ) * averageScale );
         const float32 lengthSquared    = x * x + y * y + z * z;
         const float32 maxLengthSquared = RawImageDataInternal::kNormalMaxLength * RawImageDataInternal::kNormalMaxLength;
         const bool    bUnitLength      = minLengthSquared <= lengthSquared && lengthSquared <= maxLengthSquared;

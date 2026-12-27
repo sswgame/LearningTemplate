@@ -37,33 +37,33 @@ namespace sw
      */
     struct alignas( kAnimationCodecBlockBytes ) AnimationCodecBlock
     {
-        uint8 _arrByte[kAnimationCodecBlockBytes];
+        uint8 _byteArray[kAnimationCodecBlockBytes];
 
-        /** @brief @p byteCount 바이트를 블록 배열 @p outListBlock 에 옮깁니다. 바이트 배열은 16 바이트 정렬을 보장하지 않는다. */
-        static void copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock );
+        /** @brief @p byteCount 바이트를 블록 배열 @p outBlocks 에 옮깁니다. 바이트 배열은 16 바이트 정렬을 보장하지 않는다. */
+        static void copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outBlocks );
     };
 
     /**
      * @struct AnimationRawClip
      * @brief 압축 전의 클립입니다. 트랙(본)마다 같은 간격으로 뽑은 변환을 담으며, 임포터가 원본 키를 이 형태로 다시 뽑아 코덱에 넘깁니다.
-     * @details 샘플 s 의 트랙 t 는 `_listSample[s * trackCount + t]` 다. 길이는 `(sampleCount - 1) / sampleRate` 초다.
-     *          `_listTrackParent` 는 오차 측정(모델 공간의 가상 정점)과 ACL 의 계층 오차 기준에 쓴다(루트는 -1, 부모가 앞에 온다).
+     * @details 샘플 s 의 트랙 t 는 `_samples[s * trackCount + t]` 다. 길이는 `(sampleCount - 1) / sampleRate` 초다.
+     *          `_trackParents` 는 오차 측정(모델 공간의 가상 정점)과 ACL 의 계층 오차 기준에 쓴다(루트는 -1, 부모가 앞에 온다).
      */
     struct SW_API AnimationRawClip
     {
         /** @brief 표본 하나의 트랙 하나가 담는 float 수입니다(이동 3 · 회전 4 · 스케일 3). 원본 크기 계산과 Raw 블롭이 함께 씁니다. */
         static constexpr uint32 kFloatPerSample = 10;
 
-        vector<hashed_string> _listTrackName;
-        vector<int32>         _listTrackParent;
-        vector<BoneTransform> _listSample;
+        vector<hashed_string> _trackNames;
+        vector<int32>         _trackParents;
+        vector<BoneTransform> _samples;
         float32               _sampleRate{ 30.0f };
         uint32                _sampleCount{ 0 };
 
-        uint32   getTrackCount() const { return static_cast<uint32>( _listTrackName.size() ); }
+        uint32   getTrackCount() const { return static_cast<uint32>( _trackNames.size() ); }
         Duration getDuration() const { return ( _sampleCount > 1 && _sampleRate > 0.0f ) ? Duration::fromSeconds( static_cast<float32>( _sampleCount - 1 ) / _sampleRate ) : Duration::zero(); }
         /** @brief 표본 하나의 트랙 하나입니다. */
-        const BoneTransform& getSample( uint32 sampleIndex, uint32 trackIndex ) const { return _listSample[sampleIndex * getTrackCount() + trackIndex]; }
+        const BoneTransform& getSample( uint32 sampleIndex, uint32 trackIndex ) const { return _samples[sampleIndex * getTrackCount() + trackIndex]; }
         /** @brief 두 샘플 사이를 보간해 @p outPose(트랙 수)에 씁니다. 이동과 스케일은 선형, 회전은 nlerp 입니다. 코덱의 기준값입니다. */
         void sample( float32 time, Pose& outPose ) const;
         /** @brief @p time 이 걸친 두 샘플과 그 사이 비율을 답합니다. 시각은 클립 안으로 자른다. @p sampleCount 는 1 이상이어야 한다. */

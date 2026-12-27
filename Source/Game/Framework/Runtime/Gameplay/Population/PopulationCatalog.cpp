@@ -27,14 +27,14 @@ namespace sw
 
     bool PopulationCatalog::hasZone( const hashed_string& zone ) const
     {
-        return VectorUtil::findBy<&PopulationDensityKey::_zone>( _listDensity, zone ) != nullptr;
+        return VectorUtil::findBy<&PopulationDensityKey::_zone>( _densities, zone ) != nullptr;
     }
 
     int32 PopulationCatalog::computeTargetCount( PopulationType type, const hashed_string& zone, float32 hour ) const
     {
         const hashed_string                keyOwner = hasZone( zone ) ? zone : hashed_string{};
         HourKeyBlend<PopulationDensityKey> blend{ hour };
-        for ( const PopulationDensityKey& key : _listDensity )
+        for ( const PopulationDensityKey& key : _densities )
         {
             if ( key._zone == keyOwner )
                 blend.add( key );
@@ -48,7 +48,7 @@ namespace sw
 
     bool PopulationCatalog::hasMember( PopulationType type, const hashed_string& zone ) const
     {
-        for ( const PopulationMember& member : _listMember )
+        for ( const PopulationMember& member : _members )
         {
             if ( member._type == type && member._zone == zone )
                 return true;
@@ -59,9 +59,9 @@ namespace sw
     const PopulationMember* PopulationCatalog::pickMember( PopulationType type, const hashed_string& zone, DeterministicRandom32& random ) const
     {
         const hashed_string   memberOwner = hasMember( type, zone ) ? zone : hashed_string{};
-        const optional<int32> index       = random.pickWeightedIndex( _listMember, [type, &memberOwner]( const PopulationMember& member )
+        const optional<int32> index       = random.pickWeightedIndex( _members, [type, &memberOwner]( const PopulationMember& member )
         { return member._type == type && member._zone == memberOwner ? member._weight : 0.0f; } );
-        return index.has_value() ? &_listMember[static_cast<size_t>( *index )] : nullptr;
+        return index.has_value() ? &_members[static_cast<size_t>( *index )] : nullptr;
     }
 
     XMLElementReadResult PopulationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -69,24 +69,24 @@ namespace sw
         auto [rootParams, bRootParamsRead] = root.readProperties<PopulationCatalogRootParams>( context );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
-        _params                                = rootParams;
-        using Element                          = XMLCatalogElement<PopulationCatalog>;
-        static constexpr Element kArrElement[] = {
+        _params                              = rootParams;
+        using Element                        = XMLCatalogElement<PopulationCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&PopulationCatalog::loadDensity>( "Density" ),
             Element::of<&PopulationCatalog::loadMember>( "Member" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         return validate( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
     bool PopulationCatalog::loadDensity( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _listDensity );
+        return GameDataXML::readInto( node, context, _densities );
     }
 
     bool PopulationCatalog::loadMember( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _listMember );
+        return GameDataXML::readInto( node, context, _members );
     }
 
     bool PopulationCatalog::validate( ValidationContext& context ) const
@@ -99,12 +99,12 @@ namespace sw
             context.addError( "PopulationCatalog.DistanceOrder", "distances need spawnInner < spawnOuter < recycleDistance <= maxDistance (%#, %#, %#, %#)", _params._spawnInner,
                               _params._spawnOuter, _params._recycleDistance, _params._maxDistance );
         }
-        for ( size_t index = 0; index < _listDensity.size(); ++index )
+        for ( size_t index = 0; index < _densities.size(); ++index )
         {
-            const PopulationDensityKey& key = _listDensity[index];
-            for ( size_t later = index + 1; later < _listDensity.size(); ++later )
+            const PopulationDensityKey& key = _densities[index];
+            for ( size_t later = index + 1; later < _densities.size(); ++later )
             {
-                if ( _listDensity[later]._zone != key._zone || _listDensity[later]._hour != key._hour )
+                if ( _densities[later]._zone != key._zone || _densities[later]._hour != key._hour )
                     continue;
                 context.addError( "PopulationCatalog.DensityDuplicate", "<Density hour='%#' zone='%#'> is written twice", key._hour, key._zone.c_str() );
                 bValid = false;

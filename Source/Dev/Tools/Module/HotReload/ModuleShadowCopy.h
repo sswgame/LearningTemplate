@@ -52,9 +52,9 @@ namespace sw
         bool         _bReplacingLoadedLibrary{ false }; ///< 이미 올라온 라이브러리를 바꾸는 리로드다(거절 로그의 안내 문구만 바뀐다)
         bool         _bCopyDebugSymbols{ true };        ///< 디버그 심볼도 복사본 옆에 복사한다. 디버거가 원본 PDB 를 쥐면 다시 링크할 수 없어서다(쥘 디버거가 없으면 끈다)
         /** @brief 이 모듈이 의존하는 모듈 가운데 이 매니저가 올린 것입니다. Windows 가 복사본의 import 를 그 의존의 지금 이름으로 바꿉니다. */
-        vector<ShadowCopyModuleLibrary> _listDependencyLibrary;
+        vector<ShadowCopyModuleLibrary> _dependencyLibraries;
         /** @brief 이 매니저에 등록된 모든 모듈입니다(자기 포함). 리눅스는 NEEDED(전이 의존 포함)를 지금 이름으로 바꾸고, Windows 는 의존 목록에 없이 등록된 모듈을 import 하는지 봅니다. */
-        vector<ShadowCopyModuleLibrary> _listRegisteredLibrary;
+        vector<ShadowCopyModuleLibrary> _registeredLibraries;
     };
 
     /**
@@ -127,7 +127,7 @@ namespace sw
          * @details 아직 매핑된 복사본은 지금 지울 수 없다. 남은 것은 종료의 `ModuleShadowCopy::removeCopies`, 그래도 남으면 실행 뿌리째 주인 정리가 거둔다.
          */
         static void removeArtifacts( const AbsolutePath& shadowPath ) { removeArtifacts( span<const AbsolutePath>( &shadowPath, 1 ) ); }
-        /** @brief @p listShadowPath 의 복사본을 한 번에 지웁니다(파일은 목록째 작업 풀로 나눠 지우고, 비게 된 복사본 폴더는 이어서 지운다). 빈 경로는 건너뜁니다. */
-        static void removeArtifacts( span<const AbsolutePath> listShadowPath );
+        /** @brief @p shadowPaths 의 복사본을 한 번에 지웁니다(파일은 목록째 작업 풀로 나눠 지우고, 비게 된 복사본 폴더는 이어서 지운다). 빈 경로는 건너뜁니다. */
+        static void removeArtifacts( span<const AbsolutePath> shadowPaths );
     };
 } // namespace sw

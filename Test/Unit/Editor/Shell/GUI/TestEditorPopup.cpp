@@ -18,9 +18,9 @@ namespace
         const utf8* getPopupID() const override { return "TestClosingPopup"; }
 
     protected:
-        void drawContent( bool& inoutbKeepOpen ) override
+        void drawContent( bool& bInOutKeepOpen ) override
         {
-            bool* pOpen = &inoutbKeepOpen; // ImGui::Begin( name, p_open ) 의 X 버튼과 같은 쓰기
+            bool* pOpen = &bInOutKeepOpen; // ImGui::Begin( name, p_open ) 의 X 버튼과 같은 쓰기
             *pOpen      = false;
         }
         void onOpen() override { ++_openCount; }

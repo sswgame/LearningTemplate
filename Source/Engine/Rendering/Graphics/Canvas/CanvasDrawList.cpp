@@ -16,33 +16,33 @@ namespace sw
         struct CanvasDrawListInternal
         {
             /**
-             * @brief @p source 의 텍스처를 @p target 에 넣을 슬롯을 정합니다. 모두 들어가면 true 를 반환하고 @p outArrSlot 에 원래 번호 → 새 번호가 담깁니다.
+             * @brief @p source 의 텍스처를 @p target 에 넣을 슬롯을 정합니다. 모두 들어가면 true 를 반환하고 @p outSlots 에 원래 번호 → 새 번호가 담깁니다.
              * @details 들어가지 않으면 @p target 을 바꾸지 않는다(새로 넣을 수를 먼저 센다). 배치를 복사하지 않는 이유는, 복사하면 위젯 캐시마다 텍스처 참조(shared_ptr)의
              *          원자적 증감이 발생하기 때문이다. 한 일괄의 텍스처는 서로 다르다(칠하기 도구가 addTexture 로 넣는다).
              */
-            static bool mergeTextures( CanvasBatch& target, const CanvasBatch& source, uint32 ( &outArrSlot )[CanvasBatch::kMaxTextureCount] )
+            static bool mergeTextures( CanvasBatch& target, const CanvasBatch& source, uint32 ( &outSlots )[CanvasBatch::kMaxTextureCount] )
             {
                 uint32 missingCount = 0;
                 for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    if ( target.findTexture( source._arrTexture[index] ).has_value() == false )
+                    if ( target.findTexture( source._textureArray[index] ).has_value() == false )
                         ++missingCount;
                 }
                 if ( target._textureCount + missingCount > CanvasBatch::kMaxTextureCount )
                     return false;
                 for ( uint32 index = 0; index < source._textureCount; ++index )
                 {
-                    outArrSlot[index] = *target.addTexture( source._arrTexture[index] );
+                    outSlots[index] = *target.addTexture( source._textureArray[index] );
                 }
                 return true;
             }
 
             /** @brief 텍스처 번호를 바꾸지 않는 슬롯 매핑이면 true 입니다(사각형을 통째로 복사해도 됩니다). */
-            static bool isIdentitySlotMap( const uint32 ( &arrSlot )[CanvasBatch::kMaxTextureCount], uint32 textureCount )
+            static bool isIdentitySlotMap( const uint32 ( &slots )[CanvasBatch::kMaxTextureCount], uint32 textureCount )
             {
                 for ( uint32 index = 0; index < textureCount; ++index )
                 {
-                    if ( arrSlot[index] != index )
+                    if ( slots[index] != index )
                         return false;
                 }
                 return true;
@@ -73,7 +73,7 @@ namespace sw
     {
         for ( uint32 slot = 0; slot < _textureCount; ++slot )
         {
-            if ( _arrTexture[slot].isEqual( texture ) )
+            if ( _textureArray[slot].isEqual( texture ) )
                 return slot;
         }
         return nullopt;
@@ -84,80 +84,80 @@ namespace sw
         optional<uint32> slot = findTexture( texture );
         if ( slot.has_value() || _textureCount >= kMaxTextureCount )
             return slot;
-        _arrTexture[_textureCount] = texture;
+        _textureArray[_textureCount] = texture;
         return _textureCount++;
     }
 
     void CanvasDrawList::clear()
     {
-        _listQuad.clear();
-        _listBatch.clear();
+        _quads.clear();
+        _batches.clear();
         _targetSize = float2{};
     }
 
     void CanvasDrawList::appendDrawList( const CanvasDrawList& source, float32 opacity )
     {
-        for ( const CanvasBatch& sourceBatch : source._listBatch )
+        for ( const CanvasBatch& sourceBatch : source._batches )
         {
             if ( sourceBatch._quadCount == 0 )
                 continue;
-            uint32 arrSlot[CanvasBatch::kMaxTextureCount]{};
+            uint32 slots[CanvasBatch::kMaxTextureCount]{};
             bool   bMerged = false;
-            if ( _listBatch.empty() == false && _listBatch.back().hasSameScissor( sourceBatch ) )
-                bMerged = CanvasDrawListInternal::mergeTextures( _listBatch.back(), sourceBatch, arrSlot );
+            if ( _batches.empty() == false && _batches.back().hasSameScissor( sourceBatch ) )
+                bMerged = CanvasDrawListInternal::mergeTextures( _batches.back(), sourceBatch, slots );
             if ( bMerged == false )
             {
-                CanvasBatch& batch = _listBatch.emplace_back( sourceBatch );
-                batch._firstQuad   = static_cast<uint32>( _listQuad.size() );
+                CanvasBatch& batch = _batches.emplace_back( sourceBatch );
+                batch._firstQuad   = static_cast<uint32>( _quads.size() );
                 batch._quadCount   = 0;
                 for ( uint32 index = 0; index < CanvasBatch::kMaxTextureCount; ++index )
                 {
-                    arrSlot[index] = index;
+                    slots[index] = index;
                 }
             }
             // 사각형은 통째로 복사하고, 텍스처 번호가 바뀐 배치만 번호를 다시 매긴다(사각형마다 push_back 하지 않는다).
-            const size_t firstNew = _listQuad.size();
-            _listQuad.insert( _listQuad.end(), source._listQuad.begin() + sourceBatch._firstQuad,
-                              source._listQuad.begin() + sourceBatch._firstQuad + sourceBatch._quadCount );
-            if ( CanvasDrawListInternal::isIdentitySlotMap( arrSlot, sourceBatch._textureCount ) == false )
+            const size_t firstNew = _quads.size();
+            _quads.insert( _quads.end(), source._quads.begin() + sourceBatch._firstQuad,
+                           source._quads.begin() + sourceBatch._firstQuad + sourceBatch._quadCount );
+            if ( CanvasDrawListInternal::isIdentitySlotMap( slots, sourceBatch._textureCount ) == false )
             {
-                for ( size_t quadIndex = firstNew; quadIndex < _listQuad.size(); ++quadIndex )
+                for ( size_t quadIndex = firstNew; quadIndex < _quads.size(); ++quadIndex )
                 {
-                    CanvasQuad& quad = _listQuad[quadIndex];
+                    CanvasQuad& quad = _quads[quadIndex];
                     if ( quad._textureSlot != CanvasQuad::kNoTextureSlot )
-                        quad._textureSlot = arrSlot[quad._textureSlot];
+                        quad._textureSlot = slots[quad._textureSlot];
                 }
             }
             if ( opacity != 1.0f )
             {
-                for ( size_t quadIndex = firstNew; quadIndex < _listQuad.size(); ++quadIndex )
+                for ( size_t quadIndex = firstNew; quadIndex < _quads.size(); ++quadIndex )
                 {
-                    _listQuad[quadIndex]._color._w *= opacity;
-                    _listQuad[quadIndex]._borderColor._w *= opacity;
+                    _quads[quadIndex]._color._w *= opacity;
+                    _quads[quadIndex]._borderColor._w *= opacity;
                 }
             }
-            _listBatch.back()._quadCount += sourceBatch._quadCount;
+            _batches.back()._quadCount += sourceBatch._quadCount;
         }
     }
 
     bool CanvasDrawList::isSameContent( const CanvasDrawList& other ) const
     {
-        const bool bSameCounts = _listQuad.size() == other._listQuad.size() && _listBatch.size() == other._listBatch.size();
+        const bool bSameCounts = _quads.size() == other._quads.size() && _batches.size() == other._batches.size();
         if ( bSameCounts == false || ( _targetSize == other._targetSize ) == false )
             return false;
-        if ( _listQuad.empty() == false && Memory::compare( _listQuad.data(), other._listQuad.data(), _listQuad.size() * sizeof( CanvasQuad ) ) != 0 )
+        if ( _quads.empty() == false && Memory::compare( _quads.data(), other._quads.data(), _quads.size() * sizeof( CanvasQuad ) ) != 0 )
             return false;
-        for ( size_t index = 0; index < _listBatch.size(); ++index )
+        for ( size_t index = 0; index < _batches.size(); ++index )
         {
-            const CanvasBatch& lhs            = _listBatch[index];
-            const CanvasBatch& rhs            = other._listBatch[index];
+            const CanvasBatch& lhs            = _batches[index];
+            const CanvasBatch& rhs            = other._batches[index];
             const bool         bBatchMismatch = lhs._firstQuad != rhs._firstQuad || lhs._quadCount != rhs._quadCount || lhs._textureCount != rhs._textureCount ||
                                                 lhs.hasSameScissor( rhs ) == false;
             if ( bBatchMismatch )
                 return false;
             for ( uint32 slot = 0; slot < lhs._textureCount; ++slot )
             {
-                if ( lhs._arrTexture[slot].isEqual( rhs._arrTexture[slot] ) == false )
+                if ( lhs._textureArray[slot].isEqual( rhs._textureArray[slot] ) == false )
                     return false;
             }
         }
@@ -181,9 +181,9 @@ namespace sw
         _pMainOutput.reset();
         _pDevOverlay.reset();
         _devOverlayRevision = 0;
-        _listTarget.clear();
-        _listAnchor.clear();
-        _listMarker.clear();
+        _targets.clear();
+        _anchors.clear();
+        _markers.clear();
         _markerView      = CanvasMarkerView{};
         _contentRevision = 0;
         _colorVisionMode = 0;

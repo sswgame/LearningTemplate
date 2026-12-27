@@ -72,8 +72,8 @@ namespace sw
 
     span<const utf8* const> UIDocumentCacheSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName };
+        return kDependencies;
     }
 
     expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path, const AssetTagSet& tagOverride )
@@ -88,12 +88,12 @@ namespace sw
         { return static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
     }
 
-    expected<unique_ptr<Widget>> UIDocumentCacheSubsystem::instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outListBinding )
+    expected<unique_ptr<Widget>> UIDocumentCacheSubsystem::instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outBindings )
     {
         const expected<shared_ptr<const UIDocumentAsset>> document = acquireDocument( path );
         if ( document.has_value() == false )
             return unexpected( document.error() );
-        expected<unique_ptr<Widget>> built = ( **document ).instantiate( *this, AssetTagSet{}, outListBinding, parentDepth );
+        expected<unique_ptr<Widget>> built = ( **document ).instantiate( *this, AssetTagSet{}, outBindings, parentDepth );
         if ( built.has_value() && namePrefix.empty() == false )
             UIDocumentCacheSubsystemInternal::prefixNames( **built, namePrefix );
         return built;

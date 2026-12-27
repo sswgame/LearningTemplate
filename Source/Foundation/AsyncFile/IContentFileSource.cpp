@@ -42,11 +42,11 @@ namespace sw
         return FileUtil::isFolder( path );
     }
 
-    bool DiskContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
+    bool DiskContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const
     {
-        vector<DiskPath> listPath;
-        const bool       bWalked = FileUtil::collectFiles( folder, {}, listPath, ScanDepth::TopOnly );
-        outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
+        vector<DiskPath> paths;
+        const bool       bWalked = FileUtil::collectFiles( folder, {}, paths, ScanDepth::TopOnly );
+        outPaths.insert( outPaths.end(), paths.begin(), paths.end() );
         return bWalked;
     }
 
@@ -61,50 +61,50 @@ namespace sw
     }
 
     MemoryContentFileSource::MemoryContentFileSource()
-        : _mapFile{}
+        : _fileMap{}
     {
     }
 
     void MemoryContentFileSource::addFile( const DiskPath& path, vector<uint8> bytes )
     {
-        _mapFile[path] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
+        _fileMap[path] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
     }
 
     AsyncFileHandle MemoryContentFileSource::open( const DiskPath& path ) const
     {
-        const auto it = _mapFile.find( path );
-        return it != _mapFile.end() ? AsyncFileHandle::openMemory( it->second, path.str() ) : AsyncFileHandle{};
+        const auto it = _fileMap.find( path );
+        return it != _fileMap.end() ? AsyncFileHandle::openMemory( it->second, path.str() ) : AsyncFileHandle{};
     }
 
     bool MemoryContentFileSource::isFile( const DiskPath& path ) const
     {
-        return _mapFile.find( path ) != _mapFile.end();
+        return _fileMap.find( path ) != _fileMap.end();
     }
 
     bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
     {
         const string folderKey = IContentFileSourceInternal::makeFolderKey( path.str() );
-        return ContainerUtil::containsIf( _mapFile, [&folderKey]( const auto& entry )
+        return ContainerUtil::containsIf( _fileMap, [&folderKey]( const auto& entry )
         { return IContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
     }
 
-    bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
+    bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const
     {
         const string folderKey = IContentFileSourceInternal::makeFolderKey( folder.str() );
-        for ( const auto& [key, pBytes] : _mapFile )
+        for ( const auto& [key, pBytes] : _fileMap )
         {
             const string_view rest = IContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
             if ( rest.empty() == false && rest.find( '/' ) == string_view::npos )
-                outListPath.push_back( key );
+                outPaths.push_back( key );
         }
         return true;
     }
 
     bool MemoryContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
-        const auto it   = _mapFile.find( path );
+        const auto it   = _fileMap.find( path );
         uint64     size = 0;
-        if ( it == _mapFile.end() || range.resolveSize( it->second->size(), size ) == false )
+        if ( it == _fileMap.end() || range.resolveSize( it->second->size(), size ) == false )
             return false;
         const uint8* pBegin = it->second->data() + range._offset;
         outBytes.assign( pBegin, pBegin + size );

@@ -54,7 +54,7 @@ namespace sw
         public:
             explicit DestructionNetSimulationSession( GameObjectManager& manager )
                 : _pManager{ &manager }
-                , _listConnectionScratch{}
+                , _connectionScratchList{}
                 , _damageCount{ 0 }
             {
             }
@@ -64,10 +64,10 @@ namespace sw
                 const bool bDamageTick = world.isServer() && _damageCount < DestructionNetSimulationGame::kDamageCount && world.getLocalTick() % DestructionNetSimulationGame::kDamageInterval == 0;
                 if ( bDamageTick == false )
                     return;
-                world.getPeers().collectConnected( _listConnectionScratch );
+                world.getPeers().collectConnected( _connectionScratchList );
                 FractureComponent* const pWall      = findWall();
                 const bool               bWallReady = pWall != nullptr && pWall->isStateReady();
-                if ( _listConnectionScratch.empty() || bWallReady == false )
+                if ( _connectionScratchList.empty() || bWallReady == false )
                     return; // 받을 클라이언트가 붙고 벽의 그래프가 선 뒤에 때린다
                 // 자리를 벽의 폭 안에서 고르게 옮긴다 — 같은 자리만 때리면 둘째부터는 떨어져 나간 조각이라 사건이 구조를 바꾸지 않는다.
                 const float32          step = 2.0f * DestructionNetSimulationGame::kWallHalfWidth / static_cast<float32>( DestructionNetSimulationGame::kDamageCount - 1 );
@@ -103,7 +103,7 @@ namespace sw
 
         private:
             GameObjectManager* _pManager;              ///< 이 월드의 매니저(월드가 세션보다 오래 산다)
-            vector<int32>      _listConnectionScratch; ///< 때리는 틱에 채우는 연결 목록
+            vector<int32>      _connectionScratchList; ///< 때리는 틱에 채우는 연결 목록
             uint32             _damageCount;           ///< 서버가 벽을 때린 횟수
         };
 

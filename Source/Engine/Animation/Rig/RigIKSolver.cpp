@@ -59,12 +59,12 @@ namespace sw
             }
 
             /** @brief 사슬의 위치와 길이를 읽습니다. */
-            static void readChain( RigPoseBuffer& pose, span<const uint32> listChainBone, float3* pOutPosition, float32* pOutLength )
+            static void readChain( RigPoseBuffer& pose, span<const uint32> chainBones, float3* pOutPosition, float32* pOutLength )
             {
-                const uint32 count = static_cast<uint32>( listChainBone.size() );
+                const uint32 count = static_cast<uint32>( chainBones.size() );
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    pOutPosition[index] = pose.getModelPosition( listChainBone[index] );
+                    pOutPosition[index] = pose.getModelPosition( chainBones[index] );
                 }
                 for ( uint32 index = 0; index + 1 < count; ++index )
                 {
@@ -73,20 +73,20 @@ namespace sw
             }
 
             /** @brief 풀어 낸 위치로 사슬을 돌리고(루트부터) 제한을 적용합니다. */
-            static void applyChain( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3* pPosition, span<const RigJointLimit> listLimit )
+            static void applyChain( RigPoseBuffer& pose, span<const uint32> chainBones, const float3* pPosition, span<const RigJointLimit> limits )
             {
-                const uint32 count = static_cast<uint32>( listChainBone.size() );
+                const uint32 count = static_cast<uint32>( chainBones.size() );
                 for ( uint32 index = 0; index + 1 < count; ++index )
                 {
-                    pose.aimBoneAt( listChainBone[index], listChainBone[index + 1], pPosition[index + 1] );
-                    if ( index < listLimit.size() && listLimit[index]._type != RigJointLimitType::None )
-                        RigIKSolver::applyJointLimit( pose, listChainBone[index], listLimit[index] );
+                    pose.aimBoneAt( chainBones[index], chainBones[index + 1], pPosition[index + 1] );
+                    if ( index < limits.size() && limits[index]._type != RigJointLimitType::None )
+                        RigIKSolver::applyJointLimit( pose, chainBones[index], limits[index] );
                 }
             }
 
-            static bool hasAnyLimit( span<const RigJointLimit> listLimit )
+            static bool hasAnyLimit( span<const RigJointLimit> limits )
             {
-                return ContainerUtil::containsIf( listLimit, []( const RigJointLimit& limit )
+                return ContainerUtil::containsIf( limits, []( const RigJointLimit& limit )
                 { return limit._type != RigJointLimitType::None; } );
             }
         };
@@ -163,89 +163,89 @@ namespace sw
         return bReached;
     }
 
-    bool RigIKSolver::solveFABRIK( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
+    bool RigIKSolver::solveFABRIK( RigPoseBuffer& pose, span<const uint32> chainBones, const float3& target, span<const RigJointLimit> limits,
                                    const RigChainSettings& settings, const RigSolveSpace& space )
     {
-        const uint32 count = static_cast<uint32>( listChainBone.size() );
+        const uint32 count = static_cast<uint32>( chainBones.size() );
         SW_ASSERT( count <= kMaxChainBone ); // 읽는 쪽(리그 노드 · 리타깃)이 긴 사슬을 로드 오류로 거절한다
         if ( count < 2 || count > kMaxChainBone )
             return false;
-        float3  arrPosition[kMaxChainBone];
-        float32 arrLength[kMaxChainBone]{}; // `readChain` 이 앞 count - 1 칸을 채운다. 분석기가 그 짝을 몰라 빈 칸 읽기로 보므로 0 으로 시작한다
-        RigIKSolverInternal::readChain( pose, listChainBone, arrPosition, arrLength );
+        float3  positions[kMaxChainBone];
+        float32 lengths[kMaxChainBone]{}; // `readChain` 이 앞 count - 1 칸을 채운다. 분석기가 그 짝을 몰라 빈 칸 읽기로 보므로 0 으로 시작한다
+        RigIKSolverInternal::readChain( pose, chainBones, positions, lengths );
 
-        const float3 root  = arrPosition[0];
+        const float3 root  = positions[0];
         const float3 goal  = space.projectPoint( target, root );
         float32      total = 0.0f;
         for ( uint32 index = 0; index + 1 < count; ++index )
         {
-            total += arrLength[index];
+            total += lengths[index];
         }
 
-        const bool bLimited = RigIKSolverInternal::hasAnyLimit( listLimit );
+        const bool bLimited = RigIKSolverInternal::hasAnyLimit( limits );
         if ( ( goal - root ).getLength() >= total )
         {
             // 닿지 않는다. 목표 쪽으로 곧게 편다.
             const float3 direction = ( goal - root ).normalized();
             for ( uint32 index = 1; index < count; ++index )
             {
-                arrPosition[index] = arrPosition[index - 1] + direction * arrLength[index - 1];
+                positions[index] = positions[index - 1] + direction * lengths[index - 1];
             }
-            RigIKSolverInternal::applyChain( pose, listChainBone, arrPosition, listLimit );
+            RigIKSolverInternal::applyChain( pose, chainBones, positions, limits );
             return false;
         }
 
         for ( uint32 iteration = 0; iteration < settings._iterationCount; ++iteration )
         {
             // 뒤로: 끝을 목표에 두고 루트 쪽으로 길이를 맞춘다.
-            arrPosition[count - 1] = goal;
+            positions[count - 1] = goal;
             for ( uint32 index = count - 1; index > 0; --index )
             {
-                const float3 direction = space.projectVector( arrPosition[index - 1] - arrPosition[index] ).normalized();
-                arrPosition[index - 1] = arrPosition[index] + direction * arrLength[index - 1];
+                const float3 direction = space.projectVector( positions[index - 1] - positions[index] ).normalized();
+                positions[index - 1]   = positions[index] + direction * lengths[index - 1];
             }
             // 앞으로: 루트를 제자리에 두고 끝 쪽으로 길이를 맞춘다.
-            arrPosition[0] = root;
+            positions[0] = root;
             for ( uint32 index = 1; index < count; ++index )
             {
-                const float3 direction = space.projectVector( arrPosition[index] - arrPosition[index - 1] ).normalized();
-                arrPosition[index]     = arrPosition[index - 1] + direction * arrLength[index - 1];
+                const float3 direction = space.projectVector( positions[index] - positions[index - 1] ).normalized();
+                positions[index]       = positions[index - 1] + direction * lengths[index - 1];
             }
             if ( bLimited )
             {
                 // 제한은 회전에 적용한다. 위치를 회전으로 옮겨 제한하고, 제한된 위치에서 다음 반복을 시작한다.
-                RigIKSolverInternal::applyChain( pose, listChainBone, arrPosition, listLimit );
-                RigIKSolverInternal::readChain( pose, listChainBone, arrPosition, arrLength );
+                RigIKSolverInternal::applyChain( pose, chainBones, positions, limits );
+                RigIKSolverInternal::readChain( pose, chainBones, positions, lengths );
             }
-            if ( ( arrPosition[count - 1] - goal ).getLength() <= settings._tolerance )
+            if ( ( positions[count - 1] - goal ).getLength() <= settings._tolerance )
                 break;
         }
         if ( bLimited == false )
-            RigIKSolverInternal::applyChain( pose, listChainBone, arrPosition, listLimit );
-        return ( pose.getModelPosition( listChainBone[count - 1] ) - goal ).getLength() <= settings._tolerance;
+            RigIKSolverInternal::applyChain( pose, chainBones, positions, limits );
+        return ( pose.getModelPosition( chainBones[count - 1] ) - goal ).getLength() <= settings._tolerance;
     }
 
-    bool RigIKSolver::solveCCD( RigPoseBuffer& pose, span<const uint32> listChainBone, const float3& target, span<const RigJointLimit> listLimit,
+    bool RigIKSolver::solveCCD( RigPoseBuffer& pose, span<const uint32> chainBones, const float3& target, span<const RigJointLimit> limits,
                                 const RigChainSettings& settings, const RigSolveSpace& space )
     {
-        const uint32 count = static_cast<uint32>( listChainBone.size() );
+        const uint32 count = static_cast<uint32>( chainBones.size() );
         if ( count < 2 )
             return false;
-        const uint32 endBone = listChainBone[count - 1];
-        const float3 goal    = space.projectPoint( target, pose.getModelPosition( listChainBone[0] ) );
+        const uint32 endBone = chainBones[count - 1];
+        const float3 goal    = space.projectPoint( target, pose.getModelPosition( chainBones[0] ) );
         for ( uint32 iteration = 0; iteration < settings._iterationCount; ++iteration )
         {
             for ( uint32 index = count - 1; index > 0; --index )
             {
-                const uint32 joint         = listChainBone[index - 1];
+                const uint32 joint         = chainBones[index - 1];
                 const float3 jointPosition = pose.getModelPosition( joint );
                 const float3 toEnd         = space.projectVector( pose.getModelPosition( endBone ) - jointPosition );
                 const float3 toGoal        = space.projectVector( goal - jointPosition );
                 if ( toEnd.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared || toGoal.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared )
                     continue;
                 pose.rotateModel( joint, quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( toEnd, toGoal ), settings._maxStepAngle ) );
-                if ( index - 1 < listLimit.size() && listLimit[index - 1]._type != RigJointLimitType::None )
-                    applyJointLimit( pose, joint, listLimit[index - 1] );
+                if ( index - 1 < limits.size() && limits[index - 1]._type != RigJointLimitType::None )
+                    applyJointLimit( pose, joint, limits[index - 1] );
             }
             if ( ( pose.getModelPosition( endBone ) - goal ).getLength() <= settings._tolerance )
                 return true;

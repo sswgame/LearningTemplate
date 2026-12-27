@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="11809465023174581201" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,9,-6"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="9183650247190583302" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,12 +42,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CardRunGameModeComponent _localID="4471025983164407303" _componentName="CardRunGameModeComponent" _bActive="true"
 					                          _runID="descent"
 					                          _seed="7"
@@ -56,13 +56,13 @@
 					                          _winReward="60" _playSound="CardBattlePlay" _endTurnSound="CardBattleEndTurn"
 					                          _refusedSound="CardBattleRefused" _wonSound="CardBattleWon" _lostSound="CardBattleLost">
 						<_battleSettings _playerHP="40" _energyPerTurn="3" _drawPerTurn="5" _handLimit="10" />
-						<_listOtherRun>
+						<_otherRuns>
 							<item>crossroads</item>
-						</_listOtherRun>
-						<_listGenreMinigame>
+						</_otherRuns>
+						<_genreMinigames>
 							<item>nightswarm</item>
 							<item>lanebattle</item>
-						</_listGenreMinigame>
+						</_genreMinigames>
 					</CardRunGameModeComponent>
 					<HUDControllerComponent _localID="7719004328156284067" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
@@ -80,7 +80,7 @@
 					                      _restColor="0.35,0.75,0.4,1"
 					                      _altarColor="0.55,0.35,0.75,1"
 					                      _enemyColor="0.85,0.25,0.3,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

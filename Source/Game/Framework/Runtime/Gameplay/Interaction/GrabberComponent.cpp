@@ -71,7 +71,7 @@ namespace sw
     GrabberComponent::GrabberComponent( GameObject& owner )
         : Component{ owner }
         , _fallback{}
-        , _listTagged{}
+        , _taggedList{}
         , _unloadSubscription{}
         , _heldUnloadSubscription{}
     {
@@ -130,10 +130,10 @@ namespace sw
         if ( pManager == nullptr || pSelf == nullptr )
             return nullptr;
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다 — 포탑 · 상호작용 고르기와 같다).
-        pManager->getTagIndex().findObjectsWithTags( _grabbableTags, _listTagged );
+        pManager->getTagIndex().findObjectsWithTags( _grabbableTags, _taggedList );
         GameObject* pNearest     = nullptr;
         float32     bestDistance = _reach;
-        for ( GameObject* pObject : _listTagged )
+        for ( GameObject* pObject : _taggedList )
         {
             const SceneComponent* pOther = pObject != &owner && pObject->isActiveInHierarchy() ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pOther == nullptr || findHolderOf( *pObject ) != nullptr )
@@ -248,12 +248,12 @@ namespace sw
         if ( pManager == nullptr )
             return nullptr;
         // 쥔 것 쪽 역색인에서 집는 쪽 오브젝트만 받는다 — 집는 쪽 수만큼 칸을 견주지 않는다.
-        const OccupantIndex*            pIndex      = OccupantIndex::find( *pManager );
-        const vector<GameObjectHandle>* pListHolder = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, object.getHandle() ) : nullptr;
-        if ( pListHolder == nullptr )
+        const OccupantIndex*            pIndex   = OccupantIndex::find( *pManager );
+        const vector<GameObjectHandle>* pHolders = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, object.getHandle() ) : nullptr;
+        if ( pHolders == nullptr )
             return nullptr;
         const GrabberComponent* pFound = nullptr;
-        for ( const GameObjectHandle& holder : *pListHolder )
+        for ( const GameObjectHandle& holder : *pHolders )
         {
             const GameObject* pHolder = pManager->resolveGameObject( holder );
             if ( pHolder == nullptr )

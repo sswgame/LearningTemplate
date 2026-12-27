@@ -251,14 +251,14 @@ namespace sw
 
     X11Window::X11Window()
         : _clipboardText{}
-        , _listClipboardIncr{}
+        , _clipboardIncrs{}
         , _monitors{}
         , _inputMethod{}
         , _pX11Display{ nullptr }
         , _x11Window{ 0 }
         , _x11WmDelete{ 0 }
         , _invisibleCursor{ 0 }
-        , _arrShapeCursor{}
+        , _shapeCursors{}
         , _xdndSource{ 0 }
         , _xdndX{ 0 }
         , _xdndY{ 0 }
@@ -360,7 +360,7 @@ namespace sw
             _pX11Display = nullptr;
         }
         _clipboardText.clear(); // 창이 없어지면 서버가 선택 주인을 거둔다
-        _listClipboardIncr.clear();
+        _clipboardIncrs.clear();
     }
 
     bool X11Window::requestInputFocus()
@@ -571,11 +571,11 @@ namespace sw
         // 먼저 읽으므로 그것을 같이 적는다(XStoreName 은 _NET_WM_NAME 을 모르는 이전 창 관리자를 위한 것이다).
         Display*     pDisplay = static_cast<Display*>( _pX11Display );
         const Window win      = static_cast<Window>( _x11Window );
-        XStoreName( pDisplay, win, _arrTitle );
+        XStoreName( pDisplay, win, _titles );
         const Atom netWmName  = XInternAtom( pDisplay, "_NET_WM_NAME", 0 );
         const Atom utf8String = XInternAtom( pDisplay, "UTF8_STRING", 0 );
-        XChangeProperty( pDisplay, win, netWmName, utf8String, 8, PropModeReplace, reinterpret_cast<const uint8*>( _arrTitle ),
-                         static_cast<int32>( StringUtil::strlen( _arrTitle ) ) );
+        XChangeProperty( pDisplay, win, netWmName, utf8String, 8, PropModeReplace, reinterpret_cast<const uint8*>( _titles ),
+                         static_cast<int32>( StringUtil::strlen( _titles ) ) );
         XFlush( pDisplay );
     }
 
@@ -597,12 +597,12 @@ namespace sw
         return dpi / kReferenceDPI;
     }
 
-    bool X11Window::tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const
+    bool X11Window::tryGetMonitors( vector<WindowMonitor>& outMonitors ) const
     {
-        outListMonitor.clear();
+        outMonitors.clear();
         if ( _pX11Display == nullptr )
             return false;
-        _monitors.read( getContentScale(), outListMonitor );
+        _monitors.read( getContentScale(), outMonitors );
         return true;
     }
 
@@ -710,7 +710,7 @@ namespace sw
         return _bShouldClose == SW_FALSE;
     }
 
-    void X11Window::sendDragAndDropMessage( const utf8* pMessageName, const int64 ( &arrData )[kXdndDataWordCount] )
+    void X11Window::sendDragAndDropMessage( const utf8* pMessageName, const int64 ( &dataArray )[kXdndDataWordCount] )
     {
         Display* pDisplay = static_cast<Display*>( _pX11Display );
         XEvent   message{};
@@ -722,7 +722,7 @@ namespace sw
         message.xclient.data.l[0]    = static_cast<long>( _x11Window );
         for ( uint32 index = 0; index < kXdndDataWordCount; ++index )
         {
-            message.xclient.data.l[index + 1] = static_cast<long>( arrData[index] );
+            message.xclient.data.l[index + 1] = static_cast<long>( dataArray[index] );
         }
         XSendEvent( pDisplay, static_cast<Window>( _xdndSource ), 0, NoEventMask, &message );
         XFlush( pDisplay );
@@ -751,10 +751,10 @@ namespace sw
                 const X11Property read( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, kXdndMaxListWords, true, AnyPropertyType );
                 bRead = read.hasFormat( kTextPropertyFormat );
                 if ( bRead )
-                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath ); // 버린 줄(다른 호스트 · 스킴)은 경로로 가지 않을 뿐이다 — 수는 쓰지 않는다
+                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._paths ); // 버린 줄(다른 호스트 · 스킴)은 경로로 가지 않을 뿐이다 — 수는 쓰지 않는다
             }
-            const int64 arrFinished[kXdndDataWordCount]{ bRead ? kXdndFinishedAccepted : kXdndFinishedRefused, bRead ? static_cast<int64>( copy ) : 0, 0, 0 };
-            sendDragAndDropMessage( "XdndFinished", arrFinished );
+            const int64 finishedArray[kXdndDataWordCount]{ bRead ? kXdndFinishedAccepted : kXdndFinishedRefused, bRead ? static_cast<int64>( copy ) : 0, 0, 0 };
+            sendDragAndDropMessage( "XdndFinished", finishedArray );
             _xdndSource   = 0;
             _bXdndURIList = SW_FALSE;
             dispatchFileDrop( drop );
@@ -798,8 +798,8 @@ namespace sw
             _xdndY = localY;
             // 받는지 답한다(비트 0 받음 · 비트 1 위치마다 다시 묻기). 받는 끌기는 복사로만 받는다 — 원본을 옮기지 않는다.
             const bool  bAccept = _bXdndURIList != SW_FALSE;
-            const int64 arrStatus[kXdndDataWordCount]{ bAccept ? kXdndStatusAccept : kXdndStatusRefuse, 0, 0, bAccept ? static_cast<int64>( copy ) : 0 };
-            sendDragAndDropMessage( "XdndStatus", arrStatus );
+            const int64 statuses[kXdndDataWordCount]{ bAccept ? kXdndStatusAccept : kXdndStatusRefuse, 0, 0, bAccept ? static_cast<int64>( copy ) : 0 };
+            sendDragAndDropMessage( "XdndStatus", statuses );
             if ( bAccept )
                 dispatchFileDrop( WindowFileDropEvent{ WindowFileDropPhase::Over, localX, localY, {} } );
             return true;
@@ -816,8 +816,8 @@ namespace sw
         {
             if ( _bXdndURIList == SW_FALSE )
             {
-                const int64 arrRefused[kXdndDataWordCount]{};
-                sendDragAndDropMessage( "XdndFinished", arrRefused );
+                const int64 refusedArray[kXdndDataWordCount]{};
+                sendDragAndDropMessage( "XdndFinished", refusedArray );
                 _xdndSource = 0;
                 return true;
             }
@@ -946,11 +946,11 @@ namespace sw
     {
         Display* pDisplay = static_cast<Display*>( _pX11Display );
         // 같은 창 · 속성의 옛 건은 상대가 포기한 것이다.
-        VectorUtil::removeIf( _listClipboardIncr, [requestor, property]( const X11ClipboardIncrTransfer& transfer )
+        VectorUtil::removeIf( _clipboardIncrs, [requestor, property]( const X11ClipboardIncrTransfer& transfer )
         { return transfer._requestor == requestor && transfer._property == property; } );
-        if ( _listClipboardIncr.size() >= kClipboardIncrMaxTransfers )
+        if ( _clipboardIncrs.size() >= kClipboardIncrMaxTransfers )
         {
-            SW_LOG_WARNING_ID( "X11Window.ClipboardTooManyIncr", "Clipboard: %# large (INCR) transfers are already running - this paste request is refused", static_cast<uint64>( _listClipboardIncr.size() ) );
+            SW_LOG_WARNING_ID( "X11Window.ClipboardTooManyIncr", "Clipboard: %# large (INCR) transfers are already running - this paste request is refused", static_cast<uint64>( _clipboardIncrs.size() ) );
             return false;
         }
 
@@ -959,7 +959,7 @@ namespace sw
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), kWindowPropertyFormat, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
-        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( ClockReference::realTime(), kClipboardIncrIdle ) );
+        _clipboardIncrs.emplace_back( requestor, property, _clipboardText, Deadline::after( ClockReference::realTime(), kClipboardIncrIdle ) );
         return true;
     }
 
@@ -970,9 +970,9 @@ namespace sw
             return false;
 
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        for ( size_t index = 0; index < _listClipboardIncr.size(); ++index )
+        for ( size_t index = 0; index < _clipboardIncrs.size(); ++index )
         {
-            X11ClipboardIncrTransfer& transfer = _listClipboardIncr[index];
+            X11ClipboardIncrTransfer& transfer = _clipboardIncrs[index];
             if ( transfer._requestor != event.xproperty.window || transfer._property != event.xproperty.atom )
                 continue;
 
@@ -981,7 +981,7 @@ namespace sw
             {
                 // 끝 신호를 상대가 지웠다. 건을 마치고 그 창의 알림을 끊는다.
                 XSelectInput( pDisplay, requestor, NoEventMask );
-                VectorUtil::removeAtSwap( _listClipboardIncr, index );
+                VectorUtil::removeAtSwap( _clipboardIncrs, index );
                 return true;
             }
             const size_t chunkBytes = MathUtil::min( transfer._text.size() - transfer._offset, X11ClipboardWait::getMaxSingleTransferBytes( pDisplay ) / 2 );
@@ -998,10 +998,10 @@ namespace sw
 
     void X11Window::expireClipboardIncr()
     {
-        if ( _listClipboardIncr.empty() )
+        if ( _clipboardIncrs.empty() )
             return;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        for ( const X11ClipboardIncrTransfer& transfer : _listClipboardIncr )
+        for ( const X11ClipboardIncrTransfer& transfer : _clipboardIncrs )
         {
             if ( transfer._deadline.isExpired() )
             {
@@ -1010,7 +1010,7 @@ namespace sw
                 XSelectInput( pDisplay, static_cast<Window>( transfer._requestor ), NoEventMask );
             }
         }
-        VectorUtil::removeIf( _listClipboardIncr, []( const X11ClipboardIncrTransfer& transfer )
+        VectorUtil::removeIf( _clipboardIncrs, []( const X11ClipboardIncrTransfer& transfer )
         { return transfer._deadline.isExpired(); } );
     }
 
@@ -1044,8 +1044,8 @@ namespace sw
         reply.property  = 0;
         if ( bOwned && request.target == targets )
         {
-            const Atom arrTarget[] = { targets, utf8String };
-            XChangeProperty( pDisplay, request.requestor, property, XA_ATOM, kWindowPropertyFormat, PropModeReplace, reinterpret_cast<const uint8*>( arrTarget ), 2 );
+            const Atom targetArray[] = { targets, utf8String };
+            XChangeProperty( pDisplay, request.requestor, property, XA_ATOM, kWindowPropertyFormat, PropModeReplace, reinterpret_cast<const uint8*>( targetArray ), 2 );
             reply.property = property;
         }
         else if ( bOwned && request.target == utf8String )
@@ -1075,10 +1075,10 @@ namespace sw
         if ( _pX11Display == nullptr || _x11Window == 0 )
             return false;
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        uint64&  cached   = _arrShapeCursor[static_cast<size_t>( shape )];
+        uint64&  cached   = _shapeCursors[static_cast<size_t>( shape )];
         if ( cached == 0 )
         {
-            static constexpr auto kArrFontCursorID = EnumArray<CursorShape, uint32>::makeKeyed( {
+            static constexpr auto kFontCursorIDs = EnumArray<CursorShape, uint32>::makeKeyed( {
                 {           CursorShape::Arrow,          XC_left_ptr},
                 {            CursorShape::Hand,             XC_hand2},
                 {        CursorShape::TextBeam,             XC_xterm},
@@ -1086,7 +1086,7 @@ namespace sw
                 {  CursorShape::ResizeVertical, XC_sb_v_double_arrow},
                 {      CursorShape::NotAllowed,          XC_X_cursor},
             } );
-            cached                                 = XCreateFontCursor( pDisplay, kArrFontCursorID[shape] );
+            cached                               = XCreateFontCursor( pDisplay, kFontCursorIDs[shape] );
         }
         XDefineCursor( pDisplay, _x11Window, cached );
         XFlush( pDisplay );
@@ -1107,9 +1107,9 @@ namespace sw
         if ( _invisibleCursor == 0 )
         {
             XColor      dummyColor{};
-            const uint8 arrPixelData[1] = { 0 };
-            Pixmap      pixmap          = XCreateBitmapFromData( pDisplay, _x11Window, reinterpret_cast<const utf8*>( arrPixelData ), 1, 1 );
-            _invisibleCursor            = XCreatePixmapCursor( pDisplay, pixmap, pixmap, &dummyColor, &dummyColor, 0, 0 );
+            const uint8 pixelDataArray[1] = { 0 };
+            Pixmap      pixmap            = XCreateBitmapFromData( pDisplay, _x11Window, reinterpret_cast<const utf8*>( pixelDataArray ), 1, 1 );
+            _invisibleCursor              = XCreatePixmapCursor( pDisplay, pixmap, pixmap, &dummyColor, &dummyColor, 0, 0 );
             XFreePixmap( pDisplay, pixmap );
         }
         XDefineCursor( pDisplay, _x11Window, _invisibleCursor );
@@ -1134,7 +1134,7 @@ namespace sw
     void X11Window::releaseInputResources()
     {
         Display* pDisplay = static_cast<Display*>( _pX11Display );
-        for ( uint64& cursor : _arrShapeCursor )
+        for ( uint64& cursor : _shapeCursors )
         {
             if ( cursor != 0 )
                 XFreeCursor( pDisplay, cursor );

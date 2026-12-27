@@ -14,7 +14,7 @@ SW_TEST_CASE( OverdrawStatisticsTest, CountsLayersFromRed )
     image._width  = 4;
     image._height = 1;
     // 겹 0 · 1 · 5 · 포화(255 = 12.5 겹)
-    image._listRGB = { 0, 0, 0, 20, 10, 3, 102, 51, 15, 255, 128, 38 };
+    image._rgbs = { 0, 0, 0, 20, 10, 3, 102, 51, 15, 255, 128, 38 };
 
     const sw::OverdrawStats statistics = sw::OverdrawStats::compute( image, 4 );
     SW_EXPECT_EQUAL( 13u, statistics._maxLayers );

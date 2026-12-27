@@ -65,10 +65,10 @@ namespace sw
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
         PROPERTY( Name = "requires" )
-        vector<SkillRequirement> _listRequirement{}; ///< `requires="basic:2,stance"`(`스킬:랭크`, 랭크를 빼면 1)
-        StatBlock                _statsPerRank{};    ///< `<Stats …/>`
+        vector<SkillRequirement> _requirements{}; ///< `requires="basic:2,stance"`(`스킬:랭크`, 랭크를 빼면 1)
+        StatBlock                _statsPerRank{}; ///< `<Stats …/>`
         /** @brief `<Evolve to="어빌리티 id" …/>` 분기입니다. 배운 스킬이 `_ability` 대신 그 어빌리티를 줍니다. 조건의 레벨은 `_ability` 의 숙련 레벨이다. */
-        vector<EvolutionDef> _listEvolution{};
+        vector<EvolutionDef> _evolutions{};
         PROPERTY( Min = 1 )
         int32 _maxRank{ 1 };
         PROPERTY( Min = 0 )
@@ -92,8 +92,8 @@ namespace sw
         PROPERTY()
         EvolutionRecord _evolution{};
 
-        /** @brief @p skill 이 지금 주는 어빌리티입니다. @p listForm 에 없으면 정의의 `_ability` 입니다. */
-        static hashed_string findAbility( const vector<SkillForm>& listForm, const SkillDef& skill );
+        /** @brief @p skill 이 지금 주는 어빌리티입니다. @p forms 에 없으면 정의의 `_ability` 입니다. */
+        static hashed_string findAbility( const vector<SkillForm>& forms, const SkillDef& skill );
     };
 
     /** @brief 스킬 트리 머리(`<Tree id>`)의 칸입니다. */
@@ -112,7 +112,7 @@ namespace sw
     struct SW_GAME_API SkillTreeDef
     {
         hashed_string    _id{};
-        vector<SkillDef> _listSkill{};
+        vector<SkillDef> _skillList{};
         int64            _resetCost{ 0 };
 
         const SkillDef* findSkill( const hashed_string& skillID ) const;
@@ -120,8 +120,8 @@ namespace sw
         int32 computeDepth( const hashed_string& skillID ) const;
         /** @brief 영원히 배울 수 없는 스킬의 id 입니다. 선행이 없거나, 선행의 최대 랭크보다 높은 랭크를 요구하거나, 순환이거나, 그런 스킬에 기대는 경우입니다. */
         vector<hashed_string> collectUnlearnableSkills() const;
-        /** @brief 스킬의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName, ValidationContext& context ) const;
+        /** @brief 스킬의 능력치 이름이 모두 @p names 안인지 봅니다. 아닌 것마다 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> names, ValidationContext& context ) const;
     };
 
     /**
@@ -135,14 +135,14 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SkillTreeCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".skilltrees.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SkillTreeCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SkillTreeCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
-        /** @brief 모든 트리의 능력치 이름이 읽는 쪽이 아는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
+        /** @brief 모든 트리의 능력치 이름이 읽는 쪽이 아는 @p names 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> names ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "SkillTreeCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -192,24 +192,24 @@ namespace sw
         int32 getSpentPoints() const;
         /** @brief @p outStats 를 비우고 배운 스킬의 능력치에 랭크를 곱한 값으로 채웁니다. */
         void computeStats( StatBlock& outStats ) const;
-        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티와 그 랭크입니다. 두 스킬이 같은 어빌리티를 주면 랭크를 더합니다. 진화한 스킬은 @p listForm 의 어빌리티입니다. */
-        void collectAbilities( vector<SkillRank>& outListAbility, const vector<SkillForm>& listForm = {} ) const;
+        /** @brief 랭크 1 이상인 스킬이 주는 어빌리티와 그 랭크입니다. 두 스킬이 같은 어빌리티를 주면 랭크를 더합니다. 진화한 스킬은 @p forms 의 어빌리티입니다. */
+        void collectAbilities( vector<SkillRank>& outAbilities, const vector<SkillForm>& forms = {} ) const;
         /** @brief 랭크 1 이상인 스킬과 랭크입니다(저장 칸, 트리 정의 순서). */
-        void captureRankList( vector<SkillRank>& outListRank ) const;
+        void captureRankList( vector<SkillRank>& outRanks ) const;
         /**
          * @brief 저장한 랭크와 남은 점수로 되돌립니다. 배우는 규칙(선행 · 층 · 레벨 · 배타 그룹)을 다시 거쳐 닿을 수 있는 배치만 받습니다.
          * @return 트리에 없는 스킬이 있거나 규칙으로 닿을 수 없으면 false 이고 상태는 바뀌지 않습니다.
          */
-        [[nodiscard]] bool  restoreRankList( const vector<SkillRank>& listRank, int32 points, int32 characterLevel );
+        [[nodiscard]] bool  restoreRankList( const vector<SkillRank>& ranks, int32 points, int32 characterLevel );
         const SkillTreeDef* getTree() const { return _pTree; }
 
     private:
         [[nodiscard]] optional<int32> findIndex( const hashed_string& skillID ) const;
-        /** @brief @p listRank 를 트리의 층(`_requiredSpent`)을 지키며 배워 닿을 수 있는지 판정합니다. */
-        bool isSpendOrderReachable( const vector<int32>& listRank ) const;
+        /** @brief @p ranks 를 트리의 층(`_requiredSpent`)을 지키며 배워 닿을 수 있는지 판정합니다. */
+        bool isSpendOrderReachable( const vector<int32>& ranks ) const;
 
     private:
-        vector<int32>       _listRank; ///< 트리의 스킬마다
+        vector<int32>       _ranks; ///< 트리의 스킬마다
         const SkillTreeDef* _pTree;
         int32               _points;
     };

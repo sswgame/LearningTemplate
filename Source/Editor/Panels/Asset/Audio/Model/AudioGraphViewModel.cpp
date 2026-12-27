@@ -29,7 +29,7 @@ namespace sw::editor
     AudioGraphViewModel::AudioGraphViewModel()
         : _editGraph{}
         , _nodeIDs{}
-        , _listOrder{}
+        , _orders{}
         , _previewID{ 0 }
         , _pPendingEditLabel{ nullptr }
         , _selectedNode{}
@@ -45,7 +45,7 @@ namespace sw::editor
     {
         if ( _bOrderStale == SW_TRUE )
         {
-            _bOrderSorted = _editGraph.makeProcessingOrder( _listOrder ) ? SW_TRUE : SW_FALSE; // 순서 구하기는 이름 찾기 · 위상 정렬이라 고친 뒤 한 번만 한다
+            _bOrderSorted = _editGraph.makeProcessingOrder( _orders ) ? SW_TRUE : SW_FALSE; // 순서 구하기는 이름 찾기 · 위상 정렬이라 고친 뒤 한 번만 한다
             _bOrderStale  = SW_FALSE;
         }
         return _bOrderSorted == SW_TRUE;
@@ -60,12 +60,12 @@ namespace sw::editor
 
     void AudioGraphViewModel::rebuildNodeIDs()
     {
-        vector<string_view> listName;
-        for ( const AudioGraphNodeDef& node : _editGraph._listNode )
+        vector<string_view> names;
+        for ( const AudioGraphNodeDef& node : _editGraph._nodes )
         {
-            listName.push_back( node._name.view() );
+            names.push_back( node._name.view() );
         }
-        _nodeIDs.rebuild( listName );
+        _nodeIDs.rebuild( names );
     }
 
     ToolAssetLoadResult AudioGraphViewModel::readDocument( string_view path, AudioGraphDef& outStaged, string& /*outStatus*/ ) const
@@ -154,10 +154,10 @@ namespace sw::editor
         _pendingPlacedNode = constant::invalid_index::kInt32;
     }
 
-    bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& outbInput ) const
+    bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& bOutInput ) const
     {
         uint32 nodeIndex = 0;
-        return tryDecodePinID( pinID, nodeIndex, outbInput );
+        return tryDecodePinID( pinID, nodeIndex, bOutInput );
     }
 
     bool AudioGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
@@ -184,35 +184,35 @@ namespace sw::editor
         return true;
     }
 
-    uint32 AudioGraphViewModel::duplicateNodes( const vector<hashed_string>& listName, const float2& offset )
+    uint32 AudioGraphViewModel::duplicateNodes( const vector<hashed_string>& names, const float2& offset )
     {
-        const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( _editGraph, listName, offset );
-        if ( listNew.empty() )
+        const vector<hashed_string> newList = AudioGraphViewModel::duplicateNodes( _editGraph, names, offset );
+        if ( newList.empty() )
             return 0;
         rebuildNodeIDs();
         // 방금 붙인 사본이라 늘 있다.
-        _selectedNode.select( static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() ) );
-        _pendingPlacedNode = static_cast<int32>( _editGraph.findNodeIndex( listNew.front() ).value() ); // 사본은 뒤에 붙는다 — 다음 캔버스 프레임이 첫 사본부터 데이터 자리에 놓는다
+        _selectedNode.select( static_cast<int32>( _editGraph.findNodeIndex( newList.back() ).value() ) );
+        _pendingPlacedNode = static_cast<int32>( _editGraph.findNodeIndex( newList.front() ).value() ); // 사본은 뒤에 붙는다 — 다음 캔버스 프레임이 첫 사본부터 데이터 자리에 놓는다
         recordEdit( "Duplicate Audio Graph Nodes" );
-        return static_cast<uint32>( listNew.size() );
+        return static_cast<uint32>( newList.size() );
     }
 
-    void AudioGraphViewModel::collectNodeNames( const vector<uint32>& listNodeID, vector<hashed_string>& outListName ) const
+    void AudioGraphViewModel::collectNodeNames( const vector<uint32>& nodeIDs, vector<hashed_string>& outNames ) const
     {
-        outListName.clear();
-        for ( const uint32 nodeID : listNodeID )
+        outNames.clear();
+        for ( const uint32 nodeID : nodeIDs )
         {
             const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
             if ( nodeIndex.has_value() )
-                outListName.push_back( _editGraph._listNode[*nodeIndex]._name );
+                outNames.push_back( _editGraph._nodes[*nodeIndex]._name );
         }
     }
 
-    void AudioGraphViewModel::applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID )
+    void AudioGraphViewModel::applyDeletions( vector<uint32>& inoutLinkIDs, vector<uint32>& inoutNodeIDs )
     {
         // 링크 id 는 받는 노드 id 와 입력 자리라, 큰 id 부터 지우면 같은 노드의 입력 자리가 뒤 자리부터 빠진다. 링크를 먼저 지운 뒤 노드를 지운다.
-        VectorUtil::sort( inoutListLinkID, std::greater<uint32>{} );
-        for ( const uint32 linkID : inoutListLinkID )
+        VectorUtil::sort( inoutLinkIDs, std::greater<uint32>{} );
+        for ( const uint32 linkID : inoutLinkIDs )
         {
             uint32 readerIndex = 0;
             uint32 inputSlot   = 0;
@@ -220,16 +220,16 @@ namespace sw::editor
                 recordEdit( "Delete Audio Graph Link" );
         }
         // 노드 id 는 번호 순이 아니다. 모두 번호로 푼 뒤 뒤 번호부터 지워야 앞 번호가 밀리지 않는다.
-        vector<uint32> listNodeIndex;
-        for ( const uint32 nodeID : inoutListNodeID )
+        vector<uint32> nodeIndices;
+        for ( const uint32 nodeID : inoutNodeIDs )
         {
             const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
             if ( nodeIndex.has_value() )
-                listNodeIndex.push_back( *nodeIndex );
+                nodeIndices.push_back( *nodeIndex );
         }
-        VectorUtil::sort( listNodeIndex, std::greater<uint32>{} );
+        VectorUtil::sort( nodeIndices, std::greater<uint32>{} );
         bool bRemoved = false;
-        for ( const uint32 nodeIndex : listNodeIndex )
+        for ( const uint32 nodeIndex : nodeIndices )
         {
             bRemoved = AudioGraphViewModel::removeNode( _editGraph, nodeIndex ) || bRemoved;
         }
@@ -243,9 +243,9 @@ namespace sw::editor
 
     void AudioGraphViewModel::recordNodePosition( uint32 nodeIndex, const float2& position )
     {
-        if ( nodeIndex >= _editGraph._listNode.size() || isPlacingNode( nodeIndex ) )
+        if ( nodeIndex >= _editGraph._nodes.size() || isPlacingNode( nodeIndex ) )
             return;
-        float2&    stored = _editGraph._listNode[nodeIndex]._editorPosition;
+        float2&    stored = _editGraph._nodes[nodeIndex]._editorPosition;
         const bool bMoved = MathUtil::abs( position._x - stored._x ) > kMoveEpsilon || MathUtil::abs( position._y - stored._y ) > kMoveEpsilon;
         if ( bMoved == false )
             return;
@@ -262,7 +262,7 @@ namespace sw::editor
 
     AudioGraphNodeDef* AudioGraphViewModel::editSelectedNode()
     {
-        return _selectedNode.isActiveInRange( _editGraph._listNode.size() ) ? &_editGraph._listNode[static_cast<size_t>( _selectedNode.get() )] : nullptr;
+        return _selectedNode.isActiveInRange( _editGraph._nodes.size() ) ? &_editGraph._nodes[static_cast<size_t>( _selectedNode.get() )] : nullptr;
     }
 
     void AudioGraphViewModel::setSelectedAsOutput()
@@ -285,20 +285,20 @@ namespace sw::editor
 
     void AudioGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
     {
-        static constexpr const utf8* kArrLabel[] = { "Add Audio Graph Comment", "Rename Audio Graph Comment", "Move Audio Graph Comment", "Delete Audio Graph Comment" };
-        recordEdit( kArrLabel[static_cast<uint32>( edit )] );
+        static constexpr const utf8* kLabels[] = { "Add Audio Graph Comment", "Rename Audio Graph Comment", "Move Audio Graph Comment", "Delete Audio Graph Comment" };
+        recordEdit( kLabels[static_cast<uint32>( edit )] );
     }
 
-    bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const
+    bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& bOutInput ) const
     {
         const uint32           slot      = pinID % kPinScale;
         const optional<uint32> nodeIndex = slot <= 1 ? findNodeIndexByID( pinID / kPinScale ) : nullopt;
         if ( nodeIndex.has_value() == false )
             return false;
         outNodeIndex = *nodeIndex;
-        outbInput    = slot == 1;
+        bOutInput    = slot == 1;
         // 소스(오실레이터 · 잡음 · 그래뉼러)는 들어오는 핀을 그리지 않는다.
-        return outbInput == false || AudioGraphRegistry::getNodeType( _editGraph._listNode[outNodeIndex]._type )._bSource == false;
+        return bOutInput == false || AudioGraphRegistry::getNodeType( _editGraph._nodes[outNodeIndex]._type )._bSource == false;
     }
 
     bool AudioGraphViewModel::tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const
@@ -308,106 +308,106 @@ namespace sw::editor
             return false;
         outReaderIndex = *readerIndex;
         outInputKey    = linkID % kLinkScale;
-        return outInputKey < _editGraph._listNode[outReaderIndex]._listInput.size();
+        return outInputKey < _editGraph._nodes[outReaderIndex]._inputs.size();
     }
 
     bool AudioGraphViewModel::connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex )
     {
-        const size_t nodeCount  = inoutDef._listNode.size();
+        const size_t nodeCount  = inoutDef._nodes.size();
         const bool   bValidEnds = fromIndex < nodeCount && toIndex < nodeCount;
         if ( bValidEnds == false || fromIndex == toIndex )
             return false;
-        AudioGraphNodeDef& reader = inoutDef._listNode[toIndex];
+        AudioGraphNodeDef& reader = inoutDef._nodes[toIndex];
         if ( AudioGraphRegistry::getNodeType( reader._type )._bSource )
             return false;
-        const hashed_string& name = inoutDef._listNode[fromIndex]._name;
-        for ( const hashed_string& input : reader._listInput )
+        const hashed_string& name = inoutDef._nodes[fromIndex]._name;
+        for ( const hashed_string& input : reader._inputs )
         {
             if ( input == name )
                 return false;
         }
-        reader._listInput.push_back( name );
-        vector<uint32> listOrder;
-        if ( inoutDef.makeProcessingOrder( listOrder ) )
+        reader._inputs.push_back( name );
+        vector<uint32> orders;
+        if ( inoutDef.makeProcessingOrder( orders ) )
             return true;
-        reader._listInput.pop_back(); // 고리 — 잇기 전으로 되돌린다
+        reader._inputs.pop_back(); // 고리 — 잇기 전으로 되돌린다
         return false;
     }
 
     bool AudioGraphViewModel::disconnect( AudioGraphDef& inoutDef, uint32 readerIndex, uint32 inputSlot )
     {
-        if ( readerIndex >= inoutDef._listNode.size() )
+        if ( readerIndex >= inoutDef._nodes.size() )
             return false;
-        vector<hashed_string>& listInput = inoutDef._listNode[readerIndex]._listInput;
-        if ( inputSlot >= listInput.size() )
+        vector<hashed_string>& inputs = inoutDef._nodes[readerIndex]._inputs;
+        if ( inputSlot >= inputs.size() )
             return false;
-        VectorUtil::removeAt( listInput, inputSlot );
+        VectorUtil::removeAt( inputs, inputSlot );
         return true;
     }
 
     bool AudioGraphViewModel::addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex )
     {
-        if ( inoutDef._listNode.size() >= AudioGraphDef::kMaxNodeCount )
+        if ( inoutDef._nodes.size() >= AudioGraphDef::kMaxNodeCount )
             return false;
         AudioGraphNodeDef node;
         node._name           = EditorNaming::makeUniqueInterned( AudioGraphRegistry::getNodeType( type )._pName, "", [&inoutDef]( const hashed_string& name )
         { return inoutDef.findNodeIndex( name ).has_value(); } );
         node._type           = type;
         node._editorPosition = canvasPosition;
-        outNodeIndex         = static_cast<uint32>( inoutDef._listNode.size() );
-        inoutDef._listNode.push_back( std::move( node ) );
+        outNodeIndex         = static_cast<uint32>( inoutDef._nodes.size() );
+        inoutDef._nodes.push_back( std::move( node ) );
         return true;
     }
 
-    vector<hashed_string> AudioGraphViewModel::duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset )
+    vector<hashed_string> AudioGraphViewModel::duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& names, const float2& offset )
     {
-        vector<hashed_string> listSource;
-        vector<hashed_string> listNew;
-        for ( const hashed_string& name : listName )
+        vector<hashed_string> sources;
+        vector<hashed_string> newList;
+        for ( const hashed_string& name : names )
         {
             const optional<uint32> sourceIndex = inoutDef.findNodeIndex( name );
             uint32                 newIndex    = 0;
             if ( sourceIndex.has_value() == false )
-                continue;                                                      // 고른 뒤 지운 노드
-            const AudioGraphNodeDef source = inoutDef._listNode[*sourceIndex]; // addNode 가 목록을 늘리기 전에 값으로 둔다
+                continue;                                                   // 고른 뒤 지운 노드
+            const AudioGraphNodeDef source = inoutDef._nodes[*sourceIndex]; // addNode 가 목록을 늘리기 전에 값으로 둔다
             if ( addNode( inoutDef, source._type, source._editorPosition + offset, newIndex ) == false )
                 break; // 노드 수 상한
-            AudioGraphNodeDef& copy = inoutDef._listNode[newIndex];
-            copy._listParameter     = source._listParameter;
+            AudioGraphNodeDef& copy = inoutDef._nodes[newIndex];
+            copy._parameterList     = source._parameterList;
             copy._clip              = source._clip;
-            listSource.push_back( name );
-            listNew.push_back( copy._name );
+            sources.push_back( name );
+            newList.push_back( copy._name );
         }
-        for ( size_t index = 0; index < listSource.size(); ++index )
+        for ( size_t index = 0; index < sources.size(); ++index )
         {
             // 위 반복이 둘 다 찾았거나 만든 이름이다.
-            const AudioGraphNodeDef source = inoutDef._listNode[inoutDef.findNodeIndex( listSource[index] ).value()];
-            AudioGraphNodeDef&      copy   = inoutDef._listNode[inoutDef.findNodeIndex( listNew[index] ).value()];
-            for ( const hashed_string& input : source._listInput )
+            const AudioGraphNodeDef source = inoutDef._nodes[inoutDef.findNodeIndex( sources[index] ).value()];
+            AudioGraphNodeDef&      copy   = inoutDef._nodes[inoutDef.findNodeIndex( newList[index] ).value()];
+            for ( const hashed_string& input : source._inputs )
             {
-                for ( size_t mapIndex = 0; mapIndex < listSource.size(); ++mapIndex )
+                for ( size_t mapIndex = 0; mapIndex < sources.size(); ++mapIndex )
                 {
-                    if ( listSource[mapIndex] == input )
-                        copy._listInput.push_back( listNew[mapIndex] );
+                    if ( sources[mapIndex] == input )
+                        copy._inputs.push_back( newList[mapIndex] );
                 }
             }
         }
-        return listNew;
+        return newList;
     }
 
-    string AudioGraphViewModel::writeNodeNames( const vector<hashed_string>& listName )
+    string AudioGraphViewModel::writeNodeNames( const vector<hashed_string>& names )
     {
         StringBuilder<constant::buffer::kMax256> text;
-        for ( const hashed_string& name : listName )
+        for ( const hashed_string& name : names )
         {
             text.appendFormat( "%#:%#", name.view().size(), name.view() );
         }
         return text.toString();
     }
 
-    bool AudioGraphViewModel::readNodeNames( string_view text, vector<hashed_string>& outListName )
+    bool AudioGraphViewModel::readNodeNames( string_view text, vector<hashed_string>& outNames )
     {
-        outListName.clear();
+        outNames.clear();
         string_view remaining = text;
         while ( remaining.empty() == false )
         {
@@ -416,10 +416,10 @@ namespace sw::editor
             const bool  bHeader = StringUtil::parseDecimalPrefix( remaining, length, afterLength, remaining.size() ) && afterLength.empty() == false && afterLength.front() == ':';
             if ( bHeader == false || length > afterLength.size() - 1 )
             {
-                outListName.clear();
+                outNames.clear();
                 return false;
             }
-            outListName.push_back( hashed_string( afterLength.substr( 1, static_cast<size_t>( length ) ) ) );
+            outNames.push_back( hashed_string( afterLength.substr( 1, static_cast<size_t>( length ) ) ) );
             remaining = afterLength.substr( 1 + static_cast<size_t>( length ) );
         }
         return true;
@@ -427,13 +427,13 @@ namespace sw::editor
 
     bool AudioGraphViewModel::removeNode( AudioGraphDef& inoutDef, uint32 nodeIndex )
     {
-        if ( nodeIndex >= inoutDef._listNode.size() )
+        if ( nodeIndex >= inoutDef._nodes.size() )
             return false;
-        const hashed_string name = inoutDef._listNode[nodeIndex]._name;
-        VectorUtil::removeAt( inoutDef._listNode, nodeIndex );
-        for ( AudioGraphNodeDef& node : inoutDef._listNode )
+        const hashed_string name = inoutDef._nodes[nodeIndex]._name;
+        VectorUtil::removeAt( inoutDef._nodes, nodeIndex );
+        for ( AudioGraphNodeDef& node : inoutDef._nodes )
         {
-            (void)VectorUtil::removeValue( node._listInput, name );
+            (void)VectorUtil::removeValue( node._inputs, name );
         }
         if ( inoutDef._output == name )
             inoutDef._output = hashed_string{};
@@ -442,9 +442,9 @@ namespace sw::editor
 
     void AudioGraphViewModel::replaceNodeReferences( AudioGraphDef& inoutDef, const hashed_string& oldName, const hashed_string& newName )
     {
-        for ( AudioGraphNodeDef& node : inoutDef._listNode )
+        for ( AudioGraphNodeDef& node : inoutDef._nodes )
         {
-            for ( hashed_string& input : node._listInput )
+            for ( hashed_string& input : node._inputs )
             {
                 if ( input.isEqual( oldName, TextCase::Exact ) )
                     input = newName;
@@ -456,28 +456,28 @@ namespace sw::editor
 
     bool AudioGraphViewModel::layoutIfUnplaced( AudioGraphDef& inoutDef )
     {
-        for ( const AudioGraphNodeDef& node : inoutDef._listNode )
+        for ( const AudioGraphNodeDef& node : inoutDef._nodes )
         {
             const bool bPlaced = node._editorPosition._x != 0.0f || node._editorPosition._y != 0.0f;
             if ( bPlaced )
                 return false;
         }
-        vector<uint32> listOrder;
-        if ( inoutDef._listNode.empty() || inoutDef.makeProcessingOrder( listOrder ) == false )
+        vector<uint32> orders;
+        if ( inoutDef._nodes.empty() || inoutDef.makeProcessingOrder( orders ) == false )
             return false;
         // 깊이 = 가장 깊은 입력 + 1(처리 순서대로 구하므로 입력이 먼저 정해진다).
-        vector<uint32> listDepth( inoutDef._listNode.size(), 0 );
-        vector<uint32> listRowCount( inoutDef._listNode.size() + 1, 0 );
-        for ( const uint32 nodeIndex : listOrder )
+        vector<uint32> depths( inoutDef._nodes.size(), 0 );
+        vector<uint32> rowCounts( inoutDef._nodes.size() + 1, 0 );
+        for ( const uint32 nodeIndex : orders )
         {
-            AudioGraphNodeDef& node  = inoutDef._listNode[nodeIndex];
+            AudioGraphNodeDef& node  = inoutDef._nodes[nodeIndex];
             uint32             depth = 0;
-            for ( const hashed_string& input : node._listInput )
+            for ( const hashed_string& input : node._inputs )
             {
-                depth = MathUtil::max( depth, listDepth[inoutDef.findNodeIndex( input ).value()] + 1u ); // 처리 순서를 만든 그래프라 입력은 모두 있다
+                depth = MathUtil::max( depth, depths[inoutDef.findNodeIndex( input ).value()] + 1u ); // 처리 순서를 만든 그래프라 입력은 모두 있다
             }
-            listDepth[nodeIndex] = depth;
-            const uint32 row     = listRowCount[depth]++;
+            depths[nodeIndex]    = depth;
+            const uint32 row     = rowCounts[depth]++;
             node._editorPosition = float2{ static_cast<float32>( depth ) * kLayoutColumnWidth, static_cast<float32>( row ) * kLayoutRowHeight };
         }
         // 배치가 그래프만으로 정해지므로 모두 원점으로 남는 그래프(노드 하나)는 다음에 다시 놓여도 같은 자리다. 첫 노드를 띄우는 표시는 두지 않는다.

@@ -111,7 +111,7 @@ namespace sw
         PROPERTY( MaxCount = LeaderboardLimit::kMaxIDSize )
         string _boardID{}; ///< 상한은 `LeaderboardLimit::kMaxIDSize` 와 같다
         PROPERTY( MaxCount = LeaderboardLimit::kMaxScoresOfCount )
-        vector<AccountID> _listAccountID{}; ///< 클라이언트가 친구 목록에 자기를 더해 보낸다. 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다
+        vector<AccountID> _accountIDs{}; ///< 클라이언트가 친구 목록에 자기를 더해 보낸다. 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다
     };
 
     /** @brief 순위 목록의 응답입니다(`GetTop` · `GetAround` · `GetScoresOf`). */
@@ -120,7 +120,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxScoresOfCount )
-        vector<LeaderboardEntry> _listEntry{}; ///< 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다. 순위 조회는 `kMaxPage` 까지 담는다
+        vector<LeaderboardEntry> _entryList{}; ///< 상한은 `LeaderboardLimit::kMaxScoresOfCount` 와 같다. 순위 조회는 `kMaxPage` 까지 담는다
         PROPERTY()
         uint64 _periodID{ 0 };
         PROPERTY()
@@ -133,7 +133,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxStatCount )
-        vector<LeaderboardStat> _listStat{}; ///< 상한은 `LeaderboardLimit::kMaxStatCount` 와 같다
+        vector<LeaderboardStat> _stats{}; ///< 상한은 `LeaderboardLimit::kMaxStatCount` 와 같다
         PROPERTY( MaxCount = LeaderboardLimit::kMaxIDSize )
         string _nextCursor{}; ///< 쪽이 가득 찼으면 다음 요청의 `_cursor` 이다. 비면 더 없다
     };
@@ -155,7 +155,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxAchievementCount )
-        vector<UnlockedAchievement> _listAchievement{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
+        vector<UnlockedAchievement> _achievements{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
         PROPERTY( MaxCount = LeaderboardLimit::kMaxIDSize )
         string _nextCursor{}; ///< 쪽이 가득 찼으면 다음 요청의 `_cursor` 이다. 비면 더 없다
     };
@@ -166,7 +166,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = LeaderboardLimit::kMaxAchievementCount )
-        vector<AchievementProgress> _listProgress{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
+        vector<AchievementProgress> _progressList{}; ///< 상한은 `LeaderboardLimit::kMaxAchievementCount` 와 같다
     };
 
     /** @brief 시즌 결과(`GetSeasonResult`)의 응답입니다. */

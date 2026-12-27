@@ -26,8 +26,8 @@ namespace sw
     void InvestigationComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _location.empty() && _listLocation.empty() == false )
-            _location = _listLocation.front()._id;
+        if ( _location.empty() && _locations.empty() == false )
+            _location = _locations.front()._id;
         showLocation();
     }
 
@@ -41,7 +41,7 @@ namespace sw
     bool InvestigationComponent::move( string_view locationID )
     {
         const hashed_string id( locationID );
-        const bool          bKnown = VectorUtil::findBy<&InvestigationLocation::_id>( _listLocation, id ) != nullptr;
+        const bool          bKnown = VectorUtil::findBy<&InvestigationLocation::_id>( _locations, id ) != nullptr;
         if ( bKnown == false || findIdleRunner() == nullptr )
             return false;
         _location = id;
@@ -69,7 +69,7 @@ namespace sw
         if ( bReady == false || pRunner->getRecord().getEvidence().hasClue( clueID ) == false )
             return false;
         const InvestigationReaction* pOther = nullptr;
-        for ( const InvestigationReaction& reaction : _listReaction )
+        for ( const InvestigationReaction& reaction : _reactions )
         {
             if ( reaction._spot != pSpot->_id )
                 continue;
@@ -93,7 +93,7 @@ namespace sw
         const ClueBoard&    evidence = pRunner->getRecord().getEvidence();
         if ( evidence.hasClue( first ) == false || evidence.hasClue( second ) == false )
             return false;
-        for ( const InvestigationDeduction& logic : _listLogic )
+        for ( const InvestigationDeduction& logic : _logics )
         {
             if ( ClueLink{ logic._first, logic._second }.isSame( first, second ) )
                 return pRunner->startDialogue( logic._node );
@@ -103,10 +103,10 @@ namespace sw
 
     uint32 InvestigationComponent::countRemaining() const
     {
-        vector<const InvestigationSpot*> listSpot;
-        collectOpenSpots( listSpot );
+        vector<const InvestigationSpot*> spots;
+        collectOpenSpots( spots );
         uint32 count = 0;
-        for ( const InvestigationSpot* pSpot : listSpot )
+        for ( const InvestigationSpot* pSpot : spots )
         {
             if ( _examined.hasClue( pSpot->_id ) == false )
                 ++count;
@@ -114,17 +114,17 @@ namespace sw
         return count;
     }
 
-    void InvestigationComponent::collectOpenSpots( vector<const InvestigationSpot*>& outListSpot ) const
+    void InvestigationComponent::collectOpenSpots( vector<const InvestigationSpot*>& outSpots ) const
     {
-        outListSpot.clear();
+        outSpots.clear();
         const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr )
             return;
-        for ( const InvestigationSpot& spot : _listSpot )
+        for ( const InvestigationSpot& spot : _spots )
         {
             const bool bUnlocked = spot._requires.empty() || pRunner->getRecord().getEvidence().hasClue( spot._requires );
             if ( spot._location == _location && bUnlocked )
-                outListSpot.push_back( &spot );
+                outSpots.push_back( &spot );
         }
     }
 
@@ -138,9 +138,9 @@ namespace sw
 
     const InvestigationSpot* InvestigationComponent::findOpenSpot( const hashed_string& spotID ) const
     {
-        vector<const InvestigationSpot*> listSpot;
-        collectOpenSpots( listSpot );
-        return VectorUtil::findBy<&InvestigationSpot::_id>( listSpot, spotID );
+        vector<const InvestigationSpot*> spots;
+        collectOpenSpots( spots );
+        return VectorUtil::findBy<&InvestigationSpot::_id>( spots, spotID );
     }
 
     void InvestigationComponent::showLocation()
@@ -148,7 +148,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        for ( const InvestigationLocation& location : _listLocation )
+        for ( const InvestigationLocation& location : _locations )
         {
             GameObject* const pObject = location._object.isValid() ? pManager->resolveGameObject( location._object ) : nullptr;
             if ( pObject != nullptr )

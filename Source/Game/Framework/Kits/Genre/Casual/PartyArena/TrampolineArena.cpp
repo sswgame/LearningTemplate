@@ -51,7 +51,7 @@ namespace sw
 
             static const hashed_string& getTeamName( int32 player )
             {
-                return Names::get()._arrTeam[static_cast<size_t>( MathUtil::clamp( player, 0, kMaxPlayers - 1 ) )];
+                return Names::get()._teams[static_cast<size_t>( MathUtil::clamp( player, 0, kMaxPlayers - 1 ) )];
             }
 
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
@@ -63,7 +63,7 @@ namespace sw
                 hashed_string _knockbackTaken{ TrampolineItemName::kKnockbackTaken };
                 hashed_string _knockbackDealt{ TrampolineItemName::kKnockbackDealt };
                 hashed_string _shield{ TrampolineItemName::kShield };
-                hashed_string _arrTeam[kMaxPlayers]{ hashed_string{ "Player1" }, hashed_string{ "Player2" }, hashed_string{ "Player3" }, hashed_string{ "Player4" } };
+                hashed_string _teams[kMaxPlayers]{ hashed_string{ "Player1" }, hashed_string{ "Player2" }, hashed_string{ "Player3" }, hashed_string{ "Player4" } };
 
                 static const Names& get()
                 {
@@ -115,7 +115,7 @@ namespace sw
     } // namespace
 
     TrampolineArena::TrampolineArena()
-        : _listPlayer{}
+        : _players{}
         , _eventBuffer{}
         , _settings{}
         , _judge{}
@@ -148,9 +148,9 @@ namespace sw
         }
         // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
         bool                         bItemsComplete = true;
-        const vector<SpawnEntryDef>  listNoEntry;
-        const vector<SpawnEntryDef>& listEntry = pItems != nullptr ? pItems->getEntries() : listNoEntry;
-        for ( const SpawnEntryDef& entry : listEntry )
+        const vector<SpawnEntryDef>  noEntries;
+        const vector<SpawnEntryDef>& entries = pItems != nullptr ? pItems->getEntries() : noEntries;
+        for ( const SpawnEntryDef& entry : entries )
         {
             if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._id ) != nullptr )
                 continue;
@@ -163,14 +163,14 @@ namespace sw
         _settings     = settings;
         _pItemCatalog = pItemCatalog;
         // 튕김 판정 창은 설정(디렉터의 PROPERTY)이 정한다 — 좁은 것부터.
-        vector<TimingWindow> listWindow( 2 );
-        listWindow[0]._grade      = hashed_string( "Perfect" );
-        listWindow[0]._earlyWidth = settings._perfectWindow;
-        listWindow[0]._lateWidth  = settings._perfectWindow;
-        listWindow[1]._grade      = hashed_string( "Good" );
-        listWindow[1]._earlyWidth = settings._goodWindow;
-        listWindow[1]._lateWidth  = settings._goodWindow;
-        _judge.setWindows( listWindow );
+        vector<TimingWindow> windows( 2 );
+        windows[0]._grade      = hashed_string( "Perfect" );
+        windows[0]._earlyWidth = settings._perfectWindow;
+        windows[0]._lateWidth  = settings._perfectWindow;
+        windows[1]._grade      = hashed_string( "Good" );
+        windows[1]._earlyWidth = settings._goodWindow;
+        windows[1]._lateWidth  = settings._goodWindow;
+        _judge.setWindows( windows );
 
         MatchRules match;
         match._timeLimit    = roundTime;
@@ -179,8 +179,8 @@ namespace sw
         match._assistSpan   = _settings._creditSpan;
         match._scorePerKill = _settings._ringOutScore;
         _match.initialize( match, StepSeconds{ _settings._step } );
-        _listPlayer.clear();
-        _listPlayer.resize( static_cast<size_t>( playerCount ) );
+        _players.clear();
+        _players.resize( static_cast<size_t>( playerCount ) );
         for ( int32 player = 0; player < playerCount; ++player )
         {
             const int32 team = _match.addTeam( Internal::getTeamName( player ) );
@@ -208,10 +208,10 @@ namespace sw
 
     void TrampolineArena::setInput( int32 player, const TrampolineInput& input )
     {
-        if ( VectorUtil::isValidIndex( _listPlayer, player ) == false )
+        if ( VectorUtil::isValidIndex( _players, player ) == false )
             return;
         // 눌림은 다음 걸음까지 모은다(프레임이 걸음보다 잦아도 잃지 않게 하려는 것이다).
-        TrampolineInput& stored = _listPlayer[static_cast<size_t>( player )]._input;
+        TrampolineInput& stored = _players[static_cast<size_t>( player )]._input;
         stored._moveX           = input._moveX;
         stored._moveZ           = input._moveZ;
         stored._bJumpPressed |= input._bJumpPressed;
@@ -251,10 +251,10 @@ namespace sw
         for ( const MatchEvent& event : _match.takeEvents() )
         {
             const bool bRespawnEvent = event._type == MatchEvent::Type::Respawned && event._participant.has_value();
-            if ( bRespawnEvent && VectorUtil::isValidIndex( _listPlayer, *event._participant ) )
+            if ( bRespawnEvent && VectorUtil::isValidIndex( _players, *event._participant ) )
                 respawn( *event._participant );
         }
-        for ( TrampolinePlayer& body : _listPlayer )
+        for ( TrampolinePlayer& body : _players )
         {
             body._input._bJumpPressed   = SW_FALSE;
             body._input._bAttackPressed = SW_FALSE;
@@ -302,34 +302,34 @@ namespace sw
         return _settings._baseBounceHeight + static_cast<float32>( clamped ) * _settings._comboHeightStep;
     }
 
-    void TrampolineArena::computeRoundScores( vector<int32>& outListScore ) const
+    void TrampolineArena::computeRoundScores( vector<int32>& outScores ) const
     {
-        outListScore.clear();
+        outScores.clear();
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
             const MatchTeam* pTeam = _match.findTeam( player );
-            outListScore.push_back( pTeam != nullptr ? pTeam->_score : 0 );
+            outScores.push_back( pTeam != nullptr ? pTeam->_score : 0 );
         }
     }
 
     const TrampolinePlayer* TrampolineArena::findPlayer( int32 player ) const
     {
-        return VectorUtil::findAt( _listPlayer, player );
+        return VectorUtil::findAt( _players, player );
     }
 
-    void TrampolineArena::pollEvents( vector<TrampolineEvent>& outListEvent )
+    void TrampolineArena::pollEvents( vector<TrampolineEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void TrampolineArena::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 판 걸음 수 · 고정 걸음 타이머 · 경기(번호 검사는 경기의 `ReadValidate`)
-        io.expect( static_cast<uint32>( _listPlayer.size() ) );
+        io.expect( static_cast<uint32>( _players.size() ) );
         if ( io.isOk() == false )
             return;
-        const int32 peopleCount = static_cast<int32>( _listPlayer.size() );
-        for ( TrampolinePlayer& body : _listPlayer )
+        const int32 peopleCount = static_cast<int32>( _players.size() );
+        for ( TrampolinePlayer& body : _players )
         {
             TrampolineArenaInternal::serializePlayer( io, peopleCount, _settings._maxCombo, _stepCount, body );
         }
@@ -345,7 +345,7 @@ namespace sw
             // 진행 중이면 몸과 경기가 함께 움직인다. 어긋나면 탈락한 몸이 오지 않을 부활을 기다리거나, 산 몸이 부활 지점으로 튄다.
             for ( int32 player = 0; player < peopleCount; ++player )
             {
-                const bool bRespawning = _listPlayer[static_cast<size_t>( player )]._state == TrampolinePlayerState::Respawning;
+                const bool bRespawning = _players[static_cast<size_t>( player )]._state == TrampolinePlayerState::Respawning;
                 io.validate( bRespawning != ( _match.findParticipant( player )->_bAlive == SW_TRUE ) );
             }
         }
@@ -364,7 +364,7 @@ namespace sw
     void TrampolineArena::updatePlayer( int32 player, StepSeconds step )
     {
         const float32     deltaTime = step.count();
-        TrampolinePlayer& body      = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body      = _players[static_cast<size_t>( player )];
         body._attackCooldown.update( step );
         body._stunTimer.update( step );
         body._invulnerableTimer.update( step );
@@ -404,7 +404,7 @@ namespace sw
     void TrampolineArena::updateContact( int32 player, StepSeconds step )
     {
         using Internal         = TrampolineArenaInternal;
-        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body = _players[static_cast<size_t>( player )];
         // 닿기 전 창 안에서 미리 누른 입력이 있으면 그것을, 없으면 닿은 뒤 처음 누른 입력을 쓴다(연타해도 늦어지지 않게 하려는 것이다).
         const bool bTooEarly   = body._jumpPressStep.has_value() && *body._jumpPressStep < body._landStep &&
                                  body._landStep.getElapsedSince( *body._jumpPressStep, step ).count() > _judge.getEarliestWidth();
@@ -422,7 +422,7 @@ namespace sw
     {
         const float32 deltaTime      = step.count();
         using Internal               = TrampolineArenaInternal;
-        TrampolinePlayer&      body  = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer&      body  = _players[static_cast<size_t>( player )];
         const TrampolineInput& input = body._input;
         if ( input._bJumpPressed == SW_TRUE )
             body._jumpPressStep = _stepCount;
@@ -508,7 +508,7 @@ namespace sw
     void TrampolineArena::land( int32 player )
     {
         using Internal         = TrampolineArenaInternal;
-        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body = _players[static_cast<size_t>( player )];
         body._position._y      = 0.0f;
         body._velocity         = float3{};
         body._state            = TrampolinePlayerState::Contact;
@@ -523,7 +523,7 @@ namespace sw
         int32 pushed    = 0;
         for ( int32 other = 0; other < getPlayerCount(); ++other )
         {
-            TrampolinePlayer& target           = _listPlayer[static_cast<size_t>( other )];
+            TrampolinePlayer& target           = _players[static_cast<size_t>( other )];
             const bool        bSkipPoundTarget = other == player || target.isOnBoard() == false || target._invulnerableTimer.isActive() || target._position._y >= _settings._poundHitHeight;
             if ( bSkipPoundTarget )
                 continue;
@@ -543,7 +543,7 @@ namespace sw
 
     void TrampolineArena::launch( int32 player, const TimingWindow* pWindow )
     {
-        TrampolinePlayer& body     = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body     = _players[static_cast<size_t>( player )];
         const bool        bSuccess = pWindow != nullptr && pWindow->_bBreaksCombo == SW_FALSE;
         if ( bSuccess )
         {
@@ -578,13 +578,13 @@ namespace sw
         const float32 reach = _settings._bodyRadius * 2.0f + _settings._attackRadius;
         for ( int32 attacker = 0; attacker < getPlayerCount(); ++attacker )
         {
-            TrampolinePlayer& body              = _listPlayer[static_cast<size_t>( attacker )];
+            TrampolinePlayer& body              = _players[static_cast<size_t>( attacker )];
             const bool        bSkipDashAttacker = body._attackTimer.isActive() == false || body._bHitThisDash == SW_TRUE || body._state != TrampolinePlayerState::Air;
             if ( bSkipDashAttacker )
                 continue;
             for ( int32 victim = 0; victim < getPlayerCount(); ++victim )
             {
-                TrampolinePlayer& target          = _listPlayer[static_cast<size_t>( victim )];
+                TrampolinePlayer& target          = _players[static_cast<size_t>( victim )];
                 const bool        bSkipDashTarget = victim == attacker || target.isOnBoard() == false || target._invulnerableTimer.isActive();
                 if ( bSkipDashTarget )
                     continue;
@@ -601,7 +601,7 @@ namespace sw
 
     bool TrampolineArena::knockBack( int32 victim, int32 attacker, const float3& direction, float32 strength )
     {
-        TrampolinePlayer& target = _listPlayer[static_cast<size_t>( victim )];
+        TrampolinePlayer& target = _players[static_cast<size_t>( victim )];
         // 방패 검사를 돌진에만 두어 내려찍기가 방패를 뚫었다.
         if ( target._bShield == SW_TRUE )
         {
@@ -626,7 +626,7 @@ namespace sw
 
     void TrampolineArena::ringOut( int32 player )
     {
-        TrampolinePlayer&     body    = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer&     body    = _players[static_cast<size_t>( player )];
         const bool            bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
                                         _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditSpan.toSecondsFloat32();
         const optional<int32> credit  = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
@@ -641,7 +641,7 @@ namespace sw
 
     void TrampolineArena::respawn( int32 player )
     {
-        TrampolinePlayer&     body  = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer&     body  = _players[static_cast<size_t>( player )];
         const TrampolineInput input = body._input;
         body                        = TrampolinePlayer{};
         body._input                 = input;
@@ -655,7 +655,7 @@ namespace sw
     {
         for ( int32 player = 0; player < getPlayerCount(); ++player )
         {
-            const TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+            const TrampolinePlayer& body = _players[static_cast<size_t>( player )];
             PartyItemInstance       item;
             if ( body.isOnBoard() == false || spawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
                 continue;
@@ -689,7 +689,7 @@ namespace sw
         const TrampolinePlayer* const pBody = findPlayer( player );
         if ( pBody == nullptr || pBody->isOnBoard() == false )
             return false;
-        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body = _players[static_cast<size_t>( player )];
         body._position         = position;
         body._velocity         = float3{};
         body._state            = TrampolinePlayerState::Air;
@@ -702,7 +702,7 @@ namespace sw
 
     void TrampolineArena::applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party )
     {
-        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body = _players[static_cast<size_t>( player )];
         if ( party._effect == TrampolineArenaInternal::getSuperBounceName() )
         {
             body._bSuperBounce = SW_TRUE;

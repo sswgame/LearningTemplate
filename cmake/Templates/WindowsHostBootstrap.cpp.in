@@ -60,30 +60,30 @@ namespace
     constexpr wchar_t kCodeImageName[]        = L"@SW_HOST_CODE_IMAGE_NAME@";
     constexpr wchar_t kCodeImageGroupName[]   = L"@SW_HOST_CODE_IMAGE_GROUP@";
 
-    constexpr const wchar_t* kArrModuleGroupName[] = { @SW_HOST_MODULE_GROUP_LITERALS@ }; // cmake `SW_MODULE_GROUPS`
+    constexpr const wchar_t* kModuleGroupNames[] = { @SW_HOST_MODULE_GROUP_LITERALS@ }; // cmake `SW_MODULE_GROUPS`
 
     constexpr size_t kPathCapacity = 32768; // 긴 경로 한도(매니페스트 longPathAware)
 
     struct WindowsHostBootstrapInternal
     {
-        /** @brief 실행 파일 폴더(끝 구분자 없음)를 @p arrPath 에 씁니다. 얻지 못했거나 버퍼에 잘렸으면 false 입니다. */
-        static bool readExecutableFolder( wchar_t ( &arrPath )[kPathCapacity] )
+        /** @brief 실행 파일 폴더(끝 구분자 없음)를 @p paths 에 씁니다. 얻지 못했거나 버퍼에 잘렸으면 false 입니다. */
+        static bool readExecutableFolder( wchar_t ( &paths )[kPathCapacity] )
         {
-            DWORD length = GetModuleFileNameW( nullptr, arrPath, static_cast<DWORD>( kPathCapacity ) );
+            DWORD length = GetModuleFileNameW( nullptr, paths, static_cast<DWORD>( kPathCapacity ) );
             if ( length == 0 || length >= kPathCapacity )
                 return false;
-            while ( length > 0 && arrPath[length - 1] != L'\\' && arrPath[length - 1] != L'/' )
+            while ( length > 0 && paths[length - 1] != L'\\' && paths[length - 1] != L'/' )
                 --length;
             if ( length == 0 )
                 return false;
-            arrPath[length - 1] = L'\0';
+            paths[length - 1] = L'\0';
             return true;
         }
 
-        /** @brief `<folder>\<name>` 을 @p arrPath 에 씁니다. 잘리면 false 입니다. */
-        static bool joinPath( wchar_t ( &arrPath )[kPathCapacity], const wchar_t* pFolder, const wchar_t* pName )
+        /** @brief `<folder>\<name>` 을 @p paths 에 씁니다. 잘리면 false 입니다. */
+        static bool joinPath( wchar_t ( &paths )[kPathCapacity], const wchar_t* pFolder, const wchar_t* pName )
         {
-            return SUCCEEDED( StringCchPrintfW( arrPath, kPathCapacity, L"%s\\%s", pFolder, pName ) );
+            return SUCCEEDED( StringCchPrintfW( paths, kPathCapacity, L"%s\\%s", pFolder, pName ) );
         }
 
         /** @brief @p pFolder 를 DLL 사용자 검색 폴더에 더합니다. 폴더가 없으면 더할 것이 없어 true 입니다(서드파티 DLL 이 없는 구성). */
@@ -102,14 +102,14 @@ namespace
         static int reportFailure( const char* pStep, const wchar_t* pSubject )
         {
             const unsigned long error = GetLastError(); // 아래 변환이 덮기 전에 읽는다
-            static char         s_arrSubject[kPathCapacity * 3];
-            static char         s_arrLine[sizeof( s_arrSubject ) + 256];
-            if ( WideCharToMultiByte( CP_UTF8, 0, pSubject, -1, s_arrSubject, static_cast<int>( sizeof( s_arrSubject ) ), nullptr, nullptr ) == 0 )
-                s_arrSubject[0] = '\0';
-            (void)StringCchPrintfA( s_arrLine, sizeof( s_arrLine ), "[Bootstrap] %s 실패(Win32 오류 %lu): %s\n", pStep, error, s_arrSubject ); // 잘려도 끝은 널이다
+            static char         s_subjects[kPathCapacity * 3];
+            static char         s_lines[sizeof( s_subjects ) + 256];
+            if ( WideCharToMultiByte( CP_UTF8, 0, pSubject, -1, s_subjects, static_cast<int>( sizeof( s_subjects ) ), nullptr, nullptr ) == 0 )
+                s_subjects[0] = '\0';
+            (void)StringCchPrintfA( s_lines, sizeof( s_lines ), "[Bootstrap] %s 실패(Win32 오류 %lu): %s\n", pStep, error, s_subjects ); // 잘려도 끝은 널이다
             DWORD written = 0;
-            (void)WriteFile( GetStdHandle( STD_ERROR_HANDLE ), s_arrLine, static_cast<DWORD>( lstrlenA( s_arrLine ) ), &written, nullptr ); // 보고할 곳이 없으면 아래 디버거 출력뿐이다
-            OutputDebugStringA( s_arrLine );                                                                                                 // 프로세스 코드 페이지가 UTF-8 이다(WindowsProcess.manifest)
+            (void)WriteFile( GetStdHandle( STD_ERROR_HANDLE ), s_lines, static_cast<DWORD>( lstrlenA( s_lines ) ), &written, nullptr ); // 보고할 곳이 없으면 아래 디버거 출력뿐이다
+            OutputDebugStringA( s_lines );                                                                                                 // 프로세스 코드 페이지가 UTF-8 이다(WindowsProcess.manifest)
             return static_cast<int>( sw::ProcessExitCode::InitializationFailed );
         }
     };
@@ -119,35 +119,35 @@ int main( int argc, char* pArgv[] )
 {
     using Internal = WindowsHostBootstrapInternal;
 
-    static wchar_t s_arrBinFolder[kPathCapacity];
-    static wchar_t s_arrThirdPartyFolder[kPathCapacity];
-    static wchar_t s_arrModuleFolder[kPathCapacity];
-    static wchar_t s_arrGroupFolder[kPathCapacity];
-    static wchar_t s_arrImagePath[kPathCapacity];
-    if ( Internal::readExecutableFolder( s_arrBinFolder ) == false )
+    static wchar_t s_binFolders[kPathCapacity];
+    static wchar_t s_thirdPartyFolders[kPathCapacity];
+    static wchar_t s_moduleFolders[kPathCapacity];
+    static wchar_t s_groupFolders[kPathCapacity];
+    static wchar_t s_imagePaths[kPathCapacity];
+    if ( Internal::readExecutableFolder( s_binFolders ) == false )
         return Internal::reportFailure( "GetModuleFileNameW", L"" );
     if ( SetDefaultDllDirectories( LOAD_LIBRARY_SEARCH_DEFAULT_DIRS ) == FALSE )
-        return Internal::reportFailure( "SetDefaultDllDirectories", s_arrBinFolder );
+        return Internal::reportFailure( "SetDefaultDllDirectories", s_binFolders );
 
-    if ( Internal::joinPath( s_arrThirdPartyFolder, s_arrBinFolder, kThirdPartyFolderName ) == false || Internal::addSearchFolder( s_arrThirdPartyFolder ) == false )
-        return Internal::reportFailure( "AddDllDirectory", s_arrThirdPartyFolder );
-    if ( Internal::joinPath( s_arrModuleFolder, s_arrBinFolder, kModuleFolderName ) == false )
-        return Internal::reportFailure( "경로 조립", s_arrBinFolder );
-    for ( const wchar_t* pGroupName : kArrModuleGroupName )
+    if ( Internal::joinPath( s_thirdPartyFolders, s_binFolders, kThirdPartyFolderName ) == false || Internal::addSearchFolder( s_thirdPartyFolders ) == false )
+        return Internal::reportFailure( "AddDllDirectory", s_thirdPartyFolders );
+    if ( Internal::joinPath( s_moduleFolders, s_binFolders, kModuleFolderName ) == false )
+        return Internal::reportFailure( "경로 조립", s_binFolders );
+    for ( const wchar_t* pGroupName : kModuleGroupNames )
     {
-        if ( Internal::joinPath( s_arrGroupFolder, s_arrModuleFolder, pGroupName ) == false || Internal::addSearchFolder( s_arrGroupFolder ) == false )
-            return Internal::reportFailure( "AddDllDirectory", s_arrGroupFolder );
+        if ( Internal::joinPath( s_groupFolders, s_moduleFolders, pGroupName ) == false || Internal::addSearchFolder( s_groupFolders ) == false )
+            return Internal::reportFailure( "AddDllDirectory", s_groupFolders );
     }
-    if ( Internal::joinPath( s_arrGroupFolder, s_arrModuleFolder, kCodeImageGroupName ) == false || Internal::joinPath( s_arrImagePath, s_arrGroupFolder, kCodeImageName ) == false )
-        return Internal::reportFailure( "경로 조립", s_arrModuleFolder );
+    if ( Internal::joinPath( s_groupFolders, s_moduleFolders, kCodeImageGroupName ) == false || Internal::joinPath( s_imagePaths, s_groupFolders, kCodeImageName ) == false )
+        return Internal::reportFailure( "경로 조립", s_moduleFolders );
 
-    const HMODULE hImage = LoadLibraryExW( s_arrImagePath, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
+    const HMODULE hImage = LoadLibraryExW( s_imagePaths, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
     if ( hImage == nullptr )
-        return Internal::reportFailure( "LoadLibraryExW", s_arrImagePath ); // 126: 이미지나 그 의존 DLL 이 없다, 1114: DllMain(정적 초기화) 실패
+        return Internal::reportFailure( "LoadLibraryExW", s_imagePaths ); // 126: 이미지나 그 의존 DLL 이 없다, 1114: DllMain(정적 초기화) 실패
     swHostCodeImage       = hImage;
     const FARPROC address = GetProcAddress( hImage, sw::HostEntry::kSymbolName );
     if ( address == nullptr )
-        return Internal::reportFailure( "GetProcAddress(swHostMain)", s_arrImagePath );
+        return Internal::reportFailure( "GetProcAddress(swHostMain)", s_imagePaths );
 
     // FARPROC 은 인자 없는 함수 형식이라 진입 함수 형식으로 바로 바꾸면 clang 이 -Wcast-function-type 으로 알린다. 주소 하나를 옮기는 것이라 void* 를 거친다.
     sw::HostEntry::Function* const pEntry = reinterpret_cast<sw::HostEntry::Function*>( reinterpret_cast<void*>( address ) );

@@ -6,11 +6,11 @@
  *          게임 카탈로그는 `XMLCatalogElement`(칸 읽기에 `GameCatalog` 를 더한 줄)와 루트 읽기(`XMLCatalogLoader::readInDocumentOrder`)를 이 위에 둔다.
  * @code
  *     using Element = XMLElementRow<StyleReader>;
- *     static constexpr Element kArrElement[] = {
+ *     static constexpr Element kElements[] = {
  *         Element::of<&StyleReader::_theme>( "Theme" ).once(), // 설정 하나: 리플렉션 칸으로 읽는다
  *         Element::of<&StyleReader::readRule>( "Rule" ),       // 손 읽기 멤버 함수
  *     };
- *     return XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText::make( document ) ).isClean();
+ *     return XMLElementReadResult::readChildren( reader, node, context, kElements, XMLSourceText::make( document ) ).isClean();
  * @endcode
  */
 #pragma once
@@ -85,10 +85,10 @@ namespace sw
         [[maybe_unused]] uint8      _reserved  : 5;
 
         /** @brief 칸(또는 칸 안의 칸을 따라간 경로)이나 손 읽기 함수를 읽는 줄입니다. */
-        template <auto pFirst, auto... listRest>
+        template <auto pFirst, auto... rests>
         [[nodiscard]] static constexpr XMLElementRow of( const utf8* pName )
         {
-            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, listRest...>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
+            return XMLElementRow{ pName, nullptr, &readThrough<pFirst, rests...>, SW_TRUE, SW_FALSE, SW_FALSE, 0 };
         }
         /** @brief 이름이 @p pfnAccept 를 지나는 원소를 손 읽기 함수 @p pRead 로 읽는 줄입니다. 이름 줄을 먼저 보므로 표 끝에 둔다. */
         template <auto pRead>
@@ -125,42 +125,42 @@ namespace sw
 
     private:
         [[nodiscard]] static bool readNothing( TReader&, const XMLNode&, ValidationContext& ) { return true; }
-        template <auto pFirst, auto... listRest>
+        template <auto pFirst, auto... rests>
         [[nodiscard]] static bool readThrough( TReader& reader, const XMLNode& node, ValidationContext& context )
         {
             if constexpr ( std::is_member_function_pointer_v<decltype( pFirst )> )
             {
-                static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
+                static_assert( sizeof...( rests ) == 0, "a read function is the whole row" );
                 return ( reader.*pFirst )( node, context );
             }
             else if constexpr ( std::is_member_object_pointer_v<decltype( pFirst )> == false )
             {
-                static_assert( sizeof...( listRest ) == 0, "a read function is the whole row" );
+                static_assert( sizeof...( rests ) == 0, "a read function is the whole row" );
                 return pFirst( reader, node, context );
             }
             else
             {
-                return TValueRead::read( findMember<pFirst, listRest...>( reader ), node, context );
+                return TValueRead::read( findMember<pFirst, rests...>( reader ), node, context );
             }
         }
-        template <auto pFirst, auto... listRest, typename TObject>
+        template <auto pFirst, auto... rests, typename TObject>
         [[nodiscard]] static auto& findMember( TObject& object )
         {
-            if constexpr ( sizeof...( listRest ) == 0 )
+            if constexpr ( sizeof...( rests ) == 0 )
                 return object.*pFirst;
             else
-                return findMember<listRest...>( object.*pFirst );
+                return findMember<rests...>( object.*pFirst );
         }
     };
 
     template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
+    XMLElementReadResult XMLElementReadResult::readChildren( TReader& reader, const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
                                                              const XMLSourceText& source )
     {
-        XMLElementReadResult result = validateNames( parent, context, arrElement, source );
+        XMLElementReadResult result = validateNames( parent, context, elements, source );
         for ( const XMLNode node : parent.children() )
         {
-            for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+            for ( const XMLElementRow<TReader, TValueRead>& element : elements )
             {
                 if ( element.isRowElement( node.getName() ) )
                 {
@@ -174,10 +174,10 @@ namespace sw
 
     template <typename TReader, typename TValueRead, size_t Count>
     XMLElementReadResult XMLElementReadResult::readChildrenInTableOrder( TReader& reader, const XMLNode& parent, ValidationContext& context,
-                                                                         const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count], const XMLSourceText& source )
+                                                                         const XMLElementRow<TReader, TValueRead> ( &elements )[Count], const XMLSourceText& source )
     {
-        XMLElementReadResult result = validateNames( parent, context, arrElement, source );
-        for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+        XMLElementReadResult result = validateNames( parent, context, elements, source );
+        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
         {
             for ( XMLNode node = element.findFrom( parent.findChild() ); node; node = element.findFrom( node.findNextSibling() ) )
             {
@@ -188,11 +188,11 @@ namespace sw
     }
 
     template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
+    XMLElementReadResult XMLElementReadResult::readElement( TReader& reader, const XMLNode& node, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
                                                             const XMLSourceText& source )
     {
         XMLElementReadResult result = makeStarted( context );
-        for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
         {
             if ( element.isRowElement( node.getName() ) )
             {
@@ -206,14 +206,14 @@ namespace sw
     }
 
     template <typename TReader, typename TValueRead, size_t Count>
-    XMLElementReadResult XMLElementReadResult::validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &arrElement )[Count],
+    XMLElementReadResult XMLElementReadResult::validateNames( const XMLNode& parent, ValidationContext& context, const XMLElementRow<TReader, TValueRead> ( &elements )[Count],
                                                               const XMLSourceText& source )
     {
         XMLElementReadResult result = makeStarted( context );
         for ( const XMLNode node : parent.children() )
         {
             bool bKnown = false;
-            for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+            for ( const XMLElementRow<TReader, TValueRead>& element : elements )
             {
                 bKnown = bKnown || element.isRowElement( node.getName() );
             }
@@ -222,7 +222,7 @@ namespace sw
             reportUnknown( context, source, parent, node );
             ++result._failedCount;
         }
-        for ( const XMLElementRow<TReader, TValueRead>& element : arrElement )
+        for ( const XMLElementRow<TReader, TValueRead>& element : elements )
         {
             const XMLNode first = element._bOnce == SW_TRUE ? element.findFrom( parent.findChild() ) : XMLNode{}; // `required` 줄은 `once` 이기도 하다
             if ( element._bRequired == SW_TRUE && first.isValid() == false )

@@ -68,26 +68,26 @@ namespace sw
              */
             static string describeLineDifference( string_view stored, string_view value )
             {
-                const vector<string_view>                 listStored = StringUtil::split( stored, "\r\n", StringUtil::kSplitDropEmpty );
-                const vector<string_view>                 listValue  = StringUtil::split( value, "\r\n", StringUtil::kSplitDropEmpty );
+                const vector<string_view>                 storedList = StringUtil::split( stored, "\r\n", StringUtil::kSplitDropEmpty );
+                const vector<string_view>                 values     = StringUtil::split( value, "\r\n", StringUtil::kSplitDropEmpty );
                 StringBuilder<constant::buffer::kMax1024> lines;
                 uint32                                    differing    = 0;
-                const auto                                appendOnlyIn = [&]( const vector<string_view>& listFrom, const vector<string_view>& listOther, const utf8* pSide )
+                const auto                                appendOnlyIn = [&]( const vector<string_view>& fromList, const vector<string_view>& otherList, const utf8* pSide )
                 {
-                    for ( const string_view line : listFrom )
+                    for ( const string_view line : fromList )
                     {
-                        if ( VectorUtil::contains( listOther, line ) )
+                        if ( VectorUtil::contains( otherList, line ) )
                             continue;
                         if ( differing < kMaxShownLines )
                             lines.appendFormat( "%#%# '%#'", differing == 0 ? "" : ", ", pSide, line );
                         ++differing;
                     }
                 };
-                appendOnlyIn( listStored, listValue, "stored only" );
+                appendOnlyIn( storedList, values, "stored only" );
                 const uint32 storedOnly = differing; // 기억한 줄 수와 견줄 것은 기억한 쪽에서 사라진 줄뿐이다 — 새 줄까지 더하면 "2 of 1 stored line(s)" 이 나온다
-                appendOnlyIn( listValue, listStored, "now only" );
+                appendOnlyIn( values, storedList, "now only" );
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "%# of %# stored line(s) differ, %# line(s) are new", storedOnly, static_cast<uint64>( listStored.size() ), differing - storedOnly );
+                text.appendFormat( "%# of %# stored line(s) differ, %# line(s) are new", storedOnly, static_cast<uint64>( storedList.size() ), differing - storedOnly );
                 if ( differing > 0 )
                     text.appendFormat( ": %#", lines.view() );
                 return text.toString();
@@ -98,20 +98,20 @@ namespace sw
     AutomationEvaluator::AutomationEvaluator( shared_ptr<AutomationLogPolicy> pLogPolicy )
         : _logCapture{}
         , _pLogPolicy{ std::move( pLogPolicy ) }
-        , _listFailure{}
-        , _listUpdatedGolden{}
-        , _listReferencedGolden{}
-        , _listNearLimitGolden{}
-        , _listGoldenSample{}
+        , _failures{}
+        , _updatedGoldenList{}
+        , _referencedGoldenList{}
+        , _nearLimitGoldenList{}
+        , _goldenSamples{}
         , _goldenPolicy{ unexpected( Error{ ErrorType::NotFound, "the golden policy is read when a scenario starts" } ) }
         , _goldenFolderID{}
         , _goldenPrefix{}
         , _goldenScenarioID{}
-        , _listUnhandledLog{}
-        , _listAllowedLogID{}
-        , _listMetricLine{}
-        , _listRecord{}
-        , _listWatch{}
+        , _unhandledLogs{}
+        , _allowedLogIDs{}
+        , _metricLines{}
+        , _records{}
+        , _watches{}
         , _stored{}
     {
         SW_ASSERT( _pLogPolicy != nullptr );
@@ -176,11 +176,11 @@ namespace sw
         return AutomationWatchRegistry::read( registration, query, outValue );
     }
 
-    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outbMatched, string& outMessage ) const
+    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& bOutMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
         AutomationWatchValue value{};
-        outbMatched = false;
+        bOutMatched = false;
         if ( readWatchValue( context, params._watch, params._target, params._key, text, value, outMessage ) == false )
             return false;
         using Rule                                           = Internal::WatchRule;
@@ -249,7 +249,7 @@ namespace sw
                     bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 }
                 bOk         = bSameAs ? bSame : bSame == false;
-                outbMatched = bOk;
+                bOutMatched = bOk;
                 if ( bBuild == false )
                     return true;
                 const utf8* pRule = bSameAs ? " same as " : " differs from ";
@@ -273,7 +273,7 @@ namespace sw
                 }
                 const float32 tolerance = params._tolerance.value_or( MathUtil::kLooseEpsilon );
                 bOk                     = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-                outbMatched             = bOk;
+                bOutMatched             = bOk;
                 if ( bBuild )
                     report( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 return true;
@@ -297,7 +297,7 @@ namespace sw
                     return false;
                 }
                 bOk         = *increaseMatch;
-                outbMatched = bOk;
+                bOutMatched = bOk;
                 if ( bBuild )
                     report( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
                 return true;
@@ -347,7 +347,7 @@ namespace sw
                 break;
             }
         }
-        outbMatched = bOk;
+        bOutMatched = bOk;
         if ( bBuild )
             report( "%# %#, got %#", subject, rule, valueText );
         return true;
@@ -370,13 +370,13 @@ namespace sw
             watch._target = params->_target;
             watch._key    = params->_key;
             if ( findWatchHistory( watch._watch, watch._target, watch._key ) == nullptr )
-                _listWatch.push_back( std::move( watch ) );
+                _watches.push_back( std::move( watch ) );
         }
     }
 
     const AutomationEvaluator::WatchHistory* AutomationEvaluator::findWatchHistory( string_view watch, string_view target, string_view key ) const
     {
-        for ( const WatchHistory& history : _listWatch )
+        for ( const WatchHistory& history : _watches )
         {
             const bool bSame = history._watch == watch && history._target == target && history._key == key;
             if ( bSame )
@@ -387,7 +387,7 @@ namespace sw
 
     void AutomationEvaluator::sampleWatches( IAutomationStepContext& context )
     {
-        for ( WatchHistory& watch : _listWatch )
+        for ( WatchHistory& watch : _watches )
         {
             // 프레임마다 도는 길이라 읽기 실패 · 주어 글(`readWatchValue` 의 outMessage)을 짓지 않는다 — 이력은 값이 바뀐 때만 적는다.
             const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watch._watch );
@@ -395,10 +395,10 @@ namespace sw
             if ( pRegistration == nullptr || readRegistered( context, *pRegistration, watch._target, watch._key, value ) == false )
                 continue;
             string text = AutomationStepArgsUtil::makeValueText( value );
-            if ( watch._listValue.empty() == false && watch._listValue.back() == text )
+            if ( watch._valueList.empty() == false && watch._valueList.back() == text )
                 continue;
-            watch._listValue.push_back( std::move( text ) );
-            watch._listFrame.push_back( context.getFrameIndex() );
+            watch._valueList.push_back( std::move( text ) );
+            watch._frames.push_back( context.getFrameIndex() );
         }
     }
 
@@ -407,40 +407,40 @@ namespace sw
         const AutomationExpectVisitedParams params = step.readValidatedProperties<AutomationExpectVisitedParams>();
         const WatchHistory* const           pWatch = findWatchHistory( params._watch, params._target, params._key );
         const uint32                        since  = params._since; // 적지 않으면 처음부터 본다
-        vector<string>                      listWant;
+        vector<string>                      wants;
         if ( params._is.has_value() )
         {
-            listWant.push_back( *params._is );
+            wants.push_back( *params._is );
         }
         else
         {
             // `sequence` 는 쉼표로 가른 값 목록이다(앞뒤 공백을 떼고 빈 항목은 버린다).
-            listWant = StringUtil::splitToStrings( params._sequence.value_or( string{} ), ",", StringUtil::kSplitTrimDropEmpty );
+            wants = StringUtil::splitToStrings( params._sequence.value_or( string{} ), ",", StringUtil::kSplitTrimDropEmpty );
         }
         // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
         size_t first = 0;
-        for ( size_t index = 0; pWatch != nullptr && index < pWatch->_listFrame.size(); ++index )
+        for ( size_t index = 0; pWatch != nullptr && index < pWatch->_frames.size(); ++index )
         {
-            if ( pWatch->_listFrame[index] <= since )
+            if ( pWatch->_frames[index] <= since )
                 first = index;
         }
         size_t                                   wantIndex = 0;
         StringBuilder<constant::buffer::kMax256> seen;
-        for ( size_t index = first; pWatch != nullptr && index < pWatch->_listValue.size(); ++index )
+        for ( size_t index = first; pWatch != nullptr && index < pWatch->_valueList.size(); ++index )
         {
-            seen.appendFormat( "%#%#@%#", seen.size() == 0 ? "" : " > ", pWatch->_listValue[index], pWatch->_listFrame[index] );
-            if ( wantIndex < listWant.size() && pWatch->_listValue[index] == listWant[wantIndex] )
+            seen.appendFormat( "%#%#@%#", seen.size() == 0 ? "" : " > ", pWatch->_valueList[index], pWatch->_frames[index] );
+            if ( wantIndex < wants.size() && pWatch->_valueList[index] == wants[wantIndex] )
                 ++wantIndex;
         }
-        if ( wantIndex == listWant.size() )
+        if ( wantIndex == wants.size() )
             return;
         StringBuilder<constant::buffer::kMax256> text;
         text.append( string_view{ params._watch } );
         if ( params._target.empty() == false || params._key.empty() == false )
             text.appendFormat( "(%#%#%#)", params._target, params._target.empty() || params._key.empty() ? "" : ", ", params._key );
         text.append( " never went through '" );
-        StringUtil::appendJoined( text, listWant, " > " );
-        text.appendFormat( "' since frame %# (missing '%#'), saw: %#", since, listWant[wantIndex], seen.size() == 0 ? string_view{ "no value" } : seen.view() );
+        StringUtil::appendJoined( text, wants, " > " );
+        text.appendFormat( "' since frame %# (missing '%#'), saw: %#", since, wants[wantIndex], seen.size() == 0 ? string_view{ "no value" } : seen.view() );
         context.recordFailure( step, text.view() );
     }
 
@@ -459,7 +459,7 @@ namespace sw
         AutomationRecord                   record{ context.getFrameIndex(), std::move( message ), AutomationStepArgsUtil::makeValueText( value ),
                                                    pRegistration != nullptr && pRegistration->_bMeasured };
         SW_LOG_INFO_ID( "Automation.Record", "[Scenario] record frame %# %#%# = %#", record._frame, record._watch, record._bMeasured ? " (measured)" : "", record._value );
-        _listRecord.push_back( std::move( record ) );
+        _records.push_back( std::move( record ) );
     }
 
     void AutomationEvaluator::runStore( IAutomationStepContext& context, const AutomationStep& step )
@@ -534,12 +534,12 @@ namespace sw
             context.recordFailureFormat( step, "the RHI backend '%#' is not in the cook table - no golden name for it", backendValue._text );
             return;
         }
-        _listDeferredImage.push_back( DeferredImageCheck{ &step, string( *backendTag ) } );
+        _deferredImages.push_back( DeferredImageCheck{ &step, string( *backendTag ) } );
     }
 
     void AutomationEvaluator::deferExpectImagesDiffer( const AutomationStep& step )
     {
-        _listDeferredImagesDiffer.push_back( &step );
+        _deferredImagesDiffers.push_back( &step );
     }
 
     void AutomationEvaluator::evaluateImagesDiffer( IAutomationStepContext& context, const AutomationStep& step )
@@ -578,7 +578,7 @@ namespace sw
         line.appendFormat( "%# vs %#: %#%% differing (at least %#%%)", params._first, params._second, to_string( difference._differingFraction * constant::ratio::kPercent<float64> ),
                            to_string( static_cast<float64>( params._minDiffering ) * constant::ratio::kPercent<float64> ) );
         SW_LOG_INFO_ID( "Automation.ImagesDiffer", "[Scenario] image %#", line.c_str() );
-        _listMetricLine.emplace_back( line.view() );
+        _metricLines.emplace_back( line.view() );
         if ( difference._differingFraction < static_cast<float64>( params._minDiffering ) )
             context.recordFailureFormat( step, "the field did not change the picture - %#", line.view() );
         if ( difference._differingFraction > static_cast<float64>( params._maxDiffering ) )
@@ -591,24 +591,24 @@ namespace sw
     void AutomationEvaluator::deferExpectAtMost( const AutomationStep& step, string description, float64 limit, shared_ptr<const AutomationDeferredValue> pValue )
     {
         SW_ASSERT( pValue != nullptr );
-        _listDeferredAtMost.push_back( DeferredAtMostCheck{ &step, std::move( pValue ), std::move( description ), limit } );
+        _deferredAtMostList.push_back( DeferredAtMostCheck{ &step, std::move( pValue ), std::move( description ), limit } );
     }
 
     void AutomationEvaluator::evaluateDeferred( IAutomationStepContext& context )
     {
-        for ( const DeferredImageCheck& check : _listDeferredImage )
+        for ( const DeferredImageCheck& check : _deferredImages )
         {
             evaluateImage( context, *check._pStep, check._backendTag );
         }
-        _listDeferredImage.clear();
+        _deferredImages.clear();
 
-        for ( const AutomationStep* const pStep : _listDeferredImagesDiffer )
+        for ( const AutomationStep* const pStep : _deferredImagesDiffers )
         {
             evaluateImagesDiffer( context, *pStep );
         }
-        _listDeferredImagesDiffer.clear();
+        _deferredImagesDiffers.clear();
 
-        for ( const DeferredAtMostCheck& check : _listDeferredAtMost )
+        for ( const DeferredAtMostCheck& check : _deferredAtMostList )
         {
             float64                                  value = 0.0;
             const AsyncLoadState                     state = check._pValue->findValue( value );
@@ -622,7 +622,7 @@ namespace sw
             if ( text.size() != 0 )
                 context.recordFailure( *check._pStep, text.view() );
         }
-        _listDeferredAtMost.clear();
+        _deferredAtMostList.clear();
     }
 
     void AutomationEvaluator::evaluateImage( IAutomationStepContext& context, const AutomationStep& step, string_view backendTag )
@@ -665,14 +665,14 @@ namespace sw
         }
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
         // 기록 실행에서 뒤 단언이 잘린 그림으로 원본 골든을 덮었다(temporalupscale_native). 영역이 다르면 골든과 같은 화면이 아니라 견줄 수 없다.
-        const ReferencedGolden* const pOwner      = VectorUtil::findIf( _listReferencedGolden, [&]( const ReferencedGolden& referenced )
+        const ReferencedGolden* const pOwner      = VectorUtil::findIf( _referencedGoldenList, [&]( const ReferencedGolden& referenced )
         { return referenced._goldenID == goldenID; } );
         const bool                    bOwnsGolden = pOwner == nullptr;
         const bool                    bRegionDiffers =
             bOwnsGolden == false && ( pOwner->_region._x0 != args._region._x0 || pOwner->_region._y0 != args._region._y0 || pOwner->_region._x1 != args._region._x1 || pOwner->_region._y1 != args._region._y1 );
         if ( bOwnsGolden )
         {
-            _listReferencedGolden.push_back( ReferencedGolden{ goldenID, args._region } );
+            _referencedGoldenList.push_back( ReferencedGolden{ goldenID, args._region } );
         }
         else if ( bRegionDiffers )
         {
@@ -680,11 +680,11 @@ namespace sw
             return;
         }
         const test::BaselineWriteMode   recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
-        vector<uint8>                   listBytes;
+        vector<uint8>                   bytesList;
         const bool                      bGoldenExists = AssetIO::hasAsset( AssetID{ goldenID } );
         const expected<AutomationImage> golden =
             bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ ErrorType::NotFound, "no golden yet", goldenID } ) )
-            : AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes ) ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
+            : AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), bytesList ) ? AutomationImage::parsePpm( bytesList.data(), bytesList.size() )
                                                                                              : expected<AutomationImage>( unexpected( Error{ ErrorType::ExternalFailure, "could not read the golden", goldenID } ) );
         const expected<AutomationImageDifference> compared =
             golden.and_then( [&]( const AutomationImage& goldenImage )
@@ -723,10 +723,10 @@ namespace sw
         if ( bCompared )
         {
             SW_LOG_INFO_ID( "Automation.Image", "[Scenario] image %#", line.c_str() );
-            _listMetricLine.push_back( line );
+            _metricLines.push_back( line );
             // 모두 쓰는 기록 실행은 앞 골든과의 차이라 같은 골든의 실행 사이 흔들림이 아니다 — 있는 골든을 덮지 않는 실행만 모은다.
             if ( *_goldenWriteMode != test::BaselineWriteMode::All )
-                _listGoldenSample.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
+                _goldenSamples.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
         }
         const auto addGoldenFailure = [&]( AutomationFailureType type, const utf8* pFormat, const auto&... args )
         {
@@ -742,10 +742,10 @@ namespace sw
             }
             case GoldenAction::KeepNearLimit:
             {
-                // 실행기가 선언한 id 라 로그 게이트가 세지 않는다(`AutomationLogPolicy::kArrRunnerDeclaredID`). 판정 대상의 결함이 아니라 골든의 여유 문제라 시나리오를
+                // 실행기가 선언한 id 라 로그 게이트가 세지 않는다(`AutomationLogPolicy::kRunnerDeclaredIDs`). 판정 대상의 결함이 아니라 골든의 여유 문제라 시나리오를
                 // 지게 하지 않는다. 경고 id 로 묶음 끝 로그 분류에, 보고의 `nearLimitGoldens[]` 에 남겨 기록 모드로 다시 뜨게 한다.
                 SW_LOG_WARNING_ID( "Automation.GoldenNearLimit", "[Scenario] golden near its limit - record it again with -scenario-update-golden: %#", line.c_str() );
-                _listNearLimitGolden.push_back( line );
+                _nearLimitGoldenList.push_back( line );
                 return;
             }
             case GoldenAction::Write:
@@ -799,7 +799,7 @@ namespace sw
         meta._scenarioID              = _goldenScenarioID;
         meta._backendTag              = string( backendTag );
         const string_view platformTag = AutomationGoldenUtil::getPlatformTag();
-        meta._platform                = platformTag.empty() ? string( build::kArrPlatformID[static_cast<size_t>( build::Platform::Windows )] ) : string( platformTag.substr( 1 ) ); // 앞의 점을 뺀다
+        meta._platform                = platformTag.empty() ? string( build::kPlatformIDs[static_cast<size_t>( build::Platform::Windows )] ) : string( platformTag.substr( 1 ) ); // 앞의 점을 뺀다
         meta._commit                  = _recordingCommit;
         meta._recordedUnixMs          = WallClock::nowUnixMilliseconds().count();
         meta._reason                  = pReason;
@@ -808,15 +808,15 @@ namespace sw
         meta._limits                  = limits;
         meta._width                   = image._width;
         meta._height                  = image._height;
-        vector<uint8> listEncoded;
-        AutomationImage::encodePpm( image, listEncoded );
+        vector<uint8> encodedBytes;
+        AutomationImage::encodePpm( image, encodedBytes );
         const optional<DiskPath> imagePath = engine::getSubsystem<AssetPaths>().toDiskPath( goldenID );
         const optional<DiskPath> metaPath  = engine::getSubsystem<AssetPaths>().toDiskPath( AutomationGoldenUtil::makeMetaID( goldenID ) );
         bool                     bWritten  = imagePath.has_value() && metaPath.has_value();
         if ( bWritten )
         {
             const AbsolutePath writableImage = DevToolsAssetWriteKey::toWritablePath( *imagePath );
-            bWritten                         = FileUtil::writeFile( writableImage, listEncoded ).has_value() &&
+            bWritten                         = FileUtil::writeFile( writableImage, encodedBytes ).has_value() &&
                                                FileUtil::writeFile( DevToolsAssetWriteKey::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
@@ -825,7 +825,7 @@ namespace sw
             return;
         }
         SW_LOG_INFO_ID( "Automation.Golden", "[Scenario] golden written (%#) %#", pReason, goldenID.c_str() );
-        _listUpdatedGolden.push_back( goldenID );
+        _updatedGoldenList.push_back( goldenID );
     }
 
     optional<string> AutomationEvaluator::applyLogCheck( AutomationResult result )
@@ -844,37 +844,37 @@ namespace sw
                 if ( _logCapture.containsLine( line.view() ) ) // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                     continue;
                 ++evaluation._notAllowedCount;
-                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( evaluation._listUnhandled, "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( evaluation._unhandledList, "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
             }
         }
-        _listAllowedLogID = std::move( evaluation._listAllowedID );
+        _allowedLogIDs = std::move( evaluation._allowedIDs );
         if ( evaluation.hasUnhandled() == false )
             return nullopt;
-        _listUnhandledLog = std::move( evaluation._listUnhandled );
+        _unhandledLogs = std::move( evaluation._unhandledList );
         // 이미 진 실행은 결과를 바꾸지 않는다(원인은 단언 · 시한이다). 줄은 보고의 `unhandledLogs` 에만 남겨, 진 보고도 경고 · 오류 줄을 숨기지 않게 한다.
         if ( result != AutomationResult::Passed )
             return nullopt;
-        for ( const string& line : _listUnhandledLog )
+        for ( const string& line : _unhandledLogs )
         {
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( _listFailure, "unhandled log: %#", line );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( _failures, "unhandled log: %#", line );
         }
         StringBuilder<constant::buffer::kMax512> summary;
         summary.appendFormat( "%# unhandled Warning/Error log line(s), %#"
                               " without a log id - fix the cause, declare the line with <ExpectLog>, or allow its log id in this scenario with <AllowLog id=\"...\" reason=\"...\"/>"
                               " (a line without a log id needs SW_LOG_WARNING_ID / SW_LOG_ERROR_ID first)",
-                              static_cast<uint32>( _listUnhandledLog.size() ), evaluation._missingIDCount );
+                              static_cast<uint32>( _unhandledLogs.size() ), evaluation._missingIDCount );
         return summary.toString();
     }
 
     void AutomationEvaluator::addFailure( const AutomationStep& step, string_view message, AutomationFailureType type )
     {
-        if ( _listFailure.empty() )
+        if ( _failures.empty() )
             _firstFailureType = type;
         StringBuilder<constant::buffer::kMax256> lineBuilder;
         lineBuilder.appendFormat( "%#: %#", step.describe(), message );
         string line = lineBuilder.toString();
         SW_LOG_WARNING_ID( "Automation.EvaluationWarning", "[Scenario] %#", line.c_str() );
-        _listFailure.push_back( std::move( line ) );
+        _failures.push_back( std::move( line ) );
     }
 
     void AutomationEvaluator::prepare( const AutomationScenario& scenario )

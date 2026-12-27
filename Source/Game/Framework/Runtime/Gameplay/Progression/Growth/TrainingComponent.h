@@ -186,7 +186,7 @@ namespace sw
         /** @brief 지금 과정의 표적(대련 상대)이 @p objectName 인지 봅니다. */
         bool isSparringWith( const hashed_string& objectName ) const;
 
-        const vector<TrainingDrillDef>& getDrills() const { return _listDrill; }
+        const vector<TrainingDrillDef>& getDrills() const { return _drills; }
         const hashed_string&            getActiveDrill() const { return _drill; }
         /** @brief 지금 과정의 남은 게임 시간(초)입니다. 쉬고 있으면 0 입니다. */
         float32 computeRemainingSeconds() const;
@@ -228,7 +228,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Training", DisplayName = "Drills" )
-        vector<TrainingDrillDef> _listDrill{};
+        vector<TrainingDrillDef> _drills{};
         PROPERTY( Category = "Training", DisplayName = "Fatigue Recovery Per Second", Tooltip = "Fatigue removed per second while not training", Min = 0.0 )
         float32 _recoveryPerSecond{ 1.0f };
         PROPERTY( Category = "Training", DisplayName = "Offline Cap", Tooltip = "Longest closed-game time that counts for idle training", Min = 0.0, Units = s )

@@ -6,46 +6,46 @@
 -->
 <DataCatalogInheritanceTable>
 	<Document root="AudioEventLibrary">
-		<Field name="_listParameter" key="_name"/>
-		<Field name="_listAttenuation" key="_name">
+		<Field name="_parameterList" key="_name"/>
+		<Field name="_attenuations" key="_name">
 			<Field name="_customCurve"/>
 			<Field name="_lowPassCurve"/>
 		</Field>
-		<Field name="_listEvent" key="_name"/>
+		<Field name="_events" key="_name"/>
 	</Document>
 	<Document root="AudioGraphDef">
-		<Field name="_listNode" key="_name">
-			<Field name="_listParameter" key="_name">
+		<Field name="_nodes" key="_name">
+			<Field name="_parameterList" key="_name">
 				<Field name="_curve"/>
 			</Field>
 		</Field>
 	</Document>
 	<Document root="AudioMixerDef">
-		<Field name="_listBus" key="_name">
-			<Field name="_listSend" key="_bus"/>
-			<Field name="_listDuck" key="_sourceBus"/>
+		<Field name="_buses" key="_name">
+			<Field name="_sends" key="_bus"/>
+			<Field name="_ducks" key="_sourceBus"/>
 		</Field>
-		<Field name="_listAttenuation" key="_name">
+		<Field name="_attenuations" key="_name">
 			<Field name="_customCurve"/>
 			<Field name="_lowPassCurve"/>
 		</Field>
 		<Field name="_occlusion"/>
-		<Field name="_listSnapshot" key="_name">
-			<Field name="_listBusVolume" key="_bus"/>
+		<Field name="_snapshots" key="_name">
+			<Field name="_busVolumes" key="_bus"/>
 		</Field>
 	</Document>
 	<Document root="AudioMusicDef">
-		<Field name="_listSegment" key="_name"/>
+		<Field name="_segments" key="_name"/>
 	</Document>
 	<Document root="FacialRig">
-		<Field name="_listExpression" key="_name"/>
-		<Field name="_listViseme" key="_name"/>
+		<Field name="_expressions" key="_name"/>
+		<Field name="_visemes" key="_name"/>
 		<Field name="_blink"/>
 		<Field name="_gaze"/>
 	</Document>
 	<Document root="FontCatalogDef">
-		<Field name="_listFamily" key="_name"/>
-		<Field name="_listSystemFamily" key="_name"/>
+		<Field name="_families" key="_name"/>
+		<Field name="_systemFamilies" key="_name"/>
 	</Document>
 	<Document root="KinematicVehicleSettings">
 		<Field name="_inertia"/>
@@ -57,54 +57,54 @@
 		<Field name="_rail"/>
 	</Document>
 	<Document root="MaterialGraphDef">
-		<Field name="_listNode" key="_name">
-			<Field name="_listLink" key="_pin"/>
-			<Field name="_listValue" key="_name"/>
+		<Field name="_nodes" key="_name">
+			<Field name="_linkList" key="_pin"/>
+			<Field name="_valueList" key="_name"/>
 		</Field>
 	</Document>
 	<Document root="MaterialParameterCollectionDef">
-		<Field name="_listParameter" key="_name"/>
+		<Field name="_parameterList" key="_name"/>
 	</Document>
 	<Document root="PhysicsAsset">
-		<Field name="_listBody" key="_bone">
+		<Field name="_bodyList" key="_bone">
 			<Field name="_joint"/>
 			<Field name="_hitZone"/>
 		</Field>
 	</Document>
 	<Document root="RenderPipelineDesc">
-		<Field name="_listAttachment" key="_name"/>
-		<Field name="_listPass" key="_name">
-			<Field name="_listInputRole" key="_input"/>
-			<Field name="_listPermutation" key="#text"/>
-			<Field name="_listValue" key="_name"/>
+		<Field name="_attachments" key="_name"/>
+		<Field name="_passList" key="_name">
+			<Field name="_inputRoles" key="_input"/>
+			<Field name="_permutations" key="#text"/>
+			<Field name="_valueList" key="_name"/>
 		</Field>
-		<Field name="_listResource" key="_name"/>
-		<Field name="_listFramePass" key="_name">
-			<Field name="_listInputRole" key="_input"/>
-			<Field name="_listPermutation" key="#text"/>
-			<Field name="_listValue" key="_name"/>
+		<Field name="_resources" key="_name"/>
+		<Field name="_framePasses" key="_name">
+			<Field name="_inputRoles" key="_input"/>
+			<Field name="_permutations" key="#text"/>
+			<Field name="_valueList" key="_name"/>
 		</Field>
-		<Field name="_listRenderFeatureRef" key="#text"/>
-		<Field name="_listUnsupportedFeature" key="#text"/>
+		<Field name="_renderFeatureRefs" key="#text"/>
+		<Field name="_unsupportedFeatures" key="#text"/>
 	</Document>
 	<Document root="SpriteLibrary">
-		<Field name="_listCategory" key="_name">
-			<Field name="_listLabel" key="_name"/>
+		<Field name="_categories" key="_name">
+			<Field name="_labels" key="_name"/>
 		</Field>
 	</Document>
 	<Document root="SurfaceTypeCatalog">
-		<Field name="_listType" key="_name">
-			<Field name="_listReaction" key="_name">
+		<Field name="_types" key="_name">
+			<Field name="_reactions" key="_name">
 				<Field name="_footprint"/>
 				<Field name="_ripple"/>
 			</Field>
 		</Field>
 	</Document>
 	<Document root="UIThemeCatalog">
-		<Field name="_listTheme" key="_name"/>
+		<Field name="_themes" key="_name"/>
 	</Document>
 	<Document root="VFXEffectDef">
-		<Field name="_listEmitter" key="_name">
+		<Field name="_emitters" key="_name">
 			<Field name="_mesh"/>
 			<Field name="_sizeOverLife"/>
 			<Field name="_colorOverLife">
@@ -121,16 +121,16 @@
 			<Field name="_rotation"/>
 			<Field name="_boids"/>
 		</Field>
-		<Field name="_listUserParameter" key="_name"/>
+		<Field name="_userParameters" key="_name"/>
 	</Document>
 	<Document root="ZoneBehaviorDef">
-		<Field name="_listParam" key="_name"/>
-		<Field name="_listCase" key="_name"/>
+		<Field name="_paramList" key="_name"/>
+		<Field name="_cases" key="_name"/>
 	</Document>
 	<Document root="ZoneProfile">
-		<Field name="_listModule" key="_name">
-			<Field name="_listParam" key="_name"/>
-			<Field name="_listCase" key="_name"/>
+		<Field name="_modules" key="_name">
+			<Field name="_paramList" key="_name"/>
+			<Field name="_cases" key="_name"/>
 		</Field>
 	</Document>
 	<Catalog root="SRPGCatalog">

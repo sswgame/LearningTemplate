@@ -80,23 +80,23 @@ namespace sw
 
         /** @brief 가장 거친 레벨의 요청이 모두 풀에 있으면 true 입니다. */
         bool                                 isActive() const { return _bActive == SW_TRUE; }
-        const vector<VirtualShadowPageDraw>& getPageDraws() const { return _listPageDraw; }
+        const vector<VirtualShadowPageDraw>& getPageDraws() const { return _pageDraws; }
         /** @brief 레벨 @p level 에서 이번 프레임에 그리는 페이지를 모두 덮는 뷰-투영(컬링용)입니다. 그 레벨에 그릴 것이 없으면 false 입니다. */
         [[nodiscard]] bool tryMakeLevelCullViewProj( uint32 level, float4x4& outViewProj ) const;
         /** @brief 셰이더가 읽는 머리 · 페이지 표 `kElementCount` 원소를 덧붙입니다. */
         void appendElements( vector<GPULight>& inoutList ) const;
 
-        uint32 getResidentPageCount() const { return static_cast<uint32>( _mapSlot.size() ); }
+        uint32 getResidentPageCount() const { return static_cast<uint32>( _slotMap.size() ); }
         /** @brief 빛 공간 페이지 (@p pageX, @p pageY) 가 풀에 있는지입니다. */
-        bool isPageResident( uint32 level, int32 pageX, int32 pageY ) const { return _mapSlot.find( makeKey( level, pageX, pageY ) ) != _mapSlot.end(); }
+        bool isPageResident( uint32 level, int32 pageX, int32 pageY ) const { return _slotMap.find( makeKey( level, pageX, pageY ) ) != _slotMap.end(); }
         /** @brief 레벨 @p level 의 페이지 한 변(월드 단위, 테두리 제외)입니다. */
         static float32 computePageWorldSize( uint32 level, float32 shadowDistance );
         /**
          * @brief 요청을 빼는 고운 레벨 수입니다(0 = 모두 요청). 레벨 @p bias 부터의 요청 합이 풀에 들 때까지 올립니다.
          * @details 내릴 때는 한 단계 고운 쪽의 합이 풀의 3/4 이하일 때만 한 단계씩이다 — 경계에서 오르내리지 않는다. 가장 거친 레벨은 빼지 않습니다.
-         * @param arrRequestCount 레벨(0 = 가장 고움)마다 이번 프레임이 원하는 페이지 수
+         * @param requestCounts 레벨(0 = 가장 고움)마다 이번 프레임이 원하는 페이지 수
          */
-        [[nodiscard]] static uint32 computeResolutionBias( const array<uint32, kLevelCount>& arrRequestCount, uint32 previousBias );
+        [[nodiscard]] static uint32 computeResolutionBias( const array<uint32, kLevelCount>& requestCounts, uint32 previousBias );
         /** @brief 지난 `update` 가 뺀 고운 레벨 수입니다. */
         uint32 getResolutionBias() const { return _resolutionBias; }
 
@@ -126,7 +126,7 @@ namespace sw
         /** @brief 빛 축 · 깊이 구간을 맞춥니다. 달라졌으면 캐시를 버립니다. 축을 얻지 못하면 false 입니다. */
         [[nodiscard]] bool updateLightSpace( const VirtualShadowInput& input );
         void               collectRequests( const VirtualShadowInput& input );
-        /** @brief 깊이 타일이 덮는 창 안 페이지를 `_arrVisible` 에 적습니다(가장 거친 레벨은 적지 않는다). */
+        /** @brief 깊이 타일이 덮는 창 안 페이지를 `_visibleArray` 에 적습니다(가장 거친 레벨은 적지 않는다). */
         void markVisiblePages( const OcclusionTileSnapshot& snapshot );
         /** @brief 요청 목록에서 가려진 고운 페이지를 빼고, 풀에 넘치면 고운 레벨을 뺍니다. */
         void filterRequests( const VirtualShadowInput& input );
@@ -136,12 +136,12 @@ namespace sw
         float4x4 makeRectViewProj( float32 minX, float32 minY, float32 maxX, float32 maxY ) const;
 
     private:
-        array<PoolSlot, kPoolSlotCount> _arrSlot;
-        unordered_map<uint64, uint32>   _mapSlot; ///< 페이지 키 → 풀 칸
-        array<Level, kLevelCount>       _arrLevel;
-        vector<PageRequest>             _listRequest;
-        vector<VirtualShadowPageDraw>   _listPageDraw;
-        array<uint8, kTableEntryCount>  _arrVisible; ///< 표 차례(레벨, y, x)마다 깊이 타일이 덮었는지
+        array<PoolSlot, kPoolSlotCount> _slots;
+        unordered_map<uint64, uint32>   _slotMap; ///< 페이지 키 → 풀 칸
+        array<Level, kLevelCount>       _levels;
+        vector<PageRequest>             _requests;
+        vector<VirtualShadowPageDraw>   _pageDraws;
+        array<uint8, kTableEntryCount>  _visibleArray; ///< 표 차례(레벨, y, x)마다 깊이 타일이 덮었는지
         uint32                          _resolutionBias;
         float3                          _lightRight;
         float3                          _lightUp;

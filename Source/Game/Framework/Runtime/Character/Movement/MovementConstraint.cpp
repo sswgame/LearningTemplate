@@ -38,10 +38,10 @@ namespace sw
     MovementConstraint MovementConstraint::read( const GameObject& owner )
     {
         // 원천은 여럿일 수 있다(어빌리티 · 욕구). 배율은 곱하고 차단은 하나라도 막으면 막는다.
-        small_vector<IMovementConstraintSource*, 2> listSource;
-        owner.findInterfaces<IMovementConstraintSource>( listSource );
+        small_vector<IMovementConstraintSource*, 2> sources;
+        owner.findInterfaces<IMovementConstraintSource>( sources );
         MovementConstraint result{};
-        for ( const IMovementConstraintSource* pSource : listSource )
+        for ( const IMovementConstraintSource* pSource : sources )
         {
             const MovementConstraint constraint = pSource->getMovementConstraint();
             result._speedScale *= constraint._speedScale;

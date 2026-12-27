@@ -84,9 +84,9 @@ namespace sw
         /** @brief 병렬 생성을 돌릴 태스크 매니저입니다. 소유하지 않습니다. */
         TaskSubsystem* _pTaskManager{ nullptr };
         /** @brief 이번 프레임에 만들 메시입니다. 소유권도 함께 보관합니다. 워커가 만드는 동안 게임 스레드가 놓아도 메시가 사라지면 안 되기 때문입니다. */
-        vector<shared_ptr<Mesh>> _listPendingMesh;
-        /** @brief `_listPendingMesh` 에 든 메시입니다 — 같은 메시의 되풀이 요청을 거른다(목록을 훑으면 새 메시가 많은 프레임이 제곱으로 는다). */
-        unordered_set<const Mesh*> _uniquePendingMesh;
+        vector<shared_ptr<Mesh>> _pendingMeshes;
+        /** @brief `_pendingMeshes` 에 든 메시입니다 — 같은 메시의 되풀이 요청을 거른다(목록을 훑으면 새 메시가 많은 프레임이 제곱으로 는다). */
+        unordered_set<const Mesh*> _pendingMeshSet;
         /** @brief 이 백엔드가 워커 생성을 허용하면 1 입니다. 0 이면 큐는 요청을 받지 않습니다. */
         uint8 _bParallel{ SW_FALSE };
     };

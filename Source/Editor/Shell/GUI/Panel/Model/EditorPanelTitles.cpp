@@ -22,10 +22,10 @@ namespace sw::editor
         {
             EditorPanelTitleTable table;
             const string&         tablePath = editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
-            _listRow.clear();
+            _rows.clear();
             if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false ) // 실패하면 표는 빈 채다 — 앞 줄만 읽힌 표로 이름을 풀지 않는다
                 SW_LOG_ERROR_ID( "EditorPanel.TextCannotRead", "Editor panel names '%#' could not be read strictly - tabs show their titles", tablePath );
-            for ( EditorPanelTitles& row : table._listPanel )
+            for ( EditorPanelTitles& row : table._panels )
             {
                 ShownTitle shown;
                 // 표에 없는 아이콘 이름은 Missing 그림과 오류다(`findGlyphByName` — 이름마다 한 번). 빈 이름이면 그림 없이 이름만 보인다.
@@ -40,17 +40,17 @@ namespace sw::editor
                 shownLabel.append( row._label.c_str() );
                 shown._shownLabel = string( shownLabel.view() );
                 shown._title      = std::move( row._title );
-                _listRow.push_back( std::move( shown ) );
+                _rows.push_back( std::move( shown ) );
             }
             // 패널마다 프레임마다 찾는다(패널 수 × 줄 수) — 제목 순으로 두고 반으로 나눠 찾는다.
-            VectorUtil::sort( _listRow, []( const ShownTitle& lhs, const ShownTitle& rhs )
+            VectorUtil::sort( _rows, []( const ShownTitle& lhs, const ShownTitle& rhs )
             { return string_view( lhs._title ) < string_view( rhs._title ); } );
             _revision = revision;
             _bLoaded  = true;
         }
         const string_view title = pTitle;
-        const ShownTitle* pRow  = VectorUtil::findSortedBy<&ShownTitle::_title>( _listRow, title );
-        if ( pRow == nullptr && VectorUtil::addUnique( _listReported, title ) )
+        const ShownTitle* pRow  = VectorUtil::findSortedBy<&ShownTitle::_title>( _rows, title );
+        if ( pRow == nullptr && VectorUtil::addUnique( _reportedList, title ) )
             SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
         return pRow;
     }

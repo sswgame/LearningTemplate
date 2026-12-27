@@ -48,9 +48,9 @@ namespace
  */
 SW_TEST_CASE( PassTypeExecutorTest, EveryTypeHasCellForItsScope )
 {
-    const vector<RenderPassTypeInfo>& listType = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType;
-    SW_REQUIRE_TRUE( listType.empty() == false );
-    for ( const RenderPassTypeInfo& info : listType )
+    const vector<RenderPassTypeInfo>& types = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types;
+    SW_REQUIRE_TRUE( types.empty() == false );
+    for ( const RenderPassTypeInfo& info : types )
     {
         const hashed_string type{ info.getName() };
         SW_EXPECT_EQUAL( info.isViewPass(), PassTypeExecutorTestAccess::findViewPassExecutor( type ) != nullptr );
@@ -107,7 +107,7 @@ SW_TEST_CASE( PassTypeExecutorTest, GeometryExecutorDrawsTypesByTheirRow )
     {
         SW_EXPECT_TRUE_MSG( PassTypeExecutorTestAccess::findViewPassExecutor( type ) == geometry, type.c_str() );
     }
-    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
+    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
     {
         if ( PassTypeExecutorTestAccess::findViewPassExecutor( hashed_string{ info.getName() } ) != geometry )
             continue;

@@ -19,7 +19,7 @@ namespace sw
     StandardInputReader::StandardInputReader()
         : _thread{}
         , _mutex{}
-        , _listLine{}
+        , _lines{}
         , _partialLine{}
         , _endOfInput{ 0 }
         , _readLoopDone{ 0 }
@@ -60,20 +60,20 @@ namespace sw
         // 버퍼도 놓는다 — 엔진 종료의 누수 보고(기동 뒤 기준선)보다 먼저 멈추는 쪽이 읽고 남긴 용량을 늘어난 메모리로 찍지 않게.
         {
             ScopedLock<mutex> lock{ _mutex };
-            vector<string>{}.swap( _listLine );
+            vector<string>{}.swap( _lines );
         }
         string{}.swap( _partialLine );
         _pendingHighSurrogate = 0;
     }
 
-    void StandardInputReader::pollLines( vector<string>& outListLine )
+    void StandardInputReader::pollLines( vector<string>& outLines )
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( string& line : _listLine )
+        for ( string& line : _lines )
         {
-            outListLine.push_back( std::move( line ) );
+            outLines.push_back( std::move( line ) );
         }
-        _listLine.clear();
+        _lines.clear();
     }
 
     void StandardInputReader::readLoop( const StopToken& stopToken )
@@ -88,7 +88,7 @@ namespace sw
                 continue;
             }
             ScopedLock<mutex> lock{ _mutex };
-            _listLine.push_back( line );
+            _lines.push_back( line );
         }
         _readLoopDone.store( 1, std::memory_order_release );
         Futex::wakeAll( _readLoopDone );

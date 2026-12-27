@@ -90,11 +90,11 @@ namespace sw
     MirrorPoseNode::MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis )
         : _pInput{ &input }
         , _axis{ axis }
-        , _listModel{}
-        , _listMirroredModel{}
-        , _listFrameOffset{}
+        , _models{}
+        , _mirroredModels{}
+        , _frameOffsets{}
         , _cachedSkeletonID{}
-        , _listCachedMirrored{}
+        , _cachedMirroredList{}
     {
     }
 
@@ -108,23 +108,23 @@ namespace sw
             return false;
         }
         const Skeleton&       skeleton     = *params._pSkeleton;
-        const vector<uint32>& listMirrored = *params._pMirroredBone;
+        const vector<uint32>& mirroredList = *params._pMirroredBone;
         const uint32          boneCount    = skeleton.getBoneCount();
-        if ( listMirrored.size() != boneCount || inoutPose.getBoneCount() != boneCount )
+        if ( mirroredList.size() != boneCount || inoutPose.getBoneCount() != boneCount )
         {
             SW_LOG_ERROR_ONCE_ID( "AnimationPoseNode.MirrorBoneCountMismatch", "MirrorPoseNode: the pose (%# bones) and the mirror bone map (%#) must match the skeleton (%# bones)", inoutPose.getBoneCount(),
-                                  static_cast<uint32>( listMirrored.size() ), boneCount );
+                                  static_cast<uint32>( mirroredList.size() ), boneCount );
             return false;
         }
         params._pSampler->samplePose( *_pInput, time, inoutPose );
-        const vector<int32>& listParent = skeleton.getParentIndices();
-        inoutPose.computeModelSpace( listParent, _listModel );
+        const vector<int32>& parents = skeleton.getParentIndices();
+        inoutPose.computeModelSpace( parents, _models );
 
         // 축에 수직인 면으로 비추기 — 두 번 곱해(S M S) 회전 행렬식이 양으로 남는다.
         const float3 reflectScale{ _axis == AnimationMirrorAxis::X ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Y ? -1.0f : 1.0f, _axis == AnimationMirrorAxis::Z ? -1.0f : 1.0f };
         // 대각 ±1 행렬 S 를 양쪽에서 곱하는 S M S 는 성분 (i, j) 의 부호를 s_i * s_j 로 곱하는 것과 같다 — 본마다 행렬 곱 둘을 부호 곱 16 개로 줄인다.
-        const float32 arrReflectSign[4] = { reflectScale._x, reflectScale._y, reflectScale._z, 1.0f };
-        const auto    reflectMatrix     = [&arrReflectSign]( const float4x4& matrix )
+        const float32 reflectSigns[4] = { reflectScale._x, reflectScale._y, reflectScale._z, 1.0f };
+        const auto    reflectMatrix   = [&reflectSigns]( const float4x4& matrix )
         {
             float4x4 result = matrix;
             float32* pData  = result.data();
@@ -132,34 +132,34 @@ namespace sw
             {
                 for ( uint32 column = 0; column < 4; ++column )
                 {
-                    pData[row * 4 + column] *= arrReflectSign[row] * arrReflectSign[column];
+                    pData[row * 4 + column] *= reflectSigns[row] * reflectSigns[column];
                 }
             }
             return result;
         };
-        const vector<float4x4>& listReferenceModel = skeleton.getReferenceModel();
-        const bool              bOffsetsFresh      = _cachedSkeletonID == skeleton.getContentID() && _listCachedMirrored == listMirrored;
+        const vector<float4x4>& referenceModels = skeleton.getReferenceModel();
+        const bool              bOffsetsFresh   = _cachedSkeletonID == skeleton.getContentID() && _cachedMirroredList == mirroredList;
         if ( bOffsetsFresh == false )
         {
             // 짝 본 축이 서로 거울상이 아닐 수 있다 — 레퍼런스에서 "비춘 짝 → 이 본" 의 로컬 차이를 구해 먼저 곱한다(행 벡터 규약: 로컬이 왼쪽). 레퍼런스 · 짝 표가 바뀔 때만 구한다.
-            _listFrameOffset.resize( boneCount );
+            _frameOffsets.resize( boneCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * reflectMatrix( listReferenceModel[listMirrored[boneIndex]] ).inverseAffine();
+                _frameOffsets[boneIndex] = referenceModels[boneIndex] * reflectMatrix( referenceModels[mirroredList[boneIndex]] ).inverseAffine();
             }
             _cachedSkeletonID   = skeleton.getContentID();
-            _listCachedMirrored = listMirrored;
+            _cachedMirroredList = mirroredList;
         }
-        _listMirroredModel.resize( boneCount );
+        _mirroredModels.resize( boneCount );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const uint32 sourceIndex      = listMirrored[boneIndex];
-            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * reflectMatrix( _listModel[sourceIndex] );
+            const uint32 sourceIndex   = mirroredList[boneIndex];
+            _mirroredModels[boneIndex] = _frameOffsets[boneIndex] * reflectMatrix( _models[sourceIndex] );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32    parentIndex = listParent[boneIndex];
-            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].inverseAffine();
+            const int32    parentIndex = parents[boneIndex];
+            const float4x4 local       = parentIndex < 0 ? _mirroredModels[boneIndex] : _mirroredModels[boneIndex] * _mirroredModels[static_cast<uint32>( parentIndex )].inverseAffine();
             inoutPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
         }
         return true;
@@ -205,29 +205,29 @@ namespace sw
         sink.accumulateCurves( *_pInput, time, weight ); // 커브는 좌우가 없다 — 입력 그대로
     }
 
-    MontagePoseNode::MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& listSection )
+    MontagePoseNode::MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& sections )
         : _pInput{ &input }
-        , _listSection{ std::move( listSection ) }
+        , _sections{ std::move( sections ) }
         , _playLength{ 0.0f }
         , _lastTime{ -1.0f }
         , _clipTime{ 0.0f }
         , _currentSection{ 0 }
-        , _listScratchSpan{}
+        , _scratchSpans{}
     {
-        SW_ASSERT( _listSection.empty() == false );
+        SW_ASSERT( _sections.empty() == false );
         // 첫 섹션에서 `next` 만 따라간 길이다. 같은 섹션에 다시 닿으면 반복이라 끝이 없다.
-        vector<uint8> listVisited( _listSection.size(), SW_FALSE );
-        for ( uint32 sectionIndex = 0; sectionIndex != kNoSection; sectionIndex = _listSection[sectionIndex]._next )
+        vector<uint8> visitedList( _sections.size(), SW_FALSE );
+        for ( uint32 sectionIndex = 0; sectionIndex != kNoSection; sectionIndex = _sections[sectionIndex]._next )
         {
-            if ( listVisited[sectionIndex] == SW_TRUE )
+            if ( visitedList[sectionIndex] == SW_TRUE )
             {
                 _playLength = kEndlessLength;
                 break;
             }
-            listVisited[sectionIndex] = SW_TRUE;
-            _playLength += _listSection[sectionIndex]._endSeconds - _listSection[sectionIndex]._startSeconds;
+            visitedList[sectionIndex] = SW_TRUE;
+            _playLength += _sections[sectionIndex]._endSeconds - _sections[sectionIndex]._startSeconds;
         }
-        _clipTime = _listSection[0]._startSeconds;
+        _clipTime = _sections[0]._startSeconds;
     }
 
     bool MontagePoseNode::evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const
@@ -245,11 +245,11 @@ namespace sw
     {
         // 다시 재생한 걸음(시각이 뒤로 갔다)은 처음부터 지금까지다.
         const float32 previousTime = step._currentTime < step._previousTime ? 0.0f : step._previousTime;
-        _listScratchSpan.clear();
-        (void)commitCursor( step._currentTime, advanceCursor( findCursor( previousTime, parameter ), step._currentTime - previousTime, parameter, &_listScratchSpan ) );
+        _scratchSpans.clear();
+        (void)commitCursor( step._currentTime, advanceCursor( findCursor( previousTime, parameter ), step._currentTime - previousTime, parameter, &_scratchSpans ) );
         // 조각은 차례로 잇는다 — 클립의 반복 경계 잇기(`AnimationClip::computeRootMotionDelta`)와 같은 합(이동은 더하고 회전은 곱한다).
         BoneTransform total{};
-        for ( const ClipSpan& span : _listScratchSpan )
+        for ( const ClipSpan& span : _scratchSpans )
         {
             AnimationTimeStep spanStep;
             spanStep._previousTime    = span._start;
@@ -279,10 +279,10 @@ namespace sw
         // 마지막 평가 뒤의 시각이면 그 자리에서 이어 걷고, 앞이면(다시 재생 · 아직 평가 전) 첫 섹션부터 그 시각까지 다시 걷는다.
         if ( _lastTime >= 0.0f && time >= _lastTime )
             return advanceCursor( Cursor{ _currentSection, _clipTime }, time - _lastTime, parameter, nullptr );
-        return advanceCursor( Cursor{ 0, _listSection[0]._startSeconds }, time, parameter, nullptr );
+        return advanceCursor( Cursor{ 0, _sections[0]._startSeconds }, time, parameter, nullptr );
     }
 
-    MontagePoseNode::Cursor MontagePoseNode::advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutListSpan ) const
+    MontagePoseNode::Cursor MontagePoseNode::advanceCursor( Cursor cursor, float32 delta, const AnimationParameterSet& parameter, vector<ClipSpan>* pOutSpans ) const
     {
         float32 remaining = delta;
         for ( uint32 hop = 0; remaining > 0.0f; ++hop )
@@ -294,17 +294,17 @@ namespace sw
                                         kMaxSectionsPerStep, cursor._section );
                 return cursor;
             }
-            const Section& section = _listSection[cursor._section];
+            const Section& section = _sections[cursor._section];
             const float32  toEnd   = section._endSeconds - cursor._clipTime;
             if ( remaining < toEnd )
             {
-                if ( pOutListSpan != nullptr )
-                    pOutListSpan->push_back( ClipSpan{ cursor._clipTime, cursor._clipTime + remaining } );
+                if ( pOutSpans != nullptr )
+                    pOutSpans->push_back( ClipSpan{ cursor._clipTime, cursor._clipTime + remaining } );
                 cursor._clipTime += remaining;
                 return cursor;
             }
-            if ( pOutListSpan != nullptr )
-                pOutListSpan->push_back( ClipSpan{ cursor._clipTime, section._endSeconds } );
+            if ( pOutSpans != nullptr )
+                pOutSpans->push_back( ClipSpan{ cursor._clipTime, section._endSeconds } );
             remaining -= toEnd;
             const bool   bBranch = section._branch != kNoSection && section._branchParameter.empty() == false && parameter.getValueByName( section._branchParameter ) != 0.0f;
             const uint32 next    = bBranch ? section._branch : section._next;
@@ -314,7 +314,7 @@ namespace sw
                 return cursor;
             }
             cursor._section  = next;
-            cursor._clipTime = _listSection[next]._startSeconds; // 섹션 길이는 0 보다 크다(생성이 본다) — 고리가 돈다
+            cursor._clipTime = _sections[next]._startSeconds; // 섹션 길이는 0 보다 크다(생성이 본다) — 고리가 돈다
         }
         return cursor;
     }
@@ -324,9 +324,9 @@ namespace sw
         struct IAnimationPoseNodeInternal
         {
             /** @brief `BlendPoses` — 입력 둘을 "weight" 파라미터로 섞는다. */
-            static unique_ptr<IAnimationPoseNode> createBlendPoses( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
+            static unique_ptr<IAnimationPoseNode> createBlendPoses( const vector<const IAnimationPlayable*>& inputs, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
             {
-                return make_unique<BlendPosesNode>( *listInput[0], *listInput[1], def._weightParameter );
+                return make_unique<BlendPosesNode>( *inputs[0], *inputs[1], def._weightParameter );
             }
 
             static void fillBlendPoses( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._weightParameter = hashed_string( "Weight" ); }
@@ -340,9 +340,9 @@ namespace sw
             }
 
             /** @brief `Mirror` — 입력 하나를 축 면으로 비춘다. 짝 본은 평가에 받는 스켈레톤 옆 미러 표다. */
-            static unique_ptr<IAnimationPoseNode> createMirror( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
+            static unique_ptr<IAnimationPoseNode> createMirror( const vector<const IAnimationPlayable*>& inputs, const AnimationGraphPoseNodeDef& def, string_view /*nodeName*/ )
             {
-                return make_unique<MirrorPoseNode>( *listInput[0], def._mirrorAxis );
+                return make_unique<MirrorPoseNode>( *inputs[0], def._mirrorAxis );
             }
 
             static void fillMirror( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._mirrorAxis = AnimationMirrorAxis::X; }
@@ -356,40 +356,40 @@ namespace sw
             }
 
             /** @brief 섹션 이름의 번호입니다. 비거나 없는 이름이면 없음입니다(검사가 먼저 본다). */
-            [[nodiscard]] static optional<uint32> findSection( const vector<AnimationMontageSection>& listSection, const hashed_string& name )
+            [[nodiscard]] static optional<uint32> findSection( const vector<AnimationMontageSection>& sections, const hashed_string& name )
             {
                 if ( name.empty() )
                     return nullopt;
-                return VectorUtil::findIndexBy<&AnimationMontageSection::_name, uint32>( listSection, name );
+                return VectorUtil::findIndexBy<&AnimationMontageSection::_name, uint32>( sections, name );
             }
 
             /** @brief 클립 처음부터 끝까지 한 섹션이다. */
-            static void fillMontage( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._listSection.assign( 1u, AnimationMontageSection{ hashed_string( "Default" ), 0.0f, {}, {}, {} } ); }
+            static void fillMontage( AnimationGraphPoseNodeDef& inoutDef ) { inoutDef._sections.assign( 1u, AnimationMontageSection{ hashed_string( "Default" ), 0.0f, {}, {}, {} } ); }
 
             static bool validateMontage( const AnimationGraphPoseNodeDef& def, string_view nodeName )
             {
-                const vector<AnimationMontageSection>& listSection = def._listSection;
-                if ( listSection.empty() )
+                const vector<AnimationMontageSection>& sections = def._sections;
+                if ( sections.empty() )
                 {
                     SW_LOG_ERROR_ID( "AnimationPoseNode.MontageNeedsSections", "Pose node '%#' of type Montage needs at least one <section>", nodeName );
                     return false;
                 }
                 bool bValid = true;
-                for ( uint32 index = 0; index < listSection.size(); ++index )
+                for ( uint32 index = 0; index < sections.size(); ++index )
                 {
-                    const AnimationMontageSection& section = listSection[index];
-                    if ( section._name.empty() || findSection( listSection, section._name ) != index )
+                    const AnimationMontageSection& section = sections[index];
+                    if ( section._name.empty() || findSection( sections, section._name ) != index )
                     {
                         SW_LOG_ERROR_ID( "AnimationPoseNode.MontageSectionName", "Pose node '%#': montage section %# needs a name no other section has (got '%#')", nodeName, index, section._name.c_str() );
                         bValid = false;
                     }
-                    if ( index > 0 && section._startSeconds <= listSection[index - 1]._startSeconds )
+                    if ( index > 0 && section._startSeconds <= sections[index - 1]._startSeconds )
                     {
                         SW_LOG_ERROR_ID( "AnimationPoseNode.MontageSectionOrder", "Pose node '%#': montage section '%#' must start after the previous section", nodeName, section._name.c_str() );
                         bValid = false;
                     }
-                    const bool bNextKnown   = section._next.empty() || findSection( listSection, section._next ).has_value();
-                    const bool bBranchKnown = section._branch.empty() || findSection( listSection, section._branch ).has_value();
+                    const bool bNextKnown   = section._next.empty() || findSection( sections, section._next ).has_value();
+                    const bool bBranchKnown = section._branch.empty() || findSection( sections, section._branch ).has_value();
                     if ( bNextKnown == false || bBranchKnown == false )
                     {
                         SW_LOG_ERROR_ID( "AnimationPoseNode.MontageSectionLink", "Pose node '%#': montage section '%#' links to an unknown section (next '%#', branch '%#')", nodeName, section._name.c_str(),
@@ -406,20 +406,20 @@ namespace sw
             }
 
             /** @brief `Montage` — 섹션을 번호로 풀고 끝 시각(다음 섹션의 시작, 마지막은 입력 길이)을 정한다. 섹션이 입력 클립 밖에서 시작하면 오류다. */
-            static unique_ptr<IAnimationPoseNode> createMontage( const vector<const IAnimationPlayable*>& listInput, const AnimationGraphPoseNodeDef& def, string_view nodeName )
+            static unique_ptr<IAnimationPoseNode> createMontage( const vector<const IAnimationPlayable*>& inputs, const AnimationGraphPoseNodeDef& def, string_view nodeName )
             {
-                const vector<AnimationMontageSection>& listDef     = def._listSection;
-                const float32                          inputLength = listInput[0]->getPlayLength();
-                vector<MontagePoseNode::Section>       listSection;
-                listSection.reserve( listDef.size() );
-                for ( uint32 index = 0; index < listDef.size(); ++index )
+                const vector<AnimationMontageSection>& defs        = def._sections;
+                const float32                          inputLength = inputs[0]->getPlayLength();
+                vector<MontagePoseNode::Section>       sections;
+                sections.reserve( defs.size() );
+                for ( uint32 index = 0; index < defs.size(); ++index )
                 {
-                    const AnimationMontageSection& source = listDef[index];
-                    MontagePoseNode::Section&      target = listSection.emplace_back();
+                    const AnimationMontageSection& source = defs[index];
+                    MontagePoseNode::Section&      target = sections.emplace_back();
                     target._startSeconds                  = source._startSeconds;
-                    target._endSeconds                    = index + 1 < listDef.size() ? listDef[index + 1]._startSeconds : inputLength;
-                    target._next                          = findSection( listDef, source._next ).value_or( MontagePoseNode::kNoSection ); // 빈 이름은 멈춤 · 갈래 없음
-                    target._branch                        = findSection( listDef, source._branch ).value_or( MontagePoseNode::kNoSection );
+                    target._endSeconds                    = index + 1 < defs.size() ? defs[index + 1]._startSeconds : inputLength;
+                    target._next                          = findSection( defs, source._next ).value_or( MontagePoseNode::kNoSection ); // 빈 이름은 멈춤 · 갈래 없음
+                    target._branch                        = findSection( defs, source._branch ).value_or( MontagePoseNode::kNoSection );
                     target._branchParameter               = source._branchParameter;
                     if ( target._endSeconds <= target._startSeconds )
                     {
@@ -428,7 +428,7 @@ namespace sw
                         return nullptr;
                     }
                 }
-                return make_unique<MontagePoseNode>( *listInput[0], std::move( listSection ) );
+                return make_unique<MontagePoseNode>( *inputs[0], std::move( sections ) );
             }
         };
     } // namespace
@@ -444,13 +444,13 @@ namespace sw
             AnimationPoseNodeType _type;
         };
         // 하나가 거절돼도 나머지를 등록하고, 거절이 있으면 초기화가 실패한다(`initializeSubsystem`).
-        const EngineType arrEngineType[] = {
+        const EngineType engineTypes[] = {
             {"BlendPoses", AnimationPoseNodeType{ 2u, &Internal::createBlendPoses, &Internal::validateBlendPoses, &Internal::fillBlendPoses }},
             {    "Mirror",             AnimationPoseNodeType{ 1u, &Internal::createMirror, &Internal::validateMirror, &Internal::fillMirror }},
             {   "Montage",          AnimationPoseNodeType{ 1u, &Internal::createMontage, &Internal::validateMontage, &Internal::fillMontage }},
         };
         bool bAllRegistered = true;
-        for ( const EngineType& engineType : arrEngineType )
+        for ( const EngineType& engineType : engineTypes )
         {
             if ( registerType( hashed_string( engineType._pName ), engineType._type ) == false )
                 bAllRegistered = false;
@@ -478,9 +478,9 @@ namespace sw
 
     vector<hashed_string> AnimationPoseNodeRegistrySubsystem::getTypeNames() const
     {
-        vector<hashed_string> listName;
-        _registry.collectNames( listName );
-        return listName;
+        vector<hashed_string> names;
+        _registry.collectNames( names );
+        return names;
     }
 
     bool AnimationPoseNodeRegistrySubsystem::makeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const
@@ -497,7 +497,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax32> inputName;
             formatstring( inputName, "Input%#", inputIndex + 1u );
-            outDef._listInput.push_back( hashed_string( inputName.view() ) );
+            outDef._inputs.push_back( hashed_string( inputName.view() ) );
         }
         if ( pType->_fillDefault != nullptr )
             pType->_fillDefault( outDef );
@@ -506,41 +506,41 @@ namespace sw
 
     bool AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( const AnimationPoseNodeType& type, const AnimationGraphPoseNodeDef& def, string_view nodeName )
     {
-        const bool bHasEmptyInput = VectorUtil::contains( def._listInput, hashed_string{} );
+        const bool bHasEmptyInput = VectorUtil::contains( def._inputs, hashed_string{} );
         bool       bValid         = true;
-        if ( def._listInput.size() != type._inputCount || bHasEmptyInput )
+        if ( def._inputs.size() != type._inputCount || bHasEmptyInput )
         {
             SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeInputs", "Pose node '%#' of type '%#' needs %# named 'inputs' (got %#)", nodeName, def._type.c_str(), type._inputCount,
-                             static_cast<uint32>( def._listInput.size() ) );
+                             static_cast<uint32>( def._inputs.size() ) );
             bValid = false;
         }
         return ( type._validate == nullptr || type._validate( def, nodeName ) ) && bValid;
     }
 
     AnimationPoseNodeSet::AnimationPoseNodeSet()
-        : _listEntry{}
+        : _entryList{}
         , _pClipSource{ nullptr }
     {
     }
 
     bool AnimationPoseNodeSet::rebuild( const AnimationGraphAsset& graph, const IAnimationPlayableSource& clipSource )
     {
-        _listEntry.clear();
+        _entryList.clear();
         _pClipSource = &clipSource;
         // 포즈 노드의 입력이 다른 포즈 노드일 수 있다 — 적은 차례와 무관하게 입력이 다 지어진 노드부터 짓는다. 한 바퀴에 하나도 못 지으면 남은 것은 순환이거나 없는 입력이다.
-        vector<const AnimationGraphNode*> listPending;
-        for ( const AnimationGraphNode& node : graph._listNode )
+        vector<const AnimationGraphNode*> pendingList;
+        for ( const AnimationGraphNode& node : graph._nodes )
         {
             if ( node.hasPoseNode() )
-                listPending.push_back( &node );
+                pendingList.push_back( &node );
         }
-        while ( listPending.empty() == false )
+        while ( pendingList.empty() == false )
         {
             bool bBuilt = false;
-            for ( const AnimationGraphNode*& pNode : listPending )
+            for ( const AnimationGraphNode*& pNode : pendingList )
             {
                 bool bInputsReady = true;
-                for ( const hashed_string& input : pNode->_poseNode._listInput )
+                for ( const hashed_string& input : pNode->_poseNode._inputs )
                 {
                     bInputsReady = bInputsReady && findPlayable( input ) != nullptr;
                 }
@@ -549,20 +549,20 @@ namespace sw
                 unique_ptr<IAnimationPoseNode> poseNode = createNode( *pNode );
                 if ( poseNode == nullptr )
                 {
-                    _listEntry.clear();
+                    _entryList.clear();
                     return false;
                 }
-                _listEntry.push_back( Entry{ hashed_string( pNode->_name ), std::move( poseNode ) } );
+                _entryList.push_back( Entry{ hashed_string( pNode->_name ), std::move( poseNode ) } );
                 pNode  = nullptr; // 지은 것은 바퀴 뒤에 뺀다
                 bBuilt = true;
             }
             if ( bBuilt == false )
             {
-                (void)createNode( *listPending.front() ); // 남은 노드는 입력을 못 찾는다(없는 이름 · 순환) — 그 입력 오류를 남긴다
-                _listEntry.clear();
+                (void)createNode( *pendingList.front() ); // 남은 노드는 입력을 못 찾는다(없는 이름 · 순환) — 그 입력 오류를 남긴다
+                _entryList.clear();
                 return false;
             }
-            VectorUtil::removeIf( listPending, []( const AnimationGraphNode* pNode )
+            VectorUtil::removeIf( pendingList, []( const AnimationGraphNode* pNode )
             { return pNode == nullptr; } );
         }
         return true;
@@ -578,7 +578,7 @@ namespace sw
 
     const IAnimationPoseNode* AnimationPoseNodeSet::findNode( const hashed_string& name ) const
     {
-        for ( const Entry& entry : _listEntry )
+        for ( const Entry& entry : _entryList )
         {
             if ( entry._name == name )
                 return entry._node.get();
@@ -588,15 +588,15 @@ namespace sw
 
     void AnimationPoseNodeSet::clear()
     {
-        _listEntry.clear();
+        _entryList.clear();
         _pClipSource = nullptr;
     }
 
     unique_ptr<IAnimationPoseNode> AnimationPoseNodeSet::createNode( const AnimationGraphNode& node ) const
     {
         const AnimationGraphPoseNodeDef&  def = node._poseNode;
-        vector<const IAnimationPlayable*> listInput;
-        for ( const hashed_string& inputName : def._listInput )
+        vector<const IAnimationPlayable*> inputs;
+        for ( const hashed_string& inputName : def._inputs )
         {
             const IAnimationPlayable* pInput = findPlayable( inputName ); // 이미 지은 포즈 노드, 아니면 클립 풀이
             if ( pInput == nullptr )
@@ -604,7 +604,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeInputNot", "Pose node '%#' input '%#' was not found", node._name.c_str(), inputName.c_str() );
                 return nullptr;
             }
-            listInput.push_back( pInput );
+            inputs.push_back( pInput );
         }
         const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
         if ( pType == nullptr )
@@ -615,6 +615,6 @@ namespace sw
         // 로드(`AnimationGraphAsset::assignPoseNode`)가 확인하지만, 코드로 만든 그래프도 같은 계약을 지킨다.
         if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, node._name ) == false )
             return nullptr;
-        return pType->_create( listInput, def, node._name );
+        return pType->_create( inputs, def, node._name );
     }
 } // namespace sw

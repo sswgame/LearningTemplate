@@ -28,12 +28,12 @@ namespace sw
         struct DeclarationCatalogSubsystemInternal
         {
             /**
-             * @brief 표를 읽는 팩 차례를 @p outListPack 에 채웁니다. 아래 층(엔진)이 먼저 선언해 위 층이 같은 뿌리를 다시 적어도 철자를 대조할 수 있다.
+             * @brief 표를 읽는 팩 차례를 @p outPacks 에 채웁니다. 아래 층(엔진)이 먼저 선언해 위 층이 같은 뿌리를 다시 적어도 철자를 대조할 수 있다.
              * @details 게임 팩은 게임이 싣는 팩 목록(`ContentPackList`) 차례다. 목록을 읽지 못하면 false 입니다(게임 팩 하나만 읽고 넘어가면 미니게임 팩의 이름이 선언되지 않는다).
              */
-            [[nodiscard]] static bool collectPacks( vector<string>& outListPack )
+            [[nodiscard]] static bool collectPacks( vector<string>& outPacks )
             {
-                outListPack                         = { string( constant::path::kEnginePack ), string( constant::path::kEditorPack ), string( constant::path::kCommonPack ) };
+                outPacks                            = { string( constant::path::kEnginePack ), string( constant::path::kEditorPack ), string( constant::path::kCommonPack ) };
                 const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
                 if ( pGameConfig == nullptr || pGameConfig->_packRoot.get().empty() )
                     return true;
@@ -45,14 +45,14 @@ namespace sw
                 }
                 for ( const ContentPackListEntry& pack : packs->getPacks() )
                 {
-                    VectorUtil::addUnique( outListPack, pack._packRoot );
+                    VectorUtil::addUnique( outPacks, pack._packRoot );
                 }
                 return true;
             }
 
             /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 @p file 종류의 표(소유자를 단 줄 포함)를 모두 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
             template <typename TTable, typename TName>
-            static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationCatalogFile& file, vector<TName>* pOutListAdded )
+            static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationCatalogFile& file, vector<TName>* pOutAddedList )
             {
                 bool bDeclared = false;
                 if ( pManifest != nullptr )
@@ -68,7 +68,7 @@ namespace sw
                             return false;
                         }
                         TTable     table;
-                        const bool bTableDeclared = table.loadFromAsset( AssetID{ *path } ) && table.declareAll( *path, pOutListAdded );
+                        const bool bTableDeclared = table.loadFromAsset( AssetID{ *path } ) && table.declareAll( *path, pOutAddedList );
                         if ( bTableDeclared == false )
                             return false;
                         bDeclared = true;
@@ -94,7 +94,7 @@ namespace sw
                 // 표마다 한 번, 목록 차례로 읽는다. 하나가 틀리면 뒤의 표는 읽지 않는다.
                 bool bDeclared = true;
 #define SW_DECLARATION_TABLE_READ( id, type, bRequiredInEnginePack ) \
-    bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_list##id : nullptr );
+    bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_added##id##Names : nullptr );
                 SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_READ )
 #undef SW_DECLARATION_TABLE_READ
                 return bDeclared;
@@ -113,29 +113,29 @@ namespace sw
     void DeclarationCatalogSubsystem::removeNames( DeclaredNameSet& inoutAdded )
     {
         // 자식 태그는 부모 뒤에 선언됐다 — 역순으로 빼야 부모를 뺄 때 남은 자식이 없다.
-        for ( auto it = inoutAdded._listTag.rbegin(); it != inoutAdded._listTag.rend(); ++it )
+        for ( auto it = inoutAdded._addedTagNames.rbegin(); it != inoutAdded._addedTagNames.rend(); ++it )
         {
             const expected<void> removed = TagRegistry::remove( *it );
             if ( removed.has_value() == false )
                 SW_LOG_ERROR_ID( "DeclarationTable.UndeclareFailed", "tag '%#' could not be undeclared: %#", removed.error().detail(), removed.error().message() );
         }
-        for ( const FlagName& flag : inoutAdded._listFlag )
+        for ( const FlagName& flag : inoutAdded._addedFlagNames )
         {
             const expected<void> removed = FlagRegistry::remove( flag );
             if ( removed.has_value() == false )
                 SW_LOG_ERROR_ID( "DeclarationTable.UndeclareFailed", "flag '%#' could not be undeclared: %#", removed.error().detail(), removed.error().message() );
         }
-        inoutAdded._listTag.clear();
-        inoutAdded._listFlag.clear();
+        inoutAdded._addedTagNames.clear();
+        inoutAdded._addedFlagNames.clear();
     }
 
     SubsystemInitResult DeclarationCatalogSubsystem::initializeSubsystem()
     {
         using Internal = DeclarationCatalogSubsystemInternal;
-        vector<string> listPack;
-        if ( Internal::collectPacks( listPack ) == false )
+        vector<string> packList;
+        if ( Internal::collectPacks( packList ) == false )
             return SubsystemInitResult::Failed;
-        for ( const string& pack : listPack )
+        for ( const string& pack : packList )
         {
             if ( Internal::declarePack( pack, nullptr ) == false )
             {
@@ -148,8 +148,8 @@ namespace sw
 
     span<const utf8* const> DeclarationCatalogSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName };
+        return kDependencies;
     }
 
     // 선언 표는 팩 파일이다 - 마운트한 뒤에 읽는다. 태그 · 플래그를 담은 데이터를 읽는 단계(씬 · 카탈로그 · 쿠킹)가 이 뒤에 선다.

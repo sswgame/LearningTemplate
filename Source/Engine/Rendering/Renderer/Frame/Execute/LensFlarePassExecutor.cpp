@@ -37,7 +37,7 @@ namespace sw
                 return;
 
             FramePassContext&    context = input._context;
-            const hashed_string& target  = input._listDeclaredColor[0]._attachment;
+            const hashed_string& target  = input._declaredColors[0]._attachment;
             recorder.registerDeclaredInputs( context, input._passDesc );
             if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
                 return;
@@ -45,20 +45,20 @@ namespace sw
             // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).
             for ( const LensFlareDrawRange& range : sprites.getDrawRanges() )
             {
-                RHITextureSRVIndex arrTextureSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
+                RHITextureSRVIndex textureSRVs[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
                 uint32             textureIndex = kInvalidDescriptorIndex;
                 if ( range._pTexturePath != nullptr )
                 {
                     const Texture2D* pTexture = recorder._state._pathTextures.findReady( *range._pTexturePath ); // 청하기는 기록 전 셋업(`FrameRenderer`)이 했다
                     if ( pTexture == nullptr )
                         continue;
-                    arrTextureSRV[0] = pTexture->getSRV();
-                    textureIndex     = Texture2D::getMaterialTextureIndex( *recorder._pDevice, pTexture->getSRV(), 0, pTexture );
+                    textureSRVs[0] = pTexture->getSRV();
+                    textureIndex   = Texture2D::getMaterialTextureIndex( *recorder._pDevice, pTexture->getSRV(), 0, pTexture );
                 }
                 context._drawRoot._texture = textureIndex; // lens_flare.hlsl g_SwDrawTexture · g_SwDrawFirst
                 context._drawRoot._first   = range._firstSprite;
                 context.setPipeline( pso );
-                if ( recorder.bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
+                if ( recorder.bindForDraw( context, pso, kInvalidDescriptorIndex, textureSRVs ) )
                 {
                     context._pCmd->bindStructuredBuffer( sprites.getBuffer()._srv, shaderslot::kPassBuffer );
                     // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 루트 상수 g_SwDrawFirst 로 넘긴다(데칼과 같은 까닭).

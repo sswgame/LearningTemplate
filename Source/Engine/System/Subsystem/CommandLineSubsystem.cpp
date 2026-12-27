@@ -71,8 +71,8 @@ namespace sw
     {
         // 로거보다 먼저 선다 — 로그 파일(`-log-file`)이 명령줄로 정해진다. 그 사이의 경고(모르는 인자 · 틀린 값)는 Logger 가 쌓았다가 백엔드에 넘긴다.
         // 로그 인자 · 전역 변수 이름에 이름(hashed_string)이 쓰인다 — 이름 풀이 먼저 선다.
-        static constexpr const utf8* kArrDependency[] = { HashedStringPoolSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { HashedStringPoolSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     // 이 서브시스템이 든 명령줄 · 전역 변수 표의 서브시스템 칸 — 엔진 범위의 코어 범위에 건다(`Engine::initialize`). 게임은 전역 변수만 본다.

@@ -1,8 +1,8 @@
 <AssetMeta _guid="2a8708db1f679dcf1cba66acb9657ee0" _source="kaykit_halloween.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="4d7cad8ea789c6af80726da7ae60d7f5" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

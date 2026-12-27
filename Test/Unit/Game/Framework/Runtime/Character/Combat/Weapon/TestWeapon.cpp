@@ -168,10 +168,10 @@ SW_TEST_CASE( WeaponTest, SemiAutoAndPellets )
     const Ray  aim;
     WeaponShot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
-    SW_EXPECT_EQUAL( size_t( 8 ), shot._listRay.size() );
+    SW_EXPECT_EQUAL( size_t( 8 ), shot._rays.size() );
     state.update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( state.pullTrigger( aim, false, shot ) == WeaponFireResult::SemiAutoHeld );
-    SW_EXPECT_TRUE( shot._listRay.empty() );
+    SW_EXPECT_TRUE( shot._rays.empty() );
 }
 
 /**
@@ -200,7 +200,7 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     WeaponShot restoredShot;
     SW_REQUIRE_TRUE( original.pullTrigger( aim, true, originalShot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( restored.pullTrigger( aim, true, restoredShot ) == WeaponFireResult::Fired );
-    SW_EXPECT_TRUE( originalShot._listRay[0]._direction == restoredShot._listRay[0]._direction );
+    SW_EXPECT_TRUE( originalShot._rays[0]._direction == restoredShot._rays[0]._direction );
 
     WeaponDef other = WeaponTestUtil::makeRifle();
     other._id       = hashed_string( "pistol" );
@@ -333,14 +333,14 @@ SW_TEST_CASE( WeaponTest, RecoilPatternAndOverheat )
     first._pitch = Radians::fromRadians( 0.1f );
     WeaponRecoilStep second;
     second._pitch       = Radians::fromRadians( 0.2f );
-    weapon._listRecoil  = { first, second };
+    weapon._recoils  = { first, second };
     weapon._heatPerShot = 0.3f;
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
     const Ray     aim;
     WeaponShot    shot;
-    const float32 arrPitch[] = { 0.1f, 0.2f, 0.2f };
-    for ( const float32 pitch : arrPitch )
+    const float32 pitches[] = { 0.1f, 0.2f, 0.2f };
+    for ( const float32 pitch : pitches )
     {
         SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
         SW_EXPECT_EQUAL( pitch, shot._recoilPitch.radians() );

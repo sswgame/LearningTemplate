@@ -1,8 +1,8 @@
 <AssetMeta _guid="d8c6652465384cbb9e6bbed28d9c0c8d" _source="poison.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="3ed5b756662d404583a1daa12e230675" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

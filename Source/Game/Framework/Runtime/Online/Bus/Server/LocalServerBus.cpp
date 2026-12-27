@@ -36,8 +36,8 @@ namespace sw
         _pBroker->unsubscribe( _subscriberID, topic );
     }
 
-    int32 LocalServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )
+    int32 LocalServerBus::pollMessages( vector<ServerBusMessage>& outMessages )
     {
-        return _pBroker->takeMessages( _subscriberID, outListMessage );
+        return _pBroker->takeMessages( _subscriberID, outMessages );
     }
 } // namespace sw

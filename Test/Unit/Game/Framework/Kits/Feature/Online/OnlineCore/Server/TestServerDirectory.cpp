@@ -114,11 +114,11 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     status._state           = sw::ServerState::Maintenance;
     sw::CacheValue value;
     SW_REQUIRE_TRUE( sw::ServerRegistration::tryMakeValue( status, value ) );
-    const sw::vector<uint8> listBytes = sw::CacheStoreTestAccess::getBytes( value );
-    SW_REQUIRE_TRUE( listBytes.empty() == false );
+    const sw::vector<uint8> bytesList = sw::CacheStoreTestAccess::getBytes( value );
+    SW_REQUIRE_TRUE( bytesList.empty() == false );
 
     sw::ServerStatus read;
-    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( listBytes ), read ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( bytesList ), read ) );
     SW_EXPECT_EQUAL( uint64( 0xBEEF ), read._descriptor._serverID );
     SW_EXPECT_EQUAL( sw::string( "game" ), read._descriptor._type );
     SW_EXPECT_EQUAL( sw::string( "kr" ), read._descriptor._region );
@@ -157,9 +157,9 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     if ( sw::ServerRegistration::tryMakeValue( unknownState, value ) ) // 열거 끝 값은 짓더라도 읽지 않는다
         SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
 
-    sw::vector<uint8> listTruncated = listBytes;
-    listTruncated.resize( listTruncated.size() - 2 );
-    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( listTruncated ), read ) );
+    sw::vector<uint8> truncatedBytes = bytesList;
+    truncatedBytes.resize( truncatedBytes.size() - 2 );
+    SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( truncatedBytes ), read ) );
     SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( {} ), read ) );
     SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheReply{}, read ) );
 }
@@ -173,14 +173,14 @@ SW_TEST_CASE( ServerDirectoryTest, PortShardIsStablePerAccountAndInRange )
     SW_EXPECT_EQUAL( descriptor.pickPort( 12345 ), descriptor.pickPort( 12345 ) );
     SW_EXPECT_EQUAL( uint16( 7000 ), descriptor.pickPort( 8 ) );
     SW_EXPECT_EQUAL( uint16( 7003 ), descriptor.pickPort( 7 ) );
-    int32 arrHit[4] = {};
+    int32 hits[4] = {};
     for ( uint64 accountID = 1; accountID <= 400; ++accountID )
     {
         const uint16 port = descriptor.pickPort( accountID );
         SW_REQUIRE_TRUE( 7000 <= port && port < 7004 );
-        ++arrHit[port - 7000];
+        ++hits[port - 7000];
     }
-    for ( const int32 hit : arrHit )
+    for ( const int32 hit : hits )
     {
         SW_EXPECT_EQUAL( 100, hit );
     }
@@ -234,26 +234,26 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
  */
 SW_TEST_CASE( ServerDirectoryTest, PickPrefersSameRegionThenFillThenServerID )
 {
-    sw::vector<sw::ServerStatus> listStatus;
-    listStatus.push_back( makeStatus( 30, "eu", 0, 100 ) );  // 0: 다른 지역, 비었다
-    listStatus.push_back( makeStatus( 20, "kr", 50, 100 ) ); // 1: 같은 지역, 절반
-    listStatus.push_back( makeStatus( 10, "kr", 25, 50 ) );  // 2: 같은 지역, 절반(찬 비율이 같다 — id 가 작다)
-    listStatus.push_back( makeStatus( 40, "kr", 90, 100 ) ); // 3: 같은 지역, 거의 찼다
+    sw::vector<sw::ServerStatus> statuses;
+    statuses.push_back( makeStatus( 30, "eu", 0, 100 ) );  // 0: 다른 지역, 비었다
+    statuses.push_back( makeStatus( 20, "kr", 50, 100 ) ); // 1: 같은 지역, 절반
+    statuses.push_back( makeStatus( 10, "kr", 25, 50 ) );  // 2: 같은 지역, 절반(찬 비율이 같다 — id 가 작다)
+    statuses.push_back( makeStatus( 40, "kr", 90, 100 ) ); // 3: 같은 지역, 거의 찼다
 
     int32 index = -1;
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( statuses, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 2, index );
 
-    listStatus[2]._load = 26; // 이제 2 가 조금 더 찼다
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
+    statuses[2]._load = 26; // 이제 2 가 조금 더 찼다
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( statuses, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 1, index );
 
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "us" ), kNow, index ) );
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( statuses, makeQuery( "us" ), kNow, index ) );
     SW_EXPECT_EQUAL( 0, index ); // 같은 지역이 없다 — 전체에서 가장 빈 것
 
     sw::ServerSelectionQuery localOnly = makeQuery( "us" );
     localOnly._bAllowOtherRegion       = SW_FALSE;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( listStatus, localOnly, kNow, index ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( statuses, localOnly, kNow, index ) );
     SW_EXPECT_EQUAL( -1, index );
 
     SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( {}, makeQuery( "kr" ), kNow, index ) );
@@ -342,11 +342,11 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
     rig.pollAll();
     (void)rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::RecordKey{ uint64( 5 ) }.view() ) );
-    sw::vector<sw::CacheReply> listReply;
-    (void)rig._store.pollReplies( listReply );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listReply.size() );
+    sw::vector<sw::CacheReply> replies;
+    (void)rig._store.pollReplies( replies );
+    SW_REQUIRE_EQUAL( size_t( 1 ), replies.size() );
     sw::ServerStatus stored;
-    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( listReply[0], stored ) );
+    SW_REQUIRE_TRUE( sw::ServerRegistration::decode( replies[0], stored ) );
     SW_EXPECT_EQUAL( 3, stored._load );
     SW_EXPECT_TRUE( stored._state == sw::ServerState::Open );
 }
@@ -454,11 +454,11 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
 
     (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 2 ) ) );
     (void)rig._store.submit( sw::CacheRequest::makeScoreRank( sw::ServerRecord::IndexKey{ "game" }.view(), sw::ServerRecord::makeMember( 1 ) ) );
-    sw::vector<sw::CacheReply> listReply;
-    (void)rig._store.pollReplies( listReply );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound );
-    SW_EXPECT_TRUE( listReply[1]._result == sw::ServiceStoreResult::Ok );
+    sw::vector<sw::CacheReply> replies;
+    (void)rig._store.pollReplies( replies );
+    SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( replies[1]._result == sw::ServiceStoreResult::Ok );
 }
 
 /**
@@ -566,10 +566,10 @@ SW_TEST_CASE( ServerDirectoryTest, ConfirmWithoutReservationDoesNotSwallowLaterR
     game.confirmSeats( 1 );
     rig.pollAll();
     SW_EXPECT_TRUE( rig._store.submit( sw::CacheRequest::makeGet( sw::ServerRecord::SeatKey{ uint64( 1 ) }.view() ) ) != 0 );
-    sw::vector<sw::CacheReply> listReply;
-    (void)rig._store.pollReplies( listReply );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listReply.size() );
-    SW_EXPECT_TRUE( listReply[0]._result == sw::ServiceStoreResult::NotFound ); // 뺄 셈이 없으면 키를 만들지 않는다
+    sw::vector<sw::CacheReply> replies;
+    (void)rig._store.pollReplies( replies );
+    SW_REQUIRE_EQUAL( size_t( 1 ), replies.size() );
+    SW_EXPECT_TRUE( replies[0]._result == sw::ServiceStoreResult::NotFound ); // 뺄 셈이 없으면 키를 만들지 않는다
 
     sw::ServerDirectoryReader readerA;
     sw::ServerDirectoryReader readerB;

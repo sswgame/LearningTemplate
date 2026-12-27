@@ -48,20 +48,20 @@ namespace
         bool   _bRoundTripOk{ false };
     };
 
-    CodecRoundTrip roundTrip( sw::ICompressionCodec& codec, const sw::vector<uint8>& listOriginal )
+    CodecRoundTrip roundTrip( sw::ICompressionCodec& codec, const sw::vector<uint8>& originalList )
     {
         CodecRoundTrip    result{};
-        sw::vector<uint8> listCompressed( codec.compressBound( listOriginal.size() ) );
+        sw::vector<uint8> compressedList( codec.compressBound( originalList.size() ) );
         size_t            compressedSize{ 0 };
-        if ( codec.compress( listOriginal.data(), listOriginal.size(), listCompressed.data(), listCompressed.size(), compressedSize, 0 ) == false )
+        if ( codec.compress( originalList.data(), originalList.size(), compressedList.data(), compressedList.size(), compressedSize, 0 ) == false )
             return result;
         result._compressedSize = compressedSize;
 
-        sw::vector<uint8> listRestored( listOriginal.size() );
+        sw::vector<uint8> restoredList( originalList.size() );
         size_t            restoredSize{ 0 };
-        if ( codec.decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size(), restoredSize ) == false )
+        if ( codec.decompress( compressedList.data(), compressedSize, restoredList.data(), restoredList.size(), restoredSize ) == false )
             return result;
-        result._bRoundTripOk = restoredSize == listOriginal.size() && sw::Memory::compare( listRestored.data(), listOriginal.data(), listOriginal.size() ) == 0;
+        result._bRoundTripOk = restoredSize == originalList.size() && sw::Memory::compare( restoredList.data(), originalList.data(), originalList.size() ) == 0;
         return result;
     }
 
@@ -70,10 +70,10 @@ namespace
     {
 
         sw::CompressionCodecRegistrySubsystem _registry;
-        sw::vector<sw::Subscription>          _listCodecSubscription; ///< 레지스트리 뒤에 선언해 먼저 사라진다
+        sw::vector<sw::Subscription>          _codecSubscriptions; ///< 레지스트리 뒤에 선언해 먼저 사라진다
         EngineCodecRegistryFixture()
         {
-            _listCodecSubscription = sw::CompressionCodecInfo::registerAll( _registry );
+            _codecSubscriptions = sw::CompressionCodecInfo::registerAll( _registry );
         }
     };
 } // namespace
@@ -84,16 +84,16 @@ namespace
  */
 SW_TEST_CASE( CompressionCodecTest, ExternalCodecRoundTrip )
 {
-    const sw::vector<uint8> listOriginal = makeSampleBuffer( size_t{ 256 } * 1024 );
+    const sw::vector<uint8> originalList = makeSampleBuffer( size_t{ 256 } * 1024 );
 
     sw::LZ4CompressionCodec  lz4;
     sw::ZstdCompressionCodec zstd;
     sw::ZlibCompressionCodec zlib;
     for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &lz4 ), static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
     {
-        const CodecRoundTrip result = roundTrip( *pCodec, listOriginal );
+        const CodecRoundTrip result = roundTrip( *pCodec, originalList );
         SW_EXPECT_TRUE_MSG( result._bRoundTripOk, pCodec->getCodecName() );
-        SW_EXPECT_TRUE_MSG( 0 < result._compressedSize && result._compressedSize < listOriginal.size(), pCodec->getCodecName() );
+        SW_EXPECT_TRUE_MSG( 0 < result._compressedSize && result._compressedSize < originalList.size(), pCodec->getCodecName() );
     }
 }
 
@@ -148,25 +148,25 @@ SW_TEST_CASE( CompressionCodecTest, DecompressBoundSaturatesInsteadOfWrapping )
  */
 SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
 {
-    const sw::vector<uint8>  listOriginal = makeSampleBuffer( size_t{ 16 } * 1024 );
+    const sw::vector<uint8>  originalList = makeSampleBuffer( size_t{ 16 } * 1024 );
     sw::ZlibCompressionCodec zlib;
 
-    sw::vector<uint8> listCompressed( zlib.compressBound( listOriginal.size() ) );
+    sw::vector<uint8> compressedList( zlib.compressBound( originalList.size() ) );
     size_t            compressedSize{ 0 };
-    SW_REQUIRE_TRUE( zlib.compress( listOriginal.data(), listOriginal.size(), listCompressed.data(), listCompressed.size(), compressedSize, 0 ) );
+    SW_REQUIRE_TRUE( zlib.compress( originalList.data(), originalList.size(), compressedList.data(), compressedList.size(), compressedSize, 0 ) );
 
-    sw::vector<uint8> listRestored( listOriginal.size() );
+    sw::vector<uint8> restoredList( originalList.size() );
     size_t            restoredSize{ 0 };
     SW_EXPECT_LOG( "Compression.ZlibInflateFailed" );
-    SW_EXPECT_FALSE( zlib.decompress( listCompressed.data(), compressedSize / 2, listRestored.data(), listRestored.size(), restoredSize ) );
-    SW_EXPECT_FALSE( zlib.decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size() / 2, restoredSize ) );
-    SW_REQUIRE_TRUE( zlib.decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size(), restoredSize ) );
-    SW_EXPECT_EQUAL( listOriginal.size(), restoredSize );
+    SW_EXPECT_FALSE( zlib.decompress( compressedList.data(), compressedSize / 2, restoredList.data(), restoredList.size(), restoredSize ) );
+    SW_EXPECT_FALSE( zlib.decompress( compressedList.data(), compressedSize, restoredList.data(), restoredList.size() / 2, restoredSize ) );
+    SW_REQUIRE_TRUE( zlib.decompress( compressedList.data(), compressedSize, restoredList.data(), restoredList.size(), restoredSize ) );
+    SW_EXPECT_EQUAL( originalList.size(), restoredSize );
 
-    sw::vector<uint8> listTooSmall( compressedSize / 2 );
+    sw::vector<uint8> tooSmallList( compressedSize / 2 );
     size_t            tooSmallSize{ 0 };
     SW_EXPECT_LOG( "Compression.ZlibDeflateFailed" );
-    SW_EXPECT_FALSE( zlib.compress( listOriginal.data(), listOriginal.size(), listTooSmall.data(), listTooSmall.size(), tooSmallSize, 0 ) );
+    SW_EXPECT_FALSE( zlib.compress( originalList.data(), originalList.size(), tooSmallList.data(), tooSmallList.size(), tooSmallSize, 0 ) );
 }
 
 /**
@@ -175,35 +175,35 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
  */
 SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
 {
-    const sw::vector<uint8> listLarge = makeSampleBuffer( size_t{ 64 } * 1024 );
-    const sw::vector<uint8> listSmall = makeSampleBuffer( size_t{ 1024 } );
+    const sw::vector<uint8> largeBytes = makeSampleBuffer( size_t{ 64 } * 1024 );
+    const sw::vector<uint8> smallList = makeSampleBuffer( size_t{ 1024 } );
 
     sw::ZstdCompressionCodec zstd;
     sw::ZlibCompressionCodec zlib;
     for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
     {
-        sw::vector<uint8> listPacked( pCodec->compressBound( listSmall.size() ) );
+        sw::vector<uint8> packedList( pCodec->compressBound( smallList.size() ) );
         size_t            packedSize{ 0 };
-        SW_REQUIRE_TRUE( pCodec->compress( listSmall.data(), listSmall.size(), listPacked.data(), listPacked.size(), packedSize, 1 ) );
+        SW_REQUIRE_TRUE( pCodec->compress( smallList.data(), smallList.size(), packedList.data(), packedList.size(), packedSize, 1 ) );
 
         // 대상에 여유를 크게 둔 해제 바로 다음에 모자란 용량을 알려 주면 실패해야 한다
-        sw::vector<uint8> listRoomy( listLarge.size() );
-        sw::vector<uint8> listExact( listSmall.size() );
+        sw::vector<uint8> roomyList( largeBytes.size() );
+        sw::vector<uint8> exactBytes( smallList.size() );
         size_t            restoredSize{ 0 };
-        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listRoomy.data(), listRoomy.size(), restoredSize ) );
+        SW_REQUIRE_TRUE( pCodec->decompress( packedList.data(), packedSize, roomyList.data(), roomyList.size(), restoredSize ) );
         SW_EXPECT_LOG( pCodec == &zstd ? "ZstdCodec.ZstdDecompressionFailedSrc" : "Compression.ZlibInflateFailed" );
-        SW_EXPECT_FALSE( pCodec->decompress( listPacked.data(), packedSize, listExact.data(), listExact.size() / 2, restoredSize ) );
+        SW_EXPECT_FALSE( pCodec->decompress( packedList.data(), packedSize, exactBytes.data(), exactBytes.size() / 2, restoredSize ) );
 
         // 성공한 문맥을 돌려받아 딱 맞는 버퍼로 푼다
-        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listRoomy.data(), listRoomy.size(), restoredSize ) );
-        SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listExact.data(), listExact.size(), restoredSize ) );
-        SW_EXPECT_TRUE_MSG( restoredSize == listSmall.size() && listExact == listSmall, pCodec->getCodecName() );
+        SW_REQUIRE_TRUE( pCodec->decompress( packedList.data(), packedSize, roomyList.data(), roomyList.size(), restoredSize ) );
+        SW_REQUIRE_TRUE( pCodec->decompress( packedList.data(), packedSize, exactBytes.data(), exactBytes.size(), restoredSize ) );
+        SW_EXPECT_TRUE_MSG( restoredSize == smallList.size() && exactBytes == smallList, pCodec->getCodecName() );
 
         // 잘린 입력으로 실패한 뒤에도, 레벨을 바꾼 뒤에도, 같은 레벨로 다시 불러도 왕복한다
-        SW_EXPECT_FALSE( pCodec->decompress( listPacked.data(), packedSize / 2, listExact.data(), listExact.size(), restoredSize ) );
+        SW_EXPECT_FALSE( pCodec->decompress( packedList.data(), packedSize / 2, exactBytes.data(), exactBytes.size(), restoredSize ) );
         for ( int32 pass = 0; pass < 2; ++pass )
         {
-            const CodecRoundTrip result = roundTrip( *pCodec, listLarge );
+            const CodecRoundTrip result = roundTrip( *pCodec, largeBytes );
             SW_EXPECT_TRUE_MSG( result._bRoundTripOk, pCodec->getCodecName() );
         }
     }
@@ -215,20 +215,20 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
  */
 SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
 {
-    const sw::vector<uint8>          listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
-    const sw::CompressionCodecType arrExternal[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
-    for ( sw::CompressionCodecType type : arrExternal )
+    const sw::vector<uint8>          originalList = makeSampleBuffer( size_t{ 64 } * 1024 );
+    const sw::CompressionCodecType externalArray[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
+    for ( sw::CompressionCodecType type : externalArray )
     {
         SW_EXPECT_TRUE( _registry.getCodec( type ) != nullptr );
 
-        sw::vector<uint8> listStream;
-        SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( listOriginal.data(), listOriginal.size(), listStream, type, 0, &_registry ) );
-        SW_EXPECT_TRUE( listStream.size() < listOriginal.size() ); // 무압축으로 샜다면 줄지 않는다
+        sw::vector<uint8> streams;
+        SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( originalList.data(), originalList.size(), streams, type, 0, &_registry ) );
+        SW_EXPECT_TRUE( streams.size() < originalList.size() ); // 무압축으로 샜다면 줄지 않는다
 
-        sw::vector<uint8> listRestored;
-        SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( listStream.data(), listStream.size(), listRestored, &_registry ) );
-        SW_REQUIRE_EQUAL( listOriginal.size(), listRestored.size() );
-        SW_EXPECT_TRUE( sw::Memory::compare( listRestored.data(), listOriginal.data(), listOriginal.size() ) == 0 );
+        sw::vector<uint8> restoredList;
+        SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( streams.data(), streams.size(), restoredList, &_registry ) );
+        SW_REQUIRE_EQUAL( originalList.size(), restoredList.size() );
+        SW_EXPECT_TRUE( sw::Memory::compare( restoredList.data(), originalList.data(), originalList.size() ) == 0 );
     }
 }
 

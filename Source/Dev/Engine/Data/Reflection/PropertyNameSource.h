@@ -32,8 +32,8 @@ namespace sw
     /** @struct PropertyNameSource @brief 이름 표 출처 하나의 등록 줄과 그 표입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
     struct SW_DEV_ENGINE_API PropertyNameSource
     {
-        /** @brief 출처의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). */
-        using CollectFunction = void ( * )( vector<hashed_string>& outListName );
+        /** @brief 출처의 이름을 표 차례로 @p outNames 에 담습니다(먼저 비운다). */
+        using CollectFunction = void ( * )( vector<hashed_string>& outNames );
 
         static constexpr const utf8* kEntryType = "Property name source";
 
@@ -48,19 +48,19 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). 정적 초기화 · 게임 스레드에서만 만진다. */
         static RegistrationList<const PropertyNameSource>& getEntries();
 
-        /** @brief 정의 표 @p listDef 의 앞 @p maxCount 개의 `_name` 을 @p outListName 에 담습니다(먼저 비운다). 출처의 `_pCollect` 가 쓴다(런타임 번호가 닿는 만큼만 내는 표는 그 상한을 준다). */
+        /** @brief 정의 표 @p defs 의 앞 @p maxCount 개의 `_name` 을 @p outNames 에 담습니다(먼저 비운다). 출처의 `_pCollect` 가 쓴다(런타임 번호가 닿는 만큼만 내는 표는 그 상한을 준다). */
         template <typename TDef>
-        static void collectDefNames( const vector<TDef>& listDef, vector<hashed_string>& outListName, const size_t maxCount = SIZE_MAX )
+        static void collectDefNames( const vector<TDef>& defs, vector<hashed_string>& outNames, const size_t maxCount = SIZE_MAX )
         {
-            outListName.clear();
-            for ( size_t index = 0; index < listDef.size() && index < maxCount; ++index )
+            outNames.clear();
+            for ( size_t index = 0; index < defs.size() && index < maxCount; ++index )
             {
-                outListName.push_back( listDef[index]._name );
+                outNames.push_back( defs[index]._name );
             }
         }
 
-        /** @brief 출처 @p source 의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). 아는 출처면 true, 모르면 false 이고 목록은 빈다. */
-        [[nodiscard]] static bool collectNames( const hashed_string& source, vector<hashed_string>& outListName );
+        /** @brief 출처 @p source 의 이름을 표 차례로 @p outNames 에 담습니다(먼저 비운다). 아는 출처면 true, 모르면 false 이고 목록은 빈다. */
+        [[nodiscard]] static bool collectNames( const hashed_string& source, vector<hashed_string>& outNames );
         /**
          * @brief `NameSource` 가 적힌 프로퍼티 @p prop 의 값(@p pInstance 안)이 출처의 표에 있는지 봅니다. 모르는 출처 · 이름 칸이 아닌 형식 · 표에 없는 이름은 오류입니다.
          * @details 이름을 지우는 고침은 출처가 빈 이름을 받고(`PropertyNameEmpty::Allowed`) 칸이 `Required` 가 아닌 한 칸에만 적는다 — 그 밖에서 지우면 오류 하나가

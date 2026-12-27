@@ -51,14 +51,14 @@ namespace sw
             {
                 if ( const optional<uint32> rebindSlot = BindingTypes::findRebindSlotIndex( binding._type ) )
                 {
-                    if ( binding._arrSlot[*rebindSlot] == slot )
+                    if ( binding._slots[*rebindSlot] == slot )
                         return *rebindSlot;
                     return nullopt;
                 }
                 const uint32 slotCount = BindingTypes::getConflictSlotCount( binding._type );
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
-                    if ( binding._arrSlot[slotIndex] == slot )
+                    if ( binding._slots[slotIndex] == slot )
                         return slotIndex;
                 }
                 return nullopt;
@@ -89,7 +89,7 @@ namespace sw
                 const optional<uint32> foundSlotIndex = BindingTypes::findRebindSlotIndex( binding._type );
                 if ( foundSlotIndex.has_value() == false )
                     return false;
-                outSlot = binding._arrSlot[*foundSlotIndex];
+                outSlot = binding._slots[*foundSlotIndex];
                 return true;
             }
 
@@ -124,8 +124,8 @@ namespace sw
         : _pInput{ nullptr }
         , _def{}
         , _pLoadedSourceList{}
-        , _listLayerStack{}
-        , _listLayerEnable{}
+        , _layerStacks{}
+        , _layerEnables{}
         , _bindingRevision{ 0 }
         , _lastLayerRequestID{ 0 }
         , _actionBuffer{}
@@ -141,7 +141,7 @@ namespace sw
         , _bReadsToolShortcut{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _layerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputMap::releaseLayer, this ) }
-        , _listPendingDispatch{}
+        , _pendingDispatches{}
     {
     }
 
@@ -176,14 +176,14 @@ namespace sw
         binding._layer            = layer;
         binding._type             = type;
         binding._trigger          = trigger;
-        binding._cachedLayerIndex = _def._mapLayer.find( layer )->second;
+        binding._cachedLayerIndex = _def._layerMap.find( layer )->second;
         return binding;
     }
 
     void InputMap::commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding )
     {
         ActionEntry& entry = getOrCreateAction( action, valueType );
-        entry._listBinding.push_back( BindingEntry{ binding, binding, makeBindingState( binding ) } );
+        entry._bindingList.push_back( BindingEntry{ binding, binding, makeBindingState( binding ) } );
         ++_bindingRevision;
     }
 
@@ -193,7 +193,7 @@ namespace sw
             return;
 
         ActionBinding binding = beginBinding( action, BindingType::SingleSlot, trigger, layer );
-        binding._arrSlot[0]   = slot;
+        binding._slots[0]     = slot;
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
 
@@ -229,8 +229,8 @@ namespace sw
             return;
 
         ActionBinding binding = beginBinding( action, BindingType::Axis1DComposite, trigger, layer );
-        binding._arrSlot[0]   = negativeSlot;
-        binding._arrSlot[1]   = positiveSlot;
+        binding._slots[0]     = negativeSlot;
+        binding._slots[1]     = positiveSlot;
         commitBinding( action, InputActionValueType::Axis1D, binding );
     }
 
@@ -240,10 +240,10 @@ namespace sw
             return;
 
         ActionBinding binding = beginBinding( action, BindingType::Vector2DComposite, ActionTrigger::Down, layer );
-        binding._arrSlot[0]   = InputKey::fromKey( up );
-        binding._arrSlot[1]   = InputKey::fromKey( down );
-        binding._arrSlot[2]   = InputKey::fromKey( left );
-        binding._arrSlot[3]   = InputKey::fromKey( right );
+        binding._slots[0]     = InputKey::fromKey( up );
+        binding._slots[1]     = InputKey::fromKey( down );
+        binding._slots[2]     = InputKey::fromKey( left );
+        binding._slots[3]     = InputKey::fromKey( right );
         binding._deadzone     = deadzone;
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
@@ -305,7 +305,7 @@ namespace sw
             return;
 
         ActionBinding binding  = beginBinding( action, BindingType::VirtualJoystick2D, ActionTrigger::Down, layer );
-        binding._arrSlot[0]    = InputKey::fromMouseButton( activationButton );
+        binding._slots[0]      = InputKey::fromMouseButton( activationButton );
         binding._deadzone      = deadzone;
         binding._outerDeadzone = outerDeadzone;
         binding._scale         = radius;
@@ -319,7 +319,7 @@ namespace sw
 
         ActionBinding binding = beginBinding( action, BindingType::Shortcut, trigger, layer );
         binding._modifierMask = modifierMask;
-        binding._arrSlot[0]   = InputKey::fromKey( key );
+        binding._slots[0]     = InputKey::fromKey( key );
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
 
@@ -339,8 +339,8 @@ namespace sw
             return;
 
         ActionBinding binding = beginBinding( action, BindingType::Chord, trigger, layer );
-        binding._arrSlot[0]   = InputKey::fromKey( modifierKey );
-        binding._arrSlot[1]   = InputKey::fromKey( triggerKey );
+        binding._slots[0]     = InputKey::fromKey( modifierKey );
+        binding._slots[1]     = InputKey::fromKey( triggerKey );
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
 
@@ -355,7 +355,7 @@ namespace sw
     {
         if ( action.empty() || callback.isBound() == false )
             return {};
-        return getOrCreateAction( action )._arrOnPhase[static_cast<size_t>( phase )].add( callback );
+        return getOrCreateAction( action )._onPhaseArray[static_cast<size_t>( phase )].add( callback );
     }
 
     Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )
@@ -381,30 +381,30 @@ namespace sw
     {
         ensureLayer( layer, 0, false );
         // 막지 않는 칸은 막는 칸 아래에 끼운다 — 막는 칸끼리, 막지 않는 칸끼리는 넣은 순서다.
-        size_t at = _listLayerStack.size();
+        size_t at = _layerStacks.size();
         if ( bBlockLower == false )
         {
-            while ( at > 0 && _listLayerStack[at - 1]._bBlockLower )
+            while ( at > 0 && _layerStacks[at - 1]._bBlockLower )
             {
                 --at;
             }
         }
-        _listLayerStack.insert( _listLayerStack.begin() + static_cast<ptrdiff_t>( at ), LayerStackEntry{ layer, ++_lastLayerRequestID, bBlockLower } );
+        _layerStacks.insert( _layerStacks.begin() + static_cast<ptrdiff_t>( at ), LayerStackEntry{ layer, ++_lastLayerRequestID, bBlockLower } );
         return _layerSubscriptions.issue( _lastLayerRequestID );
     }
 
     Subscription InputMap::enableLayer( const hashed_string& layer )
     {
-        _listLayerEnable.push_back( LayerEnableRequest{ layer, ++_lastLayerRequestID } );
+        _layerEnables.push_back( LayerEnableRequest{ layer, ++_lastLayerRequestID } );
         return _layerSubscriptions.issue( _lastLayerRequestID );
     }
 
     void InputMap::releaseLayer( uint64 id )
     {
         // 칸이거나 켜기 요청이다 — id 를 함께 쓰므로 한쪽에만 있다.
-        (void)VectorUtil::removeIf( _listLayerStack, [id]( const LayerStackEntry& entry )
+        (void)VectorUtil::removeIf( _layerStacks, [id]( const LayerStackEntry& entry )
         { return entry._id == id; } );
-        (void)VectorUtil::removeIf( _listLayerEnable, [id]( const LayerEnableRequest& request )
+        (void)VectorUtil::removeIf( _layerEnables, [id]( const LayerEnableRequest& request )
         { return request._id == id; } );
     }
 
@@ -412,52 +412,52 @@ namespace sw
     {
         if ( layer._bEnabled == SW_TRUE )
             return true;
-        return VectorUtil::containsBy<&LayerStackEntry::_name>( _listLayerStack, layer._name ) || VectorUtil::containsBy<&LayerEnableRequest::_name>( _listLayerEnable, layer._name );
+        return VectorUtil::containsBy<&LayerStackEntry::_name>( _layerStacks, layer._name ) || VectorUtil::containsBy<&LayerEnableRequest::_name>( _layerEnables, layer._name );
     }
 
     string_view InputMap::getCurrentTopLayer() const
     {
-        if ( _listLayerStack.empty() == false )
-            return _listLayerStack.back()._name.view();
+        if ( _layerStacks.empty() == false )
+            return _layerStacks.back()._name.view();
         return {};
     }
 
-    void InputMap::collectLayerStack( vector<hashed_string>& outListLayer ) const
+    void InputMap::collectLayerStack( vector<hashed_string>& outLayers ) const
     {
-        outListLayer.clear();
-        outListLayer.reserve( _listLayerStack.size() );
-        for ( const LayerStackEntry& entry : _listLayerStack )
+        outLayers.clear();
+        outLayers.reserve( _layerStacks.size() );
+        for ( const LayerStackEntry& entry : _layerStacks )
         {
-            outListLayer.push_back( entry._name );
+            outLayers.push_back( entry._name );
         }
     }
 
-    void InputMap::collectLayerRequestIDs( vector<uint64>& outListRequestID ) const
+    void InputMap::collectLayerRequestIDs( vector<uint64>& outRequestIDs ) const
     {
-        outListRequestID.clear();
-        outListRequestID.reserve( _listLayerStack.size() );
-        for ( const LayerStackEntry& entry : _listLayerStack )
+        outRequestIDs.clear();
+        outRequestIDs.reserve( _layerStacks.size() );
+        for ( const LayerStackEntry& entry : _layerStacks )
         {
-            outListRequestID.push_back( entry._id );
+            outRequestIDs.push_back( entry._id );
         }
     }
 
-    void InputMap::collectEnabledLayers( vector<hashed_string>& outListLayer ) const
+    void InputMap::collectEnabledLayers( vector<hashed_string>& outLayers ) const
     {
-        outListLayer.clear();
-        for ( const LayerDef& def : _def._listLayerEntry )
+        outLayers.clear();
+        for ( const LayerDef& def : _def._layerEntries )
         {
             if ( def._bEnabled == SW_TRUE )
-                outListLayer.push_back( def._name );
+                outLayers.push_back( def._name );
         }
     }
 
     void InputMap::enableOnlyLayer( const hashed_string& layer )
     {
         const hashed_string hLayer( layer );
-        for ( auto& [name, index] : _def._mapLayer )
+        for ( auto& [name, index] : _def._layerMap )
         {
-            LayerDef& def = _def._listLayerEntry[index];
+            LayerDef& def = _def._layerEntries[index];
             if ( def._bAlwaysOn == SW_TRUE )
                 continue;
             def._bEnabled = ( name == hLayer ) ? SW_TRUE : SW_FALSE;
@@ -472,18 +472,18 @@ namespace sw
     bool InputMap::rebindSlot( const hashed_string& action, InputKey slot, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
 
         // 종류는 그대로 두고 그 종류에서 키가 들어가는 슬롯만 바꾼다(`rebindKey` 설명 참고). 단일 키로 바꾸면 수식 키와 축이 사라진다.
-        ActionBinding&         binding        = pEntry->_listBinding[bindIndex]._binding;
+        ActionBinding&         binding        = pEntry->_bindingList[bindIndex]._binding;
         const optional<uint32> foundSlotIndex = InputMapInternal::findRebindTargetSlot( action, bindIndex, binding, slot );
         if ( foundSlotIndex.has_value() == false )
             return false;
         const uint32 slotIndex = *foundSlotIndex;
         // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼으로는 다시 묶지 않는다(사용자 설정의 키 바인딩도 이 길이다).
-        ActionBinding candidate       = binding;
-        candidate._arrSlot[slotIndex] = slot;
+        ActionBinding candidate     = binding;
+        candidate._slots[slotIndex] = slot;
         if ( reportVirtualCursorConflict( "rebind", action, candidate ) )
             return false;
         binding = std::move( candidate );
@@ -496,11 +496,11 @@ namespace sw
     {
         ActionEntry* pEntry      = findAction( action );
         const bool   bValidChord = key != Key::Unknown && ( modifierMask & ~ModifierKey::All ) == 0;
-        const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_listBinding.size();
+        const bool   bNoBinding  = pEntry == nullptr || bindIndex >= pEntry->_bindingList.size();
         if ( bNoBinding || bValidChord == false )
             return false;
-        ActionBinding& binding        = pEntry->_listBinding[bindIndex]._binding;
-        const bool     bKeyboardSlot  = binding._arrSlot[0]._deviceType == InputDeviceType::Keyboard;
+        ActionBinding& binding        = pEntry->_bindingList[bindIndex]._binding;
+        const bool     bKeyboardSlot  = binding._slots[0]._deviceType == InputDeviceType::Keyboard;
         const bool     bKeyOrShortcut = binding._type == BindingType::SingleSlot || binding._type == BindingType::Shortcut;
         if ( bKeyboardSlot == false || bKeyOrShortcut == false )
         {
@@ -510,7 +510,7 @@ namespace sw
         // 수정 키가 없으면 단일 키, 있으면 단축키다 — 읽기(`<bind modifier>`)와 같은 규칙이라 저장 · 다시 읽기에서 종류가 바뀌지 않는다.
         binding._type         = modifierMask == ModifierKey::None ? BindingType::SingleSlot : BindingType::Shortcut;
         binding._modifierMask = modifierMask;
-        binding._arrSlot[0]   = InputKey::fromKey( key );
+        binding._slots[0]     = InputKey::fromKey( key );
         reseedBindingState( *pEntry, bindIndex );
         ++_bindingRevision;
         return true;
@@ -528,15 +528,15 @@ namespace sw
         while ( otherBindIndex < otherCount )
         {
             const ActionBinding* pOther = getBinding( otherAction, otherBindIndex );
-            if ( pOther->_arrSlot[0] == keySlot && pOther->_modifierMask == modifierMask )
+            if ( pOther->_slots[0] == keySlot && pOther->_modifierMask == modifierMask )
                 break;
             ++otherBindIndex;
         }
         if ( otherBindIndex == otherCount || rebindKeyShortcut( action, bindIndex, key, modifierMask ) == false )
             return false;
-        if ( rebindKeyShortcut( otherAction, otherBindIndex, static_cast<Key>( before._arrSlot[0]._controlIndex ), before._modifierMask ) )
+        if ( rebindKeyShortcut( otherAction, otherBindIndex, static_cast<Key>( before._slots[0]._controlIndex ), before._modifierMask ) )
             return true;
-        (void)rebindKeyShortcut( action, bindIndex, static_cast<Key>( before._arrSlot[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이다
+        (void)rebindKeyShortcut( action, bindIndex, static_cast<Key>( before._slots[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이다
         return false;
     }
 
@@ -548,19 +548,19 @@ namespace sw
         const uint32 slotCount = BindingTypes::getConflictSlotCount( pBinding->_type );
         if ( slotCount == 0 )
             return false;
-        for ( const hashed_string& otherName : _def._listActionName )
+        for ( const hashed_string& otherName : _def._actionNames )
         {
             const ActionEntry* pOther = otherName == action ? nullptr : findAction( otherName );
             if ( pOther == nullptr )
                 continue;
-            for ( const BindingEntry& otherEntry : pOther->_listBinding )
+            for ( const BindingEntry& otherEntry : pOther->_bindingList )
             {
                 const ActionBinding& other      = otherEntry._binding;
                 bool                 bSameInput = other._type == pBinding->_type && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
                                                   other._modifierMask == pBinding->_modifierMask;
                 for ( uint32 slotIndex = 0; bSameInput && slotIndex < slotCount; ++slotIndex )
                 {
-                    bSameInput = other._arrSlot[slotIndex] == pBinding->_arrSlot[slotIndex];
+                    bSameInput = other._slots[slotIndex] == pBinding->_slots[slotIndex];
                 }
                 if ( bSameInput )
                 {
@@ -575,9 +575,9 @@ namespace sw
     const ActionBinding* InputMap::getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return nullptr;
-        return &pEntry->_listBinding[bindIndex]._defaultBinding;
+        return &pEntry->_bindingList[bindIndex]._defaultBinding;
     }
 
     bool InputMap::isActionRemapped( const hashed_string& action ) const
@@ -585,25 +585,25 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
             return false;
-        return ContainerUtil::containsIf( pEntry->_listBinding, []( const BindingEntry& entry )
+        return ContainerUtil::containsIf( pEntry->_bindingList, []( const BindingEntry& entry )
         { return entry._binding.hasSameDefinition( entry._defaultBinding ) == false; } );
     }
 
     bool InputMap::rebindWithResolution( const hashed_string& action, InputKey newSlot, ConflictResolution strategy, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
 
         // 대상의 어느 슬롯을 바꾸는지는 `rebindSlot` 과 같은 규칙이다(Chord 는 방아쇠, 키 하나로 못 바꾸는 종류는 거절). 늘 0 번에 쓰면
         // Chord 의 수식 키를 덮어쓰고, 겹침도 다른 액션의 0 번 슬롯만 보면 Chord 의 방아쇠나 축의 양의 키와 겹쳐도 알 수 없다.
-        const ActionBinding&   target          = pEntry->_listBinding[bindIndex]._binding;
+        const ActionBinding&   target          = pEntry->_bindingList[bindIndex]._binding;
         const optional<uint32> foundTargetSlot = InputMapInternal::findRebindTargetSlot( action, bindIndex, target, newSlot );
         if ( foundTargetSlot.has_value() == false )
             return false;
-        const uint32  targetSlot       = *foundTargetSlot;
-        ActionBinding candidate        = target;
-        candidate._arrSlot[targetSlot] = newSlot;
+        const uint32  targetSlot     = *foundTargetSlot;
+        ActionBinding candidate      = target;
+        candidate._slots[targetSlot] = newSlot;
         if ( reportVirtualCursorConflict( "rebind", action, candidate ) )
             return false;
         ++_bindingRevision;
@@ -612,17 +612,17 @@ namespace sw
         hashed_string    conflictingAction{};
         uint32           conflictingBindIndex = 0;
         optional<uint32> conflictingSlot{};
-        // 겹치는 상대가 여럿이면 어느 것을 바꿀지가 해시 순서에 따라 달라지지 않게 저장 순서(`_listActionName`)로 훑는다.
-        for ( const hashed_string& actName : _def._listActionName )
+        // 겹치는 상대가 여럿이면 어느 것을 바꿀지가 해시 순서에 따라 달라지지 않게 저장 순서(`_actionNames`)로 훑는다.
+        for ( const hashed_string& actName : _def._actionNames )
         {
             const ActionEntry* pOther = actName == action ? nullptr : findAction( actName );
             if ( pOther == nullptr )
                 continue;
-            for ( uint32 bIndex = 0; bIndex < pOther->_listBinding.size(); ++bIndex )
+            for ( uint32 bIndex = 0; bIndex < pOther->_bindingList.size(); ++bIndex )
             {
-                if ( pOther->_listBinding[bIndex]._binding._layer != targetLayer )
+                if ( pOther->_bindingList[bIndex]._binding._layer != targetLayer )
                     continue;
-                conflictingSlot = InputMapInternal::findConflictingSlot( pOther->_listBinding[bIndex]._binding, newSlot );
+                conflictingSlot = InputMapInternal::findConflictingSlot( pOther->_bindingList[bIndex]._binding, newSlot );
                 if ( conflictingSlot.has_value() )
                 {
                     conflictingAction    = actName;
@@ -639,8 +639,8 @@ namespace sw
             ActionEntry* pConflictEntry = findAction( conflictingAction );
             if ( strategy == ConflictResolution::Swap && pConflictEntry != nullptr )
             {
-                const InputKey oldSlot  = pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot];
-                ActionBinding& conflict = pConflictEntry->_listBinding[conflictingBindIndex]._binding;
+                const InputKey oldSlot  = pEntry->_bindingList[bindIndex]._binding._slots[targetSlot];
+                ActionBinding& conflict = pConflictEntry->_bindingList[conflictingBindIndex]._binding;
                 // 맞바꿀 상대가 키보드만 받는 종류(2D 합성 · 조합 키)면 옛 슬롯이 패드 버튼일 때 그 종류가 담지 못한다.
                 if ( BindingTypes::canHoldSlot( conflict._type, oldSlot ) == false )
                 {
@@ -648,8 +648,8 @@ namespace sw
                                        BindingTypes::toName( conflict._type ), InputKey::toText( oldSlot ).c_str(), action.c_str() );
                     return false;
                 }
-                conflict._arrSlot[*conflictingSlot]                           = oldSlot;
-                pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
+                conflict._slots[*conflictingSlot]                           = oldSlot;
+                pEntry->_bindingList[bindIndex]._binding._slots[targetSlot] = newSlot;
                 reseedBindingState( *pEntry, bindIndex );
                 reseedBindingState( *pConflictEntry, conflictingBindIndex );
                 return true;
@@ -658,7 +658,7 @@ namespace sw
             {
                 // 상대 바인딩을 통째로 지운다. 슬롯만 비우면 `Unknown` 이 저장되어 다음 읽기가 맵 전체를 거절한다(`removeBinding`).
                 (void)removeBinding( conflictingAction, conflictingBindIndex );
-                pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
+                pEntry->_bindingList[bindIndex]._binding._slots[targetSlot] = newSlot;
                 reseedBindingState( *pEntry, bindIndex );
                 return true;
             }
@@ -669,7 +669,7 @@ namespace sw
             }
         }
 
-        pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot] = newSlot;
+        pEntry->_bindingList[bindIndex]._binding._slots[targetSlot] = newSlot;
         reseedBindingState( *pEntry, bindIndex );
         return true;
     }
@@ -677,36 +677,36 @@ namespace sw
     bool InputMap::findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
-        return InputMapInternal::readRebindSlot( pEntry->_listBinding[bindIndex]._binding, outSlot );
+        return InputMapInternal::readRebindSlot( pEntry->_bindingList[bindIndex]._binding, outSlot );
     }
 
     bool InputMap::findDefaultRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
-        return InputMapInternal::readRebindSlot( pEntry->_listBinding[bindIndex]._defaultBinding, outSlot );
+        return InputMapInternal::readRebindSlot( pEntry->_bindingList[bindIndex]._defaultBinding, outSlot );
     }
 
     hashed_string InputMap::findBindingLayer( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return {};
-        return pEntry->_listBinding[bindIndex]._binding._layer;
+        return pEntry->_bindingList[bindIndex]._binding._layer;
     }
 
     bool InputMap::hasBindingConflict( const InputKey& slot, const hashed_string& layer, string& outConflictingAction ) const
     {
         // 저장 순서로 훑어 알리는 상대가 해시 순서에 따라 바뀌지 않게 한다(`rebindWithResolution` 과 같다).
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_bindingList )
             {
                 const ActionBinding& binding = bindingEntry._binding;
                 if ( canLayersFireTogether( binding._layer, layer ) == false )
@@ -717,7 +717,7 @@ namespace sw
 
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
-                    if ( binding._arrSlot[slotIndex] == slot )
+                    if ( binding._slots[slotIndex] == slot )
                     {
                         outConflictingAction = actionName.c_str();
                         return true;
@@ -731,10 +731,10 @@ namespace sw
     bool InputMap::resetActionToDefault( const hashed_string& action )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || pEntry->_listBinding.empty() )
+        if ( pEntry == nullptr || pEntry->_bindingList.empty() )
             return false;
 
-        for ( BindingEntry& bindingEntry : pEntry->_listBinding )
+        for ( BindingEntry& bindingEntry : pEntry->_bindingList )
         {
             bindingEntry._binding = bindingEntry._defaultBinding;
         }
@@ -746,9 +746,9 @@ namespace sw
     void InputMap::resetAllBindingsToDefault()
     {
         ++_bindingRevision;
-        for ( ActionEntry& entry : _def._listActionEntry )
+        for ( ActionEntry& entry : _def._actionEntries )
         {
-            for ( BindingEntry& bindingEntry : entry._listBinding )
+            for ( BindingEntry& bindingEntry : entry._bindingList )
             {
                 bindingEntry._binding = bindingEntry._defaultBinding;
             }
@@ -758,7 +758,7 @@ namespace sw
 
     bool InputMap::hasLayer( const hashed_string& layer ) const
     {
-        return _def._mapLayer.find( layer ) != _def._mapLayer.end();
+        return _def._layerMap.find( layer ) != _def._layerMap.end();
     }
 
     bool InputMap::canLayersFireTogether( const hashed_string& layerA, const hashed_string& layerB ) const
@@ -770,7 +770,7 @@ namespace sw
     {
         if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
             return _def._virtualCursorStick;
-        for ( const LayerDef& def : _def._listLayerEntry )
+        for ( const LayerDef& def : _def._layerEntries )
         {
             if ( def._virtualCursor != InputMapVirtualCursor::Off && isLayerEnabled( def._name ) )
                 return def._virtualCursor;
@@ -782,7 +782,7 @@ namespace sw
     {
         if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
             return _def._virtualCursorStick;
-        for ( const LayerDef& def : _def._listLayerEntry )
+        for ( const LayerDef& def : _def._layerEntries )
         {
             if ( def._virtualCursor != InputMapVirtualCursor::Off && canLayersFireTogether( def._name, layer ) )
                 return def._virtualCursor;
@@ -812,28 +812,28 @@ namespace sw
 
     bool InputMap::hasAction( const hashed_string& action ) const
     {
-        return _def._mapAction.find( action ) != _def._mapAction.end();
+        return _def._actionMap.find( action ) != _def._actionMap.end();
     }
 
-    bool InputMap::hasAllActions( std::initializer_list<const hashed_string*> listAction, string_view ownerName ) const
+    bool InputMap::hasAllActions( std::initializer_list<const hashed_string*> actions, string_view ownerName ) const
     {
         bool bAll = true;
-        for ( const hashed_string* pAction : listAction )
+        for ( const hashed_string* pAction : actions )
         {
             bAll = hasActionChecked( *pAction, ownerName ) && bAll;
         }
         return bAll;
     }
 
-    bool InputMap::hasAllActions( const vector<hashed_string>& listAction, size_t expectedCount, string_view ownerName ) const
+    bool InputMap::hasAllActions( const vector<hashed_string>& actions, size_t expectedCount, string_view ownerName ) const
     {
         bool bAll = true;
-        if ( listAction.size() != expectedCount )
+        if ( actions.size() != expectedCount )
         {
-            SW_LOG_ERROR_ID( "InputActionCheck.NeedsInputActionsList", "%#: needs %# input actions in the list, has %#", ownerName, static_cast<uint32>( expectedCount ), static_cast<uint32>( listAction.size() ) );
+            SW_LOG_ERROR_ID( "InputActionCheck.NeedsInputActionsList", "%#: needs %# input actions in the list, has %#", ownerName, static_cast<uint32>( expectedCount ), static_cast<uint32>( actions.size() ) );
             bAll = false;
         }
-        for ( const hashed_string& action : listAction )
+        for ( const hashed_string& action : actions )
         {
             bAll = hasActionChecked( action, ownerName ) && bAll;
         }
@@ -858,19 +858,19 @@ namespace sw
     ActionTrigger InputMap::getBindingTrigger( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return ActionTrigger::Pressed;
-        return pEntry->_listBinding[bindIndex]._binding._trigger;
+        return pEntry->_bindingList[bindIndex]._binding._trigger;
     }
 
     template <class TEdit>
     bool InputMap::editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
-        edit( pEntry->_listBinding[bindIndex]._binding );
-        edit( pEntry->_listBinding[bindIndex]._defaultBinding );
+        edit( pEntry->_bindingList[bindIndex]._binding );
+        edit( pEntry->_bindingList[bindIndex]._defaultBinding );
         reseedBindingState( *pEntry, bindIndex );
         ++_bindingRevision;
         return true;
@@ -906,8 +906,8 @@ namespace sw
 
     bool InputMap::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
-        const auto itLayer = _def._mapLayer.find( layer );
-        if ( itLayer == _def._mapLayer.end() )
+        const auto itLayer = _def._layerMap.find( layer );
+        if ( itLayer == _def._layerMap.end() )
             return false;
         const uint32 layerIndex = itLayer->second;
         return editBinding( action, bindIndex, [&layer, layerIndex]( ActionBinding& binding )
@@ -920,43 +920,43 @@ namespace sw
     bool InputMap::removeBinding( const hashed_string& action, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return false;
-        VectorUtil::removeAt( pEntry->_listBinding, static_cast<size_t>( bindIndex ) );
+        VectorUtil::removeAt( pEntry->_bindingList, static_cast<size_t>( bindIndex ) );
         ++_bindingRevision;
         return true;
     }
 
     bool InputMap::removeAction( const hashed_string& action )
     {
-        const auto it = _def._mapAction.find( action );
-        if ( it == _def._mapAction.end() )
+        const auto it = _def._actionMap.find( action );
+        if ( it == _def._actionMap.end() )
             return false;
-        ActionEntry& entry = _def._listActionEntry[it->second];
-        // 덮은 액션을 지우면 앞 파일의 정의가 다시 읽힌다 — 저장이 덮던 파일에 지우기로 남긴다. 앞 파일에는 원래 정의가 남아 있다(`_listShadowed`).
-        if ( entry._definition._bOverride == SW_TRUE && entry._definition._sourceIndex < _def._listSource.size() )
-            _def._listSource[entry._definition._sourceIndex]._listRemove.push_back( action );
-        entry._listBinding.clear();
+        ActionEntry& entry = _def._actionEntries[it->second];
+        // 덮은 액션을 지우면 앞 파일의 정의가 다시 읽힌다 — 저장이 덮던 파일에 지우기로 남긴다. 앞 파일에는 원래 정의가 남아 있다(`_shadowedList`).
+        if ( entry._definition._bOverride == SW_TRUE && entry._definition._sourceIndex < _def._sources.size() )
+            _def._sources[entry._definition._sourceIndex]._removes.push_back( action );
+        entry._bindingList.clear();
         entry._definition._bOverride = SW_FALSE;
         entry._generation            = ++_nextGeneration;
         ++_bindingRevision; // 바인딩을 비웠다 — 번호로 캐시한 쪽(충돌 표 · UI 글리프)이 다시 읽는다
-        _def._mapAction.erase( it );
-        (void)VectorUtil::removeSingle( _def._listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
+        _def._actionMap.erase( it );
+        (void)VectorUtil::removeSingle( _def._actionNames, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
         return true;
     }
 
     uint32 InputMap::getBindingCount( const hashed_string& action ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? static_cast<uint32>( pEntry->_listBinding.size() ) : 0;
+        return pEntry != nullptr ? static_cast<uint32>( pEntry->_bindingList.size() ) : 0;
     }
 
     const ActionBinding* InputMap::getBinding( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
+        if ( pEntry == nullptr || bindIndex >= pEntry->_bindingList.size() )
             return nullptr;
-        return &pEntry->_listBinding[bindIndex]._binding;
+        return &pEntry->_bindingList[bindIndex]._binding;
     }
 
     const ActionBinding* InputMap::findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceType> device ) const
@@ -964,7 +964,7 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
             return nullptr;
-        for ( const BindingEntry& entry : pEntry->_listBinding )
+        for ( const BindingEntry& entry : pEntry->_bindingList )
         {
             const bool bDeviceMatches = device.has_value() == false || entry._binding.getDeviceType() == *device;
             if ( ( entry._binding.*pAccept )() && bDeviceMatches )
@@ -973,27 +973,27 @@ namespace sw
         return nullptr;
     }
 
-    void InputMap::collectBindings( const ActionEntry& entry, vector<ActionBinding>& outListBinding )
+    void InputMap::collectBindings( const ActionEntry& entry, vector<ActionBinding>& outBindings )
     {
-        outListBinding.clear();
-        outListBinding.reserve( entry._listBinding.size() );
-        for ( const BindingEntry& bindingEntry : entry._listBinding )
+        outBindings.clear();
+        outBindings.reserve( entry._bindingList.size() );
+        for ( const BindingEntry& bindingEntry : entry._bindingList )
         {
-            outListBinding.push_back( bindingEntry._binding );
+            outBindings.push_back( bindingEntry._binding );
         }
     }
 
     uint32 InputMap::applyUserBindings( const InputMap& source, string_view sourceName )
     {
         uint32                skippedCount = 0;
-        vector<ActionBinding> listCandidate;
-        for ( const hashed_string& action : source._def._listActionName )
+        vector<ActionBinding> candidates;
+        for ( const hashed_string& action : source._def._actionNames )
         {
             const ActionEntry* pRead  = source.findAction( action );
             ActionEntry*       pEntry = findAction( action );
             // 바인딩 번호로 기본 바인딩과 짝지으므로 수가 같아야 한다. 에셋에서 바인딩을 더하거나 지웠으면 그 액션의 재배치는 낡았다.
             const bool bSameShape = pRead != nullptr && pEntry != nullptr && pEntry->_definition._valueType == pRead->_definition._valueType &&
-                                    pEntry->_listBinding.size() == pRead->_listBinding.size();
+                                    pEntry->_bindingList.size() == pRead->_bindingList.size();
             if ( bSameShape == false )
             {
                 SW_LOG_WARNING_ID( "InputMap.UserBindingsStale", "사용자 바인딩 '%#': 액션 '%#' 이 맵에 없거나 값 종류 · 바인딩 수가 다르다 - 그 액션은 기본 바인딩으로 둔다", sourceName,
@@ -1001,13 +1001,13 @@ namespace sw
                 ++skippedCount;
                 continue;
             }
-            collectBindings( *pRead, listCandidate );
+            collectBindings( *pRead, candidates );
             bool bUsable = true;
-            for ( ActionBinding& candidate : listCandidate )
+            for ( ActionBinding& candidate : candidates )
             {
                 // 레이어 번호는 읽은 쪽 맵의 것이다. 이 맵의 번호로 다시 정한다.
-                const auto itLayer = _def._mapLayer.find( candidate._layer );
-                if ( itLayer == _def._mapLayer.end() )
+                const auto itLayer = _def._layerMap.find( candidate._layer );
+                if ( itLayer == _def._layerMap.end() )
                 {
                     SW_LOG_WARNING_ID( "InputMap.UserBindingsUnknownLayer", "사용자 바인딩 '%#': 액션 '%#' 이 맵에 없는 레이어 '%#' 를 적었다 - 그 액션은 기본 바인딩으로 둔다", sourceName,
                                        action.c_str(), candidate._layer.c_str() );
@@ -1026,9 +1026,9 @@ namespace sw
                 ++skippedCount;
                 continue;
             }
-            for ( size_t bindIndex = 0; bindIndex < listCandidate.size(); ++bindIndex )
+            for ( size_t bindIndex = 0; bindIndex < candidates.size(); ++bindIndex )
             {
-                pEntry->_listBinding[bindIndex]._binding = listCandidate[bindIndex];
+                pEntry->_bindingList[bindIndex]._binding = candidates[bindIndex];
             }
             rebuildBindingStates( *pEntry );
             ++_bindingRevision;
@@ -1038,14 +1038,14 @@ namespace sw
 
     void InputMap::ensureActionListed( const hashed_string& action )
     {
-        VectorUtil::addUnique( _def._listActionName, action );
+        VectorUtil::addUnique( _def._actionNames, action );
     }
 
     LayerDef& InputMap::ensureLayer( const hashed_string& name, int32 priority, bool bEnabled, bool bBlockLower, bool bAlwaysOn )
     {
-        auto it = _def._mapLayer.find( name );
-        if ( it != _def._mapLayer.end() )
-            return _def._listLayerEntry[it->second];
+        auto it = _def._layerMap.find( name );
+        if ( it != _def._layerMap.end() )
+            return _def._layerEntries[it->second];
 
         LayerDef def{};
         def._name        = name;
@@ -1055,32 +1055,32 @@ namespace sw
         def._bAlwaysOn   = bAlwaysOn ? SW_TRUE : SW_FALSE;
         def._sourceIndex = _def._currentSourceIndex;
 
-        _def._listLayerName.push_back( def._name );
-        const uint32 index = static_cast<uint32>( _def._listLayerEntry.size() );
-        _def._listLayerEntry.push_back( def );
-        _def._mapLayer.emplace( name, index );
-        return _def._listLayerEntry[index];
+        _def._layerNames.push_back( def._name );
+        const uint32 index = static_cast<uint32>( _def._layerEntries.size() );
+        _def._layerEntries.push_back( def );
+        _def._layerMap.emplace( name, index );
+        return _def._layerEntries[index];
     }
 
     InputMap::ActionEntry& InputMap::getOrCreateAction( const hashed_string& action, InputActionValueType valueType )
     {
         ensureActionListed( action );
-        auto it = _def._mapAction.find( action );
-        if ( it == _def._mapAction.end() )
+        auto it = _def._actionMap.find( action );
+        if ( it == _def._actionMap.end() )
         {
-            const uint32 index = static_cast<uint32>( _def._listActionEntry.size() );
+            const uint32 index = static_cast<uint32>( _def._actionEntries.size() );
 
             ActionEntry entry{};
             entry._definition._valueType   = valueType;
             entry._handleIndex             = index;
             entry._generation              = ++_nextGeneration;
             entry._definition._sourceIndex = _def._currentSourceIndex;
-            _def._listActionEntry.push_back( std::move( entry ) );
-            _def._mapAction.emplace( action, index );
-            return _def._listActionEntry[index];
+            _def._actionEntries.push_back( std::move( entry ) );
+            _def._actionMap.emplace( action, index );
+            return _def._actionEntries[index];
         }
 
-        ActionEntry& entry = _def._listActionEntry[it->second];
+        ActionEntry& entry = _def._actionEntries[it->second];
         if ( entry._definition._valueType == InputActionValueType::Boolean && valueType != InputActionValueType::Boolean )
             entry._definition._valueType = valueType;
         return entry;
@@ -1088,26 +1088,26 @@ namespace sw
 
     LayerDef* InputMap::findLayer( const hashed_string& name )
     {
-        auto it = _def._mapLayer.find( name );
-        return it != _def._mapLayer.end() ? &_def._listLayerEntry[it->second] : nullptr;
+        auto it = _def._layerMap.find( name );
+        return it != _def._layerMap.end() ? &_def._layerEntries[it->second] : nullptr;
     }
 
     const LayerDef* InputMap::findLayer( const hashed_string& name ) const
     {
-        auto it = _def._mapLayer.find( name );
-        return it != _def._mapLayer.end() ? &_def._listLayerEntry[it->second] : nullptr;
+        auto it = _def._layerMap.find( name );
+        return it != _def._layerMap.end() ? &_def._layerEntries[it->second] : nullptr;
     }
 
     InputMap::ActionEntry* InputMap::findAction( const hashed_string& action )
     {
-        auto it = _def._mapAction.find( action );
-        return it != _def._mapAction.end() ? &_def._listActionEntry[it->second] : nullptr;
+        auto it = _def._actionMap.find( action );
+        return it != _def._actionMap.end() ? &_def._actionEntries[it->second] : nullptr;
     }
 
     const InputMap::ActionEntry* InputMap::findAction( const hashed_string& action ) const
     {
-        auto it = _def._mapAction.find( action );
-        return it != _def._mapAction.end() ? &_def._listActionEntry[it->second] : nullptr;
+        auto it = _def._actionMap.find( action );
+        return it != _def._actionMap.end() ? &_def._actionEntries[it->second] : nullptr;
     }
 
     // ------------------------------------------------------------------------------
@@ -1123,9 +1123,9 @@ namespace sw
         return loadDefinition( assetID, true, true );
     }
 
-    bool InputMap::loadSources( const vector<AssetID>& listAsset )
+    bool InputMap::loadSources( const vector<AssetID>& assets )
     {
-        if ( listAsset.empty() )
+        if ( assets.empty() )
         {
             InputMapInternal::logEmptySourceList();
             clear();
@@ -1133,13 +1133,13 @@ namespace sw
         }
         // 같은 묶음이고 읽은 파일이 그대로면 지난번 정의를 베낀다 — 파일 읽기 · 파싱 · 겹침 검사(바인딩 수의 제곱)를 다시 하지 않는다.
         const CacheStatsHandle stats           = CacheStats::getOrCreate( kSourceListCacheName );
-        const bool             bSameSourceList = _pLoadedSourceList != nullptr && _pLoadedSourceList->_listAsset == listAsset;
+        const bool             bSameSourceList = _pLoadedSourceList != nullptr && _pLoadedSourceList->_assets == assets;
         if ( bSameSourceList && _pLoadedSourceList->_digest.isCurrent() )
         {
             stats.recordHit();
             AssetReadTrace::replay( _pLoadedSourceList->_digest ); // 바깥 기록은 이 맵이 기댄 파일을 그대로 안다
             _def = _pLoadedSourceList->_def.cloneWithoutCallbacks();
-            for ( ActionEntry& entry : _def._listActionEntry )
+            for ( ActionEntry& entry : _def._actionEntries )
             {
                 entry._generation = ++_nextGeneration; // 새로 읽을 때와 같다 — 앞 정의의 액션 핸들이 살아나지 않는다
                 rebuildBindingStates( entry );         // 눌림의 첫 상태는 지금 장치로 다시 잡는다(`commitBinding` — 읽어 둔 때의 눌림을 들고 오지 않는다)
@@ -1150,14 +1150,14 @@ namespace sw
         stats.recordMiss();
         AssetReadTrace trace;
         bool           bValid = true;
-        for ( size_t index = 0; index < listAsset.size() && bValid; ++index )
+        for ( size_t index = 0; index < assets.size() && bValid; ++index )
         {
-            bValid = loadDefinition( listAsset[index], index > 0, false );
+            bValid = loadDefinition( assets[index], index > 0, false );
         }
-        if ( finishSources( bValid, listAsset.back().view() ) == false )
+        if ( finishSources( bValid, assets.back().view() ) == false )
             return false;
         const shared_ptr<LoadedSourceList> pLoaded = make_shared<LoadedSourceList>();
-        pLoaded->_listAsset                        = listAsset;
+        pLoaded->_assets                           = assets;
         pLoaded->_digest                           = trace.makeDigest();
         pLoaded->_def                              = _def.cloneWithoutCallbacks();
         _pLoadedSourceList                         = pLoaded;
@@ -1167,42 +1167,42 @@ namespace sw
     InputMap::MapDef InputMap::MapDef::cloneWithoutCallbacks() const
     {
         MapDef clone;
-        clone._mapAction = _mapAction;
-        clone._mapLayer  = _mapLayer;
-        for ( const ActionEntry& source : _listActionEntry )
+        clone._actionMap = _actionMap;
+        clone._layerMap  = _layerMap;
+        for ( const ActionEntry& source : _actionEntries )
         {
             ActionEntry entry;
             entry._definition  = source._definition;
-            entry._listBinding = source._listBinding;
+            entry._bindingList = source._bindingList;
             entry._handleIndex = source._handleIndex;
             entry._generation  = source._generation;
-            clone._listActionEntry.push_back( std::move( entry ) );
+            clone._actionEntries.push_back( std::move( entry ) );
         }
-        clone._listLayerEntry     = _listLayerEntry;
-        clone._listActionName     = _listActionName;
-        clone._listLayerName      = _listLayerName;
-        clone._listSource         = _listSource;
+        clone._layerEntries       = _layerEntries;
+        clone._actionNames        = _actionNames;
+        clone._layerNames         = _layerNames;
+        clone._sources            = _sources;
         clone._currentSourceIndex = _currentSourceIndex;
         clone._virtualCursorStick = _virtualCursorStick;
         return clone;
     }
 
-    bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& listSource )
+    bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& sources )
     {
-        if ( listSource.empty() )
+        if ( sources.empty() )
         {
             InputMapInternal::logEmptySourceList();
             clear();
             return false;
         }
         bool bValid = true;
-        for ( size_t index = 0; index < listSource.size() && bValid; ++index )
+        for ( size_t index = 0; index < sources.size() && bValid; ++index )
         {
-            const InputMapSourceText& source = listSource[index];
+            const InputMapSourceText& source = sources[index];
             XMLDocument               doc;
             bValid = doc.parse( source._text, source._assetPath ) && loadDefinitionDocument( doc, source._assetPath, source._assetPath, index > 0, false );
         }
-        return finishSources( bValid, listSource.back()._assetPath );
+        return finishSources( bValid, sources.back()._assetPath );
     }
 
     bool InputMap::finishSources( bool bValid, string_view sourceName )
@@ -1221,12 +1221,12 @@ namespace sw
     uint32 InputMap::countUnknownHoldActions( string_view sourceName ) const
     {
         uint32 count = 0;
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const BindingEntry& entry : pEntry->_listBinding )
+            for ( const BindingEntry& entry : pEntry->_bindingList )
             {
                 const hashed_string& holdAction = entry._binding._holdAction;
                 if ( holdAction.empty() || findAction( holdAction ) != nullptr )
@@ -1299,13 +1299,13 @@ namespace sw
             return false;
         }
         // 이 파일의 레이어 · 액션이 이 번호를 받는다.
-        _def._listSource.emplace_back( relativePath, bVirtualCursorWritten );
-        _def._currentSourceIndex = static_cast<uint32>( _def._listSource.size() - 1 );
+        _def._sources.emplace_back( relativePath, bVirtualCursorWritten );
+        _def._currentSourceIndex = static_cast<uint32>( _def._sources.size() - 1 );
 
         bool bValid = true;
         readLayerDefinitions( root, context, bAppend, bValid );
-        vector<hashed_string> listLoadedAction;
-        readActionDefinitions( root, context, bAppend, listLoadedAction, bValid );
+        vector<hashed_string> loadedActions;
+        readActionDefinitions( root, context, bAppend, loadedActions, bValid );
         (void)context.report();
 
         if ( bValid == false )
@@ -1319,22 +1319,22 @@ namespace sw
         if ( countVirtualCursorConflicts( absPath ) > 0 )
             return false;
         uint32 sameLayerConflictCount = 0;
-        for ( const hashed_string& actionName : listLoadedAction )
+        for ( const hashed_string& actionName : loadedActions )
         {
             sameLayerConflictCount += countSameLayerInputConflicts( absPath, actionName );
         }
         return sameLayerConflictCount == 0;
     }
 
-    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool& outbVirtualCursorWritten )
+    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool& bOutVirtualCursorWritten )
     {
-        static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
+        static constexpr const utf8* kRootChildren[] = { "layers", "layer", "action", "override", "remove" };
         PropertyWrittenSet           written;
         auto [params, bProperties] = XMLFields::readProperties<InputMapRootParams>( root, context, written );
-        const bool bChildren       = root.reportUnknownChildren( kArrRootChild, context );
+        const bool bChildren       = root.reportUnknownChildren( kRootChildren, context );
         if ( bProperties == false || bChildren == false )
             return false;
-        outbVirtualCursorWritten = written.isWritten( params, params._virtualCursor );
+        bOutVirtualCursorWritten = written.isWritten( params, params._virtualCursor );
         if ( params._virtualCursor == InputMapVirtualCursor::Off )
             return true;
         // 묶음의 첫 파일은 빈 정의에 읽으므로 앞 값이 없다. 두 파일이 적으면 이기는 값이 읽는 차례로 정해지므로 거절한다.
@@ -1365,26 +1365,26 @@ namespace sw
         return true;
     }
 
-    void InputMap::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid )
+    void InputMap::readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& bInOutValid )
     {
-        static constexpr const utf8* kArrLayersChild[] = { "layer" };
+        static constexpr const utf8* kLayersChildren[] = { "layer" };
         const XMLNode                layersNode        = root.findChild( "layers" );
-        inoutbValid                                    = layersNode.reportUnknownChildren( kArrLayersChild, context ) && inoutbValid;
+        bInOutValid                                    = layersNode.reportUnknownChildren( kLayersChildren, context ) && bInOutValid;
         for ( const XMLNode layerNode : layersNode.children( "layer" ) )
         {
             hashed_string name;
-            inoutbValid = readLayer( layerNode, context, bAppend, nullptr, name ) && inoutbValid;
+            bInOutValid = readLayer( layerNode, context, bAppend, nullptr, name ) && bInOutValid;
         }
     }
 
-    void InputMap::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
+    void InputMap::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outLoadedActions, bool& bInOutValid )
     {
         // 더할 때는 이미 있는 액션을 다시 정의하지 못한다(두 파일이 같은 이름을 쓰면 바인딩이 섞인다). 더한 액션은 끝에서 같은 레이어 충돌을 본다.
         const auto loadAction = [&]( const XMLNode& actionNode, const hashed_string& inheritedLayer )
         {
             // 머리 칸을 먼저 읽어 이름으로 판정한다 — 바인딩은 그 뒤에 더한다.
             InputMapActionParams params;
-            if ( InputMapXML::tryReadActionParams( actionNode, context, params, inoutbValid ) == false )
+            if ( InputMapXML::tryReadActionParams( actionNode, context, params, bInOutValid ) == false )
                 return;
             const hashed_string& actionName = params._name;
             if ( bAppend && actionName.empty() == false )
@@ -1392,12 +1392,12 @@ namespace sw
                 if ( hasAction( actionName ) )
                 {
                     context.addError( "InputMap.InputMapDefinesActionMap", "defines action '%#' that the map already has", actionName.c_str() );
-                    inoutbValid = false;
+                    bInOutValid = false;
                     return;
                 }
-                outListLoadedAction.push_back( actionName );
+                outLoadedActions.push_back( actionName );
             }
-            InputMapXML::readActionBindings( *this, actionNode, params, inheritedLayer, context, inoutbValid );
+            InputMapXML::readActionBindings( *this, actionNode, params, inheritedLayer, context, bInOutValid );
         };
 
         for ( const XMLNode layerNode : root.children( "layer" ) )
@@ -1405,7 +1405,7 @@ namespace sw
             hashed_string layerName;
             if ( readLayer( layerNode, context, bAppend, "action", layerName ) == false )
             {
-                inoutbValid = false;
+                bInOutValid = false;
                 continue;
             }
             for ( const XMLNode actionNode : layerNode.children( "action" ) )
@@ -1425,16 +1425,16 @@ namespace sw
         if ( bAppend == false && bHasDeltaElement )
         {
             context.addError( "InputMap.DiffWithoutEarlierMap", "has <override> or <remove> but no earlier map of the bundle - only a later map of a bundle can" );
-            inoutbValid = false;
+            bInOutValid = false;
             return;
         }
         for ( const XMLNode node : root.children( "override" ) )
         {
-            readOverride( node, context, outListLoadedAction, inoutbValid );
+            readOverride( node, context, outLoadedActions, bInOutValid );
         }
         for ( const XMLNode node : root.children( "remove" ) )
         {
-            readRemove( node, context, inoutbValid );
+            readRemove( node, context, bInOutValid );
         }
     }
 
@@ -1449,7 +1449,7 @@ namespace sw
         if ( pEntry->_definition._bOverride == SW_TRUE )
         {
             context.addError( "InputMap.DiffTwice", "<%#> names action '%#' that %# already overrode - one diff per action, or the winner depends on the load order", node.getName(),
-                              action.c_str(), _def._listSource[pEntry->_definition._sourceIndex]._assetPath.c_str() );
+                              action.c_str(), _def._sources[pEntry->_definition._sourceIndex]._assetPath.c_str() );
             return nullptr;
         }
         if ( pEntry->_definition._sourceIndex == _def._currentSourceIndex )
@@ -1465,69 +1465,69 @@ namespace sw
         SourceActionSnapshot snapshot;
         snapshot._action    = action;
         snapshot._valueType = entry._definition._valueType;
-        collectBindings( entry, snapshot._listBinding );
-        _def._listSource[entry._definition._sourceIndex]._listShadowed.push_back( std::move( snapshot ) );
+        collectBindings( entry, snapshot._bindingList );
+        _def._sources[entry._definition._sourceIndex]._shadowedList.push_back( std::move( snapshot ) );
     }
 
-    void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
+    void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outLoadedActions, bool& bInOutValid )
     {
         // 머리 칸을 먼저 읽어 덮을 대상을 이름으로 찾는다 — 바인딩은 그 뒤에 더한다.
         InputMapActionParams params;
-        if ( InputMapXML::tryReadActionParams( node, context, params, inoutbValid ) == false )
+        if ( InputMapXML::tryReadActionParams( node, context, params, bInOutValid ) == false )
             return;
         const hashed_string action = params._name;
         ActionEntry* const  pEntry = findDiffTarget( node, action, context );
         if ( pEntry == nullptr )
         {
-            inoutbValid = false;
+            bInOutValid = false;
             return;
         }
         shadowActionDefinition( *pEntry, action );
         // `layer` 를 적지 않은 덮기는 덮는 액션의 레이어에 남는다 — 차이는 키만 적으면 된다.
-        const hashed_string inheritedLayer = pEntry->_listBinding.empty() ? hashed_string{} : pEntry->_listBinding.front()._binding._layer;
-        pEntry->_listBinding.clear();
+        const hashed_string inheritedLayer = pEntry->_bindingList.empty() ? hashed_string{} : pEntry->_bindingList.front()._binding._layer;
+        pEntry->_bindingList.clear();
         pEntry->_definition._sourceIndex = _def._currentSourceIndex;
         pEntry->_definition._bOverride   = SW_TRUE;
-        outListLoadedAction.push_back( action );
-        InputMapXML::readActionBindings( *this, node, params, inheritedLayer, context, inoutbValid );
+        outLoadedActions.push_back( action );
+        InputMapXML::readActionBindings( *this, node, params, inheritedLayer, context, bInOutValid );
     }
 
-    void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
+    void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& bInOutValid )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapRemoveParams>( node, context );
         const bool bChildren       = node.reportUnknownChildren( nullptr, 0, context );
         if ( bProperties == false || bChildren == false )
         {
-            inoutbValid = false;
+            bInOutValid = false;
             return;
         }
         ActionEntry* const pEntry = findDiffTarget( node, params._name, context );
         if ( pEntry == nullptr )
         {
-            inoutbValid = false;
+            bInOutValid = false;
             return;
         }
         shadowActionDefinition( *pEntry, params._name );
         (void)removeAction( params._name ); // 바로 위에서 찾았다
-        _def._listSource[_def._currentSourceIndex]._listRemove.push_back( params._name );
+        _def._sources[_def._currentSourceIndex]._removes.push_back( params._name );
     }
 
     uint32 InputMap::countAllSameLayerInputConflicts( string_view sourceName ) const
     {
         uint32                conflictCount = 0;
-        vector<hashed_string> listVisited;
-        for ( const hashed_string& action : _def._listActionName )
+        vector<hashed_string> visitedList;
+        for ( const hashed_string& action : _def._actionNames )
         {
             const uint32 bindCount = getBindingCount( action );
             for ( uint32 bindIndex = 0; bindIndex < bindCount; ++bindIndex )
             {
                 hashed_string other{};
-                if ( findSameLayerInputConflict( action, bindIndex, other ) == false || VectorUtil::contains( listVisited, other ) )
+                if ( findSameLayerInputConflict( action, bindIndex, other ) == false || VectorUtil::contains( visitedList, other ) )
                     continue; // 짝의 앞쪽에서 이미 알렸다
                 InputMapInternal::logSameLayerConflict( sourceName, action, other, findBindingLayer( action, bindIndex ) );
                 ++conflictCount;
             }
-            listVisited.push_back( action );
+            visitedList.push_back( action );
         }
         return conflictCount;
     }
@@ -1538,12 +1538,12 @@ namespace sw
         if ( pEntry == nullptr )
             return 0;
         uint32 conflictCount = 0;
-        for ( uint32 bindIndex = 0; bindIndex < static_cast<uint32>( pEntry->_listBinding.size() ); ++bindIndex )
+        for ( uint32 bindIndex = 0; bindIndex < static_cast<uint32>( pEntry->_bindingList.size() ); ++bindIndex )
         {
             hashed_string otherName{};
             if ( findSameLayerInputConflict( action, bindIndex, otherName ) == false )
                 continue;
-            InputMapInternal::logSameLayerConflict( sourceName, action, otherName, pEntry->_listBinding[bindIndex]._binding._layer );
+            InputMapInternal::logSameLayerConflict( sourceName, action, otherName, pEntry->_bindingList[bindIndex]._binding._layer );
             ++conflictCount;
         }
         return conflictCount;
@@ -1552,12 +1552,12 @@ namespace sw
     uint32 InputMap::countVirtualCursorConflicts( string_view sourceName ) const
     {
         uint32 conflictCount = 0;
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_bindingList )
             {
                 if ( reportVirtualCursorConflict( sourceName, actionName, bindingEntry._binding ) )
                     ++conflictCount;
@@ -1571,26 +1571,26 @@ namespace sw
         return reportCursorBinding( findConflictingVirtualCursor( binding._layer ), sourceName, action, binding );
     }
 
-    bool InputMap::canStackLayers( const vector<hashed_string>& listLayer, string_view sourceName ) const
+    bool InputMap::canStackLayers( const vector<hashed_string>& layers, string_view sourceName ) const
     {
         InputMapVirtualCursor cursor = InputMapVirtualCursor::Off;
-        for ( const hashed_string& layer : listLayer )
+        for ( const hashed_string& layer : layers )
         {
             const LayerDef* pLayer = findLayer( layer );
             if ( pLayer != nullptr && pLayer->_virtualCursor != InputMapVirtualCursor::Off )
                 cursor = pLayer->_virtualCursor;
         }
         uint32 conflictCount = 0;
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
                 continue;
-            for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
+            for ( const BindingEntry& bindingEntry : pEntry->_bindingList )
             {
                 const ActionBinding& binding = bindingEntry._binding;
                 const LayerDef*      pLayer  = findLayer( binding._layer );
-                const bool           bFires  = VectorUtil::contains( listLayer, binding._layer ) || ( pLayer != nullptr && pLayer->_bAlwaysOn == SW_TRUE );
+                const bool           bFires  = VectorUtil::contains( layers, binding._layer ) || ( pLayer != nullptr && pLayer->_bAlwaysOn == SW_TRUE );
                 if ( bFires && reportCursorBinding( cursor, sourceName, actionName, binding ) )
                     ++conflictCount;
             }
@@ -1602,15 +1602,15 @@ namespace sw
     {
         if ( virtualCursor == InputMapVirtualCursor::Off )
             return false;
-        using Cursor                         = VirtualCursorSettings;
-        const GamepadStick cursorStick       = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
-        const InputKey     arrCursorButton[] = { InputKey::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
-                                                 InputKey::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
-        const bool         bCursorStick      = binding._type == BindingType::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
-        bool               bCursorButton     = false;
-        for ( const InputKey& slot : binding._arrSlot )
+        using Cursor                       = VirtualCursorSettings;
+        const GamepadStick cursorStick     = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
+        const InputKey     cursorButtons[] = { InputKey::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
+                                               InputKey::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
+        const bool         bCursorStick    = binding._type == BindingType::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
+        bool               bCursorButton   = false;
+        for ( const InputKey& slot : binding._slots )
         {
-            for ( const InputKey& button : arrCursorButton )
+            for ( const InputKey& button : cursorButtons )
             {
                 bCursorButton = bCursorButton || slot == button;
             }
@@ -1650,14 +1650,14 @@ namespace sw
         XMLFields::writeProperties( root, rootParams );
 
         const XMLNode layersNode = root.appendChild( "layers" );
-        for ( const hashed_string& layerName : _def._listLayerName )
+        for ( const hashed_string& layerName : _def._layerNames )
         {
             writeLayerDef( layersNode, layerName );
         }
 
         // 액션은 등록 순서대로 쓴다. 그래야 다시 읽은 맵의 액션 순서가 같다.
         bool bAllWritten = true;
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             bAllWritten = InputMapXML::writeAction( root, *this, actionName ) && bAllWritten;
         }
@@ -1681,7 +1681,7 @@ namespace sw
 
     bool InputMap::fillSourceDocument( uint32 sourceIndex, XMLDocument& outDoc ) const
     {
-        const SourceRecord& source = _def._listSource[sourceIndex];
+        const SourceRecord& source = _def._sources[sourceIndex];
         const XMLNode       root   = outDoc.appendRoot( "InputMap" );
         if ( source._bVirtualCursor == SW_TRUE )
         {
@@ -1690,17 +1690,17 @@ namespace sw
             XMLFields::writeProperties( root, rootParams );
         }
 
-        vector<hashed_string> listOwnLayer;
-        for ( const hashed_string& layerName : _def._listLayerName )
+        vector<hashed_string> ownLayers;
+        for ( const hashed_string& layerName : _def._layerNames )
         {
             const LayerDef* pLayer = findLayer( layerName );
             if ( pLayer != nullptr && pLayer->_sourceIndex == sourceIndex )
-                listOwnLayer.push_back( layerName );
+                ownLayers.push_back( layerName );
         }
-        if ( listOwnLayer.empty() == false )
+        if ( ownLayers.empty() == false )
         {
             const XMLNode layersNode = root.appendChild( "layers" );
-            for ( const hashed_string& layerName : listOwnLayer )
+            for ( const hashed_string& layerName : ownLayers )
             {
                 writeLayerDef( layersNode, layerName );
             }
@@ -1708,30 +1708,30 @@ namespace sw
 
         // 원래 차례대로 — 자기 정의(지금 맵에 있는 것, 뒤 파일이 덮거나 지운 것), 덮기, 지우기.
         bool                  bAllWritten = true;
-        vector<ActionBinding> listBinding;
-        for ( const hashed_string& actionName : _def._listActionName )
+        vector<ActionBinding> bindings;
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry      = findAction( actionName );
             const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
             if ( bFromSource == false || pEntry->_definition._bOverride == SW_TRUE )
                 continue;
-            collectBindings( *pEntry, listBinding );
-            bAllWritten = InputMapXML::writeActionElement( root, "action", actionName, pEntry->_definition._valueType, listBinding ) && bAllWritten;
+            collectBindings( *pEntry, bindings );
+            bAllWritten = InputMapXML::writeActionElement( root, "action", actionName, pEntry->_definition._valueType, bindings ) && bAllWritten;
         }
-        for ( const SourceActionSnapshot& snapshot : source._listShadowed )
+        for ( const SourceActionSnapshot& snapshot : source._shadowedList )
         {
-            bAllWritten = InputMapXML::writeActionElement( root, "action", snapshot._action, snapshot._valueType, snapshot._listBinding ) && bAllWritten;
+            bAllWritten = InputMapXML::writeActionElement( root, "action", snapshot._action, snapshot._valueType, snapshot._bindingList ) && bAllWritten;
         }
-        for ( const hashed_string& actionName : _def._listActionName )
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             const ActionEntry* pEntry      = findAction( actionName );
             const bool         bFromSource = pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex;
             if ( bFromSource == false || pEntry->_definition._bOverride == SW_FALSE )
                 continue;
-            collectBindings( *pEntry, listBinding );
-            bAllWritten = InputMapXML::writeActionElement( root, "override", actionName, pEntry->_definition._valueType, listBinding ) && bAllWritten;
+            collectBindings( *pEntry, bindings );
+            bAllWritten = InputMapXML::writeActionElement( root, "override", actionName, pEntry->_definition._valueType, bindings ) && bAllWritten;
         }
-        for ( const hashed_string& actionName : source._listRemove )
+        for ( const hashed_string& actionName : source._removes )
         {
             InputMapRemoveParams removeProperties;
             removeProperties._name = actionName;
@@ -1790,13 +1790,13 @@ namespace sw
         if ( pEntry == nullptr || _pInput == nullptr )
             return false;
 
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
+        for ( const BindingEntry& bindingEntry : pEntry->_bindingList )
         {
             const ActionBinding& binding = bindingEntry._binding;
             if ( binding._type == BindingType::Chord && isBindingLayerActive( binding ) )
             {
-                const Key  modifierKey = static_cast<Key>( binding._arrSlot[0]._controlIndex );
-                const Key  triggerKey  = static_cast<Key>( binding._arrSlot[1]._controlIndex );
+                const Key  modifierKey = static_cast<Key>( binding._slots[0]._controlIndex );
+                const Key  triggerKey  = static_cast<Key>( binding._slots[1]._controlIndex );
                 const bool bTriggerOk  = bTriggerJustPressed ? wasKeyboardKeyPressed( triggerKey ) : isKeyboardKeyDown( triggerKey );
                 if ( isKeyboardKeyDown( modifierKey ) && bTriggerOk )
                     return true;
@@ -1832,9 +1832,9 @@ namespace sw
 
     const InputMap::ActionEntry* InputMap::getActionFromHandle( ActionHandle handle ) const
     {
-        if ( handle._index < _def._listActionEntry.size() )
+        if ( handle._index < _def._actionEntries.size() )
         {
-            const ActionEntry& entry = _def._listActionEntry[handle._index];
+            const ActionEntry& entry = _def._actionEntries[handle._index];
             if ( entry._generation == handle._generation )
                 return &entry;
         }
@@ -1871,7 +1871,7 @@ namespace sw
         if ( bNotPressed )
             return false;
         bool bFound = false;
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
+        for ( const BindingEntry& bindingEntry : pEntry->_bindingList )
         {
             if ( bindingEntry._state._bPressed == SW_FALSE )
                 continue;
@@ -1887,7 +1887,7 @@ namespace sw
             for ( int32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
             {
                 InputPressInstant        slotInstant{};
-                const optional<InputKey> userSlot = findUserSlot( binding._arrSlot[slotIndex] );
+                const optional<InputKey> userSlot = findUserSlot( binding._slots[slotIndex] );
                 if ( userSlot.has_value() == false || _pInput->tryGetPressInstant( *userSlot, slotInstant ) == false )
                     continue;
                 if ( bBindingFound == false || slotInstant._frameFraction > bindingInstant._frameFraction )
@@ -1942,11 +1942,11 @@ namespace sw
         return pEntry != nullptr ? pEntry->_state._currentPhase : ActionPhase::None;
     }
 
-    void InputMap::getDebugActionStates( vector<DebugActionState>& outListState ) const
+    void InputMap::getDebugActionStates( vector<DebugActionState>& outStates ) const
     {
-        outListState.clear();
-        outListState.reserve( _def._mapAction.size() );
-        for ( const hashed_string& actName : _def._listActionName ) // 디버그 표가 프레임마다 같은 순서로 보이게 저장 순서로
+        outStates.clear();
+        outStates.reserve( _def._actionMap.size() );
+        for ( const hashed_string& actName : _def._actionNames ) // 디버그 표가 프레임마다 같은 순서로 보이게 저장 순서로
         {
             const ActionEntry* pEntry = findAction( actName );
             if ( pEntry == nullptr )
@@ -1954,14 +1954,14 @@ namespace sw
             const ActionEntry& entry = *pEntry;
             DebugActionState   state{};
             state._action      = actName;
-            state._layer       = entry._listBinding.empty() ? hashed_string{} : entry._listBinding[0]._binding._layer;
+            state._layer       = entry._bindingList.empty() ? hashed_string{} : entry._bindingList[0]._binding._layer;
             state._valueType   = entry._definition._valueType;
             state._phase       = entry._state._currentPhase;
             state._value       = entry._state._currentValue;
             state._heldSeconds = entry._state._heldSeconds;
             state._bTriggered  = entry._state._bTriggered == SW_TRUE;
             state._bDown       = entry._state._bDown == SW_TRUE;
-            outListState.push_back( state );
+            outStates.push_back( state );
         }
     }
 
@@ -1979,9 +1979,9 @@ namespace sw
 
         // 평가를 모두 마친 뒤 콜백을 부른다. 콜백이 액션을 만들거나 지우면(`bind*` · `removeAction`) 평가가 훑던 목록이 바뀌기 때문이다.
         // 순서는 액션 목록(파일 순서)이라 해시 순서와 달리 실행마다 같다. 목록을 지역으로 옮겨 두어 콜백이 `update` 를 다시 불러도 이 순회는 그대로다.
-        vector<PendingDispatch> listDispatch = std::move( _listPendingDispatch );
-        listDispatch.clear();
-        for ( const hashed_string& actionName : _def._listActionName )
+        vector<PendingDispatch> dispatches = std::move( _pendingDispatches );
+        dispatches.clear();
+        for ( const hashed_string& actionName : _def._actionNames )
         {
             ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
@@ -1989,7 +1989,7 @@ namespace sw
             ActionEntry& actionEntry = *pEntry;
 
             ActionFrameAccum accum{};
-            for ( BindingEntry& bindingEntry : actionEntry._listBinding )
+            for ( BindingEntry& bindingEntry : actionEntry._bindingList )
             {
                 updateBinding( bindingEntry._binding, bindingEntry._state, deltaSeconds, currentMousePosition, accum );
             }
@@ -2017,22 +2017,22 @@ namespace sw
             if ( actionEntry._state._bTriggered == SW_TRUE )
                 _actionBuffer.recordTriggered( actionName );
 
-            listDispatch.push_back( PendingDispatch{ actionEntry._handleIndex, actionEntry._generation, bPreviousDown } );
+            dispatches.push_back( PendingDispatch{ actionEntry._handleIndex, actionEntry._generation, bPreviousDown } );
         }
 
-        for ( const PendingDispatch& dispatch : listDispatch )
+        for ( const PendingDispatch& dispatch : dispatches )
         {
             // 앞 콜백이 지웠거나(세대가 바뀜) 맵을 갈아 끼웠으면 건너뛴다
-            if ( dispatch._index >= _def._listActionEntry.size() || _def._listActionEntry[dispatch._index]._generation != dispatch._generation )
+            if ( dispatch._index >= _def._actionEntries.size() || _def._actionEntries[dispatch._index]._generation != dispatch._generation )
                 continue;
-            dispatchActionCallbacks( _def._listActionEntry[dispatch._index], dispatch._bPreviousDown );
+            dispatchActionCallbacks( _def._actionEntries[dispatch._index], dispatch._bPreviousDown );
         }
-        _listPendingDispatch = std::move( listDispatch );
+        _pendingDispatches = std::move( dispatches );
     }
 
     void InputMap::hideFrameEdges()
     {
-        for ( ActionEntry& actionEntry : _def._listActionEntry )
+        for ( ActionEntry& actionEntry : _def._actionEntries )
         {
             actionEntry._hiddenState = actionEntry._state;
         }
@@ -2041,7 +2041,7 @@ namespace sw
 
     void InputMap::restoreFrameEdges()
     {
-        for ( ActionEntry& actionEntry : _def._listActionEntry )
+        for ( ActionEntry& actionEntry : _def._actionEntries )
         {
             actionEntry._state = actionEntry._hiddenState;
         }
@@ -2127,7 +2127,7 @@ namespace sw
 
         // 페이즈 델리게이트 디스패치(Phase) — 지금 단계의 목록만 부른다
         if ( actionEntry._state._currentPhase != ActionPhase::None )
-            actionEntry._arrOnPhase[static_cast<size_t>( actionEntry._state._currentPhase )].broadcast();
+            actionEntry._onPhaseArray[static_cast<size_t>( actionEntry._state._currentPhase )].broadcast();
 
         // 2D 벡터 델리게이트 디스패치
         const bool bHasValue = actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f;
@@ -2171,13 +2171,13 @@ namespace sw
 
     void InputMap::reseedBindingState( ActionEntry& entry, uint32 bindIndex ) const
     {
-        BindingEntry& bindingEntry = entry._listBinding[bindIndex];
+        BindingEntry& bindingEntry = entry._bindingList[bindIndex];
         bindingEntry._state        = makeBindingState( bindingEntry._binding );
     }
 
     void InputMap::rebuildBindingStates( ActionEntry& entry ) const
     {
-        for ( BindingEntry& bindingEntry : entry._listBinding )
+        for ( BindingEntry& bindingEntry : entry._bindingList )
         {
             bindingEntry._state = makeBindingState( bindingEntry._binding );
         }
@@ -2263,9 +2263,9 @@ namespace sw
 
     bool InputMap::isBaseKeySuppressedByModifier( const ActionBinding& binding, SlotRead read ) const
     {
-        if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._arrSlot[0]._deviceType != InputDeviceType::Keyboard )
+        if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._slots[0]._deviceType != InputDeviceType::Keyboard )
             return false;
-        const Key key = static_cast<Key>( binding._arrSlot[0]._controlIndex );
+        const Key key = static_cast<Key>( binding._slots[0]._controlIndex );
         if ( ModifierKey::findBit( key ) != ModifierKey::None )
             return false;
         const bool bCtrlHeld  = isKeyboardKeyDown( Key::LeftControl, read ) || isKeyboardKeyDown( Key::RightControl, read );
@@ -2280,12 +2280,12 @@ namespace sw
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
         const uint8 heldMask = static_cast<uint8>( ( bShiftHeld ? ModifierKey::Shift : 0 ) | ( bSuperHeld ? ModifierKey::Super : 0 ) );
-        for ( const ActionEntry& entry : _def._listActionEntry )
+        for ( const ActionEntry& entry : _def._actionEntries )
         {
-            for ( const BindingEntry& otherEntry : entry._listBinding )
+            for ( const BindingEntry& otherEntry : entry._bindingList )
             {
                 const ActionBinding& other    = otherEntry._binding;
-                const bool           bSameKey = other._arrSlot[0]._deviceType == InputDeviceType::Keyboard && other._arrSlot[0]._controlIndex == binding._arrSlot[0]._controlIndex;
+                const bool           bSameKey = other._slots[0]._deviceType == InputDeviceType::Keyboard && other._slots[0]._controlIndex == binding._slots[0]._controlIndex;
                 if ( bSameKey && other._modifierMask == heldMask )
                     return true;
             }
@@ -2392,7 +2392,7 @@ namespace sw
 
     bool InputMap::evaluateVirtualJoystick( const ActionBinding& binding, float2& outValue, SlotRead read ) const
     {
-        const bool bActivationDown = isSlotDown( binding._arrSlot[0], read );
+        const bool bActivationDown = isSlotDown( binding._slots[0], read );
 
         if ( bActivationDown == false )
         {
@@ -2418,9 +2418,9 @@ namespace sw
     {
         // 요구한 키만 보면 Ctrl+Shift+Z 가 Ctrl+Z 도 함께 발화시킨다. 눌린 수정 키 집합이 마스크와 같아야 한다.
         // 방아쇠 키 자신이 수정 키(Ctrl+LeftShift)면 그 키는 늘 눌려 있으므로 비교에서 뺀다.
-        const bool bKeyboardTrigger = binding._arrSlot[0]._deviceType == InputDeviceType::Keyboard;
-        const Key  triggerKey       = static_cast<Key>( binding._arrSlot[0]._controlIndex );
-        for ( const ModifierKey::Info& family : ModifierKey::kArrInfo )
+        const bool bKeyboardTrigger = binding._slots[0]._deviceType == InputDeviceType::Keyboard;
+        const Key  triggerKey       = static_cast<Key>( binding._slots[0]._controlIndex );
+        for ( const ModifierKey::Info& family : ModifierKey::kInfos )
         {
             const bool bTriggerInFamily = triggerKey == family._left || triggerKey == family._right;
             if ( bKeyboardTrigger && bTriggerInFamily )
@@ -2448,7 +2448,7 @@ namespace sw
         {
             case BindingType::SingleSlot:
             {
-                if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) && isBaseKeySuppressedByModifier( binding, read ) == false )
+                if ( isSlotHeldThisFrame( binding._slots[0], read ) && isBaseKeySuppressedByModifier( binding, read ) == false )
                 {
                     outValue = float2{ 1.0f, 0.0f };
                     return true;
@@ -2458,9 +2458,9 @@ namespace sw
             case BindingType::Axis1DComposite:
             {
                 float32 axisValue = 0.0f;
-                if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[0], read ) )
                     axisValue -= 1.0f;
-                if ( isSlotHeldThisFrame( binding._arrSlot[1], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[1], read ) )
                     axisValue += 1.0f;
                 outValue = float2{ axisValue, 0.0f };
                 return axisValue != 0.0f;
@@ -2468,13 +2468,13 @@ namespace sw
             case BindingType::Vector2DComposite:
             {
                 float2 kbdVector{ 0.0f, 0.0f };
-                if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[0], read ) )
                     kbdVector._y += 1.0f;
-                if ( isSlotHeldThisFrame( binding._arrSlot[1], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[1], read ) )
                     kbdVector._y -= 1.0f;
-                if ( isSlotHeldThisFrame( binding._arrSlot[2], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[2], read ) )
                     kbdVector._x -= 1.0f;
-                if ( isSlotHeldThisFrame( binding._arrSlot[3], read ) )
+                if ( isSlotHeldThisFrame( binding._slots[3], read ) )
                     kbdVector._x += 1.0f;
 
                 const float32 lengthSq = kbdVector._x * kbdVector._x + kbdVector._y * kbdVector._y;
@@ -2493,7 +2493,7 @@ namespace sw
             }
             case BindingType::Chord:
             {
-                if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) && isSlotHeldThisFrame( binding._arrSlot[1], read ) ) // 한 프레임 안에 눌렀다 뗀 것도 누름이다(단일 슬롯과 같다)
+                if ( isSlotHeldThisFrame( binding._slots[0], read ) && isSlotHeldThisFrame( binding._slots[1], read ) ) // 한 프레임 안에 눌렀다 뗀 것도 누름이다(단일 슬롯과 같다)
                 {
                     outValue = float2{ 1.0f, 0.0f };
                     return true;
@@ -2531,7 +2531,7 @@ namespace sw
                 if ( isShortcutModifierSetExact( binding, chordRead ) == false )
                     return false;
 
-                if ( isSlotHeldThisFrame( binding._arrSlot[0], chordRead ) )
+                if ( isSlotHeldThisFrame( binding._slots[0], chordRead ) )
                 {
                     outValue = float2{ 1.0f, 0.0f };
                     return true;
@@ -2558,13 +2558,13 @@ namespace sw
     {
         if ( binding._cachedLayerIndex == ActionBinding::kInvalidLayerIndex )
         {
-            auto it = _def._mapLayer.find( binding._layer );
-            if ( it != _def._mapLayer.end() )
+            auto it = _def._layerMap.find( binding._layer );
+            if ( it != _def._layerMap.end() )
                 binding._cachedLayerIndex = it->second;
         }
 
-        if ( binding._cachedLayerIndex != ActionBinding::kInvalidLayerIndex && _listLayerStack.empty() )
-            return isLayerRequested( _def._listLayerEntry[binding._cachedLayerIndex] );
+        if ( binding._cachedLayerIndex != ActionBinding::kInvalidLayerIndex && _layerStacks.empty() )
+            return isLayerRequested( _def._layerEntries[binding._cachedLayerIndex] );
 
         return isLayerEnabled( binding._layer );
     }
@@ -2577,9 +2577,9 @@ namespace sw
         if ( pLayer->_bAlwaysOn == SW_TRUE )
             return true;
 
-        if ( _listLayerStack.empty() == false )
+        if ( _layerStacks.empty() == false )
         {
-            for ( auto it = _listLayerStack.rbegin(); it != _listLayerStack.rend(); ++it )
+            for ( auto it = _layerStacks.rbegin(); it != _layerStacks.rend(); ++it )
             {
                 if ( it->_name == layer )
                     return true;
@@ -2595,8 +2595,8 @@ namespace sw
     }
 
     InputActionBuffer::InputActionBuffer()
-        : _listBufferedAction{}
-        , _listCommandHistory{}
+        : _bufferedActions{}
+        , _commandHistories{}
         , _elapsedSeconds{ 0.0f }
     {
     }
@@ -2604,24 +2604,24 @@ namespace sw
     void InputActionBuffer::clear()
     {
         _elapsedSeconds = 0.0f;
-        _listBufferedAction.clear();
-        _listCommandHistory.clear();
+        _bufferedActions.clear();
+        _commandHistories.clear();
     }
 
     void InputActionBuffer::update( float32 deltaSeconds )
     {
         _elapsedSeconds += deltaSeconds;
-        for ( BufferedActionItem& item : _listBufferedAction )
+        for ( BufferedActionItem& item : _bufferedActions )
         {
             (void)item._expiry.update( RealSeconds{ deltaSeconds } ); // 지우기는 앞에서부터라 끝남은 아래 isActive 로 본다
         }
-        while ( _listBufferedAction.empty() == false && _listBufferedAction.front()._expiry.isActive() == false )
+        while ( _bufferedActions.empty() == false && _bufferedActions.front()._expiry.isActive() == false )
         {
-            _listBufferedAction.popFront();
+            _bufferedActions.popFront();
         }
-        while ( _listCommandHistory.empty() == false && ( _elapsedSeconds - _listCommandHistory.front()._timestamp ) > kHistorySeconds.toSecondsFloat32() )
+        while ( _commandHistories.empty() == false && ( _elapsedSeconds - _commandHistories.front()._timestamp ) > kHistorySeconds.toSecondsFloat32() )
         {
-            _listCommandHistory.popFront();
+            _commandHistories.popFront();
         }
     }
 
@@ -2630,7 +2630,7 @@ namespace sw
         CommandHistoryEntry entry;
         entry._action    = action;
         entry._timestamp = _elapsedSeconds;
-        _listCommandHistory.push( entry );
+        _commandHistories.push( entry );
     }
 
     void InputActionBuffer::bufferAction( const hashed_string& action, Duration expiration )
@@ -2641,12 +2641,12 @@ namespace sw
         BufferedActionItem item;
         item._action = action;
         item._expiry.start( expiration );
-        _listBufferedAction.push( item );
+        _bufferedActions.push( item );
     }
 
     bool InputActionBuffer::consumeBufferedAction( const hashed_string& action )
     {
-        for ( BufferedActionItem& item : _listBufferedAction )
+        for ( BufferedActionItem& item : _bufferedActions )
         {
             if ( item._action == action && item._expiry.isActive() )
             {
@@ -2657,24 +2657,24 @@ namespace sw
         return false;
     }
 
-    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const
+    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& sequences, Duration maxWindow ) const
     {
-        if ( listSequence.empty() || _listCommandHistory.size() < listSequence.size() )
+        if ( sequences.empty() || _commandHistories.size() < sequences.size() )
             return false;
 
         const float32 maxWindowSeconds = maxWindow.toSecondsFloat32(); // 이력 시각은 누적기와 같은 float
 
-        const size_t seqCount   = listSequence.size();
+        const size_t seqCount   = sequences.size();
         size_t       matchIndex = seqCount;
         float32      lastTime   = 0.0f;
 
-        for ( int32 index = static_cast<int32>( _listCommandHistory.size() ) - 1; index >= 0; --index )
+        for ( int32 index = static_cast<int32>( _commandHistories.size() ) - 1; index >= 0; --index )
         {
-            const CommandHistoryEntry& historyEntry = _listCommandHistory[static_cast<uint32>( index )];
+            const CommandHistoryEntry& historyEntry = _commandHistories[static_cast<uint32>( index )];
 
             if ( matchIndex == seqCount )
             {
-                if ( historyEntry._action == listSequence[seqCount - 1] )
+                if ( historyEntry._action == sequences[seqCount - 1] )
                 {
                     lastTime = historyEntry._timestamp;
                     --matchIndex;
@@ -2687,7 +2687,7 @@ namespace sw
                 if ( ( lastTime - historyEntry._timestamp ) > maxWindowSeconds )
                     return false;
 
-                if ( historyEntry._action == listSequence[matchIndex - 1] )
+                if ( historyEntry._action == sequences[matchIndex - 1] )
                 {
                     --matchIndex;
                     if ( matchIndex == 0 )
@@ -2701,41 +2701,41 @@ namespace sw
     bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const
     {
         string_view patternText = pattern.view();
-        if ( patternText.empty() || _listCommandHistory.empty() )
+        if ( patternText.empty() || _commandHistories.empty() )
             return false;
 
-        vector<hashed_string> listExpected;
+        vector<hashed_string> expectedList;
         string                actionToken;
 
         for ( const utf8 character : patternText )
         {
             if ( character == '2' )
-                listExpected.push_back( "Down" );
+                expectedList.push_back( "Down" );
             else if ( character == '3' )
-                listExpected.push_back( "DownRight" );
+                expectedList.push_back( "DownRight" );
             else if ( character == '6' )
-                listExpected.push_back( "Right" );
+                expectedList.push_back( "Right" );
             else if ( character == '4' )
-                listExpected.push_back( "Left" );
+                expectedList.push_back( "Left" );
             else if ( character == '1' )
-                listExpected.push_back( "DownLeft" );
+                expectedList.push_back( "DownLeft" );
             else if ( character == '7' )
-                listExpected.push_back( "UpLeft" );
+                expectedList.push_back( "UpLeft" );
             else if ( character == '8' )
-                listExpected.push_back( "Up" );
+                expectedList.push_back( "Up" );
             else if ( character == '9' )
-                listExpected.push_back( "UpRight" );
+                expectedList.push_back( "UpRight" );
             else
                 actionToken.push_back( character );
         }
 
         if ( actionToken.empty() == false )
-            listExpected.push_back( hashed_string( actionToken ) );
+            expectedList.push_back( hashed_string( actionToken ) );
 
-        if ( listExpected.empty() )
+        if ( expectedList.empty() )
             return false;
 
-        return wasCommandSequenceTriggered( listExpected, maxWindow );
+        return wasCommandSequenceTriggered( expectedList, maxWindow );
     }
 
     // InputAccessibilitySettings — 플레이어마다의 입력 설정(토글 액션 목록).
@@ -2750,7 +2750,7 @@ namespace sw
         , _gyroMode{ GyroAimMode::WhileAiming }
         , _bInvertX{ SW_FALSE }
         , _bInvertY{ SW_FALSE }
-        , _listToggleAction{}
+        , _toggleActions{}
     {
     }
 
@@ -2760,14 +2760,14 @@ namespace sw
             return;
         if ( bToggle == false )
         {
-            (void)VectorUtil::removeSingle( _listToggleAction, action ); // 없으면 지울 것이 없다
+            (void)VectorUtil::removeSingle( _toggleActions, action ); // 없으면 지울 것이 없다
             return;
         }
-        VectorUtil::addUnique( _listToggleAction, action );
+        VectorUtil::addUnique( _toggleActions, action );
     }
 
     bool InputAccessibilitySettings::isToggleAction( const hashed_string& action ) const
     {
-        return VectorUtil::contains( _listToggleAction, action );
+        return VectorUtil::contains( _toggleActions, action );
     }
 } // namespace sw

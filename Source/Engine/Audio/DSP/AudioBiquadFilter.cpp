@@ -90,7 +90,7 @@ namespace sw
 
         using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
 
-        constexpr auto kArrBiquadFormula = EnumArray<AudioBiquadType, BiquadFormula>::makeKeyed( {
+        constexpr auto kBiquadFormulas = EnumArray<AudioBiquadType, BiquadFormula>::makeKeyed( {
             {  AudioBiquadType::LowPass,   &makeLowPass},
             { AudioBiquadType::HighPass,  &makeHighPass},
             { AudioBiquadType::BandPass,  &makeBandPass},
@@ -111,7 +111,7 @@ namespace sw
         const float64 alpha     = sinOmega / ( 2.0 * safeQ );
         const float64 amplitude = MathUtil::pow( static_cast<float64>( AudioMath::kDecibelBase ), static_cast<float64>( gainDb ) / kShelfGainDbDivisor );
 
-        const BiquadRaw raw = kArrBiquadFormula[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
+        const BiquadRaw raw = kBiquadFormulas[type]( BiquadTerm{ cosOmega, alpha, amplitude } );
 
         AudioBiquadCoefficients coefficients;
         coefficients._b0 = static_cast<float32>( raw._b0 / raw._a0 );
@@ -143,8 +143,8 @@ namespace sw
     {
         for ( uint32 channel = 0; channel < AudioChannelLayoutInfo::kMaxChannelCount; ++channel )
         {
-            _arrState1[channel] = 0.0f;
-            _arrState2[channel] = 0.0f;
+            _state1Array[channel] = 0.0f;
+            _state2Array[channel] = 0.0f;
         }
     }
 
@@ -154,8 +154,8 @@ namespace sw
         const AudioBiquadCoefficients coefficients = _coefficients;
         for ( uint32 channel = 0; channel < block._channelCount; ++channel )
         {
-            float32  state1   = _arrState1[channel];
-            float32  state2   = _arrState2[channel];
+            float32  state1   = _state1Array[channel];
+            float32  state2   = _state2Array[channel];
             float32* pChannel = block.getChannel( channel );
             for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
             {
@@ -167,8 +167,8 @@ namespace sw
                 sample               = output;
             }
             // 아주 작은 값(디노멀)이 남아 CPU 를 잡아먹지 않게 0 으로 민다.
-            _arrState1[channel] = MathUtil::abs( state1 ) < AudioMath::kMinFilterState ? 0.0f : state1;
-            _arrState2[channel] = MathUtil::abs( state2 ) < AudioMath::kMinFilterState ? 0.0f : state2;
+            _state1Array[channel] = MathUtil::abs( state1 ) < AudioMath::kMinFilterState ? 0.0f : state1;
+            _state2Array[channel] = MathUtil::abs( state2 ) < AudioMath::kMinFilterState ? 0.0f : state2;
         }
     }
 } // namespace sw

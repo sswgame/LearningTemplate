@@ -36,8 +36,8 @@ namespace sw::editor
         int32 getCount() const { return static_cast<int32>( _ring.size() ); }
         /** @brief 가장 최근 표본입니다. 비었으면 nullptr 입니다. */
         const EditorNetProfilerSample* findLatest() const;
-        /** @brief 한 필드의 값을 오래된 것부터 @p outListValue 에 다시 씁니다. 그래프를 그릴 때 씁니다. */
-        void copyChannel( EditorNetProfilerChannel channel, vector<float32>& outListValue ) const;
+        /** @brief 한 필드의 값을 오래된 것부터 @p outValues 에 다시 씁니다. 그래프를 그릴 때 씁니다. */
+        void copyChannel( EditorNetProfilerChannel channel, vector<float32>& outValues ) const;
         /** @brief 한 필드의 가장 큰 값입니다. 비었으면 0 입니다. */
         float32 computePeak( EditorNetProfilerChannel channel ) const;
 
@@ -50,7 +50,7 @@ namespace sw::editor
     {
         EditorNetProfilerSeries      _series{};
         NetStatsReport               _lastReport{};
-        vector<EditorNetReplicaRate> _listReplicaRate{}; ///< 마지막 두 보고의 복제 셈 차(앞 보고가 없으면 비어 있다)
+        vector<EditorNetReplicaRate> _replicaRates{}; ///< 마지막 두 보고의 복제 셈 차(앞 보고가 없으면 비어 있다)
         MonotonicNanoseconds         _lastTime{};
         uint32                       _seenReportCount{ 0 }; ///< 세션이 받은 보고 수 가운데 이미 넣은 것(`EditorNetPlayProcessStatus::_statsReportCount`)
         bool                         _bHasReport{ false };
@@ -74,19 +74,19 @@ namespace sw::editor
         void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
         void clear();
 
-        int32                         getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
+        int32                         getTrackCount() const { return static_cast<int32>( _tracks.size() ); }
         const EditorNetProfilerTrack* findTrack( int32 processIndex ) const;
         /** @brief 모든 프로세스의 표본 수 합입니다(감시 값 `Editor.NetPlayProfilerSamples`). */
         int32 computeSampleCount() const;
         /** @brief 모든 프로세스 가운데 한 필드의 가장 큰 값입니다. */
         float32 computePeak( EditorNetProfilerChannel channel ) const;
-        /** @brief 모든 프로세스의 마지막 보고에서 한 방향(받은 · 보낸)의 종류별 셈을 @p outListEntry 뒤에 붙입니다(`computeTypeShares` 의 입력). */
-        void collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outListEntry ) const;
+        /** @brief 모든 프로세스의 마지막 보고에서 한 방향(받은 · 보낸)의 종류별 셈을 @p outEntries 뒤에 붙입니다(`computeTypeShares` 의 입력). */
+        void collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outEntries ) const;
 
     private:
-        vector<EditorNetProfilerTrack> _listTrack;
+        vector<EditorNetProfilerTrack> _tracks;
         MonotonicNanoseconds           _lastQuery;
-        uint32                         _sessionSerial; ///< `_listTrack` 이 맞춰진 세션의 번호(포트는 고정 프리셋이면 세션마다 같다)
+        uint32                         _sessionSerial; ///< `_tracks` 이 맞춰진 세션의 번호(포트는 고정 프리셋이면 세션마다 같다)
         uint8                          _bQueried : 1;  ///< 이 세션에 한 번이라도 물었다
     };
 } // namespace sw::editor

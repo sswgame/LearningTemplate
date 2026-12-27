@@ -27,16 +27,16 @@ SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets
 {
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._listNode.size() ) );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._listLink.size() ) );
-    SW_EXPECT_EQUAL( DialogueGraphAsset::encodeChoicePin( 3, 1 ), graph._listLink[3]._fromPin );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._nodes.size() ) );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._linkList.size() ) );
+    SW_EXPECT_EQUAL( DialogueGraphAsset::encodeChoicePin( 3, 1 ), graph._linkList[3]._fromPin );
     // 본문은 노드 더하기와 같은 종류 표의 값이다. 새 그래프만의 사건 이름을 지어내지 않는다.
-    for ( const DialogueAssetNode& node : graph._listNode )
+    for ( const DialogueAssetNode& node : graph._nodes )
     {
         const DialogueAssetNode made = DialogueCursor::makeNode( node._type, node._id );
         SW_EXPECT_TRUE( node._text == made._text );
         SW_EXPECT_TRUE( node._actionCommand == made._actionCommand );
-        SW_EXPECT_TRUE( node._listChoice == made._listChoice );
+        SW_EXPECT_TRUE( node._choiceList == made._choiceList );
     }
 }
 
@@ -46,16 +46,16 @@ SW_TEST_CASE( DialogueGraphEditModelTest, SpeakersAreAddedAndRemovedByID )
     const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._listSpeaker.size() ) );
-    SW_EXPECT_EQUAL( 1u, graph._listNode[1]._speaker );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._speakers.size() ) );
+    SW_EXPECT_EQUAL( 1u, graph._nodes[1]._speaker );
     const uint32 guardID = DialogueGraphEditModel::addSpeaker( graph, silent._recorder, "Guard" );
     SW_EXPECT_EQUAL( 2u, guardID );
     DialogueGraphEditModel::addNode( graph, DialogueAssetNodeType::Dialogue, 6 );
-    SW_EXPECT_EQUAL( 1u, graph._listNode.back()._speaker ); // 새 줄은 목록의 첫 화자
+    SW_EXPECT_EQUAL( 1u, graph._nodes.back()._speaker ); // 새 줄은 목록의 첫 화자
 
     DialogueGraphEditModel::removeSpeaker( graph, silent._recorder, 1 );
-    SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._listNode[1]._speaker );
-    SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._listNode.back()._speaker );
+    SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._nodes[1]._speaker );
+    SW_EXPECT_EQUAL( kDialogueNoSpeaker, graph._nodes.back()._speaker );
     DialogueGraphAsset reread;
     SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     SW_EXPECT_EQUAL( string( "Guard" ), reread.getSpeakerName( guardID ) );
@@ -67,16 +67,16 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RemovingAChoiceKeepsTheOtherChoicesLin
     const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    DialogueAssetNode& choiceNode = graph._listNode[2];
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
-    choiceNode._listChoice[1] = "Stays";
+    DialogueAssetNode& choiceNode = graph._nodes[2];
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( choiceNode._choiceList.size() ) );
+    choiceNode._choiceList[1] = "Stays";
     DialogueGraphEditModel::removeChoice( graph, silent._recorder, choiceNode, 0 );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( choiceNode._listChoice.size() ) );
-    SW_EXPECT_TRUE( choiceNode._listChoice[0] == "Stays" );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( graph._listLink.size() ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( choiceNode._choiceList.size() ) );
+    SW_EXPECT_TRUE( choiceNode._choiceList[0] == "Stays" );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( graph._linkList.size() ) );
     const uint32 firstPin = DialogueGraphAsset::encodeChoicePin( 3, 0 );
     uint32       count    = 0;
-    for ( const DialogueAssetLink& link : graph._listLink )
+    for ( const DialogueAssetLink& link : graph._linkList )
     {
         SW_EXPECT_FALSE( link._fromPin == DialogueGraphAsset::encodeChoicePin( 3, 1 ) );
         if ( link._fromPin == firstPin )
@@ -96,19 +96,19 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RelinkingAnOutputPinMovesItsLink )
     { ++count; } ) };
     DialogueGraphAsset         graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    const size_t linkCount = graph._listLink.size();
-    const uint32 fromPin   = graph._listLink[0]._fromPin;
+    const size_t linkCount = graph._linkList.size();
+    const uint32 fromPin   = graph._linkList[0]._fromPin;
     const uint32 nodeFour  = DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetIn );
-    const uint32 newTarget = graph._listLink[0]._toPin == nodeFour ? DialogueGraphAsset::encodePin( 5, DialogueGraphAsset::kPinOffsetIn ) : nodeFour;
+    const uint32 newTarget = graph._linkList[0]._toPin == nodeFour ? DialogueGraphAsset::encodePin( 5, DialogueGraphAsset::kPinOffsetIn ) : nodeFour;
 
     DialogueGraphEditModel::linkPins( graph, recorder, 99, fromPin, newTarget );
-    SW_EXPECT_EQUAL( linkCount, graph._listLink.size() );
-    SW_EXPECT_EQUAL( newTarget, graph._listLink[0]._toPin );
+    SW_EXPECT_EQUAL( linkCount, graph._linkList.size() );
+    SW_EXPECT_EQUAL( newTarget, graph._linkList[0]._toPin );
     SW_EXPECT_EQUAL( 1u, count );
     DialogueGraphEditModel::linkPins( graph, recorder, 100, fromPin, newTarget ); // 같은 링크다
     SW_EXPECT_EQUAL( 1u, count );
     uint32 fromCount = 0;
-    for ( const DialogueAssetLink& link : graph._listLink )
+    for ( const DialogueAssetLink& link : graph._linkList )
     {
         fromCount += link._fromPin == fromPin ? 1u : 0u;
     }
@@ -134,9 +134,9 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RemovingOutOfRangeChangesNothing )
     const SilentRecorder silent;
     DialogueGraphAsset graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    DialogueGraphEditModel::removeChoice( graph, silent._recorder, graph._listNode[2], 9 );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( graph._listNode[2]._listChoice.size() ) );
-    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._listLink.size() ) );
+    DialogueGraphEditModel::removeChoice( graph, silent._recorder, graph._nodes[2], 9 );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( graph._nodes[2]._choiceList.size() ) );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._linkList.size() ) );
 }
 
 /** @brief [DialogueGraphEditModelTest] 그래프 편집 명령 한 번은 문서 편집 알림 창구로 알림 한 번이고 되돌리기 이름은 명령이 정한다(감사 E-16) */
@@ -164,17 +164,17 @@ SW_TEST_CASE( DialogueGraphEditModelTest, FieldOpsWriteAndNotify )
     { ++count; } ) };
     DialogueGraphAsset         graph;
     DialogueGraphEditModel::makeDefaultGraph( graph );
-    DialogueAssetNode& node = graph._listNode[1];
+    DialogueAssetNode& node = graph._nodes[1];
     DialogueGraphEditModel::setNodeText( node, recorder, "Hello" );
     DialogueGraphEditModel::setNodeCondition( node, recorder, "flag.met" );
     DialogueGraphEditModel::addChoice( node, recorder, "Yes" );
-    SW_EXPECT_TRUE( DialogueGraphEditModel::setChoiceText( node, recorder, node._listChoice.size() - 1, "No" ) );
-    SW_EXPECT_FALSE( DialogueGraphEditModel::setChoiceText( node, recorder, node._listChoice.size(), "Out" ) );
+    SW_EXPECT_TRUE( DialogueGraphEditModel::setChoiceText( node, recorder, node._choiceList.size() - 1, "No" ) );
+    SW_EXPECT_FALSE( DialogueGraphEditModel::setChoiceText( node, recorder, node._choiceList.size(), "Out" ) );
     const uint32 speakerID = DialogueGraphEditModel::addSpeaker( graph, recorder, "Guard" );
     SW_EXPECT_TRUE( DialogueGraphEditModel::renameSpeaker( graph, recorder, speakerID, "Captain" ) );
     SW_EXPECT_TRUE( node._text == "Hello" );
     SW_EXPECT_TRUE( node._condition == "flag.met" );
-    SW_EXPECT_TRUE( node._listChoice.back() == "No" );
+    SW_EXPECT_TRUE( node._choiceList.back() == "No" );
     SW_EXPECT_TRUE( graph.findSpeaker( speakerID )->_name == "Captain" );
     SW_EXPECT_EQUAL( count, 6u ); // 범위 밖 선택지는 알리지 않는다
 }

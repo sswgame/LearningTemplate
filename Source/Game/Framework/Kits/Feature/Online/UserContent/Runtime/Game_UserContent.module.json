@@ -2,16 +2,16 @@
     "_name": "Game_UserContent",
     "_type": "Kit",
     "_description": "사용자 제작 콘텐츠 공유 키트(공유) — 만든 섬 · 사용자 맵의 올리기 · 목록 · 받기 · 신고 · 지우기 메서드와 요청/응답 형식 · 클라이언트(목록 캐시) (온라인 게임)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

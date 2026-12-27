@@ -59,7 +59,7 @@ namespace sw
                     return _cursor.readNumber( outValue );
                 }
 
-                [[nodiscard]] expected<void> readRangeList( vector<PluralRuleSet::Clause::Range>& outListRange )
+                [[nodiscard]] expected<void> readRangeList( vector<PluralRuleSet::Clause::Range>& outRanges )
                 {
                     do
                     {
@@ -71,7 +71,7 @@ namespace sw
                             return unexpected( Error{ ErrorType::InvalidArgument, "expected a number after '..'" } );
                         if ( range._max < range._min )
                             return unexpected( Error{ ErrorType::InvalidArgument, "range end is below its start" } );
-                        outListRange.push_back( range );
+                        outRanges.push_back( range );
                     } while ( accept( "," ) );
                     return {};
                 }
@@ -94,7 +94,7 @@ namespace sw
                         outClause._bNegated = true;
                     else if ( accept( "=" ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "expected '=' or '!='" } );
-                    return readRangeList( outClause._listRange );
+                    return readRangeList( outClause._ranges );
                 }
             };
 
@@ -185,8 +185,8 @@ namespace sw
                 return bare.empty() == false && bare.find_first_not_of( "0123456789" ) == string_view::npos && StringUtil::parseInt64( bare, outScaled );
             }
 
-            /** @brief 보기 하나(`15`, `2~16`, `0.0~1.5`, `1c6`)를 @p outListSample 에 펼쳐 넣습니다. */
-            [[nodiscard]] static expected<void> readSampleItem( string_view item, vector<PluralOperands>& outListSample )
+            /** @brief 보기 하나(`15`, `2~16`, `0.0~1.5`, `1c6`)를 @p outSamples 에 펼쳐 넣습니다. */
+            [[nodiscard]] static expected<void> readSampleItem( string_view item, vector<PluralOperands>& outSamples )
             {
                 const size_t tilde = item.find( '~' );
                 if ( tilde == string_view::npos )
@@ -194,7 +194,7 @@ namespace sw
                     PluralOperands operands;
                     if ( PluralOperands::parseSample( item, operands ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "sample is not a number", item } );
-                    outListSample.push_back( operands );
+                    outSamples.push_back( operands );
                     return {};
                 }
                 // 범위는 처음 글의 소수 자리 간격으로 센다(`0.00~0.04` 는 0.01 씩) — 두 끝의 자리 수가 같아야 한다.
@@ -213,13 +213,13 @@ namespace sw
                     PluralOperands              operands;
                     [[maybe_unused]] const bool bParsed = PluralOperands::parseSample( formatScaled( scaled, startFraction ), operands );
                     SW_ASSERT( bParsed ); // 방금 숫자로 쓴 글이다
-                    outListSample.push_back( operands );
+                    outSamples.push_back( operands );
                 }
                 return {};
             }
 
             /** @brief 규칙 글의 보기 부분(`@integer 0, 2~16, … @decimal 0.0~1.5, …`)을 읽습니다. 보기가 없으면 빈 목록입니다. */
-            [[nodiscard]] static expected<void> readSamples( string_view text, vector<PluralOperands>& outListSample )
+            [[nodiscard]] static expected<void> readSamples( string_view text, vector<PluralOperands>& outSamples )
             {
                 size_t at = text.find( '@' );
                 while ( at != string_view::npos )
@@ -237,7 +237,7 @@ namespace sw
                         section                 = comma == string_view::npos ? string_view{} : section.substr( comma + 1 );
                         if ( item.empty() || item == kEllipsis )
                             continue;
-                        const expected<void> itemRead = readSampleItem( item, outListSample );
+                        const expected<void> itemRead = readSampleItem( item, outSamples );
                         if ( itemRead.has_value() == false )
                             return itemRead;
                     }
@@ -253,7 +253,7 @@ namespace sw
                     value = MathUtil::fmod( value, relation._modulus );
                 const bool bInteger = MathUtil::floor( value ) == value;
                 bool       bInList  = false;
-                for ( const PluralRuleSet::Clause::Range& range : relation._listRange )
+                for ( const PluralRuleSet::Clause::Range& range : relation._ranges )
                 {
                     // 범위는 정수만 받는다 — `n = 3..10` 은 3.5 에 거짓. 한 값은 같은지만 본다(`n = 1` 은 1.0 에 참).
                     const bool bInRange = range._min == range._max ? value == range._min : bInteger && range._min <= value && value <= range._max;
@@ -355,14 +355,14 @@ namespace sw
         const size_t           sampleStart = ruleText.find( '@' );
         const string_view      samples     = sampleStart == string_view::npos ? string_view{} : ruleText.substr( sampleStart );
         Rule                   rule;
-        vector<PluralOperands> listSample;
+        vector<PluralOperands> sampleList;
         expected<void>         read{};
         if ( bOther && StringUtil::trim( ruleText.substr( 0, sampleStart ) ).empty() == false )
             read = unexpected( Error{ ErrorType::InvalidArgument, "other is the rest and takes samples only" } );
         else if ( bOther == false )
             read = Internal::readRule( ruleText, rule );
         if ( read.has_value() )
-            read = Internal::readSamples( samples, listSample );
+            read = Internal::readSamples( samples, sampleList );
         if ( read.has_value() == false )
         {
             // 대상 앞에 어느 범주의 글인지 붙인다(`<keyword> rule '<ruleText>': <안쪽 대상>`, 앞에 붙이므로 뒤에서부터).
@@ -370,22 +370,22 @@ namespace sw
             return read;
         }
         if ( bOther == false )
-            _arrRule[index] = std::move( rule );
-        _arrSample[index] = std::move( listSample );
+            _rules[index] = std::move( rule );
+        _samples[index] = std::move( sampleList );
         return {};
     }
 
     size_t PluralRuleSet::countSamples( PluralCategory category ) const
     {
         const size_t index = static_cast<size_t>( category );
-        return index < SW_COUNT_OF( _arrSample ) ? _arrSample[index].size() : 0;
+        return index < SW_COUNT_OF( _samples ) ? _samples[index].size() : 0;
     }
 
     expected<void> PluralRuleSet::verifySamples() const
     {
-        for ( size_t index = 0; index < SW_COUNT_OF( _arrSample ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( _samples ); ++index )
         {
-            for ( const PluralOperands& sample : _arrSample[index] )
+            for ( const PluralOperands& sample : _samples[index] )
             {
                 const size_t selected = static_cast<size_t>( select( sample ) );
                 if ( selected == index )
@@ -401,7 +401,7 @@ namespace sw
 
     bool PluralRuleSet::isEmpty() const
     {
-        for ( const Rule& rule : _arrRule )
+        for ( const Rule& rule : _rules )
         {
             if ( rule.empty() == false )
                 return false;
@@ -411,9 +411,9 @@ namespace sw
 
     PluralCategory PluralRuleSet::select( const PluralOperands& operands ) const
     {
-        for ( size_t index = 0; index < SW_COUNT_OF( _arrRule ); ++index )
+        for ( size_t index = 0; index < SW_COUNT_OF( _rules ); ++index )
         {
-            for ( const AndCondition& condition : _arrRule[index] )
+            for ( const AndCondition& condition : _rules[index] )
             {
                 bool bAll = true;
                 for ( const Clause& relation : condition )

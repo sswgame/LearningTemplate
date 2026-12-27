@@ -3,19 +3,19 @@
      0 탐색(드럼 없음) · 1 산발(-9 dB) · 2 중간(-4 dB) · 3 격전(0 dB). 값은 HeroShooterDemoComponent 가 타격 · 일격 처치 · 공동 이벤트 · 쓰러진 영웅에서 계산한다.
      두 층은 같은 곡의 신시사이저 · 드럼 스템에서 같은 24 마디(132 BPM)를 자른 것이다(CC0, 출처는 common/credits.md). -->
 <AudioMusicDef _bus="music" _startSegment="Field" _tempo="132" _beatsPerBar="4">
-	<_listSegment>
+	<_segments>
 		<AudioMusicSegmentDef _name="Field" _bars="24" _loopMode="Loop">
-			<_listLayer>
+			<_layers>
 				<AudioMusicLayerDef _path="guid:7f4ef33b23a0444580ce9c03e3ff8ec6" />
 				<AudioMusicLayerDef _path="guid:79125f4457ae441386484ae897f7fd12" _volumeDb="-6" _parameter="hero.intensity">
-					<_curve><_listKey>
+					<_curve><_keys>
 						<FloatCurveKey _interpolation="Linear" _time="0" _value="-96" />
 						<FloatCurveKey _interpolation="Linear" _time="1" _value="-9" />
 						<FloatCurveKey _interpolation="Linear" _time="2" _value="-4" />
 						<FloatCurveKey _interpolation="Linear" _time="3" _value="0" />
-					</_listKey></_curve>
+					</_keys></_curve>
 				</AudioMusicLayerDef>
-			</_listLayer>
+			</_layers>
 		</AudioMusicSegmentDef>
-	</_listSegment>
+	</_segments>
 </AudioMusicDef>

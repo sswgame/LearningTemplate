@@ -1,5 +1,5 @@
 <AssetMeta _guid="282e28682ce24c929ed706010e322ed4" _source="ual1_standard.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="930ee566822c7b8d698f0008b631baf3" />
 		<AssetImportOutput _name="/animation/a_tpose.animclip" _guid="aac500f6035c8f707d57e34f2a620dbd" />
 		<AssetImportOutput _name="/animation/crouch_fwd_loop.animclip" _guid="36a87f406c8109d425c364a12b3f1697" />
@@ -46,5 +46,5 @@
 		<AssetImportOutput _name="/animation/walk_loop.animclip" _guid="7db0e88fd40d3bb2cfd62ce9241e362e" />
 		<AssetImportOutput _name="/rigs/ual1_standard.skeleton.xml" _guid="7a3f1df45d88db27ba432a394e05c2d1" />
 		<AssetImportOutput _name="/ual1_standard.animset.xml" _guid="594f05e80f63e6d0d710fedaa21bc48e" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

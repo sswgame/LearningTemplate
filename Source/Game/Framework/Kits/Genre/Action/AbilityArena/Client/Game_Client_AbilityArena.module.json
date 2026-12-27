@@ -2,7 +2,7 @@
     "_name": "Game_Client_AbilityArena",
     "_type": "Kit",
     "_description": "아레나 키트(클라이언트) — 디렉터의 탄을 모습으로 세우고 유닛 색 · 쓰러짐을 그린다(뷰). 규칙 · 디렉터는 Game_AbilityArena",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_AbilityArena"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

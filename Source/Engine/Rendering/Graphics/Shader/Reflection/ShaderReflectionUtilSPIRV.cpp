@@ -42,7 +42,7 @@ namespace sw
                 uint32            _count{ 0 };
                 uint32            _subTypeID{ 0 };
                 SPIRVStorageClass _storageClass{ SPIRVStorageClass::UniformConstant };
-                vector<uint32>    _listMemberTypeID;
+                vector<uint32>    _memberTypeIDs;
                 uint32            _arrayStride{ 0 };
             };
 
@@ -64,41 +64,41 @@ namespace sw
             /** @brief 명령어를 한 번 훑어 모은 이름 · 데코레이션 · 타입 · 변수 표입니다. 리플렉션 단계는 이것만 읽습니다. */
             struct SPIRVModule
             {
-                unordered_map<uint32, string>                        _mapName;
-                unordered_map<uint32, unordered_map<uint32, string>> _mapMemberName;
-                unordered_map<uint32, uint32>                        _mapBinding;
-                unordered_map<uint32, uint32>                        _mapDescriptorSet;
-                unordered_map<uint32, uint32>                        _mapLocation;        ///< OpDecorate Location. 정점 입력 변수
-                RHIThreadGroupSize                                   _groupSize{};        ///< OpExecutionMode LocalSize(컴퓨트)
-                vector<SPIRVExecutionModel>                          _listExecutionModel; ///< OpEntryPoint 마다 하나(기능 판정은 진입점을 모두 본다)
-                vector<SPIRVCapability>                              _listCapability;     ///< OpCapability 마다 하나
-                unordered_map<uint32, uint32>                        _mapArrayStride;
-                unordered_map<uint32, uint32>                        _mapConstantValue;      ///< OpConstant(32비트 정수). 배열 길이 해석용
-                unordered_set<uint32>                                _uniqueBufferBlockType; ///< BufferBlock 데코레이션이 붙은 구조체 타입 id
-                unordered_map<uint32, unordered_map<uint32, uint32>> _mapMemberOffset;
-                unordered_map<uint32, SPIRVType>                     _mapType;
-                unordered_map<uint32, SPIRVVariable>                 _mapVariable;
+                unordered_map<uint32, string>                        _nameMap;
+                unordered_map<uint32, unordered_map<uint32, string>> _memberNameMap;
+                unordered_map<uint32, uint32>                        _bindingMap;
+                unordered_map<uint32, uint32>                        _descriptorSetMap;
+                unordered_map<uint32, uint32>                        _locationMap;     ///< OpDecorate Location. 정점 입력 변수
+                RHIThreadGroupSize                                   _groupSize{};     ///< OpExecutionMode LocalSize(컴퓨트)
+                vector<SPIRVExecutionModel>                          _executionModels; ///< OpEntryPoint 마다 하나(기능 판정은 진입점을 모두 본다)
+                vector<SPIRVCapability>                              _capabilityList;  ///< OpCapability 마다 하나
+                unordered_map<uint32, uint32>                        _arrayStrideMap;
+                unordered_map<uint32, uint32>                        _constantValueMap;   ///< OpConstant(32비트 정수). 배열 길이 해석용
+                unordered_set<uint32>                                _bufferBlockTypeSet; ///< BufferBlock 데코레이션이 붙은 구조체 타입 id
+                unordered_map<uint32, unordered_map<uint32, uint32>> _memberOffsetMap;
+                unordered_map<uint32, SPIRVType>                     _typeMap;
+                unordered_map<uint32, SPIRVVariable>                 _variableMap;
 
                 /**
                  * @brief 변수의 포인터 → 배열(무제한/고정) → 구조체 순으로 벗겨 "블록 구조체" 타입 id 를 반환합니다.
                  * @details bindless `ConstantBuffer<T> name[]` 는 Uniform 포인터 → OpTypeRuntimeArray → Block 구조체다.
-                 *          @p outbArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
+                 *          @p bOutArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
                  */
-                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& outbArray ) const
+                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& bOutArray ) const
                 {
-                    outbArray          = false;
-                    auto pointerTypeIt = _mapType.find( pointerTypeID );
-                    if ( pointerTypeIt == _mapType.end() || pointerTypeIt->second._type != SPIRVType::Type::Pointer )
+                    bOutArray          = false;
+                    auto pointerTypeIt = _typeMap.find( pointerTypeID );
+                    if ( pointerTypeIt == _typeMap.end() || pointerTypeIt->second._type != SPIRVType::Type::Pointer )
                         return 0;
                     uint32 typeID = pointerTypeIt->second._subTypeID;
                     for ( uint32 depth = 0; depth < 2; ++depth )
                     {
-                        auto it = _mapType.find( typeID );
-                        if ( it == _mapType.end() )
+                        auto it = _typeMap.find( typeID );
+                        if ( it == _typeMap.end() )
                             return 0;
                         if ( it->second._type == SPIRVType::Type::RuntimeArray || it->second._type == SPIRVType::Type::Array )
                         {
-                            outbArray = true;
+                            bOutArray = true;
                             typeID    = it->second._subTypeID;
                             continue;
                         }
@@ -121,14 +121,14 @@ namespace sw
                         return false;
                     bool         bIsArray{ false };
                     const uint32 blockTypeID = resolveBlockStruct( var._typeID, bIsArray );
-                    return blockTypeID != 0 && _uniqueBufferBlockType.find( blockTypeID ) != _uniqueBufferBlockType.end();
+                    return blockTypeID != 0 && _bufferBlockTypeSet.find( blockTypeID ) != _bufferBlockTypeSet.end();
                 }
 
                 /** @brief 그 id 가 구조체 타입이면 그 타입입니다. 아니면 nullptr 입니다. */
                 const SPIRVType* findStructType( uint32 typeID ) const
                 {
-                    auto it = _mapType.find( typeID );
-                    return ( it != _mapType.end() && it->second._type == SPIRVType::Type::Struct ) ? &it->second : nullptr;
+                    auto it = _typeMap.find( typeID );
+                    return ( it != _typeMap.end() && it->second._type == SPIRVType::Type::Struct ) ? &it->second : nullptr;
                 }
 
                 /** @brief 구조체 멤버들을 CB 멤버 표에 넣습니다(@p baseOffset 은 감싼 구조체 안에서의 시작 오프셋입니다). */
@@ -137,15 +137,15 @@ namespace sw
                     const SPIRVType* pStruct = findStructType( structTypeID );
                     if ( pStruct == nullptr )
                         return;
-                    const unordered_map<uint32, string>& mapMemberNameMap   = _mapMemberName[structTypeID];
-                    const unordered_map<uint32, uint32>& mapMemberOffsetMap = _mapMemberOffset[structTypeID];
+                    const unordered_map<uint32, string>& memberNameMap   = _memberNameMap[structTypeID];
+                    const unordered_map<uint32, uint32>& memberOffsetMap = _memberOffsetMap[structTypeID];
 
                     uint32 memberIndex{ 0 };
-                    for ( uint32 memberTypeID : pStruct->_listMemberTypeID )
+                    for ( uint32 memberTypeID : pStruct->_memberTypeIDs )
                     {
                         ShaderVariableInfo varInfo{};
-                        auto               mNameIt = mapMemberNameMap.find( memberIndex );
-                        if ( mNameIt != mapMemberNameMap.end() )
+                        auto               mNameIt = memberNameMap.find( memberIndex );
+                        if ( mNameIt != memberNameMap.end() )
                         {
                             varInfo._name = mNameIt->second;
                         }
@@ -156,11 +156,11 @@ namespace sw
                             varInfo._name = nameBuilder.toString();
                         }
 
-                        auto mOffIt     = mapMemberOffsetMap.find( memberIndex );
-                        varInfo._offset = baseOffset + ( ( mOffIt != mapMemberOffsetMap.end() ) ? mOffIt->second : 0 );
-                        resolveSPIRVType( memberTypeID, _mapType, varInfo, 0 );
+                        auto mOffIt     = memberOffsetMap.find( memberIndex );
+                        varInfo._offset = baseOffset + ( ( mOffIt != memberOffsetMap.end() ) ? mOffIt->second : 0 );
+                        resolveSPIRVType( memberTypeID, _typeMap, varInfo, 0 );
 
-                        outBuffer._listVariable.push_back( varInfo );
+                        outBuffer._variables.push_back( varInfo );
                         outBuffer._totalSize = MathUtil::max( outBuffer._totalSize, varInfo._offset + varInfo._size );
                         ++memberIndex;
                     }
@@ -176,16 +176,16 @@ namespace sw
                     const SPIRVType* pBlock = findStructType( blockTypeID );
                     if ( pBlock == nullptr )
                         return false;
-                    const vector<uint32>& listMember = pBlock->_listMemberTypeID;
-                    const uint32          innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
+                    const vector<uint32>& members = pBlock->_memberTypeIDs;
+                    const uint32          innerID = ( members.size() == 1 && findStructType( members[0] ) != nullptr ) ? members[0] : 0;
                     if ( innerID == 0 )
                     {
                         appendStructMembers( blockTypeID, 0, outBuffer );
                         return true;
                     }
-                    const unordered_map<uint32, uint32>& mapOffsetMap = _mapMemberOffset[blockTypeID];
-                    const auto                           offIt        = mapOffsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
-                    const uint32                         baseOffset   = ( offIt != mapOffsetMap.end() ) ? offIt->second : 0;
+                    const unordered_map<uint32, uint32>& offsetMap  = _memberOffsetMap[blockTypeID];
+                    const auto                           offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
+                    const uint32                         baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
                     appendStructMembers( innerID, baseOffset, outBuffer );
                     return true;
                 }
@@ -200,7 +200,7 @@ namespace sw
                     bufferInfo._totalSize     = 0;
                     if ( appendBlockMembers( blockTypeID, bufferInfo ) )
                         bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, kConstantBufferSizeAlignment );
-                    outData._listConstantBuffer.push_back( std::move( bufferInfo ) );
+                    outData._constantBuffers.push_back( std::move( bufferInfo ) );
                 }
 
                 /**
@@ -211,21 +211,21 @@ namespace sw
                 void appendStructuredElement( const BindingSlot& slot, uint32 blockTypeID, ShaderReflectionData& outData )
                 {
                     const SPIRVType* pBlock = findStructType( blockTypeID );
-                    if ( pBlock == nullptr || pBlock->_listMemberTypeID.size() != 1 )
+                    if ( pBlock == nullptr || pBlock->_memberTypeIDs.size() != 1 )
                         return;
-                    auto       arrIt  = _mapType.find( pBlock->_listMemberTypeID[0] );
-                    const bool bArray = arrIt != _mapType.end() &&
-                                        ( arrIt->second._type == SPIRVType::Type::RuntimeArray || arrIt->second._type == SPIRVType::Type::Array );
-                    if ( bArray == false || findStructType( arrIt->second._subTypeID ) == nullptr )
+                    auto       arrayIt = _typeMap.find( pBlock->_memberTypeIDs[0] );
+                    const bool bArray  = arrayIt != _typeMap.end() &&
+                                         ( arrayIt->second._type == SPIRVType::Type::RuntimeArray || arrayIt->second._type == SPIRVType::Type::Array );
+                    if ( bArray == false || findStructType( arrayIt->second._subTypeID ) == nullptr )
                         return;
                     ShaderBufferInfo element{};
                     element._name          = slot._name;
                     element._registerSpace = slot._space;
                     element._bindPoint     = slot._bindPoint;
-                    appendStructMembers( arrIt->second._subTypeID, 0, element );
-                    element._totalSize = arrIt->second._arrayStride > 0 ? arrIt->second._arrayStride : element._totalSize;
-                    if ( element._listVariable.empty() == false )
-                        outData._listStructuredElement.push_back( std::move( element ) );
+                    appendStructMembers( arrayIt->second._subTypeID, 0, element );
+                    element._totalSize = arrayIt->second._arrayStride > 0 ? arrayIt->second._arrayStride : element._totalSize;
+                    if ( element._variables.empty() == false )
+                        outData._structuredElements.push_back( std::move( element ) );
                 }
 
                 /**
@@ -234,8 +234,8 @@ namespace sw
                  */
                 uint64 computeWorkgroupBytes( uint32 typeID, uint32 depth ) const
                 {
-                    const auto it = _mapType.find( typeID );
-                    if ( it == _mapType.end() || kTypeLimits.allowsDepth( depth ) == false )
+                    const auto it = _typeMap.find( typeID );
+                    if ( it == _typeMap.end() || kTypeLimits.allowsDepth( depth ) == false )
                         return 0;
                     const SPIRVType& type = it->second;
                     switch ( type._type )
@@ -259,7 +259,7 @@ namespace sw
                         case SPIRVType::Type::Struct:
                         {
                             uint64 total = 0;
-                            for ( const uint32 memberTypeID : type._listMemberTypeID )
+                            for ( const uint32 memberTypeID : type._memberTypeIDs )
                             {
                                 total += computeWorkgroupBytes( memberTypeID, depth + 1 );
                             }
@@ -282,12 +282,12 @@ namespace sw
                 uint32 computeGroupSharedBytes() const
                 {
                     uint64 total = 0;
-                    for ( const auto& [id, var] : _mapVariable )
+                    for ( const auto& [id, var] : _variableMap )
                     {
                         if ( var._storageClass != SPIRVStorageClass::Workgroup )
                             continue;
-                        const auto pointerIt = _mapType.find( var._typeID );
-                        if ( pointerIt != _mapType.end() && pointerIt->second._type == SPIRVType::Type::Pointer )
+                        const auto pointerIt = _typeMap.find( var._typeID );
+                        if ( pointerIt != _typeMap.end() && pointerIt->second._type == SPIRVType::Type::Pointer )
                             total += computeWorkgroupBytes( pointerIt->second._subTypeID, 0 );
                     }
                     return static_cast<uint32>( MathUtil::min( total, static_cast<uint64>( std::numeric_limits<uint32>::max() ) ) );
@@ -300,7 +300,7 @@ namespace sw
                 uint32 computePushConstantBytes()
                 {
                     uint32 endBytes = 0;
-                    for ( const auto& [id, var] : _mapVariable )
+                    for ( const auto& [id, var] : _variableMap )
                     {
                         if ( var._storageClass != SPIRVStorageClass::PushConstant )
                             continue;
@@ -322,8 +322,8 @@ namespace sw
                     if ( var._storageClass != SPIRVStorageClass::UniformConstant )
                         return ShaderBindingType::Unknown;
                     // 포인터의 원소 타입으로 샘플러만 가른다. 배열(bindless)은 원소를 따라가서 본다. 모르면 텍스처다(옛 "TextureOrSampler").
-                    auto pointeeIt = _mapType.find( blockTypeID );
-                    if ( pointeeIt == _mapType.end() )
+                    auto pointeeIt = _typeMap.find( blockTypeID );
+                    if ( pointeeIt == _typeMap.end() )
                         return ShaderBindingType::Texture;
                     if ( pointeeIt->second._type == SPIRVType::Type::Sampler )
                         return ShaderBindingType::Sampler;
@@ -335,10 +335,10 @@ namespace sw
                 /** @brief 바인딩 자리가 있는 변수 하나를 CB 레이아웃 · 구조화 원소 · 리소스 목록에 냅니다. */
                 void reflectBoundVariable( uint32 id, const SPIRVVariable& var, uint32 bindPoint, ShaderReflectionData& outData )
                 {
-                    const auto  nameIt = _mapName.find( id );
-                    const auto  setIt  = _mapDescriptorSet.find( id );
+                    const auto  nameIt = _nameMap.find( id );
+                    const auto  setIt  = _descriptorSetMap.find( id );
                     BindingSlot slot{};
-                    if ( nameIt != _mapName.end() )
+                    if ( nameIt != _nameMap.end() )
                     {
                         slot._name = nameIt->second;
                     }
@@ -348,7 +348,7 @@ namespace sw
                         nameBuilder.appendFormat( "Resource_%#", id );
                         slot._name = nameBuilder.toString();
                     }
-                    slot._space     = ( setIt != _mapDescriptorSet.end() ) ? setIt->second : 0;
+                    slot._space     = ( setIt != _descriptorSetMap.end() ) ? setIt->second : 0;
                     slot._bindPoint = bindPoint;
 
                     bool         bIsArray{ false };
@@ -372,7 +372,7 @@ namespace sw
                     res._bindPoint     = slot._bindPoint;
                     res._bindCount     = bIsArray ? 0u : 1u; ///< 무제한 배열([])은 0. DX 리플렉션의 BindCount 와 같은 뜻
                     res._type          = classifyResource( var, blockTypeID, bIsStorageBuffer );
-                    outData._listResource.push_back( std::move( res ) );
+                    outData._resources.push_back( std::move( res ) );
                 }
 
                 /**
@@ -381,16 +381,16 @@ namespace sw
                  */
                 void appendVertexInputs( ShaderReflectionData& outData ) const
                 {
-                    for ( const auto& [id, var] : _mapVariable )
+                    for ( const auto& [id, var] : _variableMap )
                     {
                         if ( var._storageClass != SPIRVStorageClass::Input )
                             continue;
-                        auto locationIt = _mapLocation.find( id );
-                        if ( locationIt == _mapLocation.end() )
+                        auto locationIt = _locationMap.find( id );
+                        if ( locationIt == _locationMap.end() )
                             continue;
                         string name;
-                        auto   nameIt = _mapName.find( id );
-                        if ( nameIt != _mapName.end() )
+                        auto   nameIt = _nameMap.find( id );
+                        if ( nameIt != _nameMap.end() )
                             name = nameIt->second;
                         constexpr string_view kPrefix = "in.var.";
                         if ( StringUtil::startsWith( name, kPrefix ) )
@@ -407,9 +407,9 @@ namespace sw
                         uint64 semanticIndex = 0;
                         if ( StringUtil::parseDecimalDigits( name.substr( digitBegin ), semanticIndex, std::numeric_limits<uint32>::max() ) ) // 숫자 꼬리가 없으면 0
                             input._semanticIndex = static_cast<uint32>( semanticIndex );
-                        outData._listVertexInput.push_back( std::move( input ) );
+                        outData._vertexInputs.push_back( std::move( input ) );
                     }
-                    VectorUtil::sort( outData._listVertexInput, []( const ShaderVertexInputInfo& lhs, const ShaderVertexInputInfo& rhs )
+                    VectorUtil::sort( outData._vertexInputs, []( const ShaderVertexInputInfo& lhs, const ShaderVertexInputInfo& rhs )
                     { return lhs._location < rhs._location; } );
                 }
             };
@@ -424,14 +424,14 @@ namespace sw
              * @details 벡터는 1 × 성분 수다. 행렬은 DXC 가 HLSL `floatRxC` 를 C 성분 벡터 R 개(열)로 내므로 열 수가 HLSL 행, 열 벡터의 성분 수가 HLSL 열이다(DX 리플렉터와 같은 꼴).
              *          열 수를 두 번 쓰면 정사각이 아닌 행렬(float4x3)이 4 × 4 로 읽혀 머티리얼 패커가 크기를 잘못 안다. 배열은 원소의 꼴이다.
              */
-            static void resolveSPIRVType( uint32 typeID, const unordered_map<uint32, SPIRVType>& mapType, ShaderVariableInfo& outVariable, uint32 depth )
+            static void resolveSPIRVType( uint32 typeID, const unordered_map<uint32, SPIRVType>& typeMap, ShaderVariableInfo& outVariable, uint32 depth )
             {
                 outVariable._size    = 4;
                 outVariable._scalar  = ShaderScalarType::Unknown;
                 outVariable._rows    = 1;
                 outVariable._columns = 1;
-                auto it              = mapType.find( typeID );
-                if ( it == mapType.end() || kTypeLimits.allowsDepth( depth ) == false )
+                auto it              = typeMap.find( typeID );
+                if ( it == typeMap.end() || kTypeLimits.allowsDepth( depth ) == false )
                     return;
 
                 const SPIRVType& spirvType = it->second;
@@ -456,14 +456,14 @@ namespace sw
                     }
                     case SPIRVType::Type::Vector:
                     {
-                        resolveSPIRVType( spirvType._subTypeID, mapType, outVariable, depth + 1 );
+                        resolveSPIRVType( spirvType._subTypeID, typeMap, outVariable, depth + 1 );
                         outVariable._size    = outVariable._size * spirvType._count;
                         outVariable._columns = static_cast<uint8>( spirvType._count );
                         return;
                     }
                     case SPIRVType::Type::Matrix:
                     {
-                        resolveSPIRVType( spirvType._subTypeID, mapType, outVariable, depth + 1 );
+                        resolveSPIRVType( spirvType._subTypeID, typeMap, outVariable, depth + 1 );
                         outVariable._size = outVariable._size * spirvType._count;
                         outVariable._rows = static_cast<uint8>( spirvType._count );
                         return;
@@ -471,7 +471,7 @@ namespace sw
                     case SPIRVType::Type::Array:
                     {
                         // 배열 크기 = (원소 수 - 1) * stride + 원소 크기(마지막 원소 뒤 패딩 없음. DX 리플렉션과 같은 규칙).
-                        resolveSPIRVType( spirvType._subTypeID, mapType, outVariable, depth + 1 );
+                        resolveSPIRVType( spirvType._subTypeID, typeMap, outVariable, depth + 1 );
                         const uint32 elementSize = outVariable._size;
                         const uint32 stride      = spirvType._arrayStride > 0 ? spirvType._arrayStride : elementSize;
                         outVariable._size        = spirvType._count > 0 ? ( spirvType._count - 1 ) * stride + elementSize : elementSize;
@@ -496,11 +496,11 @@ namespace sw
                 const bool bLocalSizeMode = opcode == SPIRVOp::ExecutionMode && wordCount >= 6 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::LocalSize;
                 if ( opcode == SPIRVOp::EntryPoint && wordCount >= 3 )
                 {
-                    module._listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
+                    module._executionModels.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
                 }
                 else if ( opcode == SPIRVOp::Capability && wordCount >= 2 )
                 {
-                    module._listCapability.push_back( static_cast<SPIRVCapability>( pInst[1] ) );
+                    module._capabilityList.push_back( static_cast<SPIRVCapability>( pInst[1] ) );
                 }
                 else if ( bLocalSizeMode )
                 {
@@ -510,33 +510,33 @@ namespace sw
                 {
                     const utf8*  pStr         = reinterpret_cast<const utf8*>( &pInst[2] );
                     const size_t maxLength    = static_cast<size_t>( wordCount - 2 ) * 4;
-                    module._mapName[pInst[1]] = string( pStr, strnlen( pStr, maxLength ) );
+                    module._nameMap[pInst[1]] = string( pStr, strnlen( pStr, maxLength ) );
                 }
                 else if ( opcode == SPIRVOp::MemberName && wordCount >= 4 )
                 {
                     const utf8*  pStr                         = reinterpret_cast<const utf8*>( &pInst[3] );
                     const size_t maxLength                    = static_cast<size_t>( wordCount - 3 ) * 4;
-                    module._mapMemberName[pInst[1]][pInst[2]] = string( pStr, strnlen( pStr, maxLength ) );
+                    module._memberNameMap[pInst[1]][pInst[2]] = string( pStr, strnlen( pStr, maxLength ) );
                 }
                 else if ( opcode == SPIRVOp::Decorate && wordCount >= 3 )
                 {
                     const uint32          target     = pInst[1];
                     const SPIRVDecoration decoration = static_cast<SPIRVDecoration>( pInst[2] );
                     if ( decoration == SPIRVDecoration::Binding && wordCount >= 4 )
-                        module._mapBinding[target] = pInst[3];
+                        module._bindingMap[target] = pInst[3];
                     else if ( decoration == SPIRVDecoration::DescriptorSet && wordCount >= 4 )
-                        module._mapDescriptorSet[target] = pInst[3];
+                        module._descriptorSetMap[target] = pInst[3];
                     else if ( decoration == SPIRVDecoration::ArrayStride && wordCount >= 4 )
-                        module._mapArrayStride[target] = pInst[3];
+                        module._arrayStrideMap[target] = pInst[3];
                     else if ( decoration == SPIRVDecoration::BufferBlock )
-                        module._uniqueBufferBlockType.insert( target );
+                        module._bufferBlockTypeSet.insert( target );
                     else if ( decoration == SPIRVDecoration::Location && wordCount >= 4 )
-                        module._mapLocation[target] = pInst[3];
+                        module._locationMap[target] = pInst[3];
                 }
                 else if ( opcode == SPIRVOp::MemberDecorate && wordCount >= 5 )
                 {
                     if ( static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::Offset )
-                        module._mapMemberOffset[pInst[1]][pInst[2]] = pInst[4];
+                        module._memberOffsetMap[pInst[1]][pInst[2]] = pInst[4];
                 }
                 else
                 {
@@ -549,79 +549,79 @@ namespace sw
             static void parseTypeOrValue( const uint32* pInst, uint32 wordCount, SPIRVOp opcode, SPIRVModule& module )
             {
                 using Type                                = SPIRVType::Type;
-                unordered_map<uint32, SPIRVType>& mapType = module._mapType;
+                unordered_map<uint32, SPIRVType>& typeMap = module._typeMap;
                 if ( opcode == SPIRVOp::TypeBool && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Bool, kScalarBits, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Bool, kScalarBits, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeInt && wordCount >= 4 )
                 {
                     // 결과, 폭, 부호(0 이면 부호 없음).
-                    mapType[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Type::Int : Type::Uint, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Type::Int : Type::Uint, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeFloat && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Float, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Float, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeVector && wordCount >= 4 )
                 {
                     // 결과, 성분 타입, 성분 수.
-                    mapType[pInst[1]] = SPIRVType{ Type::Vector, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Vector, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeMatrix && wordCount >= 4 )
                 {
                     // 결과, 열 타입, 열 수.
-                    mapType[pInst[1]] = SPIRVType{ Type::Matrix, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Matrix, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeImage && wordCount >= 2 )
                 {
                     // OpTypeImage: result, sampled type, Dim, Depth, Arrayed, MS, Sampled(1 = 샘플, 2 = 스토리지), Format.
                     // Sampled 를 _count 에 담아 두면 리소스 분류가 RWTexture(스토리지 이미지)를 가릴 수 있다.
                     const uint32 sampled = wordCount >= 8 ? pInst[7] : 0;
-                    mapType[pInst[1]]    = SPIRVType{ Type::Image, 0, sampled, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]]    = SPIRVType{ Type::Image, 0, sampled, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeSampler && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::Sampler, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Sampler, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeSampledImage && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::SampledImage, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::SampledImage, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeArray && wordCount >= 4 )
                 {
                     // 결과, 원소 타입, 길이 상수 id.
-                    const auto   lengthIt = module._mapConstantValue.find( pInst[3] );
-                    const uint32 length   = ( lengthIt != module._mapConstantValue.end() ) ? lengthIt->second : 0;
-                    mapType[pInst[1]]     = SPIRVType{ Type::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    const auto   lengthIt = module._constantValueMap.find( pInst[3] );
+                    const uint32 length   = ( lengthIt != module._constantValueMap.end() ) ? lengthIt->second : 0;
+                    typeMap[pInst[1]]     = SPIRVType{ Type::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeRuntimeArray && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Type::RuntimeArray, 0, 0, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::RuntimeArray, 0, 0, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeStruct && wordCount >= 2 )
                 {
                     SPIRVType st{ Type::Struct, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                     for ( uint32 wordIndex = 2; wordIndex < wordCount; ++wordIndex )
                     {
-                        st._listMemberTypeID.push_back( pInst[wordIndex] );
+                        st._memberTypeIDs.push_back( pInst[wordIndex] );
                     }
-                    mapType[pInst[1]] = std::move( st );
+                    typeMap[pInst[1]] = std::move( st );
                 }
                 else if ( opcode == SPIRVOp::TypePointer && wordCount >= 4 )
                 {
                     // 결과, 저장 클래스, 가리키는 타입.
-                    mapType[pInst[1]] = SPIRVType{ Type::Pointer, 0, 0, pInst[3], static_cast<SPIRVStorageClass>( pInst[2] ), {}, 0 };
+                    typeMap[pInst[1]] = SPIRVType{ Type::Pointer, 0, 0, pInst[3], static_cast<SPIRVStorageClass>( pInst[2] ), {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::Constant && wordCount >= 4 )
                 {
                     // 32비트 정수 상수만(배열 길이). 타입 확인은 생략한다. 길이 id 로 조회할 때만 쓴다.
-                    module._mapConstantValue[pInst[2]] = pInst[3];
+                    module._constantValueMap[pInst[2]] = pInst[3];
                 }
                 else if ( opcode == SPIRVOp::Variable && wordCount >= 4 )
                 {
                     // 결과 타입, 결과 id, 저장 클래스.
-                    module._mapVariable[pInst[2]] = SPIRVVariable{ static_cast<SPIRVStorageClass>( pInst[3] ), pInst[1] };
+                    module._variableMap[pInst[2]] = SPIRVVariable{ static_cast<SPIRVStorageClass>( pInst[3] ), pInst[1] };
                 }
             }
 
@@ -631,7 +631,7 @@ namespace sw
                 static constexpr uint32 kMaxCapabilityCount = 2;
 
                 RHIDeviceFeature _feature;
-                SPIRVCapability  _arrCapability[kMaxCapabilityCount];
+                SPIRVCapability  _capabilityArray[kMaxCapabilityCount];
                 uint32           _capabilityCount;
             };
             /** @brief 목록의 capability 묶음(`( A, B )` · `()`)을 인자로 받아 한 줄을 짓습니다. 묶음이 `kMaxCapabilityCount` 를 넘으면 컴파일되지 않습니다. */
@@ -647,17 +647,17 @@ namespace sw
              */
             static bool tryGetCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
-                static constexpr FeatureCapabilities kArrFeatureCapabilities[] = {
+                static constexpr FeatureCapabilities kFeatureCapabilities[] = {
 // `spirvCapabilities` 는 괄호째 넘어오는 호출 인자 목록이고 `id` 는 열거자 이름이다
 #define SW_RHI_DEVICE_FEATURE_CAPABILITIES( id, vulkanSlot, spirvCapabilities ) makeFeatureCapabilities<RHIDeviceFeature::id> spirvCapabilities,
                     SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_CAPABILITIES )
 #undef SW_RHI_DEVICE_FEATURE_CAPABILITIES
                 };
-                for ( const FeatureCapabilities& row : kArrFeatureCapabilities )
+                for ( const FeatureCapabilities& row : kFeatureCapabilities )
                 {
                     for ( uint32 index = 0; index < row._capabilityCount; ++index )
                     {
-                        if ( row._arrCapability[index] != capability )
+                        if ( row._capabilityArray[index] != capability )
                             continue;
                         outFeature = row._feature;
                         return true;
@@ -676,10 +676,10 @@ namespace sw
                 } );
 
                 // ArrayStride 데코레이션은 타입 정의 앞에 온다. 지금 붙인다.
-                for ( const auto& [typeID, stride] : outModule._mapArrayStride )
+                for ( const auto& [typeID, stride] : outModule._arrayStrideMap )
                 {
-                    auto it = outModule._mapType.find( typeID );
-                    if ( it != outModule._mapType.end() )
+                    auto it = outModule._typeMap.find( typeID );
+                    if ( it != outModule._typeMap.end() )
                         it->second._arrayStride = stride;
                 }
             }
@@ -691,14 +691,14 @@ namespace sw
              */
             static bool hasStorageWrite( const uint32* pWords, size_t wordCount, const SPIRVModule& module )
             {
-                unordered_set<uint32> uniqueStoragePointer; ///< 저장 자원(StorageBuffer · BufferBlock · 이미지 텍셀)을 가리키는 값 id
-                for ( const auto& [id, var] : module._mapVariable )
+                unordered_set<uint32> storagePointerSet; ///< 저장 자원(StorageBuffer · BufferBlock · 이미지 텍셀)을 가리키는 값 id
+                for ( const auto& [id, var] : module._variableMap )
                 {
                     if ( module.isStorageBuffer( var ) )
-                        uniqueStoragePointer.insert( id );
+                        storagePointerSet.insert( id );
                 }
-                const auto isStorage = [&uniqueStoragePointer]( uint32 id )
-                { return uniqueStoragePointer.find( id ) != uniqueStoragePointer.end(); };
+                const auto isStorage = [&storagePointerSet]( uint32 id )
+                { return storagePointerSet.find( id ) != storagePointerSet.end(); };
 
                 bool bStores = false;
                 (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWords, wordCount, [&]( const uint32* pInst, uint32 count, SPIRVOp op )
@@ -710,7 +710,7 @@ namespace sw
                     const bool bTexelPointer   = op == SPIRVOp::ImageTexelPointer && count >= 3; // 스토리지 이미지 텍셀 — 원자 연산만 받는다
                     const bool bStorageDerived = bDerivedPointer && isStorage( pInst[3] );       // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
                     if ( bTexelPointer || bStorageDerived )
-                        uniqueStoragePointer.insert( pInst[2] );
+                        storagePointerSet.insert( pInst[2] );
                     else if ( op == SPIRVOp::ImageWrite )
                         bStores = true;
                     else if ( bPointerStore )
@@ -734,21 +734,21 @@ namespace sw
         Internal::parseModule( reinterpret_cast<const uint32*>( bytecode.data() ), wordCount, module );
 
         ShaderReflectionData data{};
-        for ( const auto& [id, var] : module._mapVariable )
+        for ( const auto& [id, var] : module._variableMap )
         {
-            const auto bindingIt = module._mapBinding.find( id );
-            if ( bindingIt == module._mapBinding.end() )
+            const auto bindingIt = module._bindingMap.find( id );
+            if ( bindingIt == module._bindingMap.end() )
                 continue; // 푸시 상수 · 입출력 변수. 바인딩 자리가 없다
             module.reflectBoundVariable( id, var, bindingIt->second, data );
         }
-        if ( VectorUtil::contains( module._listExecutionModel, SPIRVExecutionModel::Vertex ) )
+        if ( VectorUtil::contains( module._executionModels, SPIRVExecutionModel::Vertex ) )
             module.appendVertexInputs( data );
         data._groupSize         = module._groupSize;
         data._groupSharedBytes  = module.computeGroupSharedBytes();
         data._pushConstantBytes = module.computePushConstantBytes();
 
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
-                         data._listConstantBuffer.size(), data._listResource.size(), data._listVertexInput.size() );
+                         data._constantBuffers.size(), data._resources.size(), data._vertexInputs.size() );
         return data;
     }
 
@@ -771,7 +771,7 @@ namespace sw
         Internal::parseModule( pWords, wordCount, module );
 
         RHIDeviceFeatureMask features = 0;
-        for ( const SPIRVCapability capability : module._listCapability )
+        for ( const SPIRVCapability capability : module._capabilityList )
         {
             RHIDeviceFeature feature{};
             if ( Internal::tryGetCapabilityFeature( capability, feature ) )
@@ -779,7 +779,7 @@ namespace sw
         }
         if ( Internal::hasStorageWrite( pWords, wordCount, module ) == false )
             return features;
-        for ( const SPIRVExecutionModel model : module._listExecutionModel )
+        for ( const SPIRVExecutionModel model : module._executionModels )
         {
             if ( model <= SPIRVExecutionModel::Geometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
                 features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );

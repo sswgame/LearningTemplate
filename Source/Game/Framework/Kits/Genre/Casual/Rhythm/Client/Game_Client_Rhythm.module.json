@@ -2,7 +2,7 @@
     "_name": "Game_Client_Rhythm",
     "_type": "Kit",
     "_description": "리듬 키트(클라이언트) — 음악을 틀어 그 시계(구간 박)와 레인 입력을 디렉터에 넘기고 노트를 보이며 HUD 를 채운다(뷰 · 입력 · HUD). 규칙 · 디렉터는 Game_Rhythm",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_Rhythm"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

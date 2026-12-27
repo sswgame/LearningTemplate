@@ -33,28 +33,28 @@ namespace sw
                 return pGameMode;
             }
 
-            static DevCommandResult runSpawn( const vector<string>& listArgument )
+            static DevCommandResult runSpawn( const vector<string>& arguments )
             {
                 int32      team       = 0;
                 int32      count      = 0;
                 int32      x          = 0;
-                const bool bTeamRead  = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, kConquestTeamCount - 1, team );
-                const bool bPlaceRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 1, kMaxCount, count ) && DevCommandRegistrySubsystem::readIntArgument( listArgument[3], -kMaxCoord, kMaxCoord, x );
+                const bool bTeamRead  = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, kConquestTeamCount - 1, team );
+                const bool bPlaceRead = DevCommandRegistrySubsystem::readIntArgument( arguments[2], 1, kMaxCount, count ) && DevCommandRegistrySubsystem::readIntArgument( arguments[3], -kMaxCoord, kMaxCoord, x );
                 if ( bTeamRead == false || bPlaceRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ConquestGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )
                     return DevCommandFailure::make( director.error() );
-                if ( ( *director )->spawnUnits( hashed_string( listArgument[1].c_str() ), team, count, static_cast<float32>( x ) ) == false )
+                if ( ( *director )->spawnUnits( hashed_string( arguments[1].c_str() ), team, count, static_cast<float32>( x ) ) == false )
                     return DevCommandFailure::make( "conquest: the match is over, or the unit is not in the conquest catalog" );
-                return DevCommandReply::okFormat( "conquest: %# x %# at %#", count, listArgument[1].c_str(), x );
+                return DevCommandReply::okFormat( "conquest: %# x %# at %#", count, arguments[1].c_str(), x );
             }
 
-            static DevCommandResult runRemove( const vector<string>& listArgument )
+            static DevCommandResult runRemove( const vector<string>& arguments )
             {
                 int32      team  = 0;
                 int32      count = 0;
-                const bool bRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, kConquestTeamCount - 1, team ) && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxCount, count );
+                const bool bRead = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, kConquestTeamCount - 1, team ) && DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, kMaxCount, count );
                 if ( bRead == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<ConquestGameModeComponent*, DevCommandFailure> director = findDirector();
@@ -63,7 +63,7 @@ namespace sw
                 return DevCommandReply::okFormat( "conquest: %# soldiers removed", ( *director )->removeUnits( team, count ) );
             }
 
-            static DevCommandResult runWave( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runWave( const vector<string>& /*arguments*/ )
             {
                 const expected<ConquestGameModeComponent*, DevCommandFailure> director = findDirector();
                 if ( director.has_value() == false )

@@ -81,15 +81,15 @@ SW_TEST_CASE( TestRunnerTest, ShardSplitsEveryNameIntoExactlyOnePart )
     SW_EXPECT_FALSE( TestRunner::parseShard( "3/3", index, count ) );
     SW_EXPECT_FALSE( TestRunner::parseShard( "1", index, count ) );
     SW_EXPECT_FALSE( TestRunner::parseShard( "0/0", index, count ) );
-    uint32 arrHit[3]{};
+    uint32 hits[3]{};
     for ( const utf8* pName : { "A.a", "A.b", "B.c", "C.d", "D.e", "E.f", "F.g", "G.h" } )
     {
         const uint32 shard = TestRunner::getShardOf( pName, 3 );
         SW_REQUIRE_TRUE( shard < 3 );
         SW_EXPECT_EQUAL( shard, TestRunner::getShardOf( pName, 3 ) ); // 늘 같은 몫
-        ++arrHit[shard];
+        ++hits[shard];
     }
-    SW_EXPECT_EQUAL( 8u, arrHit[0] + arrHit[1] + arrHit[2] );
+    SW_EXPECT_EQUAL( 8u, hits[0] + hits[1] + hits[2] );
     SW_EXPECT_EQUAL( 0u, TestRunner::getShardOf( "A.a", 1 ) );
 }
 
@@ -107,7 +107,7 @@ namespace
         }
     };
 
-    constexpr uint32 kArrShardCount[] = { 1u, 2u, 7u };
+    constexpr uint32 kShardCounts[] = { 1u, 2u, 7u };
 } // namespace
 
 SW_TEST_CASE_F( ScratchFileFixture, BodySeesWhatTheConstructorPrepared )
@@ -117,7 +117,7 @@ SW_TEST_CASE_F( ScratchFileFixture, BodySeesWhatTheConstructorPrepared )
     SW_EXPECT_EQUAL( string( "ready" ), text );
 }
 
-SW_TEST_CASE_EACH( TestRunnerTest, ShardIsBelowTheCount, kArrShardCount )
+SW_TEST_CASE_EACH( TestRunnerTest, ShardIsBelowTheCount, kShardCounts )
 {
     SW_EXPECT_TRUE( TestRunner::getShardOf( "Any.case", param ) < param );
 }
@@ -152,30 +152,30 @@ namespace
     /** @brief 먼저 만든 프로브 상태 — 놓일 때 1 을 적습니다. */
     struct ReleaseOrderFirstTestState
     {
-        vector<uint32>* _pListOrder{ nullptr };
+        vector<uint32>* _pOrders{ nullptr };
 
         ~ReleaseOrderFirstTestState()
         {
-            if ( _pListOrder != nullptr )
-                _pListOrder->push_back( 1 );
+            if ( _pOrders != nullptr )
+                _pOrders->push_back( 1 );
         }
     };
 
     /** @brief 나중에 만든 프로브 상태 — 놓일 때 2 를 적고, 그때 목록에 자신이 없고 앞 상태가 살아 있으면 3 을 적습니다. */
     struct ReleaseOrderSecondTestState
     {
-        vector<uint32>*        _pListOrder{ nullptr };
+        vector<uint32>*        _pOrders{ nullptr };
         test::TestStepContext* _pContext{ nullptr };
 
         ~ReleaseOrderSecondTestState()
         {
-            if ( _pListOrder == nullptr )
+            if ( _pOrders == nullptr )
                 return;
-            _pListOrder->push_back( 2 );
+            _pOrders->push_back( 2 );
             const bool bSelfGone   = _pContext->findTestState<ReleaseOrderSecondTestState>() == nullptr;
             const bool bFirstAlive = _pContext->findTestState<ReleaseOrderFirstTestState>() != nullptr;
             if ( bSelfGone && bFirstAlive )
-                _pListOrder->push_back( 3 );
+                _pOrders->push_back( 3 );
         }
     };
 } // namespace
@@ -186,18 +186,18 @@ namespace
  */
 SW_TEST_CASE( TestRunnerTest, StepStateIsReleasedNewestFirst )
 {
-    vector<uint32> listOrder;
+    vector<uint32> orders;
     {
         test::TestStepContext context{ source_location::current() };
-        context.getTestState<ReleaseOrderFirstTestState>()._pListOrder = &listOrder;
+        context.getTestState<ReleaseOrderFirstTestState>()._pOrders = &orders;
         ReleaseOrderSecondTestState& second = context.getTestState<ReleaseOrderSecondTestState>();
-        second._pListOrder              = &listOrder;
+        second._pOrders              = &orders;
         second._pContext                = &context;
         context.clearTestState();
         SW_EXPECT_NULL( context.findTestState<ReleaseOrderFirstTestState>() );
     }
-    const vector<uint32> listExpected{ 2, 3, 1 };
-    SW_EXPECT_TRUE( listOrder == listExpected );
+    const vector<uint32> expectedList{ 2, 3, 1 };
+    SW_EXPECT_TRUE( orders == expectedList );
 }
 
 /** @brief 자식 역할 — 환경이 없다고 건너뛴다(단언 없음). */
@@ -250,9 +250,9 @@ SW_TEST_CASE( TestRunnerTest, FilterGrammarRejectsOtherSeparators )
 /** @brief [TestRunnerTest] 등록된 케이스에 맞지 않는 더하기 패턴은 이름으로 나온다(빼기 패턴은 보지 않는다) — `A.*,Typo.*` 가 A 만 돌고 통과하지 않는다 */
 SW_TEST_CASE( TestRunnerTest, UnmatchedPatternIsReported )
 {
-    const vector<string> listUnmatched = TestRunner::findUnmatchedPatterns( "TestRunnerTest.*,NoSuchSuiteAnywhere.*,-AlsoNoSuchSuite.*" );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUnmatched.size() ) );
-    SW_EXPECT_EQUAL( string( "NoSuchSuiteAnywhere.*" ), listUnmatched[0] );
+    const vector<string> unmatchedList = TestRunner::findUnmatchedPatterns( "TestRunnerTest.*,NoSuchSuiteAnywhere.*,-AlsoNoSuchSuite.*" );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( unmatchedList.size() ) );
+    SW_EXPECT_EQUAL( string( "NoSuchSuiteAnywhere.*" ), unmatchedList[0] );
     SW_EXPECT_TRUE( TestRunner::findUnmatchedPatterns( "TestRunnerTest.FilterGrammarRejectsOtherSeparators" ).empty() );
     SW_EXPECT_TRUE( TestRunner::findUnmatchedPatterns( "[slow]" ).empty() ); // 태그 패턴도 태그를 단 케이스에 맞으면 된다
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( TestRunner::findUnmatchedPatterns( "[no-such-tag-anywhere]" ).size() ) );

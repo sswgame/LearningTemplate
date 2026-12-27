@@ -42,7 +42,7 @@ namespace sw
         uint64             offset = 0;
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            RHITextureMipSpan& span = upload._arrMip[mip];
+            RHITextureMipSpan& span = upload._mips[mip];
             if ( RHITextureMipSpan::tryComputeBlockLayout( block, pInfo->_width, pInfo->_height, mip, span ) == false || offset + span._sizeBytes > desc._sizeBytes )
             {
                 SW_LOG_ERROR_ID( "RHI.TextureUploadRejected", "%#: %# bytes do not hold mip %# of the %#x%# texture %# (format %#, %# mips)", pCaller, desc._sizeBytes, mip, pInfo->_width, pInfo->_height,

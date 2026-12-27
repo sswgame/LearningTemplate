@@ -32,9 +32,9 @@ namespace sw::editor
      */
     struct ClipTrackContent
     {
-        vector<AnimationNotifyEvent> _listNotify; ///< 파일에 적힌 순서(시각순이 아니다 — 임포트가 시각순으로 넣는다)
-        vector<AnimationClipCurve>   _listCurve;  ///< 곡선마다 키는 시각 오름차순
-        optional<LoopMode>           _loopMode;   ///< 적지 않았으면 값이 없다(원본 클립의 기본). `Once` 또는 `Loop` 다
+        vector<AnimationNotifyEvent> _notifies; ///< 파일에 적힌 순서(시각순이 아니다 — 임포트가 시각순으로 넣는다)
+        vector<AnimationClipCurve>   _curves;   ///< 곡선마다 키는 시각 오름차순
+        optional<LoopMode>           _loopMode; ///< 적지 않았으면 값이 없다(원본 클립의 기본). `Once` 또는 `Loop` 다
     };
 
     /** @brief 곁 데이터 파일의 클립 줄 하나(원본 안의 클립 이름과 그 내용)입니다. */
@@ -88,8 +88,8 @@ namespace sw::editor
         [[nodiscard]] AbsolutePath getClipDataPath() const;
         /** @brief 저장 뒤 다시 임포트한 클립의 알림 수(`getImportedNotifyCount`)와 상태 글을 맞춥니다. 창이 그리기마다 부르고, 임포트가 돌거나 콘텐츠가 그대로면 아무것도 읽지 않는다. */
         void refreshImportedClip();
-        /** @brief 클립 줄 @p listEntry 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
-        [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& listEntry );
+        /** @brief 클립 줄 @p entries 를 적힌 순서대로 곁 데이터 파일 글로 만듭니다. 임포터의 `readClipData` 가 그대로 읽는 형식입니다. 이름에 잘못된 UTF-8 이 있거나 두 클립의 이름이 대소문자를 빼고 같으면 오류입니다. */
+        [[nodiscard]] static expected<string> makeClipDataText( const vector<ClipTrackEntry>& entries );
 
         // --- 조회 ----------------------------------------------------------------------------------------------------
 
@@ -167,8 +167,8 @@ namespace sw::editor
         optional<uint64>                      _resolveSerial;       ///< 원본 찾기가 진 때의 콘텐츠 변경 번호(같으면 다시 찾지 않는다). 찾아 본 적이 없으면 값이 없다
         optional<uint64>                      _importSerial;        ///< 다시 임포트한 클립을 마지막으로 찾아 본 때의 콘텐츠 변경 번호(같으면 클립을 다시 읽지 않는다)
         uint32                                _importedNotifyCount; ///< `getImportedNotifyCount`
-        int32                                 _selectedNotify;      ///< 고른 알림(`_listNotify` 번호, 없으면 -1)
-        int32                                 _selectedCurve;       ///< 고른 곡선(`_listCurve` 번호, 없으면 -1)
+        int32                                 _selectedNotify;      ///< 고른 알림(`_notifies` 번호, 없으면 -1)
+        int32                                 _selectedCurve;       ///< 고른 곡선(`_curves` 번호, 없으면 -1)
         int32                                 _selectedKey;         ///< 고른 곡선의 고른 키(없으면 -1)
         uint8                                 _bResolvePending : 1; ///< 원본을 아직 찾지 못했다(색인이 바뀌면 다시 찾는다)
         uint8                                 _bSavedForImport : 1; ///< 저장이 다시 임포트를 부탁했다 — 그 뒤 콘텐츠가 바뀔 때마다 클립을 다시 읽는다

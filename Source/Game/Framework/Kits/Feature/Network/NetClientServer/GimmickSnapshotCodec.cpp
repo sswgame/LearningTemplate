@@ -34,9 +34,9 @@ namespace sw
         uint32        notSent = 0;
         vector<uint8> chunk;
         BitWriter     writer; // 회로마다 비우고 다시 쓴다 — 틱마다 회로 수만큼 버퍼를 만들지 않는다
-        for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
+        for ( size_t circuitIndex = 0; circuitIndex < state._entryList.size(); ++circuitIndex )
         {
-            const GimmickStateEntry& entry = state._listEntry[circuitIndex];
+            const GimmickStateEntry& entry = state._entryList[circuitIndex];
             if ( circuitIndex >= kMaxCircuitCount )
             {
                 ++notSent;
@@ -74,11 +74,11 @@ namespace sw
 
     uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState )
     {
-        outState._listEntry.clear();
+        outState._entryList.clear();
         const uint64 rangeEnd = static_cast<uint64>( firstNetObjectID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
-        vector<GimmickChunk> listChunk;
-        for ( const NetObjectState& netObject : snapshot._listNetObject )
+        vector<GimmickChunk> chunks;
+        for ( const NetObjectState& netObject : snapshot._netObjects )
         {
             const bool bInRange       = firstNetObjectID <= netObject._netObjectID && netObject._netObjectID < rangeEnd;
             const bool bSkipNetObject = bInRange == false || netObject._typeID != typeID || netObject._buffer.size() < kChunkHeaderBytes;
@@ -89,26 +89,26 @@ namespace sw
             chunk._ownerKey   = ByteReader( netObject._buffer.data(), netObject._buffer.size() ).readUint64();
             chunk._index      = netObject._buffer[8];
             chunk._count      = netObject._buffer[9];
-            listChunk.push_back( chunk );
+            chunks.push_back( chunk );
         }
-        VectorUtil::sort( listChunk, []( const GimmickChunk& lhs, const GimmickChunk& rhs )
+        VectorUtil::sort( chunks, []( const GimmickChunk& lhs, const GimmickChunk& rhs )
         { return lhs._ownerKey != rhs._ownerKey ? lhs._ownerKey < rhs._ownerKey : lhs._index < rhs._index; } );
 
         uint32        skipped = 0;
         vector<uint8> bytes; // 회로마다 비우고 다시 이어 붙인다
-        for ( size_t begin = 0; begin < listChunk.size(); )
+        for ( size_t begin = 0; begin < chunks.size(); )
         {
             size_t end = begin;
-            while ( end < listChunk.size() && listChunk[end]._ownerKey == listChunk[begin]._ownerKey )
+            while ( end < chunks.size() && chunks[end]._ownerKey == chunks[begin]._ownerKey )
             {
                 ++end;
             }
             // 조각이 0 .. count-1 이 하나씩 모두 있어야 회로 하나다.
-            const uint8 chunkCount = listChunk[begin]._count;
+            const uint8 chunkCount = chunks[begin]._count;
             bool        bComplete  = 1 <= chunkCount && chunkCount <= kMaxChunksPerCircuit && end - begin == chunkCount;
             for ( size_t index = begin; index < end && bComplete; ++index )
             {
-                bComplete = listChunk[index]._count == chunkCount && listChunk[index]._index == index - begin;
+                bComplete = chunks[index]._count == chunkCount && chunks[index]._index == index - begin;
             }
             bool bRead = false;
             if ( bComplete )
@@ -116,14 +116,14 @@ namespace sw
                 bytes.clear();
                 for ( size_t index = begin; index < end; ++index )
                 {
-                    const vector<uint8>& buffer = listChunk[index]._pNetObject->_buffer;
+                    const vector<uint8>& buffer = chunks[index]._pNetObject->_buffer;
                     bytes.insert( bytes.end(), buffer.begin() + kChunkHeaderBytes, buffer.end() );
                 }
                 GimmickStateEntry entry;
                 // 몸의 키가 조각 머리의 키와 다르면 깨진 조각이다.
-                bRead = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry ) == LayoutReadResult::Ok && entry._ownerKey == listChunk[begin]._ownerKey;
+                bRead = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry ) == LayoutReadResult::Ok && entry._ownerKey == chunks[begin]._ownerKey;
                 if ( bRead )
-                    outState._listEntry.push_back( std::move( entry ) );
+                    outState._entryList.push_back( std::move( entry ) );
             }
             if ( bRead == false )
                 ++skipped;

@@ -26,8 +26,8 @@ namespace sw
             static string makeColumnText( const KlondikeState& state, int32 column, int32 selectedSource )
             {
                 const bool      bPicked       = selectedSource == KlondikeGameModeComponent::kWasteSource + 1 + column;
-                const CardPile& pile          = state._arrTableau[column];
-                const int32     faceDownCount = state._arrFaceDownCount[column];
+                const CardPile& pile          = state._tableaus[column];
+                const int32     faceDownCount = state._faceDownCounts[column];
                 StringBuilder   text;
                 text.append( bPicked ? kPickMark : ' ' ).append( ' ' );
                 if ( pile.isEmpty() )
@@ -47,7 +47,7 @@ namespace sw
                 StringBuilder text;
                 text.append( state._stock.getCount() ).append( ' ' );
                 text.append( selectedSource == KlondikeGameModeComponent::kWasteSource ? kPickMark : ' ' ).append( makeTopText( state._waste ).c_str() ).append( " |" );
-                for ( const CardPile& foundation : state._arrFoundation )
+                for ( const CardPile& foundation : state._foundations )
                 {
                     text.append( ' ' ).append( makeTopText( foundation ).c_str() );
                 }

@@ -1,7 +1,7 @@
 /**
  * @file MaterialGraphViewModel.h
  * @brief 머티리얼 그래프 창의 모델 — 고치는 그래프 사본, 고른 노드, 핀 표, 잇기 · 넣기 · 지우기 · 값 고치기, 컴파일 문제, 미리보기 생성물, 저장. ImGui 를 모릅니다.
- * @details 패널(`MaterialGraphPanel`)은 캔버스와 인스펙터를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 소리 그래프 창(`AudioGraphViewModel`)과 같은 선이다. 연결의 기준은 받는 노드의 `_listLink` 이고 캔버스 링크는 그것을 그린 것이다.
+ * @details 패널(`MaterialGraphPanel`)은 캔버스와 인스펙터를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 소리 그래프 창(`AudioGraphViewModel`)과 같은 선이다. 연결의 기준은 받는 노드의 `_linkList` 이고 캔버스 링크는 그것을 그린 것이다.
  *          미리보기는 머티리얼 창의 미리보기 구(`MaterialViewModel`)를 그대로 쓴다. 저장 전 편집은 작업 도메인(`scratch`)에 생성해 콘텐츠를 건드리지 않는다(`MaterialGraphCooker::makePreviewPaths`).
  */
 #pragma once
@@ -97,10 +97,10 @@ namespace sw::editor
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
         /** @brief 핀 id 를 풉니다. 지금 사본에 없는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& bOutInput ) const;
         /** @brief 노드의 입력 핀들입니다(종류 선언, 하위 그래프는 그 파일). 편집이 바뀔 때만 다시 만든다. */
-        [[nodiscard]] const vector<MaterialGraphPinInfo>& getInputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listInput; }
-        [[nodiscard]] const vector<MaterialGraphPinInfo>& getOutputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listOutput; }
+        [[nodiscard]] const vector<MaterialGraphPinInfo>& getInputPins( uint32 nodeIndex ) const { return _nodePins[nodeIndex]._inputs; }
+        [[nodiscard]] const vector<MaterialGraphPinInfo>& getOutputPins( uint32 nodeIndex ) const { return _nodePins[nodeIndex]._outputs; }
 
         /** @brief 출력 핀에서 입력 핀으로 잇습니다. 입력 핀의 앞 링크는 바뀝니다. 고리가 생기면 false 이고 사본은 그대로입니다. */
         bool connectPins( uint32 fromPin, uint32 toPin );
@@ -111,11 +111,11 @@ namespace sw::editor
         /** @brief `addNode` 와 같되 노드의 에셋(텍스처 · 하위 그래프 파일)을 @p assetPath 로 채웁니다 — 에셋을 캔버스에 놓은 것이 되돌리기 한 단계다. */
         bool addAssetNode( string_view typeName, const float2& canvasPosition, string_view assetPath );
         /** @brief 캔버스 노드 id 들을 지우고 그 노드를 읽던 링크도 지웁니다. */
-        void removeNodes( const vector<uint32>& listNodeID );
+        void removeNodes( const vector<uint32>& nodeIDs );
         /** @brief 캔버스를 그리기 시작합니다. 링크 표(`getCanvasLinks`)가 낡았으면 다시 만든다. */
         void beginCanvasFrame();
         /** @brief 그릴 링크입니다. 링크 · 노드가 바뀐 때만 다시 만든다(프레임마다 이름으로 노드를 찾지 않는다). */
-        [[nodiscard]] const vector<MaterialGraphCanvasLink>& getCanvasLinks() const { return _listCanvasLink; }
+        [[nodiscard]] const vector<MaterialGraphCanvasLink>& getCanvasLinks() const { return _canvasLinks; }
         [[nodiscard]] bool                                   isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) == _placingNode; }
         void                                                 recordNodePosition( uint32 nodeIndex, const float2& position );
         void                                                 selectNodeByID( uint32 nodeID );
@@ -135,9 +135,9 @@ namespace sw::editor
         // 4) 컴파일 · 미리보기
         // ------------------------------------------------------------------------------
         /** @brief 지금 사본의 컴파일 문제입니다(편집마다 `refreshCompile` 이 다시 센다). */
-        [[nodiscard]] const vector<MaterialGraphIssue>& getIssues() const { return _result._listIssue; }
+        [[nodiscard]] const vector<MaterialGraphIssue>& getIssues() const { return _result._issues; }
         /** @brief 캔버스 노드에 붙일 문제입니다(하위 그래프 안의 문제는 바깥 노드에 붙는다). `refreshCompile` 이 다시 센 때만 다시 만든다. */
-        [[nodiscard]] const vector<EditorGraphNodeIssue>& getCanvasIssues() const { return _listCanvasIssue; }
+        [[nodiscard]] const vector<EditorGraphNodeIssue>& getCanvasIssues() const { return _canvasIssues; }
         /** @brief `getCanvasIssues` 가 바뀔 때마다 오르는 번호입니다(1 부터). 패널은 번호가 달라졌을 때만 캔버스에 목록을 넘긴다(캔버스는 받은 목록을 지우지 않고 쥔다). */
         [[nodiscard]] uint64 getCanvasIssueGeneration() const { return _canvasIssueGeneration; }
         [[nodiscard]] bool   isSubgraphDocument() const { return _bSubgraph; }
@@ -156,8 +156,8 @@ namespace sw::editor
     private:
         struct NodePins
         {
-            vector<MaterialGraphPinInfo> _listInput;
-            vector<MaterialGraphPinInfo> _listOutput;
+            vector<MaterialGraphPinInfo> _inputs;
+            vector<MaterialGraphPinInfo> _outputs;
         };
 
         ToolAssetLoadResult readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
@@ -173,23 +173,23 @@ namespace sw::editor
         void rebuildPins();
         /** @brief 노드 하나의 핀 표만 다시 만듭니다. 핀은 그 노드의 정의로 정해지고 노드 id 는 이름을 따르므로 값 · 에셋 편집은 이것으로 족하다. */
         void rebuildNodePins( size_t nodeIndex );
-        /** @brief 받는 노드의 `_listLink` 를 캔버스 링크 표로 옮깁니다. */
+        /** @brief 받는 노드의 `_linkList` 를 캔버스 링크 표로 옮깁니다. */
         void rebuildCanvasLinks();
         /** @brief 캔버스 고름 · 놓는 중인 노드를 풉니다(새 문서 · 되돌리기 · 지우기 뒤). */
         void resetCanvasState();
         /** @brief 노드 @p fromIndex 의 입력을 거슬러 @p targetIndex 에 닿으면 true 입니다(고리 검사). */
-        [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
+        [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutSeenList ) const;
 
     private:
         MaterialGraphDef                _graph;
         MaterialGraphNodeLibrary        _packTypes; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackTypes`)
         MaterialGraphCompileResult      _result;
-        vector<EditorGraphNodeIssue>    _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
-        uint64                          _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
+        vector<EditorGraphNodeIssue>    _canvasIssues;          ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
+        uint64                          _canvasIssueGeneration; ///< `_canvasIssues` 를 다시 만들 때마다 오른다
         MaterialViewModel               _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>                _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
+        vector<NodePins>                _nodePins;              ///< 노드 번호와 같은 순서의 핀 표
         EditorGraphNodeIDTable          _nodeIDs;               ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
-        vector<MaterialGraphCanvasLink> _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
+        vector<MaterialGraphCanvasLink> _canvasLinks;           ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
         string                          _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
         string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
         string                          _previewShaderPath;     ///< 그 머티리얼이 가리키는 생성 셰이더

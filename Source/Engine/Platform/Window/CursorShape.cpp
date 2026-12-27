@@ -8,7 +8,7 @@ namespace sw
 {
     const utf8* toCursorCSSName( CursorShape shape )
     {
-        static constexpr auto kArrCSSName = EnumArray<CursorShape, const utf8*>::makeKeyed( {
+        static constexpr auto kCSSNames = EnumArray<CursorShape, const utf8*>::makeKeyed( {
             {           CursorShape::Arrow,     "default"},
             {            CursorShape::Hand,     "pointer"},
             {        CursorShape::TextBeam,        "text"},
@@ -16,6 +16,6 @@ namespace sw
             {  CursorShape::ResizeVertical,   "ns-resize"},
             {      CursorShape::NotAllowed, "not-allowed"},
         } );
-        return kArrCSSName[shape];
+        return kCSSNames[shape];
     }
 } // namespace sw

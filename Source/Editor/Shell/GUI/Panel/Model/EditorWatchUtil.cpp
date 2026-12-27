@@ -87,7 +87,7 @@ namespace sw::editor
         return pObject != nullptr ? pObject->getObjectID() : 0;
     }
 
-    bool EditorWatchUtil::tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty )
+    bool EditorWatchUtil::tryGetWatchedProperty( GameObject* pObject, Component*& pOutComponent, const PropertyInfo*& pOutProperty )
     {
         const string watchedProperty = gv_editorWatchProperty.get();
         string_view  typeName;
@@ -100,8 +100,8 @@ namespace sw::editor
         const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( propertyName ) );
         if ( pProperty == nullptr )
             return false;
-        outComponent = pComponent;
-        outProperty  = pProperty;
+        pOutComponent = pComponent;
+        pOutProperty  = pProperty;
         return true;
     }
 
@@ -125,10 +125,10 @@ namespace sw::editor
         const GameObjectManager* pActive = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pActive == nullptr )
             return nullopt;
-        vector<pair<string, uint64>> listEntry;
+        vector<pair<string, uint64>> entries;
         ObjectSaveParams             params{ SerializePurpose::Authoring };
         params._bOmitExternalParent = SW_TRUE;
-        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
+        pActive->forEachGameObject( DevSceneIterationAccess::getKey(), [&entries, &params]( const GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;
@@ -144,15 +144,15 @@ namespace sw::editor
             {
                 // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.StateNotSaved", "Scene hash: '%#' could not be saved: %#", pObject->getName().c_str(), state.error() );
-                listEntry.emplace_back( std::move( key ), uint64{ 0 } );
+                entries.emplace_back( std::move( key ), uint64{ 0 } );
                 return;
             }
-            listEntry.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
+            entries.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
         } );
-        VectorUtil::sort( listEntry );
+        VectorUtil::sort( entries );
         const bool bDump = gv_automationHashDump != 0;
         uint64     hash  = Hash::kSeed64;
-        for ( const pair<string, uint64>& entry : listEntry )
+        for ( const pair<string, uint64>& entry : entries )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );
             hash = Hash::compute<HashAlgorithm::Local>( hash, entry.second );

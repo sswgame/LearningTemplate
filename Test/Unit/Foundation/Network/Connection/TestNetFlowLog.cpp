@@ -32,12 +32,12 @@ SW_TEST_CASE( NetFlowLogTest, FlowIDMatchesOnBothEndsAndSeparatesDirections )
  */
 SW_TEST_CASE( NetFlowLogTest, FlowsAreKeptOnlyWhileATimelineRecords )
 {
-    sw::vector<sw::NetFlowEvent> listFlow;
+    sw::vector<sw::NetFlowEvent> flows;
     {
         sw::ProfilerTimeline timeline; // 꺼진 채로 — 흐름도 남지 않는다
         sw::NetFlowLog::record( 0xAAAAull, 0x81, sw::NetFlowDirection::Send );
-        sw::NetFlowLog::collect( 0, ~0ull, listFlow );
-        for ( const sw::NetFlowEvent& flow : listFlow )
+        sw::NetFlowLog::collect( 0, ~0ull, flows );
+        for ( const sw::NetFlowEvent& flow : flows )
         {
             SW_EXPECT_TRUE( flow._id != 0xAAAAull );
         }
@@ -52,15 +52,15 @@ SW_TEST_CASE( NetFlowLogTest, FlowsAreKeptOnlyWhileATimelineRecords )
     timeline.setRecording( false );
     sw::NetFlowLog::record( 0xCCCCull, 0x82, sw::NetFlowDirection::Send ); // 꺼진 뒤 — 남지 않는다
 
-    sw::NetFlowLog::collect( beginNanos, ~0ull, listFlow );
+    sw::NetFlowLog::collect( beginNanos, ~0ull, flows );
     uint32 sentCount     = 0;
     uint32 receivedCount = 0;
-    for ( size_t index = 0; index < listFlow.size(); ++index )
+    for ( size_t index = 0; index < flows.size(); ++index )
     {
-        const sw::NetFlowEvent& flow = listFlow[index];
+        const sw::NetFlowEvent& flow = flows[index];
         SW_EXPECT_TRUE( flow._id != 0xCCCCull );
         if ( index > 0 )
-            SW_EXPECT_TRUE( listFlow[index - 1]._nanos <= flow._nanos );
+            SW_EXPECT_TRUE( flows[index - 1]._nanos <= flow._nanos );
         if ( flow._id != 0xBBBBull )
             continue;
         SW_EXPECT_EQUAL( static_cast<uint8>( 0x81 ), flow._type );
@@ -70,8 +70,8 @@ SW_TEST_CASE( NetFlowLogTest, FlowsAreKeptOnlyWhileATimelineRecords )
     SW_EXPECT_EQUAL( 1u, receivedCount );
 
     // 구간 밖이면 빠진다.
-    sw::NetFlowLog::collect( 0, 0, listFlow );
-    SW_EXPECT_TRUE( listFlow.empty() );
+    sw::NetFlowLog::collect( 0, 0, flows );
+    SW_EXPECT_TRUE( flows.empty() );
 }
 
 SW_TEST_FILE_END()

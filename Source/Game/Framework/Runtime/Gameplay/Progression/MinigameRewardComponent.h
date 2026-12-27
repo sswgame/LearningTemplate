@@ -30,7 +30,7 @@ namespace sw
     struct MinigameResult;
     struct MinigameResultValue;
 
-    /** @brief 결과 값 이름 하나가 걸 이펙트입니다(`MinigameRewardComponent::_listReward` 의 한 줄). */
+    /** @brief 결과 값 이름 하나가 걸 이펙트입니다(`MinigameRewardComponent::_rewards` 의 한 줄). */
     REFLECT()
     struct MinigameRewardEffect
     {
@@ -41,7 +41,7 @@ namespace sw
         CatalogKey<AbilityEffectDef> _effect{};
     };
 
-    /** @brief 결과 값 이름 하나가 지갑에 더할 통화입니다(`_listCurrency` 의 한 줄). 값의 수가 액수다(0 보다 커야 한다). */
+    /** @brief 결과 값 이름 하나가 지갑에 더할 통화입니다(`_currencies` 의 한 줄). 값의 수가 액수다(0 보다 커야 한다). */
     REFLECT()
     struct MinigameRewardCurrency
     {
@@ -52,7 +52,7 @@ namespace sw
         hashed_string _currency{};
     };
 
-    /** @brief 결과 값 이름 하나가 바꿀 세력 평판입니다(`_listReputation` 의 한 줄). 값의 수가 변화량이다(음수면 깎는다). */
+    /** @brief 결과 값 이름 하나가 바꿀 세력 평판입니다(`_reputations` 의 한 줄). 값의 수가 변화량이다(음수면 깎는다). */
     REFLECT()
     struct MinigameRewardReputation
     {
@@ -63,7 +63,7 @@ namespace sw
         hashed_string _faction{};
     };
 
-    /** @brief 결과 값 이름 하나가 퀘스트 일지에 알릴 일입니다(`_listQuest` 의 한 줄 — `QuestLog::notify`). 그 목표를 세는 퀘스트가 없으면 할 일이 없다. */
+    /** @brief 결과 값 이름 하나가 퀘스트 일지에 알릴 일입니다(`_quests` 의 한 줄 — `QuestLog::notify`). 그 목표를 세는 퀘스트가 없으면 할 일이 없다. */
     REFLECT()
     struct MinigameRewardQuest
     {
@@ -116,10 +116,10 @@ namespace sw
          *         그것마다 오류를 남기고 false 다(다른 보상은 그대로 준다 — 하나의 오류가 다른 보상을 지우지 않는다). 쌓인 합으로 온 값은 더 줄 것이 없으면 건너뛰고, 하나도 주지 못했으면 다음 결과에서 다시 준다.
          */
         [[nodiscard]] bool applyResult( const MinigameResult& result );
-        /** @brief 결과 값 이름 → 이펙트 표를 정합니다. 씬 데이터는 PROPERTY `_listReward` 로 적고, 코드로 세우는 캐릭터 · 테스트가 이것을 부른다. */
-        void setRewardTable( vector<MinigameRewardEffect> listReward ) { _listReward = std::move( listReward ); }
+        /** @brief 결과 값 이름 → 이펙트 표를 정합니다. 씬 데이터는 PROPERTY `_rewards` 로 적고, 코드로 세우는 캐릭터 · 테스트가 이것을 부른다. */
+        void setRewardTable( vector<MinigameRewardEffect> rewards ) { _rewards = std::move( rewards ); }
         /** @brief 결과 값 이름 → 통화 · 평판 · 퀘스트 표와 그것을 받을 플레이어 상태 오브젝트를 정합니다. 씬 데이터는 PROPERTY 로 적고, 코드로 세우는 캐릭터 · 테스트가 이것을 부른다. */
-        void setPlayerRewardTable( GameObjectHandle playerState, vector<MinigameRewardCurrency> listCurrency, vector<MinigameRewardReputation> listReputation, vector<MinigameRewardQuest> listQuest );
+        void setPlayerRewardTable( GameObjectHandle playerState, vector<MinigameRewardCurrency> currencies, vector<MinigameRewardReputation> reputations, vector<MinigameRewardQuest> quests );
         /** @brief 준 보상 수입니다(감시 · 진단). */
         const DevCounter& getAppliedCount() const { return _appliedCount; }
 
@@ -136,17 +136,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Reward", DisplayName = "Effects", Tooltip = "Result value name to effect on this object; a value missing from every table is an error" )
-        vector<MinigameRewardEffect> _listReward{};
+        vector<MinigameRewardEffect> _rewards{};
         PROPERTY( Category = "Reward", DisplayName = "Player State", Tooltip = "Object that holds the player's wallet, reputation and quest log (the player controller object); needed by the tables below" )
         GameObjectHandle _playerState{};
         PROPERTY( Category = "Reward", DisplayName = "Currencies", Tooltip = "Result value name to currency added to the player's wallet" )
-        vector<MinigameRewardCurrency> _listCurrency{};
+        vector<MinigameRewardCurrency> _currencies{};
         PROPERTY( Category = "Reward", DisplayName = "Reputation", Tooltip = "Result value name to faction reputation of the player" )
-        vector<MinigameRewardReputation> _listReputation{};
+        vector<MinigameRewardReputation> _reputations{};
         PROPERTY( Category = "Reward", DisplayName = "Quests", Tooltip = "Result value name to quest objective of the player's quest log" )
-        vector<MinigameRewardQuest> _listQuest{};
+        vector<MinigameRewardQuest> _quests{};
         PROPERTY( RuntimeState )
-        vector<MinigameRewardClaim> _listClaim{}; ///< 쌓인 합으로 온 값마다 이미 준 양
+        vector<MinigameRewardClaim> _claims{}; ///< 쌓인 합으로 온 값마다 이미 준 양
 
         Subscription _finishedSubscription; ///< `MinigameSubsystem::onFinished` 구독(플레이 시작에 걸고 끝에 푼다)
         DevCounter   _appliedCount;         ///< 준 보상 수

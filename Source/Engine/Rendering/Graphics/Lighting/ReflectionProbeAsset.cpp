@@ -61,34 +61,34 @@ namespace sw
             }
 
             /** @brief 행 0 이 위인 정사각 이미지 하나를 픽셀 좌표(@p pixelX, @p pixelY — 텍셀 중심이 정수)로 쌍선형 샘플합니다. 가장자리는 자른다. */
-            static float3 sampleBilinear( const vector<float3>& listPixel, size_t firstPixel, uint32 size, float32 pixelX, float32 pixelY )
+            static float3 sampleBilinear( const vector<float3>& pixels, size_t firstPixel, uint32 size, float32 pixelX, float32 pixelY )
             {
                 return ImageSample::sampleBilinearClamped( size, size, pixelX, pixelY, [&]( uint32 x, uint32 y ) -> const float3&
-                { return listPixel[firstPixel + static_cast<size_t>( y ) * size + x]; } );
+                { return pixels[firstPixel + static_cast<size_t>( y ) * size + x]; } );
             }
 
             /** @brief 찍은 위치에서 방향 @p direction 으로 본 빛입니다 — 그 방향을 가장 정면으로 보는 면을 골라 그 카메라의 행렬로 픽셀에 되짚는다. */
-            static float3 sampleFaces( const ReflectionProbeFace* pArrFace, const float3& capturePosition, const float3& direction )
+            static float3 sampleFaces( const ReflectionProbeFace* pFaces, const float3& capturePosition, const float3& direction )
             {
                 uint32  bestFace = 0;
                 float32 bestDot  = -2.0f;
                 for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
                 {
-                    const float32 facing = direction.dot( pArrFace[faceIndex]._forward );
+                    const float32 facing = direction.dot( pFaces[faceIndex]._forward );
                     if ( facing > bestDot )
                     {
                         bestDot  = facing;
                         bestFace = faceIndex;
                     }
                 }
-                const ReflectionProbeFace& face  = pArrFace[bestFace];
+                const ReflectionProbeFace& face  = pFaces[bestFace];
                 const float3               point = capturePosition + direction;
                 const float4               clip  = float4::transform( float4{ point._x, point._y, point._z, 1.0f }, face._viewProj );
                 const float32              clipW = MathUtil::max( clip._w, MathUtil::kEpsilon );
                 const float32              size  = static_cast<float32>( face._size );
                 const float32              ndcX  = clip._x / clipW;
                 const float32              ndcY  = clip._y / clipW;
-                return sampleBilinear( face._listPixel, 0, face._size, ( ndcX * 0.5f + 0.5f ) * size - 0.5f, ( 0.5f - ndcY * 0.5f ) * size - 0.5f );
+                return sampleBilinear( face._pixels, 0, face._size, ( ndcX * 0.5f + 0.5f ) * size - 0.5f, ( 0.5f - ndcY * 0.5f ) * size - 0.5f );
             }
 
             /** @brief 반 비트 뒤집기(Van der Corput) — 해머슬리 점의 둘째 좌표입니다. */
@@ -179,7 +179,7 @@ namespace sw
             context.addError( "ReflectionProbeAsset.Invalid", "%#", size.error() );
             return;
         }
-        if ( _listTexel.size() != static_cast<size_t>( _resolution ) * _resolution * _levelCount )
+        if ( _texels.size() != static_cast<size_t>( _resolution ) * _resolution * _levelCount )
         {
             context.addError( "ReflectionProbeAsset.Invalid", "reflection probe texels do not match its size" );
             return;
@@ -191,7 +191,7 @@ namespace sw
         _capturePosition = float3{};
         _resolution      = 0;
         _levelCount      = 0;
-        _listTexel.clear();
+        _texels.clear();
     }
 
     expected<void> ReflectionProbeAsset::allocate( const float3& capturePosition, uint32 resolution, uint32 levelCount )
@@ -203,7 +203,7 @@ namespace sw
         _capturePosition = capturePosition;
         _resolution      = resolution;
         _levelCount      = levelCount;
-        _listTexel.assign( static_cast<size_t>( resolution ) * resolution * levelCount, float3{} );
+        _texels.assign( static_cast<size_t>( resolution ) * resolution * levelCount, float3{} );
         return {};
     }
 
@@ -217,7 +217,7 @@ namespace sw
         using Internal = ReflectionProbeAssetInternal;
         if ( sampleCount == 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter needs at least one sample" } );
-        if ( source._listMip.empty() )
+        if ( source._mips.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter source is empty" } );
         expected<void> valid = ValidationContext::validateToExpected( *this, {} );
         if ( valid.has_value() == false )
@@ -228,7 +228,7 @@ namespace sw
         {
             for ( uint32 x = 0; x < _resolution; ++x )
             {
-                _listTexel[computeTexelIndex( 0, x, y )] = source.sample( computeTexelDirection( x, y ), baseLOD );
+                _texels[computeTexelIndex( 0, x, y )] = source.sample( computeTexelDirection( x, y ), baseLOD );
             }
         }
         Internal::FilterJob job{};
@@ -236,8 +236,8 @@ namespace sw
         job._pSource     = &source;
         job._sampleCount = sampleCount;
         // 출력은 단계 1 부터의 텍셀이다(단계 0 은 거르기의 입력). 행 하나가 텍셀 `_resolution` 개 × 표본 `sampleCount` 개라 디스패치 비용보다 크다 — 행이 둘이면 나눈다.
-        const vector_reference<float3> listFiltered = vector_reference<float3>( _listTexel ).subspan( computeTexelIndex( 1u, 0, 0 ) );
-        engine::parallelFor( span<float3>( listFiltered ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
+        const vector_reference<float3> filteredList = vector_reference<float3>( _texels ).subspan( computeTexelIndex( 1u, 0, 0 ) );
+        engine::parallelFor( span<float3>( filteredList ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
         return {};
     }
 
@@ -248,7 +248,7 @@ namespace sw
             return valid;
         OctahedralRadianceMap source;
         const size_t          baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
-        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + static_cast<ptrdiff_t>( baseTexelCount ) ) );
+        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _texels.begin(), _texels.begin() + static_cast<ptrdiff_t>( baseTexelCount ) ) );
         if ( assigned.has_value() == false )
             return assigned;
         expected<void> built = source.buildMips( mipCount );
@@ -262,20 +262,20 @@ namespace sw
         const float2  uv         = encodeOctahedral( direction );
         const float32 resolution = static_cast<float32>( _resolution );
         const size_t  firstTexel = static_cast<size_t>( computeTexelIndex( level, 0, 0 ) );
-        return ReflectionProbeAssetInternal::sampleBilinear( _listTexel, firstTexel, _resolution, uv._x * resolution - 0.5f, uv._y * resolution - 0.5f );
+        return ReflectionProbeAssetInternal::sampleBilinear( _texels, firstTexel, _resolution, uv._x * resolution - 0.5f, uv._y * resolution - 0.5f );
     }
 
     void ReflectionProbeAsset::makeBytes( vector<uint8>& outBytes ) const
     {
         using Internal = ReflectionProbeAssetInternal;
         outBytes.clear();
-        outBytes.reserve( Internal::kHeaderBytes + Internal::kTexelBytes * _listTexel.size() );
+        outBytes.reserve( Internal::kHeaderBytes + Internal::kTexelBytes * _texels.size() );
         ByteWriter writer{ outBytes };
         Internal::kProbeFormat.write( outBytes );
         writer.writeFloat3( _capturePosition );
         writer.writeUint32( _resolution );
         writer.writeUint32( _levelCount );
-        for ( const float3& texel : _listTexel )
+        for ( const float3& texel : _texels )
         {
             writer.writeFloat3( texel );
         }
@@ -297,8 +297,8 @@ namespace sw
         if ( sizeInRange.has_value() == false )
             return sizeInRange;
         const uint64   texelCount = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
-        vector<float3> listTexel;
-        const bool     bRead = reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
+        vector<float3> texelList;
+        const bool     bRead = reader.readList( texelList, texelCount, Internal::kTexelBytes, [&]( float3& texel )
         { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
@@ -307,7 +307,7 @@ namespace sw
         staged._capturePosition = capturePosition;
         staged._resolution      = resolution;
         staged._levelCount      = levelCount;
-        staged._listTexel       = std::move( listTexel );
+        staged._texels          = std::move( texelList );
         expected<void> valid    = ValidationContext::validateToExpected( staged, {} );
         if ( valid.has_value() == false )
             return valid;
@@ -341,17 +341,17 @@ namespace sw
         return float3{ zUp._x, zUp._z, zUp._y };
     }
 
-    expected<void> ReflectionProbeAsset::makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pArrFace, uint32 resolution, uint32 levelCount, uint32 sampleCount,
+    expected<void> ReflectionProbeAsset::makeFromFaces( const float3& capturePosition, const ReflectionProbeFace* pFaces, uint32 resolution, uint32 levelCount, uint32 sampleCount,
                                                         uint32 mipCount, ReflectionProbeAsset& outData )
     {
         using Internal = ReflectionProbeAssetInternal;
         outData.clear();
-        if ( pArrFace == nullptr || sampleCount == 0 )
+        if ( pFaces == nullptr || sampleCount == 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter needs six faces and at least one sample" } );
         for ( uint32 faceIndex = 0; faceIndex < kFaceCount; ++faceIndex )
         {
-            const ReflectionProbeFace& face      = pArrFace[faceIndex];
-            const bool                 bFaceFits = face._size > 0 && face._listPixel.size() == static_cast<size_t>( face._size ) * face._size;
+            const ReflectionProbeFace& face      = pFaces[faceIndex];
+            const bool                 bFaceFits = face._size > 0 && face._pixels.size() == static_cast<size_t>( face._size ) * face._size;
             if ( bFaceFits == false )
                 return unexpected( Error{ ErrorType::InvalidArgument, "a captured face is empty or its pixels do not match its size" } );
         }
@@ -364,38 +364,38 @@ namespace sw
         {
             for ( uint32 x = 0; x < resolution; ++x )
             {
-                outData._listTexel[outData.computeTexelIndex( 0, x, y )] = Internal::sampleFaces( pArrFace, capturePosition, outData.computeTexelDirection( x, y ) );
+                outData._texels[outData.computeTexelIndex( 0, x, y )] = Internal::sampleFaces( pFaces, capturePosition, outData.computeTexelDirection( x, y ) );
             }
         }
         // 단계 1 부터 — 단계 0 의 밉 사슬을 그 단계의 거칠기로 거른다.
         return outData.filterRoughnessLevels( sampleCount, mipCount );
     }
 
-    expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )
+    expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& texelList )
     {
         if ( resolution < kMinResolution || kMaxResolution < resolution )
             return unexpected( Error{ ErrorType::InvalidArgument, "radiance map resolution is out of range" } );
-        if ( listTexel.size() != static_cast<size_t>( resolution ) * resolution )
+        if ( texelList.size() != static_cast<size_t>( resolution ) * resolution )
             return unexpected( Error{ ErrorType::InvalidArgument, "radiance map texels do not match its resolution" } );
         clear();
         Mip base;
         base._resolution = resolution;
-        base._listTexel  = std::move( listTexel );
-        _listMip.push_back( std::move( base ) );
+        base._texels     = std::move( texelList );
+        _mips.push_back( std::move( base ) );
         return {};
     }
 
     expected<void> OctahedralRadianceMap::buildMips( uint32 mipCount )
     {
-        if ( _listMip.empty() )
+        if ( _mips.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "radiance map has no base mip" } );
         if ( mipCount == 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "radiance map needs at least one mip" } );
-        _listMip.resize( 1 );
+        _mips.resize( 1 );
         // 밉 텍셀은 위 밉 텍셀 넷의 입체각 가중 평균이다 — 팔면체의 텍셀은 넓이가 같고 입체각은 넓이 × cosθ / r³ 이라 방향의 L1 길이³ 에 비례한다.
         // 무게는 밉 0 에서 구해 합으로 내려온다 — 어느 밉에서나 구 전체의 적분이 같다.
-        const uint32    baseResolution = _listMip[0]._resolution;
-        vector<float32> listWeight( static_cast<size_t>( baseResolution ) * baseResolution );
+        const uint32    baseResolution = _mips[0]._resolution;
+        vector<float32> weights( static_cast<size_t>( baseResolution ) * baseResolution );
         for ( uint32 y = 0; y < baseResolution; ++y )
         {
             for ( uint32 x = 0; x < baseResolution; ++x )
@@ -403,49 +403,49 @@ namespace sw
                 const float3  direction = computeTexelDirection( baseResolution, x, y );
                 const float32 axisSum   = MathUtil::abs( direction._x ) + MathUtil::abs( direction._y ) + MathUtil::abs( direction._z );
 
-                listWeight[static_cast<size_t>( y ) * baseResolution + x] = axisSum * axisSum * axisSum;
+                weights[static_cast<size_t>( y ) * baseResolution + x] = axisSum * axisSum * axisSum;
             }
         }
         while ( getMipCount() < mipCount )
         {
-            const Mip&   parent        = _listMip.back();
+            const Mip&   parent        = _mips.back();
             const uint32 parentSize    = parent._resolution;
             const bool   bCannotShrink = parentSize < 2u || ( parentSize & 1u ) != 0u;
             if ( bCannotShrink )
                 break;
             Mip child;
             child._resolution = parentSize / 2u;
-            child._listTexel.resize( static_cast<size_t>( child._resolution ) * child._resolution );
-            vector<float32> listChildWeight( child._listTexel.size() );
+            child._texels.resize( static_cast<size_t>( child._resolution ) * child._resolution );
+            vector<float32> childWeights( child._texels.size() );
             for ( uint32 y = 0; y < child._resolution; ++y )
             {
                 for ( uint32 x = 0; x < child._resolution; ++x )
                 {
-                    const size_t top        = static_cast<size_t>( y ) * 2u * parentSize + static_cast<size_t>( x ) * 2u;
-                    const size_t arrTexel[] = { top, top + 1u, top + parentSize, top + parentSize + 1u };
+                    const size_t top          = static_cast<size_t>( y ) * 2u * parentSize + static_cast<size_t>( x ) * 2u;
+                    const size_t texelArray[] = { top, top + 1u, top + parentSize, top + parentSize + 1u };
                     float3       sum{};
                     float32      weightSum = 0.0f;
-                    for ( const size_t texelIndex : arrTexel )
+                    for ( const size_t texelIndex : texelArray )
                     {
-                        sum = sum + parent._listTexel[texelIndex] * listWeight[texelIndex];
-                        weightSum += listWeight[texelIndex];
+                        sum = sum + parent._texels[texelIndex] * weights[texelIndex];
+                        weightSum += weights[texelIndex];
                     }
-                    const size_t childIndex      = static_cast<size_t>( y ) * child._resolution + x;
-                    child._listTexel[childIndex] = sum * ( 1.0f / weightSum );
-                    listChildWeight[childIndex]  = weightSum;
+                    const size_t childIndex   = static_cast<size_t>( y ) * child._resolution + x;
+                    child._texels[childIndex] = sum * ( 1.0f / weightSum );
+                    childWeights[childIndex]  = weightSum;
                 }
             }
-            _listMip.push_back( std::move( child ) );
-            listWeight = std::move( listChildWeight );
+            _mips.push_back( std::move( child ) );
+            weights = std::move( childWeights );
         }
         return {};
     }
 
     float3 OctahedralRadianceMap::sample( const float3& direction, float32 lod ) const
     {
-        if ( _listMip.empty() )
+        if ( _mips.empty() )
             return float3{};
-        const float32 lastMip   = static_cast<float32>( _listMip.size() - 1u );
+        const float32 lastMip   = static_cast<float32>( _mips.size() - 1u );
         const float32 clamped   = MathUtil::clamp( lod, 0.0f, lastMip );
         const uint32  lowerMip  = MathUtil::roundToIntClamped<uint32>( MathUtil::floor( clamped ) );
         const uint32  upperMip  = MathUtil::min( lowerMip + 1u, getMipCount() - 1u );
@@ -453,9 +453,9 @@ namespace sw
         const float2  uv        = ReflectionProbeAsset::encodeOctahedral( direction );
         const auto    sampleMip = [&]( uint32 mipIndex )
         {
-            const Mip&    mip  = _listMip[mipIndex];
+            const Mip&    mip  = _mips[mipIndex];
             const float32 size = static_cast<float32>( mip._resolution );
-            return ReflectionProbeAssetInternal::sampleBilinear( mip._listTexel, 0, mip._resolution, uv._x * size - 0.5f, uv._y * size - 0.5f );
+            return ReflectionProbeAssetInternal::sampleBilinear( mip._texels, 0, mip._resolution, uv._x * size - 0.5f, uv._y * size - 0.5f );
         };
         const float3 lower = sampleMip( lowerMip );
         return blend > 0.0f ? lower * ( 1.0f - blend ) + sampleMip( upperMip ) * blend : lower;
@@ -471,14 +471,14 @@ namespace sw
     {
         using Internal = ReflectionProbeAssetInternal;
         outBytes.clear();
-        const size_t texelCount = _listMip.empty() ? 0u : _listMip[0]._listTexel.size();
+        const size_t texelCount = _mips.empty() ? 0u : _mips[0]._texels.size();
         outBytes.reserve( Internal::kRadianceMapHeaderBytes + Internal::kTexelBytes * texelCount );
         ByteWriter writer{ outBytes };
         Internal::kRadianceMapFormat.write( outBytes );
         writer.writeUint32( getResolution() );
         for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
         {
-            writer.writeFloat3( _listMip[0]._listTexel[texelIndex] );
+            writer.writeFloat3( _mips[0]._texels[texelIndex] );
         }
     }
 
@@ -494,12 +494,12 @@ namespace sw
         const uint32   resolution   = reader.readUint32();
         const bool     bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution;
         const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution; // 범위 안이라 넘치지 않는다
-        vector<float3> listTexel;
-        const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
+        vector<float3> texelList;
+        const bool     bRead = bSizeInRange && reader.readList( texelList, texelCount, Internal::kTexelBytes, [&]( float3& texel )
         { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
-        return assignBase( resolution, std::move( listTexel ) );
+        return assignBase( resolution, std::move( texelList ) );
     }
 
     expected<void> OctahedralRadianceMap::loadFromAsset( const AssetID& assetID )

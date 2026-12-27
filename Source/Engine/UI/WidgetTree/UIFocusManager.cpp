@@ -80,7 +80,7 @@ namespace sw
 
     void UIFocusManager::makeFocusPath( const WidgetTree& tree, UIWidgetPath& outPath ) const
     {
-        outPath._listWidget.clear();
+        outPath._widgets.clear();
         if ( _pFocusedTree != &tree || tree._focusedWidget == kInvalidWidgetID )
             return;
         (void)UIWidgetPath::makePathTo( tree, tree._focusedWidget, outPath );

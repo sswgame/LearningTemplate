@@ -14,18 +14,18 @@
 namespace sw
 {
     /**
-     * @brief `PQexecPrepared` 에 넘길 칸들입니다. `_listValue` 가 `_listText` 를 가리키므로 함께 살아야 하고, 복사는 막는다(사본이 원본 글을 가리킨다).
+     * @brief `PQexecPrepared` 에 넘길 칸들입니다. `_valueList` 가 `_texts` 를 가리키므로 함께 살아야 하고, 복사는 막는다(사본이 원본 글을 가리킨다).
      * @details 텍스트 형식 매개변수는 NUL 로 끝나야 해 비밀 칸(`SQLValue::_bytes`)을 끝 글자를 붙인 사본으로 옮긴다. 그 사본은 사라질 때 지운다.
      */
     struct PostgresParameters
     {
-        vector<string>      _listText{};
-        vector<const utf8*> _listValue{};
-        vector<int32>       _listLength{};
-        vector<int32>       _listFormat{}; ///< 0 이면 텍스트, 1 이면 이진
+        vector<string>      _texts{};
+        vector<const utf8*> _valueList{};
+        vector<int32>       _lengths{};
+        vector<int32>       _formats{}; ///< 0 이면 텍스트, 1 이면 이진
 
         PostgresParameters() = default;
-        ~PostgresParameters() { StringUtil::wipeSecret( _listText ); }
+        ~PostgresParameters() { StringUtil::wipeSecret( _texts ); }
         PostgresParameters( const PostgresParameters& )            = delete;
         PostgresParameters& operator=( const PostgresParameters& ) = delete;
     };

@@ -53,9 +53,9 @@ namespace sw
     UICanvasPaintState::UICanvasPaintState()
         : _canvas{}
         , _paintScratch{}
-        , _listPaintedTree{}
+        , _paintedTrees{}
         , _deferredGlyphCount{ 0 }
-        , _arrLayerHideCount{}
+        , _layerHideCounts{}
         , _hiddenLayers{ UILayerMask::None }
         , _paintedHiddenLayers{ UILayerMask::None }
         , _bLastCanvasReusable{ SW_FALSE }
@@ -75,11 +75,11 @@ namespace sw
         _paintJob->wait();
     }
 
-    void UICanvasPaintState::launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
+    void UICanvasPaintState::launchPaint( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
                                           bool bSuppressed )
     {
         waitPaint(); // 앞 그리기가 아래 값을 읽는다
-        _pJobListScreen  = &listScreen;
+        _pJobListScreen  = &screens;
         _pJobInput       = &input;
         _jobContext      = context;
         _jobPhysicalSize = physicalSize;
@@ -99,7 +99,7 @@ namespace sw
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
             if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) )
-                ++_arrLayerHideCount[layerIndex];
+                ++_layerHideCounts[layerIndex];
         }
         rebuildHiddenLayers();
     }
@@ -111,9 +111,9 @@ namespace sw
         {
             if ( hasUILayer( layers, static_cast<UILayer>( layerIndex ) ) == false )
                 continue;
-            SW_ASSERT( _arrLayerHideCount[layerIndex] > 0 );
-            if ( _arrLayerHideCount[layerIndex] > 0 )
-                --_arrLayerHideCount[layerIndex];
+            SW_ASSERT( _layerHideCounts[layerIndex] > 0 );
+            if ( _layerHideCounts[layerIndex] > 0 )
+                --_layerHideCounts[layerIndex];
         }
         rebuildHiddenLayers();
     }
@@ -123,7 +123,7 @@ namespace sw
         UILayerMask hidden = UILayerMask::None;
         for ( uint32 layerIndex = 0; layerIndex < kUILayerCount; ++layerIndex )
         {
-            if ( _arrLayerHideCount[layerIndex] > 0 )
+            if ( _layerHideCounts[layerIndex] > 0 )
                 hidden = EnumUtil::setFlag( hidden, toUILayerMask( static_cast<UILayer>( layerIndex ) ) );
         }
         _hiddenLayers = hidden;
@@ -131,13 +131,13 @@ namespace sw
 
     bool UICanvasPaintState::canReuseLastCanvas( bool bReusableFrame, size_t screenCount, const float2& targetSize ) const
     {
-        return _bLastCanvasReusable == SW_TRUE && bReusableFrame && _paintedHiddenLayers == _hiddenLayers && _listPaintedTree.size() == screenCount &&
+        return _bLastCanvasReusable == SW_TRUE && bReusableFrame && _paintedHiddenLayers == _hiddenLayers && _paintedTrees.size() == screenCount &&
                _canvas.getCanvas()._targetSize == targetSize;
     }
 
     CanvasDrawList& UICanvasPaintState::beginPaint( bool bReusableFrame, const float2& targetSize )
     {
-        _listPaintedTree.clear();
+        _paintedTrees.clear();
         _bLastCanvasReusable = bReusableFrame ? SW_TRUE : SW_FALSE;
         _paintedHiddenLayers = _hiddenLayers;
         return _canvas.beginPaint( targetSize );
@@ -150,7 +150,7 @@ namespace sw
         _canvas.endPaint();
     }
 
-    void UICanvasPaintState::paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
+    void UICanvasPaintState::paintScreens( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
                                            bool bSuppressed )
     {
         SW_PROFILE_SCOPE( "Job.UI.Paint" ); // 화면 스택의 그리기는 태스크에서 돈다(`launchPaint`). 여기서는 기다리는 접근자를 부르지 않는다(자기를 기다려 멈춘다)
@@ -159,27 +159,27 @@ namespace sw
         // 판정 순서(프레임 조건 → 트리마다 같은 트리인지 → `canReuseOutput`)를 바꾸지 않는다 — 재사용을 잘못 고르면 화면이 깜박인다.
         const bool bFocusRingMode = input.getInputMode() == UIInputMode::Navigation && input.getFocusManager().findFocusedTree() != nullptr;
         const bool bReusableFrame = bFocusRingMode == false && bSuppressed == false;
-        bool       bUnchanged     = canReuseLastCanvas( bReusableFrame, listScreen.size(), physicalSize );
-        for ( size_t index = 0; bUnchanged && index < listScreen.size(); ++index )
+        bool       bUnchanged     = canReuseLastCanvas( bReusableFrame, screens.size(), physicalSize );
+        for ( size_t index = 0; bUnchanged && index < screens.size(); ++index )
         {
-            const WidgetTree& tree = listScreen[index]->getTree();
+            const WidgetTree& tree = screens[index]->getTree();
             bUnchanged             = isPaintedTree( index, tree ) && UIPaintContext::canReuseOutput( tree, context, physicalSize );
         }
         if ( bUnchanged )
         {
             markLastCanvasReused();
             SW_PROFILE_COUNT( "UI.PaintWidgets", 0 );
-            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _canvas.getCanvas()._listQuad.size() );
+            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _canvas.getCanvas()._quads.size() );
             return;
         }
         CanvasDrawList& target = beginPaint( bReusableFrame, physicalSize );
-        for ( const unique_ptr<UIScreen>& screen : listScreen )
+        for ( const unique_ptr<UIScreen>& screen : screens )
         {
             addPaintedTree( screen->getTree() );
         }
         CanvasPainter painter( target, context._uiScale );
         uint32        paintedCount = 0;
-        for ( const unique_ptr<UIScreen>& screen : listScreen )
+        for ( const unique_ptr<UIScreen>& screen : screens )
         {
             if ( bSuppressed )
                 break; // 그리기 목록을 비운다. 아래 같은 내용 확인이 바뀐 것으로 보고 번호를 올린다
@@ -195,7 +195,7 @@ namespace sw
                 UIPaintContext::paintFocusRing( *pFocused, painter );
         }
         SW_PROFILE_COUNT( "UI.PaintWidgets", paintedCount );
-        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._listQuad.size() );
+        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._quads.size() );
         endPaint( painter.getDeferredGlyphCount() );
     }
 } // namespace sw

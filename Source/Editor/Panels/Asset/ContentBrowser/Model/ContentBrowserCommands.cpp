@@ -32,7 +32,7 @@ namespace sw::editor
             /** @brief 누른 항목, 없으면 선택 스냅숏의 첫 항목 id 입니다. 둘 다 없으면 0 입니다(창의 지금 선택을 쓴다). */
             static uint64 findTargetID( const EditorCommandTarget& target )
             {
-                return target._hoveredID != 0 ? target._hoveredID : ( target._listSelectedID.empty() ? 0 : target._listSelectedID.front() );
+                return target._hoveredID != 0 ? target._hoveredID : ( target._selectedIDs.empty() ? 0 : target._selectedIDs.front() );
             }
 
             /** @brief 대상 에셋의 절대 경로입니다. 누른 항목 → 선택 스냅숏 → 창의 지금 선택 순서로 고릅니다. 없으면 빈 문자열입니다. */
@@ -121,13 +121,13 @@ namespace sw::editor
             static void deleteAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::Delete, target ); }
 
             /** @brief `content.open <에셋 폴더>` 명령입니다. 콘텐츠 브라우저를 열고 그 폴더로 이동합니다. 언리얼의 Sync to Content Browser 와 같습니다. */
-            static DevCommandResult runContentOpen( const vector<string>& listArgument )
+            static DevCommandResult runContentOpen( const vector<string>& arguments )
             {
-                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathUtil::normalizePath( listArgument[0] ).str() );
+                const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathUtil::normalizePath( arguments[0] ).str() );
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestType::OpenFolder, folderAbs );
-                return DevCommandReply::okFormat( "content browser at %#", listArgument[0] );
+                return DevCommandReply::okFormat( "content browser at %#", arguments[0] );
             }
         };
     } // namespace

@@ -201,7 +201,7 @@ namespace sw
         };
 
         /**
-         * @brief 지금 선 배치마다 뷰 슬롯을 정합니다(`_listPlacementViewSlot`). 쓰던 슬롯은 잇고, 사라진 배치의 슬롯은 새 배치가 다시 씁니다.
+         * @brief 지금 선 배치마다 뷰 슬롯을 정합니다(`_placementViewSlots`). 쓰던 슬롯은 잇고, 사라진 배치의 슬롯은 새 배치가 다시 씁니다.
          * @details 배치 id 를 슬롯 번호로 쓰면 슬롯 배열이 지금까지 놓은 총 수만큼 자라고, 저장본 · 서버가 적은 큰 id 하나가 그만큼을 한 번에 잡게 한다.
          */
         void assignViewSlots();
@@ -209,7 +209,7 @@ namespace sw
         /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
         optional<int32> findToday() const;
         /** @brief 조종자 파티의 일원을 보고 지금 사는 입주 NPC 를 셈합니다. */
-        void computeResidents( vector<const HousingResidentDef*>& outListResident ) const;
+        void computeResidents( vector<const HousingResidentDef*>& outResidentList ) const;
 
         /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingUseResult finishUse( HousingUseResult result );
@@ -222,8 +222,8 @@ namespace sw
         HousingNetPlotRef makeNetPlot();
         /** @brief 조종자(`_playerState`)의 열린 가방입니다. 없으면 nullptr — 재료가 드는 부품은 놓지 못합니다. */
         Inventory* findMaterialBag();
-        /** @brief 쌓인 요청을 @p outListRequest 로 옮깁니다. */
-        void takeOutgoingEdits( vector<HousingEditRequest>& outListRequest );
+        /** @brief 쌓인 요청을 @p outRequests 로 옮깁니다. */
+        void takeOutgoingEdits( vector<HousingEditRequest>& outRequests );
         /** @brief 서버의 판정 하나를 받습니다(마지막 결과 · 고스트를 맞춘다). */
         void receiveNetReply( HousingPlaceResult result );
         /** @brief 보내지 못한 요청 하나를 잊습니다. */
@@ -271,11 +271,11 @@ namespace sw
         PROPERTY( Transient )
         SimulationViewSync<PartVisualSettings> _partViews; ///< 뷰 슬롯 → 부품 뷰. 슬롯 수는 함께 선 배치의 최대 수다
         PROPERTY( Transient )
-        vector<uint32> _listViewPlacementID{}; ///< 뷰 슬롯 → 그 슬롯을 쓰는 배치 id(0 이면 빈 슬롯)
+        vector<uint32> _viewPlacementIDs{}; ///< 뷰 슬롯 → 그 슬롯을 쓰는 배치 id(0 이면 빈 슬롯)
         PROPERTY( Transient )
-        vector<uint32> _listViewOrder{}; ///< 쓰는 슬롯을 배치 id 순으로 줄 세운 것(플러시 그릇)
+        vector<uint32> _viewOrders{}; ///< 쓰는 슬롯을 배치 id 순으로 줄 세운 것(플러시 그릇)
         PROPERTY( Transient )
-        vector<uint32> _listPlacementViewSlot{}; ///< 레이아웃의 배치 순서 → 뷰 슬롯(플러시 그릇)
+        vector<uint32> _placementViewSlots{}; ///< 레이아웃의 배치 순서 → 뷰 슬롯(플러시 그릇)
         PROPERTY( Transient )
         HousingCandidate _ghostCandidate;
         PROPERTY( Transient )

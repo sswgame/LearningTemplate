@@ -78,7 +78,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OpensTheFileTextAndMissingIsANewD
     const DestructionProfile defaults{};
     const DestructionProfile created = readProfile( fresh.captureText() );
     SW_EXPECT_NEAR( defaults._root._density, created._root._density, 1e-3f );
-    SW_EXPECT_EQUAL( defaults._listStrainThreshold.size(), fresh.getStrainThresholdList().size() );
+    SW_EXPECT_EQUAL( defaults._strainThresholds.size(), fresh.getStrainThresholdList().size() );
 }
 
 /**
@@ -139,21 +139,21 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, StrainThresholdsEditAddAndRemove 
     (void)openTestProfile( domain, model, "strain.destruction.xml" );
 
     model.setStrainThreshold( 1, 40.0f );
-    SW_EXPECT_NEAR( 40.0f, readProfile( model.captureText() )._listStrainThreshold[1], 1e-5f );
+    SW_EXPECT_NEAR( 40.0f, readProfile( model.captureText() )._strainThresholds[1], 1e-5f );
     const string edited = model.captureText();
     model.setStrainThreshold( 1, 0.0f ); // 0 이하는 프로필이 읽지 않는다
     model.setStrainThreshold( 7, 10.0f ); // 없는 깊이
     SW_EXPECT_EQUAL( edited, model.captureText() );
 
     model.addStrainThreshold();
-    SW_REQUIRE_EQUAL( size_t{ 3 }, readProfile( model.captureText() )._listStrainThreshold.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, readProfile( model.captureText() )._strainThresholds.size() );
     SW_EXPECT_NEAR( 40.0f, model.getStrainThresholdList()[2], 1e-5f ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로다
 
     model.removeStrainThreshold();
     model.removeStrainThreshold();
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getStrainThresholdList().size() );
     model.removeStrainThreshold(); // 마지막 하나는 남긴다
-    SW_EXPECT_EQUAL( size_t{ 1 }, readProfile( model.captureText() )._listStrainThreshold.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readProfile( model.captureText() )._strainThresholds.size() );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 읽히지 않는 되돌리기 글은 적용하지 않는다 — 열린 원문 · 편집 사본이 그대로다 */
@@ -215,10 +215,10 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
     model.setBottomAnchored( true );
     SW_EXPECT_TRUE( model.isBottomAnchored() );
 
-    vector<DestructionPreviewLine> listLine;
+    vector<DestructionPreviewLine> lines;
     model.editDrawPieces() = SW_TRUE;
-    model.collectOverlayLines( nullptr, listLine ); // 대상이 없으면 겹쳐 그릴 것도 없다
-    SW_EXPECT_TRUE( listLine.empty() );
+    model.collectOverlayLines( nullptr, lines ); // 대상이 없으면 겹쳐 그릴 것도 없다
+    SW_EXPECT_TRUE( lines.empty() );
 }
 
 /**
@@ -230,49 +230,49 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     // 한 변 1 m 상자 둘이 x 로 맞닿았다(잎 둘 + 루트, 연결 하나)
     FractureAsset asset;
     asset._graph._leafCount = 2;
-    asset._graph._listNode.resize( 3 );
-    asset._graph._listNode[0]._centroid = float3{ 0.5f, 0.5f, 0.5f };
-    asset._graph._listNode[1]._centroid = float3{ 1.5f, 0.5f, 0.5f };
-    asset._graph._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
-    asset._listPiece.resize( 2 );
-    asset._listPiece[0]._boundsMax = float3{ 1.0f, 1.0f, 1.0f };
-    asset._listPiece[1]._boundsMin = float3{ 1.0f, 0.0f, 0.0f };
-    asset._listPiece[1]._boundsMax = float3{ 2.0f, 1.0f, 1.0f };
+    asset._graph._nodes.resize( 3 );
+    asset._graph._nodes[0]._centroid = float3{ 0.5f, 0.5f, 0.5f };
+    asset._graph._nodes[1]._centroid = float3{ 1.5f, 0.5f, 0.5f };
+    asset._graph._linkList.push_back( FractureLink{ 0, 1, 1.0f } );
+    asset._pieces.resize( 2 );
+    asset._pieces[0]._boundsMax = float3{ 1.0f, 1.0f, 1.0f };
+    asset._pieces[1]._boundsMin = float3{ 1.0f, 0.0f, 0.0f };
+    asset._pieces[1]._boundsMax = float3{ 2.0f, 1.0f, 1.0f };
 
     // 상태를 시작하기 전(자세 없음) — 쪼개기 전 자리다
-    const vector<BoneTransform>    listNoPose;
-    vector<DestructionPreviewLine> listLine;
-    DestructionPreviewViewModel::appendOverlayLines( asset, listNoPose, nullptr, true, true, listLine );
-    SW_REQUIRE_EQUAL( size_t{ 25 }, listLine.size() ); // 12 × 2 + 1
-    SW_EXPECT_TRUE( listLine[0]._bLink == SW_FALSE );
-    SW_EXPECT_TRUE( listLine.back()._bLink == SW_TRUE );
-    SW_EXPECT_NEAR( 0.5f, listLine.back()._from._x, 1e-5f );
-    SW_EXPECT_NEAR( 1.5f, listLine.back()._to._x, 1e-5f );
+    const vector<BoneTransform>    noPoses;
+    vector<DestructionPreviewLine> lines;
+    DestructionPreviewViewModel::appendOverlayLines( asset, noPoses, nullptr, true, true, lines );
+    SW_REQUIRE_EQUAL( size_t{ 25 }, lines.size() ); // 12 × 2 + 1
+    SW_EXPECT_TRUE( lines[0]._bLink == SW_FALSE );
+    SW_EXPECT_TRUE( lines.back()._bLink == SW_TRUE );
+    SW_EXPECT_NEAR( 0.5f, lines.back()._from._x, 1e-5f );
+    SW_EXPECT_NEAR( 1.5f, lines.back()._to._x, 1e-5f );
 
     // 둘째 조각이 2 m 위로 날아갔다(회전 없음 — 본 이동은 무게 중심 + 옮긴 양이다)
-    vector<BoneTransform> listPose( 2 );
-    listPose[0]._translation = asset._graph._listNode[0]._centroid;
-    listPose[1]._translation = asset._graph._listNode[1]._centroid + float3{ 0.0f, 2.0f, 0.0f };
-    listLine.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, false, true, listLine );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLine.size() );
-    SW_EXPECT_NEAR( 0.5f, listLine[0]._from._y, 1e-5f );
-    SW_EXPECT_NEAR( 2.5f, listLine[0]._to._y, 1e-5f );
-    listLine.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, true, false, listLine );
-    SW_REQUIRE_EQUAL( size_t{ 24 }, listLine.size() );
+    vector<BoneTransform> poses( 2 );
+    poses[0]._translation = asset._graph._nodes[0]._centroid;
+    poses[1]._translation = asset._graph._nodes[1]._centroid + float3{ 0.0f, 2.0f, 0.0f };
+    lines.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, false, true, lines );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, lines.size() );
+    SW_EXPECT_NEAR( 0.5f, lines[0]._from._y, 1e-5f );
+    SW_EXPECT_NEAR( 2.5f, lines[0]._to._y, 1e-5f );
+    lines.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, true, false, lines );
+    SW_REQUIRE_EQUAL( size_t{ 24 }, lines.size() );
     float32 highest = 0.0f;
-    for ( const DestructionPreviewLine& line : listLine )
+    for ( const DestructionPreviewLine& line : lines )
     {
         highest = line._to._y > highest ? line._to._y : highest;
     }
     SW_EXPECT_NEAR( 3.0f, highest, 1e-5f ); // 옮긴 상자의 윗면
 
     // 사라진 파편(배율 0)은 상자도 연결도 그리지 않는다
-    listPose[1]._scale = float3{ 0.0f, 0.0f, 0.0f };
-    listLine.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, true, true, listLine );
-    SW_EXPECT_EQUAL( size_t{ 12 }, listLine.size() );
+    poses[1]._scale = float3{ 0.0f, 0.0f, 0.0f };
+    lines.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, true, true, lines );
+    SW_EXPECT_EQUAL( size_t{ 12 }, lines.size() );
 }
 
 /**
@@ -285,7 +285,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryF
     base._pattern       = FracturePattern::Clustered;
     base._volume        = FractureVolume::Hull;
     base._clusterRadius = 0.8f;
-    base._listLevelCount.push_back( 4 );
+    base._levelCounts.push_back( 4 );
     const expected<string> text = DestructionPreviewViewModel::makeFractureOverrideText( base, 24, 7 );
     SW_REQUIRE_TRUE( text.has_value() );
     const PropertyReadResult<FractureSettings> read = JSONFields::readText<FractureSettings>( *text, "DestructionPreviewViewModelTest" );
@@ -295,8 +295,8 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryF
     SW_EXPECT_TRUE( read._value._pattern == FracturePattern::Clustered );
     SW_EXPECT_TRUE( read._value._volume == FractureVolume::Hull );
     SW_EXPECT_NEAR( 0.8f, read._value._clusterRadius, 1e-5f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._value._listLevelCount.size() );
-    SW_EXPECT_EQUAL( base._arrSliceCount[0], read._value._arrSliceCount[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._value._levelCounts.size() );
+    SW_EXPECT_EQUAL( base._sliceCounts[0], read._value._sliceCounts[0] );
 
     const FractureSettings defaults{};
     const expected<string> defaultText = DestructionPreviewViewModel::makeFractureOverrideText( defaults, static_cast<int32>( defaults._pieceCount ), static_cast<int32>( defaults._seed ) );

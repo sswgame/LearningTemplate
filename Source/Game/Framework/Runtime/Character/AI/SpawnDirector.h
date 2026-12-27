@@ -43,7 +43,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "tags" )
-        vector<TagID> _listTag{}; ///< 비면 태그 거르기와 상관없이 늘 낸다. 태그 등록 표에 선언된 태그만 읽힌다
+        vector<TagID> _tagList{}; ///< 비면 태그 거르기와 상관없이 늘 낸다. 태그 등록 표에 선언된 태그만 읽힌다
         PROPERTY( Min = 0.0 )
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -56,8 +56,8 @@ namespace sw
         PROPERTY( Min = -1 )
         int32 _max{ kUnlimitedAlive }; ///< 동시에 살아 있는 상한(`kUnlimitedAlive` 이면 없음)
 
-        /** @brief @p listTag 가운데 하나를 가지면 true 입니다(같은 태그만, 하위 태그는 보지 않는다). */
-        bool hasAnyTag( const vector<TagID>& listTag ) const;
+        /** @brief @p tags 가운데 하나를 가지면 true 입니다(같은 태그만, 하위 태그는 보지 않는다). */
+        bool hasAnyTag( const vector<TagID>& tags ) const;
         /** @brief 살아 있는 수 @p aliveCount 에서 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 aliveCount ) const { return _max == kUnlimitedAlive || aliveCount < _max; }
     };
@@ -219,7 +219,7 @@ namespace sw
         /** @brief 테이블(빌려 씀)과 씨앗을 정하고, 시계와 예산과 간격과 살아 있는 개체와 태그 거르기를 처음으로 돌립니다. */
         void initialize( const SpawnTable* pTable, uint32 seed );
         /** @brief 이 태그 중 하나를 가진 항목과 태그 없는 항목만 냅니다. 비우면 모두 냅니다. */
-        void setAllowedTags( const vector<TagID>& listTag );
+        void setAllowedTags( const vector<TagID>& tags );
         /** @brief 죽은 개체의 비용을 예산으로 돌려줄지 정합니다. 테이블 기본값을 덮어씁니다. */
         void setRefundOnDespawn( bool bRefund ) { _bRefundOnDespawn = bRefund ? SW_TRUE : SW_FALSE; }
         /**
@@ -232,8 +232,8 @@ namespace sw
         int32 update( float32 deltaTime );
         /** @brief 게임 쪽 개체가 사라졌음을 알립니다. 모르는 id 이거나 이미 알린 id 면 false 입니다. */
         bool notifyDespawned( uint32 spawnID );
-        /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<SpawnEvent>& outListEvent );
+        /** @brief 쌓인 이벤트를 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<SpawnEvent>& outEvents );
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
         [[nodiscard]] const vector<SpawnEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. */
@@ -244,11 +244,11 @@ namespace sw
         /** @brief 간격 방식에서 다음 것까지 남은 시간(0 이상)입니다. */
         float32 getIntervalRemaining() const { return _intervalTimer.getRemaining(); }
         int32   getAliveCount( const hashed_string& entryID ) const;
-        int32   getTotalAliveCount() const { return static_cast<int32>( _listAlive.size() ); }
+        int32   getTotalAliveCount() const { return static_cast<int32>( _aliveList.size() ); }
         /** @brief 다음에 낼 것으로 골라 둔 항목을 반환합니다. 없으면 빈 이름입니다. */
         hashed_string getPendingEntry() const;
-        /** @brief 살아 있는 개체의 스폰 id 를 낸 순서로 @p outListSpawnID 에 채웁니다. */
-        void collectAliveSpawnIDs( vector<uint32>& outListSpawnID ) const;
+        /** @brief 살아 있는 개체의 스폰 id 를 낸 순서로 @p outSpawnIDs 에 채웁니다. */
+        void collectAliveSpawnIDs( vector<uint32>& outSpawnIDs ) const;
         /** @brief 살아 있는 개체 @p spawnID 의 표 항목입니다. 모르는 id 이거나 사라졌다고 이미 알린 id 면 nullptr 입니다. 쓰러뜨린 종류는 `notifyDespawned` 앞에 이것으로 읽는다. */
         [[nodiscard]] const SpawnEntryDef* findAliveEntry( uint32 spawnID ) const;
         /**
@@ -271,11 +271,11 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<ActiveSpawn> _listAlive{};
+        vector<ActiveSpawn> _aliveList{};
         PROPERTY( RuntimeState )
-        vector<int32> _listAliveCount{}; ///< 항목마다
+        vector<int32> _aliveCounts{}; ///< 항목마다
         PROPERTY( RuntimeState )
-        vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
+        vector<TagID> _allowedTags{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
         PROPERTY( Transient )
         NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*              _pTable;

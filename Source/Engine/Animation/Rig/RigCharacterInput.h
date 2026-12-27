@@ -79,13 +79,13 @@ namespace sw
         const float3& getFrameImpulse() const { return _frameImpulse; }
 
         /** @brief 지글 묶음 물성을 바꿉니다. 리그의 `Jiggle` 노드가 가리키는 묶음이 모두 있는지는 `RigJiggleNode::validateGroups` 가 본다. */
-        void                                setJiggleGroups( vector<RigJiggleGroupParams> listGroup ) { _listJiggleGroup = std::move( listGroup ); }
-        const vector<RigJiggleGroupParams>& getJiggleGroups() const { return _listJiggleGroup; }
+        void                                setJiggleGroups( vector<RigJiggleGroupParams> groups ) { _jiggleGroups = std::move( groups ); }
+        const vector<RigJiggleGroupParams>& getJiggleGroups() const { return _jiggleGroups; }
         /** @brief 이름의 지글 묶음입니다. 없으면 nullptr 입니다. */
         const RigJiggleGroupParams* findJiggleGroup( const hashed_string& group ) const;
 
     private:
-        vector<RigJiggleGroupParams> _listJiggleGroup;
+        vector<RigJiggleGroupParams> _jiggleGroups;
         float3                       _pendingImpulse;
         float3                       _frameImpulse;
         float32                      _footLift;

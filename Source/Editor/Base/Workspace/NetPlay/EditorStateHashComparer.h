@@ -26,8 +26,8 @@ namespace sw::editor
     /** @brief 비교할 이력 하나입니다. */
     struct EditorStateHashSource
     {
-        string                  _label;      ///< 어디서 읽었는가(주소 · 파일 경로) — 탭에 보인다
-        vector<StateHashSample> _listSample; ///< 틱 오름차순
+        string                  _label;   ///< 어디서 읽었는가(주소 · 파일 경로) — 탭에 보인다
+        vector<StateHashSample> _samples; ///< 틱 오름차순
     };
 
     /** @brief 두 이력을 비교한 결과입니다. */
@@ -65,7 +65,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool compareObjectsFromChannels();
         /** @brief 칸 @p sourceIndex 를 읽은 디버그 채널의 서버에 `state.objects` 를 다시 물어 틱과 오브젝트별 해시를 받습니다. 채널에서 읽은 칸이 아니거나 답이 목록이 아니면 false 이고 이유는 `getLastError` 다. */
-        [[nodiscard]] bool readObjectsFromChannel( int32 sourceIndex, uint64& outTick, vector<GameObjectHash>& outListObject );
+        [[nodiscard]] bool readObjectsFromChannel( int32 sourceIndex, uint64& outTick, vector<GameObjectHash>& outObjects );
         /**
          * @brief 칸 @p sourceIndex 가 세션 클라이언트 프로세스 @p processIndex 에서 읽은 것임을 적습니다(`loadFromReport` 뒤에 부른다 — 칸이 다시 채워지면 지워진다).
          * @details 클라이언트는 디버그 채널이 없어 오브젝트 해시를 표준 입력(`state.objectline`)으로 받는다. 누가 어느 프로세스에 물을지는 부르는 쪽(탭)이 이 번호로 안다.
@@ -79,11 +79,11 @@ namespace sw::editor
          * @brief 틱을 단 오브젝트 해시 두 목록을 견줘 다른 오브젝트 이름을 채웁니다. 두 틱이 다르면 거절합니다(다른 시각의 해시를 견주지 않는다).
          * @details 채널 칸과 탭의 클라이언트 칸(표준 입력으로 받은 목록)이 같이 쓰는 하나의 규칙이다.
          */
-        [[nodiscard]] bool compareObjects( uint64 leftTick, const vector<GameObjectHash>& listLeft, uint64 rightTick, const vector<GameObjectHash>& listRight );
+        [[nodiscard]] bool compareObjects( uint64 leftTick, const vector<GameObjectHash>& leftList, uint64 rightTick, const vector<GameObjectHash>& rightList );
         /** @brief 마지막으로 견준 오브젝트 해시의 틱입니다(두 서버가 같은 틱에서 답했을 때만 견주므로 하나다). */
         uint64 getObjectTick() const { return _objectTick; }
         /** @brief 마지막 `compareObjects*` 가 찾은 다른 오브젝트 이름(이름 순, 중복 없음)입니다. */
-        const vector<string>& getDifferingObjects() const { return _listDifferingObject; }
+        const vector<string>& getDifferingObjects() const { return _differingObjects; }
         /** @brief 마지막 `compareObjects*` 가 끝까지 갔으면 true 입니다(false 면 `getDifferingObjects` 가 비어 있어도 "같다" 가 아니다). */
         bool hasObjectComparison() const { return _bObjectComparison; }
         /**
@@ -112,7 +112,7 @@ namespace sw::editor
         const string& getLastError() const { return _lastError; }
 
         /** @brief 틱 순으로 정렬된 두 목록에서 둘 다 있는 틱 수를 셉니다. */
-        static uint32 countCommonTicks( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight );
+        static uint32 countCommonTicks( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList );
 
     private:
         /** @brief 칸을 채널에서 읽었을 때의 주소와 토큰입니다(`compareObjectsFromChannels` 가 같은 서버에 다시 묻는다). */
@@ -127,11 +127,11 @@ namespace sw::editor
         [[nodiscard]] bool requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody );
 
     private:
-        EditorStateHashSource     _arrSource[kSourceCount];
-        ChannelOrigin             _arrChannel[kSourceCount];
-        int32                     _arrClientProcess[kSourceCount];
+        EditorStateHashSource     _sources[kSourceCount];
+        ChannelOrigin             _channelArray[kSourceCount];
+        int32                     _clientProcesses[kSourceCount];
         EditorStateHashComparison _comparison;
-        vector<string>            _listDifferingObject;
+        vector<string>            _differingObjects;
         string                    _lastError;
         string                    _hashChannel; ///< 이력을 읽을 줄(`setHashChannel`)
         uint64                    _objectTick;

@@ -6,10 +6,10 @@
  *          개발 전용이다. 팩은 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`) — 런타임은 생성된 셰이더만 읽는다.
  * @code
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
- *         <_listType>
+ *         <_types>
  *             <MaterialGraphNodeTypeDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
  *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="guid:<wave_bands.hlsli 의 32자>" />
- *         </_listType>
+ *         </_types>
  *     </MaterialGraphNodeLibraryDef>
  * @endcode
  */
@@ -56,17 +56,17 @@ namespace sw
     struct SW_DEV_TOOLS_API MaterialGraphNodeLibraryDef : public ReflectedXMLAsset<MaterialGraphNodeLibraryDef>
     {
         REFLECT_BODY();
-        static constexpr string_view kExtension        = ".matnodes.xml";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr string_view kExtension       = ".matnodes.xml";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 등록은 `MaterialGraphNodeLibrary.cpp` 의 `SW_ASSET_TYPE`. 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "MaterialGraphNodeLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "MaterialGraphNodeLibrary", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };
         PROPERTY( Tooltip = "Node kinds the file declares" )
-        vector<MaterialGraphNodeTypeDef> _listType{};
+        vector<MaterialGraphNodeTypeDef> _types{};
 
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */
         void validate( ValidationContext& context ) const;
@@ -92,10 +92,10 @@ namespace sw
         /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
         [[nodiscard]] bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
         /** @brief 이 소유자가 올린 종류의 수입니다. */
-        [[nodiscard]] size_t getTypeCount() const { return _listEntry.size(); }
+        [[nodiscard]] size_t getTypeCount() const { return _entryList.size(); }
 
     private:
         struct Entry;
-        vector<unique_ptr<Entry>> _listEntry;
+        vector<unique_ptr<Entry>> _entryList;
     };
 } // namespace sw

@@ -1,5 +1,5 @@
 <AssetMeta _guid="7ab5c122b83f74d2adb6aacb22a027c3" _source="lever.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="65f886eb2edf882625549c974daeac05" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

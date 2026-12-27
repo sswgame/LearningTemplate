@@ -76,7 +76,7 @@ namespace
                 server.setObserver( index, 1000u + static_cast<uint32>( index ) );
             }
 
-            vector<uint64> listHash( static_cast<size_t>( kClientCount + 1 ), Hash::kSeed64 );
+            vector<uint64> hashes( static_cast<size_t>( kClientCount + 1 ), Hash::kSeed64 );
             SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
@@ -97,12 +97,12 @@ namespace
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
-                        listHash[static_cast<size_t>( index )] = mixBytes( listHash[static_cast<size_t>( index )], buffer );
+                        hashes[static_cast<size_t>( index )] = mixBytes( hashes[static_cast<size_t>( index )], buffer );
                     }
                 }
             }
-            listHash[kClientCount] = test::ReflectedFieldRead::read<uint64>( server, kSentUpdateCountField );
-            return listHash;
+            hashes[kClientCount] = test::ReflectedFieldRead::read<uint64>( server, kSentUpdateCountField );
+            return hashes;
         }
     };
 } // namespace
@@ -112,15 +112,15 @@ SW_TEST_CASE( MMOReplicatorParallelTest, MMOReplicatorSendsTheSameViewsOnWorkerT
     // 키트는 엔진 서비스 표(EngineSubsystems.h)를 include 하지 못한다 — 이 케이스만 쓰는 작업 스레드 셋을 둔다.
     TaskSubsystem taskManager;
     SW_REQUIRE_TRUE( taskManager.initialize( 3 ) );
-    const vector<uint64> listSerial   = MMOReplicatorParallelTestInternal::runMMO( nullptr );
-    const vector<uint64> listParallel = MMOReplicatorParallelTestInternal::runMMO( &taskManager );
+    const vector<uint64> serials   = MMOReplicatorParallelTestInternal::runMMO( nullptr );
+    const vector<uint64> parallelList = MMOReplicatorParallelTestInternal::runMMO( &taskManager );
     taskManager.shutdown();
-    SW_REQUIRE_EQUAL( listSerial.size(), listParallel.size() );
-    for ( size_t index = 0; index < listSerial.size(); ++index )
+    SW_REQUIRE_EQUAL( serials.size(), parallelList.size() );
+    for ( size_t index = 0; index < serials.size(); ++index )
     {
-        SW_EXPECT_TRUE( listSerial[index] == listParallel[index] );
+        SW_EXPECT_TRUE( serials[index] == parallelList[index] );
     }
-    SW_EXPECT_TRUE( listSerial.back() > 100u ); // 갱신이 실제로 오갔다
+    SW_EXPECT_TRUE( serials.back() > 100u ); // 갱신이 실제로 오갔다
 }
 
 SW_TEST_FILE_END()

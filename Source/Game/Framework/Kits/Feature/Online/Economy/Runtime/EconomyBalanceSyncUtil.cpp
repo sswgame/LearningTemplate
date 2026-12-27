@@ -25,17 +25,17 @@ namespace sw
             }
 
             /** @brief 원장 잔액 가운데 화폐의 통화 이름들입니다. 이름을 한 번만 만들어(hashed_string 은 만들 때마다 이름 표를 찾는다) 지갑 항목마다 견준다. */
-            static vector<hashed_string> collectCurrencyNames( const vector<LedgerBalance>& listBalance )
+            static vector<hashed_string> collectCurrencyNames( const vector<LedgerBalance>& balances )
             {
-                vector<hashed_string> listName;
-                listName.reserve( listBalance.size() );
-                for ( const LedgerBalance& balance : listBalance )
+                vector<hashed_string> names;
+                names.reserve( balances.size() );
+                for ( const LedgerBalance& balance : balances )
                 {
                     const optional<hashed_string> listedName = findCurrencyName( balance._assetID );
                     if ( listedName.has_value() )
-                        listName.push_back( *listedName );
+                        names.push_back( *listedName );
                 }
-                return listName;
+                return names;
             }
 
             /** @brief 서버가 정하는 칸만 덮습니다. 외형 피해 · 뗀 부품 · 꾸미기는 클라이언트의 것이라 둡니다. */
@@ -44,20 +44,20 @@ namespace sw
                 inoutSlot._enhanceLevel     = state._enhanceLevel;
                 inoutSlot._enhanceFailCount = state._enhanceFailCount;
                 inoutSlot._durability       = state._durability;
-                inoutSlot._listSocketed.clear();
-                for ( const LedgerAssetID& socketed : state._listSocketed )
+                inoutSlot._socketedList.clear();
+                for ( const LedgerAssetID& socketed : state._socketedList )
                 {
-                    inoutSlot._listSocketed.push_back( SocketedItem{ hashed_string( socketed.getName() ), 0 } ); // 원장의 아이템은 id 와 수량뿐이라 품질이 없다(`TradeClient::makeLegs` 가 품질 묶음을 거절한다)
+                    inoutSlot._socketedList.push_back( SocketedItem{ hashed_string( socketed.getName() ), 0 } ); // 원장의 아이템은 id 와 수량뿐이라 품질이 없다(`TradeClient::makeLegs` 가 품질 묶음을 거절한다)
                 }
-                inoutSlot._listOption.clear();
-                for ( const LedgerItemOption& option : state._listOption )
+                inoutSlot._optionList.clear();
+                for ( const LedgerItemOption& option : state._optionList )
                 {
-                    inoutSlot._listOption.push_back( RolledOption{ hashed_string( option._id ), option._value } );
+                    inoutSlot._optionList.push_back( RolledOption{ hashed_string( option._id ), option._value } );
                 }
-                inoutSlot._evolution._listPastForm.clear();
-                for ( const LedgerAssetID& pastForm : state._listPastForm )
+                inoutSlot._evolution._pastForms.clear();
+                for ( const LedgerAssetID& pastForm : state._pastForms )
                 {
-                    inoutSlot._evolution._listPastForm.push_back( hashed_string( pastForm.getName() ) );
+                    inoutSlot._evolution._pastForms.push_back( hashed_string( pastForm.getName() ) );
                 }
                 inoutSlot._evolution._declinedLevel = state._declinedLevel;
             }
@@ -88,9 +88,9 @@ namespace sw
         };
     } // namespace
 
-    void EconomyBalanceSyncUtil::applyToWallet( const vector<LedgerBalance>& listBalance, bool bSnapshot, Wallet& inoutWallet )
+    void EconomyBalanceSyncUtil::applyToWallet( const vector<LedgerBalance>& balances, bool bSnapshot, Wallet& inoutWallet )
     {
-        for ( const LedgerBalance& balance : listBalance )
+        for ( const LedgerBalance& balance : balances )
         {
             const optional<hashed_string> currency = EconomyBalanceSyncUtilInternal::findCurrencyName( balance._assetID );
             if ( currency.has_value() )
@@ -98,37 +98,37 @@ namespace sw
         }
         if ( bSnapshot == false )
             return;
-        const vector<WalletBalance> listWallet = inoutWallet.getBalances(); // 아래에서 바꾸므로 복사한다
-        const vector<hashed_string> listListed = EconomyBalanceSyncUtilInternal::collectCurrencyNames( listBalance );
-        for ( const WalletBalance& walletBalance : listWallet )
+        const vector<WalletBalance> wallets    = inoutWallet.getBalances(); // 아래에서 바꾸므로 복사한다
+        const vector<hashed_string> listedList = EconomyBalanceSyncUtilInternal::collectCurrencyNames( balances );
+        for ( const WalletBalance& walletBalance : wallets )
         {
-            const bool bListed = VectorUtil::contains( listListed, walletBalance._currency );
+            const bool bListed = VectorUtil::contains( listedList, walletBalance._currency );
             if ( bListed == false && walletBalance._amount != 0 )
                 EconomyBalanceSyncUtilInternal::setWalletBalance( inoutWallet, walletBalance._currency, 0 );
         }
     }
 
-    int32 EconomyBalanceSyncUtil::applyItemsToInventory( const vector<LedgerBalance>& listBalance, const vector<LedgerItem>& listItem, bool bSnapshot, Inventory& inoutBag, Equipment* pEquipment )
+    int32 EconomyBalanceSyncUtil::applyItemsToInventory( const vector<LedgerBalance>& balances, const vector<LedgerItem>& items, bool bSnapshot, Inventory& inoutBag, Equipment* pEquipment )
     {
-        vector<uint64> listOwned;
-        vector<uint64> listLost;
-        for ( const LedgerBalance& balance : listBalance )
+        vector<uint64> ownedList;
+        vector<uint64> lostList;
+        for ( const LedgerBalance& balance : balances )
         {
             const optional<uint64> instanceID = balance._assetID.getInstanceID();
             if ( instanceID.has_value() )
-                ( balance._amount > 0 ? listOwned : listLost ).push_back( *instanceID );
+                ( balance._amount > 0 ? ownedList : lostList ).push_back( *instanceID );
         }
-        auto isLost = [bSnapshot, &listOwned, &listLost]( uint64 instanceID )
+        auto isLost = [bSnapshot, &ownedList, &lostList]( uint64 instanceID )
         {
             if ( instanceID == 0 )
                 return false;
-            return bSnapshot ? VectorUtil::contains( listOwned, instanceID ) == false : VectorUtil::contains( listLost, instanceID );
+            return bSnapshot ? VectorUtil::contains( ownedList, instanceID ) == false : VectorUtil::contains( lostList, instanceID );
         };
         // 잃은 것을 먼저 뺀다. 빈 슬롯이 생긴 뒤에 넣어야 슬롯이 모자라지 않는다.
         if ( pEquipment != nullptr )
         {
-            const vector<EquipmentSlot> listWorn = pEquipment->getSlots(); // 아래에서 바꾸므로 복사한다
-            for ( const EquipmentSlot& worn : listWorn )
+            const vector<EquipmentSlot> wornList = pEquipment->getSlots(); // 아래에서 바꾸므로 복사한다
+            for ( const EquipmentSlot& worn : wornList )
             {
                 if ( worn._item.isEmpty() == false && isLost( worn._item._instanceID ) )
                     (void)pEquipment->destroyEquipped( worn._name, inoutBag ); // 앞에서 함께 벗겨진 칸이면 이미 비어 있다
@@ -146,12 +146,12 @@ namespace sw
         }
 
         int32 skippedCount = 0;
-        for ( const LedgerBalance& balance : listBalance )
+        for ( const LedgerBalance& balance : balances )
         {
             const optional<uint64> instanceID = balance._assetID.getInstanceID();
             if ( instanceID.has_value() == false || balance._amount <= 0 )
                 continue;
-            const LedgerItem* const    pItem = VectorUtil::findBy<&LedgerItem::_assetID>( listItem, balance._assetID );
+            const LedgerItem* const    pItem = VectorUtil::findBy<&LedgerItem::_assetID>( items, balance._assetID );
             const EquipmentSlot* const pWorn = pEquipment != nullptr ? VectorUtil::findIf( pEquipment->getSlots(), [&instanceID]( const EquipmentSlot& worn )
             { return worn._item._instanceID == *instanceID; } )
                                                                      : nullptr;

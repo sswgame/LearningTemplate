@@ -26,28 +26,28 @@ SW_TEST_CASE( DebrisBudgetTest, GlobalBudgetEvictsOldestAcrossObjects )
     budget.addBody( youngObject, 8, false );
 
     budget.planRemovals( 2 );
-    vector<uint32> listYoung;
-    budget.takeRemovals( youngObject, listYoung ); // 젊은 쪽이 먼저 꺼내도
-    vector<uint32> listOld;
-    budget.takeRemovals( oldObject, listOld );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listOld.size() );
-    SW_EXPECT_EQUAL( 1u, listOld[0] ); // 오래된 쪽의 작은 파편
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listYoung.size() );
-    SW_EXPECT_EQUAL( 7u, listYoung[0] ); // 큰 덩어리(2)보다 작은 파편이 먼저다
+    vector<uint32> youngList;
+    budget.takeRemovals( youngObject, youngList ); // 젊은 쪽이 먼저 꺼내도
+    vector<uint32> oldList;
+    budget.takeRemovals( oldObject, oldList );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, oldList.size() );
+    SW_EXPECT_EQUAL( 1u, oldList[0] ); // 오래된 쪽의 작은 파편
+    SW_REQUIRE_EQUAL( size_t{ 1 }, youngList.size() );
+    SW_EXPECT_EQUAL( 7u, youngList[0] ); // 큰 덩어리(2)보다 작은 파편이 먼저다
 
     // 넘긴 몫은 지워질 것으로 센다 — 주인이 지우기 전에 다시 골라도 더 고르지 않는다.
     budget.planRemovals( 2 );
-    listOld.clear();
-    budget.takeRemovals( oldObject, listOld );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listOld.size() );
+    oldList.clear();
+    budget.takeRemovals( oldObject, oldList );
+    SW_EXPECT_EQUAL( size_t{ 1 }, oldList.size() );
 
     budget.removeBody( oldObject, 1 );
     budget.removeBody( youngObject, 7 );
     SW_EXPECT_EQUAL( 2u, budget.getBodyCount() );
     budget.planRemovals( 2 );
-    listOld.clear();
-    budget.takeRemovals( oldObject, listOld );
-    SW_EXPECT_TRUE( listOld.empty() ); // 상한 안이다
+    oldList.clear();
+    budget.takeRemovals( oldObject, oldList );
+    SW_EXPECT_TRUE( oldList.empty() ); // 상한 안이다
 
     budget.removeOwner( oldObject );
     SW_EXPECT_EQUAL( 1u, budget.getBodyCount() );
@@ -71,14 +71,14 @@ SW_TEST_CASE( DebrisBudgetTest, LookupIgnoresInsertionOrder )
     SW_EXPECT_EQUAL( 3u, budget.getBodyCount() );
 
     budget.planRemovals( 0 );
-    vector<uint32> listSecond;
-    budget.takeRemovals( second, listSecond );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
-    SW_EXPECT_EQUAL( 1u, listSecond[0] );
-    vector<uint32> listFirst;
-    budget.takeRemovals( first, listFirst );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
-    SW_EXPECT_EQUAL( 3u, listFirst[0] ); // 키(그룹 번호) 순으로 나온다
+    vector<uint32> seconds;
+    budget.takeRemovals( second, seconds );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, seconds.size() );
+    SW_EXPECT_EQUAL( 1u, seconds[0] );
+    vector<uint32> firstList;
+    budget.takeRemovals( first, firstList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, firstList.size() );
+    SW_EXPECT_EQUAL( 3u, firstList[0] ); // 키(그룹 번호) 순으로 나온다
 
     budget.removeOwner( second );
     SW_EXPECT_EQUAL( 2u, budget.getBodyCount() );

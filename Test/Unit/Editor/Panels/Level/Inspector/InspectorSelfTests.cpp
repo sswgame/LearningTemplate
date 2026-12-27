@@ -148,7 +148,7 @@ namespace sw::editor
                     const hashed_string propName( "_bOrthographic" );
                     for ( uint32 index = 0; index < _state._rowCount; ++index )
                     {
-                        const PropertyValueRow& row = _state._listRow[index];
+                        const PropertyValueRow& row = _state._rows[index];
                         if ( row._depth == 0 && row._propName == propName )
                             return &row;
                     }

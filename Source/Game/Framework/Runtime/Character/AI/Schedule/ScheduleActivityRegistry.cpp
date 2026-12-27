@@ -30,7 +30,7 @@ namespace sw
 
     void ScheduleActivityRegistry::registerBuiltinActivities()
     {
-        const ScheduleActivityDef arrBuiltin[] = {
+        const ScheduleActivityDef builtinArray[] = {
             {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTarget::Place},
             {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTarget::Place},
             {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTarget::Place},
@@ -40,7 +40,7 @@ namespace sw
             {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTarget::Appointment},
             {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTarget::Wander},
         };
-        for ( const ScheduleActivityDef& def : arrBuiltin )
+        for ( const ScheduleActivityDef& def : builtinArray )
         {
             (void)registerActivity( def ); // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
         }

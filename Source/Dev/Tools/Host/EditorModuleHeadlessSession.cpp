@@ -36,7 +36,7 @@ namespace sw
     EditorModuleHeadlessSession::~EditorModuleHeadlessSession()
     {
         // 확장은 에디터 모듈에 의존한다 — 올린 순서의 거꾸로 내린다.
-        for ( auto it = _listExtension.rbegin(); it != _listExtension.rend(); ++it )
+        for ( auto it = _extensions.rbegin(); it != _extensions.rend(); ++it )
         {
             it->unload();
         }
@@ -78,9 +78,9 @@ namespace sw
         ModuleResolution resolution;
         if ( ModuleCatalogLoader::loadAndResolve( ModuleCatalog::getBuildTargetMask(), catalog, resolution ) == false )
             return false;
-        vector<const ModuleManifest*> listExtension;
-        resolution.collectLoadOrderOfType( catalog, ModuleType::EditorExtension, listExtension );
-        for ( const ModuleManifest* const pManifest : listExtension )
+        vector<const ModuleManifest*> extensions;
+        resolution.collectLoadOrderOfType( catalog, ModuleType::EditorExtension, extensions );
+        for ( const ModuleManifest* const pManifest : extensions )
         {
             ModuleLibrary extension = ModuleLibrary::load( pManifest->_name );
             if ( extension.isValid() == false )
@@ -88,7 +88,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "EditorModuleCommandlets.CannotLoadExtension", "Editor extension module %# could not be loaded", pManifest->_name );
                 return false;
             }
-            _listExtension.push_back( std::move( extension ) );
+            _extensions.push_back( std::move( extension ) );
         }
         return true;
     }
@@ -190,7 +190,7 @@ namespace sw
 #endif // SW_WITH_DYNAMIC_MODULES
 
     EditorModuleHeadlessSession::EditorModuleHeadlessSession()
-        : _listExtension{}
+        : _extensions{}
         , _editorModule{}
         , _api{}
         , _entryCallCount{ 0 }
@@ -342,8 +342,8 @@ namespace sw
          * @brief 작업 표입니다. 줄 순서가 실행 순서다(수집 · PO 교환 → 참조 검사 → 임포트). 글 도구 · 참조 검사는 어느 호스트에서나 헤드리스로 서고(돌리는 것은 App), 원본 임포트 · 대조는 App 만 받는다.
          * @details 본문 구조체 밖에 둔다 — 줄을 만드는 constexpr 함수(`makeImportTask`)는 그 구조체가 닫힌 뒤에야 상수식에서 부를 수 있다.
          */
-        using CommandletRun                                           = EditorModuleCommandletRun;
-        constexpr EditorModuleCommandlet kArrEditorModuleCommandlet[] = {
+        using CommandletRun                                         = EditorModuleCommandletRun;
+        constexpr EditorModuleCommandlet kEditorModuleCommandlets[] = {
             { &CommandletRun::isAnyProvided<DevToolsArguments::kGatherText, DevToolsArguments::kCheckText, DevToolsArguments::kExportPo, DevToolsArguments::kImportPo>, SubsystemHostMask::All,
              &CommandletRun::runLocalizationTools },
             { &CommandletRun::isAnyProvided<DevToolsArguments::kCheckAssetRefs>, SubsystemHostMask::All, &CommandletRun::runAssetReferenceCheck },
@@ -361,7 +361,7 @@ namespace sw
             template <SubsystemHostMask kHost>
             static bool isRequestedOnHost( const CommandLine& commandLine )
             {
-                for ( const EditorModuleCommandlet& task : kArrEditorModuleCommandlet )
+                for ( const EditorModuleCommandlet& task : kEditorModuleCommandlets )
                 {
                     if ( task._host == kHost && task._pIsRequested( commandLine ) )
                         return true;
@@ -391,13 +391,13 @@ namespace sw
     bool EditorModuleCommandlet::runRequested( const CommandLine& commandLine )
     {
         EditorModuleHeadlessSession editorModule; // 에디터 모듈 작업이 여럿이어도 모듈은 한 번 올리고 표가 끝나면 내린다
-        return runTable( kArrEditorModuleCommandlet, commandLine, editorModule );
+        return runTable( kEditorModuleCommandlets, commandLine, editorModule );
     }
 
-    bool EditorModuleCommandlet::runTable( span<const EditorModuleCommandlet> listTask, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
+    bool EditorModuleCommandlet::runTable( span<const EditorModuleCommandlet> tasks, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
     {
         bool bSucceeded = true;
-        for ( const EditorModuleCommandlet& task : listTask )
+        for ( const EditorModuleCommandlet& task : tasks )
         {
             if ( task._pIsRequested( commandLine ) && task._pRun( commandLine, editorModule ) == false )
                 bSucceeded = false;

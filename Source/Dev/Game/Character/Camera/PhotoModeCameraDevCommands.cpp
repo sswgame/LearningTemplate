@@ -38,18 +38,18 @@ namespace sw
             }
 
             /** @brief 선택 인자 `[playerIndex]` 를 읽습니다. 없으면 0, 읽지 못하면 값이 없습니다. */
-            static optional<uint32> readPlayerIndex( const vector<string>& listArgument )
+            static optional<uint32> readPlayerIndex( const vector<string>& arguments )
             {
                 int32      playerIndex = 0;
-                const bool bInvalid    = listArgument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, playerIndex ) == false;
+                const bool bInvalid    = arguments.empty() == false && DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, MathUtil::kMaxInt32, playerIndex ) == false;
                 if ( bInvalid )
                     return nullopt;
                 return static_cast<uint32>( playerIndex );
             }
 
-            static DevCommandResult runOn( const vector<string>& listArgument )
+            static DevCommandResult runOn( const vector<string>& arguments )
             {
-                const optional<uint32> playerIndex = readPlayerIndex( listArgument );
+                const optional<uint32> playerIndex = readPlayerIndex( arguments );
                 if ( playerIndex.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( *playerIndex, false );
@@ -63,9 +63,9 @@ namespace sw
                 return DevCommandReply::ok( "photo mode: on (game paused)" );
             }
 
-            static DevCommandResult runOff( const vector<string>& listArgument )
+            static DevCommandResult runOff( const vector<string>& arguments )
             {
-                const optional<uint32> playerIndex = readPlayerIndex( listArgument );
+                const optional<uint32> playerIndex = readPlayerIndex( arguments );
                 if ( playerIndex.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 CameraDirectorComponent* pDirector = findDirector( *playerIndex, true );

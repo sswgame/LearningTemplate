@@ -37,8 +37,8 @@ namespace sw
         : SceneComponent{ owner }
         , _compiled{}
         , _tracker{}
-        , _listCandidateScratch{}
-        , _listKeyScratch{}
+        , _candidateScratchList{}
+        , _keyScratchList{}
         , _sourceName{}
         , _bReady{ SW_FALSE }
         , _bOpened{ SW_FALSE }
@@ -143,7 +143,7 @@ namespace sw
             return false;
         }
         outProfile = *pProfile;
-        return outProfile.applyOverrides( _listModuleOverride, sourceName );
+        return outProfile.applyOverrides( _moduleOverrides, sourceName );
     }
 
     void ZoneVolumeComponent::setIgnoreSpawnInside( bool bIgnore )
@@ -256,10 +256,10 @@ namespace sw
     {
         float3  best{};
         float32 bestDistanceSquared = 0.0f;
-        for ( size_t index = 1; index < _listFlowPoint.size(); ++index )
+        for ( size_t index = 1; index < _flowPoints.size(); ++index )
         {
-            const float3  from   = float3::transform( _listFlowPoint[index - 1], world );
-            const float3  to     = float3::transform( _listFlowPoint[index], world );
+            const float3  from   = float3::transform( _flowPoints[index - 1], world );
+            const float3  to     = float3::transform( _flowPoints[index], world );
             const float32 length = ( to - from ).getLength();
             if ( length <= 0.0f )
                 continue;
@@ -291,8 +291,8 @@ namespace sw
         const float32  halfZ        = _shape == ZoneVolumeShape::Box ? _halfExtents._z : _halfExtents._x;
         // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
         const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
-        ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
-        for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
+        ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _keyScratchList, _candidateScratchList );
+        for ( const ZoneOccupantCandidate& candidate : _candidateScratchList )
         {
             if ( candidate._pObject == &owner )
                 continue;
@@ -333,11 +333,11 @@ namespace sw
                 break;
         }
 
-        vector<shadermath::VFXForceField> listField;
+        vector<shadermath::VFXForceField> fieldList;
         for ( const ZoneCompiledBehavior& module : _compiled.getModules() )
         {
-            module._pProcessor->appendForceField( module, volume, listField );
+            module._pProcessor->appendForceField( module, volume, fieldList );
         }
-        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( listField ) );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), std::move( fieldList ) );
     }
 } // namespace sw

@@ -9,7 +9,7 @@
 namespace sw
 {
     MinigameReplicationClient::MinigameReplicationClient()
-        : _listEntry{}
+        : _entryList{}
         , _writer{}
         , _pPeers{ nullptr }
         , _bKnown{ SW_FALSE }
@@ -19,7 +19,7 @@ namespace sw
     void MinigameReplicationClient::initialize( INetPeers* pPeers )
     {
         _pPeers = pPeers;
-        _listEntry.clear();
+        _entryList.clear();
         _bKnown = SW_FALSE;
     }
 
@@ -33,21 +33,21 @@ namespace sw
 
     NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& /*context*/, const MinigameStateBody& body )
     {
-        for ( const MinigameNetEntry& entry : body._listEntry )
+        for ( const MinigameNetEntry& entry : body._entryList )
         {
-            const bool bTwice = VectorUtil::findBy<&MinigameNetEntry::_entryID>( body._listEntry, entry._entryID ) != &entry;
+            const bool bTwice = VectorUtil::findBy<&MinigameNetEntry::_entryID>( body._entryList, entry._entryID ) != &entry;
             const bool bBadID = entry._entryID == 0 || bTwice;
             if ( bBadID || MinigameNetMessage::isValidName( entry._name ) == false )
                 return NetHandleResult::Malformed; // 이름은 파일 경로가 된다 — 정해진 글자 밖이면 받지 않는다
         }
-        _listEntry = body._listEntry;
+        _entryList = body._entryList;
         _bKnown    = SW_TRUE;
         return NetHandleResult::Handled;
     }
 
     void MinigameReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        _listEntry.clear();
+        _entryList.clear();
         _bKnown = SW_FALSE;
     }
 } // namespace sw

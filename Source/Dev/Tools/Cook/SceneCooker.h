@@ -1,7 +1,7 @@
 /**
  * @file SceneCooker.h
  * @brief 씬 XML 을 런타임이 바로 읽는 SCN1 바이너리로 쿠킹합니다(씬 오브젝트 상태까지 바이너리로).
- * @details 스트리밍하는 씬(`SceneSettings::_bStreaming`)은 씬 오브젝트를 격자로 셀에 나눠 같은 쿠킹본에 싣는다(`SceneCellSplitter` — `SceneDocument::_listStreamingCell`). 자리는 계층 루트의
+ * @details 스트리밍하는 씬(`SceneSettings::_bStreaming`)은 씬 오브젝트를 격자로 셀에 나눠 같은 쿠킹본에 싣는다(`SceneCellSplitter` — `SceneDocument::_streamingCells`). 자리는 계층 루트의
  *          primary 씬 컴포넌트이고, 늘 올라 있는 오브젝트(`GameObject::isAlwaysLoaded`)와 자리가 없는 오브젝트는 기본 목록에 남는다. 셀을 넘는 참조는 쿠킹 실패다.
  *          셀마다 파일을 따로 두지 않는 이유: 쿠킹 기록 · DDC(`CookCache`)는 작업 하나에 출력 하나이고, 기본 파일과 셀 파일이 따로 굽히면 서로 다른
  *          쿠킹의 것이 섞여 실린다.
@@ -44,11 +44,11 @@ namespace sw
     {
     public:
         ShippedRenderFeatureCheck() = default;
-        /** @brief @p listGap 과 범위 @p pReachedAsset(팩이 담을 원본의 에셋 id, nullptr 이면 모든 원본)으로 만듭니다. 집합은 이 값보다 오래 산다. */
-        ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset );
+        /** @brief @p gaps 과 범위 @p pReachedAsset(팩이 담을 원본의 에셋 id, nullptr 이면 모든 원본)으로 만듭니다. 집합은 이 값보다 오래 산다. */
+        ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> gaps, const unordered_set<string>* pReachedAsset );
 
         /**
-         * @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구해
+         * @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_requiredRenderFeatures`)로 렌더러 창구의 `IShaderCookProvider::findMissingRenderFeatures` 를 구해
          *        범위 @p pReachedAsset 와 함께 둡니다. 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. 쿠킹 세션 밖에서 부릅니다.
          */
         [[nodiscard]] bool collectShipped( const unordered_set<string>* pReachedAsset );
@@ -57,13 +57,13 @@ namespace sw
         bool shouldCheck( string_view assetID ) const;
         /** @brief 쿠킹 작업 키의 설정 해시 @p settingsHash 에 자리와 @p assetID 의 대조 여부를 섞습니다. 설정 파일 · 리치는 작업 입력이 아니라서, 자리가 생기거나 팩이 새로 닿으면 이미 구운 원본도 다시 검사된다. */
         uint64 mixSettingsHash( uint64 settingsHash, string_view assetID ) const;
-        /** @brief 원본 @p sourcePath 가 쓰는 기능 @p listFeature 가 자리에 걸리면 자리마다 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const;
+        /** @brief 원본 @p sourcePath 가 쓰는 기능 @p features 가 자리에 걸리면 자리마다 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validate( string_view sourcePath, const vector<RenderPipelineFeature>& features ) const;
         /** @brief 올라온 데이터 파일 출처(`RenderFeatureSource`)마다 @p contentRoot 의 그 확장자 원본 가운데 범위 안의 것을 읽어 대조합니다. 하나라도 걸리거나 못 읽으면 false 입니다. 쿠킹 세션 밖에서 부릅니다. */
         [[nodiscard]] bool validateDataSources( const AbsolutePath& contentRoot ) const;
 
     private:
-        vector<SceneRenderFeatureGap> _listGap;
+        vector<SceneRenderFeatureGap> _gaps;
         const unordered_set<string>*  _pReachedAsset{ nullptr };
     };
 

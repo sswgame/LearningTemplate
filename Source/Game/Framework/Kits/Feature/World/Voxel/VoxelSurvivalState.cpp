@@ -219,8 +219,8 @@ namespace sw
         if ( _bag.has_value() == false || _crafter->getQueue().empty() )
             return;
         VoxelBagReceiver      receiver( *_bag );
-        vector<hashed_string> listFinished;
-        _crafter->update( deltaTime, *_bag, receiver, listFinished );
+        vector<hashed_string> finishedList;
+        _crafter->update( deltaTime, *_bag, receiver, finishedList );
     }
 
     int32 VoxelSurvivalState::getQueueSize() const

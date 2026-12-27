@@ -40,7 +40,7 @@ namespace sw
             /** @brief @p parent 아래의 `<Weapon>` 을 모두 읽어 @p inoutMode 의 무기 목록에 붙입니다. 하나라도 오류면 false 이고, 오류인 무기는 넣지 않습니다. */
             [[nodiscard]] static bool readWeapons( const XMLNode& parent, ValidationContext& context, MechModeDef& inoutMode )
             {
-                return GameDataXML::readChildrenInto( parent, "Weapon", inoutMode._listWeapon, [&]( const XMLNode& node )
+                return GameDataXML::readChildrenInto( parent, "Weapon", inoutMode._weaponList, [&]( const XMLNode& node )
                 { return readWeapon( node, context ); } );
             }
 
@@ -57,26 +57,26 @@ namespace sw
     int32 MechDef::computeSlotOffset( int32 mode ) const
     {
         int32 offset = 0;
-        for ( int32 index = 0; index < mode && index < static_cast<int32>( _listMode.size() ); ++index )
+        for ( int32 index = 0; index < mode && index < static_cast<int32>( _modes.size() ); ++index )
         {
-            offset += static_cast<int32>( _listMode[static_cast<size_t>( index )]._listWeapon.size() );
+            offset += static_cast<int32>( _modes[static_cast<size_t>( index )]._weaponList.size() );
         }
         return offset;
     }
 
     int32 MechDef::computeSlotCount() const
     {
-        return computeSlotOffset( static_cast<int32>( _listMode.size() ) );
+        return computeSlotOffset( static_cast<int32>( _modes.size() ) );
     }
 
     const MechWeaponSlotDef* MechDef::findSlot( int32 slotIndex ) const
     {
         int32 offset = 0;
-        for ( const MechModeDef& mode : _listMode )
+        for ( const MechModeDef& mode : _modes )
         {
-            const int32 count = static_cast<int32>( mode._listWeapon.size() );
+            const int32 count = static_cast<int32>( mode._weaponList.size() );
             if ( 0 <= slotIndex - offset && slotIndex - offset < count )
-                return &mode._listWeapon[static_cast<size_t>( slotIndex - offset )];
+                return &mode._weaponList[static_cast<size_t>( slotIndex - offset )];
             offset += count;
         }
         return nullptr;
@@ -86,7 +86,7 @@ namespace sw
         : _catalogMech{}
         , _catalogSkill{}
         , _catalogLivery{}
-        , _arrClassModifier{}
+        , _classModifiers{}
         , _deckCostLimit{ 0 }
     {
     }
@@ -100,22 +100,22 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _deckCostLimit = rootDef._deckCostLimit;
 
-        using Element                          = XMLCatalogElement<MechCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<MechCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&MechCatalog::loadMech>( "Mech" ),
             Element::of<&MechCatalog::loadClass>( "Class" ).uncounted(),
             Element::of<&MechCatalog::loadSkill>( "Skill" ).uncounted(),
             Element::of<&MechCatalog::loadLivery>( "Livery" ).uncounted(),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
         const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
-        if ( bDefRead == false || def._modifier.validateNames( MechModifierName::kArrClassName, "Class", context ) == false )
+        if ( bDefRead == false || def._modifier.validateNames( MechModifierName::kClassNames, "Class", context ) == false )
             return false;
-        _arrClassModifier[def._rangeClass] = def._modifier;
+        _classModifiers[def._rangeClass] = def._modifier;
         return true;
     }
 
@@ -135,7 +135,7 @@ namespace sw
                 context.addError( "MechCatalog.MechWeaponOutsideMode", "<Mech id=\"%#\"> has a <Weapon> outside its <Mode> - it would be dropped", def._id.c_str() );
                 bValid = false;
             }
-            bValid = GameDataXML::readChildrenInto( node, "Mode", def._listMode, [&]( const XMLNode& modeNode )
+            bValid = GameDataXML::readChildrenInto( node, "Mode", def._modes, [&]( const XMLNode& modeNode )
             {
                 PropertyReadResult<MechModeDef> read = XMLFields::readProperties<MechModeDef>( modeNode, context );
                 read._bValid                         = Internal::readWeapons( modeNode, context, read._value ) && read._bValid;
@@ -146,7 +146,7 @@ namespace sw
         {
             MechModeDef mode;
             bValid = Internal::readDefaultMode( node, def._singleModeSpeed, context, mode ) && bValid;
-            def._listMode.push_back( mode );
+            def._modes.push_back( mode );
         }
         if ( bValid == false )
         {
@@ -170,7 +170,7 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && skill._modifier.readAttributes( statNode, context ) == false )
             return false;
-        if ( skill._modifier.validateNames( MechModifierName::kArrSkillName, skill._id.c_str(), context ) == false )
+        if ( skill._modifier.validateNames( MechModifierName::kSkillNames, skill._id.c_str(), context ) == false )
             return false;
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }

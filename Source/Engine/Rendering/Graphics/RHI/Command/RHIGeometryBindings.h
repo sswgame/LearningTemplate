@@ -51,13 +51,13 @@ namespace sw
             RHIBufferBinding _binding;
             const void*      _pNative{ nullptr };
         };
-        Entry _arrVertexSlot[constant::render::kVertexBufferSlotCount];
+        Entry _vertexSlots[constant::render::kVertexBufferSlotCount];
         Entry _index;
 
         /** @brief 모든 칸을 "모름" 으로 둡니다. */
         void invalidate() { *this = RHINativeGeometryShadow{}; }
         /** @brief 정점 슬롯 @p slot 의 그림자를 @p binding · @p pNative 로 맞추고, 네이티브에 새로 걸어야 하면 true 를 돌려줍니다. */
-        [[nodiscard]] bool updateVertexSlot( uint32 slot, const RHIBufferBinding& binding, const void* pNative ) { return update( _arrVertexSlot[slot], binding, pNative ); }
+        [[nodiscard]] bool updateVertexSlot( uint32 slot, const RHIBufferBinding& binding, const void* pNative ) { return update( _vertexSlots[slot], binding, pNative ); }
         /** @brief 인덱스 버퍼의 그림자를 맞추고, 네이티브에 새로 걸어야 하면 true 를 돌려줍니다. */
         [[nodiscard]] bool updateIndexBuffer( const RHIBufferBinding& binding, const void* pNative ) { return update( _index, binding, pNative ); }
 
@@ -82,7 +82,7 @@ namespace sw
      */
     struct SW_API RHIGeometryBindings
     {
-        RHIBufferBinding _arrVertexSlot[constant::render::kVertexBufferSlotCount];
+        RHIBufferBinding _vertexSlots[constant::render::kVertexBufferSlotCount];
         RHIBufferBinding _index{ makeEmptyIndexBinding() };
 
         /** @brief 비운 인덱스 바인딩입니다. 초기값 · 잘못된 폭 · 버퍼 제거가 같은 값을 쓴다(셋이 따로 적혀 있었다). */
@@ -110,9 +110,9 @@ namespace sw
             {
                 if ( ( layout._slotMask & ( 1u << slot ) ) == 0 )
                     continue;
-                if ( bindSlot( slot, _arrVertexSlot[slot] ) == false )
+                if ( bindSlot( slot, _vertexSlots[slot] ) == false )
                 {
-                    diagnostics.reportDestroyedVertexBuffer( _arrVertexSlot[slot]._buffer );
+                    diagnostics.reportDestroyedVertexBuffer( _vertexSlots[slot]._buffer );
                     return false;
                 }
             }

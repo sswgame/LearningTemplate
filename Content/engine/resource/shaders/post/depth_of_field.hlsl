@@ -58,7 +58,7 @@ float computeBlurRadius( float viewDepth )
 static const uint  kDofGroupSize = 8u;
 static const int   kDofApron     = 12; // 타일 32x32 × float4 = 16 KB. 모든 목표 장치의 groupshared 하한(RHICapabilities::kMinComputeSharedMemoryBytes)이다
 static const uint  kDofTileSize  = kDofGroupSize + 2u * (uint)kDofApron;
-groupshared float4 s_arrDofTile[kDofTileSize * kDofTileSize];
+groupshared float4 s_dofTiles[kDofTileSize * kDofTileSize];
 
 /** @brief 텍셀 하나의 (색 rgb, 뷰 깊이)입니다. 깊이는 텍셀 중심에서 복원한다. */
 float4 loadColorDepth( int2 texel )
@@ -72,7 +72,7 @@ float4 fetchColorDepth( int2 texel, int2 tileOrigin )
 {
     const int2 local   = texel - tileOrigin;
     const bool bInTile = all( local >= int2( 0, 0 ) ) && all( local < int2( (int)kDofTileSize, (int)kDofTileSize ) );
-    return bInTile ? s_arrDofTile[(uint)local.y * kDofTileSize + (uint)local.x] : loadColorDepth( texel );
+    return bInTile ? s_dofTiles[(uint)local.y * kDofTileSize + (uint)local.x] : loadColorDepth( texel );
 }
 
 SW_NUMTHREADS( 8, 8, 1 )
@@ -81,7 +81,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const int2 tileOrigin = int2( groupID.xy * kDofGroupSize ) - int2( kDofApron, kDofApron );
     for ( uint slot = groupIndex; slot < kDofTileSize * kDofTileSize; slot += kDofGroupSize * kDofGroupSize )
     {
-        s_arrDofTile[slot] = loadColorDepth( tileOrigin + int2( slot % kDofTileSize, slot / kDofTileSize ) );
+        s_dofTiles[slot] = loadColorDepth( tileOrigin + int2( slot % kDofTileSize, slot / kDofTileSize ) );
     }
     GroupMemoryBarrierWithGroupSync();
 

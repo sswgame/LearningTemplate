@@ -20,14 +20,14 @@ namespace sw
     SceneSpatialGridSubsystem::SceneSpatialGridSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _moves{ manager }
-        , _mapSourceEntry{}
-        , _listMovedSource{}
-        , _arrPendingEntry{}
-        , _listEntry{}
+        , _sourceEntryMap{}
+        , _movedSources{}
+        , _pendingEntries{}
+        , _entryList{}
         , _freeEntry{}
-        , _listRemovedEntry{}
-        , _listLayer{}
-        , _listChange{}
+        , _removedEntries{}
+        , _layers{}
+        , _changes{}
         , _pJobLayer{ nullptr }
         , _jobLayerCount{ 0 }
         , _nextSequence{ 0 }
@@ -40,9 +40,9 @@ namespace sw
     SceneSpatialGridSubsystem::~SceneSpatialGridSubsystem()
     {
         waitBackBufferRebuild();
-        for ( const auto& pair : _mapSourceEntry )
+        for ( const auto& pair : _sourceEntryMap )
         {
-            _moves.untrack( _listEntry[pair.second]._sourceSlot, pair.first );
+            _moves.untrack( _entryList[pair.second]._sourceSlot, pair.first );
         }
     }
 
@@ -54,16 +54,16 @@ namespace sw
 
     uint32 SceneSpatialGridSubsystem::getOrCreateLayer( const SpatialGridLayerDesc& layer )
     {
-        for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
+        for ( uint32 layerIndex = 0; layerIndex < _layers.size(); ++layerIndex )
         {
-            Layer& found = _listLayer[layerIndex];
+            Layer& found = _layers[layerIndex];
             if ( found._key != layer._key )
                 continue;
             if ( found._plane != layer._plane || found._minUserCount != layer._minUserCount )
             {
                 // 모듈을 다시 올리면 같은 이름의 서술자가 새 값으로 온다. 옛 사용자가 모두 떠난 층이면 새 값을 받고,
                 // 쓰는 중이면 두 서술자가 한 이름을 다른 값으로 쓰는 것이라 오류를 남기고 옛 값을 지킨다(평면을 바꾸면 올린 자리가 모두 틀린다).
-                if ( found._listEntryIndex.empty() && found._userCount == 0 )
+                if ( found._entryIndices.empty() && found._userCount == 0 )
                 {
                     found._plane        = layer._plane;
                     found._minUserCount = layer._minUserCount;
@@ -83,31 +83,31 @@ namespace sw
         added._key          = layer._key;
         added._plane        = layer._plane;
         added._minUserCount = layer._minUserCount;
-        _listLayer.push_back( std::move( added ) );
-        return static_cast<uint32>( _listLayer.size() - 1 );
+        _layers.push_back( std::move( added ) );
+        return static_cast<uint32>( _layers.size() - 1 );
     }
 
     const SceneSpatialGridSubsystem::Layer* SceneSpatialGridSubsystem::findLayer( const SpatialGridLayerDesc& layer ) const
     {
-        return VectorUtil::findBy<&Layer::_key>( _listLayer, layer._key );
+        return VectorUtil::findBy<&Layer::_key>( _layers, layer._key );
     }
 
     SceneSpatialGridSubsystem::Entry* SceneSpatialGridSubsystem::resolve( SlotHandle entry )
     {
-        if ( entry.isValid() == false || entry.index() >= _listEntry.size() )
+        if ( entry.isValid() == false || entry.index() >= _entryList.size() )
             return nullptr;
-        Entry& found = _listEntry[entry.index()];
+        Entry& found = _entryList[entry.index()];
         return found._generation == entry.generation() && found._pKey != nullptr ? &found : nullptr;
     }
 
     SceneSpatialGridSubsystem::Change SceneSpatialGridSubsystem::makeInsertChange( uint32 entryIndex, uint32& outVersion ) const
     {
-        const Entry& entry = _listEntry[entryIndex];
+        const Entry& entry = _entryList[entryIndex];
         // 게임 스레드에서 읽는다 — 더티면 여기서 합성한다(`getWorldTransformVersion` · `getWorldPosition`).
         outVersion = entry._pSource->getWorldTransformVersion();
         float32 planeX{ 0.0f };
         float32 planeY{ 0.0f };
-        projectToPlane( _listLayer[entry._layerIndex]._plane, entry._pSource->getWorldPosition(), planeX, planeY );
+        projectToPlane( _layers[entry._layerIndex]._plane, entry._pSource->getWorldPosition(), planeX, planeY );
         Change change{};
         change._handle     = SlotHandle::make( entryIndex, entry._generation );
         change._layerIndex = entry._layerIndex;
@@ -122,30 +122,30 @@ namespace sw
     {
         uint32       version{ 0 };
         const Change change = makeInsertChange( entryIndex, version );
-        layer._arrGrid[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY ); // 없던 핸들이면 넣는다
-        _listEntry[entryIndex]._arrSeenVersion[_frontIndex] = version;
+        layer._grids[_frontIndex].update( change._handle, change._minX, change._minY, change._maxX, change._maxY ); // 없던 핸들이면 넣는다
+        _entryList[entryIndex]._seenVersions[_frontIndex] = version;
     }
 
     void SceneSpatialGridSubsystem::writeFrontLayer( Layer& layer )
     {
-        for ( const uint32 entryIndex : layer._listEntryIndex )
+        for ( const uint32 entryIndex : layer._entryIndices )
         {
-            if ( isSourceAlive( _listEntry[entryIndex] ) )
+            if ( isSourceAlive( _entryList[entryIndex] ) )
                 writeFrontEntry( layer, entryIndex );
         }
     }
 
     void SceneSpatialGridSubsystem::queueEntry( uint32 entryIndex )
     {
-        _arrPendingEntry[0].push_back( entryIndex );
-        _arrPendingEntry[1].push_back( entryIndex );
+        _pendingEntries[0].push_back( entryIndex );
+        _pendingEntries[1].push_back( entryIndex );
     }
 
     bool SceneSpatialGridSubsystem::growCellSize( uint32 layerIndex, float32 cellSize )
     {
-        if ( cellSize <= _listLayer[layerIndex]._cellSize )
+        if ( cellSize <= _layers[layerIndex]._cellSize )
             return false;
-        _listLayer[layerIndex]._cellSize = cellSize;
+        _layers[layerIndex]._cellSize = cellSize;
         refreshLayer( layerIndex );
         return true;
     }
@@ -155,27 +155,27 @@ namespace sw
         waitBackBufferRebuild();
         SW_ASSERT( extent >= 0.0f );
         const uint32 layerIndex = getOrCreateLayer( layer );
-        const uint32 entryIndex = _freeEntry.reserve( _listEntry );
-        if ( entryIndex >= _listEntry.size() )
-            _listEntry.emplace_back();
-        Layer& addedLayer        = _listLayer[layerIndex];
-        Entry& entry             = _listEntry[entryIndex];
-        entry._pKey              = &key;
-        entry._pSource           = &source;
-        entry._sourceSlot        = source.getTransformSlot();
-        entry._sequence          = _nextSequence++;
-        entry._extent            = extent;
-        entry._layerIndex        = layerIndex;
-        entry._positionInLayer   = static_cast<uint32>( addedLayer._listEntryIndex.size() );
-        entry._arrSeenVersion[0] = 0;
-        entry._arrSeenVersion[1] = 0;
-        addedLayer._listEntryIndex.push_back( entryIndex );
+        const uint32 entryIndex = _freeEntry.reserve( _entryList );
+        if ( entryIndex >= _entryList.size() )
+            _entryList.emplace_back();
+        Layer& addedLayer      = _layers[layerIndex];
+        Entry& entry           = _entryList[entryIndex];
+        entry._pKey            = &key;
+        entry._pSource         = &source;
+        entry._sourceSlot      = source.getTransformSlot();
+        entry._sequence        = _nextSequence++;
+        entry._extent          = extent;
+        entry._layerIndex      = layerIndex;
+        entry._positionInLayer = static_cast<uint32>( addedLayer._entryIndices.size() );
+        entry._seenVersions[0] = 0;
+        entry._seenVersions[1] = 0;
+        addedLayer._entryIndices.push_back( entryIndex );
         linkSource( entryIndex );
         queueEntry( entryIndex ); // 같은 소스의 둘째 항목은 움직임 줄에 새로 서지 않는다
 
         // 셀이 커지면 새 항목도 다시 짓는 앞 버퍼에 든다.
         const bool bGrown = growCellSize( layerIndex, extent * 2.0f );
-        if ( bGrown == false && addedLayer._arrBuiltCell[_frontIndex] > 0.0f )
+        if ( bGrown == false && addedLayer._builtCells[_frontIndex] > 0.0f )
             writeFrontEntry( addedLayer, entryIndex );
         return SlotHandle::make( entryIndex, entry._generation );
     }
@@ -187,19 +187,19 @@ namespace sw
         inoutEntry    = SlotHandle{};
         if ( pEntry == nullptr )
             return;
-        const uint32 entryIndex = static_cast<uint32>( pEntry - _listEntry.data() );
-        Layer&       layer      = _listLayer[pEntry->_layerIndex];
+        const uint32 entryIndex = static_cast<uint32>( pEntry - _entryList.data() );
+        Layer&       layer      = _layers[pEntry->_layerIndex];
         // 층 목록에서 끝 칸과 바꿔 뺀다(순서는 `_sequence` 가 든다).
-        const uint32 lastEntryIndex                     = layer._listEntryIndex.back();
-        layer._listEntryIndex[pEntry->_positionInLayer] = lastEntryIndex;
-        _listEntry[lastEntryIndex]._positionInLayer     = pEntry->_positionInLayer;
-        layer._listEntryIndex.pop_back();
+        const uint32 lastEntryIndex                   = layer._entryIndices.back();
+        layer._entryIndices[pEntry->_positionInLayer] = lastEntryIndex;
+        _entryList[lastEntryIndex]._positionInLayer   = pEntry->_positionInLayer;
+        layer._entryIndices.pop_back();
         // 앞 버퍼는 지금 뺀다 — 같은 프레임의 질의가 지울 컴포넌트를 받지 않는다. 뒤 버퍼는 다음 일이 빼고, 칸은 그 뒤에 다시 쓴다.
-        layer._arrGrid[_frontIndex].remove( SlotHandle::make( entryIndex, pEntry->_generation ) );
+        layer._grids[_frontIndex].remove( SlotHandle::make( entryIndex, pEntry->_generation ) );
         unlinkSource( entryIndex );
         pEntry->_pKey    = nullptr;
         pEntry->_pSource = nullptr;
-        _listRemovedEntry.push_back( entryIndex );
+        _removedEntries.push_back( entryIndex );
     }
 
     void SceneSpatialGridSubsystem::setExtent( SlotHandle entry, float32 extent )
@@ -212,13 +212,13 @@ namespace sw
             return;
         pEntry->_extent = extent;
         // 두 버퍼 모두 다시 넣는다 — 앞은 지금, 뒤는 다음 일이(본 번호를 지운다).
-        pEntry->_arrSeenVersion[0] = 0;
-        pEntry->_arrSeenVersion[1] = 0;
+        pEntry->_seenVersions[0] = 0;
+        pEntry->_seenVersions[1] = 0;
         queueEntry( entry.index() );
         if ( growCellSize( pEntry->_layerIndex, extent * 2.0f ) )
             return;
-        Layer& layer = _listLayer[pEntry->_layerIndex];
-        if ( layer._arrBuiltCell[_frontIndex] > 0.0f && isSourceAlive( *pEntry ) )
+        Layer& layer = _layers[pEntry->_layerIndex];
+        if ( layer._builtCells[_frontIndex] > 0.0f && isSourceAlive( *pEntry ) )
             writeFrontEntry( layer, entry.index() );
     }
 
@@ -226,7 +226,7 @@ namespace sw
     {
         waitBackBufferRebuild();
         const uint32 layerIndex = getOrCreateLayer( layer );
-        ++_listLayer[layerIndex]._userCount;
+        ++_layers[layerIndex]._userCount;
         refreshLayer( layerIndex );
     }
 
@@ -234,10 +234,10 @@ namespace sw
     {
         waitBackBufferRebuild();
         const uint32 layerIndex = getOrCreateLayer( layer );
-        SW_ASSERT( _listLayer[layerIndex]._userCount > 0 );
-        if ( _listLayer[layerIndex]._userCount == 0 )
+        SW_ASSERT( _layers[layerIndex]._userCount > 0 );
+        if ( _layers[layerIndex]._userCount == 0 )
             return;
-        --_listLayer[layerIndex]._userCount;
+        --_layers[layerIndex]._userCount;
         refreshLayer( layerIndex );
     }
 
@@ -249,7 +249,7 @@ namespace sw
 
     void SceneSpatialGridSubsystem::refreshLayer( uint32 layerIndex )
     {
-        Layer&      layer = _listLayer[layerIndex];
+        Layer&      layer = _layers[layerIndex];
         const uint8 front = _frontIndex;
         const uint8 back  = static_cast<uint8>( 1u - front );
         if ( layer.needsGrid() == false )
@@ -257,31 +257,31 @@ namespace sw
             // 맞추지 않는 층은 두 버퍼를 놓는다 — 다시 맞출 때 처음부터 짓는다.
             for ( uint8 bufferIndex = 0; bufferIndex < 2; ++bufferIndex )
             {
-                layer._arrGrid[bufferIndex]      = SpatialHashGrid2D{};
-                layer._arrBuiltCell[bufferIndex] = 0.0f;
+                layer._grids[bufferIndex]      = SpatialHashGrid2D{};
+                layer._builtCells[bufferIndex] = 0.0f;
             }
             return;
         }
-        if ( layer._arrBuiltCell[front] == layer._cellSize )
+        if ( layer._builtCells[front] == layer._cellSize )
             return;
         // 앞 버퍼를 지금 셀로 다시 짓는다(게임 스레드 — 셀은 커지기만 해서 드물다). 뒤 버퍼는 다음 일이 새 셀로 다시 짓는다.
-        layer._arrGrid[front]      = layer.makeGrid();
-        layer._arrBuiltCell[front] = layer._cellSize;
-        layer._arrBuiltCell[back]  = 0.0f;
+        layer._grids[front]      = layer.makeGrid();
+        layer._builtCells[front] = layer._cellSize;
+        layer._builtCells[back]  = 0.0f;
         writeFrontLayer( layer );
     }
 
     bool SceneSpatialGridSubsystem::isActive( const SpatialGridLayerDesc& layer ) const
     {
         const Layer* pLayer = findLayer( layer );
-        return pLayer != nullptr && pLayer->_arrBuiltCell[_frontIndex] > 0.0f;
+        return pLayer != nullptr && pLayer->_builtCells[_frontIndex] > 0.0f;
     }
 
-    void SceneSpatialGridSubsystem::collectHandles( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, HandleList& outListHandle ) const
+    void SceneSpatialGridSubsystem::collectHandles( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, HandleList& outHandles ) const
     {
-        outListHandle.clear();
+        outHandles.clear();
         const Layer* pLayer = findLayer( layer );
-        SW_ASSERT( pLayer != nullptr && pLayer->_arrBuiltCell[_frontIndex] > 0.0f );
+        SW_ASSERT( pLayer != nullptr && pLayer->_builtCells[_frontIndex] > 0.0f );
         if ( pLayer == nullptr )
             return;
         // 질의마다 제 버퍼다. 병렬 틱이 같은 격자를 동시에 읽는다(AI 시각 · 상호작용 · 존이 틱마다 묻는다).
@@ -290,11 +290,11 @@ namespace sw
             float2{MathUtil::min( minX, maxX ), MathUtil::min( minY, maxY )},
             float2{MathUtil::max( minX, maxX ), MathUtil::max( minY, maxY )}
         };
-        pLayer->_arrGrid[_frontIndex].visitAABB( bounds, [&outListHandle]( SlotHandle handle )
-        { outListHandle.push_back( handle ); } );
-        VectorUtil::sortUnique( outListHandle, [this]( SlotHandle left, SlotHandle right )
+        pLayer->_grids[_frontIndex].visitAABB( bounds, [&outHandles]( SlotHandle handle )
+        { outHandles.push_back( handle ); } );
+        VectorUtil::sortUnique( outHandles, [this]( SlotHandle left, SlotHandle right )
         {
-            return _listEntry[left.index()]._sequence < _listEntry[right.index()]._sequence;
+            return _entryList[left.index()]._sequence < _entryList[right.index()]._sequence;
         } );
     }
 
@@ -315,51 +315,51 @@ namespace sw
         waitBackBufferRebuild();
         collectMovedEntries();
         const uint8 back = static_cast<uint8>( 1u - _frontIndex );
-        _listChange.clear();
-        for ( const uint32 entryIndex : _listRemovedEntry )
+        _changes.clear();
+        for ( const uint32 entryIndex : _removedEntries )
         {
             Change change{};
-            change._handle     = SlotHandle::make( entryIndex, _listEntry[entryIndex]._generation );
-            change._layerIndex = _listEntry[entryIndex]._layerIndex;
+            change._handle     = SlotHandle::make( entryIndex, _entryList[entryIndex]._generation );
+            change._layerIndex = _entryList[entryIndex]._layerIndex;
             change._bRemove    = SW_TRUE;
-            _listChange.push_back( change );
+            _changes.push_back( change );
         }
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
             layer._bRebuildBack = SW_FALSE;
             if ( layer.needsGrid() == false )
                 continue;
             // 셀이 바뀐 뒤 버퍼는 처음부터 다시 짓는다 — 모든 항목을 넣는다.
-            if ( layer._arrBuiltCell[back] == layer._cellSize )
+            if ( layer._builtCells[back] == layer._cellSize )
                 continue;
             layer._bRebuildBack = SW_TRUE;
-            for ( const uint32 entryIndex : layer._listEntryIndex )
+            for ( const uint32 entryIndex : layer._entryIndices )
             {
-                if ( isSourceAlive( _listEntry[entryIndex] ) == false )
+                if ( isSourceAlive( _entryList[entryIndex] ) == false )
                     continue;
                 uint32 seenVersion{ 0 };
-                _listChange.push_back( makeInsertChange( entryIndex, seenVersion ) );
-                _listEntry[entryIndex]._arrSeenVersion[back] = seenVersion;
+                _changes.push_back( makeInsertChange( entryIndex, seenVersion ) );
+                _entryList[entryIndex]._seenVersions[back] = seenVersion;
             }
-            layer._arrBuiltCell[back] = layer._cellSize;
+            layer._builtCells[back] = layer._cellSize;
         }
         // 움직였거나(`collectMovedEntries`) 반 크기가 바뀐 항목만 고쳐 넣는다 — 다시 짓는 층의 것은 위에서 이미 넣어 본 번호가 같다.
-        for ( const uint32 entryIndex : _arrPendingEntry[back] )
+        for ( const uint32 entryIndex : _pendingEntries[back] )
         {
-            Entry&     entry = _listEntry[entryIndex];
-            const bool bSkip = entry._pKey == nullptr || _listLayer[entry._layerIndex].needsGrid() == false || isSourceAlive( entry ) == false;
+            Entry&     entry = _entryList[entryIndex];
+            const bool bSkip = entry._pKey == nullptr || _layers[entry._layerIndex].needsGrid() == false || isSourceAlive( entry ) == false;
             if ( bSkip )
                 continue; // 뺀 칸이거나 소스가 사라졌거나 맞추지 않는 층이다 — 다시 맞출 때 처음부터 짓는다
-            if ( entry._arrSeenVersion[back] == entry._pSource->getWorldTransformVersion() )
+            if ( entry._seenVersions[back] == entry._pSource->getWorldTransformVersion() )
                 continue;
             uint32 seenVersion{ 0 };
-            _listChange.push_back( makeInsertChange( entryIndex, seenVersion ) );
-            entry._arrSeenVersion[back] = seenVersion;
+            _changes.push_back( makeInsertChange( entryIndex, seenVersion ) );
+            entry._seenVersions[back] = seenVersion;
         }
-        _arrPendingEntry[back].clear();
+        _pendingEntries[back].clear();
         // 넘긴 일은 이 배열만 본다 — 일이 도는 동안 층 벡터의 구조는 바뀌지 않고(새 층은 `getOrCreateLayer` 가 일을 기다린 뒤 더한다), 일은 층마다 뒤 버퍼 칸만 쓴다.
-        _pJobLayer     = _listLayer.data();
-        _jobLayerCount = static_cast<uint32>( _listLayer.size() );
+        _pJobLayer     = _layers.data();
+        _jobLayerCount = static_cast<uint32>( _layers.size() );
         _job.launch( SW_DELEGATE_METHOD( TaskDelegate, &SceneSpatialGridSubsystem::rebuildBackBuffer, this ) );
     }
 
@@ -368,13 +368,13 @@ namespace sw
         // 프레임 단계에서는 이미 펼쳐져 있다. 그 밖에서 부르면(도구 · 테스트) 쓴 자리를 먼저 펼쳐야 움직임이 줄에 선다.
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
-        _moves.takeMoved( _listMovedSource );
-        for ( const SceneComponent* pSource : _listMovedSource )
+        _moves.takeMoved( _movedSources );
+        for ( const SceneComponent* pSource : _movedSources )
         {
-            const auto it = _mapSourceEntry.find( pSource );
-            if ( it == _mapSourceEntry.end() )
+            const auto it = _sourceEntryMap.find( pSource );
+            if ( it == _sourceEntryMap.end() )
                 continue;
-            for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _listEntry[entryIndex]._nextOfSource )
+            for ( uint32 entryIndex = it->second; entryIndex != constant::invalid_index::kUint32; entryIndex = _entryList[entryIndex]._nextOfSource )
             {
                 queueEntry( entryIndex );
             }
@@ -383,32 +383,32 @@ namespace sw
 
     void SceneSpatialGridSubsystem::linkSource( uint32 entryIndex )
     {
-        Entry&     entry = _listEntry[entryIndex];
-        const auto it    = _mapSourceEntry.find( entry._pSource );
+        Entry&     entry = _entryList[entryIndex];
+        const auto it    = _sourceEntryMap.find( entry._pSource );
         _moves.track( *entry._pSource ); // 이미 듣고 있으면 그대로다 — 옛 소스가 사라진 주소를 새 소스가 받았어도 듣는다
-        entry._nextOfSource = it != _mapSourceEntry.end() ? it->second : constant::invalid_index::kUint32;
-        if ( it != _mapSourceEntry.end() )
+        entry._nextOfSource = it != _sourceEntryMap.end() ? it->second : constant::invalid_index::kUint32;
+        if ( it != _sourceEntryMap.end() )
             it->second = entryIndex;
         else
-            _mapSourceEntry[entry._pSource] = entryIndex;
+            _sourceEntryMap[entry._pSource] = entryIndex;
     }
 
     void SceneSpatialGridSubsystem::unlinkSource( uint32 entryIndex )
     {
-        Entry&     entry = _listEntry[entryIndex];
-        const auto it    = _mapSourceEntry.find( entry._pSource );
-        SW_ASSERT( it != _mapSourceEntry.end() );
+        Entry&     entry = _entryList[entryIndex];
+        const auto it    = _sourceEntryMap.find( entry._pSource );
+        SW_ASSERT( it != _sourceEntryMap.end() );
         uint32* pLink = &it->second;
         while ( *pLink != entryIndex )
         {
-            pLink = &_listEntry[*pLink]._nextOfSource;
+            pLink = &_entryList[*pLink]._nextOfSource;
         }
         *pLink              = entry._nextOfSource;
         entry._nextOfSource = constant::invalid_index::kUint32;
         if ( it->second != constant::invalid_index::kUint32 )
             return;
         _moves.untrack( entry._sourceSlot, entry._pSource );
-        _mapSourceEntry.erase( it );
+        _sourceEntryMap.erase( it );
     }
 
     void SceneSpatialGridSubsystem::rebuildBackBuffer()
@@ -418,12 +418,12 @@ namespace sw
         {
             Layer& layer = _pJobLayer[layerIndex];
             if ( layer._bRebuildBack == SW_TRUE )
-                layer._arrGrid[back] = layer.makeGrid();
+                layer._grids[back] = layer.makeGrid();
         }
-        for ( const Change& change : _listChange )
+        for ( const Change& change : _changes )
         {
             SW_ASSERT( change._layerIndex < _jobLayerCount );
-            SpatialHashGrid2D& grid = _pJobLayer[change._layerIndex]._arrGrid[back];
+            SpatialHashGrid2D& grid = _pJobLayer[change._layerIndex]._grids[back];
             if ( change._bRemove == SW_TRUE )
                 grid.remove( change._handle );
             else
@@ -435,15 +435,15 @@ namespace sw
     {
         if ( _job.finish() == false )
             return;
-        _appliedChangeCount.add( _listChange.size() );
-        _listChange.clear();
+        _appliedChangeCount.add( _changes.size() );
+        _changes.clear();
         // 뒤 버퍼에서도 뺐다 — 칸을 다시 쓸 수 있다(세대를 올려 옛 핸들을 무효로).
-        for ( const uint32 entryIndex : _listRemovedEntry )
+        for ( const uint32 entryIndex : _removedEntries )
         {
-            ++_listEntry[entryIndex]._generation;
+            ++_entryList[entryIndex]._generation;
             _freeEntry.push( entryIndex );
         }
-        _listRemovedEntry.clear();
+        _removedEntries.clear();
         _frontIndex = static_cast<uint8>( 1u - _frontIndex );
     }
 
@@ -465,9 +465,9 @@ namespace sw
     void SceneSpatialGridSubsystem::refreshFrontBuffer()
     {
         waitBackBufferRebuild();
-        for ( Layer& layer : _listLayer )
+        for ( Layer& layer : _layers )
         {
-            if ( layer._arrBuiltCell[_frontIndex] > 0.0f )
+            if ( layer._builtCells[_frontIndex] > 0.0f )
                 writeFrontLayer( layer );
         }
     }

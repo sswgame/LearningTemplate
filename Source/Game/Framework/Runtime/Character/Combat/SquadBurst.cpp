@@ -34,22 +34,22 @@ namespace sw
             _stage = 0;
     }
 
-    int32 SquadBurst::computeSyncedLevel( const vector<int32>& listLevel, int32 ownLevel, int32 topCount )
+    int32 SquadBurst::computeSyncedLevel( const vector<int32>& levels, int32 ownLevel, int32 topCount )
     {
-        if ( topCount <= 0 || static_cast<int32>( listLevel.size() ) < topCount )
+        if ( topCount <= 0 || static_cast<int32>( levels.size() ) < topCount )
             return ownLevel;
-        vector<int32> listSorted = listLevel;
-        VectorUtil::sort( listSorted );
-        return MathUtil::max( ownLevel, listSorted[listSorted.size() - static_cast<size_t>( topCount )] );
+        vector<int32> sortedList = levels;
+        VectorUtil::sort( sortedList );
+        return MathUtil::max( ownLevel, sortedList[sortedList.size() - static_cast<size_t>( topCount )] );
     }
 
-    float32 SquadBurst::computeFormationBonus( const vector<hashed_string>& listTag )
+    float32 SquadBurst::computeFormationBonus( const vector<hashed_string>& tags )
     {
         int32 best = 0;
-        for ( const hashed_string& tag : listTag )
+        for ( const hashed_string& tag : tags )
         {
             int32 count = 0;
-            for ( const hashed_string& other : listTag )
+            for ( const hashed_string& other : tags )
             {
                 count += other == tag ? 1 : 0;
             }
@@ -57,6 +57,6 @@ namespace sw
         }
         if ( best < kFormationMinCount )
             return kNoFormationBonus;
-        return best == static_cast<int32>( listTag.size() ) ? kFullFormationBonus : kPartialFormationBonus;
+        return best == static_cast<int32>( tags.size() ) ? kFullFormationBonus : kPartialFormationBonus;
     }
 } // namespace sw

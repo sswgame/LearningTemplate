@@ -44,8 +44,8 @@ namespace sw::editor
          * @brief 씬은 쿠커가 쿠킹하는 이름만이다(`AssetCookPath`). 에디터가 접미사를 따로 적으면 쿠커가 쿠킹하지 않는 이름(`_scene.xml`, 아무 `.xml`,
          *        확장자 없는 `.scene`)도 씬으로 열고 저장하게 되어 에디터에서는 되고 배포본에는 없다.
          */
-        const EditorAssetMatchRule kArrSceneRule[] = { EditorAssetMatchRule::cookableSource( SceneDocument::kAssetType ) };
+        const EditorAssetMatchRule kSceneRules[] = { EditorAssetMatchRule::cookableSource( SceneDocument::kAssetType ) };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Scene, SceneDocument::kAssetType.getNameText(), 100, "Scene", "Scenes", nullptr, SW_EDITOR_ICON_NAME( "Scene" ), SW_THEME_COLOR_KEY( "Base", "Accent" ), true, false, kArrSceneRule, &kSceneTemplate, &s_sceneActions );
+    SW_EDITOR_ASSET_TYPE( Scene, SceneDocument::kAssetType.getNameText(), 100, "Scene", "Scenes", nullptr, SW_EDITOR_ICON_NAME( "Scene" ), SW_THEME_COLOR_KEY( "Base", "Accent" ), true, false, kSceneRules, &kSceneTemplate, &s_sceneActions );
 } // namespace sw::editor

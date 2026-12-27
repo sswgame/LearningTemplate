@@ -128,14 +128,14 @@ SW_TEST_CASE( RenderFrameSettingsTest, FrozenCullingHoldsOnlyTheFrustum )
     RenderView view{};
     view.setViewProjection( float4x4{}, true );
     SW_EXPECT_EQUAL( uint8{ SW_TRUE }, view._bHasFrustum );
-    const float32 heldDistance = view._frustum._arrPlane[0]._w;
+    const float32 heldDistance = view._frustum._planes[0]._w;
 
     view.setViewProjection( moved, true );
     SW_EXPECT_NEAR( 5.0f, view._viewProj._41, 1.0e-6f );
-    SW_EXPECT_NEAR( heldDistance, view._frustum._arrPlane[0]._w, 1.0e-6f );
+    SW_EXPECT_NEAR( heldDistance, view._frustum._planes[0]._w, 1.0e-6f );
 
     view.setViewProjection( moved, false );
-    SW_EXPECT_TRUE( MathUtil::abs( view._frustum._arrPlane[0]._w - heldDistance ) > 1.0e-3f );
+    SW_EXPECT_TRUE( MathUtil::abs( view._frustum._planes[0]._w - heldDistance ) > 1.0e-3f );
 }
 
 SW_TEST_FILE_END()

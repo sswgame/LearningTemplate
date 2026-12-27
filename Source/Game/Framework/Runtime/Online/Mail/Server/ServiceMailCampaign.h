@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceMailConstant::kMaxAttachmentCount )
-        vector<LedgerAssetAmount> _listAttachment{};
+        vector<LedgerAssetAmount> _attachments{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
         string _titleKey{};
         PROPERTY( MaxCount = ServiceMailConstant::kMaxBodySize )
@@ -84,8 +84,8 @@ namespace sw
 
         /** @brief 캠페인을 붙입니다("없어야 한다"). 규칙 위반(id 0, 기간, 첨부 수, 금액, 글 길이)은 false 이고 아무것도 붙이지 않는다. */
         [[nodiscard]] static bool stageCreate( const ServiceMailCampaign& campaign, ServiceTransaction& inoutTransaction );
-        /** @brief 모든 캠페인(id 순)을 @p outListCampaign 뒤에 붙입니다. 서비스가 주기마다 읽어 둡니다. 읽지 못한 레코드는 오류 로그와 함께 건너뛴다. */
-        [[nodiscard]] static ServiceStoreResult listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outListCampaign );
+        /** @brief 모든 캠페인(id 순)을 @p outCampaigns 뒤에 붙입니다. 서비스가 주기마다 읽어 둡니다. 읽지 못한 레코드는 오류 로그와 함께 건너뛴다. */
+        [[nodiscard]] static ServiceStoreResult listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outCampaigns );
         /** @brief 받은 캠페인 레코드를 읽습니다. 깨졌으면(표가 오류 로그를 남긴다) false 입니다. */
         [[nodiscard]] static bool decode( const ServiceRecord& raw, ServiceMailCampaign& outCampaign );
     };

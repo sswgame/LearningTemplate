@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ParkStaff">
 	<GameObject _schemaVersion="0" _name="ParkStaff" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<MeshImpostorComponent _localID="7380074213831960578" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

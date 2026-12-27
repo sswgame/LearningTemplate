@@ -48,16 +48,16 @@ namespace sw
         static constexpr uint32 kMaxWaveCount = SW_GERSTNER_WAVE_COUNT;
 
         /** @brief 수평 원점 (x, z) 의 점이 시간 @p time 에 옮겨 가는 변위(x, y, z)입니다. */
-        static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
+        static float3 computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount] );
         /** @brief 수평 원점 (x, z) 의 옮겨 간 점에서의 수면 노멀입니다. */
-        static float3 computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] );
+        static float3 computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount] );
         /**
          * @brief 월드 (x, z) 의 수면 높이(기준면 0 에 대한 변위)를 구합니다. 그 위치로 옮겨 오는 원점을 고정점 반복 @p iterationCount 번으로 찾습니다.
          * @param pOutOrigin 찾은 원점입니다(nullptr 이면 버립니다). 노멀은 이 원점으로 `computeNormal` 을 호출해 구합니다.
          */
-        static float32 computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount = 4,
+        static float32 computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount], uint32 iterationCount = 4,
                                              float2* pOutOrigin = nullptr );
         /** @brief 파도 수(진폭 > 0 인 슬롯)를 반환합니다. 가파름 Q 를 나누는 수입니다. */
-        static uint32 countActiveWaves( const float4 ( &arrWave )[kMaxWaveCount] );
+        static uint32 countActiveWaves( const float4 ( &waves )[kMaxWaveCount] );
     };
 } // namespace sw

@@ -62,8 +62,8 @@ namespace sw
         Duration           _delay;
         ClockReference     _clock;
         mutex              _mutex;
-        deque<DelayedItem> _listItem;       ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
-        int64              _queuedBytes;    ///< `_listItem` 의 바이트 합(`_mutex` 아래)
+        deque<DelayedItem> _itemList;       ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
+        int64              _queuedBytes;    ///< `_itemList` 의 바이트 합(`_mutex` 아래)
         int64              _maxQueuedBytes; ///< `initialize` 가 설정의 `_maxQueuedSendBytes` 로 정한다
         StopSource         _stop;
         uint8              _bManualPoll;

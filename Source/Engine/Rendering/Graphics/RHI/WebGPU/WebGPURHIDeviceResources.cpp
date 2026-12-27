@@ -71,7 +71,7 @@ namespace sw
                 WGPUTextureFormat _format;
             };
             /** @brief WGSL 저장 텍셀 형식(핵심 17 개 + `texture-formats-tier1`). https://www.w3.org/TR/WGSL/#storage-texel-formats */
-            static constexpr StorageTexelFormatRow kArrStorageTexelFormat[] = {
+            static constexpr StorageTexelFormatRow kStorageTexelFormats[] = {
                 {   "rgba8unorm",    WGPUTextureFormat_RGBA8Unorm},
                 {   "rgba8snorm",    WGPUTextureFormat_RGBA8Snorm},
                 {    "rgba8uint",     WGPUTextureFormat_RGBA8Uint},
@@ -212,7 +212,7 @@ namespace sw
                     {
                         outEntry.storageTexture.access        = toStorageAccess( binding._access );
                         outEntry.storageTexture.viewDimension = toViewDimension( binding._dimension );
-                        for ( const StorageTexelFormatRow& row : kArrStorageTexelFormat )
+                        for ( const StorageTexelFormatRow& row : kStorageTexelFormats )
                         {
                             if ( row._name == binding._texelFormat )
                             {
@@ -240,7 +240,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 셰이더 · 파이프라인
     // ------------------------------------------------------------------------------
-    WebGPUOwned<WGPUShaderModule> WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutListLayoutEntry )
+    WebGPUOwned<WGPUShaderModule> WebGPURHIDevice::createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, WGPUShaderStage stage, vector<WGPUBindGroupLayoutEntry>& inoutLayoutEntries )
     {
         using Internal = WebGPURHIDeviceResourcesInternal;
         string_view wgsl;
@@ -249,14 +249,14 @@ namespace sw
             SW_LOG_ERROR_ID( "WebGPU.NotShaderContainer", "WebGPU: '%#' is not a WebGPU shader container (cook the shaders for the WebGPU backend)", pLabel );
             return {};
         }
-        vector<WebGPUShaderBinding> listBinding;
-        const expected<void>        collected = WebGPUShaderContainer::collectBindings( wgsl, listBinding );
+        vector<WebGPUShaderBinding> bindings;
+        const expected<void>        collected = WebGPUShaderContainer::collectBindings( wgsl, bindings );
         if ( collected.has_value() == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.ShaderBindingUnreadable", "WebGPU: '%#' - %#", pLabel, collected.error() );
             return {};
         }
-        for ( const WebGPUShaderBinding& binding : listBinding )
+        for ( const WebGPUShaderBinding& binding : bindings )
         {
             WGPUBindGroupLayoutEntry entry{};
             if ( Internal::fillLayoutEntry( binding, stage, entry ) == false )
@@ -264,11 +264,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "WebGPU.StorageTexelFormatUnknown", "WebGPU: '%#' binding %# uses the storage texel format '%#' the backend does not map", pLabel, binding._binding, binding._texelFormat );
                 return {};
             }
-            WGPUBindGroupLayoutEntry* const pSame = VectorUtil::findIf( inoutListLayoutEntry, [&entry]( const WGPUBindGroupLayoutEntry& other )
+            WGPUBindGroupLayoutEntry* const pSame = VectorUtil::findIf( inoutLayoutEntries, [&entry]( const WGPUBindGroupLayoutEntry& other )
             { return other.binding == entry.binding; } );
             if ( pSame == nullptr )
             {
-                inoutListLayoutEntry.push_back( entry );
+                inoutLayoutEntries.push_back( entry );
                 continue;
             }
             // 정점 · 픽셀 셰이더가 같은 번호를 다르게 선언했으면 한 레이아웃 항목으로 합칠 수 없다(쿠커가 같은 binding_slots 로 굽는 한 생기지 않는다).
@@ -279,7 +279,7 @@ namespace sw
             }
             pSame->visibility |= stage;
         }
-        VectorUtil::sort( inoutListLayoutEntry, []( const WGPUBindGroupLayoutEntry& left, const WGPUBindGroupLayoutEntry& right )
+        VectorUtil::sort( inoutLayoutEntries, []( const WGPUBindGroupLayoutEntry& left, const WGPUBindGroupLayoutEntry& right )
         { return left.binding < right.binding; } );
 
         WGPUShaderSourceWGSL source{};
@@ -291,9 +291,9 @@ namespace sw
         return WebGPUOwned<WGPUShaderModule>{ wgpuDeviceCreateShaderModule( _device.get(), &desc ) };
     }
 
-    WebGPUOwned<WGPUPipelineLayout> WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& listLayoutEntry, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord )
+    WebGPUOwned<WGPUPipelineLayout> WebGPURHIDevice::createPipelineLayout( vector<WGPUBindGroupLayoutEntry>& layoutEntries, const utf8* pLabel, WebGPUPipelineRecord& inoutRecord )
     {
-        if ( listLayoutEntry.empty() )
+        if ( layoutEntries.empty() )
             return {};
         // 루트 상수 칸은 그리기마다 링 칸이 바뀐다 — 한도 안에 먼저 든다. 나머지 상수 버퍼(이름 바꾼 칸 · 페이지 구간)는 번호 차례로 남은 자리까지 둔다.
         uint32     dynamicCount = 0;
@@ -306,24 +306,24 @@ namespace sw
             ++dynamicCount;
         };
         constexpr uint32                kRootBinding = shaderslot::wgpu::kBShift + shaderslot::kRootConstantEmulationSlot;
-        WGPUBindGroupLayoutEntry* const pRoot        = VectorUtil::findIf( listLayoutEntry, []( const WGPUBindGroupLayoutEntry& entry )
+        WGPUBindGroupLayoutEntry* const pRoot        = VectorUtil::findIf( layoutEntries, []( const WGPUBindGroupLayoutEntry& entry )
         { return entry.binding == kRootBinding; } );
         if ( pRoot != nullptr )
             markDynamic( *pRoot );
-        for ( WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
+        for ( WGPUBindGroupLayoutEntry& entry : layoutEntries )
         {
             markDynamic( entry );
         }
 
         WGPUBindGroupLayoutDescriptor groupDesc{};
         groupDesc.label      = WebGPURHIUtil::toStringView( pLabel );
-        groupDesc.entryCount = listLayoutEntry.size();
-        groupDesc.entries    = listLayoutEntry.data();
+        groupDesc.entryCount = layoutEntries.size();
+        groupDesc.entries    = layoutEntries.data();
         inoutRecord._groupLayout.reset( wgpuDeviceCreateBindGroupLayout( _device.get(), &groupDesc ) );
-        inoutRecord._listBinding.reserve( listLayoutEntry.size() );
-        for ( const WGPUBindGroupLayoutEntry& entry : listLayoutEntry )
+        inoutRecord._bindingList.reserve( layoutEntries.size() );
+        for ( const WGPUBindGroupLayoutEntry& entry : layoutEntries )
         {
-            inoutRecord._listBinding.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
+            inoutRecord._bindingList.push_back( WebGPUPipelineBinding{ entry.binding, static_cast<uint8>( entry.buffer.hasDynamicOffset != 0 ? SW_TRUE : SW_FALSE ) } );
         }
         const WGPUBindGroupLayout    groupLayout = inoutRecord._groupLayout.get(); // 배열 인자라 날 핸들의 주소가 필요하다
         WGPUPipelineLayoutDescriptor layoutDesc{};
@@ -347,12 +347,12 @@ namespace sw
         }
 
         WebGPUPipelineRecord                record{};
-        vector<WGPUBindGroupLayoutEntry>    listLayoutEntry;
-        const WebGPUOwned<WGPUShaderModule> vsModule = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
+        vector<WGPUBindGroupLayoutEntry>    layoutEntries;
+        const WebGPUOwned<WGPUShaderModule> vsModule = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, layoutEntries );
         const bool                          bPixel   = stages._pixel.isPresent();
         WebGPUOwned<WGPUShaderModule>       psModule;
         if ( bPixel && vsModule != nullptr )
-            psModule = createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry );
+            psModule = createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, layoutEntries );
         const bool bPixelMissing = bPixel && psModule == nullptr;
         if ( vsModule == nullptr || bPixelMissing )
             return nullptr; // 만든 모듈은 소유자가 놓는다
@@ -360,24 +360,24 @@ namespace sw
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
         const uint32              attributeMask = stages._consumedAttributeMask;
         const RHIVertexAttribute* pAttribute    = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
-        WGPUVertexAttribute       arrAttribute[constant::render::kVertexBufferSlotCount][constant::render::kVertexAttributeCount]{};
-        uint32                    arrAttributeCount[constant::render::kVertexBufferSlotCount]{};
-        WGPUVertexBufferLayout    arrBufferLayout[constant::render::kVertexBufferSlotCount]{};
+        WGPUVertexAttribute       attributeArray[constant::render::kVertexBufferSlotCount][constant::render::kVertexAttributeCount]{};
+        uint32                    attributeCounts[constant::render::kVertexBufferSlotCount]{};
+        WGPUVertexBufferLayout    bufferLayouts[constant::render::kVertexBufferSlotCount]{};
         uint32                    bufferLayoutCount = 0;
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {
             if ( ( attributeMask & ( 1u << attributeIndex ) ) == 0 )
                 continue;
             const RHIVertexAttribute& source = pAttribute[attributeIndex];
-            WGPUVertexAttribute&      target = arrAttribute[source._inputSlot][arrAttributeCount[source._inputSlot]++];
+            WGPUVertexAttribute&      target = attributeArray[source._inputSlot][attributeCounts[source._inputSlot]++];
             target.format                    = WebGPURHIUtil::toVertexFormat( source._format );
             target.offset                    = source._byteOffset;
             target.shaderLocation            = source._location;
         }
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )
         {
-            WGPUVertexBufferLayout& layout = arrBufferLayout[slot];
-            if ( arrAttributeCount[slot] == 0 )
+            WGPUVertexBufferLayout& layout = bufferLayouts[slot];
+            if ( attributeCounts[slot] == 0 )
             {
                 layout.stepMode = WGPUVertexStepMode_Undefined; // 안 쓰는 자리 = Undefined + 속성 0 개(webgpu-headers #439 — 옛 VertexBufferNotUsed). 뒤 슬롯이 쓰면 앞 자리를 비워 둔다
                 continue;
@@ -385,8 +385,8 @@ namespace sw
             const bool bInstance  = pAttribute[0]._inputSlot == slot ? false : constant::render::kInstanceSlotStreamSlot == slot;
             layout.stepMode       = bInstance ? WGPUVertexStepMode_Instance : WGPUVertexStepMode_Vertex;
             layout.arrayStride    = constant::render::MeshVertexTable::getVertexSlotStride( desc._meshVertexFormat, slot );
-            layout.attributeCount = arrAttributeCount[slot];
-            layout.attributes     = arrAttribute[slot];
+            layout.attributeCount = attributeCounts[slot];
+            layout.attributes     = attributeArray[slot];
             bufferLayoutCount     = slot + 1;
             record._vertexLayout._slotMask |= 1u << slot;
         }
@@ -395,12 +395,12 @@ namespace sw
         const RenderState&           state = desc._renderState;
         WGPURenderPipelineDescriptor pipelineDesc{};
         pipelineDesc.label                                   = WebGPURHIUtil::toStringView( desc._vertexShaderPath.c_str() );
-        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, desc._vertexShaderPath.c_str(), record ); // 파이프라인이 붙든다(명세) — 범위를 나가며 놓는다
-        pipelineDesc.layout                                  = pipelineLayout.get();                                                            // 바인딩이 없으면 nullptr(자동 레이아웃, 빈 그룹)
+        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( layoutEntries, desc._vertexShaderPath.c_str(), record ); // 파이프라인이 붙든다(명세) — 범위를 나가며 놓는다
+        pipelineDesc.layout                                  = pipelineLayout.get();                                                          // 바인딩이 없으면 nullptr(자동 레이아웃, 빈 그룹)
         pipelineDesc.vertex.module                           = vsModule.get();
         pipelineDesc.vertex.entryPoint                       = WebGPURHIUtil::toStringView( stages._vertex._entryPoint.c_str() );
         pipelineDesc.vertex.bufferCount                      = bufferLayoutCount;
-        pipelineDesc.vertex.buffers                          = bufferLayoutCount > 0 ? arrBufferLayout : nullptr;
+        pipelineDesc.vertex.buffers                          = bufferLayoutCount > 0 ? bufferLayouts : nullptr;
         pipelineDesc.primitive.topology                      = WebGPURHIUtil::toTopology( desc._topology );
         pipelineDesc.primitive.cullMode                      = WebGPURHIUtil::toCullMode( state._cullMode );
         pipelineDesc.primitive.frontFace                     = WebGPURHIUtil::toFrontFace( state._frontFace );
@@ -437,31 +437,31 @@ namespace sw
             pipelineDesc.depthStencil     = &depthStencil;
         }
 
-        WGPUColorTargetState arrTarget[kMaxColorAttachments]{};
-        WGPUBlendState       arrBlend[kMaxColorAttachments]{};
+        WGPUColorTargetState targetArray[kMaxColorAttachments]{};
+        WGPUBlendState       blends[kMaxColorAttachments]{};
         WGPUFragmentState    fragment{};
         if ( bPixel )
         {
-            const uint32 targetCount = MathUtil::min( stages._numRenderTargets, kMaxColorAttachments );
+            const uint32 targetCount = MathUtil::min( stages._renderTargetCount, kMaxColorAttachments );
             for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
-                const BlendTargetState& blend  = state._arrBlendTarget[targetIndex];
-                WGPUColorTargetState&   target = arrTarget[targetIndex];
-                target.format                  = toTextureFormat( desc._arrRTVFormat[targetIndex] );
+                const BlendTargetState& blend  = state._blendTargetArray[targetIndex];
+                WGPUColorTargetState&   target = targetArray[targetIndex];
+                target.format                  = toTextureFormat( desc._rtvFormats[targetIndex] );
                 target.writeMask               = static_cast<WGPUColorWriteMask>( blend._colorWriteMask ); // 비트가 같다(R 1 · G 2 · B 4 · A 8)
                 if ( blend._bEnableBlend != SW_FALSE && Internal::isBlendable( target.format ) )
                 {
-                    arrBlend[targetIndex].color = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._colorOp ), WebGPURHIUtil::toBlendFactor( blend._sourceColor ),
-                                                                      WebGPURHIUtil::toBlendFactor( blend._destinationColor ) };
-                    arrBlend[targetIndex].alpha = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._alphaOp ), WebGPURHIUtil::toBlendFactor( blend._sourceAlpha ),
-                                                                      WebGPURHIUtil::toBlendFactor( blend._destinationAlpha ) };
-                    target.blend                = &arrBlend[targetIndex];
+                    blends[targetIndex].color = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._colorOp ), WebGPURHIUtil::toBlendFactor( blend._sourceColor ),
+                                                                    WebGPURHIUtil::toBlendFactor( blend._destinationColor ) };
+                    blends[targetIndex].alpha = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._alphaOp ), WebGPURHIUtil::toBlendFactor( blend._sourceAlpha ),
+                                                                    WebGPURHIUtil::toBlendFactor( blend._destinationAlpha ) };
+                    target.blend              = &blends[targetIndex];
                 }
             }
             fragment.module       = psModule.get();
             fragment.entryPoint   = WebGPURHIUtil::toStringView( stages._pixel._entryPoint.c_str() );
             fragment.targetCount  = targetCount;
-            fragment.targets      = arrTarget;
+            fragment.targets      = targetArray;
             pipelineDesc.fragment = &fragment;
         }
 
@@ -477,12 +477,12 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
         WebGPUPipelineRecord                record{};
-        vector<WGPUBindGroupLayoutEntry>    listLayoutEntry;
+        vector<WGPUBindGroupLayoutEntry>    layoutEntries;
         const string                        labelText = string( label ); // 아래 API 는 0 으로 끝나는 글을 받는다
-        const WebGPUOwned<WGPUShaderModule> csModule  = createShaderModule( computeStage._bytecode, labelText.c_str(), WGPUShaderStage_Compute, listLayoutEntry );
+        const WebGPUOwned<WGPUShaderModule> csModule  = createShaderModule( computeStage._bytecode, labelText.c_str(), WGPUShaderStage_Compute, layoutEntries );
         if ( csModule == nullptr )
             return nullptr;
-        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( listLayoutEntry, labelText.c_str(), record );
+        const WebGPUOwned<WGPUPipelineLayout> pipelineLayout = createPipelineLayout( layoutEntries, labelText.c_str(), record );
         WGPUComputePipelineDescriptor         desc{};
         desc.label              = WebGPURHIUtil::toStringView( labelText.c_str() );
         desc.layout             = pipelineLayout.get();
@@ -706,7 +706,7 @@ namespace sw
             sliceDesc.baseArrayLayer  = layer;
             sliceDesc.arrayLayerCount = 1;
             sliceDesc.aspect          = WGPUTextureAspect_All;
-            record._listSliceView.emplace_back( wgpuTextureCreateView( record._texture.get(), &sliceDesc ) );
+            record._sliceViews.emplace_back( wgpuTextureCreateView( record._texture.get(), &sliceDesc ) );
         }
         // 셰이더가 읽는 깊이는 R32 실수 사본으로 읽는다 — WGSL 은 깊이 텍스처를 `texture_depth_*` 로만 받는데 엔진 셰이더는 실수 텍스처로 읽는다(`createDepthSampleCopy`).
         const bool bSampledDepth = bDepth && desc._bIsShaderResource != SW_FALSE;

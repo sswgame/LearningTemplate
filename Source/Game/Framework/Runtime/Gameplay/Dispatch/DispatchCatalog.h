@@ -114,14 +114,14 @@ namespace sw
         friend class XMLCatalog<DispatchCatalog>;
 
     public:
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".dispatch.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `DispatchCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "DispatchCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "DispatchCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         const DispatchCatalogRootParams& getParams() const { return _params; }
-        const vector<BarkLineDef>&       getLines() const { return _listLine; }
+        const vector<BarkLineDef>&       getLines() const { return _lines; }
         /** @brief 서비스 @p serviceID 의 순간 @p radioEvent 가 내는 대사 사건 이름입니다. */
         static hashed_string makeRadioEvent( const hashed_string& serviceID, DispatchRadioEvent radioEvent );
         /**
@@ -142,8 +142,8 @@ namespace sw
 
     private:
         DispatchCatalogRootParams _params{};
-        vector<DispatchUnitDef>   _listUnit{};
-        vector<BarkLineDef>       _listLine{};
+        vector<DispatchUnitDef>   _unitList{};
+        vector<BarkLineDef>       _lines{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

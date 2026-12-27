@@ -16,7 +16,7 @@
 #include "lighting/lighting.hlsli"
 
 #if !defined( SW_GTAO_RADIUS ) || !defined( SW_GTAO_SLICES ) || !defined( SW_GTAO_STEPS ) || !defined( SW_GTAO_INTENSITY )
-    #error "gtao.hlsl needs SW_GTAO_RADIUS, SW_GTAO_SLICES, SW_GTAO_STEPS and SW_GTAO_INTENSITY in the pass _listPermutation"
+    #error "gtao.hlsl needs SW_GTAO_RADIUS, SW_GTAO_SLICES, SW_GTAO_STEPS and SW_GTAO_INTENSITY in the pass _permutations"
 #endif
 
 #if defined( SW_AO_NORMAL_FROM_DEPTH )

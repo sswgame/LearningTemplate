@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="DestructibleCover">
 	<GameObject _schemaVersion="0" _name="DestructibleCover" _bActive="true">
-		<_listComponent>
+		<_components>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -32,22 +32,22 @@
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<DestructibleComponent _localID="2977054083314312717" _componentName="DestructibleComponent" _bActive="true">
-				<_listStageThreshold>
+				<_stageThresholds>
 					<item>20</item>
 					<item>50</item>
-				</_listStageThreshold>
+				</_stageThresholds>
 			</DestructibleComponent>
 			<SmartObjectComponent _localID="5375787612174973679" _componentName="SmartObjectComponent"
 			                      _bActive="true"
 			                      _smartObjectID="LowCover"
 			                      _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
-				<_listClaimant />
+				<_claimants />
 			</SmartObjectComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

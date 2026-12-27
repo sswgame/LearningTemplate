@@ -27,8 +27,8 @@ namespace sw::editor
     /** @brief Inspector 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerInspectorViewState
     {
-        vector<MultiplayerInspectorObjectRow> _listObjectRow{};
-        vector<string>                        _listConsoleLine{};
+        vector<MultiplayerInspectorObjectRow> _objectRows{};
+        vector<string>                        _consoleLines{};
         string                                _remoteAddress{}; ///< 붙은(또는 마지막으로 붙은) 주소 글
         string                                _selectedName{};  ///< 값을 읽은 오브젝트. 비어 있으면 고른 것이 없다
         string                                _dumpText{};
@@ -57,7 +57,7 @@ namespace sw::editor
         void selectObject( const string& name );
         /** @brief 입력줄 한 줄을 채널로 보냅니다. 결과(오류 포함)는 입력줄 결과에 남습니다. */
         void execute( string_view line );
-        /** @brief 명령 이름 가운데 @p prefix 로 시작하는 것을 @p outListName 에 담습니다(입력줄 Tab 자동완성). */
-        void collectCompletions( string_view prefix, vector<string>& outListName ) const;
+        /** @brief 명령 이름 가운데 @p prefix 로 시작하는 것을 @p outNames 에 담습니다(입력줄 Tab 자동완성). */
+        void collectCompletions( string_view prefix, vector<string>& outNames ) const;
     };
 } // namespace sw::editor

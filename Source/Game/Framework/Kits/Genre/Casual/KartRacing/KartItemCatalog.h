@@ -118,16 +118,16 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<KartItemCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".kartitems.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `KartItemCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "KartItemCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "KartItemCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         KartItemCatalog();
 
-        /** @brief 순위 구간의 테이블을 더하고 전리품 표 인덱스를 돌려줍니다. @p listEntry 는 기반 전리품 항목(아이템과 가중치)입니다. 같은 구간을 다시 적으면 오류입니다(`AlreadyExists`). */
-        [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
+        /** @brief 순위 구간의 테이블을 더하고 전리품 표 인덱스를 돌려줍니다. @p entries 는 기반 전리품 항목(아이템과 가중치)입니다. 같은 구간을 다시 적으면 오류입니다(`AlreadyExists`). */
+        [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& entries );
 
         /** @brief @p racerCount 명 중 @p place 등이 상자에서 받을 아이템 id 를 반환합니다. 테이블이 없거나 비어 있으면 빈 id 입니다. */
         hashed_string rollItem( int32 place, int32 racerCount, DeterministicRandom32& random ) const;
@@ -136,12 +136,12 @@ namespace sw
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */
         const KartRankTable* findRankTable( int32 place, int32 racerCount ) const;
         /** @brief 순위 구간 표입니다(읽은 순서 = 문서 순서). 아이템 표 편집기가 구간마다 줄의 확률을 보인다. */
-        const vector<KartRankTable>& getRankTables() const { return _listRankTable; }
+        const vector<KartRankTable>& getRankTables() const { return _rankTables; }
         /** @brief 구간 @p rank 의 표를 한 번 굴릴 때 @p itemID 가 나올 확률입니다(`computeItemChance` 가 순위로 구간을 고른 뒤 부르는 값). */
         float32 computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const;
 
         /** @brief 표들이 가리키는 아이템 id 입니다(겹침 없이 처음 나온 순서). 경기를 열 때 아이템 카탈로그와 대조한다(`KartRace::initialize`). */
-        const vector<hashed_string>& getItemIDs() const { return _listItemID; }
+        const vector<hashed_string>& getItemIDs() const { return _itemIDs; }
 
     private:
         static constexpr const utf8* kXMLRootName = "KartItemCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
@@ -151,8 +151,8 @@ namespace sw
 
     private:
         LootCatalog           _lootCatalog;
-        vector<KartRankTable> _listRankTable;
-        vector<hashed_string> _listItemID;
+        vector<KartRankTable> _rankTables;
+        vector<hashed_string> _itemIDs;
         int32                 _referencePlaceCount;
     };
 

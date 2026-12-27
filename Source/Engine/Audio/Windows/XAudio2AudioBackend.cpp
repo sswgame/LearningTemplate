@@ -297,9 +297,9 @@ namespace sw
                         pReader->Release();
                         return false;
                     }
-                    const bool bFits = AudioPCM::kDecodeLimits.allowsAppendedBytes( pcm._listData.size(), currentLength );
+                    const bool bFits = AudioPCM::kDecodeLimits.allowsAppendedBytes( pcm._dataBytes.size(), currentLength );
                     if ( bFits && currentLength > 0 )
-                        pcm._listData.insert( pcm._listData.end(), pData, pData + currentLength );
+                        pcm._dataBytes.insert( pcm._dataBytes.end(), pData, pData + currentLength );
                     pBuffer->Unlock();
                     pBuffer->Release();
                     if ( bFits == false )
@@ -309,7 +309,7 @@ namespace sw
                     }
                 }
                 pReader->Release();
-                if ( pcm._listData.empty() )
+                if ( pcm._dataBytes.empty() )
                     return false;
                 outPCM = std::move( pcm );
                 return true;
@@ -324,7 +324,7 @@ namespace sw
                 AudioSubsystem*      _pService{ nullptr };      ///< 보이스 오류를 알릴 곳(`notifyOutputLost`)
                 IXAudio2SourceVoice* _pVoice{ nullptr };
                 uint32               _channelCount{ 0 }; ///< 엔진 레이아웃의 채널 수다. 장치로 보내는 교차 버퍼의 프레임 크기다.
-                vector<float32>      _listBuffer{};      ///< 버퍼 `kStreamBufferCount` 개를 이어 붙인 것이다.
+                vector<float32>      _buffers{};         ///< 버퍼 `kStreamBufferCount` 개를 이어 붙인 것이다.
                 uint32               _nextBuffer{ 0 };
                 StopSource           _stop;
 
@@ -335,7 +335,7 @@ namespace sw
                 {
                     if ( _stop.isStopRequested() || _pVoice == nullptr )
                         return;
-                    float32* pBuffer = _listBuffer.data() + static_cast<size_t>( _nextBuffer ) * kStreamBufferFrameCount * _channelCount;
+                    float32* pBuffer = _buffers.data() + static_cast<size_t>( _nextBuffer ) * kStreamBufferFrameCount * _channelCount;
                     _pRenderThread->read( pBuffer, kStreamBufferFrameCount );
                     XAUDIO2_BUFFER buffer{};
                     buffer.AudioBytes = static_cast<UINT32>( MathUtil::multiplySize( kStreamBufferFrameCount, _channelCount, sizeof( float32 ) ) );
@@ -493,9 +493,9 @@ namespace sw
         callback._channelCount                                = channelCount;
         callback._nextBuffer                                  = 0;
         callback._stop                                        = StopSource{};
-        callback._listBuffer.assign( static_cast<size_t>( XAudio2AudioBackendInternal::kStreamBufferFrameCount ) * channelCount *
-                                         XAudio2AudioBackendInternal::kStreamBufferCount,
-                                     0.0f );
+        callback._buffers.assign( static_cast<size_t>( XAudio2AudioBackendInternal::kStreamBufferFrameCount ) * channelCount *
+                                      XAudio2AudioBackendInternal::kStreamBufferCount,
+                                  0.0f );
         // 렌더 스레드가 링을 채우고 이어 간다. 처음 버퍼들은 여기서 링에서 꺼내고, 이후는 버퍼가 끝날 때마다 콜백이 하나씩 꺼낸다.
         _impl->_renderThread.start( channelCount, XAudio2AudioBackendInternal::kStreamBufferFrameCount );
         for ( uint32 bufferIndex = 0; bufferIndex < XAudio2AudioBackendInternal::kStreamBufferCount; ++bufferIndex )

@@ -125,14 +125,14 @@ namespace sw::editor
         _bDisabled = SW_TRUE;
     }
 
-    bool ScopedEditorChrome::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
+    bool ScopedEditorChrome::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& bOutHovered )
     {
         SW_ASSERT( _type == Type::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
         ImGuiContext&           context   = *ImGui::GetCurrentContext();
         const ImGuiLastItemData innerItem = context.LastItemData;
         ImGui::EndGroup();
         _type                      = Type::None;
-        outbHovered                = ImGui::IsItemHovered();
+        bOutHovered                = ImGui::IsItemHovered();
         const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
         context.LastItemData       = innerItem;
         return bResetRequested;

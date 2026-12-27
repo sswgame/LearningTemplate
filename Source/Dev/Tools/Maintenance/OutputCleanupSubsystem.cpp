@@ -32,7 +32,7 @@ namespace sw
             };
 
             /**
-             * @brief 지워도 되는 산출물 폴더(`constant::path::kListOutputFolder` · `Automation`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
+             * @brief 지워도 되는 산출물 폴더(`constant::path::kOutputFolders` · `Automation`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
              * @details 산출물 뿌리(`<Bin>`)에는 `Packs` · `Modules` 와 실행 파일도 있어, 뿌리 아래인지만 보면 규칙 한 줄이 빌드 산출물을 지운다. 종류별 폴더만 받는다(빈 글 · 절대 경로 · `..` 로 나가는 글은 걸린다).
              */
             static optional<AbsolutePath> resolveOutputFolder( const AbsolutePath& output, string_view relative )
@@ -47,7 +47,7 @@ namespace sw
                     const AbsolutePath folder = output.join( pName );
                     return joined == folder || FileUtil::isPathUnderFolder( folder, joined );
                 };
-                if ( isAtOrUnder( config::kDirAutomation ) || ContainerUtil::containsIf( constant::path::kListOutputFolder, isAtOrUnder ) )
+                if ( isAtOrUnder( config::kDirAutomation ) || ContainerUtil::containsIf( constant::path::kOutputFolders, isAtOrUnder ) )
                     return joined;
                 return nullopt;
             }
@@ -64,8 +64,8 @@ namespace sw
              */
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
             {
-                vector<Entry> listEntry;
-                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listEntry]( const FolderEntry& entry )
+                vector<Entry> entries;
+                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&entries]( const FolderEntry& entry )
                 {
                     Entry item;
                     item._path    = entry.makePath();
@@ -76,12 +76,12 @@ namespace sw
                     if ( bRead == false )
                         return true;
                     item._writeTicks = static_cast<int64>( itemStat._writeTime );
-                    listEntry.push_back( std::move( item ) );
+                    entries.push_back( std::move( item ) );
                     return true;
                 } );
-                VectorUtil::sort( listEntry, []( const Entry& left, const Entry& right )
+                VectorUtil::sort( entries, []( const Entry& left, const Entry& right )
                 { return left._writeTicks > right._writeTicks; } );
-                return listEntry;
+                return entries;
             }
 
             /** @brief 이 프로세스의 버릴 더미입니다. 처음 옮기기 전에 더미 경로를 파일 세션 기록에 적는다 — 지우다 끝나면 다음 기동이 그 기록으로 거둔다. */
@@ -106,10 +106,10 @@ namespace sw
             /** @brief @p folder 에서 최신 @p keepCount 개 뒤의 오래된 항목을 @p pile 로 옮깁니다(이름만 바꿔 곧바로 끝난다). 옮긴 수를 @p inoutMoved 에 더합니다. */
             static void moveOldEntries( const AbsolutePath& folder, uint32 keepCount, int64 minAgeTicks, int64 nowTicks, TrashFolder& pile, uint32& inoutMoved, const StopToken& stopToken )
             {
-                const vector<Entry> listEntry = listNewestFirst( folder );
-                for ( size_t index = keepCount; index < listEntry.size() && stopToken.isStopRequested() == false; ++index )
+                const vector<Entry> entries = listNewestFirst( folder );
+                for ( size_t index = keepCount; index < entries.size() && stopToken.isStopRequested() == false; ++index )
                 {
-                    const Entry& entry = listEntry[index];
+                    const Entry& entry = entries[index];
                     if ( nowTicks - entry._writeTicks < minAgeTicks )
                         continue;
                     if ( pile.open() == false )
@@ -168,8 +168,8 @@ namespace sw
 
     span<const utf8* const> OutputCleanupSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName }; // 설정은 타입 표 뒤에 선다(`ReflectionSubsystem::getSubsystemDependents`)
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { ConfigSubsystem::kSubsystemName }; // 설정은 타입 표 뒤에 선다(`ReflectionSubsystem::getSubsystemDependents`)
+        return kDependencies;
     }
 
     void OutputCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
@@ -178,27 +178,27 @@ namespace sw
         const AbsolutePath output    = ProcessRoots::get()._output;
         const auto         isOutside = [&output]( const RetentionRule& rule )
         { return OutputCleanupSubsystemInternal::resolveOutputFolder( output, rule._folder ).has_value() == false; };
-        if ( OutputCleanupSubsystemInternal::isTrashFolderName( _trashFolder ) == false || ContainerUtil::containsIf( _listRule, isOutside ) )
+        if ( OutputCleanupSubsystemInternal::isTrashFolderName( _trashFolder ) == false || ContainerUtil::containsIf( _ruleList, isOutside ) )
             context.addError( "OutputCleanup.Invalid", "_trashFolder must be one dot folder and every _folder an output folder (Automation, Logs, Crashes, ...) or below one" );
     }
 
     vector<OutputCleanupSubsystem::RetentionRule> OutputCleanupSubsystem::RetentionSettings::makeFolderRules() const
     {
-        const AbsolutePath    output   = ProcessRoots::get()._output;
-        vector<RetentionRule> listRule = _listRule;
-        for ( const utf8* pName : constant::path::kListOutputFolder )
+        const AbsolutePath    output = ProcessRoots::get()._output;
+        vector<RetentionRule> rules  = _ruleList;
+        for ( const utf8* pName : constant::path::kOutputFolders )
         {
             const AbsolutePath folder      = output.join( pName );
             const auto         isForFolder = [&output, &folder]( const RetentionRule& rule )
             { return output.join( rule._folder ) == folder; };
-            if ( ContainerUtil::containsIf( _listRule, isForFolder ) )
+            if ( ContainerUtil::containsIf( _ruleList, isForFolder ) )
                 continue;
             RetentionRule rule;
             rule._folder    = pName;
             rule._keepCount = _defaultKeepCount;
-            listRule.push_back( std::move( rule ) );
+            rules.push_back( std::move( rule ) );
         }
-        return listRule;
+        return rules;
     }
 
     void OutputCleanupSubsystem::run( const RetentionSettings& settings, const StopToken& stopToken )

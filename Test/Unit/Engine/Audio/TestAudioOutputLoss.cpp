@@ -189,20 +189,20 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
 {
     const sw::hashed_string             stepEvent( "Kept.Step" );
     const sw::hashed_string             jumpEvent( "Kept.Jump" );
-    sw::vector<sw::hashed_string>       listEvent; // 엔진에 올라 있는 이벤트 이름(`AudioEngine::collectEventNames`)
+    sw::vector<sw::hashed_string>       events; // 엔진에 올라 있는 이벤트 이름(`AudioEngine::collectEventNames`)
     const sw::test::ScopedScratchDomain domain;
     const sw::AbsolutePath              filePath  = domain.makeDiskPath( "kept.audioevents.xml" );
     const sw::AssetID                   libraryID = sw::test::ScopedScratchDomain::makeID( "kept.audioevents.xml" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_listEvent>
-        <AudioEventDef _name="Kept.Step" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
-    </_listEvent></AudioEventLibrary>)" ) )
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_events>
+        <AudioEventDef _name="Kept.Step" _bus="sfx"><_clips><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_clips></AudioEventDef>
+    </_events></AudioEventLibrary>)" ) )
                          .has_value() );
 
     sw::AudioSubsystem service{ nullptr }; // 장치 없이 선다
     SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
     // 이벤트의 클립은 올릴 때 디코드를 청한다 — 같은 열쇠의 가짜 클립을 미리 넣어 워커 디코드가 돌지 않게 한다(경로는 있는 파일이라 참조 검사에 걸리지 않는다).
     sw::shared_ptr<sw::AudioClipData> pClip = sw::make_shared<sw::AudioClipData>();
-    pClip->_listSample.assign( sw::AudioBlockView::kSampleRate, 0.25f );
+    pClip->_samples.assign( sw::AudioBlockView::kSampleRate, 0.25f );
     pClip->_frameCount   = sw::AudioBlockView::kSampleRate;
     pClip->_sampleRate   = sw::AudioBlockView::kSampleRate;
     pClip->_channelCount = 1;
@@ -216,31 +216,31 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
 
     SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
-    service.getEngine().collectEventNames( listEvent );
-    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+    service.getEngine().collectEventNames( events );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( events, stepEvent ) );
     player.unloadEvents( libraryID.view() ); // 인스턴스가 내려갔다
-    service.getEngine().collectEventNames( listEvent );
-    SW_EXPECT_FALSE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+    service.getEngine().collectEventNames( events );
+    SW_EXPECT_FALSE( sw::VectorUtil::contains( events, stepEvent ) );
 
     // 다시 섰다 — 파일이 그대로면 읽어 둔 정의를 올린다.
     SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
-    service.getEngine().collectEventNames( listEvent );
-    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+    service.getEngine().collectEventNames( events );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( events, stepEvent ) );
     player.unloadEvents( libraryID.view() );
 
     // 파일이 바뀌면 새로 읽는다.
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_listEvent>
-        <AudioEventDef _name="Kept.Step" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
-        <AudioEventDef _name="Kept.Jump" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
-    </_listEvent></AudioEventLibrary>)" ) )
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_events>
+        <AudioEventDef _name="Kept.Step" _bus="sfx"><_clips><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_clips></AudioEventDef>
+        <AudioEventDef _name="Kept.Jump" _bus="sfx"><_clips><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_clips></AudioEventDef>
+    </_events></AudioEventLibrary>)" ) )
                          .has_value() );
     SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
     SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
-    service.getEngine().collectEventNames( listEvent );
-    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, jumpEvent ) );
+    service.getEngine().collectEventNames( events );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( events, jumpEvent ) );
     player.unloadEvents( libraryID.view() );
 }
 

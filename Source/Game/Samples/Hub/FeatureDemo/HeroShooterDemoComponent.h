@@ -106,7 +106,7 @@ namespace sw
         void grantEventReward();
         /** @brief 이번 걸음에 끝난 부활마다 일으킨 자리의 궁극기를 채웁니다. */
         void grantReviveRewards();
-        bool isValidSeat( int32 seatIndex ) const { return 0 <= seatIndex && seatIndex < static_cast<int32>( _listSeatLife.size() ); }
+        bool isValidSeat( int32 seatIndex ) const { return 0 <= seatIndex && seatIndex < static_cast<int32>( _seatLives.size() ); }
 
     private:
         PROPERTY( Category = "Hero Shooter" )
@@ -140,7 +140,7 @@ namespace sw
         PROPERTY( Category = "Hero Shooter", Tooltip = "Cap and decay of the combat intensity that drives the music" )
         AIDirectorIntensityDef _intensityRules{};
         PROPERTY( Category = "Hero Shooter", Tooltip = "Signals of the combat intensity: hit, execution (impulses), event, downed (levels)" )
-        vector<AIDirectorSignalDef> _listIntensitySignal{};
+        vector<AIDirectorSignalDef> _intensitySignals{};
 
         PROPERTY( RuntimeState )
         HeroRoster _roster{};
@@ -161,7 +161,7 @@ namespace sw
         PROPERTY( RuntimeState )
         StrikeState _bossStrike{};
         PROPERTY( RuntimeState )
-        vector<HeroSeatLife> _listSeatLife{}; ///< 자리마다
+        vector<HeroSeatLife> _seatLives{}; ///< 자리마다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _executionCount{ 0 };
         PROPERTY( RuntimeState )

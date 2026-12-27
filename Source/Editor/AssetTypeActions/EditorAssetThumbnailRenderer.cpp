@@ -29,12 +29,12 @@ namespace sw::editor
     /** @brief 오디오 — 이퀄라이저 막대. */
     bool EditorAssetThumbnailRenderer::drawAudio( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        constexpr int32   kBarCount                = 5;
-        constexpr float32 kArrBarHeight[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
-        constexpr float32 kBarWidth                = 3.0f;
-        constexpr float32 kBarGap                  = 3.0f;
-        constexpr float32 kTotalWidth              = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
-        constexpr float32 kMaxBarHeightRatio       = 0.45f; ///< 가장 긴 막대가 썸네일 높이에서 차지하는 비
+        constexpr int32   kBarCount              = 5;
+        constexpr float32 kBarHeights[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
+        constexpr float32 kBarWidth              = 3.0f;
+        constexpr float32 kBarGap                = 3.0f;
+        constexpr float32 kTotalWidth            = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
+        constexpr float32 kMaxBarHeightRatio     = 0.45f; ///< 가장 긴 막대가 썸네일 높이에서 차지하는 비
 
         const float32 height  = maxPosition._y - minPosition._y;
         const float32 centerX = minPosition._x + ( maxPosition._x - minPosition._x ) * 0.5f;
@@ -43,7 +43,7 @@ namespace sw::editor
         for ( int32 barIndex = 0; barIndex < kBarCount; ++barIndex )
         {
             const float32 barX      = startX + static_cast<float32>( barIndex ) * ( kBarWidth + kBarGap );
-            const float32 barHeight = height * kMaxBarHeightRatio * kArrBarHeight[barIndex];
+            const float32 barHeight = height * kMaxBarHeightRatio * kBarHeights[barIndex];
             pDrawList->AddRectFilled( ImVec2( barX, centerY - barHeight * 0.5f ), ImVec2( barX + kBarWidth, centerY + barHeight * 0.5f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Audio" ) ), 1.0f );
         }
         return true;
@@ -81,21 +81,21 @@ namespace sw::editor
         constexpr float32 kSideDrop       = 0.35f; ///< 좌우 아래 꼭짓점의 깊이
         constexpr float32 kBottomApexDrop = 0.9f;  ///< 앞 아래 꼭짓점의 깊이
 
-        const float32 width     = maxPosition._x - minPosition._x;
-        const float32 centerX   = minPosition._x + width * 0.5f;
-        const float32 centerY   = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
-        const float32 size      = width * kCubeSizeRatio;
-        ImVec2        arrTop[4] = { ImVec2( centerX, centerY - size * kTopApexRise ), ImVec2( centerX + size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX, centerY ),
-                                    ImVec2( centerX - size * kSideReach, centerY - size * kShoulderRise ) };
-        pDrawList->AddConvexPolyFilled( arrTop, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ) ) );
+        const float32 width       = maxPosition._x - minPosition._x;
+        const float32 centerX     = minPosition._x + width * 0.5f;
+        const float32 centerY     = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
+        const float32 size        = width * kCubeSizeRatio;
+        ImVec2        topArray[4] = { ImVec2( centerX, centerY - size * kTopApexRise ), ImVec2( centerX + size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX, centerY ),
+                                      ImVec2( centerX - size * kSideReach, centerY - size * kShoulderRise ) };
+        pDrawList->AddConvexPolyFilled( topArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ) ) );
 
-        ImVec2 arrLeft[4] = { ImVec2( centerX - size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * kBottomApexDrop ),
-                              ImVec2( centerX - size * kSideReach, centerY + size * kSideDrop ) };
-        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
+        ImVec2 leftArray[4] = { ImVec2( centerX - size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * kBottomApexDrop ),
+                                ImVec2( centerX - size * kSideReach, centerY + size * kSideDrop ) };
+        pDrawList->AddConvexPolyFilled( leftArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
 
-        ImVec2 arrRight[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX + size * kSideReach, centerY + size * kSideDrop ),
-                               ImVec2( centerX, centerY + size * kBottomApexDrop ) };
-        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
+        ImVec2 rightArray[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX + size * kSideReach, centerY + size * kSideDrop ),
+                                 ImVec2( centerX, centerY + size * kBottomApexDrop ) };
+        pDrawList->AddConvexPolyFilled( rightArray, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
         return true;
     }
 
@@ -123,13 +123,13 @@ namespace sw::editor
         constexpr float32 kDiamondWidthRatio  = 0.85f; ///< 세로 반지름 대비 가로 반지름
         constexpr float32 kOutlineWidth       = 1.5f;
 
-        const float32 width        = maxPosition._x - minPosition._x;
-        const float32 centerX      = minPosition._x + width * 0.5f;
-        const float32 centerY      = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
-        const float32 radius       = width * kDiamondRadiusRatio;
-        ImVec2        arrCorner[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * kDiamondWidthRatio, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * kDiamondWidthRatio, centerY ) };
-        pDrawList->AddConvexPolyFilled( arrCorner, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
-        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, kOutlineWidth );
+        const float32 width      = maxPosition._x - minPosition._x;
+        const float32 centerX    = minPosition._x + width * 0.5f;
+        const float32 centerY    = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
+        const float32 radius     = width * kDiamondRadiusRatio;
+        ImVec2        corners[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * kDiamondWidthRatio, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * kDiamondWidthRatio, centerY ) };
+        pDrawList->AddConvexPolyFilled( corners, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
+        pDrawList->AddPolyline( corners, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, kOutlineWidth );
         return true;
     }
 
@@ -176,8 +176,8 @@ namespace sw::editor
         pDrawList->AddRect( ImVec2( minPosition._x + width * kFrameNearRatio, minPosition._y + height * kFrameNearRatio ), ImVec2( minPosition._x + width * kFrameFarRatio, minPosition._y + height * kFrameFarRatio ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ),
                             2.0f );
         pDrawList->AddCircleFilled( ImVec2( centerX + width * kSunOffsetXRatio, centerY - height * kSunOffsetYRatio ), width * kSunRadiusRatio, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
-        ImVec2 arrTriangle[3] = { ImVec2( centerX - width * kHillHalfWidthRatio, centerY + height * kHillBaseRatio ), ImVec2( centerX, centerY - height * kHillPeakRatio ), ImVec2( centerX + width * kHillHalfWidthRatio, centerY + height * kHillBaseRatio ) };
-        pDrawList->AddConvexPolyFilled( arrTriangle, 3, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Texture" ) ) );
+        ImVec2 triangles[3] = { ImVec2( centerX - width * kHillHalfWidthRatio, centerY + height * kHillBaseRatio ), ImVec2( centerX, centerY - height * kHillPeakRatio ), ImVec2( centerX + width * kHillHalfWidthRatio, centerY + height * kHillBaseRatio ) };
+        pDrawList->AddConvexPolyFilled( triangles, 3, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Texture" ) ) );
         return true;
     }
 } // namespace sw::editor

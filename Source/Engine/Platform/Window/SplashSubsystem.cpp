@@ -33,8 +33,8 @@ namespace sw
     span<const utf8* const> SplashSubsystem::getSubsystemDependencies() const
     {
         // 스플래시 이미지가 에셋이다. 헤드리스 판정 뒤에 서는 것은 헤드리스 단계가 이것을 자기 뒤로 적어 정한다(`HeadlessSubsystem::getSubsystemDependents` — 층이 위다).
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemHostMask SplashSubsystem::getSubsystemHost() const

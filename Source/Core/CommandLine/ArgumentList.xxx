@@ -12,10 +12,10 @@
  *          이 표에는 배포에서도 듣는 인자만 둔다. 개발 도구 · 테스트 · 서버의 인자는 읽는 층이 자기 표를 가진다(`EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `ServerArgumentList.xxx`,
  *          등록은 `CommandLineOptionAutoRegister`). 아래 층이 위 층의 인자를 모른다.
  *
- *          줄 순서 = CommandLineArgument 열거값 = _listArgument 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
+ *          줄 순서 = CommandLineArgument 열거값 = _arguments 인덱스이고, 이 일치 덕분에 findArgument 가 이름 조회 없이
  *          O(1) 인덱싱으로 끝납니다. initialize() 가 줄마다 이 일치를 확인합니다.
  *
- *          정수 인자의 범위는 파일 끝 `SW_ARGUMENT_RANGE( Name, Min, Max )` 표에 둔다(`kArrCommandLineArgumentRange` 가 읽고, 다른 include 는 건너뛴다).
+ *          정수 인자의 범위는 파일 끝 `SW_ARGUMENT_RANGE( Name, Min, Max )` 표에 둔다(`kCommandLineArgumentRanges` 가 읽고, 다른 include 는 건너뛴다).
  *
  *          줄 바로 위 `//` 는 사용자 설명이고 빈 줄까지의 줄 모두에 붙습니다(생성 문서). 짝인 줄은 빈 줄 없이 붙여 씁니다.
  *

@@ -53,7 +53,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 기술 표입니다. `getMoveCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
         const MoveCatalog& getCatalog() const { return _runtime; }
         /** @brief 고칠 수 있는 기술 수입니다. 읽지 못한 문서는 0 입니다. */
-        uint32 getMoveCount() const { return static_cast<uint32>( _listMove.size() ); }
+        uint32 getMoveCount() const { return static_cast<uint32>( _moveList.size() ); }
         /** @brief 기술 @p move 의 전체 길이와 프레임 이득입니다. */
         MoveFrameSummary computeSummary( uint32 move ) const;
 
@@ -81,9 +81,9 @@ namespace sw::editor
         /** @brief 기술 하나의 원문 자리입니다(원소 번호). 값은 런타임 카탈로그가 든다. */
         struct MoveElements
         {
-            vector<int32> _listHitbox{}; ///< `<Hitbox>` 원소(런타임 `_listHitbox` 와 같은 순서)
-            vector<int32> _listCancel{}; ///< `<Cancel>` 원소
-            int32         _move{ 0 };    ///< `<Move>` 원소
+            vector<int32> _hitboxes{}; ///< `<Hitbox>` 원소(런타임 `_hitboxes` 와 같은 순서)
+            vector<int32> _cancels{};  ///< `<Cancel>` 원소
+            int32         _move{ 0 };  ///< `<Move>` 원소
         };
 
         void rebuildRows() override;
@@ -94,6 +94,6 @@ namespace sw::editor
         [[nodiscard]] bool setFrameSpan( int32 element, int32 fromFrame, int32 toFrame );
 
     private:
-        vector<MoveElements> _listMove; ///< 기술마다 원문 자리(`_runtime.getAll()` 과 같은 순서)
+        vector<MoveElements> _moveList; ///< 기술마다 원문 자리(`_runtime.getAll()` 과 같은 순서)
     };
 } // namespace sw::editor

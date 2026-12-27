@@ -24,10 +24,10 @@ namespace
     /** @brief 단계마다 그때의 할당 태그를 적는 프레임입니다. */
     struct TagProbeFrame
     {
-        vector<MemoryTag> _listTag;
+        vector<MemoryTag> _tagList;
         GameStepFlow      _flow{ GameStepFlow::Continue };
 
-        void         record() { _listTag.push_back( Memory::getCurrentMemoryTag() ); }
+        void         record() { _tagList.push_back( Memory::getCurrentMemoryTag() ); }
         GameStepFlow recordAndDecide()
         {
             record();
@@ -72,18 +72,18 @@ SW_TEST_CASE( FrameStepTest, EachStepRunsUnderItsOwnMemoryTag )
 {
     if constexpr ( kMemoryTagScopesEnabled )
     {
-        static constexpr FrameStep<TagProbeFrame> kArrStep[] = {
+        static constexpr FrameStep<TagProbeFrame> kSteps[] = {
             FrameStep<TagProbeFrame>::of<MemoryTag::Audio>( &TagProbeFrame::record ),
             FrameStep<TagProbeFrame>::of<MemoryTag::Scene>( &TagProbeFrame::recordAndDecide ),
             FrameStep<TagProbeFrame>::of<MemoryTag::UI>( &TagProbeFrame::record ),
         };
         const MemoryTag previousTag = Memory::getCurrentMemoryTag();
         TagProbeFrame   frame;
-        SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kArrStep ) == GameStepFlow::Continue );
-        SW_REQUIRE_TRUE( frame._listTag.size() == 3 );
-        SW_EXPECT_TRUE( frame._listTag[0] == MemoryTag::Audio );
-        SW_EXPECT_TRUE( frame._listTag[1] == MemoryTag::Scene );
-        SW_EXPECT_TRUE( frame._listTag[2] == MemoryTag::UI );
+        SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::Continue );
+        SW_REQUIRE_TRUE( frame._tagList.size() == 3 );
+        SW_EXPECT_TRUE( frame._tagList[0] == MemoryTag::Audio );
+        SW_EXPECT_TRUE( frame._tagList[1] == MemoryTag::Scene );
+        SW_EXPECT_TRUE( frame._tagList[2] == MemoryTag::UI );
         SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
     }
 }
@@ -94,15 +94,15 @@ SW_TEST_CASE( FrameStepTest, EachStepRunsUnderItsOwnMemoryTag )
  */
 SW_TEST_CASE( FrameStepTest, EndFrameSkipsRemainingSteps )
 {
-    static constexpr FrameStep<TagProbeFrame> kArrStep[] = {
+    static constexpr FrameStep<TagProbeFrame> kSteps[] = {
         FrameStep<TagProbeFrame>::of<MemoryTag::Scene>( &TagProbeFrame::recordAndDecide ),
         FrameStep<TagProbeFrame>::of<MemoryTag::UI>( &TagProbeFrame::record ),
     };
     const MemoryTag previousTag = Memory::getCurrentMemoryTag();
     TagProbeFrame   frame;
     frame._flow = GameStepFlow::EndFrame;
-    SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kArrStep ) == GameStepFlow::EndFrame );
-    SW_EXPECT_TRUE( frame._listTag.size() == 1 );
+    SW_EXPECT_TRUE( FrameStep<TagProbeFrame>::run( frame, kSteps ) == GameStepFlow::EndFrame );
+    SW_EXPECT_TRUE( frame._tagList.size() == 1 );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == previousTag );
 }
 

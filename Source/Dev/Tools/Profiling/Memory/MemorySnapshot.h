@@ -78,16 +78,16 @@ namespace sw
     /** @brief 줄 하나입니다. 칸 수는 시트 서술의 칸 수와 같다. */
     struct SW_DEV_TOOLS_API MemoryRow
     {
-        vector<MemoryCell> _listCell{};
+        vector<MemoryCell> _cellList{};
 
-        /** @brief 키 칸의 글을 서술 순서로 @p outListKeyText 에 담습니다(비운 뒤). 비교가 두 스냅숏의 줄을 이것으로 맞춘다. */
-        void collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const;
+        /** @brief 키 칸의 글을 서술 순서로 @p outKeyTexts 에 담습니다(비운 뒤). 비교가 두 스냅숏의 줄을 이것으로 맞춘다. */
+        void collectKeyText( const MemorySheetSchema& schema, vector<string>& outKeyTexts ) const;
     };
 
     /** @brief 시트 하나의 줄들입니다. */
     struct MemorySheet
     {
-        vector<MemoryRow> _listRow{};
+        vector<MemoryRow> _rows{};
     };
 
     /**
@@ -101,10 +101,10 @@ namespace sw
         string                                          _gpuDescription{};  ///< GPU 백엔드 이름과 바이트 기준(`allocation` · `logical`). GPU 가 없으면 비어 있다
         uint64                                          _cpuLiveBytes{ 0 }; ///< 태그 표의 지금 바이트 합
         uint64                                          _gpuLiveBytes{ 0 }; ///< GPU 자원 표의 바이트 합
-        array<MemorySheet, kEnumCount<MemorySheetType>> _arrSheet{};
+        array<MemorySheet, kEnumCount<MemorySheetType>> _sheets{};
 
-        MemorySheet&       getSheet( MemorySheetType type ) { return _arrSheet[static_cast<uint32>( type )]; }
-        const MemorySheet& getSheet( MemorySheetType type ) const { return _arrSheet[static_cast<uint32>( type )]; }
+        MemorySheet&       getSheet( MemorySheetType type ) { return _sheets[static_cast<uint32>( type )]; }
+        const MemorySheet& getSheet( MemorySheetType type ) const { return _sheets[static_cast<uint32>( type )]; }
 
         /**
          * @brief 원격 전송 글로 씁니다(개발 명령 `memory.snapshot` 의 답). 줄마다 탭으로 가른 칸이고 글 칸의 탭 · 줄바꿈 · 역슬래시는 `\t` · `\n` · `\\` 로 쓴다.
@@ -124,7 +124,7 @@ namespace sw
     /** @brief 비교 줄 하나입니다 — 키 칸의 글과 크기 칸의 앞 · 뒤 값. 같은 키가 한 시트에 여럿이면 값을 더해 한 줄이다. */
     struct MemoryDiffRow
     {
-        vector<string>   _listKeyText{}; ///< 키 칸의 글(서술 순서)
+        vector<string>   _keyTexts{}; ///< 키 칸의 글(서술 순서)
         uint64           _before{ 0 };
         uint64           _after{ 0 };
         int64            _delta{ 0 }; ///< 뒤 − 앞
@@ -138,7 +138,7 @@ namespace sw
     struct SW_DEV_TOOLS_API MemorySheetDiff
     {
         MemorySheetType       _type{ MemorySheetType::Tags };
-        vector<MemoryDiffRow> _listRow{};
+        vector<MemoryDiffRow> _rows{};
         int64                 _totalDelta{ 0 }; ///< 크기 칸 합의 차이
 
         /** @brief 시트 @p type 를 앞 @p before · 뒤 @p after 로 비교합니다. */

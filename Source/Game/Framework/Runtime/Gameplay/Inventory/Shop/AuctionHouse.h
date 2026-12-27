@@ -107,8 +107,8 @@ namespace sw
         /** @brief @p owner 의 우편을 받습니다. 가방에 안 들어가는 우편부터는 남기고 `NoRoom` 입니다. */
         AuctionResult claim( const hashed_string& owner, Wallet& wallet, Inventory& bag );
 
-        const vector<AuctionListing>& getListings() const { return _listListing; }
-        const vector<AuctionSale>&    getHistory() const { return _listSale; }
+        const vector<AuctionListing>& getListings() const { return _listings; }
+        const vector<AuctionSale>&    getHistory() const { return _sales; }
         int32                         countMail( const hashed_string& owner ) const;
         /** @brief 그 아이템의 가장 싼 즉시 구매가입니다. 없으면 0 입니다(검색 · 시세 비교). */
         int64 findCheapestBuyout( const hashed_string& itemID ) const;
@@ -125,9 +125,9 @@ namespace sw
         void addItemMail( const hashed_string& owner, const InventorySlot& piece );
 
     private:
-        vector<AuctionListing> _listListing;
-        vector<AuctionMail>    _listMail;
-        vector<AuctionSale>    _listSale;
+        vector<AuctionListing> _listings;
+        vector<AuctionMail>    _mails;
+        vector<AuctionSale>    _sales;
         AuctionRules           _rules;
         const ItemCatalog*     _pCatalog;
         int32                  _nextID;

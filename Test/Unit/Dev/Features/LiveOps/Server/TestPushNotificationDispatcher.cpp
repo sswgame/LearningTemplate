@@ -102,11 +102,11 @@ namespace
 
         LiveOpsServiceResult takeCompletion()
         {
-            vector<LiveOpsCompletion> listCompletion;
-            _dispatcher.takeCompletions( listCompletion );
+            vector<LiveOpsCompletion> completions;
+            _dispatcher.takeCompletions( completions );
             LiveOpsCompletion missing;
             missing._result = LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-            return test::OnlineCompletionTestUtil::takeOnly( listCompletion, missing )._result;
+            return test::OnlineCompletionTestUtil::takeOnly( completions, missing )._result;
         }
     };
 } // namespace
@@ -261,9 +261,9 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitEvictsTheOldest )
     rig.addDevice( "t5", kNow + Duration::fromMilliseconds( 5 ) ); // 덮어쓰기 — 밀어내지 않는다
     rig.addDevice( "new", kNow + Duration::fromMilliseconds( 100 ) );
     rig.notify();
-    const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
-    SW_EXPECT_EQUAL( static_cast<size_t>( kMaxDevicePerAccount ), listSent.size() );
-    for ( const FakePushProvider::SentRecord& sent : listSent )
+    const vector<FakePushProvider::SentRecord>& sentList = rig._provider.getSent();
+    SW_EXPECT_EQUAL( static_cast<size_t>( kMaxDevicePerAccount ), sentList.size() );
+    for ( const FakePushProvider::SentRecord& sent : sentList )
     {
         SW_EXPECT_NOT_EQUAL( string( "t0" ), sent._deviceToken );
     }
@@ -311,11 +311,11 @@ SW_TEST_CASE( PushDispatcherTest, NoStoreAnswersUnavailableForBothWrites )
     registration._token      = "a";
     dispatcher.registerDevice( kAccount, registration, 1 );
     dispatcher.unregisterDevice( kAccount, "fake", "a", 2 );
-    vector<LiveOpsCompletion> listCompletion;
-    dispatcher.takeCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    SW_EXPECT_TRUE( listCompletion[0]._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( listCompletion[1]._result.hasError( OnlineError::kUnavailable ) );
+    vector<LiveOpsCompletion> completions;
+    dispatcher.takeCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    SW_EXPECT_TRUE( completions[0]._result.hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( completions[1]._result.hasError( OnlineError::kUnavailable ) );
 }
 
 /** @brief [PushDispatcherTest] 저장소를 읽지 못한 알림은 버린다(배달은 최대 한 번) — 멈추거나 빈 목록으로 기기를 지우지 않는다 */
@@ -387,11 +387,11 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     rig.addDevice( "token-b", kNow, 7 );
     rig.addDevice( "token-c", kNow, 8 );
     SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
-    vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listRecord.empty() );
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+    vector<ServiceRecord> records;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, records ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( records.empty() );
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, records ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 1 }, records.size() );
 }
 
 /**
@@ -422,10 +422,10 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
     rig.addDevice( "shared", kNow, kAccount + 1 );
     rig.notify(); // kAccount 앞 알림
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
-    vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
+    vector<ServiceRecord> records;
+    SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( rig._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, records ) ==
                      ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, records.size() );
 
     rig._dispatcher.unregisterDevice( kAccount + 1, "fake", "shared", 0 );
     rig.poll();
@@ -461,9 +461,9 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitComesFromSettings )
     rig.addDevice( "second", kNow + Duration::fromMilliseconds( 1 ) );
     rig.addDevice( "third", kNow + Duration::fromMilliseconds( 2 ) );
     rig.notify();
-    const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
-    SW_EXPECT_EQUAL( size_t( 2 ), listSent.size() );
-    for ( const FakePushProvider::SentRecord& sent : listSent )
+    const vector<FakePushProvider::SentRecord>& sentList = rig._provider.getSent();
+    SW_EXPECT_EQUAL( size_t( 2 ), sentList.size() );
+    for ( const FakePushProvider::SentRecord& sent : sentList )
     {
         SW_EXPECT_NOT_EQUAL( string( "first" ), sent._deviceToken );
     }

@@ -21,9 +21,9 @@ namespace sw
 {
     float32 WeatherDef::computeWeight( const hashed_string& season ) const
     {
-        if ( _listSeasonWeight.empty() )
+        if ( _seasonWeights.empty() )
             return _weight;
-        const WeatherSeasonWeight* const pSeasonWeight = VectorUtil::findBy<&WeatherSeasonWeight::_season>( _listSeasonWeight, season );
+        const WeatherSeasonWeight* const pSeasonWeight = VectorUtil::findBy<&WeatherSeasonWeight::_season>( _seasonWeights, season );
         return pSeasonWeight != nullptr ? pSeasonWeight->_weight.value_or( _weight ) : 0.0f;
     }
 
@@ -36,16 +36,16 @@ namespace sw
         auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
-        _params                                = rootParams;
-        using Element                          = XMLCatalogElement<WeatherCatalog>;
-        static constexpr Element kArrElement[] = {
+        _params                              = rootParams;
+        using Element                        = XMLCatalogElement<WeatherCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&WeatherCatalog::loadWeather>( "Weather" ),
             Element::of<&WeatherCatalog::loadMaterialBinding>( "MaterialBinding" ),
             Element::of<&WeatherCatalog::loadSceneBinding>( "SceneBinding" ),
             Element::of<&WeatherCatalog::loadSoundBinding>( "SoundBinding" ),
             Element::of<&WeatherCatalog::loadColorKey>( "ColorKey" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         return validateColorKeys( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
@@ -80,7 +80,7 @@ namespace sw
                               binding._parameter.c_str() );
             return false;
         }
-        _listMaterialBinding.push_back( binding );
+        _materialBindings.push_back( binding );
         return true;
     }
 
@@ -89,7 +89,7 @@ namespace sw
         auto [binding, bBindingRead] = XMLFields::readProperties<WeatherSceneBinding>( node, context );
         if ( bBindingRead == false )
             return false;
-        _listSceneBinding.push_back( binding );
+        _sceneBindings.push_back( binding );
         return true;
     }
 
@@ -98,7 +98,7 @@ namespace sw
         auto [binding, bBindingRead] = XMLFields::readProperties<WeatherSoundBinding>( node, context );
         if ( bBindingRead == false )
             return false;
-        _listSoundBinding.push_back( binding );
+        _soundBindings.push_back( binding );
         return true;
     }
 
@@ -107,7 +107,7 @@ namespace sw
         auto [key, bKeyRead] = XMLFields::readProperties<WeatherColorKey>( node, context );
         if ( bKeyRead == false )
             return false;
-        for ( const WeatherColorKey& other : _listColorKey )
+        for ( const WeatherColorKey& other : _colorKeys )
         {
             if ( other._weather == key._weather && other._hour == key._hour )
             {
@@ -115,22 +115,22 @@ namespace sw
                 return false;
             }
         }
-        _listColorKey.push_back( key );
+        _colorKeys.push_back( key );
         return true;
     }
 
     bool WeatherCatalog::validateColorKeys( ValidationContext& context ) const
     {
-        if ( _listColorKey.empty() )
+        if ( _colorKeys.empty() )
             return true;
         // 모르는 날씨를 가리키는 키는 참조 표(`data_catalog_references.xml`)가 본다. 여기는 색이 빠진 날씨만 본다.
-        const bool bHasCommonKey = VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, hashed_string{} ) != nullptr;
+        const bool bHasCommonKey = VectorUtil::findBy<&WeatherColorKey::_weather>( _colorKeys, hashed_string{} ) != nullptr;
         if ( bHasCommonKey )
             return true;
         bool bValid = true;
         for ( const WeatherDef& weather : getAll() )
         {
-            if ( VectorUtil::findBy<&WeatherColorKey::_weather>( _listColorKey, weather._id ) == nullptr )
+            if ( VectorUtil::findBy<&WeatherColorKey::_weather>( _colorKeys, weather._id ) == nullptr )
             {
                 context.addError( "WeatherState.ColorKeyMissing", "weather '%#' has no <ColorKey> and there is no common one (without weather)", weather._id.c_str() );
                 bValid = false;
@@ -228,16 +228,16 @@ namespace sw
         _remaining = duration > Duration::zero() ? duration.toSecondsFloat32() : pickDuration( *pWeather, _random ).toSecondsFloat32();
     }
 
-    void WeatherState::forecast( const hashed_string& season, int32 count, vector<hashed_string>& outListWeather ) const
+    void WeatherState::forecast( const hashed_string& season, int32 count, vector<hashed_string>& outWeatherList ) const
     {
-        outListWeather.clear();
+        outWeatherList.clear();
         DeterministicRandom32 random   = _random; // 복사 — 진짜 흐름과 같은 수를 낸다
         const WeatherDef*     pCurrent = _pCurrent;
         for ( int32 index = 0; index < count && pCurrent != nullptr; ++index )
         {
             pCurrent = pickWeather( season, random, pCurrent );
             (void)pickDuration( *pCurrent, random );
-            outListWeather.push_back( pCurrent->_id );
+            outWeatherList.push_back( pCurrent->_id );
         }
     }
 

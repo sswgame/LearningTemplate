@@ -55,12 +55,12 @@ namespace sw
         static constexpr ReflectBuiltinRole Interp = ReflectBuiltinRole::Interp;
         static constexpr ReflectBuiltinRole State  = ReflectBuiltinRole::State;
 
-        static constexpr ReflectBuiltinTraits kArrTraits[] = {
+        static constexpr ReflectBuiltinTraits kTraits[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, Roles, ... ) { ReflectBuiltinLayoutSpelling::Layout, Roles },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         };
-        static_assert( sizeof( kArrTraits ) / sizeof( kArrTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrTraits must have one row per ReflectBuiltins.xxx type" );
+        static_assert( sizeof( kTraits ) / sizeof( kTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kTraits must have one row per ReflectBuiltins.xxx type" );
 
         /**
          * @brief Layout 이 none 인 State 줄 가운데 상태 직렬화 · 상태 해시가 손으로 싣는 줄입니다. 목록은 여기 하나다 — `StateIO::reflected` · `Component::hashCombineState` ·
@@ -90,7 +90,7 @@ namespace sw
         /** @brief @p builtinIndex 의 모양 · 역할입니다. 표 밖(`kNone`)이면 모양 None · 역할 없음입니다. */
         static constexpr ReflectBuiltinTraits get( const ReflectBuiltinIndex builtinIndex )
         {
-            return builtinIndex < ReflectBuiltinIndex::kCount ? kArrTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
+            return builtinIndex < ReflectBuiltinIndex::kCount ? kTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
         }
     };
 

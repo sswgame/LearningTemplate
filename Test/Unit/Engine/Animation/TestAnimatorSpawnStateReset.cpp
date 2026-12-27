@@ -27,15 +27,15 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     static constexpr AnimationTriggerParameter kHit{ "Hit" };
     static constexpr AnimationFloatParameter   kMove{ "Move" };
     // 그래프 파일이 하는 선언을 바로 준다(시작 전이라 그래프를 읽지 않는다).
-    vector<AnimationParameterEntry> listDeclared( 3 );
-    listDeclared[0]._name = hashed_string( "Dead" );
-    listDeclared[0]._type = AnimationParameterType::Bool;
-    listDeclared[1]._name = hashed_string( "Hit" );
-    listDeclared[1]._type = AnimationParameterType::Trigger;
-    listDeclared[2]._name  = hashed_string( "Move" );
-    listDeclared[2]._value = 1.0f;
-    SW_REQUIRE_TRUE( pFresh->getParameters().declare( listDeclared ) );
-    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
+    vector<AnimationParameterEntry> declaredList( 3 );
+    declaredList[0]._name = hashed_string( "Dead" );
+    declaredList[0]._type = AnimationParameterType::Bool;
+    declaredList[1]._name = hashed_string( "Hit" );
+    declaredList[1]._type = AnimationParameterType::Trigger;
+    declaredList[2]._name  = hashed_string( "Move" );
+    declaredList[2]._value = 1.0f;
+    SW_REQUIRE_TRUE( pFresh->getParameters().declare( declaredList ) );
+    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( declaredList ) );
     pAnimator->getParameters().set( kDead, true );
     pAnimator->getParameters().fire( kHit );
     pAnimator->getParameters().set( kMove, 2.0f );
@@ -55,11 +55,11 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, RuntimeClipPlaybackRestoresWhenTheCli
     const hashed_string        name( "Sway" );
     const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
     SW_REQUIRE_TRUE( skeleton != nullptr );
-    const vector<PlanarSkinKey> listKey = {
+    const vector<PlanarSkinKey> keys = {
         {0.0f,  0.0f},
         {2.0f, 20.0f}
     };
-    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, keys, Duration::zero() );
     SW_REQUIRE_TRUE( clip != nullptr );
 
     vector<uint8> bytes;
@@ -93,11 +93,11 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, CodePlayWinsOverPendingRestore )
     const hashed_string        other( "Wave" );
     const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
     SW_REQUIRE_TRUE( skeleton != nullptr );
-    const vector<PlanarSkinKey> listKey = {
+    const vector<PlanarSkinKey> keys = {
         {0.0f,  0.0f},
         {2.0f, 20.0f}
     };
-    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, keys, Duration::zero() );
     SW_REQUIRE_TRUE( clip != nullptr );
 
     vector<uint8> bytes;

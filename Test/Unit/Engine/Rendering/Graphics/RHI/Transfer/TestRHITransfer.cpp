@@ -137,9 +137,9 @@ namespace
 SW_TEST_CASE( RHITextureRegionUploadTest, ValidationAcceptsInsideAndRejectsTheRest )
 {
     SW_EXPECT_LOG( "RHI.RegionUploadRejected" );
-    uint8                      arrByte[16 * 8 * 4]{};
+    uint8                      byteArray[16 * 8 * 4]{};
     RHITextureRegionUploadDesc good{};
-    good._pData      = arrByte;
+    good._pData      = byteArray;
     good._sizeBytes  = 16 * 8;
     good._x          = 16;
     good._y          = 8;
@@ -201,7 +201,7 @@ SW_TEST_CASE( RHITextureRegionUploadTest, ValidationAcceptsInsideAndRejectsTheRe
 SW_TEST_CASE( RHITextureRegionUploadTest, FullUploadLaysOutBlockRows )
 {
     SW_EXPECT_LOG( "RHI.TextureUploadRejected" );
-    uint8          arrByte[88]{};
+    uint8          byteArray[88]{};
     RHITextureInfo info{};
     info._format    = RHIFormat::BC1_UNORM;
     info._width     = 16;
@@ -209,8 +209,8 @@ SW_TEST_CASE( RHITextureRegionUploadTest, FullUploadLaysOutBlockRows )
     info._mipLevels = 3;
     info._arraySize = 1;
     RHITextureUploadDesc desc{};
-    desc._pData     = arrByte;
-    desc._sizeBytes = sizeof( arrByte );
+    desc._pData     = byteArray;
+    desc._sizeBytes = sizeof( byteArray );
 
     const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" );
     SW_REQUIRE_EQUAL( 3u, upload.getMipCount() );
@@ -221,7 +221,7 @@ SW_TEST_CASE( RHITextureRegionUploadTest, FullUploadLaysOutBlockRows )
 
     desc._sizeBytes = 87;
     SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
-    desc._sizeBytes = sizeof( arrByte );
+    desc._sizeBytes = sizeof( byteArray );
     desc._mipLevels = 4; // 텍스처보다 많은 밉
     SW_EXPECT_TRUE( RHICheckedTextureUpload::check( RHITextureHandle{ 1 }, &info, desc, "test" ).isEmpty() );
     desc._mipLevels  = 0;
@@ -537,9 +537,9 @@ SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueTypesApart )
     SW_EXPECT_EQUAL( 7u, job );
 
     pool.release( true, 9u );
-    vector<uint32> listTaken;
-    pool.takeAll( listTaken );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
+    vector<uint32> takenList;
+    pool.takeAll( takenList );
+    SW_EXPECT_EQUAL( size_t{ 2 }, takenList.size() );
     SW_EXPECT_FALSE( pool.tryAcquire( false, job ) );
 }
 
@@ -617,10 +617,10 @@ SW_TEST_CASE( RHITransferTest, TextureTransferUtilPollsTakesAndDiscardsReadbacks
  */
 SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
 {
-    uint8                      arrTexel[kFakeTextureBytes]{};
-    const RHITextureUploadDesc uploadDesc = makeFakeUpload( arrTexel );
+    uint8                      texels[kFakeTextureBytes]{};
+    const RHITextureUploadDesc uploadDesc = makeFakeUpload( texels );
     RHITextureRegionUploadDesc regionDesc{};
-    regionDesc._pData     = arrTexel;
+    regionDesc._pData     = texels;
     regionDesc._sizeBytes = kFakeTextureBytes;
     regionDesc._width     = kFakeTextureExtent;
     regionDesc._height    = kFakeTextureExtent;
@@ -707,8 +707,8 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
 SW_TEST_CASE( RHITransferTest, BlockingHelpersAssertInsideAForbiddenScope )
 {
     FakeTransferFactory        factory;
-    uint8                      arrTexel[kFakeTextureBytes]{};
-    const RHITextureUploadDesc desc = makeFakeUpload( arrTexel );
+    uint8                      texels[kFakeTextureBytes]{};
+    const RHITextureUploadDesc desc = makeFakeUpload( texels );
     test::ScopedAssertCapture  assertCapture;
 
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( factory, RHITextureHandle{ 1 }, desc ) );
@@ -730,8 +730,8 @@ SW_TEST_CASE( RHITransferTest, BlockingHelpersAssertInsideAForbiddenScope )
 SW_TEST_CASE( RHITransferTest, BlockingSubmitsAssertWhileAReadbackTicketIsHeld )
 {
     FakeTransferFactory        factory;
-    uint8                      arrTexel[kFakeTextureBytes]{};
-    const RHITextureUploadDesc desc = makeFakeUpload( arrTexel );
+    uint8                      texels[kFakeTextureBytes]{};
+    const RHITextureUploadDesc desc = makeFakeUpload( texels );
     test::ScopedAssertCapture  assertCapture;
 
     {

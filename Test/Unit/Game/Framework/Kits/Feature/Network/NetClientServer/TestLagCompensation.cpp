@@ -21,25 +21,25 @@ namespace
         {
             for ( uint32 tick = 0; tick < 10; ++tick )
             {
-                vector<LagRecord> listRecord;
-                LagRecord&        record = listRecord.emplace_back();
+                vector<LagRecord> records;
+                LagRecord&        record = records.emplace_back();
                 record._position         = float3{ static_cast<float32>( tick ), 0.0f, 10.0f };
                 record._radius           = radius;
                 record._height           = height;
                 record._netObjectID      = kWalkerID;
-                history.record( tick, listRecord );
+                history.record( tick, records );
             }
         }
 
         /** @brief 그 시각으로 되감은 몸 중 광선이 처음 닿는 몸의 id 입니다. 없으면 0 이고 @p outDistance 는 @p maxDistance 입니다. */
         static uint32 raycastAt( const LagCompensationHistory& history, float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID, float32& outDistance )
         {
-            vector<LagRecord> listPast;
-            history.collectAt( tick, ignoreNetObjectID, listPast );
+            vector<LagRecord> pastList;
+            history.collectAt( tick, ignoreNetObjectID, pastList );
             const Ray ray{ origin, direction };
             uint32    bestID = 0;
             outDistance      = maxDistance;
-            for ( const LagRecord& past : listPast )
+            for ( const LagRecord& past : pastList )
             {
                 float32 hitDistance = 0.0f;
                 if ( LagCompensationHistory::intersectBody( past, ray, hitDistance ) && hitDistance < outDistance )
@@ -51,12 +51,12 @@ namespace
             return bestID;
         }
 
-        /** @brief 그 시각으로 되감은 몸 중 선분이 닿은 몸의 id 를 @p outListNetObjectID 뒤에 붙입니다. */
-        static void collectTouchedAt( const LagCompensationHistory& history, float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outListNetObjectID )
+        /** @brief 그 시각으로 되감은 몸 중 선분이 닿은 몸의 id 를 @p outNetObjectIDs 뒤에 붙입니다. */
+        static void collectTouchedAt( const LagCompensationHistory& history, float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outNetObjectIDs )
         {
-            vector<LagRecord> listPast;
-            history.collectAt( tick, ignoreNetObjectID, listPast );
-            LagCompensationHistory::collectTouched( listPast, start, end, radius, outListNetObjectID );
+            vector<LagRecord> pastList;
+            history.collectAt( tick, ignoreNetObjectID, pastList );
+            LagCompensationHistory::collectTouched( pastList, start, end, radius, outNetObjectIDs );
         }
     };
 } // namespace
@@ -96,16 +96,16 @@ SW_TEST_CASE( LagCompensationTest, RaycastHitsTheRewoundBodyNotTheCurrentOne )
 SW_TEST_CASE( LagCompensationTest, RaycastTakesTheNearestAndHonoursIgnoreAndRange )
 {
     LagCompensationHistory history( 4 );
-    vector<LagRecord>      listRecord;
-    listRecord.push_back( LagRecord{
+    vector<LagRecord>      records;
+    records.push_back( LagRecord{
         float3{ 0.0f, 0.0f, 10.0f },
         0.5f, 0.0f, 1
     } );
-    listRecord.push_back( LagRecord{
+    records.push_back( LagRecord{
         float3{ 0.0f, 0.0f, 5.0f },
         0.5f, 0.0f, 2
     } );
-    history.record( 0, listRecord );
+    history.record( 0, records );
     const float3 origin{ 0.0f, 0.0f, 0.0f };
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     float32      distance = 0.0f;
@@ -118,12 +118,12 @@ SW_TEST_CASE( LagCompensationTest, RaycastTakesTheNearestAndHonoursIgnoreAndRang
 SW_TEST_CASE( LagCompensationTest, BodyIsAVerticalCapsule )
 {
     LagCompensationHistory history( 4 );
-    vector<LagRecord>      listRecord;
-    listRecord.push_back( LagRecord{
+    vector<LagRecord>      records;
+    records.push_back( LagRecord{
         float3{ 0.0f, 0.0f, 10.0f },
         0.5f, 2.0f, 1
     } );
-    history.record( 0, listRecord );
+    history.record( 0, records );
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     float32      distance = 0.0f;
     // 가슴 높이는 옆면이다.
@@ -147,37 +147,37 @@ SW_TEST_CASE( LagCompensationTest, ThickSegmentCollectsEveryRewoundBodyItTouches
 {
     LagCompensationHistory history( 16 );
     LagCompensationTestUtil::recordWalker( history, 0.5f, 2.0f ); // 틱 n 에 (n, 0, 10)
-    vector<uint32> listTouched;
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.15f, 0, listTouched ); // 옆에서 0.6 + 두께
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listTouched.size() );
-    SW_EXPECT_EQUAL( LagCompensationTestUtil::kWalkerID, listTouched[0] );
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 4.0f, 1.0f, 10.0f }, float3{ 4.0f, 1.0f, 12.0f }, 0.1f, 0, listTouched ); // 몸 안에서 시작한다
-    SW_EXPECT_EQUAL( size_t{ 2 }, listTouched.size() );
-    LagCompensationTestUtil::collectTouchedAt( history,9.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.15f, 0, listTouched );                                  // 지금은 비켜 있다
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.05f, 0, listTouched );                                  // 두께가 모자란다
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 2.5f, 10.0f }, float3{ 5.0f, 2.5f, 10.0f }, 0.15f, 0, listTouched );                                  // 머리 위로 지난다
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 5.0f, 1.0f, 10.0f }, 0.15f, LagCompensationTestUtil::kWalkerID, listTouched ); // 빼라는 몸
-    SW_EXPECT_EQUAL( size_t{ 2 }, listTouched.size() );
-    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 4.0f, 1.0f, 9.2f }, float3{ 4.0f, 1.0f, 9.2f }, 0.4f, 0, listTouched ); // 점(움직이지 않은 칼날)
-    SW_EXPECT_EQUAL( size_t{ 3 }, listTouched.size() );
+    vector<uint32> touchedList;
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.15f, 0, touchedList ); // 옆에서 0.6 + 두께
+    SW_REQUIRE_EQUAL( size_t{ 1 }, touchedList.size() );
+    SW_EXPECT_EQUAL( LagCompensationTestUtil::kWalkerID, touchedList[0] );
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 4.0f, 1.0f, 10.0f }, float3{ 4.0f, 1.0f, 12.0f }, 0.1f, 0, touchedList ); // 몸 안에서 시작한다
+    SW_EXPECT_EQUAL( size_t{ 2 }, touchedList.size() );
+    LagCompensationTestUtil::collectTouchedAt( history,9.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.15f, 0, touchedList );                                  // 지금은 비켜 있다
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 3.4f, 1.0f, 10.0f }, 0.05f, 0, touchedList );                                  // 두께가 모자란다
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 2.5f, 10.0f }, float3{ 5.0f, 2.5f, 10.0f }, 0.15f, 0, touchedList );                                  // 머리 위로 지난다
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 3.0f, 1.0f, 10.0f }, float3{ 5.0f, 1.0f, 10.0f }, 0.15f, LagCompensationTestUtil::kWalkerID, touchedList ); // 빼라는 몸
+    SW_EXPECT_EQUAL( size_t{ 2 }, touchedList.size() );
+    LagCompensationTestUtil::collectTouchedAt( history,4.0f, float3{ 4.0f, 1.0f, 9.2f }, float3{ 4.0f, 1.0f, 9.2f }, 0.4f, 0, touchedList ); // 점(움직이지 않은 칼날)
+    SW_EXPECT_EQUAL( size_t{ 3 }, touchedList.size() );
 }
 
 /** @brief [LagCompensationTest] 쓰러진 틱 뒤 · 생기기 전의 시각에는 그 몸이 없고, 순간 이동 사이는 잇지 않는다 — 클라이언트 화면과 같은 규칙이다. */
 SW_TEST_CASE( LagCompensationTest, AbsentAndTeleportedBodiesFollowTheDisplayRule )
 {
     LagCompensationHistory  history( 16 );
-    const vector<LagRecord> listNobody;
-    vector<LagRecord>       listBody;
-    LagRecord&              body = listBody.emplace_back();
+    const vector<LagRecord> nobodies;
+    vector<LagRecord>       bodies;
+    LagRecord&              body = bodies.emplace_back();
     body._position               = float3{ 0.0f, 0.0f, 10.0f };
     body._netObjectID            = 1;
-    history.record( 0, listNobody ); // 틱 1 에 생겨난다
-    history.record( 1, listBody );
-    history.record( 2, listBody );
+    history.record( 0, nobodies ); // 틱 1 에 생겨난다
+    history.record( 1, bodies );
+    history.record( 2, bodies );
     body._position      = float3{ 50.0f, 0.0f, 10.0f };
     body._teleportCount = 1;
-    history.record( 3, listBody );   // 다시 태어났다
-    history.record( 4, listNobody ); // 쓰러졌다
+    history.record( 3, bodies );   // 다시 태어났다
+    history.record( 4, nobodies ); // 쓰러졌다
     LagRecord record;
     SW_EXPECT_FALSE( history.trySampleAt( 0.5, 1, record ) );
     SW_REQUIRE_TRUE( history.trySampleAt( 2.5, 1, record ) );
@@ -185,9 +185,9 @@ SW_TEST_CASE( LagCompensationTest, AbsentAndTeleportedBodiesFollowTheDisplayRule
     SW_REQUIRE_TRUE( history.trySampleAt( 3.5, 1, record ) );
     SW_EXPECT_NEAR( 50.0f, record._position._x, 1e-4f ); // 화면에는 아직 서 있다
     SW_EXPECT_FALSE( history.trySampleAt( 4.0, 1, record ) );
-    vector<LagRecord> listPast;
-    history.collectAt( 3.5, 0, listPast );
-    SW_EXPECT_TRUE( listPast.empty() ); // 지금 쓰러진 몸은 맞지 않는다
+    vector<LagRecord> pastList;
+    history.collectAt( 3.5, 0, pastList );
+    SW_EXPECT_TRUE( pastList.empty() ); // 지금 쓰러진 몸은 맞지 않는다
 }
 
 /** @brief [LagCompensationTest] 앞뒤 틱의 몸 순서가 달라도(몸이 생기거나 순서가 뒤집힘) 같은 id 끼리 보간한다. */
@@ -200,22 +200,22 @@ SW_TEST_CASE( LagCompensationTest, CollectAtMatchesBodiesByIDWhenFrameOrderDiffe
         record._netObjectID = id;
         return record;
     };
-    vector<LagRecord> listFrame;
-    listFrame.push_back( makeBody( 1, 0.0f ) );
-    listFrame.push_back( makeBody( 2, 10.0f ) );
-    history.record( 0, listFrame );
-    listFrame.clear();
-    listFrame.push_back( makeBody( 3, 5.0f ) );
-    listFrame.push_back( makeBody( 2, 12.0f ) );
-    listFrame.push_back( makeBody( 1, 2.0f ) ); // 3 이 새로 생겼고 1 · 2 의 순서가 뒤집혔다
-    history.record( 1, listFrame );
-    vector<LagRecord> listPast;
-    history.collectAt( 0.5, 0, listPast );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listPast.size() ); // 3 은 틱 1 에 생겨 틱 0.5 에는 없다
-    SW_EXPECT_EQUAL( 2u, listPast[0]._netObjectID );
-    SW_EXPECT_NEAR( 11.0f, listPast[0]._position._x, 1e-4f );
-    SW_EXPECT_EQUAL( 1u, listPast[1]._netObjectID );
-    SW_EXPECT_NEAR( 1.0f, listPast[1]._position._x, 1e-4f );
+    vector<LagRecord> frames;
+    frames.push_back( makeBody( 1, 0.0f ) );
+    frames.push_back( makeBody( 2, 10.0f ) );
+    history.record( 0, frames );
+    frames.clear();
+    frames.push_back( makeBody( 3, 5.0f ) );
+    frames.push_back( makeBody( 2, 12.0f ) );
+    frames.push_back( makeBody( 1, 2.0f ) ); // 3 이 새로 생겼고 1 · 2 의 순서가 뒤집혔다
+    history.record( 1, frames );
+    vector<LagRecord> pastList;
+    history.collectAt( 0.5, 0, pastList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pastList.size() ); // 3 은 틱 1 에 생겨 틱 0.5 에는 없다
+    SW_EXPECT_EQUAL( 2u, pastList[0]._netObjectID );
+    SW_EXPECT_NEAR( 11.0f, pastList[0]._position._x, 1e-4f );
+    SW_EXPECT_EQUAL( 1u, pastList[1]._netObjectID );
+    SW_EXPECT_NEAR( 1.0f, pastList[1]._position._x, 1e-4f );
 }
 
 /** @brief [LagCompensationTest] 히트박스 바디는 자세까지 되감는다 — 과거 자세의 바디를 쏜 광선이 지금 자세의 바디를 같은 자리로 쏜다. */

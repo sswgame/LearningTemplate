@@ -64,10 +64,10 @@ SW_TEST_CASE( RunUpgradeCatalogTest, RollSkipsUnavailableAndDeathLinesContinue )
     RunBuild build;
     build.banish( hashed_string( "gale" ) );
     DeterministicRandom32 random( 11 );
-    vector<hashed_string> listPick;
+    vector<hashed_string> picks;
     // 제외한 gale 과 선행이 없는 storm 은 나오지 않아 tide · calm 둘뿐이다
-    build.roll( catalog, RunBuild::makeMask( RunUpgradeType::Boon ), 8, random, listPick );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listPick.size() );
+    build.roll( catalog, RunBuild::makeMask( RunUpgradeType::Boon ), 8, random, picks );
+    SW_EXPECT_EQUAL( size_t{ 2 }, picks.size() );
 
     SW_EXPECT_TRUE( catalog.findDeathDialogue( 0 ) == nullptr );
     SW_REQUIRE_TRUE( catalog.findDeathDialogue( 1 ) != nullptr );
@@ -105,16 +105,16 @@ SW_TEST_CASE( RunUpgradeCatalogTest, EveryStatBlockIsCheckedForUnknownNames )
         <Upgrade id="whip" maxRank="2" curseRooms="1"><Stats damage="10"/><PerRank speed="3"/><Curse health="-1"/></Upgrade>
     </RunUpgradeCatalog>)",
                                                    "RunUpgradeCatalogTest" ) );
-    static constexpr const utf8* kArrAll[] = { "damage", "speed", "health" };
-    SW_EXPECT_TRUE( catalog.validateStatNames( kArrAll ) );
+    static constexpr const utf8* kAllArray[] = { "damage", "speed", "health" };
+    SW_EXPECT_TRUE( catalog.validateStatNames( kAllArray ) );
 
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
-    static constexpr const utf8* kArrNoBase[]  = { "speed", "health" };
-    static constexpr const utf8* kArrNoRank[]  = { "damage", "health" };
-    static constexpr const utf8* kArrNoCurse[] = { "damage", "speed" };
-    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoBase ) );
-    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoRank ) );
-    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoCurse ) );
+    static constexpr const utf8* kNoBases[]  = { "speed", "health" };
+    static constexpr const utf8* kNoRanks[]  = { "damage", "health" };
+    static constexpr const utf8* kNoCurses[] = { "damage", "speed" };
+    SW_EXPECT_FALSE( catalog.validateStatNames( kNoBases ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( kNoRanks ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( kNoCurses ) );
 }
 
 /** @brief [RunUpgradeCatalogTest] 같은 태그의 선택지를 모으면 채운 단계가 모두 걸린다. 랭크는 세지 않고, 저주 중인 선택지는 센다. 단계의 능력치 이름도 본다 */
@@ -153,9 +153,9 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagCountBonusesStack )
     SW_EXPECT_EQUAL( 6.0f, three.getValue( speed ) );
     SW_EXPECT_EQUAL( 3, build.countTagBonuses( catalog ) );
 
-    static constexpr const utf8* kArrNoArmor[] = { "speed" };
+    static constexpr const utf8* kNoArmors[] = { "speed" };
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
-    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoArmor ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( kNoArmors ) );
 }
 
 /** @brief [RunUpgradeCatalogTest] 덧수(`tagBonus`)는 고른 선택지가 그 태그의 개수에 더 보태는 수다. `tags` 에 없는 태그에도 보태고, 덧수까지 모아야 닿는 단계도 읽힌다 */
@@ -196,20 +196,20 @@ SW_TEST_CASE( RunUpgradeCatalogTest, PermanentUpgradeGatesAChoice )
     RunBuild              permanent;
     RunBuild              build;
     DeterministicRandom32 random( 3 );
-    vector<hashed_string> listPick;
+    vector<hashed_string> picks;
     int32                 gold = 2;
 
     SW_REQUIRE_TRUE( permanent.buy( catalog, hashed_string( "forge" ), gold ) );
     SW_EXPECT_FALSE( build.take( catalog, boon, &permanent ) ); // 랭크 1 로는 모자라다
-    build.roll( catalog, boonMask, 8, random, listPick, &permanent );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listPick.size() );
+    build.roll( catalog, boonMask, 8, random, picks, &permanent );
+    SW_EXPECT_EQUAL( size_t{ 1 }, picks.size() );
 
     SW_REQUIRE_TRUE( permanent.buy( catalog, hashed_string( "forge" ), gold ) );
-    build.roll( catalog, boonMask, 8, random, listPick );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listPick.size() ); // 영구 강화의 벌을 넘기지 않으면 나오지 않는다
+    build.roll( catalog, boonMask, 8, random, picks );
+    SW_EXPECT_EQUAL( size_t{ 1 }, picks.size() ); // 영구 강화의 벌을 넘기지 않으면 나오지 않는다
     SW_EXPECT_FALSE( build.take( catalog, boon ) );
-    build.roll( catalog, boonMask, 8, random, listPick, &permanent );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listPick.size() );
+    build.roll( catalog, boonMask, 8, random, picks, &permanent );
+    SW_EXPECT_EQUAL( size_t{ 2 }, picks.size() );
     SW_EXPECT_TRUE( build.take( catalog, boon, &permanent ) );
 }
 
@@ -229,20 +229,20 @@ SW_TEST_CASE( RunUpgradeCatalogTest, HeldTagScalesTheRollWeight )
     const uint32          boonMask = RunBuild::makeMask( RunUpgradeType::Boon );
     RunBuild              build;
     DeterministicRandom32 random( 5 );
-    vector<hashed_string> listPick;
-    build.roll( catalog, boonMask, 8, random, listPick );
-    SW_EXPECT_EQUAL( size_t{ 4 }, listPick.size() );
+    vector<hashed_string> picks;
+    build.roll( catalog, boonMask, 8, random, picks );
+    SW_EXPECT_EQUAL( size_t{ 4 }, picks.size() );
 
     SW_REQUIRE_TRUE( build.take( catalog, hashed_string( "plate" ) ) );
-    build.roll( catalog, boonMask, 8, random, listPick );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPick.size() ); // helm · visor 는 가중치 0 이다
-    SW_EXPECT_EQUAL( hashed_string( "feather" ), listPick[0] );
+    build.roll( catalog, boonMask, 8, random, picks );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, picks.size() ); // helm · visor 는 가중치 0 이다
+    SW_EXPECT_EQUAL( hashed_string( "feather" ), picks[0] );
 
     // 곱한 배율은 뽑는 무게일 뿐이라 0 이 아니면 후보에서 빠지지 않는다
     RunBuild lightBuild;
     SW_REQUIRE_TRUE( lightBuild.take( catalog, hashed_string( "feather" ) ) );
-    lightBuild.roll( catalog, boonMask, 8, random, listPick );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listPick.size() );
+    lightBuild.roll( catalog, boonMask, 8, random, picks );
+    SW_EXPECT_EQUAL( size_t{ 3 }, picks.size() );
 }
 
 /** @brief [RunUpgradeCatalogTest] 영영 걸리지 않거나 뜻이 겹치는 태그 데이터는 읽기 오류다 */

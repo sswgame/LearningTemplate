@@ -416,25 +416,25 @@ SW_TEST_CASE( CharacterCommandStoreTest, SurfaceVelocityDoesNotScaleWithTheFrame
     using Internal = TestCharacterCommandStoreInternal;
     constexpr uint32  kStepCount          = 60;
     constexpr float32 kSurfaceSpeed       = 2.0f;
-    constexpr uint32  kArrFramesPerStep[] = { 1, 4 };
-    float32           arrCarried[]        = { 0.0f, 0.0f };
+    constexpr uint32  kFramesPerStep[] = { 1, 4 };
+    float32           carriedArray[]        = { 0.0f, 0.0f };
     for ( uint32 index = 0; index < 2; ++index )
     {
         GameObjectManager             manager;
         CharacterControllerComponent* pRider = Internal::addCharacter( manager, "Rider", float3{ 0.0f, 50.0f, 0.0f } );
         SW_REQUIRE_NOT_NULL( pRider );
         manager.beginPlay();
-        const uint32  framesPerStep = kArrFramesPerStep[index];
+        const uint32  framesPerStep = kFramesPerStep[index];
         const float32 frame         = Internal::kFrame / static_cast<float32>( framesPerStep );
         for ( uint32 frameIndex = 0; frameIndex < kStepCount * framesPerStep; ++frameIndex )
         {
             pRider->addSurfaceVelocity( float3{ kSurfaceSpeed, 0.0f, 0.0f } );
             manager.update( GameSeconds{ frame } );
         }
-        arrCarried[index] = pRider->getSimulatedPosition()._x;
+        carriedArray[index] = pRider->getSimulatedPosition()._x;
     }
-    SW_EXPECT_NEAR( kSurfaceSpeed, arrCarried[0], 0.1f );
-    SW_EXPECT_NEAR( arrCarried[0], arrCarried[1], 0.1f );
+    SW_EXPECT_NEAR( kSurfaceSpeed, carriedArray[0], 0.1f );
+    SW_EXPECT_NEAR( carriedArray[0], carriedArray[1], 0.1f );
 }
 
 SW_TEST_FILE_END()

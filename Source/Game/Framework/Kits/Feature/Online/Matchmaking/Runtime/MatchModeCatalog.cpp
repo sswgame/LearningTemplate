@@ -14,11 +14,11 @@ namespace sw
     XMLElementReadResult MatchModeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                          = XMLCatalogElement<MatchModeCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<MatchModeCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&MatchModeCatalog::loadMode>( "Mode" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )
@@ -40,7 +40,7 @@ namespace sw
                 context.addError( "MatchModeCatalog.RoomRulesUnreadable", "mode '%#' cannot read its room rules", mode._modeID.c_str() );
                 return false;
             }
-            mode._listRoomRule = pRules->getAll();
+            mode._roomRuleList = pRules->getAll();
         }
         return GameDataXML::addUnique( mode, context, _modeCatalog );
     }

@@ -36,9 +36,9 @@ SW_TEST_CASE( VertexAnimationCookListTest, ClipsRoundTrip )
 {
     VertexAnimationCookList list;
     SW_REQUIRE_TRUE( readList( "<clips><item>Walk</item><item>Run</item></clips>", list ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, list._listClip.size() );
-    SW_EXPECT_TRUE( list._listClip[0] == hashed_string( "Walk" ) );
-    SW_EXPECT_TRUE( list._listClip[1] == hashed_string( "Run" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list._clips.size() );
+    SW_EXPECT_TRUE( list._clips[0] == hashed_string( "Walk" ) );
+    SW_EXPECT_TRUE( list._clips[1] == hashed_string( "Run" ) );
 
     XMLDocument   written;
     const XMLNode root = written.appendRoot( "VertexAnimationCookList" );
@@ -46,7 +46,7 @@ SW_TEST_CASE( VertexAnimationCookListTest, ClipsRoundTrip )
     ValidationContext context( "round trip" );
     const auto [reread, bReread] = XMLFields::readProperties<VertexAnimationCookList>( root, context );
     SW_REQUIRE_TRUE_MSG( bReread, written.saveToString().c_str() );
-    SW_EXPECT_TRUE( reread._listClip == list._listClip );
+    SW_EXPECT_TRUE( reread._clips == list._clips );
     SW_EXPECT_EQUAL( string( list._meshPath.c_str() ), string( reread._meshPath.c_str() ) );
     SW_EXPECT_EQUAL( string( list._skeletonPath.c_str() ), string( reread._skeletonPath.c_str() ) );
     SW_EXPECT_EQUAL( string( list._animationSetPath.c_str() ), string( reread._animationSetPath.c_str() ) );

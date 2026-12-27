@@ -84,9 +84,9 @@ namespace sw
 
     void StorePurchaseFlow::update()
     {
-        vector<StoreBillingResult> listResult;
-        _bridge.pollResults( listResult );
-        for ( const StoreBillingResult& result : listResult )
+        vector<StoreBillingResult> results;
+        _bridge.pollResults( results );
+        for ( const StoreBillingResult& result : results )
         {
             if ( result._status == StoreBillingStatus::Purchased )
             {

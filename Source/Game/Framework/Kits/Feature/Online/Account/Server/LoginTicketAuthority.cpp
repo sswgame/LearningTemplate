@@ -40,30 +40,30 @@ namespace sw
             static bool tryComputeLabeledHash( ILoginCrypto& crypto, const uint8* pMasterKey, int32 masterKeySize, const utf8* pLabel, int32 labelSize, const uint8* pBody,
                                                uint8* pOut, int32 outSize )
             {
-                uint8 arrInfo[kLabelCapacity + NetGameTicket::kBodySize];
-                Memory::copy( arrInfo, pLabel, static_cast<size_t>( labelSize ) );
-                Memory::copy( arrInfo + labelSize, pBody, NetGameTicket::kBodySize );
-                return crypto.tryComputeKeyedHash( pMasterKey, masterKeySize, arrInfo, labelSize + NetGameTicket::kBodySize, pOut, outSize );
+                uint8 infos[kLabelCapacity + NetGameTicket::kBodySize];
+                Memory::copy( infos, pLabel, static_cast<size_t>( labelSize ) );
+                Memory::copy( infos + labelSize, pBody, NetGameTicket::kBodySize );
+                return crypto.tryComputeKeyedHash( pMasterKey, masterKeySize, infos, labelSize + NetGameTicket::kBodySize, pOut, outSize );
             }
         };
     } // namespace
 
     LoginTicketAuthority::LoginTicketAuthority()
         : _pCrypto{ nullptr }
-        , _arrMasterKey{}
+        , _masterKeys{}
     {
     }
 
-    void LoginTicketAuthority::initialize( ILoginCrypto* pCrypto, const uint8 ( &arrMasterKey )[kMasterKeySize] )
+    void LoginTicketAuthority::initialize( ILoginCrypto* pCrypto, const uint8 ( &masterKeys )[kMasterKeySize] )
     {
         _pCrypto = pCrypto;
-        Memory::copy( _arrMasterKey, arrMasterKey, kMasterKeySize );
+        Memory::copy( _masterKeys, masterKeys, kMasterKeySize );
     }
 
     void LoginTicketAuthority::shutdown()
     {
         _pCrypto = nullptr;
-        Memory::secureZero( _arrMasterKey, kMasterKeySize );
+        Memory::secureZero( _masterKeys, kMasterKeySize );
     }
 
     bool LoginTicketAuthority::issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const
@@ -71,17 +71,17 @@ namespace sw
         if ( _pCrypto == nullptr )
             return false;
         NetGameTicket ticket;
-        uint8*        pBody = ticket._arrToken;
+        uint8*        pBody = ticket._tokens;
         ByteOrderCodec::writeUint64( pBody + 0, accountID );
         ByteOrderCodec::writeUint64( pBody + 8, sessionID );
         ByteOrderCodec::writeUint64( pBody + LoginTicketAuthorityInternal::kExpiryOffset, static_cast<uint64>( expiresAt.count() ) );
         ByteOrderCodec::writeUint64( pBody + LoginTicketAuthorityInternal::kServerHashOffset, LoginTicketAuthorityInternal::computeServerHash( serverID ) );
         if ( _pCrypto->fillRandom( pBody + LoginTicketAuthorityInternal::kNonceOffset, LoginTicketAuthorityInternal::kNonceSize ) == false )
             return false;
-        uint8 arrTag[NetGameTicket::kTagSize];
-        if ( tryComputeTag( pBody, arrTag ) == false || tryComputeSecret( pBody, ticket._secret.reveal() ) == false )
+        uint8 tags[NetGameTicket::kTagSize];
+        if ( tryComputeTag( pBody, tags ) == false || tryComputeSecret( pBody, ticket._secret.reveal() ) == false )
             return false;
-        Memory::copy( pBody + NetGameTicket::kBodySize, arrTag, NetGameTicket::kTagSize );
+        Memory::copy( pBody + NetGameTicket::kBodySize, tags, NetGameTicket::kTagSize );
         ticket._expiresAt = expiresAt;
         outTicket         = ticket;
         return true;
@@ -92,10 +92,10 @@ namespace sw
         const bool bInvalidTicketInput = _pCrypto == nullptr || pToken == nullptr || tokenSize != NetGameTicket::kTokenSize;
         if ( bInvalidTicketInput )
             return false;
-        uint8 arrTag[NetGameTicket::kTagSize];
-        if ( tryComputeTag( pToken, arrTag ) == false )
+        uint8 tags[NetGameTicket::kTagSize];
+        if ( tryComputeTag( pToken, tags ) == false )
             return false;
-        if ( SecureUtil::equalsConstantTime( arrTag, pToken + NetGameTicket::kBodySize, NetGameTicket::kTagSize ) == false )
+        if ( SecureUtil::equalsConstantTime( tags, pToken + NetGameTicket::kBodySize, NetGameTicket::kTagSize ) == false )
             return false;
         // 본문은 계정 id · 세션 id · 만료 시각 · 서버 해시(각 uint64)다. 길이는 위에서 kTokenSize 로 맞췄다.
         ByteReader             body( pToken, static_cast<size_t>( tokenSize ) );
@@ -119,28 +119,28 @@ namespace sw
 
     bool LoginTicketAuthority::tryComputeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const
     {
-        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kTagLabel,
+        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _masterKeys, kMasterKeySize, LoginTicketAuthorityInternal::kTagLabel,
                                                                     static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kTagLabel ) - 1 ), pBody, outTag,
                                                                     NetGameTicket::kTagSize );
     }
 
     bool LoginTicketAuthority::tryComputeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const
     {
-        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _arrMasterKey, kMasterKeySize, LoginTicketAuthorityInternal::kSecretLabel,
+        return LoginTicketAuthorityInternal::tryComputeLabeledHash( *_pCrypto, _masterKeys, kMasterKeySize, LoginTicketAuthorityInternal::kSecretLabel,
                                                                     static_cast<int32>( sizeof( LoginTicketAuthorityInternal::kSecretLabel ) - 1 ), pBody, outSecret,
                                                                     NetGameTicket::kSecretSize );
     }
 
-    bool LoginTicketAuthority::parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] )
+    bool LoginTicketAuthority::parseMasterKeyHex( string_view text, uint8 ( &outKeys )[kMasterKeySize] )
     {
         // 사본 없이 글자에서 바로 키 칸으로 옮긴다(대소문자 무관). 뒤에서 실패하면 앞 바이트가 이미 써 있으므로 반쯤 채운 키를 지운다.
-        if ( CharUtil::tryParseHexBytes( StringUtil::trim( text ), outArrKey, static_cast<uint32>( kMasterKeySize ) ) )
+        if ( CharUtil::tryParseHexBytes( StringUtil::trim( text ), outKeys, static_cast<uint32>( kMasterKeySize ) ) )
             return true;
-        Memory::secureZero( outArrKey, sizeof( outArrKey ) );
+        Memory::secureZero( outKeys, sizeof( outKeys ) );
         return false;
     }
 
-    expected<void> LoginTicketAuthority::readMasterKey( const string& environment, uint8 ( &outArrKey )[kMasterKeySize] )
+    expected<void> LoginTicketAuthority::readMasterKey( const string& environment, uint8 ( &outKeys )[kMasterKeySize] )
     {
         if ( environment.empty() )
         {
@@ -149,13 +149,13 @@ namespace sw
             if ( devExtension.has_value() == false )
                 return unexpected( devExtension.error().appendDetail( " - the game ticket master key is required, set the ticketKeySecretEnvironment option" ) );
             SW_LOG_WARNING_ID( "LoginTicketKey.AccountKitNoTicketKeySecretEnvironment", "Account kit: no ticketKeySecretEnvironment - using the development ticket key (DevOnline)" );
-            Memory::set( outArrKey, ( *devExtension )->_devTicketKeyByte, sizeof( outArrKey ) );
+            Memory::set( outKeys, ( *devExtension )->_devTicketKeyByte, sizeof( outKeys ) );
             return {};
         }
         SecretText secret;
         if ( ServerSecret::read( environment, Requirement::Required, secret ) == false )
             return unexpected( Error{ ErrorType::NotFound, "the game ticket master key environment variable is not set", environment } );
-        if ( parseMasterKeyHex( secret.reveal(), outArrKey ) == false )
+        if ( parseMasterKeyHex( secret.reveal(), outKeys ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
         return {};
     }

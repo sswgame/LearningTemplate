@@ -27,30 +27,30 @@ namespace sw
     } // namespace
 
     UIAnimationPlayer::UIAnimationPlayer( WidgetTree& tree )
-        : _listAnimation{}
-        , _listActive{}
-        , _listTween{}
-        , _listPendingEvent{}
+        : _animations{}
+        , _activeList{}
+        , _tweens{}
+        , _pendingEvents{}
         , _pTree{ &tree }
     {
     }
 
     UIAnimationPlayer::~UIAnimationPlayer() = default;
 
-    void UIAnimationPlayer::setAnimations( vector<UIAnimation> listAnimation )
+    void UIAnimationPlayer::setAnimations( vector<UIAnimation> animations )
     {
-        _listActive.clear();
-        _listAnimation = std::move( listAnimation );
+        _activeList.clear();
+        _animations = std::move( animations );
     }
 
     const UIAnimation* UIAnimationPlayer::findAnimation( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&UIAnimation::_name>( _listAnimation, name );
+        return VectorUtil::findBy<&UIAnimation::_name>( _animations, name );
     }
 
     void UIAnimationPlayer::reverse( const hashed_string& name )
     {
-        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _activeList, name );
         if ( pActive == nullptr )
         {
             (void)play( name, 1.0f, 1, PlayDirection::Reverse );
@@ -61,18 +61,18 @@ namespace sw
 
     void UIAnimationPlayer::stop( const hashed_string& name )
     {
-        VectorUtil::removeSingleBy<&ActiveAnimation::_name>( _listActive, name );
+        VectorUtil::removeSingleBy<&ActiveAnimation::_name>( _activeList, name );
     }
 
     void UIAnimationPlayer::stopAll()
     {
-        _listActive.clear();
-        _listTween.clear();
+        _activeList.clear();
+        _tweens.clear();
     }
 
     bool UIAnimationPlayer::isPlaying( const hashed_string& name ) const
     {
-        return VectorUtil::containsBy<&ActiveAnimation::_name>( _listActive, name );
+        return VectorUtil::containsBy<&ActiveAnimation::_name>( _activeList, name );
     }
 
     const UIAnimation* UIAnimationPlayer::findAnimationOrWarn( const hashed_string& name ) const
@@ -102,7 +102,7 @@ namespace sw
             return true;
         }
         applyAnimation( active );
-        _listActive.push_back( std::move( active ) );
+        _activeList.push_back( std::move( active ) );
         return true;
     }
 
@@ -110,31 +110,31 @@ namespace sw
     {
         ActiveAnimation active{};
         active._name           = animation._name;
-        active._animationIndex = static_cast<uint32>( &animation - _listAnimation.data() );
+        active._animationIndex = static_cast<uint32>( &animation - _animations.data() );
         active._endTime        = animation.computeDuration().toSecondsFloat32();
         active._speed          = speed > 0.0f ? speed : 1.0f;
         active._remainingLoops = loopCount;
         active._direction      = direction;
         active._time           = direction == PlayDirection::Reverse ? active._endTime : 0.0f;
-        for ( const UIAnimationTrack& track : animation._listTrack )
+        for ( const UIAnimationTrack& track : animation._tracks )
         {
             ResolvedTrack resolved{};
             if ( resolveTrack( animation, track, resolved ) )
-                active._listTrack.push_back( std::move( resolved ) );
+                active._tracks.push_back( std::move( resolved ) );
         }
         return active;
     }
 
     bool UIAnimationPlayer::seek( const hashed_string& name, float32 time )
     {
-        ActiveAnimation* pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        ActiveAnimation* pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _activeList, name );
         if ( pActive == nullptr )
         {
             const UIAnimation* pAnimation = findAnimationOrWarn( name );
             if ( pAnimation == nullptr )
                 return false;
-            _listActive.push_back( makeActive( *pAnimation, 1.0f, 1, PlayDirection::Forward ) );
-            pActive = &_listActive.back();
+            _activeList.push_back( makeActive( *pAnimation, 1.0f, 1, PlayDirection::Forward ) );
+            pActive = &_activeList.back();
         }
         pActive->_time    = MathUtil::clamp( time, 0.0f, pActive->_endTime );
         pActive->_bPaused = SW_TRUE;
@@ -144,14 +144,14 @@ namespace sw
 
     void UIAnimationPlayer::setPaused( const hashed_string& name, bool bPaused )
     {
-        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _activeList, name );
         if ( pActive != nullptr )
             pActive->_bPaused = bPaused;
     }
 
     bool UIAnimationPlayer::getPlaybackTime( const hashed_string& name, float32& outTime, float32& outDuration ) const
     {
-        const ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _listActive, name );
+        const ActiveAnimation* const pActive = VectorUtil::findBy<&ActiveAnimation::_name>( _activeList, name );
         if ( pActive == nullptr )
             return false;
         outTime     = pActive->_time;
@@ -174,7 +174,7 @@ namespace sw
             return false;
         }
         // 곡선 위 사건은 실수 성분을 본다. 볼 성분이 없는 트랙의 사건은 조용히 안 보내지 않고 트랙째 뺀다(문서가 틀렸다는 뜻이다).
-        for ( const UIAnimationCurveEvent& curveEvent : track._listCurveEvent )
+        for ( const UIAnimationCurveEvent& curveEvent : track._curveEvents )
         {
             const bool bComponentExists = outTrack._property._type == UIAnimatedValueType::Float && 0 <= curveEvent._component &&
                                           curveEvent._component < static_cast<int32>( outTrack._property._componentCount );
@@ -185,17 +185,17 @@ namespace sw
                 return false;
             }
         }
-        outTrack._listValue.resize( track._listKey.size() );
-        for ( size_t index = 0; index < track._listKey.size(); ++index )
+        outTrack._valueList.resize( track._keys.size() );
+        for ( size_t index = 0; index < track._keys.size(); ++index )
         {
-            const UIAnimationKey& key = track._listKey[index];
-            if ( index > 0 && key._time < track._listKey[index - 1]._time )
+            const UIAnimationKey& key = track._keys[index];
+            if ( index > 0 && key._time < track._keys[index - 1]._time )
             {
                 SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationKeysNotTime", "[UI] Animation '%#': keys of '%#.%#' are not in time order — the track is skipped", animation._name.c_str(), track._widget.c_str(),
                                    track._property.c_str() );
                 return false;
             }
-            if ( outTrack._property.parseValue( key._value, outTrack._listValue[index] ) == false )
+            if ( outTrack._property.parseValue( key._value, outTrack._valueList[index] ) == false )
             {
                 SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationKeyValueCannot", "[UI] Animation '%#': key value '%#' cannot be read as '%#.%#' — the track is skipped", animation._name.c_str(), key._value.c_str(),
                                    track._widget.c_str(), track._property.c_str() );
@@ -204,7 +204,7 @@ namespace sw
         }
         outTrack._pTrack = &track;
         outTrack._widget = pWidget->getID();
-        return track._listKey.empty() == false;
+        return track._keys.empty() == false;
     }
 
     bool UIAnimationPlayer::tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve )
@@ -228,7 +228,7 @@ namespace sw
             return false;
         }
         // 같은 위젯과 경로의 기존 트윈은 지금 값에서 새 끝값으로 대체한다.
-        VectorUtil::removeIf( _listTween, [&widget, propertyPath]( const ActiveTween& active )
+        VectorUtil::removeIf( _tweens, [&widget, propertyPath]( const ActiveTween& active )
         { return active._widget == widget && active._path == propertyPath; } );
         if ( gv_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
         {
@@ -240,7 +240,7 @@ namespace sw
         tween._timing._duration = duration;
         tween._timing._curve    = curve;
         tween._widget           = widget;
-        _listTween.push_back( std::move( tween ) );
+        _tweens.push_back( std::move( tween ) );
         return true;
     }
 
@@ -251,7 +251,7 @@ namespace sw
         const float32 step          = bReduceMotion ? 0.0f : MathUtil::max( 0.0f, deltaSeconds );
         // 끝난 것은 표시만 해 두고 목록에서는 한 번에 지운다(한 프레임에 여럿이 끝나도 뒤 원소를 한 번만 옮긴다). 남은 원소의 순서는 지킨다 —
         // 같은 속성을 쓰는 애니메이션은 목록 순서대로 써서 뒤의 것이 이기기 때문이다.
-        for ( ActiveAnimation& active : _listActive )
+        for ( ActiveAnimation& active : _activeList )
         {
             bool bFinished{ true };
             if ( active._bPaused && bReduceMotion == false )
@@ -271,9 +271,9 @@ namespace sw
             applyAnimation( active );
             active._bFinished = bFinished;
         }
-        VectorUtil::removeIf( _listActive, []( const ActiveAnimation& active )
+        VectorUtil::removeIf( _activeList, []( const ActiveAnimation& active )
         { return active._bFinished; } );
-        for ( ActiveTween& tween : _listTween )
+        for ( ActiveTween& tween : _tweens )
         {
             Widget* pWidget = _pTree->findWidgetByID( tween._widget );
             tween._elapsed += step;
@@ -288,7 +288,7 @@ namespace sw
             }
             tween._bFinished = bFinished;
         }
-        VectorUtil::removeIf( _listTween, []( const ActiveTween& tween )
+        VectorUtil::removeIf( _tweens, []( const ActiveTween& tween )
         { return tween._bFinished; } );
         // 이벤트는 진행이 끝난 뒤 보낸다. 명령 처리가 애니메이션을 재생하거나 화면을 닫아도 위 목록을 건드리지 않게 하기 위해서다.
         dispatchPendingEvents();
@@ -337,7 +337,7 @@ namespace sw
 
     void UIAnimationPlayer::applyAnimation( const ActiveAnimation& active ) const
     {
-        for ( const ResolvedTrack& track : active._listTrack )
+        for ( const ResolvedTrack& track : active._tracks )
         {
             Widget* pWidget = _pTree->findWidgetByID( track._widget );
             if ( pWidget != nullptr )
@@ -347,30 +347,30 @@ namespace sw
 
     void UIAnimationPlayer::fireEvents( const ActiveAnimation& active, float32 from, float32 to, bool bIncludeEnd )
     {
-        const UIAnimation& animation = _listAnimation[active._animationIndex];
-        const size_t       first     = _listPendingEvent.size();
-        for ( const UIAnimationEvent& event : animation._listEvent )
+        const UIAnimation& animation = _animations[active._animationIndex];
+        const size_t       first     = _pendingEvents.size();
+        for ( const UIAnimationEvent& event : animation._events )
         {
             const bool bInside = from <= to ? ( event._time >= from && ( event._time < to || ( bIncludeEnd && event._time <= to ) ) )
                                             : ( event._time <= from && ( event._time > to || ( bIncludeEnd && event._time >= to ) ) );
             if ( bInside )
-                _listPendingEvent.push_back( PendingEvent{ event._command, event._time } );
+                _pendingEvents.push_back( PendingEvent{ event._command, event._time } );
         }
-        for ( const ResolvedTrack& track : active._listTrack )
+        for ( const ResolvedTrack& track : active._tracks )
         {
-            if ( track._pTrack->_listCurveEvent.empty() == false )
+            if ( track._pTrack->_curveEvents.empty() == false )
                 fireCurveEvents( track, from, to );
         }
         // 지나간 순서대로(거꾸로 재생이면 늦은 것부터).
         const bool bForward = from <= to;
-        VectorUtil::sortRange<SortStability::Stable>( _listPendingEvent.begin() + static_cast<ptrdiff_t>( first ), _listPendingEvent.end(),
+        VectorUtil::sortRange<SortStability::Stable>( _pendingEvents.begin() + static_cast<ptrdiff_t>( first ), _pendingEvents.end(),
                                                       [bForward]( const PendingEvent& lhs, const PendingEvent& rhs )
         { return bForward ? lhs._time < rhs._time : lhs._time > rhs._time; } );
     }
 
     void UIAnimationPlayer::fireCurveEvents( const ResolvedTrack& track, float32 from, float32 to )
     {
-        const vector<UIAnimationKey>& listKey  = track._pTrack->_listKey;
+        const vector<UIAnimationKey>& keys     = track._pTrack->_keys;
         const bool                    bForward = from <= to;
         float32                       previousTime{ from };
         UIAnimatedValue               previousValue = evaluateTrack( track, from );
@@ -378,10 +378,10 @@ namespace sw
         const auto appendSegmentEvents = [&]( float32 time )
         {
             const UIAnimatedValue value = evaluateTrack( track, time );
-            for ( const UIAnimationCurveEvent& curveEvent : track._pTrack->_listCurveEvent )
+            for ( const UIAnimationCurveEvent& curveEvent : track._pTrack->_curveEvents )
             {
-                const float32 before   = previousValue._arrComponent[curveEvent._component];
-                const float32 after    = value._arrComponent[curveEvent._component];
+                const float32 before   = previousValue._components[curveEvent._component];
+                const float32 after    = value._components[curveEvent._component];
                 const float32 limit    = curveEvent._threshold;
                 const bool    bRising  = before < limit && after >= limit;
                 const bool    bFalling = before > limit && after <= limit;
@@ -390,14 +390,14 @@ namespace sw
                 if ( bCrossed == false )
                     continue;
                 const float32 crossedTime = previousTime + ( time - previousTime ) * ( ( limit - before ) / ( after - before ) ); // 지났으면 after != before 다
-                _listPendingEvent.push_back( PendingEvent{ curveEvent._command, crossedTime } );
+                _pendingEvents.push_back( PendingEvent{ curveEvent._command, crossedTime } );
             }
             previousTime  = time;
             previousValue = value;
         };
         if ( bForward )
         {
-            for ( const UIAnimationKey& key : listKey )
+            for ( const UIAnimationKey& key : keys )
             {
                 if ( from < key._time && key._time < to )
                     appendSegmentEvents( key._time );
@@ -405,9 +405,9 @@ namespace sw
         }
         else
         {
-            for ( size_t index = listKey.size(); index > 0; --index )
+            for ( size_t index = keys.size(); index > 0; --index )
             {
-                const float32 keyTime = listKey[index - 1]._time;
+                const float32 keyTime = keys[index - 1]._time;
                 if ( keyTime < from && keyTime > to )
                     appendSegmentEvents( keyTime );
             }
@@ -417,40 +417,40 @@ namespace sw
 
     void UIAnimationPlayer::dispatchPendingEvents()
     {
-        if ( _listPendingEvent.empty() )
+        if ( _pendingEvents.empty() )
             return;
-        vector<PendingEvent> listEvent;
-        listEvent.swap( _listPendingEvent );
+        vector<PendingEvent> events;
+        events.swap( _pendingEvents );
         UIScreen* pScreen = _pTree->getScreen();
         Widget*   pRoot   = _pTree->getRoot();
         if ( pScreen == nullptr || pRoot == nullptr )
             return;
-        for ( const PendingEvent& event : listEvent )
+        for ( const PendingEvent& event : events )
         {
             pScreen->dispatchCommand( event._command, *pRoot );
         }
         // 명령이 재생해 새로 쌓은 이벤트가 없을 때만 용량을 멤버로 돌려준다(있으면 그 목록이 다음 호출 몫이다).
-        listEvent.clear();
-        if ( _listPendingEvent.empty() )
-            _listPendingEvent.swap( listEvent );
+        events.clear();
+        if ( _pendingEvents.empty() )
+            _pendingEvents.swap( events );
     }
 
     UIAnimatedValue UIAnimationPlayer::evaluateTrack( const ResolvedTrack& track, float32 time )
     {
-        const vector<UIAnimationKey>& listKey = track._pTrack->_listKey;
-        if ( time <= listKey.front()._time )
-            return track._listValue.front();
-        for ( size_t index = 1; index < listKey.size(); ++index )
+        const vector<UIAnimationKey>& keys = track._pTrack->_keys;
+        if ( time <= keys.front()._time )
+            return track._valueList.front();
+        for ( size_t index = 1; index < keys.size(); ++index )
         {
-            const UIAnimationKey& next = listKey[index];
+            const UIAnimationKey& next = keys[index];
             if ( time >= next._time )
                 continue;
-            const UIAnimationKey& previous = listKey[index - 1];
+            const UIAnimationKey& previous = keys[index - 1];
             const float32         span     = next._time - previous._time;
             const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
             const float32         weight   = track._property._type == UIAnimatedValueType::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
-            return UIAnimatedValue::blend( track._listValue[index - 1], track._listValue[index], weight, track._property._componentCount );
+            return UIAnimatedValue::blend( track._valueList[index - 1], track._valueList[index], weight, track._property._componentCount );
         }
-        return track._listValue.back();
+        return track._valueList.back();
     }
 } // namespace sw

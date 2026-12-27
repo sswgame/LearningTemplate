@@ -32,10 +32,10 @@ namespace
     {
         StreamConnectionHandle _clientHandle{};
 
-        bool start( vector<uint32> listTrustedProxy )
+        bool start( vector<uint32> trustedProxies )
         {
             _network                     = make_unique<LoopbackStreamNetwork>( 13u );
-            _server                      = make_unique<ProxyProtocolAcceptTransport>( _network->createTransport(), std::move( listTrustedProxy ) );
+            _server                      = make_unique<ProxyProtocolAcceptTransport>( _network->createTransport(), std::move( trustedProxies ) );
             _client                      = _network->createTransport();
             StreamTransportDesc settings = {};
             settings._ioThreadCount      = 0;
@@ -136,9 +136,9 @@ SW_TEST_CASE( ProxyProtocolAcceptTransportTest, TrustedProxyOpensWithClientAddre
     rig.send( rest );
     SW_REQUIRE_TRUE( rig.runUntil( [&rig]()
     { return rig._serverRecorder.copyReceived().size() == 2; } ) );
-    const vector<NetAddress> listRemote = rig._serverRecorder.copyRemoteList();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRemote.size() );
-    SW_EXPECT_TRUE( listRemote[0] == kClient );
+    const vector<NetAddress> remoteList = rig._serverRecorder.copyRemoteList();
+    SW_REQUIRE_EQUAL( size_t( 1 ), remoteList.size() );
+    SW_EXPECT_TRUE( remoteList[0] == kClient );
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == ( vector<uint8>{ 'h', 'i' } ) );
 }
 

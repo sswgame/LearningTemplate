@@ -37,7 +37,7 @@ from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, ME
 #   글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
 # - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
 #   임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
-# - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
+# - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_cMakeFiles`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
 #   참조 파일마다 뽑은 경로는 블롭 id 키 색인(`repo_index`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
 # ------------------------------------------------------------------------------
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
@@ -62,12 +62,12 @@ PATTERN_TYPES = (PATTERN_ASSET_ID, PATTERN_DOMAIN_RELATIVE, PATTERN_FILE_NAME)  
 
 @dataclass(frozen=True)
 class ConfigPattern:
-    """설정 파일의 glob 패턴 칸 하나(`_listConfigPattern` 의 원소, C++ `AssetReferenceConfigPattern`)."""
+    """설정 파일의 glob 패턴 칸 하나(`_configPatterns` 의 원소, C++ `AssetReferenceConfigPattern`)."""
 
     file_pattern: str        # 저장소 기준 설정 파일 패턴(`Config/Game/*.json`)
     key_path: str            # 점으로 이은 키. 가는 길의 배열은 원소마다 내려간다
     kind: str                # PATTERN_TYPES 가운데 하나
-    within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_listPattern`)
+    within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_patterns`)
     may_match_nothing: bool  # 참이면 지금 맞는 에셋이 없어도 된다
 
 
@@ -117,26 +117,26 @@ def load_config(project_root: Path) -> FieldConfig:
     generated = require_config(generated_path)
     set_field: set[str] = set()
     set_write_target: set[str] = set()
-    for owner in require_value(generated, "listOwner", list, generated_path):
-        set_field.update(require_value(owner, "listField", list, generated_path))
+    for owner in require_value(generated, "owners", list, generated_path):
+        set_field.update(require_value(owner, "fieldList", list, generated_path))
         # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `_make_row`).
-        list_write_target = owner.get("listWriteTargetField", [])
+        list_write_target = owner.get("writeTargetFieldList", [])
         if not isinstance(list_write_target, list):
-            raise ValueError(f"{generated_path}: listWriteTargetField 는 배열이어야 한다: {list_write_target!r}")
+            raise ValueError(f"{generated_path}: writeTargetFieldList 는 배열이어야 한다: {list_write_target!r}")
         set_write_target.update(list_write_target)
     rules = load_rules(project_root)
     list_config_pattern = tuple(ConfigPattern(require_value(entry, PatternField._filePattern, str, config_path), require_value(entry, PatternField._keyPath, str, config_path),
                                               require_value(entry, PatternField._type, str, config_path), require_value(entry, PatternField._withinKey, str, config_path), require_value(entry, PatternField._bMayMatchNothing, bool, config_path))
-                                for entry in require_value(document, ConfigField._listConfigPattern, list, config_path))
+                                for entry in require_value(document, ConfigField._configPatterns, list, config_path))
     list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_TYPES]
     if list_bad_kind:
-        raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._type} {list_bad_kind} 는 {PATTERN_TYPES} 가운데 하나여야 한다")
+        raise ValueError(f"{CONFIG_PATH}: {ConfigField._configPatterns} 의 {PatternField._type} {list_bad_kind} 는 {PATTERN_TYPES} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
-    return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),
-                       tuple(require_value(document, ConfigField._listTextExtension, list, config_path)), frozenset(set_field), rules.list_imported,
-                       tuple(require_value(document, ConfigField._listCMakeFile, list, config_path)), tuple(require_value(document, ConfigField._listCMakeArgument, list, config_path)),
-                       tuple(require_value(document, ConfigField._listTagAttribute, list, config_path)), tuple(require_value(document, ConfigField._listConfigFile, list, config_path)), list_config_pattern,
+    return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._uncheckedDomains, list, config_path), scratch_domain),
+                       tuple(require_value(document, ConfigField._textExtensions, list, config_path)), frozenset(set_field), rules.list_imported,
+                       tuple(require_value(document, ConfigField._cMakeFiles, list, config_path)), tuple(require_value(document, ConfigField._cMakeArguments, list, config_path)),
+                       tuple(require_value(document, ConfigField._tagAttributes, list, config_path)), tuple(require_value(document, ConfigField._configFiles, list, config_path)), list_config_pattern,
                        tuple(sorted(set_write_target)))
 
 
@@ -259,7 +259,7 @@ def _extract_json(text: str, config: FieldConfig) -> list[Reference]:
 
 
 def _extract_cmake(text: str, config: FieldConfig) -> list[Reference]:
-    """CMake: `_listCMakeArgument` 의 인자(`--render-portraits=<경로>`) 값. 앞은 공백 · 따옴표 · 줄 처음이어야 한다."""
+    """CMake: `_cMakeArguments` 의 인자(`--render-portraits=<경로>`) 값. 앞은 공백 · 따옴표 · 줄 처음이어야 한다."""
     out: list[Reference] = []
     get_line_of = _make_line_of(text)
     for argument in config.list_cmake_argument:
@@ -355,9 +355,9 @@ def _collect_tag_attribute_names(list_tag_attribute: tuple[str, ...]) -> frozens
 
 def needs_guid_reference(relative_path: str, field: str, config: FieldConfig) -> bool:
     """
-    @p relative_path 의 칸 @p field 가 곁 `.meta` 있는 에셋을 `guid:` 로 적어야 하는 자리인지 — 리플렉션 경로 칸(`AssetRef` · `DataPath`)과 글 칸(`_listTagAttribute`)이 그렇다.
+    @p relative_path 의 칸 @p field 가 곁 `.meta` 있는 에셋을 `guid:` 로 적어야 하는 자리인지 — 리플렉션 경로 칸(`AssetRef` · `DataPath`)과 글 칸(`_tagAttributes`)이 그렇다.
     글 칸의 `guid:` 는 값을 받는 쪽(전역 변수 `GlobalAssetPath` · 개발 명령 `readAssetArgument` · `ExpectLog`)이 푼다. CMake 인자는 값을 글 그대로 넘기고,
-    엔진 설정은 에셋 색인을 짓는 값(`_listAssetSearchPriority`)을 들어 색인보다 먼저 읽는다. 쓰는 자리 칸은 에셋을 가리키지 않는다.
+    엔진 설정은 에셋 색인을 짓는 값(`_assetSearchPriorities`)을 들어 색인보다 먼저 읽는다. 쓰는 자리 칸은 에셋을 가리키지 않는다.
     """
     is_reference_field = field in config.set_field or field in _collect_tag_attribute_names(config.list_tag_attribute)
     return is_reference_field and field not in config.list_write_target_field and not relative_path.startswith(ENGINE_CONFIG_PREFIXES)
@@ -383,7 +383,7 @@ def rewrite_path_references(relative_path: str, text: str, map_guid: Mapping[str
 
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """경로 칸을 훑는 설정 파일(`_listConfigFile` 패턴에 맞는 저장소 기준 경로)인지."""
+    """경로 칸을 훑는 설정 파일(`_configFiles` 패턴에 맞는 저장소 기준 경로)인지."""
     return _compile_any_path_pattern(config.list_config_file)(relative_path)
 
 
@@ -541,7 +541,7 @@ def _iterate_json_strings(text: str) -> Iterator[tuple[str, int, int]]:
 def find_undeclared_path_values(relative_path: str, text: str, config: FieldConfig) -> list[tuple[str, str]]:
     """
     경로 칸을 훑는 설정 파일에서 값이 에셋 경로 모양(도메인 `engine/…` 으로 시작)이거나 glob 모양(`*` 가 든)인데 선언 밖인 칸을 `(키 길, 값)` 으로 냅니다.
-    선언은 리플렉션 경로 칸 표(키 길의 끝 이름)와 이 파일의 `_listConfigPattern` 키 길이다. 칸 이름으로 짐작하지 않고 값 모양으로 찾는다 — 새 칸이 선언을 비켜 가면 그 칸의 끊긴 경로를 아무도 못 잡는다.
+    선언은 리플렉션 경로 칸 표(키 길의 끝 이름)와 이 파일의 `_configPatterns` 키 길이다. 칸 이름으로 짐작하지 않고 값 모양으로 찾는다 — 새 칸이 선언을 비켜 가면 그 칸의 끊긴 경로를 아무도 못 잡는다.
     """
     if not is_config_referrer(relative_path, config):
         return []
@@ -642,7 +642,7 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
 
 
 def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -> list[str]:
-    """패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)."""
+    """패턴 칸을 선언한 설정 파일(`_configPatterns` 의 `_filePattern`)."""
     matches = _compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
     return [path for path in list_relative_path if matches(path)]
 
@@ -655,7 +655,7 @@ def collect_pattern_problems(map_row: dict[str, list[list]], assets: AssetSet, c
 
 def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
     """설정 파일들의 선언 밖 경로 모양 칸(`find_undeclared_path_values`)을 `파일: 키 길 = '값'` 으로 모읍니다."""
-    return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._listConfigPattern} 에 적는다"
+    return [f"{relative_path}: {key_path} = '{value}' 는 에셋 경로 · 패턴 모양인데 선언 밖 칸이다 — 리플렉션 경로 칸(AssetRef · DataPath)으로 두거나 {CONFIG_PATH} 의 {ConfigField._configPatterns} 에 적는다"
             for relative_path, list_row in map_row.items() for key_path, value in list_row]
 
 

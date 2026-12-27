@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class ContentRuleCatalog
-     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
+     * @brief `<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" choiceList="Easy, Normal, Hard"/></ContentRuleCatalog>` 를 읽습니다. 연령 제한은 `<Rule>` 의 `<AgeLimit belowAge maxValue/>` 자식입니다.
      */
     class SW_GAME_API ContentRuleCatalog : public GameCatalog<ContentRuleDef, XMLCatalog<ContentRuleCatalog>>
     {
@@ -29,15 +29,15 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(`AssetRef<ContentRuleCatalog>` 가 접미사로 가른다). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".contentrules.xml", AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ContentRuleCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 등급 카탈로그의 지역 등급 표 · 나이 구간 · 정책 · 가릴 말입니다. 규칙만 적는 카탈로그는 비어 있습니다. */
-        const vector<ContentRegionRating>&  getRatings() const { return _listRating; }
-        const vector<ContentAgeBand>&       getBands() const { return _listBand; }
-        const vector<ContentProfanityWord>& getProfanity() const { return _listProfanity; }
+        const vector<ContentRegionRating>&  getRatings() const { return _ratings; }
+        const vector<ContentAgeBand>&       getBands() const { return _bands; }
+        const vector<ContentProfanityWord>& getProfanity() const { return _profanities; }
         const ContentRatingPolicy&          getPolicy() const { return _policy; }
 
     private:
@@ -47,9 +47,9 @@ namespace sw
         [[nodiscard]] bool loadRule( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<ContentRegionRating>  _listRating{};
-        vector<ContentAgeBand>       _listBand{};
-        vector<ContentProfanityWord> _listProfanity{};
+        vector<ContentRegionRating>  _ratings{};
+        vector<ContentAgeBand>       _bands{};
+        vector<ContentProfanityWord> _profanities{};
         ContentRatingPolicy          _policy{};
     };
 

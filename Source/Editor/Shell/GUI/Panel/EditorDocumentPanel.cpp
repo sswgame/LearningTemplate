@@ -79,9 +79,9 @@ namespace sw::editor
         string openPath;
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
         {
-            if ( _listRecentPath.empty() )
+            if ( _recentPaths.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoRecentDocuments" ) );
-            for ( const string& path : _listRecentPath )
+            for ( const string& path : _recentPaths )
             {
                 if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
@@ -131,26 +131,26 @@ namespace sw::editor
         if ( _openShownFilter.has_value() == false || *_openShownFilter != filter.getText() )
         {
             _openShownFilter = string{ filter.getText() };
-            _listOpenShown.clear();
-            for ( size_t candidateIndex = 0; candidateIndex < _listOpenCandidate.size(); ++candidateIndex )
+            _openShownList.clear();
+            for ( size_t candidateIndex = 0; candidateIndex < _openCandidates.size(); ++candidateIndex )
             {
-                if ( filter.matchesAny( { string_view{ _listOpenCandidate[candidateIndex] } } ) )
-                    _listOpenShown.push_back( static_cast<uint32>( candidateIndex ) );
+                if ( filter.matchesAny( { string_view{ _openCandidates[candidateIndex] } } ) )
+                    _openShownList.push_back( static_cast<uint32>( candidateIndex ) );
             }
         }
         string            openPath;
-        EditorVirtualList virtualList( static_cast<int32>( _listOpenShown.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _openShownList.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
             {
-                const string& path = _listOpenCandidate[_listOpenShown[static_cast<size_t>( shownIndex )]];
+                const string& path = _openCandidates[_openShownList[static_cast<size_t>( shownIndex )]];
                 if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
                 EditorAutomationTags::recordFormat( "%#%#", markPrefix.view(), PathUtil::getFileNamePart( path ) );
             }
         }
-        if ( _listOpenShown.empty() )
+        if ( _openShownList.empty() )
         {
             if ( filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -193,10 +193,10 @@ namespace sw::editor
     void EditorDocumentPanel::collectOpenCandidates()
     {
         // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
-        vector<EditorAssetIndexEntry> listEntry;
-        EditorAssetClassifier::collectEntriesOnUIThread( editor::getSubsystem<AssetPaths>(), listEntry );
-        EditorDocumentPanel::collectCandidates( listEntry, _type, [this]( string_view path )
-        { return canAcceptDocumentPath( path ); }, _listOpenCandidate );
+        vector<EditorAssetIndexEntry> entries;
+        EditorAssetClassifier::collectEntriesOnUIThread( editor::getSubsystem<AssetPaths>(), entries );
+        EditorDocumentPanel::collectCandidates( entries, _type, [this]( string_view path )
+        { return canAcceptDocumentPath( path ); }, _openCandidates );
     }
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
@@ -215,10 +215,10 @@ namespace sw::editor
         , _assetsMovedSubscription{}
         , _pTextHistory{ make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) ) }
-        , _listRecentPath{}
-        , _listOpenCandidate{}
+        , _recentPaths{}
+        , _openCandidates{}
         , _openFilter{}
-        , _listOpenShown{}
+        , _openShownList{}
         , _openShownFilter{}
         , _movedText{}
         , _lastCopyTextHash{ 0 }
@@ -238,12 +238,12 @@ namespace sw::editor
             _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add(
                 SW_DELEGATE_LAMBDA( EditorAssetsMovedDelegate, [this]( const EditorAssetMoveEvent& event )
             {
-                for ( const EditorAssetIDMove& move : event._listMove )
+                for ( const EditorAssetIDMove& move : event._moveList )
                 {
                     onAssetMoved( move._oldID, move._newID );
                 }
                 const string previousPath       = _loadedAssetPath;
-                const bool   bRewrittenReferrer = EditorDocumentPanel::applyAssetMove( event, _loadedAssetPath, _listRecentPath );
+                const bool   bRewrittenReferrer = EditorDocumentPanel::applyAssetMove( event, _loadedAssetPath, _recentPaths );
                 if ( previousPath != _loadedAssetPath )
                 {
                     // 자동 저장 사본은 문서의 GUID 로 적혀 새 자리를 따라간다. 정체성이 없는 문서의 사본만 옛 id 로 남아 지운다 — 미저장이면 다음 주기가 새 id 로 다시 쓴다.
@@ -270,32 +270,32 @@ namespace sw::editor
         }
     }
 
-    void EditorDocumentPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void EditorDocumentPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
-        appendFileToSave( getSaveAssetPath(), outListPath );
+        appendFileToSave( getSaveAssetPath(), outPaths );
     }
 
     bool EditorDocumentPanel::validateSaveAsTarget( string_view assetPath ) const
     {
         if ( assetPath == string_view( _loadedAssetPath ) )
             return true;
-        vector<DiskPath> listPath;
-        appendFileToSave( assetPath, listPath );
-        return listPath.empty() || AssetWriter::validateCreate( listPath.front() ); // 풀지 못한 자리는 저장 자신이 이유를 남기고 진다
+        vector<DiskPath> paths;
+        appendFileToSave( assetPath, paths );
+        return paths.empty() || AssetWriter::validateCreate( paths.front() ); // 풀지 못한 자리는 저장 자신이 이유를 남기고 진다
     }
 
-    void EditorDocumentPanel::appendFileToSave( string_view path, vector<DiskPath>& outListPath )
+    void EditorDocumentPanel::appendFileToSave( string_view path, vector<DiskPath>& outPaths )
     {
         if ( path.empty() )
             return;
         if ( AbsolutePath::isStrictAbsolute( path ) )
         {
-            outListPath.push_back( FileUtil::toDiskPath( path ) );
+            outPaths.push_back( FileUtil::toDiskPath( path ) );
             return;
         }
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() )
-            outListPath.push_back( *diskPath );
+            outPaths.push_back( *diskPath );
     }
 
     bool EditorDocumentPanel::prepareDocumentForSave()
@@ -324,7 +324,7 @@ namespace sw::editor
         {
             EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath ); // 옛 파일의 사본은 이제 이 문서의 것이 아니다
             _loadedAssetPath = savedPath;
-            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+            EditorDocumentPanel::rememberRecent( _recentPaths, _loadedAssetPath, kMaxRecentDocumentCount );
             // 포커스가 옛 파일에 남으면 다음 그리기가 그것을 새 문서로 보고 다시 연다(작업 공간 없는 패널 테스트는 포커스도 없다)
             if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
                 EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
@@ -406,7 +406,7 @@ namespace sw::editor
         clearDocumentDirty();
     }
 
-    void EditorDocumentPanel::markDocumentLoaded( const vector<AssetReadBaseline>& listBaseline )
+    void EditorDocumentPanel::markDocumentLoaded( const vector<AssetReadBaseline>& baselines )
     {
         _bLoaded                   = SW_TRUE;
         _bLoadFailed               = SW_FALSE;
@@ -418,7 +418,7 @@ namespace sw::editor
         if ( movedText.empty() )
             resetDocumentHistory();
         syncDocumentUndoBaseline();
-        for ( const AssetReadBaseline& baseline : listBaseline )
+        for ( const AssetReadBaseline& baseline : baselines )
         {
             getAssetWriter().acceptRead( baseline );
         }
@@ -461,7 +461,7 @@ namespace sw::editor
         _pTextHistory->recordEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) ); // 글이 같으면 올리지 않는다
     }
 
-    DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
+    DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutEntries )
     {
         const bool bHasUnsavedDocument = isDocumentDirty() && _bLoadFailed != SW_TRUE && _loadedAssetPath.empty() == false;
         if ( bHasUnsavedDocument == false )
@@ -476,7 +476,7 @@ namespace sw::editor
         entry._documentPath = _loadedAssetPath;
         entry._text         = std::move( text );
         entry._textHash     = textHash;
-        inoutListEntry.push_back( std::move( entry ) );
+        inoutEntries.push_back( std::move( entry ) );
         return DocumentAutosaveResult::Ready;
     }
 
@@ -512,12 +512,12 @@ namespace sw::editor
         if ( path.empty() )
             path = getDefaultDocumentPath();
         // 저장이 덮을 연 파일은 이것 하나다 — 다른 자리에 쓰는 저장은 빈 자리에만 만든다(`validateSaveAsTarget`).
-        vector<DiskPath> listPath;
-        appendFileToSave( path, listPath );
-        vector<AssetReadBaseline> listBaseline;
-        for ( const DiskPath& diskPath : listPath )
+        vector<DiskPath> paths;
+        appendFileToSave( path, paths );
+        vector<AssetReadBaseline> baselines;
+        for ( const DiskPath& diskPath : paths )
         {
-            listBaseline.emplace_back( diskPath );
+            baselines.emplace_back( diskPath );
         }
         const ToolAssetLoadResult result = loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
@@ -538,9 +538,9 @@ namespace sw::editor
         if ( path != _loadedAssetPath )
         {
             _loadedAssetPath = path;
-            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+            EditorDocumentPanel::rememberRecent( _recentPaths, _loadedAssetPath, kMaxRecentDocumentCount );
         }
-        markDocumentLoaded( listBaseline );
+        markDocumentLoaded( baselines );
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()
@@ -591,15 +591,15 @@ namespace sw::editor
         return {};
     }
 
-    void EditorDocumentPanel::rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount )
+    void EditorDocumentPanel::rememberRecent( vector<string>& inoutPaths, string_view assetPath, size_t maxCount )
     {
         if ( assetPath.empty() )
             return;
         string path{ assetPath }; // 지우기 전에 복사한다 — @p assetPath 가 목록 안의 글을 가리킬 수 있다
-        VectorUtil::removeValue( inoutListPath, path );
-        inoutListPath.insert( inoutListPath.begin(), std::move( path ) );
-        if ( inoutListPath.size() > maxCount )
-            inoutListPath.resize( maxCount );
+        VectorUtil::removeValue( inoutPaths, path );
+        inoutPaths.insert( inoutPaths.begin(), std::move( path ) );
+        if ( inoutPaths.size() > maxCount )
+            inoutPaths.resize( maxCount );
     }
 
     bool EditorDocumentPanel::isNewFocus( string_view focused, string_view loaded )
@@ -612,19 +612,19 @@ namespace sw::editor
         return pending.empty() ? focused : pending;
     }
 
-    bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent )
+    bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutRecentList )
     {
-        for ( const EditorAssetIDMove& move : event._listMove )
+        for ( const EditorAssetIDMove& move : event._moveList )
         {
             if ( inoutLoaded == move._oldID )
                 inoutLoaded = move._newID;
-            for ( string& recentPath : inoutListRecent )
+            for ( string& recentPath : inoutRecentList )
             {
                 if ( recentPath == move._oldID )
                     recentPath = move._newID;
             }
         }
-        return inoutLoaded.empty() == false && VectorUtil::contains( event._listRewrittenID, inoutLoaded );
+        return inoutLoaded.empty() == false && VectorUtil::contains( event._rewrittenIDs, inoutLoaded );
     }
 
     void EditorDocumentPanel::restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded )

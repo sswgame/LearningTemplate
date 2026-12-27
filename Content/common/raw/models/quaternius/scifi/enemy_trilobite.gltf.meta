@@ -1,5 +1,5 @@
 <AssetMeta _guid="6e92e899624c9442167d12557dacd022" _source="enemy_trilobite.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="20238087668992581c760d907e22092f" />
 		<AssetImportOutput _name="/animation/attack.animclip" _guid="849608b88d82476e62dfa92fa6b9fdc4" />
 		<AssetImportOutput _name="/animation/attackauto.animclip" _guid="d4e542963c397dcc4e2273ce91374b4b" />
@@ -13,5 +13,5 @@
 		<AssetImportOutput _name="/enemy_trilobite.animset.xml" _guid="d60286faccb88466c2706ca7f67ef038" />
 		<AssetImportOutput _name="/materials/mi_enemies_large.material" _guid="2ee2cc5a8c5ef91df95775000145e476" />
 		<AssetImportOutput _name="/rigs/enemy_trilobite.skeleton.xml" _guid="60469180c7958015c8c043aa9e648a96" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

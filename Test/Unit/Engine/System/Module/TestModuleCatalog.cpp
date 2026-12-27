@@ -23,10 +23,10 @@ namespace
         }
 
         /** @brief `makeLine` 줄들을 이어 표 하나로 만듭니다(`sw::string` 에는 `operator+` 가 없다). */
-        static string makeTable( std::initializer_list<string> listLine )
+        static string makeTable( std::initializer_list<string> lines )
         {
             string table;
-            for ( const string& line : listLine )
+            for ( const string& line : lines )
             {
                 table += line;
             }
@@ -94,13 +94,13 @@ SW_TEST_CASE( ModuleCatalogTest, ParsesATable )
     SW_EXPECT_EQUAL( 2u, pManifest->_version._minor );
     SW_EXPECT_FALSE( pManifest->_bEnabledByDefault );
     SW_EXPECT_TRUE( pManifest->_bHasOverride && pManifest->_bOverrideEnabled );
-    const vector<string> listDependency{ "Base", "GameFramework" };
-    SW_EXPECT_TRUE( pManifest->_listDependency == listDependency );
+    const vector<string> dependencies{ "Base", "GameFramework" };
+    SW_EXPECT_TRUE( pManifest->_dependencies == dependencies );
     SW_EXPECT_TRUE( pManifest->_clientOffReason.empty() );
     SW_EXPECT_TRUE( pManifest->_serverOffReason == "not built for the Server target" );
     SW_EXPECT_TRUE( pManifest->_description == "desc" );
-    const vector<string> listCommand{ "python", "-m", "Scripts" };
-    SW_EXPECT_TRUE( catalog.getPreviewCommand() == listCommand );
+    const vector<string> commands{ "python", "-m", "Scripts" };
+    SW_EXPECT_TRUE( catalog.getPreviewCommand() == commands );
 }
 
 SW_TEST_CASE( ModuleCatalogTest, BrokenLinesAreErrors )
@@ -126,11 +126,11 @@ SW_TEST_CASE( ModuleCatalogTest, SelectKeepsTableOrderAndFollowsTheHostTarget )
                                              Util::makeLine( "Zed", "Kit", "", "disabled by default", "disabled by default" ),
                                              Util::makeLine( "Ask", "Kit", "", "disabled by the project", "disabled by the project" ) } ) );
     const ModuleResolution client = Util::selectClient( catalog );
-    const vector<string>   listClient{ "Base", "ClientOnly" };
-    SW_EXPECT_TRUE( client._listLoadOrder == listClient );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, client._listInactive.size() );
-    SW_EXPECT_TRUE( client._listInactive[0]._name == "Ask" ); // 이름 순이다
-    SW_EXPECT_TRUE( client._listInactive[1]._reason == "disabled by default" );
+    const vector<string>   clients{ "Base", "ClientOnly" };
+    SW_EXPECT_TRUE( client._loadOrders == clients );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, client._inactiveList.size() );
+    SW_EXPECT_TRUE( client._inactiveList[0]._name == "Ask" ); // 이름 순이다
+    SW_EXPECT_TRUE( client._inactiveList[1]._reason == "disabled by default" );
 
     ModuleResolution server;
     catalog.select( static_cast<uint8>( ModuleTarget::Server ), server );
@@ -143,7 +143,7 @@ SW_TEST_CASE( ModuleCatalogTest, DisabledDevFeatureIsNotLoaded )
 {
     ModuleCatalog catalog;
     Util::parse( catalog, Util::makeLine( "DevFeature_Off", "DevFeature", "", "disabled by default", "disabled by default" ) );
-    SW_EXPECT_TRUE( Util::selectClient( catalog )._listLoadOrder.empty() );
+    SW_EXPECT_TRUE( Util::selectClient( catalog )._loadOrders.empty() );
 }
 
 /** @brief [ModuleCatalogTest] 하나만 남기면 그 모듈과 건너 의존이 로드 순서대로 남고, 켜진 모듈이 아닌 이름이면 비어 있다(테스트 자식이 여는 모듈) */
@@ -156,10 +156,10 @@ SW_TEST_CASE( ModuleCatalogTest, KeepOnlyLeavesTheModuleAndItsDependencies )
     ModuleResolution resolution = Util::selectClient( catalog );
     ModuleResolution kept       = resolution;
     kept.keepOnly( catalog, "Top" );
-    const vector<string> listExpected{ "Base", "Middle", "Top" };
-    SW_EXPECT_TRUE( kept._listLoadOrder == listExpected );
+    const vector<string> expectedList{ "Base", "Middle", "Top" };
+    SW_EXPECT_TRUE( kept._loadOrders == expectedList );
     resolution.keepOnly( catalog, "Engine" );
-    SW_EXPECT_TRUE( resolution._listLoadOrder.empty() );
+    SW_EXPECT_TRUE( resolution._loadOrders.empty() );
 }
 
 SW_TEST_FILE_END()

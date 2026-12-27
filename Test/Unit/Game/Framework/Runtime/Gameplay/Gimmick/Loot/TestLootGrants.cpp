@@ -78,7 +78,7 @@ struct TestLootGrantsInternal
         ItemBoxChoice choice;
         choice._item  = CatalogKey<ItemDef>{ item };
         choice._count = count;
-        setBoxField( box, "_listChoice", vector<ItemBoxChoice>{ choice } );
+        setBoxField( box, "_choiceList", vector<ItemBoxChoice>{ choice } );
     }
 };
 

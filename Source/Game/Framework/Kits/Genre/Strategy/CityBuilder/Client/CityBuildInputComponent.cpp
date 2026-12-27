@@ -207,9 +207,9 @@ namespace sw
 
     const CityBuildingDef* CityBuildInputComponent::findSelectedBuilding( const CityBuilderGameModeComponent& director ) const
     {
-        const vector<CityBuildingDef>& listBuilding = director.findCatalog()->getBuildings(); // 열린 판은 카탈로그를 쥐고 있다
-        const bool                     bBuilding    = 0 < _selectedTool && _selectedTool <= static_cast<int32>( listBuilding.size() );
-        return bBuilding ? &listBuilding[static_cast<size_t>( _selectedTool - 1 )] : nullptr;
+        const vector<CityBuildingDef>& buildings = director.findCatalog()->getBuildings(); // 열린 판은 카탈로그를 쥐고 있다
+        const bool                     bBuilding = 0 < _selectedTool && _selectedTool <= static_cast<int32>( buildings.size() );
+        return bBuilding ? &buildings[static_cast<size_t>( _selectedTool - 1 )] : nullptr;
     }
 
     const CityZoneDef* CityBuildInputComponent::findSelectedZone( const CityBuilderGameModeComponent& director ) const

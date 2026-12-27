@@ -60,16 +60,16 @@ namespace sw
             }
 
             /**
-             * @brief 작업이 읽은 입력 @p listInput 가운데 대상(쿠킹 축 태그 · 호스트)에 따라 달리 읽히는 것이 있으면 true 입니다. 확인하지 못한 입력도 true 다(태그를 키에 남긴다).
+             * @brief 작업이 읽은 입력 @p inputs 가운데 대상(쿠킹 축 태그 · 호스트)에 따라 달리 읽히는 것이 있으면 true 입니다. 확인하지 못한 입력도 true 다(태그를 키에 남긴다).
              * @details 합성기가 손대지 않는 글만 대상과 무관하다고 본다. 쿠킹 작업 안에서 데이터가 태그를 묻는 길은 조건 원소(`_when`)뿐이고(경로 교체는 작업 안에서 꺼져 있다 —
              *          `AssetIO` 의 `remapForRead`), 부모(`_base`)를 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다. 합성기는 두 글자가 없는 글을 그대로 넘긴다
              *          (`AssetComposer::compose` 의 첫 검사와 같은 글자 찾기라, 주석에만 있어도 기대는 쪽으로 센다).
              *          호스트가 읽지 않는 종류(전용 서버의 텍스처 · 오디오)는 서버에서 없는 입력으로 읽힌다(`AssetPaths::isExcludedForHost`).
              */
-            [[nodiscard]] static bool needsCookAxisTags( const vector<CookInput>& listInput )
+            [[nodiscard]] static bool needsCookAxisTags( const vector<CookInput>& inputs )
             {
                 vector<uint8> bytes;
-                for ( const CookInput& input : listInput )
+                for ( const CookInput& input : inputs )
                 {
                     const bool bListing = input._type == CookInputType::Listing;
                     // 목록은 확장자가, 파일은 경로가 종류를 정한다.
@@ -93,7 +93,7 @@ namespace sw
 
     bool CookPassResult::claimOutput( string_view outputID, string_view sourceID )
     {
-        if ( _uniqueOutputID.insert( StringUtil::toLower( outputID ) ).second )
+        if ( _outputIDSet.insert( StringUtil::toLower( outputID ) ).second )
             return true;
         SW_LOG_ERROR_ID( "CookCache.OutputClaimedTwice", "쿠킹: '%#' 의 출력 '%#' 를 이 바퀴의 다른 항목이 이미 굽는다 - 두 작업이 한 출력을 번갈아 덮으므로 굽지 않는다", sourceID, outputID );
         addFailure();
@@ -189,7 +189,7 @@ namespace sw
         // DDC 의 출력을 출력 옆 임시 파일로 흘려 쓰고(DDC 가 본문 해시를 본다), 그 해시가 기록과 같을 때만 출력과 바꿔 끼운다 — 다르면 출력 자리를 건드리지 않는다(메모리로 들지도 않는다).
         FileSession&                 session      = FileSession::get();
         const expected<AbsolutePath> recordedTemp = session.beginTemp( outputPath );
-        if ( recordedTemp.has_value() == false || _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._listInput ), *recordedTemp ) == false )
+        if ( recordedTemp.has_value() == false || _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._inputs ), *recordedTemp ) == false )
         {
             if ( recordedTemp.has_value() )
                 session.discardTemp( *recordedTemp );
@@ -234,15 +234,15 @@ namespace sw
         return taggedDesc;
     }
 
-    CookPassStatus CookCache::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource ) const
+    CookPassStatus CookCache::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outSources ) const
     {
-        outListSource.clear();
+        outSources.clear();
         if ( pass._cookedDir.empty() )
             return CookPassStatus::NoCookedDir;
         if ( pass._sourceRoot.empty() )
             return CookPassStatus::NoSourceRoot;
         // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다.
-        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, pass._listSuffix, outListSource );
+        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, pass._suffixes, outSources );
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 
@@ -300,8 +300,8 @@ namespace sw
         CookRecord        record;
         record._key        = CookJob::computeKey( desc, job.getInputs() );
         record._outputHash = outputHash;
-        record._listInput  = job.getInputs();
-        const bool bStored = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._listInput ), outputPath ) &&
+        record._inputs     = job.getInputs();
+        const bool bStored = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._inputs ), outputPath ) &&
                              _derivedDataCache.writeRecord( makeActionKey( desc, outputID ), record ) && record.write( makeRecordPath( outputID ) );
         if ( bStored == false )
         {
@@ -315,7 +315,7 @@ namespace sw
     {
         _stats.add( result );
         if ( result != CookResult::Skipped )
-            _uniqueRequestedID.insert( string( outputID ) );
+            _requestedIDSet.insert( string( outputID ) );
         return result;
     }
 
@@ -330,37 +330,37 @@ namespace sw
         }
         constexpr string_view kRecordSuffix = ".cookrec";
         const AbsolutePath    recordRoot    = _recordRootPath.join( {} );
-        vector<AbsolutePath>  listRecord;
+        vector<AbsolutePath>  records;
         // 기록 폴더가 아직 없으면 지울 옛 출력도 없다. 도중에 멈춘 목록이면 지울 것을 빠뜨리므로 실패로 센다(경로는 collectFiles 가 알린다).
-        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, kRecordSuffix, listRecord, ScanDepth::Recursive ) == false )
+        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, kRecordSuffix, records, ScanDepth::Recursive ) == false )
             ++outFailedCount;
-        vector<string>       listOutputID;
-        vector<AbsolutePath> listOutputPath;
-        for ( const AbsolutePath& recordPath : listRecord )
+        vector<string>       outputIDs;
+        vector<AbsolutePath> outputPaths;
+        for ( const AbsolutePath& recordPath : records )
         {
             const string normalized = PathUtil::normalizeSeparators( recordPath.str() );
             if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
                 continue;
             const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
-            if ( ContainerUtil::contains( _uniqueRequestedID, outputID ) )
+            if ( ContainerUtil::contains( _requestedIDSet, outputID ) )
                 continue;
             const AbsolutePath outputPath = cookedDir.join( outputID );
             if ( FileUtil::isRegularFile( outputPath ) == false ) // 팩 기록처럼 쿠킹 폴더에 출력이 없는 것은 이 정리의 몫이 아니다
                 continue;
-            listOutputID.push_back( outputID );
-            listOutputPath.push_back( outputPath );
+            outputIDs.push_back( outputID );
+            outputPaths.push_back( outputPath );
         }
-        vector<uint8> listRemoved;
-        const uint32  removedCount = engine::PathRemovalUtil::removePaths( listOutputPath, engine::PathRemovalType::File, listRemoved );
-        for ( size_t index = 0; index < listOutputPath.size(); ++index )
+        vector<uint8> removedList;
+        const uint32  removedCount = engine::PathRemovalUtil::removePaths( outputPaths, engine::PathRemovalType::File, removedList );
+        for ( size_t index = 0; index < outputPaths.size(); ++index )
         {
-            if ( listRemoved[index] == SW_TRUE )
+            if ( removedList[index] == SW_TRUE )
             {
-                SW_LOG_INFO_ID( "CookCache.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", listOutputID[index] );
+                SW_LOG_INFO_ID( "CookCache.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", outputIDs[index] );
             }
             else
             {
-                SW_LOG_ERROR_ID( "CookCache.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", listOutputPath[index].str() );
+                SW_LOG_ERROR_ID( "CookCache.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", outputPaths[index].str() );
                 ++outFailedCount;
             }
         }

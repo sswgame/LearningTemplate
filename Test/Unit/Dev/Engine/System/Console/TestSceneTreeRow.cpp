@@ -26,19 +26,19 @@ SW_TEST_CASE( SceneTreeRowTest, NamesWithSeparatorsRoundTrip )
     unnamed.appendLine( reply );
     SceneTreeRow::appendLimitReached( reply );
 
-    const optional<vector<SceneTreeRow>> listRow = SceneTreeRow::tryParseReply( reply );
-    SW_REQUIRE_TRUE( listRow.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRow->size() );
-    const SceneTreeRow& read = ( *listRow )[0];
+    const optional<vector<SceneTreeRow>> rows = SceneTreeRow::tryParseReply( reply );
+    SW_REQUIRE_TRUE( rows.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rows->size() );
+    const SceneTreeRow& read = ( *rows )[0];
     SW_EXPECT_EQUAL( uint64{ 42 }, read._objectID );
     SW_EXPECT_EQUAL( written._name, read._name );
     SW_EXPECT_EQUAL( written._parentName, read._parentName );
     SW_EXPECT_EQUAL( written._components, read._components );
     SW_EXPECT_TRUE( read._bActive );
-    SW_EXPECT_EQUAL( uint64{ 7 }, ( *listRow )[1]._objectID );
-    SW_EXPECT_TRUE( ( *listRow )[1]._name.empty() );
-    SW_EXPECT_TRUE( ( *listRow )[1]._parentName.empty() );
-    SW_EXPECT_FALSE( ( *listRow )[1]._bActive );
+    SW_EXPECT_EQUAL( uint64{ 7 }, ( *rows )[1]._objectID );
+    SW_EXPECT_TRUE( ( *rows )[1]._name.empty() );
+    SW_EXPECT_TRUE( ( *rows )[1]._parentName.empty() );
+    SW_EXPECT_FALSE( ( *rows )[1]._bActive );
 }
 
 // 칸 수 · id · 켜짐 값 · 이스케이프가 틀린 줄은 읽지 않는다 — 다른 형식의 답을 조용히 빈 하이어라키로 읽지 않는다.

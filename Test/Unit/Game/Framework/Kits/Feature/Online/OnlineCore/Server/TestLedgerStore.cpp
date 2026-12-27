@@ -173,9 +173,9 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     sw::ServiceTTLSweepReport sweepReport;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + kRetention, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
-    sw::vector<sw::ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getJournalTable(),{ "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listJournal.empty() );
+    sw::vector<sw::ServiceRecord> journals;
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getJournalTable(),{ "", "", 100 }, journals ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( journals.empty() );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::LedgerStore::getHistoryTable() ) ); // 내역은 분개의 색인이라 같은 트랜잭션에서 지웠다
 
     sw::LedgerAuditReport report;
@@ -243,10 +243,10 @@ SW_TEST_CASE( LedgerTest, ExternalEscrowTokensCannotReachAnotherHoldersBalances 
     SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), shortToken, 5, "test/grant.lot" ), result ) == sw::LedgerResult::Ok );
     SW_REQUIRE_TRUE( move( database, makeMove( sw::LedgerHolder::makeMint(), longerToken, 7, "test/grant.lot_x" ), result ) == sw::LedgerResult::Ok );
 
-    sw::vector<sw::LedgerBalance> listBalance;
-    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, shortToken, listBalance ) == sw::ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( listBalance.size() == 1 );
-    SW_EXPECT_EQUAL( int64( 5 ), listBalance[0]._amount );
+    sw::vector<sw::LedgerBalance> balances;
+    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, shortToken, balances ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( balances.size() == 1 );
+    SW_EXPECT_EQUAL( int64( 5 ), balances[0]._amount );
 
     // 구분 글자를 담은 토큰은 보유자 규칙이 먼저 거절하고, 규칙을 비켜 와도 원장 키를 만들지 않는다
     const sw::LedgerHolder separatorToken = sw::LedgerHolder::makeEscrow( "mail", "lot/gold" );
@@ -256,10 +256,10 @@ SW_TEST_CASE( LedgerTest, ExternalEscrowTokensCannotReachAnotherHoldersBalances 
 
     sw::LedgerHolder              holder;
     sw::LedgerAssetID             assetID;
-    sw::vector<sw::ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( sw::ServiceRecordReader::readPage( database, sw::LedgerStore::getBalanceTable(), "", "", 16, sw::SortOrder::Ascending, listRecord )._result == sw::ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( listRecord.size() == 2 );
-    for ( const sw::ServiceRecord& record : listRecord )
+    sw::vector<sw::ServiceRecord> records;
+    SW_REQUIRE_TRUE( sw::ServiceRecordReader::readPage( database, sw::LedgerStore::getBalanceTable(), "", "", 16, sw::SortOrder::Ascending, records )._result == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( records.size() == 2 );
+    for ( const sw::ServiceRecord& record : records )
     {
         SW_REQUIRE_TRUE( sw::LedgerStore::parseBalanceKey( record._key, holder, assetID ) );
         SW_EXPECT_TRUE( holder == shortToken || holder == longerToken );
@@ -286,7 +286,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
         journalKeyBuilder.appendFormat( "test/grant.%#", assetID );
         const sw::string          journalKey( journalKeyBuilder.view() );
         sw::LedgerTransferRequest grant = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 10, journalKey );
-        grant._listPosting[0]._assetID  = sw::LedgerAssetID::parseOrEmpty( assetID );
+        grant._postings[0]._assetID  = sw::LedgerAssetID::parseOrEmpty( assetID );
         SW_REQUIRE_TRUE( move( database, grant, result ) == sw::LedgerResult::Ok );
     }
     sw::LedgerTransferRequest debt = makeMove( sw::LedgerHolder::makeAccount( kAlice ), sw::LedgerHolder::makeSink(), 7, "test/refund.debt" );
@@ -306,12 +306,12 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     int32 burnedCount = 0;
     SW_REQUIRE_TRUE( sw::LedgerStore::burnDeletedAccounts( database, 1700000002000ll, 8, burnedCount ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, burnedCount );
-    sw::vector<sw::LedgerBalance> listBalance;
-    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listBalance.empty() );
-    sw::vector<sw::ServiceRecord> listQueued;
-    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getDeletionQueueTable(),{ "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listQueued.empty() );
+    sw::vector<sw::LedgerBalance> balances;
+    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), balances ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( balances.empty() );
+    sw::vector<sw::ServiceRecord> queuedList;
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getDeletionQueueTable(),{ "", "", 10 }, queuedList ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( queuedList.empty() );
     SW_EXPECT_EQUAL( int64( 5 ), readGold( database, kBob ) );
     expectAuditBalanced( database );
     sw::LedgerAuditReport report;
@@ -356,13 +356,13 @@ SW_TEST_CASE( LedgerTest, BurnQueueSkipsStuckHeadEntries )
     int32 burnedCount = 0;
     SW_REQUIRE_TRUE( sw::LedgerStore::burnDeletedAccounts( database, 1700000002000ll, 1, burnedCount ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, burnedCount );
-    sw::vector<sw::LedgerBalance> listBalance;
-    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listBalance.empty() );
-    sw::vector<sw::ServiceRecord> listQueued;
-    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getDeletionQueueTable(),{ "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listQueued.size() ); // 깨진 키는 남아 로그로 알린다
-    SW_EXPECT_EQUAL( sw::string( "aaa.malformed" ), listQueued[0]._key );
+    sw::vector<sw::LedgerBalance> balances;
+    SW_REQUIRE_TRUE( sw::LedgerStore::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), balances ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( balances.empty() );
+    sw::vector<sw::ServiceRecord> queuedList;
+    SW_REQUIRE_TRUE( sw::ServiceStoreTestAccess::listRecords( database, sw::LedgerStore::getDeletionQueueTable(),{ "", "", 10 }, queuedList ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, queuedList.size() ); // 깨진 키는 남아 로그로 알린다
+    SW_EXPECT_EQUAL( sw::string( "aaa.malformed" ), queuedList[0]._key );
     expectAuditBalanced( database );
 }
 

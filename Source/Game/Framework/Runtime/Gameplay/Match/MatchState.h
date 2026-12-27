@@ -64,7 +64,7 @@ namespace sw
         uint8 _bEliminated{ SW_FALSE };
     };
 
-    /** @brief 참가자가 받은 피해 하나(도움 판정용)입니다. 리플렉션 구조체 — `MatchParticipant::_listDamage` 의 원소입니다. */
+    /** @brief 참가자가 받은 피해 하나(도움 판정용)입니다. 리플렉션 구조체 — `MatchParticipant::_damages` 의 원소입니다. */
     REFLECT()
     struct MatchDamageRecord
     {
@@ -85,7 +85,7 @@ namespace sw
         PROPERTY()
         hashed_string _role{}; ///< "Killer", "Survivor", "Striker" 등. 게임이 정한다
         PROPERTY()
-        vector<MatchDamageRecord> _listDamage{};
+        vector<MatchDamageRecord> _damages{};
         PROPERTY()
         Countdown _respawnTimer{};
         PROPERTY()
@@ -170,8 +170,8 @@ namespace sw
         optional<int32>         getWinningTeam() const;
         const MatchTeam*        findTeam( int32 team ) const;
         const MatchParticipant* findParticipant( int32 participant ) const;
-        int32                   getTeamCount() const { return static_cast<int32>( _listTeam.size() ); }
-        int32                   getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
+        int32                   getTeamCount() const { return static_cast<int32>( _teams.size() ); }
+        int32                   getParticipantCount() const { return static_cast<int32>( _participants.size() ); }
         /** @brief 살아 있거나 부활할 수 있는 팀원 수입니다. */
         int32 countStanding( int32 team ) const;
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
@@ -198,9 +198,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<MatchTeam> _listTeam{};
+        vector<MatchTeam> _teams{};
         PROPERTY( RuntimeState )
-        vector<MatchParticipant> _listParticipant{};
+        vector<MatchParticipant> _participants{};
         PROPERTY( Transient )
         NotificationBuffer<MatchEvent> _eventBuffer;
         PROPERTY( Transient )

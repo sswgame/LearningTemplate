@@ -33,12 +33,12 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
     SW_REQUIRE_TRUE( loaded.find( 11 ) != nullptr );
     SW_EXPECT_EQUAL( uint64( 101 ), loaded.find( 11 )->_bytecodeHash );
-    const vector<CookInput> listExpected{ header, missing };
-    SW_EXPECT_TRUE( loaded.getInputLists()[loaded.find( 11 )->_inputListIndex] == listExpected );
+    const vector<CookInput> expectedList{ header, missing };
+    SW_EXPECT_TRUE( loaded.getInputLists()[loaded.find( 11 )->_inputListIndex] == expectedList );
     SW_EXPECT_TRUE( loaded.find( 13 ) == nullptr );
 
     // 읽은 기록에 같은 입력 목록을 더해도 목록이 늘지 않는다
-    loaded.add( 20, 200, listExpected );
+    loaded.add( 20, 200, expectedList );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
     SW_EXPECT_EQUAL( loaded.find( 11 )->_inputListIndex, loaded.find( 20 )->_inputListIndex );
 
@@ -65,12 +65,12 @@ SW_TEST_CASE( ShaderSourceRecordTest, ZeroHashIsNotMissing )
     SW_REQUIRE_TRUE( loaded.read( bytes ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
     SW_REQUIRE_TRUE( loaded.find( 1 ) != nullptr && loaded.find( 2 ) != nullptr );
-    const vector<CookInput>& listMissing = loaded.getInputLists()[loaded.find( 1 )->_inputListIndex];
-    const vector<CookInput>& listZero    = loaded.getInputLists()[loaded.find( 2 )->_inputListIndex];
-    SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listZero.size() );
-    SW_EXPECT_FALSE( listMissing[0]._contentHash.has_value() );
-    SW_EXPECT_TRUE( listZero[0]._contentHash == uint64( 0 ) );
+    const vector<CookInput>& missingList = loaded.getInputLists()[loaded.find( 1 )->_inputListIndex];
+    const vector<CookInput>& zeros    = loaded.getInputLists()[loaded.find( 2 )->_inputListIndex];
+    SW_REQUIRE_EQUAL( size_t( 1 ), missingList.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), zeros.size() );
+    SW_EXPECT_FALSE( missingList[0]._contentHash.has_value() );
+    SW_EXPECT_TRUE( zeros[0]._contentHash == uint64( 0 ) );
 }
 
 /** @brief [ShaderSourceRecordTest] 머리(`FormatDesc` 표 · 판)가 틀린 바이트는 본문이 맞아도 읽지 않는다 */

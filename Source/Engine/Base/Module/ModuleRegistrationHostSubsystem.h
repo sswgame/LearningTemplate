@@ -98,12 +98,12 @@ namespace sw
         /** @brief 모듈 @p moduleName 의 머리 캐시를 지웁니다(모듈을 내릴 때). */
         void removeHeads( string_view moduleName )
         {
-            const auto headIt = ContainerUtil::find( _mapHead, moduleName );
-            if ( headIt != _mapHead.end() )
-                _mapHead.erase( headIt );
+            const auto headIt = ContainerUtil::find( _headMap, moduleName );
+            if ( headIt != _headMap.end() )
+                _headMap.erase( headIt );
         }
         /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
-        unordered_map<string, vector<ModuleObjectAutoRegister*>>& getAttachedObjects() { return _mapAttachedObject; }
+        unordered_map<string, vector<ModuleObjectAutoRegister*>>& getAttachedObjects() { return _attachedObjectMap; }
 
         /**
          * @brief 이 실행의 빌드 id 입니다. 실행 파일 · 엔진 이미지와 등록자를 올린 모든 모듈 이미지를 `ModuleBuildID::foldBuildID` 로 접습니다.
@@ -179,15 +179,15 @@ namespace sw
         vector<string> collectImageKeys();
 
     private:
-        SubsystemCollection*                                     _pProcessScope;                                                 ///< 프로세스 범위(엔진보다 오래 산다)
-        SubsystemCollection*                                     _pEngineScope;                                                  ///< 엔진 범위(엔진 기동 단계)
-        SubsystemHostMask                                        _hostMask;                                                      ///< 자식 서브시스템을 세울 호스트 종류
-        MulticastDelegate<void( string_view )>                   _arrPhaseSubscriber[static_cast<uint32>( ModulePhase::Count )]; ///< 단계마다의 구독자(`subscribeModulePhase`)
-        unordered_map<string, HeadRecord>                        _mapHead;                                                       ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
-        unordered_map<string, vector<ModuleObjectAutoRegister*>> _mapAttachedObject;                                             ///< 모듈 이름 → 붙인 모듈 객체 등록자
-        unordered_map<const void*, string>                       _mapImageKey;                                                   ///< 등록자 주소 → 그 이미지의 빌드 열쇠(`collectImageKeys`)
-        MountedLocator                                           _mountedLocator;                                                ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
-        MountedLocator                                           _hostModuleLocator;                                             ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
+        SubsystemCollection*                                     _pProcessScope;                                               ///< 프로세스 범위(엔진보다 오래 산다)
+        SubsystemCollection*                                     _pEngineScope;                                                ///< 엔진 범위(엔진 기동 단계)
+        SubsystemHostMask                                        _hostMask;                                                    ///< 자식 서브시스템을 세울 호스트 종류
+        MulticastDelegate<void( string_view )>                   _phaseSubscribers[static_cast<uint32>( ModulePhase::Count )]; ///< 단계마다의 구독자(`subscribeModulePhase`)
+        unordered_map<string, HeadRecord>                        _headMap;                                                     ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
+        unordered_map<string, vector<ModuleObjectAutoRegister*>> _attachedObjectMap;                                           ///< 모듈 이름 → 붙인 모듈 객체 등록자
+        unordered_map<const void*, string>                       _imageKeyMap;                                                 ///< 등록자 주소 → 그 이미지의 빌드 열쇠(`collectImageKeys`)
+        MountedLocator                                           _mountedLocator;                                              ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
+        MountedLocator                                           _hostModuleLocator;                                           ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
 
         // GameFramework(어빌리티 · 온라인 서버)도 단계 알림을 구독해 칸을 `GameVisible` 로 건다(등록 줄은 .cpp).
         SW_SUBSYSTEM_SLOT( ModuleRegistrationHostSubsystem, Required, GameVisible );

@@ -16,20 +16,20 @@ namespace
     class FakeNetPlayProcesses final : public IEditorNetPlayProcesses
     {
     public:
-        vector<EditorNetPlayProcessStatus> _listStatus{};
-        vector<string>                     _listCommand{};
-        vector<uint64>                     _listObjectRequestTick{};
+        vector<EditorNetPlayProcessStatus> _statuses{};
+        vector<string>                     _commands{};
+        vector<uint64>                     _objectRequestTicks{};
         uint8                              _bRunning{ SW_TRUE };
         uint8                              _bSendFails{ SW_FALSE };
 
         bool                              isRunning() const override { return _bRunning != SW_FALSE; }
-        const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const override { return _listStatus[static_cast<size_t>( processIndex )]; }
+        const EditorNetPlayProcessStatus& getProcessStatus( int32 processIndex ) const override { return _statuses[static_cast<size_t>( processIndex )]; }
         bool                              sendProcessCommand( int32 processIndex, string_view command ) override
         {
             (void)processIndex;
             if ( _bSendFails != SW_FALSE )
                 return false;
-            _listCommand.emplace_back( command );
+            _commands.emplace_back( command );
             return true;
         }
         bool requestObjectHashes( int32 processIndex, uint64 minTick ) override
@@ -37,7 +37,7 @@ namespace
             (void)processIndex;
             if ( _bSendFails != SW_FALSE )
                 return false;
-            _listObjectRequestTick.push_back( minTick );
+            _objectRequestTicks.push_back( minTick );
             return true;
         }
     };
@@ -56,17 +56,17 @@ namespace
             , _compare{}
             , _model{}
         {
-            _processes._listStatus.resize( 3 );
-            _processes._listStatus[0]._label = "server";
-            _processes._listStatus[1]._label = "client1";
-            _processes._listStatus[2]._label = "client2";
+            _processes._statuses.resize( 3 );
+            _processes._statuses[0]._label = "server";
+            _processes._statuses[1]._label = "client1";
+            _processes._statuses[2]._label = "client2";
         }
 
         /** @brief 프로세스가 이력을 답한 것처럼 표를 고칩니다. */
         void answerHistory( int32 processIndex, uint64 hash )
         {
-            EditorNetPlayProcessStatus& status = _processes._listStatus[static_cast<size_t>( processIndex )];
-            status._listStateHash              = {
+            EditorNetPlayProcessStatus& status = _processes._statuses[static_cast<size_t>( processIndex )];
+            status._stateHashes              = {
                 StateHashSample{10,     hash},
                 StateHashSample{11, hash + 1}
             };
@@ -76,9 +76,9 @@ namespace
         /** @brief 프로세스가 오브젝트 해시를 답한 것처럼 표를 고칩니다. */
         void answerObjects( int32 processIndex, uint64 tick, uint64 hash )
         {
-            EditorNetPlayProcessStatus& status = _processes._listStatus[static_cast<size_t>( processIndex )];
+            EditorNetPlayProcessStatus& status = _processes._statuses[static_cast<size_t>( processIndex )];
             status._objectHashTick             = tick;
-            status._listObjectHash             = {
+            status._objectHashes             = {
                 GameObjectHash{  "same",    1},
                 GameObjectHash{"moving", hash}
             };
@@ -103,22 +103,22 @@ namespace
 SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryWaitsForANewAnswer )
 {
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
-    SW_REQUIRE_EQUAL( _processes._listCommand.size(), size_t{ 1 } );
+    SW_REQUIRE_EQUAL( _processes._commands.size(), size_t{ 1 } );
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "state.hashline %#", MultiplayerSyncClientQuery::kClientHistoryTicks );
-    SW_EXPECT_EQUAL( _processes._listCommand[0], string( textBuilder.view() ) );
+    SW_EXPECT_EQUAL( _processes._commands[0], string( textBuilder.view() ) );
     SW_EXPECT_TRUE( _model.isWaitingForHistory( 0, 1 ) );
     SW_EXPECT_FALSE( _model.isWaitingForHistory( 1, 1 ) );
 
     _model.poll( _processes, _compare, kLongTimeout );
     SW_EXPECT_TRUE( _model.isWaitingForHistory( 0, 1 ) );
-    SW_EXPECT_TRUE( _compare.getSource( 0 )._listSample.empty() );
+    SW_EXPECT_TRUE( _compare.getSource( 0 )._samples.empty() );
 
     answerHistory( 1, 77 );
     _model.poll( _processes, _compare, kLongTimeout );
     SW_EXPECT_FALSE( _model.isWaitingForHistory( 0, 1 ) );
-    SW_REQUIRE_EQUAL( _compare.getSource( 0 )._listSample.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( _compare.getSource( 0 )._listSample[0]._hash, uint64{ 77 } );
+    SW_REQUIRE_EQUAL( _compare.getSource( 0 )._samples.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( _compare.getSource( 0 )._samples[0]._hash, uint64{ 77 } );
     SW_EXPECT_EQUAL( _compare.getClientOrigin( 0 ), 1 );
 }
 
@@ -129,7 +129,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, HistoryAsksForTheChosenChannel )
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
     StringBuilder<constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "state.hashline %# destruction", MultiplayerSyncClientQuery::kClientHistoryTicks );
-    SW_EXPECT_EQUAL( _processes._listCommand[0], string( textBuilder.view() ) );
+    SW_EXPECT_EQUAL( _processes._commands[0], string( textBuilder.view() ) );
 }
 
 // 끝난 프로세스에는 묻지 못한다. 대기 상태가 되지 않는다.
@@ -169,7 +169,7 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, EmptyHistoryIsNotTaken )
 {
     SW_EXPECT_LOG( "MultiplayerSync.SyncCouldNotTake" );
     SW_REQUIRE_TRUE( _model.requestClientHistory( _processes, _compare, 0, 1 ) );
-    ++_processes._listStatus[1]._stateHashReportCount;
+    ++_processes._statuses[1]._stateHashReportCount;
     _model.poll( _processes, _compare, kLongTimeout );
     SW_EXPECT_EQUAL( _compare.getClientOrigin( 0 ), -1 );
 }
@@ -182,8 +182,8 @@ SW_TEST_CASE_F( MultiplayerSyncClientQueryTest, ObjectCompareWaitsForBothClients
     SW_EXPECT_FALSE( _compare.hasChannelOrigin( EditorStateHashComparer::kSourceCount ) ); // 칸 밖
     _model.startObjectCompare( _processes, _compare, kLongTimeout );
     SW_EXPECT_TRUE( _model.isWaitingForObjects() );
-    SW_REQUIRE_EQUAL( _processes._listObjectRequestTick.size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( _processes._listObjectRequestTick[0], uint64{ 0 } ); // 채널 칸이 없으니 틱 하한이 없다
+    SW_REQUIRE_EQUAL( _processes._objectRequestTicks.size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( _processes._objectRequestTicks[0], uint64{ 0 } ); // 채널 칸이 없으니 틱 하한이 없다
 
     answerObjects( 1, 50, 1 );
     _model.poll( _processes, _compare, kLongTimeout );

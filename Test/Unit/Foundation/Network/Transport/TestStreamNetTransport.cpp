@@ -78,13 +78,13 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
     rig.pollAll();
 
     vector<uint8> largest( static_cast<size_t>( kNetMaxPacketSize ), 0xABu );
-    const uint8   arrSmall[] = { 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, arrSmall, 3 ) );
+    const uint8   smallArray[] = { 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, smallArray, 3 ) );
     SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, largest.data(), kNetMaxPacketSize ) );
-    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, arrSmall, 0 ) );
+    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, smallArray, 0 ) );
     largest.push_back( 0u );
     SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, largest.data(), kNetMaxPacketSize + 1 ) );
-    SW_EXPECT_FALSE( rig._client->send( NetAddress::makeLoopback( 1 ), arrSmall, 3 ) ); // 걸지 않은 상대
+    SW_EXPECT_FALSE( rig._client->send( NetAddress::makeLoopback( 1 ), smallArray, 3 ) ); // 걸지 않은 상대
     rig.pollAll();
 
     NetAddress   from;
@@ -96,7 +96,7 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
     SW_EXPECT_EQUAL( kNetMaxPacketSize, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
 
-    SW_REQUIRE_TRUE( rig._server->send( from, arrSmall, 2 ) ); // 받은 주소로 답한다
+    SW_REQUIRE_TRUE( rig._server->send( from, smallArray, 2 ) ); // 받은 주소로 답한다
     rig.pollAll();
     NetAddress answeredFrom;
     SW_REQUIRE_TRUE( rig._client->receive( answeredFrom, buffer ) );
@@ -124,9 +124,9 @@ SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
             (void)quiet->pollIO( 0 );
         }
     };
-    const uint8 arrByte[] = { 1 };
-    (void)rig._client->send( rig._serverAddress, arrByte, 1 ); // 첫 보내기가 연결을 건다(버려진다)
-    (void)quiet->send( rig._serverAddress, arrByte, 1 );
+    const uint8 byteArray[] = { 1 };
+    (void)rig._client->send( rig._serverAddress, byteArray, 1 ); // 첫 보내기가 연결을 건다(버려진다)
+    (void)quiet->send( rig._serverAddress, byteArray, 1 );
     pollEverything();
     NetAddress   from;
     SecretBuffer buffer;
@@ -135,11 +135,11 @@ SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
     }
     for ( int32 index = 0; index < kFloodCount; ++index )
     {
-        SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
+        SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
     }
     pollEverything();
-    const uint8 arrQuiet[] = { 2 };
-    SW_REQUIRE_TRUE( quiet->send( rig._serverAddress, arrQuiet, 1 ) );
+    const uint8 quietArray[] = { 2 };
+    SW_REQUIRE_TRUE( quiet->send( rig._serverAddress, quietArray, 1 ) );
     pollEverything();
 
     int32 floodCount = 0;
@@ -191,8 +191,8 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     SW_REQUIRE_TRUE( raw->initialize( &stranger, StreamNetFixture::makeConfig() ) );
     SW_REQUIRE_TRUE( raw->connect( rig._serverAddress ).isValid() );
     (void)raw->pollIO( 0 );
-    const uint8 arrTooLong[] = { 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00 }; // 몸 65533 바이트 — 패킷 상한을 넘는다
-    SW_EXPECT_TRUE( raw->send( stranger._handle, arrTooLong, static_cast<int32>( sizeof( arrTooLong ) ) ) == StreamSendResult::Queued );
+    const uint8 tooLongArray[] = { 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00 }; // 몸 65533 바이트 — 패킷 상한을 넘는다
+    SW_EXPECT_TRUE( raw->send( stranger._handle, tooLongArray, static_cast<int32>( sizeof( tooLongArray ) ) ) == StreamSendResult::Queued );
     for ( int32 round = 0; round < 16; ++round )
     {
         rig.pollAll();
@@ -209,10 +209,10 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     (void)rig._client->pollIO( 0 );
     rig._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( rig._network->createTransport() ) );
     SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetFixture::makeConfig() ) );
-    const uint8 arrByte[] = { 9 };
-    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
+    const uint8 byteArray[] = { 9 };
+    SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
     rig.pollAll();
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
+    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, byteArray, 1 ) );
     rig.pollAll();
     SW_EXPECT_TRUE( rig._server->receive( from, buffer ) );
 }

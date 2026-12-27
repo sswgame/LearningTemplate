@@ -58,9 +58,9 @@ namespace sw::editor
     /** @brief View 가 그리는 값입니다. 교전 지도를 읽지 못하면 `_width` 가 0 입니다. */
     struct RTSMapViewState
     {
-        vector<uint8>  _listCell;   ///< `_width` * `_height` 개, 행 0 이 y 0
-        vector<int2>   _listStart;  ///< 플레이어 순서의 시작 칸
-        vector<string> _listUnitID; ///< 카탈로그 순서
+        vector<uint8>  _cellList; ///< `_width` * `_height` 개, 행 0 이 y 0
+        vector<int2>   _starts;   ///< 플레이어 순서의 시작 칸
+        vector<string> _unitIDs;  ///< 카탈로그 순서
         int32          _width{ 0 };
         int32          _height{ 0 };
         uint32         _unitIndex{ 0 };

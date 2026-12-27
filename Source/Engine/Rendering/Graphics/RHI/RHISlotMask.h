@@ -22,26 +22,26 @@ namespace sw
         static constexpr uint32 kBitsPerWord = static_cast<uint32>( std::numeric_limits<uint64>::digits );
         static constexpr uint32 kWordCount   = MathUtil::divideAndRoundUp( SlotCount, kBitsPerWord );
 
-        uint64 _arrWord[kWordCount]{};
+        uint64 _words[kWordCount]{};
 
         /** @brief 슬롯 @p slotIndex 의 비트가 섰으면 true 입니다. 범위 밖은 false 다. */
-        [[nodiscard]] constexpr bool test( uint32 slotIndex ) const { return slotIndex < SlotCount && ( _arrWord[slotIndex / kBitsPerWord] & ( uint64{ 1 } << ( slotIndex % kBitsPerWord ) ) ) != 0; }
+        [[nodiscard]] constexpr bool test( uint32 slotIndex ) const { return slotIndex < SlotCount && ( _words[slotIndex / kBitsPerWord] & ( uint64{ 1 } << ( slotIndex % kBitsPerWord ) ) ) != 0; }
         /** @brief 슬롯 @p slotIndex 의 비트를 세웁니다. 범위 밖은 무시한다. */
         constexpr void set( uint32 slotIndex )
         {
             if ( slotIndex < SlotCount )
-                _arrWord[slotIndex / kBitsPerWord] |= uint64{ 1 } << ( slotIndex % kBitsPerWord );
+                _words[slotIndex / kBitsPerWord] |= uint64{ 1 } << ( slotIndex % kBitsPerWord );
         }
         /** @brief 슬롯 @p slotIndex 의 비트를 내립니다. 범위 밖은 무시한다. */
         constexpr void reset( uint32 slotIndex )
         {
             if ( slotIndex < SlotCount )
-                _arrWord[slotIndex / kBitsPerWord] &= ~( uint64{ 1 } << ( slotIndex % kBitsPerWord ) );
+                _words[slotIndex / kBitsPerWord] &= ~( uint64{ 1 } << ( slotIndex % kBitsPerWord ) );
         }
         /** @brief 선 비트가 하나라도 있으면 true 입니다. */
         [[nodiscard]] constexpr bool any() const
         {
-            for ( const uint64 word : _arrWord )
+            for ( const uint64 word : _words )
             {
                 if ( word != 0 )
                     return true;
@@ -52,7 +52,7 @@ namespace sw
         {
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
             {
-                _arrWord[wordIndex] |= other._arrWord[wordIndex];
+                _words[wordIndex] |= other._words[wordIndex];
             }
             return *this;
         }
@@ -62,7 +62,7 @@ namespace sw
         {
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
             {
-                MathUtil::forEachSetBit( _arrWord[wordIndex], [&visit, wordIndex]( uint32 bitIndex )
+                MathUtil::forEachSetBit( _words[wordIndex], [&visit, wordIndex]( uint32 bitIndex )
                 { visit( wordIndex * kBitsPerWord + bitIndex ); } );
             }
         }

@@ -29,10 +29,10 @@ namespace
             layer._path = sw::test::OfflineAudioEngine::kClipPath;
             sw::AudioMusicSegmentDef segment;
             segment._name = sw::hashed_string( "A" );
-            segment._listLayer.push_back( layer );
+            segment._layers.push_back( layer );
             sw::shared_ptr<sw::AudioMusicDef> pMusic = sw::make_shared<sw::AudioMusicDef>();
             pMusic->_bus                             = sw::hashed_string( sw::AudioMixerDef::kBusMusic );
-            pMusic->_listSegment.push_back( segment );
+            pMusic->_segments.push_back( segment );
             return pMusic;
         }
     };

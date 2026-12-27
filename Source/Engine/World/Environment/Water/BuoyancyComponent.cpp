@@ -49,12 +49,12 @@ namespace sw
         return waterDensity * gravityMagnitude * sphereVolume * submergedFraction;
     }
 
-    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[kMaxShapePontoonCount] )
+    uint32 BuoyancyPontoon::makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outPontoons )[kMaxShapePontoonCount] )
     {
         float3  halfExtents = shape._halfExtents;
         float32 volume      = 0.0f;
         uint32  count       = 0;
-        float3  arrOffset[kMaxShapePontoonCount]{};
+        float3  offsets[kMaxShapePontoonCount]{};
         switch ( shape._type )
         {
             case PhysicsShapeType3D::Sphere:
@@ -68,8 +68,8 @@ namespace sw
                 const float32 radius = shape._radius;
                 volume               = radius * radius * ( MathUtil::kPi * 2 * shape._halfHeight + BuoyancyComponentInternal::kSphereVolume * radius );
                 count                = 2;
-                arrOffset[0]         = float3{ 0.0f, BuoyancyComponentInternal::kHalf * shape._halfHeight, 0.0f };
-                arrOffset[1]         = -arrOffset[0];
+                offsets[0]           = float3{ 0.0f, BuoyancyComponentInternal::kHalf * shape._halfHeight, 0.0f };
+                offsets[1]           = -offsets[0];
                 break;
             }
             case PhysicsShapeType3D::ConvexHull:
@@ -77,9 +77,9 @@ namespace sw
                 // shortcut: 껍질 부피 대신 점 상자의 절반으로 본다. 껍질 뜨기가 어긋나면 백엔드의 질량 속성(부피)을 읽는다.
                 float3 low{};
                 float3 high{};
-                for ( size_t index = 0; index < shape._listPoint.size(); ++index )
+                for ( size_t index = 0; index < shape._pointList.size(); ++index )
                 {
-                    const float3& point = shape._listPoint[index];
+                    const float3& point = shape._pointList[index];
                     low                 = index == 0 ? point : float3{ MathUtil::min( low._x, point._x ), MathUtil::min( low._y, point._y ), MathUtil::min( low._z, point._z ) };
                     high                = index == 0 ? point : float3{ MathUtil::max( high._x, point._x ), MathUtil::max( high._y, point._y ), MathUtil::max( high._z, point._z ) };
                 }
@@ -112,19 +112,19 @@ namespace sw
                 const float32 signA = ( index & 1u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
                 const float32 signB = ( index & 2u ) != 0 ? BuoyancyComponentInternal::kHalf : -BuoyancyComponentInternal::kHalf;
                 if ( bShortX )
-                    arrOffset[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
+                    offsets[index] = float3{ 0.0f, signA * halfExtents._y, signB * halfExtents._z };
                 else if ( bShortZ )
-                    arrOffset[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
+                    offsets[index] = float3{ signA * halfExtents._x, signB * halfExtents._y, 0.0f };
                 else
-                    arrOffset[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
+                    offsets[index] = float3{ signA * halfExtents._x, 0.0f, signB * halfExtents._z };
             }
         }
         const float32  radius     = MathUtil::pow( volume / ( BuoyancyComponentInternal::kSphereVolume * static_cast<float32>( count ) ), 1.0f / 3 );
         const float4x4 shapeLocal = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1, 1, 1 } );
         for ( uint32 index = 0; index < count; ++index )
         {
-            outArrPontoon[index]._localPosition = float3::transform( arrOffset[index], shapeLocal );
-            outArrPontoon[index]._radius        = radius;
+            outPontoons[index]._localPosition = float3::transform( offsets[index], shapeLocal );
+            outPontoons[index]._radius        = radius;
         }
         return count;
     }
@@ -205,18 +205,18 @@ namespace sw
             return;
         WaterForceStep step{ pScene, pManager, body, bodyPosition, bodyRotation };
         step._fixedDeltaTime = fixedDeltaTime;
-        if ( step.initialize( physics, 1.0f, _listPontoon.size() ) == false )
+        if ( step.initialize( physics, 1.0f, _pontoons.size() ) == false )
             return;
-        const float32* pFlood  = _listFlood.size() == _listPontoon.size() ? _listFlood.data() : nullptr;
-        _submergedPontoonCount = step.applyPontoons( _listPontoon.data(), _listPontoon.size(), _waterDensity, _linearDrag, pFlood );
+        const float32* pFlood  = _floods.size() == _pontoons.size() ? _floods.data() : nullptr;
+        _submergedPontoonCount = step.applyPontoons( _pontoons.data(), _pontoons.size(), _waterDensity, _linearDrag, pFlood );
     }
 
     void BuoyancyComponent::setPontoonFlood( uint32 index, float32 ratio )
     {
-        if ( index >= _listPontoon.size() )
+        if ( index >= _pontoons.size() )
             return;
-        _listFlood.resize( _listPontoon.size(), 0.0f );
-        _listFlood[index] = MathUtil::saturate( ratio );
+        _floods.resize( _pontoons.size(), 0.0f );
+        _floods[index] = MathUtil::saturate( ratio );
     }
 
     void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )

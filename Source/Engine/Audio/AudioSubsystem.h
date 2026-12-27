@@ -338,8 +338,8 @@ namespace sw
         unique_ptr<IAudioOutputDevice> _pOutputDevice;
         AudioSoundPlayer               _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
         EngineAudio                    _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
-        vector<AudioBusVolume>         _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
-        vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
+        vector<AudioBusVolume>         _busVolumes;           /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
+        vector<float32>                _offlineBlocks;        /**< 장치가 없을 때 렌더하는 버퍼입니다. */
         string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
         string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
         SoundPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */

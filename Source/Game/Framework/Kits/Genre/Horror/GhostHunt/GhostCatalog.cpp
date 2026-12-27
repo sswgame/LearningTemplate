@@ -28,8 +28,8 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<GhostHuntRootDef>( context );
         if ( bRootDefRead )
             _currency = rootDef._currency;
-        using Element                          = XMLCatalogElement<GhostCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<GhostCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&GhostCatalog::_flashlight>( "Flashlight" ),
             Element::of<&GhostCatalog::loadVacuum>( "Vacuum" ),
             Element::of<&GhostCatalog::_ghostCatalog>( "Ghost" ),
@@ -38,7 +38,7 @@ namespace sw
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
             Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool GhostCatalog::loadVacuum( const XMLNode& node, ValidationContext& context )
@@ -47,15 +47,15 @@ namespace sw
         if ( bVacuumRead == false )
             return false;
         // 단계가 없으면 흡입 피해가 0 이라 유령을 잡을 수 없다.
-        if ( vacuum._listStagePower.empty() )
+        if ( vacuum._stagePowers.empty() )
         {
             context.addError( "GhostCatalog.VacuumNeedsStages", "<Vacuum> needs stages=\"...\"" );
             return false;
         }
-        const bool bCostsMismatched = vacuum._listStageCost.empty() == false && vacuum._listStageCost.size() + 1 != vacuum._listStagePower.size();
+        const bool bCostsMismatched = vacuum._stageCosts.empty() == false && vacuum._stageCosts.size() + 1 != vacuum._stagePowers.size();
         if ( bCostsMismatched )
         {
-            context.addError( "GhostCatalog.VacuumStageCostCount", "<Vacuum> has %# stages but %# stageCosts (one less than the stages, or none)", vacuum._listStagePower.size(), vacuum._listStageCost.size() );
+            context.addError( "GhostCatalog.VacuumStageCostCount", "<Vacuum> has %# stages but %# stageCosts (one less than the stages, or none)", vacuum._stagePowers.size(), vacuum._stageCosts.size() );
             return false;
         }
         _vacuum = vacuum;
@@ -66,7 +66,7 @@ namespace sw
     {
         auto [furniture, bValid] = XMLFields::readProperties<GhostFurnitureDef>( node, context );
         // 구분자만 적으면 어느 방법으로도 뒤질 수 없는 가구가 된다. 모르는 이름은 목록 칸 읽기가 오류로 남긴다.
-        if ( bValid && furniture._listSearch.empty() )
+        if ( bValid && furniture._searches.empty() )
         {
             context.addError( "GhostCatalog.FurnitureNeedsSearchMode", "furniture '%#' has an empty search mode (Vacuum, Shake)", furniture._id.c_str() );
             bValid = false;

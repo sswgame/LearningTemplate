@@ -38,26 +38,26 @@ namespace sw::editor
                 index = *written;
                 continue;
             }
-            vector<CatalogXMLNewAttribute> listAttribute;
+            vector<CatalogXMLNewAttribute> attributes;
             if ( step._keyAttribute.empty() == false )
-                listAttribute.push_back( CatalogXMLNewAttribute{ step._keyAttribute, step._key } );
-            if ( appendChild( index, step._name, listAttribute ) == false )
+                attributes.push_back( CatalogXMLNewAttribute{ step._keyAttribute, step._key } );
+            if ( appendChild( index, step._name, attributes ) == false )
                 return nullopt;
-            index = get( index )._listChild.back();
+            index = get( index )._children.back();
         }
         return index;
     }
 
-    bool CatalogChildDraft::appendChild( int32 ownerIndex, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute )
+    bool CatalogChildDraft::appendChild( int32 ownerIndex, string_view name, const vector<CatalogXMLNewAttribute>& attributes )
     {
-        return accept( CatalogXMLText::appendChildElement( _text, get( ownerIndex ), _parsed.getElements(), name, listAttribute ) );
+        return accept( CatalogXMLText::appendChildElement( _text, get( ownerIndex ), _parsed.getElements(), name, attributes ) );
     }
 
     bool CatalogChildDraft::moveToEnd( int32 elementIndex )
     {
         const CatalogXMLElement& element    = get( elementIndex );
         const int32              ownerIndex = element._parent.value(); // 자식 경로의 원소라 루트가 아니다
-        if ( get( ownerIndex )._listChild.back() == elementIndex )
+        if ( get( ownerIndex )._children.back() == elementIndex )
             return true;
         const string raw{ string_view( _text ).substr( element._begin, element._end - element._begin ) };
         if ( accept( CatalogXMLText::removeElement( _text, element ) ) == false )
@@ -83,7 +83,7 @@ namespace sw::editor
         if ( accept( CatalogXMLText::removeElement( _text, get( elementIndex ) ) ) == false )
             return false;
         const CatalogXMLElement& owner = get( *ownerIndex ); // 지웠으니 루트가 아니었다
-        if ( owner._bSelfClosing || owner._listChild.empty() == false )
+        if ( owner._bSelfClosing || owner._children.empty() == false )
             return true;
         const string_view text  = _text;
         const string_view inner = text.substr( owner._startTagEnd, owner._closeBegin - owner._startTagEnd );
@@ -101,7 +101,7 @@ namespace sw::editor
         for ( ;; )
         {
             optional<int32> found;
-            for ( const int32 childIndex : get( ownerIndex )._listChild )
+            for ( const int32 childIndex : get( ownerIndex )._children )
             {
                 if ( string_view( get( childIndex )._name ) == name )
                     found = childIndex;
@@ -121,14 +121,14 @@ namespace sw::editor
             _document.setError( "an element with text cannot be overridden here - edit the raw text" );
             return false;
         }
-        vector<CatalogXMLNewAttribute> listAttribute;
+        vector<CatalogXMLNewAttribute> attributes;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            listAttribute.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
+            attributes.push_back( CatalogXMLNewAttribute{ string( attribute.getName() ), string( attribute.getValue() ) } );
         }
-        if ( appendChild( ownerIndex, node.getName(), listAttribute ) == false )
+        if ( appendChild( ownerIndex, node.getName(), attributes ) == false )
             return false;
-        const int32 copied = get( ownerIndex )._listChild.back();
+        const int32 copied = get( ownerIndex )._children.back();
         for ( const XMLNode child : node.children() )
         {
             const bool bNamed = child.getName() != nullptr && child.getName()[0] != '\0';

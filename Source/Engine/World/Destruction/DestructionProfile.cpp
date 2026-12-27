@@ -32,8 +32,8 @@ namespace sw
 
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
     {
-        SW_ASSERT( _listStrainThreshold.empty() == false && "readRoot refuses an empty threshold table" );
-        return _listStrainThreshold[MathUtil::min( static_cast<size_t>( depth ), _listStrainThreshold.size() - 1 )];
+        SW_ASSERT( _strainThresholds.empty() == false && "readRoot refuses an empty threshold table" );
+        return _strainThresholds[MathUtil::min( static_cast<size_t>( depth ), _strainThresholds.size() - 1 )];
     }
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -62,15 +62,15 @@ namespace sw
                 if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
                     continue;
                 const DestructionStrainParams strain = reader.readProperties<DestructionStrainParams>( child )._value;
-                _listStrainThreshold.clear();
-                for ( const float32 value : strain._listThreshold )
+                _strainThresholds.clear();
+                for ( const float32 value : strain._thresholds )
                 {
                     if ( value <= 0.0f )
                         reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", value );
                     else
-                        _listStrainThreshold.push_back( value );
+                        _strainThresholds.push_back( value );
                 }
-                if ( _listStrainThreshold.empty() )
+                if ( _strainThresholds.empty() )
                     reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
             }
             else if ( child.isNamed( kLinksElement ) )

@@ -73,23 +73,23 @@ namespace sw
             /** @brief 툴팁 · 자세히 글입니다: 이름, 설명, 수치(한 줄에 하나). 이름 · 설명은 현지화 키이거나 원문이다. */
             static string makeDetails( const ItemDef& item, const InventorySlot& slot )
             {
-                vector<string> listLine{ makeItemLabel( item, slot._count ), item._description };
+                vector<string> lines{ makeItemLabel( item, slot._count ), item._description };
                 for ( const StatValue& stat : item._stats.getValues() )
                 {
-                    listLine.push_back( makeStatLine( stat ) );
+                    lines.push_back( makeStatLine( stat ) );
                 }
-                for ( const RolledOption& option : slot._listOption )
+                for ( const RolledOption& option : slot._optionList )
                 {
-                    listLine.push_back( makeStatLine( StatValue{ option._id, static_cast<float32>( option._value ) } ) );
+                    lines.push_back( makeStatLine( StatValue{ option._id, static_cast<float32>( option._value ) } ) );
                 }
-                return LocalizedMessage::join( "\n", listLine );
+                return LocalizedMessage::join( "\n", lines );
             }
         };
     } // namespace
 
     InventoryScreen::InventoryScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
-        , _listSlotWidget{}
+        , _slotWidgets{}
         , _character{}
         , _filter{}
         , _pressSeconds{ 0.0f }
@@ -146,7 +146,7 @@ namespace sw
             return;
         }
         pGrid->clearChildren();
-        _listSlotWidget.clear();
+        _slotWidgets.clear();
         for ( int32 index = 0; index < pCharacter->requireBag().getSlotCount(); ++index )
         {
             unique_ptr<InventorySlotWidget>         slot = make_unique<InventorySlotWidget>( *this, index );
@@ -155,7 +155,7 @@ namespace sw
             slot->setName( hashed_string( nameBuilder.view() ) );
             slot->setStyleClass( Internal::kCellClass );
             (void)slot->addChild( Internal::makeLabel() );
-            _listSlotWidget.push_back( slot.get() );
+            _slotWidgets.push_back( slot.get() );
             (void)pGrid->addChild( std::move( slot ) );
         }
         pEquipment->clearChildren();
@@ -173,10 +173,10 @@ namespace sw
     void InventoryScreen::refresh()
     {
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        if ( pCharacter == nullptr || _listSlotWidget.empty() )
+        if ( pCharacter == nullptr || _slotWidgets.empty() )
             return;
         const Inventory& bag = pCharacter->requireBag();
-        if ( static_cast<int32>( _listSlotWidget.size() ) != bag.getSlotCount() )
+        if ( static_cast<int32>( _slotWidgets.size() ) != bag.getSlotCount() )
         {
             // 가방 칸 수가 화면을 지은 뒤 바뀌었다(가방 바꿈 · 칸 늘림). 옛 칸 수로 돌면 줄어든 가방의 칸 밖을 읽는다. 여기서 바로 다시 지으면 칸 처리기(이 호출을 부른
             // 칸 위젯)를 지우므로, 짓기는 다음 틱(`onTick`)으로 미룬다.
@@ -184,7 +184,7 @@ namespace sw
             return;
         }
         const ItemCatalog& catalog = bag.getCatalog();
-        for ( InventorySlotWidget* pWidget : _listSlotWidget )
+        for ( InventorySlotWidget* pWidget : _slotWidgets )
         {
             const int32          index = pWidget->getBagSlot();
             const InventorySlot& item  = bag.getSlot( index );
@@ -214,12 +214,12 @@ namespace sw
         }
         StatBlock stats;
         pCharacter->requireEquipment().computeStats( stats );
-        vector<string> listStat;
+        vector<string> statList;
         for ( const StatValue& stat : stats.getValues() )
         {
-            listStat.push_back( InventoryScreenInternal::makeStatLine( stat ) );
+            statList.push_back( InventoryScreenInternal::makeStatLine( stat ) );
         }
-        _viewModel.setStats( LocalizedMessage::join( "  ", listStat ) );
+        _viewModel.setStats( LocalizedMessage::join( "  ", statList ) );
         StringBuilder<constant::buffer::kMax128> weightBuilder;
         if ( bag.getMaxWeight() > 0.0f )
             weightBuilder.appendFormat( "%# / %#", bag.computeWeight(), bag.getMaxWeight() );
@@ -314,7 +314,7 @@ namespace sw
 
     int32 InventoryScreen::findSlotAt( const float2& position ) const
     {
-        for ( const InventorySlotWidget* pWidget : _listSlotWidget )
+        for ( const InventorySlotWidget* pWidget : _slotWidgets )
         {
             float2 local{};
             if ( pWidget->getGeometry().inverseTransformPoint( position, local ) && pWidget->getGeometry().containsLocal( local ) )
@@ -363,8 +363,8 @@ namespace sw
         const bool            bEnhance     = ItemWorkshop::evaluateEnhance( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
         const bool            bDisassemble = ItemWorkshop::evaluateDisassemble( bag, _menuSlot ) == InventoryCommandResult::Ok;
         const bool            bDevolve     = ItemWorkshop::evaluateDevolve( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
-        vector<hashed_string> listForm;
-        ItemWorkshop::collectEvolveTargets( bag, equipment, onBag, _menuSlot, listForm );
+        vector<hashed_string> forms;
+        ItemWorkshop::collectEvolveTargets( bag, equipment, onBag, _menuSlot, forms );
         // 동작 메뉴 단추의 위젯 이름이다(문서가 단추 이름을 명령 글과 같게 둔다).
         const auto enable = [this]( const utf8* pName, bool bEnabled )
         {
@@ -379,8 +379,8 @@ namespace sw
         if ( chance.has_value() )
             setStatus( SW_LOCALIZED_MESSAGE( "Inventory", "EnhanceChance" ).addInteger( "percent", static_cast<int64>( MathUtil::round( *chance ) ) ).str() );
         enable( "ActDisassemble", bDisassemble );
-        enable( "ActNextForm", listForm.size() > 1 );
-        enable( "ActEvolve", listForm.empty() == false );
+        enable( "ActNextForm", forms.size() > 1 );
+        enable( "ActEvolve", forms.empty() == false );
         enable( "ActDevolve", bDevolve );
         const bool bReroll = ItemWorkshop::evaluateReroll( bag, equipment, onBag, _menuSlot, 0 ) == InventoryCommandResult::Ok;
         enable( "ActReroll", bReroll );
@@ -396,7 +396,7 @@ namespace sw
         const ItemDef* const pDef = pCharacter->requireBag().getCatalog().find( item._itemID );
         if ( pDef == nullptr || pDef->_optionCount <= 0 )
             return 0;
-        return _lockChoice % ( MathUtil::min( static_cast<int32>( item._listOption.size() ), pDef->_optionCount - 1 ) + 1 );
+        return _lockChoice % ( MathUtil::min( static_cast<int32>( item._optionList.size() ), pDef->_optionCount - 1 ) + 1 );
     }
 
     hashed_string InventoryScreen::findChosenForm() const
@@ -404,9 +404,9 @@ namespace sw
         const CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr || _menuSlot == kNoSlot )
             return hashed_string{};
-        vector<hashed_string> listForm;
-        ItemWorkshop::collectEvolveTargets( pCharacter->requireBag(), pCharacter->requireEquipment(), hashed_string{}, _menuSlot, listForm );
-        return listForm.empty() ? hashed_string{} : listForm[static_cast<size_t>( _formChoice ) % listForm.size()];
+        vector<hashed_string> forms;
+        ItemWorkshop::collectEvolveTargets( pCharacter->requireBag(), pCharacter->requireEquipment(), hashed_string{}, _menuSlot, forms );
+        return forms.empty() ? hashed_string{} : forms[static_cast<size_t>( _formChoice ) % forms.size()];
     }
 
     void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, int32 slot, ConfirmDialogResult result )
@@ -423,9 +423,9 @@ namespace sw
         if ( pActions != nullptr )
             pActions->setVisibility( WidgetVisibility::Collapsed );
         UISubsystem* pUI            = getUISubsystem();
-        const bool   bMenuSlotShown = _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _listSlotWidget.size() );
+        const bool   bMenuSlotShown = _menuSlot != kNoSlot && _menuSlot < static_cast<int32>( _slotWidgets.size() );
         if ( bMenuSlotShown && pUI != nullptr )
-            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listSlotWidget[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
+            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _slotWidgets[static_cast<size_t>( _menuSlot )]->getID() ); // 메뉴를 연 칸으로 돌아간다
         _menuSlot = kNoSlot;
     }
 
@@ -437,19 +437,19 @@ namespace sw
             return;
         const Inventory&      bag     = pCharacter->requireBag();
         const ItemCatalog&    catalog = bag.getCatalog();
-        vector<hashed_string> listCategory;
+        vector<hashed_string> categories;
         for ( int32 index = 0; index < bag.getSlotCount(); ++index )
         {
             const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : catalog.find( bag.getSlot( index )._itemID );
             const bool     bHasCategory = pDef != nullptr && pDef->_category.empty() == false;
             if ( bHasCategory )
-                VectorUtil::addUnique( listCategory, pDef->_category );
+                VectorUtil::addUnique( categories, pDef->_category );
         }
-        auto iter = std::find( listCategory.begin(), listCategory.end(), _filter );
+        auto iter = std::find( categories.begin(), categories.end(), _filter );
         if ( _filter.empty() )
-            _filter = listCategory.empty() ? hashed_string{} : listCategory.front();
+            _filter = categories.empty() ? hashed_string{} : categories.front();
         else
-            _filter = ( iter == listCategory.end() || iter + 1 == listCategory.end() ) ? hashed_string{} : *( iter + 1 );
+            _filter = ( iter == categories.end() || iter + 1 == categories.end() ) ? hashed_string{} : *( iter + 1 );
         refresh();
     }
 

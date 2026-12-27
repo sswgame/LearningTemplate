@@ -22,12 +22,12 @@ namespace
         grid._layout._countX  = 2;
         grid._layout._countY  = 3;
         grid._layout._countZ  = 2;
-        grid._listProbe.resize( grid._layout.getProbeCount() );
-        for ( uint32 probeIndex = 0; probeIndex < static_cast<uint32>( grid._listProbe.size() ); ++probeIndex )
+        grid._probes.resize( grid._layout.getProbeCount() );
+        for ( uint32 probeIndex = 0; probeIndex < static_cast<uint32>( grid._probes.size() ); ++probeIndex )
         {
             for ( uint32 index = 0; index < SH9Color::kCoefficientCount; ++index )
             {
-                grid._listProbe[probeIndex]._arrCoefficient[index] = static_cast<float32>( probeIndex * 100 + index ) * 0.01f;
+                grid._probes[probeIndex]._coefficients[index] = static_cast<float32>( probeIndex * 100 + index ) * 0.01f;
             }
         }
         return grid;
@@ -47,12 +47,12 @@ SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
     sw::LightProbeGrid loaded{};
     SW_REQUIRE_TRUE( loaded.readFromBytes( bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( loaded._layout.matches( source._layout, 0.0f ) );
-    SW_REQUIRE_EQUAL( loaded._listProbe.size(), source._listProbe.size() );
-    for ( size_t probeIndex = 0; probeIndex < source._listProbe.size(); ++probeIndex )
+    SW_REQUIRE_EQUAL( loaded._probes.size(), source._probes.size() );
+    for ( size_t probeIndex = 0; probeIndex < source._probes.size(); ++probeIndex )
     {
         for ( uint32 index = 0; index < sw::SH9Color::kCoefficientCount; ++index )
         {
-            SW_EXPECT_EQUAL( loaded._listProbe[probeIndex]._arrCoefficient[index], source._listProbe[probeIndex]._arrCoefficient[index] );
+            SW_EXPECT_EQUAL( loaded._probes[probeIndex]._coefficients[index], source._probes[probeIndex]._coefficients[index] );
         }
     }
 }
@@ -68,7 +68,7 @@ SW_TEST_CASE( LightProbeGridTest, RejectsBrokenFiles )
 
     sw::LightProbeGrid loaded{};
     SW_EXPECT_FALSE( loaded.readFromBytes( bytes.data(), bytes.size() - 4 ) );
-    SW_EXPECT_TRUE( loaded._listProbe.empty() );
+    SW_EXPECT_TRUE( loaded._probes.empty() );
 
     sw::vector<uint8> wrongMagic = bytes;
     wrongMagic[0]                = 'X';
@@ -92,7 +92,7 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
     {
         sw::LightProbeGrid loaded{};
         SW_EXPECT_FALSE( loaded.readFromBytes( bytes.data(), length ) );
-        SW_EXPECT_TRUE( loaded._listProbe.empty() );
+        SW_EXPECT_TRUE( loaded._probes.empty() );
     }
 
     // 바이트 자리: 매직(0) · 버전(4) · 원점(8) · 간격(20) · 축마다 수(32 · 36 · 40) · 계수(44).
@@ -100,7 +100,7 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
     {
         sw::LightProbeGrid loaded{};
         SW_EXPECT_FALSE( loaded.readFromBytes( crafted.data(), crafted.size() ) );
-        SW_EXPECT_TRUE( loaded._listProbe.empty() );
+        SW_EXPECT_TRUE( loaded._probes.empty() );
     };
     const auto patched = [&]( size_t offset, uint32 value )
     {
@@ -110,8 +110,8 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
     };
     // 2^31 × 2^31 × 4 = 2^64 → 그대로 곱하면 0 이라 머리만 있는 파일이 통과한다.
     sw::vector<uint8> wrapped( bytes.begin(), bytes.begin() + 44 );
-    const uint32      arrWrapCount[3] = { 0x80000000u, 0x80000000u, 4u };
-    sw::Memory::copy( wrapped.data() + 32, arrWrapCount, sizeof( arrWrapCount ) );
+    const uint32      wrapCounts[3] = { 0x80000000u, 0x80000000u, 4u };
+    sw::Memory::copy( wrapped.data() + 32, wrapCounts, sizeof( wrapCounts ) );
     refused( wrapped );
     refused( patched( 32, 0xFFFFFFFFu ) );
     refused( patched( 8, 0x7FC00000u ) );  // NaN 원점

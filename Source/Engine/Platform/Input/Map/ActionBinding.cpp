@@ -38,14 +38,14 @@ namespace sw
         // 줄은 열거자와 같은 목록(`SW_BINDING_TYPE_LIST`, `ActionBinding.h`)에서 나온다 — 종류를 추가하면 그 목록의 한 줄이다.
         // clang-format off
 #define SW_BINDING_TYPE_INFO( id, xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice ) { BindingType::id, { xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice } },
-        constexpr auto kArrBindingTypeInfo = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( { SW_BINDING_TYPE_LIST( SW_BINDING_TYPE_INFO ) } );
+        constexpr auto kBindingTypeInfos = EnumArray<BindingType, BindingTypeInfo>::makeKeyed( { SW_BINDING_TYPE_LIST( SW_BINDING_TYPE_INFO ) } );
 #undef SW_BINDING_TYPE_INFO
         // clang-format on
 
         /** @brief 테이블에서 종류에 해당하는 줄을 찾습니다. 범위 밖이면 nullptr 입니다. */
         const BindingTypeInfo* findBindingTypeInfo( BindingType type )
         {
-            return type < BindingType::Count ? &kArrBindingTypeInfo[type] : nullptr;
+            return type < BindingType::Count ? &kBindingTypeInfos[type] : nullptr;
         }
     } // namespace
 
@@ -61,7 +61,7 @@ namespace sw
         for ( const BindingType type : EnumRange<BindingType>{} )
         {
             // string_view 오버로드를 쓴다. `name.data()` 는 널 종료가 보장되지 않는다.
-            if ( StringUtil::equals( name, string_view{ kArrBindingTypeInfo[type]._pXMLName } ) )
+            if ( StringUtil::equals( name, string_view{ kBindingTypeInfos[type]._pXMLName } ) )
                 return type;
         }
         return nullopt;

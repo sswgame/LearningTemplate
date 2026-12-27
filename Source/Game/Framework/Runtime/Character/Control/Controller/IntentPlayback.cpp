@@ -52,8 +52,8 @@ namespace sw
                         continue;
                     GameObject*           pPawnObject = manager.findGameObjectByName( pawnName );
                     PawnComponent*        pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
-                    vector<ControlIntent> listIntent;
-                    if ( pPawn == nullptr || history.copyTrack( trackIndex, listIntent ) == false )
+                    vector<ControlIntent> intents;
+                    if ( pPawn == nullptr || history.copyTrack( trackIndex, intents ) == false )
                     {
                         SW_LOG_WARNING_ID( "IntentPlayback.IntentPlaybackSkippedTrack", "Intent playback skipped the track of '%#' (no pawn in the scene or the track has empty ticks)", pawnName.c_str() );
                         ++skipped;
@@ -66,9 +66,9 @@ namespace sw
                     const uint32 skipCount = firstTick > trackFirstTick ? firstTick - trackFirstTick : 0u;
                     if ( skipCount > 0 )
                     {
-                        if ( skipCount >= listIntent.size() )
+                        if ( skipCount >= intents.size() )
                             continue; // 이 트랙은 firstTick 전에 이미 끝났다 — 폰은 지금 상태 그대로다
-                        listIntent.erase( listIntent.begin(), listIntent.begin() + static_cast<std::ptrdiff_t>( skipCount ) );
+                        intents.erase( intents.begin(), intents.begin() + static_cast<std::ptrdiff_t>( skipCount ) );
                     }
                     IntentTrackControllerComponent* pTrack = IntentPlayback::getOrCreateTrackController( manager, pawnName.view() );
                     if ( pTrack == nullptr )
@@ -76,7 +76,7 @@ namespace sw
                         ++skipped;
                         continue;
                     }
-                    pTrack->play( *pPawn, std::move( listIntent ), bReturnWhenDone );
+                    pTrack->play( *pPawn, std::move( intents ), bReturnWhenDone );
                     ++started;
                 }
                 if ( pOutSkippedCount != nullptr )

@@ -63,7 +63,7 @@ namespace sw
         bool isReadyLocked( MonotonicNanoseconds now ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        vector<Check> _listCheck       SW_GUARDED_BY( _mutex );
+        vector<Check> _checks          SW_GUARDED_BY( _mutex );
         mutable mutex                  _mutex;
         MonotonicNanoseconds _lastTick SW_GUARDED_BY( _mutex );
         Duration _livenessTimeout      SW_GUARDED_BY( _mutex );

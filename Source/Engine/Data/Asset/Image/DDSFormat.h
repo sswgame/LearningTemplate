@@ -50,7 +50,7 @@ namespace sw
         uint32               _pitchOrLinearSize;
         uint32               _depth;
         uint32               _mipMapCount;
-        uint32               _arrReserved1[kReserved1Count];
+        uint32               _reserved1Array[kReserved1Count];
         DDSPixelFormatHeader _pixelFormat;
         uint32               _caps;
         uint32               _caps2;
@@ -147,7 +147,7 @@ namespace sw
          */
         [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
         {
-            static const map<uint32, DDSFormatRow> s_mapFormatRow{
+            static const map<uint32, DDSFormatRow> s_formatRowMap{
                 {kDXGIFormatR32G32B32A32Float,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
                 {                           6,              { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
                 {kDXGIFormatR16G16B16A16Float,         { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
@@ -180,15 +180,15 @@ namespace sw
                 {          kEngineDXGIEACRG11,               { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
                 {    kEngineDXGIETC2RGBA8SRGB, { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM_SRGB, "ENGINE_ETC2_RGBA8_SRGB" }},
             };
-            return s_mapFormatRow;
+            return s_formatRowMap;
         }
 
         /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
         [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat )
         {
-            const map<uint32, DDSFormatRow>& mapTable = getFormatTable();
-            const auto                       iter     = mapTable.find( dxgiFormat );
-            return iter != mapTable.end() ? &iter->second : nullptr;
+            const map<uint32, DDSFormatRow>& table = getFormatTable();
+            const auto                       iter  = table.find( dxgiFormat );
+            return iter != table.end() ? &iter->second : nullptr;
         }
 
         /** @brief @p format 을 DDS 머리에 적을 번호입니다(그 형식의 가장 작은 번호). sRGB 형식은 그 _SRGB 번호다. 표에 없으면 nullopt 입니다. */

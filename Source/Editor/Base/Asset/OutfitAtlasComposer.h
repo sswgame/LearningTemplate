@@ -48,7 +48,7 @@ namespace sw
          * @param padding 텍스처 사방에 비워 두는 번짐 폭(픽셀)입니다. 이웃 텍스처 사이에는 두 배가 든다.
          * @return 크기가 0 이거나, 이름이 겹치거나, 아틀라스(`kMaxAtlasSize` 이하)에 다 앉지 않으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<void> pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect );
+        [[nodiscard]] static expected<void> pack( vector_reference<const OutfitAtlasSource> sources, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outRects );
     };
 
     /**
@@ -60,7 +60,7 @@ namespace sw
     class SW_EDITOR_API OutfitAtlasMergeHook final : public IMeshMergeHook
     {
     public:
-        OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect );
+        OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> rects );
 
         hashed_string getMaterialGroup( const MeshMergeSource& source ) const override;
         float2        remapUV( const MeshMergeSource& source, const float2& uv ) const override;
@@ -73,7 +73,7 @@ namespace sw
     private:
         hashed_string           _groupName;
         float32                 _atlasSize;
-        vector<OutfitAtlasRect> _listRect;
+        vector<OutfitAtlasRect> _rects;
         mutable uint32          _clampedUVCount;
     };
 
@@ -81,7 +81,7 @@ namespace sw
     struct SW_EDITOR_API OutfitAtlasComposer
     {
         /** @brief 한 변 @p atlasSize 인 RGBA8 아틀라스를 투명한 검정으로 채워 만듭니다. */
-        static void initialize( uint32 atlasSize, vector<uint8>& outListPixel );
+        static void initialize( uint32 atlasSize, vector<uint8>& outPixels );
         /**
          * @brief 텍스처(RGBA8, 빈틈없는 행)를 @p rect 에 복사하고, 사방 @p padding 픽셀을 가장자리 픽셀로 채웁니다(밉 · 필터링이 이웃 텍스처 색을 끌어오지 않게).
          * @return 텍스처 크기가 사각형과 다르거나 사각형이 아틀라스를 벗어나면 그 까닭입니다.

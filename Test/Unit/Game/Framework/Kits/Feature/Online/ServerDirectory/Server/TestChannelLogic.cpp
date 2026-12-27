@@ -33,7 +33,7 @@ namespace
             def._number            = number;
             def._capacity          = 2;
             def._experiencePercent = 100;
-            policy._listChannel.push_back( def );
+            policy._channelList.push_back( def );
         }
         return policy;
     }
@@ -47,9 +47,9 @@ namespace
         {
         }
 
-        sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& outbStaff ) const override
+        sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& bOutStaff ) const override
         {
-            outbStaff = accountID == _staffID;
+            bOutStaff = accountID == _staffID;
             return sw::ServiceStoreResult::Ok;
         }
 
@@ -68,16 +68,16 @@ SW_TEST_CASE( ChannelLogicTest, ClientChannelStateForScreen )
         sw::ChannelEntry entry;
         entry._number = number;
         entry._bOpen  = number == 3 ? SW_FALSE : SW_TRUE;
-        list._listChannel.push_back( entry );
+        list._channelList.push_back( entry );
     }
     list._currentNumber = 1;
 
     const uint64 before = client.getChannelRevision();
     client.onCallSucceeded( sw::ServerDirectoryMethod::ListChannels{}, sw::OnlineNoBody{}, list );
     SW_EXPECT_TRUE( client.getChannelRevision() > before );
-    SW_EXPECT_FALSE( client.getChannelList()._listChannel[0].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_TRUE( client.getChannelList()._listChannel[1].canEnterFrom( client.getChannelNumber() ) );
-    SW_EXPECT_FALSE( client.getChannelList()._listChannel[2].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._channelList[0].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_TRUE( client.getChannelList()._channelList[1].canEnterFrom( client.getChannelNumber() ) );
+    SW_EXPECT_FALSE( client.getChannelList()._channelList[2].canEnterFrom( client.getChannelNumber() ) );
 
     sw::ChannelReply moved;
     moved._number        = 2;
@@ -175,9 +175,9 @@ SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
 SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 {
     sw::ChannelSettings policy                       = makePolicy();
-    policy._listChannel[1]._experiencePercent      = 150;
-    policy._listChannel[1]._experienceEvent        = "bonus";
-    policy._listChannel[1]._eventExperiencePercent = 200;
+    policy._channelList[1]._experiencePercent      = 150;
+    policy._channelList[1]._experienceEvent        = "bonus";
+    policy._channelList[1]._eventExperiencePercent = 200;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     sw::test::FakeLiveEventQuery events;
@@ -188,7 +188,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
     SW_EXPECT_EQUAL( 100, logic.computeExperiencePercent( 0, 1, kNow, &events ) ); // 채널 밖
     SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, nullptr ) ); // 라이브 운영이 없는 서버
 
-    policy._listChannel[1]._eventExperiencePercent = 0;
+    policy._channelList[1]._eventExperiencePercent = 0;
     sw::ChannelLogic refused;
     SW_EXPECT_FALSE( refused.initialize( policy ).has_value() );
 }
@@ -197,7 +197,7 @@ SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
 SW_TEST_CASE( ChannelLogicTest, PlayerKillNeedsSameKillChannel )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._listChannel[1]._bPlayerKill  = true;
+    policy._channelList[1]._bPlayerKill  = true;
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     int32 position = 0;
@@ -239,7 +239,7 @@ SW_TEST_CASE( ChannelLogicTest, KickAndDrain )
 SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 {
     sw::ChannelSettings policy             = makePolicy();
-    policy._listChannel[1]._requiredStat = "arena_kills";
+    policy._channelList[1]._requiredStat = "arena_kills";
     sw::ChannelLogic logic;
     SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
     int32 position = 0;
@@ -260,7 +260,7 @@ SW_TEST_CASE( ChannelLogicTest, DrainKeepsEntryChecks )
 SW_TEST_CASE( ChannelLogicTest, RefusesBadSettings )
 {
     sw::ChannelSettings duplicated          = makePolicy();
-    duplicated._listChannel[1]._number    = 1;
+    duplicated._channelList[1]._number    = 1;
     sw::ChannelSettings noSpan              = makePolicy();
     noSpan._queueTimeout                  = sw::Duration::zero();
     sw::ChannelLogic logic;
@@ -296,7 +296,7 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     constexpr uint64              kTargetID   = 20;
     sw::MemoryServiceDatabase     database;
     sw::ServiceChannelOperatorRecord record;
-    record._listChannel.push_back( 1 );
+    record._channelList.push_back( 1 );
     sw::ServiceTransaction assign;
     sw::ServiceSanctionStore::stageOperator( assign, kOperatorID, record, 0 );
     SW_REQUIRE_TRUE( database.commit( assign ) == sw::ServiceStoreResult::Ok );
@@ -341,16 +341,16 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow, position ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Ok );
 
-    sw::vector<sw::ChannelSeat> listFirst;
-    sw::vector<sw::ChannelSeat> listSecond;
-    sw::vector<sw::ChannelSeat> listThird;
-    logic.takeRecheckSeats( kNow, 2, listFirst );
-    logic.takeRecheckSeats( kNow, 2, listSecond );
-    logic.takeRecheckSeats( kNow, 2, listThird );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
-    SW_EXPECT_TRUE( listThird.empty() ); // 이번 회차는 끝났다
-    const uint64 accountSum = listFirst[0]._accountID + listFirst[1]._accountID + listSecond[0]._accountID;
+    sw::vector<sw::ChannelSeat> firstList;
+    sw::vector<sw::ChannelSeat> seconds;
+    sw::vector<sw::ChannelSeat> thirdList;
+    logic.takeRecheckSeats( kNow, 2, firstList );
+    logic.takeRecheckSeats( kNow, 2, seconds );
+    logic.takeRecheckSeats( kNow, 2, thirdList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, firstList.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, seconds.size() );
+    SW_EXPECT_TRUE( thirdList.empty() ); // 이번 회차는 끝났다
+    const uint64 accountSum = firstList[0]._accountID + firstList[1]._accountID + seconds[0]._accountID;
     SW_EXPECT_EQUAL( uint64{ 6 }, accountSum );
 
     SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow, position ) == sw::ChannelResult::Ok );
@@ -359,11 +359,11 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     logic.leaveSeat( sw::ChannelSeat{ 2, 1 } );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
 
-    logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, listThird );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
+    logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, thirdList );
+    SW_EXPECT_EQUAL( size_t{ 2 }, thirdList.size() );
     const sw::UnixMilliseconds past = kNow - sw::Duration::fromHours( 1 );
-    logic.takeRecheckSeats( past, 8, listThird ); // 시계가 되돌아가도 멈추지 않는다
-    SW_EXPECT_EQUAL( size_t{ 2 }, listThird.size() );
+    logic.takeRecheckSeats( past, 8, thirdList ); // 시계가 되돌아가도 멈추지 않는다
+    SW_EXPECT_EQUAL( size_t{ 2 }, thirdList.size() );
 }
 
 SW_TEST_FILE_END()

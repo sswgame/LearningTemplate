@@ -233,19 +233,19 @@
 #define SW_ASSERT_LOG_ID "Core.Assert"
 
 /**
- * @brief 낮은 층 보고 매크로의 앞부분입니다. 지역 버퍼 `arrLowLevelMessage` 를 만들고 `printf` 문법의 서식과 값으로 채운다(512 자까지).
+ * @brief 낮은 층 보고 매크로의 앞부분입니다. 지역 버퍼 `lowLevelMessages` 를 만들고 `printf` 문법의 서식과 값으로 채운다(512 자까지).
  * @note 서식은 `snprintf` 문법입니다. 엔진 `formatInto` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
  */
-#define SW_LOW_LEVEL_FORMAT_INTERNAL( ... )                            \
-    utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity]; \
-    ::sw::internal::LowLevelReportUtil::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ )
+#define SW_LOW_LEVEL_FORMAT_INTERNAL( ... )                          \
+    utf8 lowLevelMessages[::sw::internal::kLowLevelMessageCapacity]; \
+    ::sw::internal::LowLevelReportUtil::formatLowLevelMessage( lowLevelMessages, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 로그 id 는 문자열 리터럴 또는 nullptr 입니다. */
-#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                             \
-    do                                                                                                                          \
-    {                                                                                                                           \
-        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                            \
-        ::sw::internal::LowLevelReportUtil::reportLowLevel( level, ::sw::source_location::current(), arrLowLevelMessage, pID ); \
+#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                           \
+    do                                                                                                                        \
+    {                                                                                                                         \
+        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                          \
+        ::sw::internal::LowLevelReportUtil::reportLowLevel( level, ::sw::source_location::current(), lowLevelMessages, pID ); \
     } while ( false )
 
 /** @brief 로그보다 아래 층의 `SW_LOG_ERROR` 입니다. stderr 에 먼저 동기로 쓰고 로그로도 남깁니다. 서식은 `printf` 문법입니다. */
@@ -261,18 +261,18 @@
 #define SW_LOW_LEVEL_ERROR_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, "" id, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층의 `reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_FATAL( ... )                                              \
-    do                                                                         \
-    {                                                                          \
-        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                           \
-        ::sw::internal::LowLevelReportUtil::reportFatal( arrLowLevelMessage ); \
+#define SW_LOW_LEVEL_FATAL( ... )                                            \
+    do                                                                       \
+    {                                                                        \
+        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                         \
+        ::sw::internal::LowLevelReportUtil::reportFatal( lowLevelMessages ); \
     } while ( false )
 
 #if defined( SW_DO_CHECKS )
     /** @brief 검사 구성의 단언 멈춤입니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다). */
-    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                       \
-        if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                          \
-             ::sw::internal::AssertUtil::shouldBreakOnAssert( exprText, arrLowLevelMessage, ::sw::source_location::current() ) ) \
+    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                     \
+        if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                        \
+             ::sw::internal::AssertUtil::shouldBreakOnAssert( exprText, lowLevelMessages, ::sw::source_location::current() ) ) \
         SW_DEBUG_BREAK()
 #else
     /** @brief 배포(Shipping)에서는 멈추지 않고 보고만 합니다(`SW_LOG_ASSERT` 와 같다 — 배포본에서도 계약이 깨진 순간을 남긴다). */
@@ -283,16 +283,16 @@
  * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 검사 구성에서는 멈춥니다.
  *        메시지는 `printf` 문법의 서식입니다(512 자까지).
  */
-#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                             \
-    do                                                                                                                               \
-    {                                                                                                                                \
-        if ( !( expr ) )                                                                                                             \
-        {                                                                                                                            \
-            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                             \
-            ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, arrLowLevelMessage, ::sw::source_location::current() ); \
-            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                             \
-            ::sw::internal::AssertUtil::markAssertFailed();                                                                          \
-        }                                                                                                                            \
+#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                           \
+    do                                                                                                                             \
+    {                                                                                                                              \
+        if ( !( expr ) )                                                                                                           \
+        {                                                                                                                          \
+            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                           \
+            ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, lowLevelMessages, ::sw::source_location::current() ); \
+            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                           \
+            ::sw::internal::AssertUtil::markAssertFailed();                                                                        \
+        }                                                                                                                          \
     } while ( false )
 
 // ------------------------------------------------------------------------------

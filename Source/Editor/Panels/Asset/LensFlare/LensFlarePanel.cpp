@@ -84,7 +84,7 @@ namespace sw::editor
     private:
         LensFlareEditModel             _model;
         EditorThumbnailCache           _textureThumbnail; ///< Image 원소의 텍스처
-        vector<LensFlarePreviewSprite> _listSprite;       ///< 그리는 스프라이트(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        vector<LensFlarePreviewSprite> _sprites;          ///< 그리는 스프라이트(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
         EditorPlaneCanvasState         _viewState;        ///< 끄는 빛 손잡이
         float2                         _light;            ///< 빛 자리(평면 단위)
         float2                         _shownLight;       ///< 그린 빛 자리. 끄는 동안은 놓일 자리다
@@ -103,7 +103,7 @@ namespace sw::editor
         : CatalogDomainPanel( CatalogPanelDesc{ kInitialSize, "lensFlare", EditorWidth::columns( kListColumns ) } )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
         , _textureThumbnail{}
-        , _listSprite{}
+        , _sprites{}
         , _viewState{}
         , _light{ kInitialLight }
         , _shownLight{ kInitialLight }
@@ -113,9 +113,9 @@ namespace sw::editor
 
     bool LensFlarePanel::tryGetSelectedCenterX( float32& outValue ) const
     {
-        if ( _selectedElement >= _listSprite.size() )
+        if ( _selectedElement >= _sprites.size() )
             return false;
-        outValue = _listSprite[_selectedElement]._center._x;
+        outValue = _sprites[_selectedElement]._center._x;
         return true;
     }
 
@@ -135,20 +135,20 @@ namespace sw::editor
     void LensFlarePanel::makeElementLabel( uint32 index, string& outLabel ) const
     {
         StringBuilder<constant::buffer::kMax64> label;
-        label.appendFormat( "%#   %#", _model.getShapeText( index ), Fmt( _model.getFlare()._listElement[index]._axisPosition, Format().precision( 2 ) ) );
+        label.appendFormat( "%#   %#", _model.getShapeText( index ), Fmt( _model.getFlare()._elements[index]._axisPosition, Format().precision( 2 ) ) );
         outLabel = label.toString();
     }
 
     void LensFlarePanel::drawCatalogEditor()
     {
-        _listSprite.clear();
+        _sprites.clear();
         if ( drawLoadFailure() )
             return;
         drawPreview();
         ImGui::SeparatorText( SW_LOCKEY( "EdLensFlare", "Element" ) );
         const bool bElementSelected = _selectedElement < getElementCount();
         if ( bElementSelected )
-            drawFieldRows( "element", _model.getFlareElements()[_selectedElement], *LensFlareElement::StaticType(), &_model.getFlare()._listElement[_selectedElement] );
+            drawFieldRows( "element", _model.getFlareElements()[_selectedElement], *LensFlareElement::StaticType(), &_model.getFlare()._elements[_selectedElement] );
         else
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLensFlare", "PickElementHint" ) );
         ImGui::SeparatorText( SW_LOCKEY( "EdLensFlare", "Flare" ) );
@@ -158,9 +158,9 @@ namespace sw::editor
     void LensFlarePanel::drawPreview()
     {
         _textureThumbnail.update();
-        _model.collectSprites( _shownLight, kAspect, _listSprite );
+        _model.collectSprites( _shownLight, kAspect, _sprites );
         float32 maxChannel = 0.0f;
-        for ( const LensFlarePreviewSprite& sprite : _listSprite )
+        for ( const LensFlarePreviewSprite& sprite : _sprites )
         {
             maxChannel = MathUtil::max( maxChannel, MathUtil::max( sprite._color._x, MathUtil::max( sprite._color._y, sprite._color._z ) ) );
         }
@@ -170,7 +170,7 @@ namespace sw::editor
         canvas.drawGrid( "lensFlare.view" );
         canvas.drawRectangle( viewMin, viewMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ) );
         const float32 brightness = maxChannel > 0.0f ? 1.0f / maxChannel : 0.0f;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listSprite.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _sprites.size() ); ++index )
         {
             drawSprite( canvas, index, brightness );
         }
@@ -183,7 +183,7 @@ namespace sw::editor
 
     void LensFlarePanel::drawSprite( const EditorPlaneCanvas& canvas, uint32 index, float32 brightness )
     {
-        const LensFlarePreviewSprite& sprite = _listSprite[index];
+        const LensFlarePreviewSprite& sprite = _sprites[index];
         const float2                  half   = sprite._halfSize;
         const float2                  spriteMin{ sprite._center._x - half._x, sprite._center._y - half._y };
         const float2                  spriteMax{ sprite._center._x + half._x, sprite._center._y + half._y };
@@ -237,7 +237,7 @@ namespace sw::editor
             case LensFlareShape::Image:
             {
                 // 화면 y 는 아래로 늘어 low 의 y 가 아래쪽이다
-                void* const pTexture = _textureThumbnail.findTexture( _model.getFlare()._listElement[index]._texture.get() );
+                void* const pTexture = _textureThumbnail.findTexture( _model.getFlare()._elements[index]._texture.get() );
                 if ( pTexture != nullptr )
                     pDrawList->AddImage( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( low._x, high._y ), ImVec2( high._x, low._y ), ImVec2( 0.0f, 0.0f ), ImVec2( 1.0f, 1.0f ), color );
                 else

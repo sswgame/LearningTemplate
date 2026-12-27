@@ -30,11 +30,11 @@ namespace sw
     {
         // zstd 는 상한을 함수(`ZSTD_maxCLevel`)로만 공개해 컴파일 때 맞추지 못한다. 어긋나도 zstd 가 넘는 레벨을 상한으로 깎으므로 Debug 단언으로 둔다.
         SW_ASSERT( ZSTD_maxCLevel() == CompressionCodecTypeInfo::kMaxZstdLevel );
-        vector<Subscription> listSubscription;
-        listSubscription.push_back( inoutRegistry.registerCodec( make_unique<LZ4CompressionCodec>() ) );
-        listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZstdCompressionCodec>() ) );
-        listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
-        return listSubscription;
+        vector<Subscription> subscriptions;
+        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<LZ4CompressionCodec>() ) );
+        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<ZstdCompressionCodec>() ) );
+        subscriptions.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
+        return subscriptions;
     }
 
     namespace
@@ -52,10 +52,10 @@ namespace sw
             {
                 {
                     ScopedLock<mutex> lock{ _mutex };
-                    if ( _listIdle.empty() == false )
+                    if ( _idleList.empty() == false )
                     {
-                        unique_ptr<TContext> pContext = std::move( _listIdle.back() );
-                        _listIdle.pop_back();
+                        unique_ptr<TContext> pContext = std::move( _idleList.back() );
+                        _idleList.pop_back();
                         return pContext;
                     }
                 }
@@ -65,12 +65,12 @@ namespace sw
             void release( unique_ptr<TContext> pContext )
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _listIdle.push_back( std::move( pContext ) );
+                _idleList.push_back( std::move( pContext ) );
             }
 
         private:
             mutex                                  _mutex{};
-            vector<unique_ptr<TContext>> _listIdle SW_GUARDED_BY( _mutex );
+            vector<unique_ptr<TContext>> _idleList SW_GUARDED_BY( _mutex );
         };
     } // namespace
 

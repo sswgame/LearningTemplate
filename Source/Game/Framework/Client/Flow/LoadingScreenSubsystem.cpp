@@ -60,7 +60,7 @@ namespace sw
         /** @struct TipList @brief 팁 파일의 표 읽기 대상입니다(`XMLElementReadResult`, 모르는 원소도 읽기 오류다). */
         struct TipList
         {
-            vector<string> _listTip;
+            vector<string> _tips;
 
             /** @brief `<Tip text="원문"/>` 하나를 읽습니다. `text` 가 없거나 빈 팁은 읽기 오류입니다(조용히 건너뛰지 않는다). */
             bool readTip( const XMLNode& node, ValidationContext& context )
@@ -72,7 +72,7 @@ namespace sw
                     return false;
                 }
                 if ( bRead )
-                    _listTip.push_back( std::move( tip._text ) );
+                    _tips.push_back( std::move( tip._text ) );
                 return bRead;
             }
         };
@@ -80,16 +80,16 @@ namespace sw
         struct LoadingScreenSubsystemInternal
         {
             /** @brief 팁 파일 @p document 의 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
-            [[nodiscard]] static bool readTips( const XMLDocument& document, const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
+            [[nodiscard]] static bool readTips( const XMLDocument& document, const XMLNode& root, ValidationContext& context, vector<string>& outTips )
             {
                 TipList list;
-                using Element                          = XMLCatalogElement<TipList>;
-                static constexpr Element kArrElement[] = {
+                using Element                        = XMLCatalogElement<TipList>;
+                static constexpr Element kElements[] = {
                     Element::of<&TipList::readTip>( "Tip" ).uncounted(), // 팁이 없는 파일도 맞다 — 팁 위젯을 접는다
                 };
-                if ( XMLCatalogLoader::readInDocumentOrder( list, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
+                if ( XMLCatalogLoader::readInDocumentOrder( list, XMLCatalogRoot{ document, root }, context, kElements ).isClean() == false )
                     return false;
-                outListTip = std::move( list._listTip );
+                outTips = std::move( list._tips );
                 return true;
             }
 
@@ -132,9 +132,9 @@ namespace sw
         {
             LoadingScreenSettings settings = _settings;
             settings._documentPath         = pSettings->_loadingScreen; // 칸이 없으면 로딩 화면 없음(`_documentPath.isSet()`)
-            settings._listTip.clear();
+            settings._tips.clear();
             // 팁 파일을 적었는데 읽지 못하면 기동을 멈춘다 — 적지 않은 것(팁 없음)과 깨진 것을 섞지 않는다.
-            if ( pSettings->_loadingTips.isSet() && loadTipsFromAsset( AssetID{ pSettings->_loadingTips.get() }, settings._listTip ) == false )
+            if ( pSettings->_loadingTips.isSet() && loadTipsFromAsset( AssetID{ pSettings->_loadingTips.get() }, settings._tips ) == false )
                 return SubsystemInitResult::Failed;
             setSettings( settings );
         }
@@ -294,18 +294,18 @@ namespace sw
         syncFadeOverlay( transition.getFade().getOverlayAlpha() );
     }
 
-    bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
+    bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outTips )
     {
-        outListTip.clear();
-        return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
+        outTips.clear();
+        return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [&outTips]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outTips ); } );
     }
 
-    bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
+    bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outTips )
     {
-        outListTip.clear();
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
+        outTips.clear();
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "LoadingTips", [&outTips]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outTips ); } );
     }
 
     bool LoadingScreenSubsystem::isShowing() const
@@ -356,10 +356,10 @@ namespace sw
     void LoadingScreenSubsystem::applyTip()
     {
         _currentTip.clear();
-        if ( _settings._listTip.empty() == false )
+        if ( _settings._tips.empty() == false )
         {
-            const int32 index = _tipRandom.nextInt( 0, static_cast<int32>( _settings._listTip.size() ) - 1 );
-            _currentTip       = _settings._listTip[static_cast<size_t>( index )];
+            const int32 index = _tipRandom.nextInt( 0, static_cast<int32>( _settings._tips.size() ) - 1 );
+            _currentTip       = _settings._tips[static_cast<size_t>( index )];
         }
         _viewModel.setTip( _currentTip );
     }

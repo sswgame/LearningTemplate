@@ -13,8 +13,8 @@ namespace sw
         struct WeatherShelterInternal
         {
             /** @brief 열린 하늘을 재는 방향입니다 — 위와 고도 45 도 네 방위(단위 벡터). */
-            static constexpr float32 kDiagonal        = 0.70710678f;
-            static constexpr float32 kArrSkyRay[5][3] = {
+            static constexpr float32 kDiagonal      = 0.70710678f;
+            static constexpr float32 kSkyRays[5][3] = {
                 {      0.0f,      1.0f,       0.0f},
                 { kDiagonal, kDiagonal,       0.0f},
                 {-kDiagonal, kDiagonal,       0.0f},
@@ -33,12 +33,12 @@ namespace sw
     float32 WeatherShelter::computeSkyOpenness( const GameObjectManager& manager, const float3& position, float32 distance )
     {
         uint32 openCount = 0;
-        for ( const float32( &ray )[3] : WeatherShelterInternal::kArrSkyRay )
+        for ( const float32( &ray )[3] : WeatherShelterInternal::kSkyRays )
         {
             CharacterHitResult hit;
             if ( CharacterHitResult::raycast3D( manager, position, float3{ ray[0], ray[1], ray[2] }, distance, PhysicsQueryFilter::kAllLayers, 0, hit ) == false )
                 ++openCount;
         }
-        return static_cast<float32>( openCount ) / static_cast<float32>( SW_COUNT_OF( WeatherShelterInternal::kArrSkyRay ) );
+        return static_cast<float32>( openCount ) / static_cast<float32>( SW_COUNT_OF( WeatherShelterInternal::kSkyRays ) );
     }
 } // namespace sw

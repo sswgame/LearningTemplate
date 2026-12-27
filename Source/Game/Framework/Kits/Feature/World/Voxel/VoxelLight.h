@@ -43,7 +43,7 @@ namespace sw
         int32 computeIndex( int32 localX, int32 y, int32 localZ ) const { return ( y * _sizeZ + localZ ) * _sizeX + localX; }
 
     private:
-        vector<uint8> _listLevel;
+        vector<uint8> _levels;
         int32         _originX;
         int32         _originZ;
         int32         _sizeX;

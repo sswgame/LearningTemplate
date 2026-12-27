@@ -35,20 +35,20 @@ namespace sw
 
     void AnimationLODSettings::validate( ValidationContext& context ) const
     {
-        if ( _listRateLevel.empty() )
+        if ( _rateLevels.empty() )
         {
-            context.addError( "AnimationLOD.AnimationLODSettingsListRateLevel", "'_listRateLevel' must be a non-empty array" );
+            context.addError( "AnimationLOD.AnimationLODSettingsListRateLevel", "'_rateLevels' must be a non-empty array" );
             return;
         }
-        for ( size_t levelIndex = 1; levelIndex < _listRateLevel.size(); ++levelIndex )
+        for ( size_t levelIndex = 1; levelIndex < _rateLevels.size(); ++levelIndex )
         {
-            if ( _listRateLevel[levelIndex]._minScreenSize >= _listRateLevel[levelIndex - 1]._minScreenSize )
+            if ( _rateLevels[levelIndex]._minScreenSize >= _rateLevels[levelIndex - 1]._minScreenSize )
             {
                 context.addError( "AnimationLOD.AnimationLODSettingsRate", "rate level %# _minScreenSize must be smaller than the previous level's", levelIndex );
                 return;
             }
         }
-        if ( _listRateLevel.back()._minScreenSize > 0.0f )
+        if ( _rateLevels.back()._minScreenSize > 0.0f )
         {
             context.addError( "AnimationLOD.AnimationLODSettingsLast", "the last rate level must have _minScreenSize 0" );
             return;
@@ -62,12 +62,12 @@ namespace sw
 
     uint32 AnimationLODSettings::selectRateLevel( float32 screenSize ) const
     {
-        for ( uint32 levelIndex = 0; levelIndex < static_cast<uint32>( _listRateLevel.size() ); ++levelIndex )
+        for ( uint32 levelIndex = 0; levelIndex < static_cast<uint32>( _rateLevels.size() ); ++levelIndex )
         {
-            if ( screenSize >= _listRateLevel[levelIndex]._minScreenSize )
+            if ( screenSize >= _rateLevels[levelIndex]._minScreenSize )
                 return levelIndex;
         }
-        return _listRateLevel.empty() ? 0u : static_cast<uint32>( _listRateLevel.size() - 1 );
+        return _rateLevels.empty() ? 0u : static_cast<uint32>( _rateLevels.size() - 1 );
     }
 
     float32 AnimationLODState::allocateBudget( AnimationBudgetItem* pItem, uint32 itemCount, float32 costPerEvaluationMicroseconds, Duration budget,
@@ -84,15 +84,15 @@ namespace sw
             return expected;
 
         // 덜 중요한 것부터 — 같으면 앞의 것(등록 순서)이 먼저 늘어난다(결정적).
-        vector<uint32> listOrder( itemCount );
+        vector<uint32> orders( itemCount );
         for ( uint32 itemIndex = 0; itemIndex < itemCount; ++itemIndex )
         {
-            listOrder[itemIndex] = itemIndex;
+            orders[itemIndex] = itemIndex;
         }
-        VectorUtil::sort<SortStability::Stable>( listOrder, [pItem]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( orders, [pItem]( uint32 left, uint32 right )
         { return pItem[left]._significance < pItem[right]._significance; } );
         const uint32 maxDivisor = MathUtil::max( maxUpdateRateDivisor, 1u );
-        for ( const uint32 itemIndex : listOrder )
+        for ( const uint32 itemIndex : orders )
         {
             AnimationBudgetItem& item = pItem[itemIndex];
             while ( expected > budgetMicroseconds && item._updateRateDivisor < maxDivisor )
@@ -115,10 +115,10 @@ namespace sw
         state._screenSize   = bVisible ? screenSize : 0.0f;
         state._significance = state._screenSize;
         state._nodeFade     = settings._nodeFade;
-        if ( settings._listRateLevel.empty() == false )
+        if ( settings._rateLevels.empty() == false )
         {
             const uint32                 levelIndex = settings.selectRateLevel( state._screenSize );
-            const AnimationLODRateLevel& level      = settings._listRateLevel[levelIndex];
+            const AnimationLODRateLevel& level      = settings._rateLevels[levelIndex];
             state._rateLevel                        = static_cast<uint8>( levelIndex );
             state._lodGrade                         = static_cast<uint8>( levelIndex );
             state._updateRateDivisor                = level._updateRateDivisor;

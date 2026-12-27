@@ -3,7 +3,7 @@
  * @brief 소켓 에셋(`*.sockets.xml`) 편집 모델입니다 — 소켓 추가 · 삭제 · 이름 바꾸기 · 부모 · 종류 · 변환 편집, 좌우 대칭, 검증, 되돌리기, 파일 읽기 · 쓰기. ImGui 와 씬을 모릅니다.
  * @details 편집 대상은 사람이 고치는 원본 파일이다(조립 결과가 아니다). 편집은 모두 `SocketSet` 을 직접 고치고, 편집 직전 표를 되돌리기 기록에 넣는다.
  *          저장은 `SocketSet::saveToString` 이며 적은 필드만 쓰므로(`SocketFieldBit`), 값을 고치는 편집은 그 필드의 비트를 함께 켠다.
- *          이름을 바꾸면 다른 소켓의 후보 목록(`_listFallback`)이 따라간다. 부모 본 이름 검증은 본 목록(`setBoneNames`)이 있을 때만 한다.
+ *          이름을 바꾸면 다른 소켓의 후보 목록(`_fallbacks`)이 따라간다. 부모 본 이름 검증은 본 목록(`setBoneNames`)이 있을 때만 한다.
  *          파일을 쓰면 핫 리로드가 같은 파일을 다시 읽는다 — 편집 중 다시 읽기와 겨루지 않게 하는 것(저장 직후 감시 무시 한 번)은 패널 쪽 일이다.
  */
 #pragma once
@@ -52,10 +52,10 @@ namespace sw::editor
             _bIssueFresh = SW_FALSE;
         }
         /** @brief 부모로 쓸 수 있는 본 이름을 정합니다. 비어 있으면 부모 이름을 검증하지 않습니다. 가상 본은 따로 인정합니다. */
-        void setBoneNames( const vector<hashed_string>& listBoneName )
+        void setBoneNames( const vector<hashed_string>& boneNames )
         {
-            _listBoneName = listBoneName;
-            _bIssueFresh  = SW_FALSE;
+            _boneNames   = boneNames;
+            _bIssueFresh = SW_FALSE;
         }
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
         void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
@@ -117,7 +117,7 @@ namespace sw::editor
         [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform );
         [[nodiscard]] expected<void> setPreviewMesh( const hashed_string& name, string_view previewMesh );
         [[nodiscard]] expected<void> setAnchor( const hashed_string& name, SocketAnchor anchor );
-        [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& listFallback );
+        [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& fallbacks );
         /**
          * @brief 소켓의 반대편 짝을 만들거나(없으면) 맞춥니다(있으면). 이름은 규칙 표로, 부모 본은 같은 규칙으로 반대편 이름이 있으면 그것을(없으면 같은 부모를),
          *        위치 · 회전은 대칭 축으로 뒤집어 씁니다. 종류 · 크기 · 미리보기 · 앵커 · 후보는 그대로 옮기고 후보 이름도 반대편으로 바꿉니다.
@@ -134,7 +134,7 @@ namespace sw::editor
         /** @brief 소켓 @p socket 을 표에 넣는 편집입니다(같은 이름이면 바꾼다). @p label 은 되돌리기 이름입니다. */
         void commitSocket( string_view label, const SocketDef& socket );
         /** @brief 소켓 목록을 통째로 바꾸는 편집입니다(`replaceSockets`). */
-        void commitSockets( string_view label, const vector<SocketDef>& listSocket );
+        void commitSockets( string_view label, const vector<SocketDef>& socketList );
         /** @brief 값을 고친 사본 @p socket 에 @p fieldBit 를 켜고 표에 넣는 편집입니다(적은 칸만 저장한다). */
         void commitField( string_view label, SocketDef socket, uint16 fieldBit );
         /** @brief 소켓 @p name 의 사본을 @p mutate 로 고치고 `commitField` 합니다. 없는 소켓이면 오류입니다(정의는 .cpp, 그 TU 에서만 부른다). */
@@ -143,7 +143,7 @@ namespace sw::editor
         /** @brief 이름의 소켓 사본입니다. 없으면 오류입니다. */
         [[nodiscard]] expected<SocketDef> copySocket( const hashed_string& name ) const;
         /** @brief 소켓 목록을 통째로 바꿉니다(가상 본은 유지). */
-        void replaceSockets( const vector<SocketDef>& listSocket );
+        void replaceSockets( const vector<SocketDef>& socketList );
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isTypeAllowed( const hashed_string& type ) const;
 
@@ -156,12 +156,12 @@ namespace sw::editor
         SocketSet                      _sockets;
         SocketTypeTable                _types;
         MirrorNameRules                _mirrorRules;
-        vector<hashed_string>          _listBoneName;
+        vector<hashed_string>          _boneNames;
         EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기
         CoordinateAxis                 _mirrorAxis;
         uint32                         _revision;        ///< `_sockets` 를 바꾸는 곳(편집 · 되돌리기 apply · 읽기 · 비우기)마다 올린다
-        uint32                         _issueRevision;   ///< `_listIssue` 를 낸 `_revision`
-        vector<string>                 _listIssue;       ///< `pollIssues` 의 지난 결과
-        uint8                          _bIssueFresh : 1; ///< `_listIssue` 가 지금 종류 표 · 본 목록으로 낸 것이다(둘을 바꾸면 내린다)
+        uint32                         _issueRevision;   ///< `_issues` 를 낸 `_revision`
+        vector<string>                 _issues;          ///< `pollIssues` 의 지난 결과
+        uint8                          _bIssueFresh : 1; ///< `_issues` 가 지금 종류 표 · 본 목록으로 낸 것이다(둘을 바꾸면 내린다)
     };
 } // namespace sw::editor

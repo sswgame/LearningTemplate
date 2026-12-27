@@ -75,14 +75,14 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePat
     const ModelImportPBRMaterial& pbr = result._pbrMaterial;
     SW_REQUIRE_TRUE( pbr._bPresent == SW_TRUE );
     SW_EXPECT_EQUAL( string( "wooden_crate" ), pbr._name );
-    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._arrTexture[PBRTextureSlot::Albedo]._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._arrTexture[PBRTextureSlot::Normal]._fileStem );
-    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._arrTexture[PBRTextureSlot::Orm]._fileStem );
-    SW_EXPECT_TRUE( pbr._arrTexture[PBRTextureSlot::Albedo]._sourcePath.find( ".." ) == string::npos );
-    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._arrTexture[PBRTextureSlot::Albedo]._sourcePath, "/Content/engine/raw/textures/scan/crate_diff_2k.jpg" ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._arrTexture[PBRTextureSlot::Orm]._extension );
+    SW_EXPECT_EQUAL( string( "wooden_crate_albedo" ), pbr._textureArray[PBRTextureSlot::Albedo]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_normal" ), pbr._textureArray[PBRTextureSlot::Normal]._fileStem );
+    SW_EXPECT_EQUAL( string( "wooden_crate_orm" ), pbr._textureArray[PBRTextureSlot::Orm]._fileStem );
+    SW_EXPECT_TRUE( pbr._textureArray[PBRTextureSlot::Albedo]._sourcePath.find( ".." ) == string::npos );
+    SW_EXPECT_TRUE( StringUtil::endsWith( pbr._textureArray[PBRTextureSlot::Albedo]._sourcePath, "/Content/engine/raw/textures/scan/crate_diff_2k.jpg" ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), pbr._textureArray[PBRTextureSlot::Orm]._extension );
     const string expectedBytes = "crate_arm_2k.jpg";
-    SW_EXPECT_TRUE( pbr._arrTexture[PBRTextureSlot::Orm]._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
+    SW_EXPECT_TRUE( pbr._textureArray[PBRTextureSlot::Orm]._bytes == vector<uint8>( expectedBytes.begin(), expectedBytes.end() ) );
     SW_EXPECT_NEAR( 0.5f, pbr._baseColor._y, 1e-6f );
     SW_EXPECT_NEAR( 0.2f, pbr._metallic, 1e-6f );
     SW_EXPECT_NEAR( 0.9f, pbr._roughness, 1e-6f );
@@ -128,10 +128,10 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
-    SW_EXPECT_TRUE( result._pbrMaterial._arrTexture[PBRTextureSlot::Albedo]._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
-    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._arrTexture[PBRTextureSlot::Albedo]._extension );
-    SW_EXPECT_TRUE( result._pbrMaterial._arrTexture[PBRTextureSlot::Normal]._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._arrTexture[PBRTextureSlot::Normal]._sourcePath, "/Content/engine/raw/models/my tex.png" ) );
+    SW_EXPECT_TRUE( result._pbrMaterial._textureArray[PBRTextureSlot::Albedo]._bytes == ( vector<uint8>{ 'a', 'b', 'c' } ) );
+    SW_EXPECT_EQUAL( string( ".jpg" ), result._pbrMaterial._textureArray[PBRTextureSlot::Albedo]._extension );
+    SW_EXPECT_TRUE( result._pbrMaterial._textureArray[PBRTextureSlot::Normal]._bytes == ( vector<uint8>{ 'p', 'n', 'g' } ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( result._pbrMaterial._textureArray[PBRTextureSlot::Normal]._sourcePath, "/Content/engine/raw/models/my tex.png" ) );
 }
 
 /**
@@ -147,15 +147,15 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures/shared.png" } ] })";
     const vector<uint8>  bytes( json.begin(), json.end() );
     const AbsolutePath   sourcePath = root.join( "Content/engine/raw/models/side.gltf" );
-    vector<AbsolutePath> listInput;
-    const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
-    SW_EXPECT_TRUE( PathUtil::getFileNamePart( listInput[0].str() ) == "side tex.png" );
+    vector<AbsolutePath> inputs;
+    const uint64         before = ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, inputs );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), inputs.size() );
+    SW_EXPECT_TRUE( PathUtil::getFileNamePart( inputs[0].str() ) == "side tex.png" );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/shared.png" ), "two" ).has_value() );
-    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
+    SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, inputs ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/side tex.png" ), "two" ).has_value() );
-    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, listInput ) );
+    SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, 1, inputs ) );
 }
 
 /**

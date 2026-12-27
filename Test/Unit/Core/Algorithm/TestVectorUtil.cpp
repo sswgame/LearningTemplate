@@ -28,20 +28,20 @@ namespace
  */
 SW_TEST_CASE( VectorUtilTest, FindByReturnsFirstMatchOrNull )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 0},
         {2, 0, 1},
         {2, 0, 2}
     };
 
-    KeyedItem* pFound = sw::VectorUtil::findBy<&KeyedItem::_id>( listItem, 2 );
-    SW_EXPECT_TRUE( pFound == &listItem[1] );
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( listItem, 9 ) == nullptr );
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::getDoubleID>( listItem, 2 ) == &listItem[0] );
+    KeyedItem* pFound = sw::VectorUtil::findBy<&KeyedItem::_id>( itemList, 2 );
+    SW_EXPECT_TRUE( pFound == &itemList[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( itemList, 9 ) == nullptr );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::getDoubleID>( itemList, 2 ) == &itemList[0] );
 
-    const sw::vector<KeyedItem>& listConst  = listItem;
-    const KeyedItem*             pConstItem = sw::VectorUtil::findBy<&KeyedItem::_order>( listConst, 2 );
-    SW_EXPECT_TRUE( pConstItem == &listItem[2] );
+    const sw::vector<KeyedItem>& consts  = itemList;
+    const KeyedItem*             pConstItem = sw::VectorUtil::findBy<&KeyedItem::_order>( consts, 2 );
+    SW_EXPECT_TRUE( pConstItem == &itemList[2] );
 }
 
 /**
@@ -51,13 +51,13 @@ SW_TEST_CASE( VectorUtilTest, FindByThroughPointerElements )
 {
     KeyedItem                             first{ 1, 0, 0 };
     KeyedItem                             second{ 2, 0, 0 };
-    sw::vector<KeyedItem*>                listPointer{ &first, &second };
-    sw::vector<sw::unique_ptr<KeyedItem>> listOwned;
-    listOwned.push_back( sw::make_unique<KeyedItem>( KeyedItem{ 7, 0, 0 } ) );
+    sw::vector<KeyedItem*>                pointers{ &first, &second };
+    sw::vector<sw::unique_ptr<KeyedItem>> ownedList;
+    ownedList.push_back( sw::make_unique<KeyedItem>( KeyedItem{ 7, 0, 0 } ) );
 
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( listPointer, 2 ) == &second );
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( listOwned, 7 ) == listOwned[0].get() );
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( listOwned, 8 ) == nullptr );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( pointers, 2 ) == &second );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( ownedList, 7 ) == ownedList[0].get() );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( ownedList, 8 ) == nullptr );
 }
 
 /**
@@ -65,18 +65,18 @@ SW_TEST_CASE( VectorUtilTest, FindByThroughPointerElements )
  */
 SW_TEST_CASE( VectorUtilTest, FindIndexByAndContainsBy )
 {
-    const sw::vector<KeyedItem> listItem{
+    const sw::vector<KeyedItem> itemList{
         {5, 0, 0},
         {6, 0, 0},
         {6, 1, 0}
     };
 
-    const sw::optional<size_t> index = sw::VectorUtil::findIndexBy<&KeyedItem::_id>( listItem, 6 );
+    const sw::optional<size_t> index = sw::VectorUtil::findIndexBy<&KeyedItem::_id>( itemList, 6 );
     SW_EXPECT_TRUE( index.has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 }, *index );
-    SW_EXPECT_FALSE( sw::VectorUtil::findIndexBy<&KeyedItem::_id>( listItem, 4 ).has_value() );
-    SW_EXPECT_TRUE( sw::VectorUtil::containsBy<&KeyedItem::_layer>( listItem, 1 ) );
-    SW_EXPECT_FALSE( sw::VectorUtil::containsBy<&KeyedItem::_layer>( listItem, 2 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::findIndexBy<&KeyedItem::_id>( itemList, 4 ).has_value() );
+    SW_EXPECT_TRUE( sw::VectorUtil::containsBy<&KeyedItem::_layer>( itemList, 1 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::containsBy<&KeyedItem::_layer>( itemList, 2 ) );
 }
 
 /**
@@ -84,21 +84,21 @@ SW_TEST_CASE( VectorUtilTest, FindIndexByAndContainsBy )
  */
 SW_TEST_CASE( VectorUtilTest, FindIndexReturnsTheRequestedIndexType )
 {
-    const sw::vector<KeyedItem> listItem{
+    const sw::vector<KeyedItem> itemList{
         {5, 0, 0},
         {6, 0, 0}
     };
-    const sw::optional<uint32> keyed = sw::VectorUtil::findIndexBy<&KeyedItem::_id, uint32>( listItem, 6 );
+    const sw::optional<uint32> keyed = sw::VectorUtil::findIndexBy<&KeyedItem::_id, uint32>( itemList, 6 );
     SW_EXPECT_TRUE( keyed.has_value() );
     SW_EXPECT_EQUAL( uint32{ 1 }, *keyed );
-    SW_EXPECT_FALSE( ( sw::VectorUtil::findIndexBy<&KeyedItem::_id, uint32>( listItem, 4 ).has_value() ) );
+    SW_EXPECT_FALSE( ( sw::VectorUtil::findIndexBy<&KeyedItem::_id, uint32>( itemList, 4 ).has_value() ) );
 
-    const sw::vector<int32>    listValue{ 3, 4, 5 };
-    const sw::optional<uint32> byValue = sw::VectorUtil::findIndex<uint32>( listValue, 5 );
+    const sw::vector<int32>    valueList{ 3, 4, 5 };
+    const sw::optional<uint32> byValue = sw::VectorUtil::findIndex<uint32>( valueList, 5 );
     SW_EXPECT_TRUE( byValue.has_value() );
     SW_EXPECT_EQUAL( uint32{ 2 }, *byValue );
-    SW_EXPECT_FALSE( sw::VectorUtil::findIndex<int32>( listValue, 9 ).has_value() );
-    const sw::optional<size_t> defaultIndex = sw::VectorUtil::findIndex( listValue, 3 ); // 형식을 안 적으면 size_t
+    SW_EXPECT_FALSE( sw::VectorUtil::findIndex<int32>( valueList, 9 ).has_value() );
+    const sw::optional<size_t> defaultIndex = sw::VectorUtil::findIndex( valueList, 3 ); // 형식을 안 적으면 size_t
     SW_EXPECT_TRUE( defaultIndex.has_value() );
     SW_EXPECT_EQUAL( size_t{ 0 }, *defaultIndex );
 }
@@ -114,10 +114,10 @@ SW_TEST_CASE( VectorUtilTest, AddUniqueAppendsOnlyMissingValues )
     SW_EXPECT_EQUAL( size_t{ 3 }, list.size() );
     SW_EXPECT_EQUAL( 3, list.back() );
 
-    sw::vector<sw::string> listName{ "a" };
-    SW_EXPECT_FALSE( sw::VectorUtil::addUnique( listName, sw::string_view( "a" ) ) );
-    SW_EXPECT_TRUE( sw::VectorUtil::addUnique( listName, sw::string_view( "b" ) ) );
-    SW_EXPECT_TRUE( listName.back() == "b" );
+    sw::vector<sw::string> names{ "a" };
+    SW_EXPECT_FALSE( sw::VectorUtil::addUnique( names, sw::string_view( "a" ) ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::addUnique( names, sw::string_view( "b" ) ) );
+    SW_EXPECT_TRUE( names.back() == "b" );
 }
 
 /**
@@ -143,8 +143,8 @@ SW_TEST_CASE( VectorUtilTest, RemoveIfKeepsOrderAndCounts )
 SW_TEST_CASE( VectorUtilTest, RemoveMarkedKeepsOrderAndCounts )
 {
     sw::vector<int32>       list{ 10, 20, 30, 40 };
-    const sw::vector<uint8> listMarked{ 1, 0, 1, 0 };
-    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::removeMarked( list, listMarked ) );
+    const sw::vector<uint8> markedList{ 1, 0, 1, 0 };
+    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::removeMarked( list, markedList ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, list.size() );
     SW_EXPECT_EQUAL( 20, list[0] );
     SW_EXPECT_EQUAL( 40, list[1] );
@@ -156,12 +156,12 @@ SW_TEST_CASE( VectorUtilTest, RemoveMarkedKeepsOrderAndCounts )
 SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )
 {
     sw::vector<int32> list{ 1, 2, 3, 4, 5, 6 };
-    sw::vector<int32> listExtracted = sw::VectorUtil::extractIf( list, []( int32 value )
+    sw::vector<int32> extractedList = sw::VectorUtil::extractIf( list, []( int32 value )
     { return value % 2 == 0; } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listExtracted.size() );
-    SW_EXPECT_EQUAL( 2, listExtracted[0] );
-    SW_EXPECT_EQUAL( 4, listExtracted[1] );
-    SW_EXPECT_EQUAL( 6, listExtracted[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, extractedList.size() );
+    SW_EXPECT_EQUAL( 2, extractedList[0] );
+    SW_EXPECT_EQUAL( 4, extractedList[1] );
+    SW_EXPECT_EQUAL( 6, extractedList[2] );
     SW_REQUIRE_EQUAL( size_t{ 3 }, list.size() );
     SW_EXPECT_EQUAL( 1, list[0] );
     SW_EXPECT_EQUAL( 3, list[1] );
@@ -210,8 +210,8 @@ SW_TEST_CASE( VectorUtilTest, FindAtRejectsOutOfRangeSignedIndex )
     int32* const pSecond = sw::VectorUtil::findAt( list, 1 );
     SW_REQUIRE_TRUE( pSecond != nullptr );
     *pSecond                           = 21;
-    const sw::vector<int32>& listConst = list;
-    const int32* const       pConst    = sw::VectorUtil::findAt( listConst, 1 );
+    const sw::vector<int32>& consts = list;
+    const int32* const       pConst    = sw::VectorUtil::findAt( consts, 1 );
     SW_REQUIRE_TRUE( pConst != nullptr );
     SW_EXPECT_EQUAL( 21, *pConst );
 }
@@ -227,26 +227,26 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtAndExtractByKeepOrder )
     sw::VectorUtil::removeAt( list, 2 );
     SW_EXPECT_EQUAL( size_t{ 2 }, list.size() );
 
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 0},
         {2, 0, 1},
         {2, 0, 2},
         {3, 0, 3}
     };
-    const sw::optional<KeyedItem> extracted = sw::VectorUtil::extractBy<&KeyedItem::_id>( listItem, 2 );
+    const sw::optional<KeyedItem> extracted = sw::VectorUtil::extractBy<&KeyedItem::_id>( itemList, 2 );
     SW_REQUIRE_TRUE( extracted.has_value() );
     SW_EXPECT_EQUAL( 1, extracted->_order );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listItem.size() );
-    SW_EXPECT_EQUAL( 2, listItem[1]._order );
-    SW_EXPECT_EQUAL( 3, listItem[2]._id );
-    SW_EXPECT_FALSE( sw::VectorUtil::extractBy<&KeyedItem::_id>( listItem, 9 ).has_value() );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listItem.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, itemList.size() );
+    SW_EXPECT_EQUAL( 2, itemList[1]._order );
+    SW_EXPECT_EQUAL( 3, itemList[2]._id );
+    SW_EXPECT_FALSE( sw::VectorUtil::extractBy<&KeyedItem::_id>( itemList, 9 ).has_value() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, itemList.size() );
 
-    sw::vector<sw::unique_ptr<KeyedItem>> listOwned;
-    listOwned.push_back( sw::make_unique<KeyedItem>( KeyedItem{ 7, 0, 0 } ) );
-    const sw::optional<sw::unique_ptr<KeyedItem>> owned = sw::VectorUtil::extractBy<&KeyedItem::_id>( listOwned, 7 ); // 이동만 되는 원소
+    sw::vector<sw::unique_ptr<KeyedItem>> ownedList;
+    ownedList.push_back( sw::make_unique<KeyedItem>( KeyedItem{ 7, 0, 0 } ) );
+    const sw::optional<sw::unique_ptr<KeyedItem>> owned = sw::VectorUtil::extractBy<&KeyedItem::_id>( ownedList, 7 ); // 이동만 되는 원소
     SW_EXPECT_TRUE( owned.has_value() && *owned != nullptr );
-    SW_EXPECT_TRUE( listOwned.empty() );
+    SW_EXPECT_TRUE( ownedList.empty() );
 }
 
 /**
@@ -254,17 +254,17 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtAndExtractByKeepOrder )
  */
 SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 0},
         {2, 0, 1}
     };
-    SW_EXPECT_EQUAL( 5, ( sw::VectorUtil::upsertBy<&KeyedItem::_id>( listItem, KeyedItem{ 1, 0, 5 } )._order ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listItem.size() );
-    SW_EXPECT_EQUAL( 5, listItem[0]._order );
-    (void)sw::VectorUtil::upsertBy<&KeyedItem::_id>( listItem, KeyedItem{ 3, 0, 7 } );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listItem.size() );
-    SW_EXPECT_EQUAL( 3, listItem[2]._id );
-    SW_EXPECT_EQUAL( 1, listItem[1]._order );
+    SW_EXPECT_EQUAL( 5, ( sw::VectorUtil::upsertBy<&KeyedItem::_id>( itemList, KeyedItem{ 1, 0, 5 } )._order ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, itemList.size() );
+    SW_EXPECT_EQUAL( 5, itemList[0]._order );
+    (void)sw::VectorUtil::upsertBy<&KeyedItem::_id>( itemList, KeyedItem{ 3, 0, 7 } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, itemList.size() );
+    SW_EXPECT_EQUAL( 3, itemList[2]._id );
+    SW_EXPECT_EQUAL( 1, itemList[1]._order );
 }
 
 /**
@@ -273,13 +273,13 @@ SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
  */
 SW_TEST_CASE( VectorUtilTest, AddUniqueByKeepsTheFirstOfAKey )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         { 1, 0, 0 }
     };
-    SW_EXPECT_TRUE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 1 } ) );
-    SW_EXPECT_FALSE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 9 } ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listItem.size() );
-    SW_EXPECT_EQUAL( 1, listItem[1]._order );
+    SW_EXPECT_TRUE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( itemList, KeyedItem{ 2, 0, 1 } ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( itemList, KeyedItem{ 2, 0, 9 } ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, itemList.size() );
+    SW_EXPECT_EQUAL( 1, itemList[1]._order );
 }
 
 /**
@@ -287,21 +287,21 @@ SW_TEST_CASE( VectorUtilTest, AddUniqueByKeepsTheFirstOfAKey )
  */
 SW_TEST_CASE( VectorUtilTest, SearchesAcceptCArrays )
 {
-    const KeyedItem arrItem[] = {
+    const KeyedItem itemArray[] = {
         {4, 0, 0},
         {5, 1, 0}
     };
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( arrItem, 5 ) == &arrItem[1] );
-    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( arrItem, 6 ) == nullptr );
-    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::findIndexBy<&KeyedItem::_layer>( arrItem, 1 ).value_or( 0 ) );
-    SW_EXPECT_TRUE( sw::VectorUtil::containsBy<&KeyedItem::_id>( arrItem, 4 ) );
-    SW_EXPECT_TRUE( sw::VectorUtil::findIf( arrItem, []( const KeyedItem& item )
-    { return item._layer == 1; } ) == &arrItem[1] );
-    SW_EXPECT_TRUE( sw::VectorUtil::allOf( arrItem, []( const KeyedItem& item )
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( itemArray, 5 ) == &itemArray[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findBy<&KeyedItem::_id>( itemArray, 6 ) == nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::findIndexBy<&KeyedItem::_layer>( itemArray, 1 ).value_or( 0 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::containsBy<&KeyedItem::_id>( itemArray, 4 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::findIf( itemArray, []( const KeyedItem& item )
+    { return item._layer == 1; } ) == &itemArray[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::allOf( itemArray, []( const KeyedItem& item )
     { return item._order == 0; } ) );
 
-    const int32 arrValue[] = { 7, 8, 9 };
-    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::findIndex( arrValue, 9 ).value_or( 0 ) );
+    const int32 valueArray[] = { 7, 8, 9 };
+    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::findIndex( valueArray, 9 ).value_or( 0 ) );
     SW_EXPECT_TRUE( sw::VectorUtil::allOf( sw::vector<int32>{}, []( int32 )
     { return false; } ) ); // 빈 목록은 true
 }
@@ -318,15 +318,15 @@ SW_TEST_CASE( VectorUtilTest, SortUniqueDropsDuplicates )
     SW_EXPECT_EQUAL( 2, list[1] );
     SW_EXPECT_EQUAL( 3, list[2] );
 
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {2, 0, 9},
         {1, 0, 0},
         {2, 1, 5}
     };
-    sw::VectorUtil::sortUnique( listItem, sw::Ascending<&KeyedItem::_id>{} );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listItem.size() );
-    SW_EXPECT_EQUAL( 1, listItem[0]._id );
-    SW_EXPECT_EQUAL( 2, listItem[1]._id );
+    sw::VectorUtil::sortUnique( itemList, sw::Ascending<&KeyedItem::_id>{} );
+    SW_EXPECT_EQUAL( size_t{ 2 }, itemList.size() );
+    SW_EXPECT_EQUAL( 1, itemList[0]._id );
+    SW_EXPECT_EQUAL( 2, itemList[1]._id );
 }
 
 /**
@@ -335,33 +335,33 @@ SW_TEST_CASE( VectorUtilTest, SortUniqueDropsDuplicates )
  */
 SW_TEST_CASE( VectorUtilTest, StableSortKeepsOrderAndLeavesSortedListsAlone )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 2},
         {2, 0, 1},
         {3, 0, 2},
         {4, 0, 1}
     };
-    sw::VectorUtil::sort<sw::SortStability::Stable>( listItem, sw::Ascending<&KeyedItem::_order>{} );
-    SW_EXPECT_EQUAL( 2, listItem[0]._id );
-    SW_EXPECT_EQUAL( 4, listItem[1]._id );
-    SW_EXPECT_EQUAL( 1, listItem[2]._id );
-    SW_EXPECT_EQUAL( 3, listItem[3]._id );
+    sw::VectorUtil::sort<sw::SortStability::Stable>( itemList, sw::Ascending<&KeyedItem::_order>{} );
+    SW_EXPECT_EQUAL( 2, itemList[0]._id );
+    SW_EXPECT_EQUAL( 4, itemList[1]._id );
+    SW_EXPECT_EQUAL( 1, itemList[2]._id );
+    SW_EXPECT_EQUAL( 3, itemList[3]._id );
 
     constexpr int32   kCount = 100;
-    sw::vector<int32> listSorted;
+    sw::vector<int32> sortedList;
     for ( int32 value = 0; value < kCount; ++value )
     {
-        listSorted.push_back( value / 2 ); // 같은 값이 이웃한 오름차순
+        sortedList.push_back( value / 2 ); // 같은 값이 이웃한 오름차순
     }
     uint32 compareCount = 0;
-    sw::VectorUtil::sort<sw::SortStability::Stable>( listSorted, [&compareCount]( int32 left, int32 right )
+    sw::VectorUtil::sort<sw::SortStability::Stable>( sortedList, [&compareCount]( int32 left, int32 right )
     {
         ++compareCount;
         return left < right;
     } );
     SW_EXPECT_EQUAL( static_cast<uint32>( kCount - 1 ), compareCount );
-    SW_EXPECT_EQUAL( 0, listSorted.front() );
-    SW_EXPECT_EQUAL( ( kCount - 1 ) / 2, listSorted.back() );
+    SW_EXPECT_EQUAL( 0, sortedList.front() );
+    SW_EXPECT_EQUAL( ( kCount - 1 ) / 2, sortedList.back() );
 }
 
 /**
@@ -389,17 +389,17 @@ SW_TEST_CASE( CompareUtilTest, AscendingAndDescendingByMember )
  */
 SW_TEST_CASE( CompareUtilTest, LexicographicMixesDirections )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 1},
         {2, 0, 5},
         {3, 0, 5},
         {4, 0, 1}
     };
-    sw::VectorUtil::sort( listItem, sw::Lexicographic<sw::Descending<&KeyedItem::_order>, sw::Ascending<&KeyedItem::_id>>{} );
-    SW_EXPECT_EQUAL( 2, listItem[0]._id );
-    SW_EXPECT_EQUAL( 3, listItem[1]._id );
-    SW_EXPECT_EQUAL( 1, listItem[2]._id );
-    SW_EXPECT_EQUAL( 4, listItem[3]._id );
+    sw::VectorUtil::sort( itemList, sw::Lexicographic<sw::Descending<&KeyedItem::_order>, sw::Ascending<&KeyedItem::_id>>{} );
+    SW_EXPECT_EQUAL( 2, itemList[0]._id );
+    SW_EXPECT_EQUAL( 3, itemList[1]._id );
+    SW_EXPECT_EQUAL( 1, itemList[2]._id );
+    SW_EXPECT_EQUAL( 4, itemList[3]._id );
 }
 
 namespace
@@ -416,27 +416,27 @@ namespace
  */
 SW_TEST_CASE( CompareUtilTest, AscendingFindsByStringViewKey )
 {
-    sw::set<NamedItem, sw::Ascending<&NamedItem::_name>> uniqueItem;
-    uniqueItem.insert( NamedItem{ "c", 3 } );
-    uniqueItem.insert( NamedItem{ "a", 1 } );
-    uniqueItem.insert( NamedItem{ "b", 2 } );
+    sw::set<NamedItem, sw::Ascending<&NamedItem::_name>> itemSet;
+    itemSet.insert( NamedItem{ "c", 3 } );
+    itemSet.insert( NamedItem{ "a", 1 } );
+    itemSet.insert( NamedItem{ "b", 2 } );
 
-    const auto found = uniqueItem.find( sw::string_view{ "b" } );
-    SW_REQUIRE_TRUE( found != uniqueItem.end() );
+    const auto found = itemSet.find( sw::string_view{ "b" } );
+    SW_REQUIRE_TRUE( found != itemSet.end() );
     SW_EXPECT_EQUAL( 2, found->_value );
-    SW_EXPECT_TRUE( uniqueItem.find( sw::string_view{ "z" } ) == uniqueItem.end() );
-    SW_EXPECT_TRUE( uniqueItem.begin()->_name == "a" );
+    SW_EXPECT_TRUE( itemSet.find( sw::string_view{ "z" } ) == itemSet.end() );
+    SW_EXPECT_TRUE( itemSet.begin()->_name == "a" );
 }
 
 SW_TEST_CASE( VectorUtilTest, FindDuplicateReturnsTheLaterElement )
 {
-    const sw::vector<int32> listRepeated{ 1, 2, 3, 2, 3 };
-    const int32*            pDuplicate = sw::VectorUtil::findDuplicate( listRepeated );
+    const sw::vector<int32> repeatedList{ 1, 2, 3, 2, 3 };
+    const int32*            pDuplicate = sw::VectorUtil::findDuplicate( repeatedList );
     SW_REQUIRE_NOT_NULL( pDuplicate );
-    SW_EXPECT_TRUE( pDuplicate == &listRepeated[3] );
+    SW_EXPECT_TRUE( pDuplicate == &repeatedList[3] );
 
-    const sw::vector<int32> listUnique{ 1, 2, 3 };
-    SW_EXPECT_TRUE( sw::VectorUtil::findDuplicate( listUnique ) == nullptr );
+    const sw::vector<int32> uniqueList{ 1, 2, 3 };
+    SW_EXPECT_TRUE( sw::VectorUtil::findDuplicate( uniqueList ) == nullptr );
     SW_EXPECT_TRUE( sw::VectorUtil::findDuplicate( sw::vector<int32>{} ) == nullptr );
 }
 
@@ -451,36 +451,36 @@ namespace
 
 SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
 {
-    const sw::vector<VectorUtilMemberTestItem> listItem{
+    const sw::vector<VectorUtilMemberTestItem> itemList{
         {1, 7},
         {2, 7},
         {1, 8}
     };
-    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( listItem, 7 ), 2 );
-    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( listItem, 9 ), 0 );
-    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
+    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( itemList, 7 ), 2 );
+    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( itemList, 9 ), 0 );
+    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( itemList, []( const VectorUtilMemberTestItem& item )
     { return item._id == 1 && item._type == 7; } ),
                      1 );
-    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
+    SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( itemList, []( const VectorUtilMemberTestItem& item )
     { return item._type > 9; } ),
                      0 );
 
-    const sw::optional<uint32> typeIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item )
+    const sw::optional<uint32> typeIndex = sw::VectorUtil::findIndexIf<uint32>( itemList, []( const VectorUtilMemberTestItem& item )
     { return item._type == 8; } );
     SW_REQUIRE_TRUE( typeIndex.has_value() );
     SW_EXPECT_EQUAL( uint32{ 2 }, *typeIndex );
-    SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( listItem, []( const VectorUtilMemberTestItem& item )
+    SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( itemList, []( const VectorUtilMemberTestItem& item )
     { return item._type == 9; } )
                          .has_value() );
 
-    sw::vector<VectorUtilMemberTestItem> listRemove = listItem;
-    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 1 ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listRemove.size() );
-    SW_EXPECT_EQUAL( 2, listRemove[0]._id ); // 첫 일치만 지우고 남은 순서는 지킨다
-    SW_EXPECT_EQUAL( 8, listRemove[1]._type );
-    SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 9 ) );
+    sw::vector<VectorUtilMemberTestItem> removes = itemList;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( removes, 1 ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, removes.size() );
+    SW_EXPECT_EQUAL( 2, removes[0]._id ); // 첫 일치만 지우고 남은 순서는 지킨다
+    SW_EXPECT_EQUAL( 8, removes[1]._type );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( removes, 9 ) );
 
-    const VectorUtilMemberTestItem* pDuplicate = sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_id>( listItem );
+    const VectorUtilMemberTestItem* pDuplicate = sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_id>( itemList );
     SW_REQUIRE_NOT_NULL( pDuplicate );
     SW_EXPECT_EQUAL( pDuplicate->_type, 8 );
     SW_EXPECT_TRUE( sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_type>( sw::vector<VectorUtilMemberTestItem>{
@@ -518,10 +518,10 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtSwapTrackedFixesMovedSlot )
     SW_EXPECT_EQUAL( kNone, second._slot );
 
     first._slot = 0;
-    sw::vector<SlotItem*> listWithHole{ &first, nullptr };
-    sw::VectorUtil::removeAtSwapTracked( listWithHole, first, &SlotItem::_slot, kNone );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listWithHole.size() );
-    SW_EXPECT_TRUE( listWithHole[0] == nullptr );
+    sw::vector<SlotItem*> withHoleList{ &first, nullptr };
+    sw::VectorUtil::removeAtSwapTracked( withHoleList, first, &SlotItem::_slot, kNone );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, withHoleList.size() );
+    SW_EXPECT_TRUE( withHoleList[0] == nullptr );
 }
 
 /**
@@ -529,33 +529,33 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtSwapTrackedFixesMovedSlot )
  */
 SW_TEST_CASE( VectorUtilTest, KeepLastAndPushKeepingLastTrimFromTheFront )
 {
-    const sw::vector<int32> listAll{ 1, 2, 3, 4 };
-    const sw::vector<int32> listLastTwo{ 3, 4 };
-    sw::vector<int32>       list = listAll;
+    const sw::vector<int32> allList{ 1, 2, 3, 4 };
+    const sw::vector<int32> lastTwoList{ 3, 4 };
+    sw::vector<int32>       list = allList;
     sw::VectorUtil::keepLast( list, 9 ); // 상한이 길이보다 크면 그대로
-    SW_EXPECT_TRUE( list == listAll );
+    SW_EXPECT_TRUE( list == allList );
     sw::VectorUtil::keepLast( list, 2 );
-    SW_EXPECT_TRUE( list == listLastTwo );
+    SW_EXPECT_TRUE( list == lastTwoList );
     sw::VectorUtil::keepLast( list, -1 );
     SW_EXPECT_TRUE( list.empty() );
-    sw::vector<int32> listZero = listAll;
-    sw::VectorUtil::keepLast( listZero, 0 );
-    SW_EXPECT_TRUE( listZero.empty() );
+    sw::vector<int32> zeros = allList;
+    sw::VectorUtil::keepLast( zeros, 0 );
+    SW_EXPECT_TRUE( zeros.empty() );
 
-    const sw::vector<int32> listOnlyNew{ 9 };
+    const sw::vector<int32> onlyNewList{ 9 };
     for ( const int32 maxCount : { 0, 1 } )
     {
-        sw::vector<int32> listSingle{ 7, 8 };
-        sw::VectorUtil::pushKeepingLast( listSingle, 9, maxCount );
-        SW_EXPECT_TRUE( listSingle == listOnlyNew );
+        sw::vector<int32> singleList{ 7, 8 };
+        sw::VectorUtil::pushKeepingLast( singleList, 9, maxCount );
+        SW_EXPECT_TRUE( singleList == onlyNewList );
     }
-    const sw::vector<int32> listLastThree{ 2, 3, 4 };
-    sw::vector<int32>       listRecent;
+    const sw::vector<int32> lastThreeList{ 2, 3, 4 };
+    sw::vector<int32>       recentList;
     for ( const int32 value : { 1, 2, 3, 4 } )
     {
-        sw::VectorUtil::pushKeepingLast( listRecent, value, 3 );
+        sw::VectorUtil::pushKeepingLast( recentList, value, 3 );
     }
-    SW_EXPECT_TRUE( listRecent == listLastThree ); // 넷째를 넣으면 첫째가 빠진다
+    SW_EXPECT_TRUE( recentList == lastThreeList ); // 넷째를 넣으면 첫째가 빠진다
 }
 
 /**
@@ -576,12 +576,12 @@ SW_TEST_CASE( VectorUtilTest, FindLastIndexIfAndRemoveSingleTouchOneElement )
     SW_REQUIRE_TRUE( lastSigned.has_value() );
     SW_EXPECT_EQUAL( 2, *lastSigned );
 
-    const sw::vector<int32> listAfterRemove{ 8, 5, 3 };
-    sw::vector<int32>       listRemove = list;
-    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingle( listRemove, 5 ) );
-    SW_EXPECT_TRUE( listRemove == listAfterRemove );
-    SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingle( listRemove, 9 ) );
-    SW_EXPECT_TRUE( listRemove == listAfterRemove );
+    const sw::vector<int32> afterRemoves{ 8, 5, 3 };
+    sw::vector<int32>       removes = list;
+    SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingle( removes, 5 ) );
+    SW_EXPECT_TRUE( removes == afterRemoves );
+    SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingle( removes, 9 ) );
+    SW_EXPECT_TRUE( removes == afterRemoves );
 }
 
 /**
@@ -589,26 +589,26 @@ SW_TEST_CASE( VectorUtilTest, FindLastIndexIfAndRemoveSingleTouchOneElement )
  */
 SW_TEST_CASE( VectorUtilTest, SortedSearchesFindTheFirstOfAKey )
 {
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {1, 0, 0},
         {3, 0, 1},
         {3, 0, 2},
         {7, 0, 3}
     };
-    const auto first = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 3 );
-    SW_REQUIRE_TRUE( first != listItem.end() );
+    const auto first = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( itemList, 3 );
+    SW_REQUIRE_TRUE( first != itemList.end() );
     SW_EXPECT_EQUAL( 1, first->_order );
-    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 9 ) == listItem.end() );
-    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 0 ) == listItem.begin() );
-    const auto between = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( listItem, 5 ); // 사이 값은 넣을 자리
-    SW_REQUIRE_TRUE( between != listItem.end() );
+    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( itemList, 9 ) == itemList.end() );
+    SW_EXPECT_TRUE( sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( itemList, 0 ) == itemList.begin() );
+    const auto between = sw::VectorUtil::lowerBoundBy<&KeyedItem::_id>( itemList, 5 ); // 사이 값은 넣을 자리
+    SW_REQUIRE_TRUE( between != itemList.end() );
     SW_EXPECT_EQUAL( 3, between->_order );
 
-    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 7 ) == &listItem[3] );
-    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 3 ) == &listItem[1] );
-    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listItem, 5 ) == nullptr );
-    sw::vector<KeyedItem> listEmpty;
-    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( listEmpty, 1 ) == nullptr );
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( itemList, 7 ) == &itemList[3] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( itemList, 3 ) == &itemList[1] );
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( itemList, 5 ) == nullptr );
+    sw::vector<KeyedItem> emptyList;
+    SW_EXPECT_TRUE( sw::VectorUtil::findSortedBy<&KeyedItem::_id>( emptyList, 1 ) == nullptr );
 }
 
 /**
@@ -616,37 +616,37 @@ SW_TEST_CASE( VectorUtilTest, SortedSearchesFindTheFirstOfAKey )
  */
 SW_TEST_CASE( VectorUtilTest, FindMaxIndexReportsTiesAndSkipsNonCandidates )
 {
-    const auto findMax = []( const sw::vector<int32>& listScore, int32 skippedIndex )
+    const auto findMax = []( const sw::vector<int32>& scores, int32 skippedIndex )
     {
-        return sw::VectorUtil::findMaxIndex( static_cast<int32>( listScore.size() ), [&listScore]( int32 index )
-        { return listScore[static_cast<size_t>( index )]; }, [skippedIndex]( int32 index )
+        return sw::VectorUtil::findMaxIndex( static_cast<int32>( scores.size() ), [&scores]( int32 index )
+        { return scores[static_cast<size_t>( index )]; }, [skippedIndex]( int32 index )
         { return index != skippedIndex; } );
     };
     constexpr int32         kNoSkip = -1;
-    const sw::vector<int32> listNegative{ -5, -2, -9 };
-    const sw::vector<int32> listTied{ 4, 4, 1 };
-    const sw::vector<int32> listTiedThenHigher{ 4, 4, 6 };
-    const sw::vector<int32> listEmpty;
+    const sw::vector<int32> negativeList{ -5, -2, -9 };
+    const sw::vector<int32> tiedList{ 4, 4, 1 };
+    const sw::vector<int32> tiedThenHigherList{ 4, 4, 6 };
+    const sw::vector<int32> emptyList;
 
-    const sw::MaxIndexResult negative = findMax( listNegative, kNoSkip );
+    const sw::MaxIndexResult negative = findMax( negativeList, kNoSkip );
     SW_EXPECT_EQUAL( 1, negative._index );
     SW_EXPECT_FALSE( negative._bTied );
     SW_EXPECT_EQUAL( 1, negative.findUniqueIndex() );
 
-    const sw::MaxIndexResult none = findMax( listEmpty, kNoSkip );
+    const sw::MaxIndexResult none = findMax( emptyList, kNoSkip );
     SW_EXPECT_EQUAL( -1, none._index );
     SW_EXPECT_EQUAL( -1, none.findUniqueIndex() );
 
-    const sw::MaxIndexResult tied = findMax( listTied, kNoSkip );
+    const sw::MaxIndexResult tied = findMax( tiedList, kNoSkip );
     SW_EXPECT_EQUAL( 0, tied._index );
     SW_EXPECT_TRUE( tied._bTied );
     SW_EXPECT_EQUAL( -1, tied.findUniqueIndex() );
 
-    const sw::MaxIndexResult higher = findMax( listTiedThenHigher, kNoSkip );
+    const sw::MaxIndexResult higher = findMax( tiedThenHigherList, kNoSkip );
     SW_EXPECT_EQUAL( 2, higher._index );
     SW_EXPECT_FALSE( higher._bTied );
 
-    const sw::MaxIndexResult skipped = findMax( listTiedThenHigher, 2 ); // 후보가 아닌 번호의 점수는 견주지 않는다
+    const sw::MaxIndexResult skipped = findMax( tiedThenHigherList, 2 ); // 후보가 아닌 번호의 점수는 견주지 않는다
     SW_EXPECT_EQUAL( 0, skipped._index );
     SW_EXPECT_TRUE( skipped._bTied );
 }
@@ -656,17 +656,17 @@ SW_TEST_CASE( VectorUtilTest, FindMaxIndexReportsTiesAndSkipsNonCandidates )
  */
 SW_TEST_CASE( VectorUtilTest, LaterDuplicateAndSortRangeLookOnlyAtTheirPart )
 {
-    const sw::vector<KeyedItem> listDuplicate{
+    const sw::vector<KeyedItem> duplicates{
         {1, 0, 0},
         {2, 0, 1},
         {1, 0, 2}
     };
-    SW_EXPECT_TRUE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 0 ) );
-    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 1 ) );
-    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( listDuplicate, 2 ) );
+    SW_EXPECT_TRUE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( duplicates, 0 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( duplicates, 1 ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::hasLaterDuplicateBy<&KeyedItem::_id>( duplicates, 2 ) );
 
     // 앞 둘은 두고 꼬리 넷만 `_id` 로 정렬한다. 같은 `_id` 는 넣은 차례(`_order`)가 그대로다.
-    sw::vector<KeyedItem> listItem{
+    sw::vector<KeyedItem> itemList{
         {9, 0, 0},
         {8, 0, 1},
         {2, 0, 2},
@@ -674,17 +674,17 @@ SW_TEST_CASE( VectorUtilTest, LaterDuplicateAndSortRangeLookOnlyAtTheirPart )
         {2, 0, 4},
         {1, 0, 5}
     };
-    sw::VectorUtil::sortRange<sw::SortStability::Stable>( listItem.begin() + 2, listItem.end(), sw::Ascending<&KeyedItem::_id>{} );
-    const int32 arrExpectedOrder[] = { 0, 1, 3, 5, 2, 4 };
-    for ( size_t index = 0; index < listItem.size(); ++index )
+    sw::VectorUtil::sortRange<sw::SortStability::Stable>( itemList.begin() + 2, itemList.end(), sw::Ascending<&KeyedItem::_id>{} );
+    const int32 expectedOrders[] = { 0, 1, 3, 5, 2, 4 };
+    for ( size_t index = 0; index < itemList.size(); ++index )
     {
-        SW_EXPECT_EQUAL( arrExpectedOrder[index], listItem[index]._order );
+        SW_EXPECT_EQUAL( expectedOrders[index], itemList[index]._order );
     }
 
-    const sw::vector<int32> listSortedTail{ 9, 8, 1, 2, 3 };
-    sw::vector<int32>       listNumber{ 9, 8, 3, 1, 2 };
-    sw::VectorUtil::sortRange( listNumber.begin() + 2, listNumber.end() );
-    SW_EXPECT_TRUE( listNumber == listSortedTail );
+    const sw::vector<int32> sortedTails{ 9, 8, 1, 2, 3 };
+    sw::vector<int32>       numbers{ 9, 8, 3, 1, 2 };
+    sw::VectorUtil::sortRange( numbers.begin() + 2, numbers.end() );
+    SW_EXPECT_TRUE( numbers == sortedTails );
 }
 
 SW_TEST_FILE_END()

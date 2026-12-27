@@ -38,7 +38,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Data Layers"; }
         /** @brief 마지막으로 그린 레이어 줄 수입니다. */
-        size_t getLayerCount() const { return _viewState._listRow.size(); }
+        size_t getLayerCount() const { return _viewState._rows.size(); }
 
     protected:
         void drawContent() override;
@@ -81,12 +81,12 @@ namespace sw::editor
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 레이어 수는 씬 저작이 정한다 — 보이는 줄만 그린다
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._rows.size() ) ); // 레이어 수는 씬 저작이 정한다 — 보이는 줄만 그린다
         while ( virtualList.step() )
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const DataLayerRow&  row = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const DataLayerRow&  row = _viewState._rows[static_cast<size_t>( rowIndex )];
                 const ScopedEditorID idScope( row._name.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );

@@ -10,12 +10,12 @@ namespace sw
 {
     void LensFlareAsset::validate( ValidationContext& context ) const
     {
-        if ( _listElement.empty() )
+        if ( _elements.empty() )
         {
             context.addError( "LensFlareAsset.NoElements", "the lens flare has no elements - lights using it draw no flare" );
             return;
         }
-        for ( const LensFlareElement& element : _listElement )
+        for ( const LensFlareElement& element : _elements )
         {
             const bool bImage = element._shape == LensFlareShape::Image;
             if ( bImage != element._texture.isSet() )

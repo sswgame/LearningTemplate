@@ -201,7 +201,7 @@ namespace sw
     /**
      * @struct FixedRenderState
      * @brief 렌더 타깃 수와 상관없는 렌더 상태입니다(깊이 · 래스터 · 스텐실). 파이프라인 XML 의 패스와 머티리얼 XML 의 루트에 같은 칸으로 적습니다.
-     * @details 기본값은 패스의 일반적인 값이다(뒷면 컬링, 깊이 테스트 · 쓰기, LessEqual, 깊이 클립, 스텐실 꺼짐). 칸을 더하면 패딩이 생기지 않게 `_arrReserved` 로 맞춘다.
+     * @details 기본값은 패스의 일반적인 값이다(뒷면 컬링, 깊이 테스트 · 쓰기, LessEqual, 깊이 클립, 스텐실 꺼짐). 칸을 더하면 패딩이 생기지 않게 `_reservedArray` 로 맞춘다.
      */
     REFLECT()
     struct SW_API FixedRenderState
@@ -285,7 +285,7 @@ namespace sw
      */
     struct SW_API RenderState : FixedRenderState
     {
-        BlendTargetState _arrBlendTarget[kMaxColorAttachments]; ///< 렌더 타깃마다의 블렌드. 쓰지 않는 칸은 기본값이다
+        BlendTargetState _blendTargetArray[kMaxColorAttachments]; ///< 렌더 타깃마다의 블렌드. 쓰지 않는 칸은 기본값이다
 
         /** @brief 칸이 모두 같으면 true 입니다. */
         [[nodiscard]] bool operator==( const RenderState& other ) const noexcept;
@@ -334,11 +334,11 @@ namespace sw
             FixedAndBlend, ///< 블렌드까지 모두(포워드 · 반투명)
         };
 
-        FixedRenderState _values;                               ///< 적은 칸의 값. 적지 않은 칸의 비트는 0 이다
-        FixedRenderState _mask;                                 ///< 적은 칸의 비트가 1 이다
-        BlendTargetState _arrBlendTarget[kMaxColorAttachments]; ///< `_blendTargetCount` 칸만 쓴다
-        uint8            _blendTargetCount;                     ///< 0 이면 패스의 블렌드를 그대로 쓴다. 1 이면 모든 타깃에 같은 값이다
-        uint8            _arrReserved[3];
+        FixedRenderState _values;                                 ///< 적은 칸의 값. 적지 않은 칸의 비트는 0 이다
+        FixedRenderState _mask;                                   ///< 적은 칸의 비트가 1 이다
+        BlendTargetState _blendTargetArray[kMaxColorAttachments]; ///< `_blendTargetCount` 칸만 쓴다
+        uint8            _blendTargetCount;                       ///< 0 이면 패스의 블렌드를 그대로 쓴다. 1 이면 모든 타깃에 같은 값이다
+        uint8            _reservedArray[3];
 
         /** @brief 아무것도 덮지 않는 값으로 만듭니다. */
         RenderStateOverride() noexcept;

@@ -90,7 +90,7 @@ namespace
     struct OwnerByteState
     {
         /// 되돌릴 때마다 (받은 주인의 바이트, 되돌린 바이트) 둘을 차례로 붙인다.
-        static inline sw::vector<uint8> s_listRestoredPair{};
+        static inline sw::vector<uint8> s_restoredPairs{};
 
         static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner().getName().c_str()[0] ); }
         static bool  write( sw::Component& component, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pObjectIDRecord*/ )
@@ -100,8 +100,8 @@ namespace
         }
         static void  restore( sw::Component& component, sw::vector<uint8>&& bytes, const sw::shared_ptr<const sw::ObjectIDRemap>& /*pRemap*/ )
         {
-            s_listRestoredPair.push_back( makeOwnerByte( component ) );
-            s_listRestoredPair.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
+            s_restoredPairs.push_back( makeOwnerByte( component ) );
+            s_restoredPairs.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
         }
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
         static bool writeFailing( sw::Component& /*component*/, sw::vector<uint8>& outBytes, sw::vector<uint64>* /*pObjectIDRecord*/ )
@@ -257,9 +257,9 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
     SW_REQUIRE_NOT_NULL( pManager );
     SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<SceneComponent>() );
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
-    test::ScopedSceneStateRegistration::s_listRestored.clear();
+    test::ScopedSceneStateRegistration::s_restoredList.clear();
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
-    SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) );
+    SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_restoredList == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) );
 }
 
 /**
@@ -268,7 +268,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
  */
 SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
 {
-    OwnerByteState::s_listRestoredPair.clear();
+    OwnerByteState::s_restoredPairs.clear();
     ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
     Subscription        registration = ComponentStateCodec::subscribe( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
     SW_REQUIRE_TRUE( registration.isActive() );
@@ -279,7 +279,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     GameStateSnapshot           snapshot;
     GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" ); // "Marker" 는 상태가 없다
     SW_REQUIRE_NOT_NULL( pManager );
-    const utf8* const arrStatefulName[] = { "A", "C", "D" };
+    const utf8* const statefulNames[] = { "A", "C", "D" };
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "A" ) )->addComponent<SceneComponent>() );
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "B" ) ) ); // 상태 있는 둘 사이의 상태 없는 오브젝트
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "C" ) )->addComponent<SceneComponent>() );
@@ -289,30 +289,30 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
     pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
     pManager->processDeferredDestruction();
-    vector<uint8> listVisitByte;
-    pManager->forEachGameObject( SceneIterationTestAccess::getKey(), [&listVisitByte]( const GameObject* pObject )
-    { listVisitByte.push_back( static_cast<uint8>( pObject->getName().c_str()[0] ) ); } );
-    SW_REQUIRE_TRUE( listVisitByte.empty() == false );
-    SW_REQUIRE_EQUAL( static_cast<uint8>( 'D' ), listVisitByte[0] );
+    vector<uint8> visitBytes;
+    pManager->forEachGameObject( SceneIterationTestAccess::getKey(), [&visitBytes]( const GameObject* pObject )
+    { visitBytes.push_back( static_cast<uint8>( pObject->getName().c_str()[0] ) ); } );
+    SW_REQUIRE_TRUE( visitBytes.empty() == false );
+    SW_REQUIRE_EQUAL( static_cast<uint8>( 'D' ), visitBytes[0] );
 
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
     SW_REQUIRE_TRUE( bytes.empty() == false );
-    OwnerByteState::s_listRestoredPair.clear();
+    OwnerByteState::s_restoredPairs.clear();
     SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
 
-    const vector<uint8>& listPair = OwnerByteState::s_listRestoredPair;
-    SW_REQUIRE_EQUAL( static_cast<size_t>( SW_COUNT_OF( arrStatefulName ) * 2 ), listPair.size() );
-    vector<uint8> listOwnerByte;
-    for ( size_t index = 0; index < listPair.size(); index += 2 )
+    const vector<uint8>& pairs = OwnerByteState::s_restoredPairs;
+    SW_REQUIRE_EQUAL( static_cast<size_t>( SW_COUNT_OF( statefulNames ) * 2 ), pairs.size() );
+    vector<uint8> ownerBytes;
+    for ( size_t index = 0; index < pairs.size(); index += 2 )
     {
-        SW_EXPECT_EQUAL( listPair[index], listPair[index + 1] ); // 제 오브젝트의 바이트다
-        listOwnerByte.push_back( listPair[index] );
+        SW_EXPECT_EQUAL( pairs[index], pairs[index + 1] ); // 제 오브젝트의 바이트다
+        ownerBytes.push_back( pairs[index] );
     }
-    for ( const utf8* const pName : arrStatefulName )
+    for ( const utf8* const pName : statefulNames )
     {
-        SW_EXPECT_TRUE( VectorUtil::contains( listOwnerByte, static_cast<uint8>( pName[0] ) ) );
+        SW_EXPECT_TRUE( VectorUtil::contains( ownerBytes, static_cast<uint8>( pName[0] ) ) );
     }
-    OwnerByteState::s_listRestoredPair = vector<uint8>{};
+    OwnerByteState::s_restoredPairs = vector<uint8>{};
 }
 
 /**
@@ -331,16 +331,16 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadReportsObjectIDMap )
     const uint64        savedID = pManager->findGameObjectByName( hashed_string( "Marker" ) )->getObjectID();
     const vector<uint8> bytes   = captureEmptyEnvelope( snapshot );
 
-    unordered_map<uint64, uint64> mapObjectID;
-    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ), &mapObjectID ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
-    SW_EXPECT_EQUAL( savedID, mapObjectID[savedID] );
+    unordered_map<uint64, uint64> objectIDMap;
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ), &objectIDMap ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), objectIDMap.size() );
+    SW_EXPECT_EQUAL( savedID, objectIDMap[savedID] );
 
     vector<uint8> otherRun = bytes;
     otherRun[8]            = static_cast<uint8>( otherRun[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(형식 머리 4 + 4 바이트 뒤)
-    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &mapObjectID ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
-    const uint64 liveID = mapObjectID[savedID];
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &objectIDMap ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), objectIDMap.size() );
+    const uint64 liveID = objectIDMap[savedID];
     SW_EXPECT_TRUE( liveID != savedID ); // 번호 공간은 되돌아가지 않는다(`ObjectIDAllocatorSubsystem`) — 새 id 다
     SW_EXPECT_NOT_NULL( pManager->findGameObjectByID( liveID ) );
 }
@@ -374,10 +374,10 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStateObjectIDsFollowTheNewIDs )
 
     vector<uint8> otherRun = bytes;
     otherRun[8]            = static_cast<uint8>( otherRun[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(`ReadReportsObjectIDMap`)
-    unordered_map<uint64, uint64> mapObjectID;
-    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &mapObjectID ) );
-    SW_EXPECT_TRUE( mapObjectID[savedID] != savedID );
-    SW_EXPECT_EQUAL( mapObjectID[savedID], ObjectIDState::s_restoredOwnerID );
+    unordered_map<uint64, uint64> objectIDMap;
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &objectIDMap ) );
+    SW_EXPECT_TRUE( objectIDMap[savedID] != savedID );
+    SW_EXPECT_EQUAL( objectIDMap[savedID], ObjectIDState::s_restoredOwnerID );
     SW_EXPECT_EQUAL( uint64{ 0 }, ObjectIDState::s_restoredUnknownID );
 }
 

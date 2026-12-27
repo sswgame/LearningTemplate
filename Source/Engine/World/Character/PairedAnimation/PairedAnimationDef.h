@@ -146,8 +146,8 @@ namespace sw
      */
     struct PairedAnimationContentDef
     {
-        vector<PairedAnimationRoleDef>   _listRole{};
-        vector<PairedAnimationNotifyDef> _listNotify{};
+        vector<PairedAnimationRoleDef>   _roles{};
+        vector<PairedAnimationNotifyDef> _notifies{};
         PairedAnimationSelectDef         _select{};
         Duration                         _duration{};
         bool                             _bHasSelect{ false };
@@ -164,11 +164,11 @@ namespace sw
     public:
         static constexpr string_view kExtension = ".pairedanim.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PairedAnimationDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "PairedAnimationDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "PairedAnimationDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PairedAnimationDef();
 
@@ -193,9 +193,9 @@ namespace sw
         /** @brief 공유 타임라인 길이(초)입니다. 앵커 클립 길이와 같아야 세션이 시작합니다. */
         Duration getDuration() const { return _content._duration; }
         /** @brief 역할들입니다(파일 순서). */
-        const vector<PairedAnimationRoleDef>& getRoles() const { return _content._listRole; }
+        const vector<PairedAnimationRoleDef>& getRoles() const { return _content._roles; }
         /** @brief 공유 알림들입니다(시각 순서). */
-        const vector<PairedAnimationNotifyDef>& getNotifies() const { return _content._listNotify; }
+        const vector<PairedAnimationNotifyDef>& getNotifies() const { return _content._notifies; }
         /** @brief 앵커 역할의 인덱스입니다(읽기에 성공했으면 늘 있습니다). */
         uint32 getAnchorRoleIndex() const { return _anchorRoleIndex; }
         /** @brief 이름의 역할 인덱스입니다. 없으면 없음입니다. */

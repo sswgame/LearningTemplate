@@ -291,11 +291,11 @@ namespace sw::editor
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
-                                                          string& outInstanceName, vector<PrefabOverrideItem>& outListOverride,
-                                                          vector<string>& outListNestedPrefab )
+                                                          string& outInstanceName, vector<PrefabOverrideItem>& outOverrides,
+                                                          vector<string>& outNestedPrefabs )
     {
-        outListOverride.clear();
-        outListNestedPrefab.clear();
+        outOverrides.clear();
+        outNestedPrefabs.clear();
         const string      instancePath = findInstancePrefabPath( pObject );
         GameObject* const pInstance    = instancePath.empty() ? nullptr : pObject; // 프리팹 인스턴스가 아닌 오브젝트는 비교할 원형이 없다
         outInstanceName                = pInstance != nullptr ? string{ pInstance->getName().c_str() } : string{};
@@ -308,16 +308,16 @@ namespace sw::editor
         if ( pLoaded == nullptr || pLoaded->isValid() == false )
             return;
 
-        pLoaded->collectReferencedPrefabPaths( outListNestedPrefab );
+        pLoaded->collectReferencedPrefabPaths( outNestedPrefabs );
 
         if ( pInstance == nullptr )
             return;
 
         // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
-        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outListOverride );
+        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outOverrides );
     }
 
-    void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
+    void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outOverrides )
     {
         if ( pInstance == nullptr || pCdo == nullptr )
             return;
@@ -345,7 +345,7 @@ namespace sw::editor
                 item._defaultValue    = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pCdoComp }, context );
                 item._overriddenValue = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstanceComponent }, context );
                 item._bModified       = ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoComp }, ObjectAddress{ pInstanceComponent }, context ) == false );
-                outListOverride.push_back( std::move( item ) );
+                outOverrides.push_back( std::move( item ) );
             } );
         }
     }

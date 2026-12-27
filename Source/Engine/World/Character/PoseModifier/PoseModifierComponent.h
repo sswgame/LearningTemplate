@@ -125,10 +125,10 @@ namespace sw
         /** @brief 점 대상의 지금 섞임 비율(0..1)입니다. 없으면 0 입니다. */
         float32 getTargetPointWeight( const hashed_string& targetName ) const;
         /**
-         * @brief 해석된 외형의 소켓 테이블을 연결합니다(참조만 합니다). 소켓 대상의 이름(`MainHand.Grip`)을 이 테이블에서 먼저 찾고, 그 소켓의 유닛을 @p listUnitByIndex
+         * @brief 해석된 외형의 소켓 테이블을 연결합니다(참조만 합니다). 소켓 대상의 이름(`MainHand.Grip`)을 이 테이블에서 먼저 찾고, 그 소켓의 유닛을 @p unitsByIndex
          *        (테이블의 유닛 번호에서 유닛으로 가는 목록)에서 고릅니다. 표면 기준 소켓의 체형 보정은 따르지 않습니다(부모 본 + 소켓 로컬).
          */
-        void setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& listUnitByIndex );
+        void setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& unitsByIndex );
 
         /** @brief 시퀀서 슬롯 가중치를 정합니다(그 슬롯을 쓰는 노드에 곱합니다). */
         void setSlotWeight( const hashed_string& slotName, float32 weight ) { _instance.setSlotWeight( slotName, weight ); }
@@ -264,15 +264,15 @@ namespace sw
         SharedAssetRef<RigAsset>  _asset;
         SharedAssetRef<SocketSet> _ownSockets;
         PROPERTY( Transient )
-        vector<ExternalTarget> _listExternal;
+        vector<ExternalTarget> _externalList;
         PROPERTY( Transient )
-        vector<SkeletalMeshBinding> _listUnitBinding;
+        vector<SkeletalMeshBinding> _unitBindings;
         PROPERTY( Transient )
-        vector<ObjectBinding> _listObjectBinding;
+        vector<ObjectBinding> _objectBindings;
         PROPERTY( Transient )
-        vector<TComponentHandle<SkeletalMeshComponent>> _listDependency; ///< 이 컴포넌트가 등록한 의존이다(해제할 때 쓴다).
+        vector<TComponentHandle<SkeletalMeshComponent>> _dependencies; ///< 이 컴포넌트가 등록한 의존이다(해제할 때 쓴다).
         PROPERTY( Transient )
-        vector<TComponentHandle<SkeletalMeshComponent>> _listTableUnit; ///< 소켓 테이블의 유닛 번호에서 유닛으로 가는 목록이다.
+        vector<TComponentHandle<SkeletalMeshComponent>> _tableUnits; ///< 소켓 테이블의 유닛 번호에서 유닛으로 가는 목록이다.
         PROPERTY( Transient )
         unique_ptr<IRigGroundQuery> _groundQuery; ///< 씬 물리를 감싼 땅 질의다.
         PROPERTY( Transient )

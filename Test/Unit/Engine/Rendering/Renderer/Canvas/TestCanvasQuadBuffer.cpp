@@ -22,7 +22,7 @@ SW_TEST_CASE( CanvasQuadBufferTest, UploadsOnlyTheChangedList )
     const auto makeList = []( size_t quadCount )
     {
         shared_ptr<CanvasDrawList> pList = sw::make_shared<CanvasDrawList>();
-        pList->_listQuad.resize( quadCount );
+        pList->_quads.resize( quadCount );
         return pList;
     };
     CanvasFrameData frame;
@@ -34,7 +34,7 @@ SW_TEST_CASE( CanvasQuadBufferTest, UploadsOnlyTheChangedList )
     target._targetPath      = hashed_string( "rendertarget/test" );
     target._pList           = makeList( 2 );
     target._contentRevision = 1;
-    frame._listTarget.push_back( target );
+    frame._targets.push_back( target );
 
     test::FakeRHIDevice device;
     CanvasQuadBuffer    buffer;
@@ -57,11 +57,11 @@ SW_TEST_CASE( CanvasQuadBufferTest, UploadsOnlyTheChangedList )
     upload();
     SW_EXPECT_EQUAL( 7u, device._bufferUpdateCount );
     // 마지막 대상의 수만 줄이면 그 구간 하나
-    frame._listTarget[0]._pList = makeList( 1 );
+    frame._targets[0]._pList = makeList( 1 );
     upload();
     SW_EXPECT_EQUAL( 8u, device._bufferUpdateCount );
     // 용량을 넘기면 새 버퍼라 번호 · 자리가 같은 주 출력 · 겹치기도 올린다
-    frame._listTarget[0]._pList = makeList( 8 );
+    frame._targets[0]._pList = makeList( 8 );
     upload();
     SW_EXPECT_EQUAL( 11u, device._bufferUpdateCount );
     // `Busy` 로 못 올린 구간은 같은 번호로 다시 불러도 올린다

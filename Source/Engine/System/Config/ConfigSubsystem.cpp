@@ -112,8 +112,8 @@ namespace sw
         if ( overwriteEngineRender( *pExisting, std::move( pReloaded->_render ) ) == false )
             return false;
         *_pEngineSource = source;
-        auto iter       = _mapSource.find( getConfigKey<EngineConfig>() );
-        if ( iter != _mapSource.end() ) // 디스크 출처면 파일 다시 읽기도 새 단계로 합친다
+        auto iter       = _sourceMap.find( getConfigKey<EngineConfig>() );
+        if ( iter != _sourceMap.end() ) // 디스크 출처면 파일 다시 읽기도 새 단계로 합친다
         {
             iter->second._resolvedQualityPath = resolveQualityPath( source.getQualityTiers(), tierName );
             iter->second._qualityTier         = tierName;
@@ -221,16 +221,16 @@ namespace sw
         return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
-    bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
+    bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outKeys )
     {
         const expected<string> leftText  = JSONSerializer::serialize( pLeft, typeInfo );
         const expected<string> rightText = JSONSerializer::serialize( pRight, typeInfo );
         if ( leftText.has_value() == false || rightText.has_value() == false )
             return false;
-        const optional<vector<string>> listKey = ConfigText::findEqualKeys( jsonString, *leftText, *rightText );
-        if ( listKey.has_value() == false )
+        const optional<vector<string>> keys = ConfigText::findEqualKeys( jsonString, *leftText, *rightText );
+        if ( keys.has_value() == false )
             return false;
-        outListKey.insert( outListKey.end(), listKey->begin(), listKey->end() );
+        outKeys.insert( outKeys.end(), keys->begin(), keys->end() );
         return true;
     }
 
@@ -256,7 +256,7 @@ namespace sw
     ReloadResult ConfigSubsystem::reloadConfigFile( string_view changedPath )
     {
         const ComparableDiskPath changedKey = PathUtil::makeComparableDiskPath( changedPath ); // 출처마다 견주는 고정 쪽은 한 번 접는다
-        for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
+        for ( [[maybe_unused]] const auto& [key, source] : _sourceMap )
         {
             const bool bOverrideChanged = ( source._resolvedOverridePath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedOverridePath.str() ) ) ||
                                           ( source._resolvedQualityPath.empty() == false && PathUtil::isSameDiskPath( changedKey, source._resolvedQualityPath.str() ) );

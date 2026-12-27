@@ -31,7 +31,7 @@ namespace sw
         static size_t getChannelCount( const EventDispatcherSubsystem& dispatcher )
         {
             ScopedLock<SpinLock> lock{ dispatcher._busSpinLock };
-            return dispatcher._mapChannelDispatchTable.size();
+            return dispatcher._channelDispatchTable.size();
         }
     };
 } // namespace sw
@@ -133,7 +133,7 @@ namespace
     {
         struct SameNameEvent final : sw::EventBase
         {
-            float32 _arrValue[4]{};
+            float32 _valueArray[4]{};
 
             SW_DECLARE_GAMEPLAY_EVENT( SameNameEvent );
         };
@@ -142,7 +142,7 @@ namespace
     /** @brief `alignof` 가 64 인 이벤트 — 아레나를 넘친 블록도 정렬을 지키는지 본다. */
     struct alignas( 64 ) OverAlignedEvent final : sw::EventBase
     {
-        float32 _arrValue[4]{};
+        float32 _valueArray[4]{};
 
         SW_DECLARE_GAMEPLAY_EVENT( OverAlignedEvent );
     };
@@ -294,8 +294,8 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
 SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
 {
     sw::EventDispatcherSubsystem dispatcher;
-    sw::vector<int32>            listWidth;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
+    sw::vector<int32>            widths;
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
@@ -306,10 +306,10 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
     SW_EXPECT_EQUAL( size_t{ 4 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
 
     dispatcher.processEvents();
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, widths.size() );
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_EQUAL( index + 1, listWidth[static_cast<size_t>( index )] );
+        SW_EXPECT_EQUAL( index + 1, widths[static_cast<size_t>( index )] );
     }
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
     subscription.reset();
@@ -322,11 +322,11 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
 SW_TEST_CASE( EventTest, QueuedEventsKeepPushOrderAcrossChannels )
 {
     sw::EventDispatcherSubsystem dispatcher;
-    sw::vector<int32>            listWidth;
+    sw::vector<int32>            widths;
     const sw::hashed_string      firstChannel( "First_Channel" );
     const sw::hashed_string      secondChannel( "Second_Channel" );
-    sw::Subscription firstSubscription  = dispatcher.subscribe<ResizeProbeEvent>( firstChannel, [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
-    sw::Subscription secondSubscription = dispatcher.subscribe<ResizeProbeEvent>( secondChannel, [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
+    sw::Subscription firstSubscription  = dispatcher.subscribe<ResizeProbeEvent>( firstChannel, [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
+    sw::Subscription secondSubscription = dispatcher.subscribe<ResizeProbeEvent>( secondChannel, [&widths]( const ResizeProbeEvent& event ) { widths.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
@@ -335,10 +335,10 @@ SW_TEST_CASE( EventTest, QueuedEventsKeepPushOrderAcrossChannels )
         dispatcher.push( width % 2 == 1 ? firstChannel : secondChannel, event );
     }
     dispatcher.processEvents();
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, widths.size() );
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_EQUAL( index + 1, listWidth[static_cast<size_t>( index )] );
+        SW_EXPECT_EQUAL( index + 1, widths[static_cast<size_t>( index )] );
     }
     firstSubscription.reset();
     secondSubscription.reset();
@@ -574,10 +574,10 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
     constexpr int32 kThreadCount     = 4;
     constexpr int32 kEventsPerThread = 25;
 
-    sw::thread arrWorker[kThreadCount];
+    sw::thread workers[kThreadCount];
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher]()
+        workers[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher]()
         {
             for ( int32 eventIndex = 0; eventIndex < kEventsPerThread; ++eventIndex )
             {
@@ -588,7 +588,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
             }
         } );
     }
-    for ( sw::thread& worker : arrWorker )
+    for ( sw::thread& worker : workers )
     {
         worker.join();
     }
@@ -637,15 +637,15 @@ SW_TEST_CASE( EventTest, CopiedEventStartsUnlinked )
 {
     const CloseProbeEvent source{};
 
-    alignas( CloseProbeEvent ) uint8 arrStorage[sizeof( CloseProbeEvent )];
-    sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
-    CloseProbeEvent* pCopy = sw_placement_new( arrStorage ) CloseProbeEvent( source );
+    alignas( CloseProbeEvent ) uint8 storages[sizeof( CloseProbeEvent )];
+    sw::Memory::set( storages, 0xFF, sizeof( storages ) );
+    CloseProbeEvent* pCopy = sw_placement_new( storages ) CloseProbeEvent( source );
     SW_EXPECT_TRUE( pCopy->_pNext == nullptr );
     pCopy->~CloseProbeEvent();
 
-    sw::Memory::set( arrStorage, 0xFF, sizeof( arrStorage ) );
+    sw::Memory::set( storages, 0xFF, sizeof( storages ) );
     CloseProbeEvent  moveSource{};
-    CloseProbeEvent* pMoved = sw_placement_new( arrStorage ) CloseProbeEvent( std::move( moveSource ) );
+    CloseProbeEvent* pMoved = sw_placement_new( storages ) CloseProbeEvent( std::move( moveSource ) );
     SW_EXPECT_TRUE( pMoved->_pNext == nullptr );
     pMoved->~CloseProbeEvent();
 }

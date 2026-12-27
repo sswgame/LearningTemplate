@@ -35,11 +35,11 @@
 - **쿠킹은 닿는 것만 담는다**(`PackReachability`). 코드가 경로를 조립해 읽는 파일은 뿌리(`_cookRules` · `<RequiredData>` · `SW_ASSET_COOK_ROOT`)나 곁 파일(`SW_ASSET_COMPANION`)로 선언한다. 안 하면 배포에서 빠진다.
 - 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` 를 만지지 않는다. 글 에셋 · 원본 · 생성물의 GUID 는 모두 곁 `<파일>.meta` 하나에 있어 파일을 다시 써도 남고, 새 파일에 GUID 를 주는 쓰기 입구는 `AssetIdentityRules::writeAssetText` 다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
 - **곁 `.meta` 가 있는 에셋은 `guid:<32자>` 로만 가리킨다**(경로 칸 `AssetRef` · `DataPath` 와 글 칸, 린트 `assets` 강제. 경로로 적은 참조는 `py -3 -m Scripts asset-ids --rewrite-references` 가 고쳐 쓴다). 경로로 적는 예외는 넷이다.
-  - 임포트 산출물(곁 `.meta` 없음, `AssetIdentity.json` 의 `_listOutputSuffix`): 정본은 원본 GUID 와 산출물 이름에서 나오는 결정적 id(원본 `.meta` 의 `_listOutput` 줄)다. 에디터는 그 id 를 `guid:` 로 저장하고, 손 데이터는 경로로 적어도 된다. 끊어진 경로는 린트가 막는다.
-  - CMake 인자(`AssetReferenceFields.json` 의 `_listCMakeArgument`): 값이 명령줄 글 그대로다.
+  - 임포트 산출물(곁 `.meta` 없음, `AssetIdentity.json` 의 `_outputSuffixes`): 정본은 원본 GUID 와 산출물 이름에서 나오는 결정적 id(원본 `.meta` 의 `_outputs` 줄)다. 에디터는 그 id 를 `guid:` 로 저장하고, 손 데이터는 경로로 적어도 된다. 끊어진 경로는 린트가 막는다.
+  - CMake 인자(`AssetReferenceFields.json` 의 `_cMakeArguments`): 값이 명령줄 글 그대로다.
   - 엔진 설정(`Config/Engine` · `Config/Platform`): 에셋 색인보다 먼저 읽는다.
   - 폴더, 작업 사본(`scratch/…`), 쓰는 자리 칸(`PROPERTY( WriteTarget )`): 정체성이 없다.
-- **글 칸**(`AssetReferenceFields.json` 의 `_listTagAttribute` — 시나리오 `Launch.value` · `Variable.value` · `DevCommand.line` · `ExpectLog.contains` · 감시 값의 `target` · `key` · `EditorText.value`, 지역 `_value` · `_do`, 기믹 노드 `_params`, 머티리얼 그래프 `MaterialGraphValue._value`)은 형식이 없는 글이라 `guid:` 를 받는 쪽이 푼다. 에셋을 받는 전역 변수는 `GlobalAssetPath`(`getPath`), 개발 명령 인자는 `DevCommandRegistrySubsystem::readAssetArgument`, 감시 값의 대상 · 키와 로그 글 · `EditorText` 는 `AssetIndex::readReferenceText` · `expandReferenceTexts` 로 읽는다. 기믹 노드의 에셋 매개변수는 `GimmickParamType::Asset`(대상 종류 `_pAssetType` 필수, 읽기는 `Gimmick::getParamAsset`), 머티리얼 그래프 설정은 형식 `asset` 으로 선언한다. `String` 으로 두면 창이 경로를 적고 종류를 검사하지 않는다. 참조 검사 · 쿠킹은 글 칸의 `guid:` 낱말도 참조로 따라가므로, 실행 중에 생기는 사본의 식별자를 글로 찾는 줄(`asset.expectScratchContains`)은 `guid:` 머리 없이 32 자만 적는다. 에셋을 글 칸으로 받는 새 단계 · 감시 값은 그 `<요소>.<속성>` 을 `_listTagAttribute` 에 올린다(없으면 린트 · 검사 · 쿠킹이 그 참조를 못 본다).
+- **글 칸**(`AssetReferenceFields.json` 의 `_tagAttributes` — 시나리오 `Launch.value` · `Variable.value` · `DevCommand.line` · `ExpectLog.contains` · 감시 값의 `target` · `key` · `EditorText.value`, 지역 `_value` · `_do`, 기믹 노드 `_params`, 머티리얼 그래프 `MaterialGraphValue._value`)은 형식이 없는 글이라 `guid:` 를 받는 쪽이 푼다. 에셋을 받는 전역 변수는 `GlobalAssetPath`(`getPath`), 개발 명령 인자는 `DevCommandRegistrySubsystem::readAssetArgument`, 감시 값의 대상 · 키와 로그 글 · `EditorText` 는 `AssetIndex::readReferenceText` · `expandReferenceTexts` 로 읽는다. 기믹 노드의 에셋 매개변수는 `GimmickParamType::Asset`(대상 종류 `_pAssetType` 필수, 읽기는 `Gimmick::getParamAsset`), 머티리얼 그래프 설정은 형식 `asset` 으로 선언한다. `String` 으로 두면 창이 경로를 적고 종류를 검사하지 않는다. 참조 검사 · 쿠킹은 글 칸의 `guid:` 낱말도 참조로 따라가므로, 실행 중에 생기는 사본의 식별자를 글로 찾는 줄(`asset.expectScratchContains`)은 `guid:` 머리 없이 32 자만 적는다. 에셋을 글 칸으로 받는 새 단계 · 감시 값은 그 `<요소>.<속성>` 을 `_tagAttributes` 에 올린다(없으면 린트 · 검사 · 쿠킹이 그 참조를 못 본다).
 
 - **배포 팩 폴더에 평문 메타 파일을 두지 않는다**(사용자 결정 2026-12-18). 팩 폴더는 `engine/` · `common/` · `game/` · `dlc/` · `dev/`(도메인 첫 마디. `dev/` 는 자동화 전용이라 배포 패키지에 넣지 않는다)와 `chunks/`(씬을 열 때 올리는 팩)로 나눈다(`PackFolderLayout`). 패키지에는 `.pack` 과 빌드 기록 `base.packbuild` 만 담고, 청크 목록과 그 분리 서명은 도메인 기본 팩 안의 항목이다. 패치 목록(`.packpatch`)과 빌드 기록은 팩 밖 바이너리다(패치 목록은 그 팩의 서명을 담고, 빌드 기록은 모든 기본 팩에서 나온다).
 
@@ -51,7 +51,7 @@
 
   | 데이터의 꼴 | 칸 |
   | --- | --- |
-  | 속성 하나에 적는 목록 | `vector` · 고정 배열. 구분자는 `XMLReadUtil::kListSeparators` 하나, 구조체 원소는 칸 차례대로 `이름:수`(`archer:2`, 구간은 `5:9`), 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`) |
+  | 속성 하나에 적는 목록 | `vector` · 고정 배열. 구분자는 `XMLReadUtil::kSeparators` 하나, 구조체 원소는 칸 차례대로 `이름:수`(`archer:2`, 구간은 `5:9`), 벡터 원소는 성분 수만큼의 낱말이고 `;` 가 원소의 끝이다(`0 0; 1 0`) |
   | 자식 원소 하나 · 감싼 목록 · 되풀이하는 원소 | `ChildElement`(줄 이름은 `ItemElement`) · `RepeatedElement`. 비면 안 되는 목록은 `NonEmpty` |
   | 원소의 본문 글 | `ElementText`(글 하나나 수 목록) |
   | 이름을 데이터가 정하는 속성 · 키 | `ExtraAttributes` 목록(첫 칸이 이름, 둘째 칸이 값). 종류 키로 형식을 고른 뒤 `readNamedValues<TDef>` 로 그 형식에 읽는다 |

@@ -29,7 +29,7 @@
 // - DBufferDecal: 기본 패스보다 먼저 장면 깊이가 있어야 한다. DepthPrepass: 불투명 깊이를 기본 패스 앞에 그린다. AmbientOcclusion: SSAO 또는 GTAO 셰이더.
 // - ContactShadow: 빛의 `_contactShadowLength` 가 켠다. ScreenSpaceReflection: 후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다. TAA: 시간 안티에일리어싱 · 시간 업스케일.
 // - MotionBlur: 사용자 설정 graphics.motionBlur, 카메라가 있는 씬이 쓴다. DepthOfField: 카메라 렌즈 `DepthOfFieldSettings` 의 조리개. VolumetricClouds: `SkyComponent` 구름이 Volumetric.
-// - VolumetricFog: `FogComponent` 의 Volumetric. PostProcessMaterial: 카메라 · 볼륨의 `_listBlendable`, 지원하는 파이프라인은 BeforeTonemap 자리를 둔다.
+// - VolumetricFog: `FogComponent` 의 Volumetric. PostProcessMaterial: 카메라 · 볼륨의 `_blendableList`, 지원하는 파이프라인은 BeforeTonemap 자리를 둔다.
 // clang-format off
 #define SW_RENDER_PIPELINE_FEATURE_LIST( X )                                         \
     X( DBufferDecal,          "Decal" )                                              \
@@ -50,8 +50,8 @@ namespace sw
 {
 #define SW_RENDER_PIPELINE_FEATURE_ENUMERATOR( id, ... ) id,
     /**
-     * @brief 렌더 파이프라인이 그릴 수 있는 기능입니다(`SW_RENDER_PIPELINE_FEATURE_LIST`). 팩이 요구하고(`PackEngineSettings::_listRequiredRenderFeature`), 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`).
-     * @details 파이프라인 파일마다 기능 하나하나에 패스가 있거나 일부러 뺐다고 적어야 한다(`RenderPipelineDesc::_listUnsupportedFeature`, 쿠커가 본다). 값을 더하면 모든 파일이 답할 때까지 쿠킹이 멈춘다.
+     * @brief 렌더 파이프라인이 그릴 수 있는 기능입니다(`SW_RENDER_PIPELINE_FEATURE_LIST`). 팩이 요구하고(`PackEngineSettings::_requiredRenderFeatures`), 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`).
+     * @details 파이프라인 파일마다 기능 하나하나에 패스가 있거나 일부러 뺐다고 적어야 한다(`RenderPipelineDesc::_unsupportedFeatures`, 쿠커가 본다). 값을 더하면 모든 파일이 답할 때까지 쿠킹이 멈춘다.
      */
     ENUM()
     enum class RenderPipelineFeature : uint8
@@ -99,12 +99,12 @@ namespace sw
 
         /**
          * @brief 이 게임이 렌더 파이프라인에 요구하는 기능입니다(탄흔 데칼이면 `DBufferDecal`). 팩은 파이프라인 파일을 고르지 않습니다.
-         * @details 계열은 엔진 렌더 설정(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)이 정하고, 그 가운데 이 기능을 모두 받는 첫 파일을 그립니다.
+         * @details 계열은 엔진 렌더 설정(`RenderSettings::_renderPipelines`, 플랫폼 · 품질 단계)이 정하고, 그 가운데 이 기능을 모두 받는 첫 파일을 그립니다.
          *          받는 파일이 없으면 기동 오류입니다(`RenderPipelineRequest::choose`). 언리얼 프로젝트 설정 r.DBuffer + 플랫폼 DeviceProfile, 유니티 URP Renderer Feature + 플랫폼별 Quality 자리다.
          *          팩이 파일을 고르면 플랫폼 층(Android 모바일 파이프라인)이 닿지 못하므로 팩은 기능만 적는다.
          */
         PROPERTY()
-        vector<RenderPipelineFeature> _listRequiredRenderFeature{};
+        vector<RenderPipelineFeature> _requiredRenderFeatures{};
 
         PROPERTY()
         DataPath _userSettingsSchema; ///< 엔진 스키마에 덧붙이는 게임의 사용자 설정 스키마입니다. 없으면 덧붙이지 않습니다
@@ -131,7 +131,7 @@ namespace sw
          * @details 공용 도메인(`common` · `engine`)의 에셋을 게임마다 다르게 쓰면서 파일을 베끼지 않는 자리다(언리얼 팩 우선순위 · Composite Data Table). 비면 층이 없다.
          */
         PROPERTY()
-        vector<DataPath> _listAssetLayer{}; ///< 경로 형식이라 참조 검사(`lint assets`)가 옛 위치를 잡는다
+        vector<DataPath> _assetLayers{}; ///< 경로 형식이라 참조 검사(`lint assets`)가 옛 위치를 잡는다
 
         PROPERTY()
         DataPath _assetRemap; ///< 조건에 따라 다른 파일을 읽는 경로 교체 표(`AssetRemap`)입니다. 없으면 바꾸지 않습니다
@@ -141,7 +141,7 @@ namespace sw
          * @details 플레이어가 바꾸지 않은 값만 따라갑니다. 모르는 id · 받을 수 없는 값은 기동 오류로 알립니다(`UserSettingsSubsystem::setGameDefault`).
          */
         PROPERTY()
-        map<string, string> _mapUserSettingDefault{};
+        map<string, string> _userSettingDefaultMap{};
 
         /**
          * @brief 팩 루트 @p packRoot 의 매니페스트가 적은 설정 파일(`constant::path::kGameSettingsType`)에서 `<Engine>` 요소를 읽습니다.

@@ -72,7 +72,7 @@ namespace sw
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
-    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyType`)와 종류 표(`MaterialPacking.cpp` 의 `kArrTypeRow`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
+    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyType`)와 종류 표(`MaterialPacking.cpp` 의 `kTypeRows`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
     // 칸은 이름(`.material` 의 type 글도 이 이름이다), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`),
     // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarType`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
     // 불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽으며, `None` 은 쓰지 않는다)다. 새 쓰기 방식이 필요한 종류만 `pack<칸>` 을 새로 적는다.
@@ -142,7 +142,7 @@ namespace sw
 
         string                    _assetPath;
         string                    _enumType;
-        vector<MaterialEnumEntry> _listEnumEntry;
+        vector<MaterialEnumEntry> _enumEntries;
 
         string _displayName;
         string _group;
@@ -178,9 +178,9 @@ namespace sw
         MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
         uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
         MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
-        vector<string>               _listAlwaysDefine;
-        vector<MaterialStaticSwitch> _listStaticSwitch;
-        vector<MaterialMultiCompile> _listMultiCompile;
+        vector<string>               _alwaysDefines;
+        vector<MaterialStaticSwitch> _staticSwitches;
+        vector<MaterialMultiCompile> _multiCompiles;
 
         /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
         [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
@@ -192,10 +192,10 @@ namespace sw
             return const_cast<MaterialStaticSwitch*>( static_cast<const MaterialPermutationDef*>( this )->findSwitch( name, bMatchKeyword ) );
         }
         /**
-         * @brief 런타임 스위치(`bShaderFeature="0"`)의 번호를 @p outListIndex 에 모읍니다. 수가 상한(`kMaxRuntimeStaticSwitchCount`)을 넘으면 false 입니다.
+         * @brief 런타임 스위치(`bShaderFeature="0"`)의 번호를 @p outIndices 에 모읍니다. 수가 상한(`kMaxRuntimeStaticSwitchCount`)을 넘으면 false 입니다.
          * @details false 면 조합이 쿠킹되지 않아 에셋 상태만 쓴다 — 변형 모으기 · 기본 변형 · 장면의 기본 변형 판정이 이 한 판정을 따른다.
          */
-        [[nodiscard]] bool collectCookedRuntimeSwitches( vector<size_t>& outListIndex ) const;
+        [[nodiscard]] bool collectCookedRuntimeSwitches( vector<size_t>& outIndices ) const;
         /** @brief 쿠킹되는 런타임 스위치 중 켠 것이 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형(모두 끔)을 가진다. */
         [[nodiscard]] bool hasEnabledCookedRuntimeSwitch() const;
     };
@@ -212,7 +212,7 @@ namespace sw
         int32                  _renderQueue{ 0 };                          ///< 그리기 순서입니다. 작은 것부터 그립니다(유니티 renderQueue · 언리얼 Translucency Sort Priority 자리). 0 이 기본입니다
         uint8                  _bTwoSidedLighting{ SW_FALSE };             ///< 뒷면에서 노멀을 뒤집습니다(`MATERIAL_TWO_SIDED`). `cullMode="None"` 과 함께 적습니다
         string                 _blendPreset;                               ///< 블렌드 프리셋 이름입니다. 저장용 — 값은 `_renderStateOverride` 에 풀려 있다
-        RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_listBlendTarget` 이다
+        RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_blendTargetList` 이다
         MaterialPermutationDef _permutations;
         /** @brief 부모 머티리얼(`.material` 루트의 `_base`)입니다. 비어 있지 않으면 위 칸은 부모를 펼친 값이고, 저장은 부모와 다른 칸만 적는다. */
         string _parentPath;
@@ -221,7 +221,7 @@ namespace sw
     /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
     struct MaterialData
     {
-        vector<MaterialProperty> _listProperty;
+        vector<MaterialProperty> _propertyList;
         vector<uint8>            _bytes;
     };
 

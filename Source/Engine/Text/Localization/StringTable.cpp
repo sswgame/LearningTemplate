@@ -12,8 +12,8 @@ namespace sw
     const utf8* LocalizedTextArena::store( string_view text )
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        it = _uniqueContent.find( text );
-        if ( it != _uniqueContent.end() )
+        const auto        it = _contentSet.find( text );
+        if ( it != _contentSet.end() )
             return it->data();
 
         const size_t bytes = text.size() + 1;
@@ -23,14 +23,14 @@ namespace sw
             MemoryBlock  block      = MemoryBlock::allocate( blockBytes );
             _pCursor                = block.getAs<utf8>();
             _remainingBytes         = blockBytes;
-            _listBlock.push_back( std::move( block ) );
+            _blockList.push_back( std::move( block ) );
         }
         utf8* const pStored = _pCursor;
         Memory::copy( pStored, text.data(), text.size() );
         pStored[text.size()] = '\0';
         _pCursor += bytes;
         _remainingBytes -= bytes;
-        _uniqueContent.insert( string_view{ pStored, text.size() } );
+        _contentSet.insert( string_view{ pStored, text.size() } );
         return pStored;
     }
 
@@ -62,7 +62,7 @@ namespace sw
     StringTable::StringTable( LocalizedTextArena& arena )
         : _arena{ arena }
         , _mutex{}
-        , _mapTable{}
+        , _tableMap{}
     {
     }
 
@@ -70,8 +70,8 @@ namespace sw
     {
         // 가리키는 문자열은 `LocalizedTextArena` 에 있어 테이블이 바뀌어도 사라지지 않는다. 락을 놓은 뒤 가지고 있어도 된다.
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     iter = _mapTable.find( keyHash );
-        if ( iter != _mapTable.end() )
+        const auto                     iter = _tableMap.find( keyHash );
+        if ( iter != _tableMap.end() )
             return iter->second;
         return nullptr;
     }
@@ -80,24 +80,24 @@ namespace sw
     {
         const utf8* const        pStored = _arena.store( value );
         UniqueLock<shared_mutex> lock{ _mutex };
-        _mapTable[keyHash] = pStored;
+        _tableMap[keyHash] = pStored;
     }
 
     void StringTable::clear()
     {
         UniqueLock<shared_mutex> lock{ _mutex };
-        _mapTable.clear();
+        _tableMap.clear();
     }
 
     size_t StringTable::size() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _mapTable.size();
+        return _tableMap.size();
     }
 
     bool StringTable::empty() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _mapTable.empty();
+        return _tableMap.empty();
     }
 } // namespace sw

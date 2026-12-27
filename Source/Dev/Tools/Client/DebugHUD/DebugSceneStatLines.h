@@ -52,20 +52,20 @@ namespace sw
         /** @brief 바디 · 컴포넌트 · 접촉 · 스텝 수를 적습니다(깨움 · 잠듦은 감시 값 묶음 `Physics` 가 붙인다). */
         static void writePhysics( DebugHUDSectionWriter& writer, const ScenePhysicsSubsystem& physics );
         /**
-         * @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입(@p listType 가운데 HUD 는 @p maxTypes 개까지)을 시간 · 틱 수로 적습니다. 가상 틱 타입은 구간이 없어 나오지 않습니다.
+         * @brief 직전 프레임의 생성 · 파괴 수와 일괄 틱 시간이 긴 타입(@p types 가운데 HUD 는 @p maxTypes 개까지)을 시간 · 틱 수로 적습니다. 가상 틱 타입은 구간이 없어 나오지 않습니다.
          * @details 프로파일러가 꺼져 있으면 `profiler: off` 만 적습니다.
          */
-        static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& listType, size_t maxTypes );
+        static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& types, size_t maxTypes );
 
 #if defined( SW_DO_CHECKS )
-        /** @brief 드로우 @p listDraw 를 레벨(`listLevel[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). */
-        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& listDraw, const vector<uint32>& listLevel, uint32 levelCount, vector<DebugLevelDrawCost>& outListCost );
+        /** @brief 드로우 @p draws 를 레벨(`levels[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). */
+        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& draws, const vector<uint32>& levels, uint32 levelCount, vector<DebugLevelDrawCost>& outCosts );
 #endif
         /**
-         * @brief 레벨(0 = 영속, 그 뒤 @p listSubLevelName)마다 드로우 · 삼각형 · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.
+         * @brief 레벨(0 = 영속, 그 뒤 @p subLevelNames)마다 드로우 · 삼각형 · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.
          * @details 드로우 · 삼각형은 `GPUSceneBuilder::collectMainViewDraws` 의 값이라 검사 구성(SW_DO_CHECKS)에만 있습니다.
          * @param bMergeAcrossMaterials 렌더러가 머티리얼을 넘어 배치를 묶는가(네이티브 bindless 장치)
          */
-        static void writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& listSubLevelName, bool bMergeAcrossMaterials );
+        static void writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& subLevelNames, bool bMergeAcrossMaterials );
     };
 } // namespace sw

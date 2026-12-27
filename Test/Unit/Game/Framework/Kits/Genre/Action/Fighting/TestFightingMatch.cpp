@@ -124,7 +124,7 @@ namespace
     constexpr int32   kFightingMaxHealth = 170; ///< `FighterDef::_health` 의 초기값
     constexpr float32 kFightingTolerance = MathUtil::kCoarseEpsilon;
 
-    /** @brief 카탈로그와 대전 하나입니다. 입력은 `_arrHold` 를 유지하고, 버튼은 `press` 가 한 프레임만 누릅니다. */
+    /** @brief 카탈로그와 대전 하나입니다. 입력은 `_holds` 를 유지하고, 버튼은 `press` 가 한 프레임만 누릅니다. */
     struct FightingRulesTest
     {
         MoveCatalog           _moves{};
@@ -132,8 +132,8 @@ namespace
         FighterCatalog        _planarFighters{};
         FightingMatch         _match{};
         FightingRules         _settings{};
-        InputFrame            _arrHold[FightingMatch::kPlayerCount]{};
-        vector<FightingEvent> _listEvent{};
+        InputFrame            _holds[FightingMatch::kPlayerCount]{};
+        vector<FightingEvent> _events{};
 
         FightingRulesTest()
         {
@@ -154,9 +154,9 @@ namespace
         {
             if ( _match.initialize( def( pID0 ), def( pID1 ), _settings ) == false )
                 return false;
-            _arrHold[0] = InputFrame{};
-            _arrHold[1] = InputFrame{};
-            _listEvent.clear();
+            _holds[0] = InputFrame{};
+            _holds[1] = InputFrame{};
+            _events.clear();
             run( 1 );
             return true;
         }
@@ -165,15 +165,15 @@ namespace
         {
             for ( int32 frame = 0; frame < frames; ++frame )
             {
-                _match.advanceFrame( _arrHold[0], _arrHold[1] );
+                _match.advanceFrame( _holds[0], _holds[1] );
             }
         }
 
         /** @brief 두 쪽의 버튼을 이번 프레임에만 함께 누릅니다. */
         void pressBoth( uint16 buttons0, uint16 buttons1 )
         {
-            InputFrame input0 = _arrHold[0];
-            InputFrame input1 = _arrHold[1];
+            InputFrame input0 = _holds[0];
+            InputFrame input1 = _holds[1];
             input0._buttons   = buttons0;
             input1._buttons   = buttons1;
             _match.advanceFrame( input0, input1 );
@@ -184,8 +184,8 @@ namespace
         /** @brief 방향을 이번 프레임에만 넣습니다. */
         void tap( int32 player, uint8 direction )
         {
-            InputFrame input0                            = _arrHold[0];
-            InputFrame input1                            = _arrHold[1];
+            InputFrame input0                            = _holds[0];
+            InputFrame input1                            = _holds[1];
             ( player == 0 ? input0 : input1 )._direction = direction;
             _match.advanceFrame( input0, input1 );
         }
@@ -195,14 +195,14 @@ namespace
 
         int32 countEvents( FightingEvent::Type type )
         {
-            vector<FightingEvent> listNew;
-            _match.pollEvents( listNew );
-            for ( const FightingEvent& event : listNew )
+            vector<FightingEvent> newList;
+            _match.pollEvents( newList );
+            for ( const FightingEvent& event : newList )
             {
-                _listEvent.push_back( event );
+                _events.push_back( event );
             }
             int32 count = 0;
-            for ( const FightingEvent& event : _listEvent )
+            for ( const FightingEvent& event : _events )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -212,17 +212,17 @@ namespace
         /** @brief 0 번이 뒤(4)를 넣으며 @p buttons 를 누릅니다(장비 전환의 진입 기술). 그 프레임에만 넣습니다. */
         void pressBack( uint16 buttons )
         {
-            InputFrame input0 = _arrHold[0];
+            InputFrame input0 = _holds[0];
             input0._direction = kFightingLeft;
             input0._buttons   = buttons;
-            _match.advanceFrame( input0, _arrHold[1] );
+            _match.advanceFrame( input0, _holds[1] );
         }
 
         vector<uint8> saveBytes() const
         {
-            vector<uint8> listByte;
-            _match.saveState( listByte );
-            return listByte;
+            vector<uint8> byteList;
+            _match.saveState( byteList );
+            return byteList;
         }
 
         /** @brief 0 번이 공중 대시 커맨드("f,f")를 넣습니다 — 앞, 뗌, 앞의 세 프레임이고 마지막 프레임에 대시가 나갑니다. */
@@ -278,7 +278,7 @@ SW_TEST_CASE_F( FightingRulesTest, GuardFollowsAttackHeight )
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Blocked ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
-    _arrHold[1]._direction = kFightingDown;
+    _holds[1]._direction = kFightingDown;
     run( 1 );
     press( 0, kFightingButton3 );
     run( 2 );
@@ -286,14 +286,14 @@ SW_TEST_CASE_F( FightingRulesTest, GuardFollowsAttackHeight )
     SW_EXPECT_TRUE( isState( 1, FighterState::Blockstun ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
-    _arrHold[1]._direction = kFightingDown;
+    _holds[1]._direction = kFightingDown;
     run( 1 );
     press( 0, kFightingButton1 );
     run( 2 );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 1 )._health ); // 앉아서 중단을 맞았다
 
     SW_REQUIRE_TRUE( open( "special", "basic" ) );
-    _arrHold[1]._direction = kFightingDown;
+    _holds[1]._direction = kFightingDown;
     run( 1 );
     press( 0, kFightingButton4 );
     run( 8 );
@@ -505,7 +505,7 @@ SW_TEST_CASE_F( FightingRulesTest, HeatBurstOnceAndScalesDamage )
 
     _settings._bHeatEnabled = SW_TRUE;
     SW_REQUIRE_TRUE( open( "special", "basic" ) );
-    _arrHold[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다
+    _holds[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다
     press( 0, kFightingButton2 );
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::HeatActivated ) );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 0 )._bHeatUsed );
@@ -801,8 +801,8 @@ SW_TEST_CASE_F( FightingRulesTest, RollbackReplaysToTheSameBytes )
     SW_REQUIRE_TRUE( open( "combo", "basic" ) );
     press( 0, kFightingButton1 );
     run( 1 ); // 판정 전, 타임라인 재생 중
-    const vector<uint8> listSaved = saveBytes();
-    SW_REQUIRE_TRUE( listSaved.empty() == false );
+    const vector<uint8> savedList = saveBytes();
+    SW_REQUIRE_TRUE( savedList.empty() == false );
 
     const auto replay = [&]()
     {
@@ -813,14 +813,14 @@ SW_TEST_CASE_F( FightingRulesTest, RollbackReplaysToTheSameBytes )
         run( 4 );
     };
     replay();
-    const vector<uint8> listFirst = saveBytes();
+    const vector<uint8> firstList = saveBytes();
     SW_EXPECT_EQUAL( kFightingMaxHealth - 29, fighter( 1 )._health );
 
-    SW_REQUIRE_TRUE( _match.loadState( listSaved ) );
+    SW_REQUIRE_TRUE( _match.loadState( savedList ) );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
     SW_EXPECT_TRUE( fighter( 0 )._timeline.isPlaying() );
     replay();
-    SW_EXPECT_TRUE( saveBytes() == listFirst );
+    SW_EXPECT_TRUE( saveBytes() == firstList );
 }
 
 /**
@@ -831,22 +831,22 @@ SW_TEST_CASE_F( FightingRulesTest, RollbackRejectsBrokenBytes )
     SW_EXPECT_LOG( "FightingMatch.FightingRollbackStateRejected" );
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     run( 3 );
-    const vector<uint8> listSaved = saveBytes();
+    const vector<uint8> savedList = saveBytes();
 
     SW_REQUIRE_TRUE( open( "combo", "basic" ) );
     const int32 frame = getFrame( _match );
-    SW_EXPECT_FALSE( _match.loadState( listSaved ) ); // 다른 캐릭터
+    SW_EXPECT_FALSE( _match.loadState( savedList ) ); // 다른 캐릭터
     SW_EXPECT_EQUAL( frame, getFrame( _match ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
-    vector<uint8> listCut( listSaved.begin(), listSaved.begin() + static_cast<ptrdiff_t>( listSaved.size() / 2 ) );
-    SW_EXPECT_FALSE( _match.loadState( listCut ) );
-    vector<uint8> listLong = listSaved;
-    listLong.push_back( 0 );
-    listLong.push_back( 0 );
-    SW_EXPECT_FALSE( _match.loadState( listLong ) );
+    vector<uint8> cuts( savedList.begin(), savedList.begin() + static_cast<ptrdiff_t>( savedList.size() / 2 ) );
+    SW_EXPECT_FALSE( _match.loadState( cuts ) );
+    vector<uint8> longList = savedList;
+    longList.push_back( 0 );
+    longList.push_back( 0 );
+    SW_EXPECT_FALSE( _match.loadState( longList ) );
     SW_EXPECT_EQUAL( frame, getFrame( _match ) );
-    SW_EXPECT_TRUE( _match.loadState( listSaved ) );
+    SW_EXPECT_TRUE( _match.loadState( savedList ) );
     SW_EXPECT_EQUAL( frame + 3, getFrame( _match ) );
 }
 
@@ -872,20 +872,20 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRoundTripContinuesIdentically )
     SW_EXPECT_EQUAL( 100, copy.getFighter( 0 )._health );
     SW_EXPECT_EQUAL( _match.getFighter( 1 )._health, copy.getFighter( 1 )._health );
 
-    vector<uint8> listSavedMain;
-    vector<uint8> listSavedCopy;
-    _match.saveState( listSavedMain );
-    copy.saveState( listSavedCopy );
-    SW_EXPECT_TRUE( listSavedMain == listSavedCopy );
+    vector<uint8> savedMainBytes;
+    vector<uint8> savedCopies;
+    _match.saveState( savedMainBytes );
+    copy.saveState( savedCopies );
+    SW_EXPECT_TRUE( savedMainBytes == savedCopies );
 
     run( 5 );
     for ( int32 frame = 0; frame < 5; ++frame )
     {
         copy.advanceFrame( InputFrame{}, InputFrame{} );
     }
-    _match.saveState( listSavedMain );
-    copy.saveState( listSavedCopy );
-    SW_EXPECT_TRUE( listSavedMain == listSavedCopy );
+    _match.saveState( savedMainBytes );
+    copy.saveState( savedCopies );
+    SW_EXPECT_TRUE( savedMainBytes == savedCopies );
 }
 
 /**
@@ -918,7 +918,7 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRejectsBytesThatDoNotFitTheDefinition )
     SW_EXPECT_FALSE( readInto( weak, def( "basic" ) ) );
 
     FighterDef shortList = def( "basic" );
-    shortList._listMove.resize( 1 );
+    shortList._moveList.resize( 1 );
     SW_EXPECT_FALSE( readInto( shortList, def( "basic" ) ) );
 
     FightingMatch target;
@@ -943,8 +943,8 @@ SW_TEST_CASE_F( FightingRulesTest, ThrowInProgressSurvivesBothSaves )
     SW_REQUIRE_TRUE( isState( 1, FighterState::ThrowBreak ) );
 
     // 잡은 상태 그대로는 왕복한다. 롤백은 프레임마다 쓰므로 잡기 중에도 읽혀야 한다.
-    const vector<uint8> listSaved = saveBytes();
-    SW_EXPECT_TRUE( _match.loadState( listSaved ) );
+    const vector<uint8> savedList = saveBytes();
+    SW_EXPECT_TRUE( _match.loadState( savedList ) );
     Archive written;
     _match.writeState( written );
     Archive reading( written.getData(), written.getSize() );
@@ -975,9 +975,9 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
     SW_EXPECT_EQUAL( 120, pDef->_health );
     SW_EXPECT_EQUAL( 8, pDef->_sidestepFrames );
     SW_EXPECT_NEAR( 0.05f, pDef->_walkSpeed, kFightingTolerance );
-    SW_REQUIRE_EQUAL( size_t( 3 ), pDef->_listMove.size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), pDef->_moveList.size() );
 
-    const FighterMove& one = pDef->_listMove[0];
+    const FighterMove& one = pDef->_moveList[0];
     SW_EXPECT_TRUE( one._frame._id == hashed_string( "one" ) ); // 기술 id 는 자기 이름이고 수치는 jab 의 것이다
     SW_EXPECT_EQUAL( 3, one._frame._startup );
     SW_EXPECT_EQUAL( 3, one._command._priority );
@@ -988,9 +988,9 @@ SW_TEST_CASE( FightingTest, CatalogReadsPropertiesAndCollectsStances )
     SW_EXPECT_TRUE( one._bTracking );
     SW_EXPECT_NEAR( 0.5f, one._pushback, kFightingTolerance );
 
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( pDef->_listMove[1]._breakButtons ) ); // LP + RP
-    SW_EXPECT_TRUE( pDef->_listMove[2].allowsPosture( FighterPosture::Stance ) );
-    SW_EXPECT_FALSE( pDef->_listMove[2].allowsPosture( FighterPosture::Standing ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( pDef->_moveList[1]._breakButtons ) ); // LP + RP
+    SW_EXPECT_TRUE( pDef->_moveList[2].allowsPosture( FighterPosture::Stance ) );
+    SW_EXPECT_FALSE( pDef->_moveList[2].allowsPosture( FighterPosture::Standing ) );
 
     SW_EXPECT_EQUAL( 1, pDef->findMoveIndex( hashed_string( "grab" ) ).value() );
     SW_EXPECT_FALSE( pDef->findMoveIndex( hashed_string( "none" ) ).has_value() );
@@ -1036,7 +1036,7 @@ SW_TEST_CASE( FightingTest, BrokenMoveFailsTheWholeCatalog )
                                                    moves, "FightingTest" ) );
     const FighterDef* pDef = catalog.find( hashed_string( "kaz" ) );
     SW_REQUIRE_NOT_NULL( pDef );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_listMove.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pDef->_moveList.size() );
     SW_EXPECT_EQUAL( 0, pDef->findMoveIndex( hashed_string( "good" ) ).value() );
 }
 
@@ -1205,11 +1205,11 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponStateSurvivesARollback )
     SW_REQUIRE_TRUE( open( "armed", "basic" ) );
     pressBack( kFightingButton2 );
     const int32         cooldown = fighter( 0 )._switchCooldownFrames;
-    const vector<uint8> listByte = saveBytes();
+    const vector<uint8> byteList = saveBytes();
     run( 40 );
     pressBack( kFightingButton2 );
     SW_REQUIRE_TRUE( fighter( 0 )._weaponIndex == 0 );
-    SW_REQUIRE_TRUE( _match.loadState( listByte ) );
+    SW_REQUIRE_TRUE( _match.loadState( byteList ) );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
     SW_EXPECT_EQUAL( cooldown, fighter( 0 )._switchCooldownFrames );
 }
@@ -1263,7 +1263,7 @@ SW_TEST_CASE_F( FightingRulesTest, AirJumpRelaunchesOnceOnANewUpPress )
 
     run( 80 );
     SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
-    _arrHold[0]._direction = kFightingUp; // 쥐고 있으면 땅에서는 뛰지만 공중 점프는 나가지 않는다
+    _holds[0]._direction = kFightingUp; // 쥐고 있으면 땅에서는 뛰지만 공중 점프는 나가지 않는다
     run( 5 );
     SW_EXPECT_TRUE( isState( 0, FighterState::Jump ) );
     SW_EXPECT_EQUAL( 0, fighter( 0 )._airJumpsUsed ); // 땅에서 뛸 때 다시 찼고, 쥔 위로는 쓰지 않았다
@@ -1373,10 +1373,10 @@ SW_TEST_CASE_F( FightingRulesTest, ChainLimitRefusesFightersWithTooManyMoves )
 {
     SW_EXPECT_LOG( "FightingMatch.ChainMoveLimit" );
     FighterDef        many  = def( "beater" );
-    const FighterMove first = many._listMove[0];
-    while ( many._listMove.size() <= FightingMatch::kChainMoveLimit )
+    const FighterMove first = many._moveList[0];
+    while ( many._moveList.size() <= FightingMatch::kChainMoveLimit )
     {
-        many._listMove.push_back( first );
+        many._moveList.push_back( first );
     }
     SW_EXPECT_TRUE( _match.initialize( many, def( "basic" ), _settings ) );
     _settings._bChainMoveOnce = SW_TRUE;
@@ -1390,7 +1390,7 @@ SW_TEST_CASE_F( FightingRulesTest, ProjectileFliesHitsAndVanishes )
 {
     SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
     placeApart( 2.0f );
-    _arrHold[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다(걸어온다)
+    _holds[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다(걸어온다)
     press( 0, kFightingButton3 );
     run( 2 );
     SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() ); // 발생 중
@@ -1465,20 +1465,20 @@ SW_TEST_CASE_F( FightingRulesTest, AirAndProjectileStateSurviveARollback )
     SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() );
     const int32         projectileFrames = fighter( 0 )._projectile._framesLeft;
     const float32       projectileX      = fighter( 0 )._projectile._x;
-    const vector<uint8> listSaved        = saveBytes();
-    SW_REQUIRE_TRUE( listSaved.empty() == false );
+    const vector<uint8> savedList        = saveBytes();
+    SW_REQUIRE_TRUE( savedList.empty() == false );
 
     run( 8 );
-    const vector<uint8> listFirst = saveBytes();
+    const vector<uint8> firstList = saveBytes();
     SW_EXPECT_EQUAL( 0, fighter( 0 )._airDashFrames );
 
-    SW_REQUIRE_TRUE( _match.loadState( listSaved ) );
+    SW_REQUIRE_TRUE( _match.loadState( savedList ) );
     SW_EXPECT_EQUAL( 4, fighter( 0 )._airDashFrames );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._airDashesUsed );
     SW_EXPECT_EQUAL( projectileFrames, fighter( 0 )._projectile._framesLeft );
     SW_EXPECT_NEAR( projectileX, fighter( 0 )._projectile._x, kFightingTolerance );
     run( 8 );
-    SW_EXPECT_TRUE( saveBytes() == listFirst );
+    SW_EXPECT_TRUE( saveBytes() == firstList );
 }
 
 /**
@@ -1593,8 +1593,8 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenPlanarAndProjectileData )
     SW_REQUIRE_TRUE( pDuelist != nullptr && pBasic != nullptr );
     SW_EXPECT_TRUE( pDuelist->_bPlanar );
     SW_EXPECT_FALSE( pBasic->_bPlanar );
-    SW_EXPECT_TRUE( pDuelist->_listMove[2].isProjectile() );
-    SW_EXPECT_TRUE( pDuelist->_listMove[3]._bShield );
+    SW_EXPECT_TRUE( pDuelist->_moveList[2].isProjectile() );
+    SW_EXPECT_TRUE( pDuelist->_moveList[3]._bShield );
     FightingMatch match;
     SW_EXPECT_FALSE( match.initialize( *pBasic, *pDuelist, FightingRules{} ) );
 }

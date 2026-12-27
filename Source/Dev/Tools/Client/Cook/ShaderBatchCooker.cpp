@@ -84,7 +84,7 @@ namespace sw
                  * @brief 리플렉션은 RHI 폴더마다 파일 하나로 모은다. 셰이더마다 사이드카를 두면 팩 엔트리와
                  *        압축 해제가 셰이더 수만큼 늘어난다(상용 엔진의 셰이더 라이브러리와 같은 이유).
                  */
-                unordered_map<string, ShaderReflectionLibrary::EntryMap> _mapManifest;
+                unordered_map<string, ShaderReflectionLibrary::EntryMap> _manifestMap;
                 /** @brief 쿠킹 시작(이 쿠킹을 부른 스레드 — 게임 · 헤드리스 주 스레드)에 뜬 엔진 설정 사본입니다. 병렬 구간은 이것만 본다. */
                 ShaderEnginePolicy _enginePolicy;
 
@@ -104,9 +104,9 @@ namespace sw
                 if ( readableRoleMask == RenderPassTypeInfo::kAnyRoleMask )
                     return 0;
                 uint32 count{ 0 };
-                for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
+                for ( const ShaderBufferInfo& buffer : reflection._constantBuffers )
                 {
-                    for ( const ShaderVariableInfo& variable : buffer._listVariable )
+                    for ( const ShaderVariableInfo& variable : buffer._variables )
                     {
                         EngineTextureRole role       = EngineTextureRole::Invalid;
                         const bool        bReadsRole = variable._usage == ShaderVariableUsage::Used && tryParseRoleIndexVariable( variable._name, role );
@@ -149,10 +149,10 @@ namespace sw
             };
 
             /** @brief define 목록을 "이름=값" 글 배열로 씁니다(컴파일 계획의 엔진 · 형식 · 요청 define). */
-            static void writeDefineArray( JSONWriter& writer, const vector<ShaderMacroDefine>& listDefine )
+            static void writeDefineArray( JSONWriter& writer, const vector<ShaderMacroDefine>& defines )
             {
                 writer.beginArray();
-                for ( const ShaderMacroDefine& define : listDefine )
+                for ( const ShaderMacroDefine& define : defines )
                 {
                     StringBuilder<constant::buffer::kMax256> defineBuilder;
                     defineBuilder.appendFormat( "%#=%#", define._name, define._value );
@@ -191,8 +191,8 @@ namespace sw
                     const uint64 key = Hash::compute<HashAlgorithm::Local>( compileResult._record._outputHash, format );
                     {
                         ScopedLock<mutex> lock{ _mutex };
-                        const auto        iter = _mapEntry.find( key );
-                        if ( iter != _mapEntry.end() )
+                        const auto        iter = _entryMap.find( key );
+                        if ( iter != _entryMap.end() )
                             return iter->second;
                     }
                     Entry                          entry;
@@ -215,12 +215,12 @@ namespace sw
                         SW_LOG_ERROR_ID( "ShaderCooker.ReflectionFailed", "Shader reflection failed for %#: %#", binaryPath, reflected.error() );
                     }
                     ScopedLock<mutex> lock{ _mutex };
-                    return _mapEntry.emplace( key, std::move( entry ) ).first->second;
+                    return _entryMap.emplace( key, std::move( entry ) ).first->second;
                 }
 
             private:
                 mutex                        _mutex;
-                unordered_map<uint64, Entry> _mapEntry; ///< 바이트코드 해시에 형식을 섞은 값 → 리플렉션
+                unordered_map<uint64, Entry> _entryMap; ///< 바이트코드 해시에 형식을 섞은 값 → 리플렉션
             };
 
             /**
@@ -231,16 +231,16 @@ namespace sw
              */
             struct BatchReceiver
             {
-                const vector<FormatTask>*        _pListTask{ nullptr };
-                const vector<vector<uint32>>*    _pListChain{ nullptr };
-                const vector<ShaderCompileDesc>* _pListDesc{ nullptr }; ///< 사슬과 짝
+                const vector<FormatTask>*        _pTasks{ nullptr };
+                const vector<vector<uint32>>*    _pChains{ nullptr };
+                const vector<ShaderCompileDesc>* _pDescs{ nullptr }; ///< 사슬과 짝
                 ReflectionMemo                   _reflectionMemo{};
 
                 /** @brief 사슬 @p chainIndex 의 컴파일 결과로 사슬의 첫 작업 결과를 만듭니다(바이너리를 쓰고 리플렉션을 뽑는다). 나머지(중복 요청)는 묶음 뒤에 실패만 함께 센다. */
                 FormatResult finishChain( uint32 chainIndex, const ShaderCompileResult& compileResult )
                 {
-                    const FormatTask&        task = ( *_pListTask )[( *_pListChain )[chainIndex].front()];
-                    const ShaderCompileDesc& desc = ( *_pListDesc )[chainIndex];
+                    const FormatTask&        task = ( *_pTasks )[( *_pChains )[chainIndex].front()];
+                    const ShaderCompileDesc& desc = ( *_pDescs )[chainIndex];
                     FormatResult             outResult;
                     // 최신 판정은 컴파일의 쿠킹 기록 하나다 — 기록의 입력(소스 · 연 헤더 · 없던 앞자리 후보)과 도구가 그대로면 DDC 적중이라 컴파일러를 타지 않고, 파일은 내용이 다를 때만 쓴다.
                     outResult._bCompileFailed = ShaderCooker::writeBinary( desc, compileResult, task._outPath, outResult._bCooked ) == false;
@@ -268,33 +268,33 @@ namespace sw
             [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binFolder, const ShaderReflectionLibrary::EntryMap& manifest, uint32& inoutRemovedCount )
             {
                 // 매니페스트를 방금 쓴 폴더다 — 목록을 못 읽으면 옛 바이너리가 남아 배포 팩에 실리므로 실패로 센다.
-                vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
+                vector<AbsolutePath> files;
+                if ( FileUtil::collectFiles( binFolder, "", files, ScanDepth::TopOnly ) == false )
                 {
                     SW_LOG_ERROR_ID( "ShaderCooker.CouldNotListBinaries", "옛 셰이더 바이너리를 지우려고 폴더를 훑지 못했다: %#", binFolder.str() );
                     return false;
                 }
-                vector<AbsolutePath> listStale;
-                for ( const AbsolutePath& filePath : listFile )
+                vector<AbsolutePath> staleList;
+                for ( const AbsolutePath& filePath : files )
                 {
                     const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
-                    listStale.push_back( filePath );
+                    staleList.push_back( filePath );
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
-                vector<uint8> listRemoved;
-                inoutRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalType::File, listRemoved );
+                vector<uint8> removedList;
+                inoutRemovedCount += engine::PathRemovalUtil::removePaths( staleList, engine::PathRemovalType::File, removedList );
                 bool bAllRemoved = true;
-                for ( size_t index = 0; index < listStale.size(); ++index )
+                for ( size_t index = 0; index < staleList.size(); ++index )
                 {
-                    if ( listRemoved[index] == SW_TRUE )
+                    if ( removedList[index] == SW_TRUE )
                     {
-                        SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", listStale[index].str() );
+                        SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", staleList[index].str() );
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "ShaderCooker.CouldNotRemoveStale", "Could not remove the stale shader binary: %#", listStale[index].str() );
+                        SW_LOG_ERROR_ID( "ShaderCooker.CouldNotRemoveStale", "Could not remove the stale shader binary: %#", staleList[index].str() );
                         bAllRemoved = false;
                     }
                 }
@@ -304,56 +304,56 @@ namespace sw
             /**
              * @brief 도메인 하나의 쿠킹본 폴더 @p binFolder 를 판정합니다 — 바이너리마다 그것을 만드는 요청의 컴파일 기록이 지금도 새것이고 내용이 기록과 같은지, 매니페스트가 모두 덮는지,
              *        요청의 소스마다 바이너리가 하나라도 있는지.
-             * @param mapRequest 그 폴더의 바이너리 파일 이름 → 요청
+             * @param requestMap 그 폴더의 바이너리 파일 이름 → 요청
              */
-            static void validateBinaryFolder( const AbsolutePath& binFolder, string_view label, const unordered_map<string, const ShaderCookRequest*>& mapRequest, const unordered_map<const ShaderCookRequest*, uint64>& mapBytecodeHash,
-                                              vector<string>& outListProblem )
+            static void validateBinaryFolder( const AbsolutePath& binFolder, string_view label, const unordered_map<string, const ShaderCookRequest*>& requestMap, const unordered_map<const ShaderCookRequest*, uint64>& bytecodeHashMap,
+                                              vector<string>& outProblems )
             {
-                vector<AbsolutePath> listFile;
-                if ( FileUtil::isFolder( binFolder ) == false || FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
+                vector<AbsolutePath> files;
+                if ( FileUtil::isFolder( binFolder ) == false || FileUtil::collectFiles( binFolder, "", files, ScanDepth::TopOnly ) == false )
                 {
-                    StringBuilder<>::emplaceFormatTo( outListProblem, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
+                    StringBuilder<>::emplaceFormatTo( outProblems, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
                     return;
                 }
                 const AbsolutePath                manifestPath = binFolder.join( ShaderReflectionLibrary::getManifestFileName() );
-                ShaderReflectionLibrary::EntryMap mapManifest;
-                if ( FileUtil::isRegularFile( manifestPath ) == false || ShaderReflectionLibrary::loadManifestFile( manifestPath, mapManifest ) == false )
+                ShaderReflectionLibrary::EntryMap manifestMap;
+                if ( FileUtil::isRegularFile( manifestPath ) == false || ShaderReflectionLibrary::loadManifestFile( manifestPath, manifestMap ) == false )
                 {
-                    StringBuilder<>::emplaceFormatTo( outListProblem, "%#: no readable reflection manifest - cook again", label );
+                    StringBuilder<>::emplaceFormatTo( outProblems, "%#: no readable reflection manifest - cook again", label );
                     return;
                 }
-                unordered_set<string> uniqueCookedSource;
-                for ( const AbsolutePath& filePath : listFile )
+                unordered_set<string> cookedSourceSet;
+                for ( const AbsolutePath& filePath : files )
                 {
                     const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
-                    const auto requestIt = mapRequest.find( fileName );
-                    if ( requestIt == mapRequest.end() )
+                    const auto requestIt = requestMap.find( fileName );
+                    if ( requestIt == requestMap.end() )
                     {
-                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' is made by no cook request", label, fileName );
+                        StringBuilder<>::emplaceFormatTo( outProblems, "%#: '%#' is made by no cook request", label, fileName );
                         continue;
                     }
                     const ShaderCookRequest& request = *requestIt->second;
-                    uniqueCookedSource.insert( request._shaderPath );
+                    cookedSourceSet.insert( request._shaderPath );
                     // 리플렉션 없이 바인딩한 DX12 가 DEVICE_HUNG 으로 죽었다 — 매니페스트 키는 바이너리 파일 이름이다.
-                    if ( mapManifest.find( fileName ) == mapManifest.end() )
-                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: the manifest misses '%#' - cook again", label, fileName );
-                    const auto hashIt = mapBytecodeHash.find( &request );
-                    if ( hashIt == mapBytecodeHash.end() )
+                    if ( manifestMap.find( fileName ) == manifestMap.end() )
+                        StringBuilder<>::emplaceFormatTo( outProblems, "%#: the manifest misses '%#' - cook again", label, fileName );
+                    const auto hashIt = bytecodeHashMap.find( &request );
+                    if ( hashIt == bytecodeHashMap.end() )
                     {
-                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' (%#) was not cooked again after its source, a header or the toolchain changed", label, fileName, request._shaderPath );
+                        StringBuilder<>::emplaceFormatTo( outProblems, "%#: '%#' (%#) was not cooked again after its source, a header or the toolchain changed", label, fileName, request._shaderPath );
                         continue;
                     }
                     const expected<uint64> fileHash = ContentHash::computeFile( filePath );
                     if ( fileHash.has_value() == false || *fileHash != hashIt->second )
-                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' is not the bytecode of its compile record (or cannot be read) - cook again", label, fileName );
+                        StringBuilder<>::emplaceFormatTo( outProblems, "%#: '%#' is not the bytecode of its compile record (or cannot be read) - cook again", label, fileName );
                 }
-                unordered_set<string> uniqueMissingSource;
-                for ( const auto& [fileName, pRequest] : mapRequest )
+                unordered_set<string> missingSourceSet;
+                for ( const auto& [fileName, pRequest] : requestMap )
                 {
-                    if ( ContainerUtil::contains( uniqueCookedSource, pRequest->_shaderPath ) == false && uniqueMissingSource.insert( pRequest->_shaderPath ).second )
-                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' was never cooked", label, pRequest->_shaderPath );
+                    if ( ContainerUtil::contains( cookedSourceSet, pRequest->_shaderPath ) == false && missingSourceSet.insert( pRequest->_shaderPath ).second )
+                        StringBuilder<>::emplaceFormatTo( outProblems, "%#: '%#' was never cooked", label, pRequest->_shaderPath );
                 }
             }
 
@@ -381,9 +381,9 @@ namespace sw
             }
 
             /**
-             * @brief 요청 하나를 모든 포맷의 작업으로 풀어 `outListTask` 에 더합니다. 소스 파일이 없거나 `shaders` 폴더 밖이면 쿠킹할 수 없으므로 실패로 셉니다(요청은 에셋이 만든 것이라 소스가 있어야 한다).
+             * @brief 요청 하나를 모든 포맷의 작업으로 풀어 `outTasks` 에 더합니다. 소스 파일이 없거나 `shaders` 폴더 밖이면 쿠킹할 수 없으므로 실패로 셉니다(요청은 에셋이 만든 것이라 소스가 있어야 한다).
              */
-            static void planRequest( const ShaderCookRequest& request, const vector<RHIBackend>& listTargetFormat, CookState& inoutState, vector<FormatTask>& outListTask )
+            static void planRequest( const ShaderCookRequest& request, const vector<RHIBackend>& targetFormats, CookState& inoutState, vector<FormatTask>& outTasks )
             {
                 // 소스는 컴파일러와 같은 해석기로 푼다. 출력은 쿠킹 스테이징의 같은 상대 자리다 — 런타임이 팩에서 읽는 자리와 같은 규칙 하나(`ShaderBinaryLocation`)로 정한다.
                 const ShaderSourceID               source{ request._shaderPath };
@@ -394,7 +394,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %#", request._entryPoint, input.error() );
                     return;
                 }
-                for ( RHIBackend backend : listTargetFormat )
+                for ( RHIBackend backend : targetFormats )
                 {
                     const optional<BinarySlot> slot = findBinarySlot( request, backend );
                     if ( slot.has_value() == false )
@@ -407,69 +407,69 @@ namespace sw
                     task._outDir   = inoutState._cookedDir.join( slot->_binFolder );
                     task._fileName = slot->_fileName;
                     task._outPath  = task._outDir.join( task._fileName );
-                    outListTask.push_back( std::move( task ) );
+                    outTasks.push_back( std::move( task ) );
                 }
             }
 
             /**
-             * @brief 작업들을 병렬로 쿠킹하고 결과를 `outListResult` 에 작업 순서대로 담습니다(합치기는 `mergeResults`).
+             * @brief 작업들을 병렬로 쿠킹하고 결과를 `outResults` 에 작업 순서대로 담습니다(합치기는 `mergeResults`).
              * @details 같은 바이너리 파일(경로를 소문자로 맞춘 것 — 윈도우는 대소문자를 가리지 않는다)을 만드는 작업은 한 사슬로 묶어 직렬 쿠킹의 순서대로 한 스레드가 돕니다.
              *          퍼뮤테이션 해시가 파일 이름에 들어가 요청마다 파일이 갈리지만, `cookRequests` 는 중복 요청을 받을 수 있어(`collectAllRequests` 만 걸러 준다) 사슬로 막는다.
              *          출력 폴더는 병렬 구간 전에 미리 만든다 — 폴더가 없는 채로 여러 스레드가 동시에 `create_directories` 를 부르지 않게 한다(어차피 매니페스트를 쓸 때 만들어질 폴더다).
              */
-            static void cookTasks( const vector<FormatTask>& listTask, const CookState& state, vector<FormatResult>& outListResult )
+            static void cookTasks( const vector<FormatTask>& tasks, const CookState& state, vector<FormatResult>& outResults )
             {
-                outListResult.clear();
-                outListResult.resize( listTask.size() );
+                outResults.clear();
+                outResults.resize( tasks.size() );
 
-                unordered_map<string, uint32> mapChainIndexByOutPath;
-                vector<vector<uint32>>        listChain;
-                unordered_set<string>         uniqueBinFolder;
-                vector<AbsolutePath>          listBinFolder;
-                for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( listTask.size() ); ++taskIndex )
+                unordered_map<string, uint32> chainIndexByOutPath;
+                vector<vector<uint32>>        chains;
+                unordered_set<string>         binFolderSet;
+                vector<AbsolutePath>          binFolders;
+                for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( tasks.size() ); ++taskIndex )
                 {
-                    const FormatTask& task = listTask[taskIndex];
-                    if ( uniqueBinFolder.insert( task._outDir.str() ).second )
-                        listBinFolder.push_back( task._outDir );
+                    const FormatTask& task = tasks[taskIndex];
+                    if ( binFolderSet.insert( task._outDir.str() ).second )
+                        binFolders.push_back( task._outDir );
                     const string chainKey = StringUtil::toLower( task._outPath.c_str() );
-                    const auto   chainIt  = mapChainIndexByOutPath.find( chainKey );
-                    if ( chainIt == mapChainIndexByOutPath.end() )
+                    const auto   chainIt  = chainIndexByOutPath.find( chainKey );
+                    if ( chainIt == chainIndexByOutPath.end() )
                     {
-                        mapChainIndexByOutPath.emplace( chainKey, static_cast<uint32>( listChain.size() ) );
-                        listChain.push_back( vector<uint32>{ taskIndex } );
+                        chainIndexByOutPath.emplace( chainKey, static_cast<uint32>( chains.size() ) );
+                        chains.push_back( vector<uint32>{ taskIndex } );
                     }
                     else
                     {
-                        listChain[chainIt->second].push_back( taskIndex );
+                        chains[chainIt->second].push_back( taskIndex );
                     }
                 }
-                for ( const AbsolutePath& outDir : listBinFolder )
+                for ( const AbsolutePath& outDir : binFolders )
                 {
-                    // 못 만들면 ensure 가 폴더와 이유를 남기고, 그 폴더의 작업은 쓰기 실패로 결과(`outListResult`)에 남는다.
+                    // 못 만들면 ensure 가 폴더와 이유를 남기고, 그 폴더의 작업은 쓰기 실패로 결과(`outResults`)에 남는다.
                     (void)FileUtil::ensureFolderExists( outDir );
                 }
 
                 // 사슬 하나에 컴파일 요청 하나다 — 사슬 안의 작업은 같은 요청(같은 소스 · 진입점 · define)의 중복이다.
-                vector<ShaderCompileDesc> listDesc;
-                listDesc.reserve( listChain.size() );
-                for ( const vector<uint32>& listTaskIndex : listChain )
+                vector<ShaderCompileDesc> descs;
+                descs.reserve( chains.size() );
+                for ( const vector<uint32>& taskIndices : chains )
                 {
-                    const FormatTask&        task    = listTask[listTaskIndex.front()];
+                    const FormatTask&        task    = tasks[taskIndices.front()];
                     const ShaderCookRequest& request = *task._pRequest;
-                    listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, task._format, state._enginePolicy, request._listPermutation ) );
+                    descs.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, task._format, state._enginePolicy, request._permutations ) );
                 }
-                BatchReceiver        receiver{ &listTask, &listChain, &listDesc };
-                vector<FormatResult> listChainResult =
-                    ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
+                BatchReceiver        receiver{ &tasks, &chains, &descs };
+                vector<FormatResult> chainResults =
+                    ShaderCompiler::compileBatch( makeKey(), descs, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
                 // 사슬의 첫 작업이 결과를 갖고, 같은 바이너리를 만드는 나머지 작업은 실패만 함께 센다(한 스레드 — 묶음 뒤).
-                for ( size_t chainIndex = 0; chainIndex < listChain.size(); ++chainIndex )
+                for ( size_t chainIndex = 0; chainIndex < chains.size(); ++chainIndex )
                 {
-                    const vector<uint32>& listTaskIndex  = listChain[chainIndex];
-                    const bool            bFailed        = listChainResult[chainIndex]._bCompileFailed;
-                    outListResult[listTaskIndex.front()] = std::move( listChainResult[chainIndex] );
-                    for ( const uint32 taskIndex : listTaskIndex )
+                    const vector<uint32>& taskIndices = chains[chainIndex];
+                    const bool            bFailed     = chainResults[chainIndex]._bCompileFailed;
+                    outResults[taskIndices.front()]   = std::move( chainResults[chainIndex] );
+                    for ( const uint32 taskIndex : taskIndices )
                     {
-                        outListResult[taskIndex]._bCompileFailed = bFailed;
+                        outResults[taskIndex]._bCompileFailed = bFailed;
                     }
                 }
             }
@@ -477,13 +477,13 @@ namespace sw
             /**
              * @brief 작업 결과를 작업 순서(요청 순서 × 포맷 순서)대로 카운터와 매니페스트에 합칩니다. 병렬로 돌았어도 직렬 쿠킹과 같은 순서라 매니페스트의 내용과 카운터가 같습니다.
              */
-            static void mergeResults( const vector<FormatTask>& listTask, vector<FormatResult>& inoutListResult, CookState& inoutState )
+            static void mergeResults( const vector<FormatTask>& tasks, vector<FormatResult>& inoutResults, CookState& inoutState )
             {
                 Duration reflect{};
-                for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( listTask.size() ); ++taskIndex )
+                for ( uint32 taskIndex = 0; taskIndex < static_cast<uint32>( tasks.size() ); ++taskIndex )
                 {
-                    const FormatTask& task   = listTask[taskIndex];
-                    FormatResult&     result = inoutListResult[taskIndex];
+                    const FormatTask& task   = tasks[taskIndex];
+                    FormatResult&     result = inoutResults[taskIndex];
                     reflect += result._reflect;
                     if ( result._bCooked )
                         ++inoutState._summary._cookedCount;
@@ -494,7 +494,7 @@ namespace sw
                     }
 
                     // 새로 쿠킹했든 이미 최신이든 매니페스트에는 항상 넣는다. 같은 바이너리를 만드는 뒤 작업은 이미 든 항목을 건너뛴다.
-                    ShaderReflectionLibrary::EntryMap& manifest = inoutState._mapManifest[task._outDir.str()];
+                    ShaderReflectionLibrary::EntryMap& manifest = inoutState._manifestMap[task._outDir.str()];
                     if ( manifest.find( task._fileName ) != manifest.end() )
                         continue;
                     if ( result._pReflection != nullptr )
@@ -515,46 +515,46 @@ namespace sw
              * @brief 셰이더(소스 · 진입점 · 형식)마다 변형 수와 서로 다른 바이트코드 수를 세어, 겹친 변형이 가장 많은 것부터 남깁니다.
              * @details 바이트가 같은 변형은 컴파일은 한 번이지만 요청 · 전처리 · 바이너리 파일은 변형마다 든다 — 어느 셰이더의 define 이 그 단계에 쓰이지 않는지 이 표로 보고 요청에서 뺀다.
              */
-            static void logVariantOverlap( const vector<FormatTask>& listTask, const vector<FormatResult>& listResult )
+            static void logVariantOverlap( const vector<FormatTask>& tasks, const vector<FormatResult>& results )
             {
                 struct Overlap
                 {
                     string                _label;
                     uint32                _variantCount{ 0 };
-                    unordered_set<uint64> _uniqueHash;
+                    unordered_set<uint64> _hashSet;
 
-                    size_t getRepeatCount() const { return _variantCount - _uniqueHash.size(); }
+                    size_t getRepeatCount() const { return _variantCount - _hashSet.size(); }
                 };
                 static constexpr size_t        kMaxLine = 20;
-                unordered_map<string, Overlap> mapOverlap;
-                unordered_set<uint64>          uniqueHash;
+                unordered_map<string, Overlap> overlapMap;
+                unordered_set<uint64>          hashSet;
                 uint32                         variantCount = 0;
-                for ( size_t index = 0; index < listTask.size(); ++index )
+                for ( size_t index = 0; index < tasks.size(); ++index )
                 {
-                    if ( listResult[index]._bytecodeHash == 0 )
+                    if ( results[index]._bytecodeHash == 0 )
                         continue;
                     StringBuilder<constant::buffer::kMax256> labelBuilder;
-                    labelBuilder.appendFormat( "%# %# [%#]", listTask[index]._source.c_str(), listTask[index]._pRequest->_entryPoint, ShaderCooker::getSubfolderForFormat( listTask[index]._format ) );
-                    Overlap& overlap = mapOverlap[labelBuilder.toString()];
+                    labelBuilder.appendFormat( "%# %# [%#]", tasks[index]._source.c_str(), tasks[index]._pRequest->_entryPoint, ShaderCooker::getSubfolderForFormat( tasks[index]._format ) );
+                    Overlap& overlap = overlapMap[labelBuilder.toString()];
                     ++overlap._variantCount;
-                    overlap._uniqueHash.insert( listResult[index]._bytecodeHash );
-                    uniqueHash.insert( listResult[index]._bytecodeHash );
+                    overlap._hashSet.insert( results[index]._bytecodeHash );
+                    hashSet.insert( results[index]._bytecodeHash );
                     ++variantCount;
                 }
-                vector<const Overlap*> listOverlap;
-                for ( auto& [label, overlap] : mapOverlap )
+                vector<const Overlap*> overlaps;
+                for ( auto& [label, overlap] : overlapMap )
                 {
                     overlap._label = label;
                     if ( overlap.getRepeatCount() > 0 )
-                        listOverlap.push_back( &overlap );
+                        overlaps.push_back( &overlap );
                 }
-                VectorUtil::sort( listOverlap, []( const Overlap* pLeft, const Overlap* pRight )
+                VectorUtil::sort( overlaps, []( const Overlap* pLeft, const Overlap* pRight )
                 { return pLeft->getRepeatCount() != pRight->getRepeatCount() ? pLeft->getRepeatCount() > pRight->getRepeatCount() : pLeft->_label < pRight->_label; } );
-                SW_LOG_INFO_ID( "ShaderCooker.VariantOverlap", "Shader variants: %# binaries hold %# distinct bytecodes", variantCount, static_cast<uint32>( uniqueHash.size() ) );
-                for ( size_t index = 0; index < listOverlap.size() && index < kMaxLine; ++index )
+                SW_LOG_INFO_ID( "ShaderCooker.VariantOverlap", "Shader variants: %# binaries hold %# distinct bytecodes", variantCount, static_cast<uint32>( hashSet.size() ) );
+                for ( size_t index = 0; index < overlaps.size() && index < kMaxLine; ++index )
                 {
-                    SW_LOG_INFO_ID( "ShaderCooker.VariantOverlapShader", "Shader variants: %# - %# variants, %# distinct", listOverlap[index]->_label, listOverlap[index]->_variantCount,
-                                    static_cast<uint32>( listOverlap[index]->_uniqueHash.size() ) );
+                    SW_LOG_INFO_ID( "ShaderCooker.VariantOverlapShader", "Shader variants: %# - %# variants, %# distinct", overlaps[index]->_label, overlaps[index]->_variantCount,
+                                    static_cast<uint32>( overlaps[index]->_hashSet.size() ) );
                 }
             }
 
@@ -562,7 +562,7 @@ namespace sw
             static uint64 makeEngineTextureMask( const ShaderReflectionData& reflection )
             {
                 uint64 mask = 0;
-                for ( const ShaderReflectedBinding& binding : reflection._listResource )
+                for ( const ShaderReflectedBinding& binding : reflection._resources )
                 {
                     if ( binding._type != ShaderBindingType::Texture && binding._type != ShaderBindingType::Sampler )
                         continue;
@@ -581,7 +581,7 @@ namespace sw
              *          웹에서 읽는 역할이 같은 변형은 대표 하나만 컴파일한다. 기록은 요청마다 둔다(소스마다 두면 GL 쿠킹의 기록을 덮는다).
              *          shortcut: 대표가 묶음의 손실을 대신한다, 웹에서 읽는 역할은 같고 GL 에서 읽는 역할이 다른 변형이 생기면 묶음 열쇠에 define 을 더할지 정한다.
              */
-            static void logWebTextureLoss( const vector<FormatTask>& listTask, const vector<FormatResult>& listResult, const ShaderEnginePolicy& enginePolicy )
+            static void logWebTextureLoss( const vector<FormatTask>& tasks, const vector<FormatResult>& results, const ShaderEnginePolicy& enginePolicy )
             {
                 struct VariantGroup
                 {
@@ -589,55 +589,55 @@ namespace sw
                     uint64            _webMask{ 0 };
                     uint32            _variantCount{ 0 };
                 };
-                vector<VariantGroup>          listGroup;
-                vector<ShaderCompileDesc>     listDesc; // `listGroup` 과 짝
-                unordered_map<string, size_t> mapGroupIndex;
-                for ( size_t index = 0; index < listTask.size(); ++index )
+                vector<VariantGroup>          groups;
+                vector<ShaderCompileDesc>     descs; // `groups` 과 짝
+                unordered_map<string, size_t> groupIndexMap;
+                for ( size_t index = 0; index < tasks.size(); ++index )
                 {
-                    const FormatTask&        task      = listTask[index];
+                    const FormatTask&        task      = tasks[index];
                     const ShaderCookRequest& request   = *task._pRequest;
                     const bool               bWebPixel = task._format == RHIBackend::WebGPU && request._stage == ShaderStage::Pixel;
-                    if ( bWebPixel == false || listResult[index]._pReflection == nullptr )
+                    if ( bWebPixel == false || results[index]._pReflection == nullptr )
                         continue;
-                    const uint64 webMask = makeEngineTextureMask( *listResult[index]._pReflection );
+                    const uint64 webMask = makeEngineTextureMask( *results[index]._pReflection );
                     if ( ( webMask & EnumUtil::bit<uint64>( EngineTextureRole::ShadowMap ) ) == 0 )
                         continue; // 조명하지 않는 셰이더는 예산이 고르는 읽기가 없다
                     StringBuilder<constant::buffer::kMax256> key;
                     key.appendFormat( "%# %# %#", task._source.c_str(), request._entryPoint, webMask );
-                    const auto [iter, bInserted] = mapGroupIndex.emplace( key.toString(), listGroup.size() );
+                    const auto [iter, bInserted] = groupIndexMap.emplace( key.toString(), groups.size() );
                     if ( bInserted )
                     {
-                        listGroup.push_back( VariantGroup{ &task, webMask, 0 } );
-                        listDesc.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, RHIBackend::OpenGL, enginePolicy, request._listPermutation ) );
+                        groups.push_back( VariantGroup{ &task, webMask, 0 } );
+                        descs.push_back( ShaderCooker::makeCompileDesc( task._source, request._entryPoint, request._stage, RHIBackend::OpenGL, enginePolicy, request._permutations ) );
                     }
-                    ++listGroup[iter->second]._variantCount;
+                    ++groups[iter->second]._variantCount;
                 }
-                if ( listGroup.empty() )
+                if ( groups.empty() )
                     return;
 
-                const vector<ShaderCompileResult> listFull = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request );
-                for ( size_t index = 0; index < listGroup.size(); ++index )
+                const vector<ShaderCompileResult> fullList = ShaderCompiler::compileBatch( makeKey(), descs, ShaderRecordScope::Request );
+                for ( size_t index = 0; index < groups.size(); ++index )
                 {
-                    const VariantGroup&                  group     = listGroup[index];
-                    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( listFull[index]._bytecode, RHIBackend::OpenGL );
+                    const VariantGroup&                  group     = groups[index];
+                    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( fullList[index]._bytecode, RHIBackend::OpenGL );
                     if ( reflected.has_value() == false )
                     {
                         SW_LOG_WARNING_ID( "ShaderCooker.WebTextureLossUnknown", "웹에서 빠진 텍스처 읽기를 견주지 못했다: %# %# - OpenGL 판을 얻지 못했다: %# %#", group._pTask->_source.c_str(),
-                                           group._pTask->_pRequest->_entryPoint, listFull[index]._errorMessage, reflected.error() );
+                                           group._pTask->_pRequest->_entryPoint, fullList[index]._errorMessage, reflected.error() );
                         continue;
                     }
                     const uint64   lostMask = makeEngineTextureMask( *reflected ) & ~group._webMask;
-                    vector<string> listLost;
+                    vector<string> lostList;
                     for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
                     {
                         // 가상 그림자는 웹 전체가 끄고 실행 중에 따로 알린다(`FrameRenderer.VirtualShadowUnsupported`)
                         if ( role != EngineTextureRole::VirtualShadowPool && ( lostMask & EnumUtil::bit<uint64>( role ) ) != 0 )
-                            listLost.emplace_back( getEngineTextureRoleName( role ) );
+                            lostList.emplace_back( getEngineTextureRoleName( role ) );
                     }
-                    if ( listLost.empty() == false )
+                    if ( lostList.empty() == false )
                     {
                         SW_LOG_INFO_ID( "ShaderCooker.WebTextureLoss", "웹 텍스처 한도로 빠진 읽기: %# %# 변형 %# 개 - %#", group._pTask->_source.c_str(), group._pTask->_pRequest->_entryPoint,
-                                        group._variantCount, StringUtil::join( listLost, ", " ) );
+                                        group._variantCount, StringUtil::join( lostList, ", " ) );
                     }
                 }
             }
@@ -649,7 +649,7 @@ namespace sw
              */
             static void writeManifests( CookState& inoutState )
             {
-                for ( const auto& [folderText, manifest] : inoutState._mapManifest )
+                for ( const auto& [folderText, manifest] : inoutState._manifestMap )
                 {
                     const AbsolutePath manifestFolder = FileUtil::toDiskPath( folderText ); // 맵 열쇠 글이다(`_outDir`)
                     if ( ShaderReflectionLibrary::save( manifest, manifestFolder ) == false )
@@ -665,23 +665,23 @@ namespace sw
             }
 
             /**
-             * @brief 출처가 하나도 닿지 않은 요청을 @p inoutListRequest 에서 빼고 뺀 수를 로그로 남깁니다(`ShaderCookRequest::isAnyOriginReached`).
+             * @brief 출처가 하나도 닿지 않은 요청을 @p inoutRequests 에서 빼고 뺀 수를 로그로 남깁니다(`ShaderCookRequest::isAnyOriginReached`).
              * @details 팩이 그 변형을 싣지 않으므로(`PackCooker::isStrippedShaderVariant`) 굽지 않는다. 유니티 variant stripping · 언리얼 쿠커가 쿠킹하는 머티리얼의 셰이더 맵만 컴파일하는 자리다.
              */
-            static void removeUnreachedRequests( const unordered_set<string>& uniqueReachedAsset, vector<ShaderCookRequest>& inoutListRequest )
+            static void removeUnreachedRequests( const unordered_set<string>& reachedAssetSet, vector<ShaderCookRequest>& inoutRequests )
             {
-                const size_t requestCount   = inoutListRequest.size();
-                const size_t unreachedCount = VectorUtil::removeIf( inoutListRequest, [&uniqueReachedAsset]( const ShaderCookRequest& request )
-                { return ShaderCookRequest::isAnyOriginReached( request._listOrigin, uniqueReachedAsset ) == false; } );
+                const size_t requestCount   = inoutRequests.size();
+                const size_t unreachedCount = VectorUtil::removeIf( inoutRequests, [&reachedAssetSet]( const ShaderCookRequest& request )
+                { return ShaderCookRequest::isAnyOriginReached( request._origins, reachedAssetSet ) == false; } );
                 if ( unreachedCount > 0 )
                     SW_LOG_INFO_ID( "ShaderCooker.UnreachedVariantsNotCooked", "Shader cook: %# of %# requests come only from pipelines and materials the packs do not reach - not cooked", unreachedCount, requestCount );
             }
 
             /**
-             * @brief 콘텐츠 루트 @p contentRoot(비면 찾아 둔 루트)가 굽는 요청을 @p outListRequest 에 모읍니다. 생성 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다.
+             * @brief 콘텐츠 루트 @p contentRoot(비면 찾아 둔 루트)가 굽는 요청을 @p outRequests 에 모읍니다. 생성 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다.
              * @return 루트가 없거나, 생성물을 맞추지 못했거나, 요청을 못 모았거나 하나도 없으면 오류를 남기고 false 입니다. 부르는 쪽은 쿠킹 실패로 센다.
              */
-            [[nodiscard]] static bool collectRequests( const AbsolutePath& contentRoot, vector<ShaderCookRequest>& outListRequest )
+            [[nodiscard]] static bool collectRequests( const AbsolutePath& contentRoot, vector<ShaderCookRequest>& outRequests )
             {
                 // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
                 const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
@@ -700,12 +700,12 @@ namespace sw
                     return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
-                if ( ShaderCookRequestCollector::collectAllRequests( rootDir, outListRequest ) == false )
+                if ( ShaderCookRequestCollector::collectAllRequests( rootDir, outRequests ) == false )
                 {
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestsCould", "Shader cook requests could not be collected - engine default assets are missing or incomplete" );
                     return false;
                 }
-                if ( outListRequest.empty() )
+                if ( outRequests.empty() )
                 {
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNoRequests", "Shader cook has no requests under '%#' - nothing would be cooked", rootDir.c_str() );
                     return false; // 아무것도 쿠킹하지 않은 채 성공으로 끝나지 않는다
@@ -714,77 +714,77 @@ namespace sw
             }
 
             /**
-             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderBatchCooker::validateCookedShaders` 의 본체).
+             * @brief 요청 @p requests 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p targetFormats 바이너리가 소스와 맞는지 판정해 문제를 @p outProblems 에 적습니다(`ShaderBatchCooker::validateCookedShaders` 의 본체).
              * @details 요청은 굽기에 준 것과 같은 목록이어야 한다. 굽지 않은 변형을 빠진 것으로 잡지 않게.
              */
-            static void validateCookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
+            static void validateCookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& requests, const vector<RHIBackend>& targetFormats, vector<string>& outProblems )
             {
                 const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
                 {
-                    outListProblem.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
+                    outProblems.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
                     return;
                 }
-                vector<string> listDomain;
-                ShaderBatchCooker::collectCookedDomains( listRequest, listDomain );
+                vector<string> domains;
+                ShaderBatchCooker::collectCookedDomains( requests, domains );
                 // 가려진 헤더는 소스의 일이라 포맷과 무관하다 — 도메인마다 한 번 문제로 적는다.
-                for ( const string& domain : listDomain )
+                for ( const string& domain : domains )
                 {
                     const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
                     if ( shadersFolder.has_value() )
-                        (void)resolver->getIncludeResolver().validateNoShadowedHeaders( *shadersFolder, outListProblem );
+                        (void)resolver->getIncludeResolver().validateNoShadowedHeaders( *shadersFolder, outProblems );
                 }
                 const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
-                for ( const RHIBackend targetFormat : listTargetFormat )
+                for ( const RHIBackend targetFormat : targetFormats )
                 {
                     // 폴더마다 그 폴더의 바이너리를 만드는 요청 — 굽는 것(`planRequest`)과 같은 자리 규칙이다.
-                    unordered_map<string, unordered_map<string, const ShaderCookRequest*>> mapFolder;
-                    for ( const ShaderCookRequest& request : listRequest )
+                    unordered_map<string, unordered_map<string, const ShaderCookRequest*>> folderMap;
+                    for ( const ShaderCookRequest& request : requests )
                     {
                         optional<BinarySlot> slot = findBinarySlot( request, targetFormat );
                         if ( slot.has_value() )
-                            mapFolder[slot->_binFolder].emplace( std::move( slot->_fileName ), &request );
+                            folderMap[slot->_binFolder].emplace( std::move( slot->_fileName ), &request );
                     }
                     // 요청마다 지금 맞는 바이트코드 해시 — 소스마다의 기록을 한 번씩만 연다.
-                    vector<const ShaderCookRequest*> listPlanned;
-                    vector<ShaderCompileDesc>        listDesc;
-                    for ( const auto& [binFolder, mapRequest] : mapFolder )
+                    vector<const ShaderCookRequest*> plannedList;
+                    vector<ShaderCompileDesc>        descs;
+                    for ( const auto& [binFolder, requestMap] : folderMap )
                     {
-                        for ( const auto& [fileName, pRequest] : mapRequest )
+                        for ( const auto& [fileName, pRequest] : requestMap )
                         {
-                            listPlanned.push_back( pRequest );
-                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ pRequest->_shaderPath }, pRequest->_entryPoint, pRequest->_stage, targetFormat, enginePolicy, pRequest->_listPermutation ) );
+                            plannedList.push_back( pRequest );
+                            descs.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ pRequest->_shaderPath }, pRequest->_entryPoint, pRequest->_stage, targetFormat, enginePolicy, pRequest->_permutations ) );
                         }
                     }
-                    const vector<optional<uint64>>                  listHash = ShaderCompiler::findCurrentBytecodeHashes( listDesc );
-                    unordered_map<const ShaderCookRequest*, uint64> mapBytecodeHash;
-                    for ( size_t index = 0; index < listPlanned.size(); ++index )
+                    const vector<optional<uint64>>                  hashes = ShaderCompiler::findCurrentBytecodeHashes( descs );
+                    unordered_map<const ShaderCookRequest*, uint64> bytecodeHashMap;
+                    for ( size_t index = 0; index < plannedList.size(); ++index )
                     {
-                        if ( listHash[index].has_value() )
-                            mapBytecodeHash.emplace( listPlanned[index], *listHash[index] );
+                        if ( hashes[index].has_value() )
+                            bytecodeHashMap.emplace( plannedList[index], *hashes[index] );
                     }
-                    for ( const string& domain : listDomain )
+                    for ( const string& domain : domains )
                     {
                         const string binFolder = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binFolder;
-                        validateBinaryFolder( cookedDir.join( binFolder ), binFolder, mapFolder[binFolder], mapBytecodeHash, outListProblem );
+                        validateBinaryFolder( cookedDir.join( binFolder ), binFolder, folderMap[binFolder], bytecodeHashMap, outProblems );
                     }
                 }
             }
 
-            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderBatchCooker::cookShadersForPack`). */
-            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, RHIBackend targetFormat, PackShaderBinaryMap& outMapBinaryOrigin )
+            /** @brief 요청 @p requests 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 원본 · 출처 묶음을 @p outBinaryOriginMap 에 모읍니다(`ShaderBatchCooker::cookShadersForPack`). */
+            static void collectRequestedBinaries( const vector<ShaderCookRequest>& requests, RHIBackend targetFormat, PackShaderBinaryMap& outBinaryOriginMap )
             {
-                outMapBinaryOrigin.clear();
-                for ( const ShaderCookRequest& request : listRequest )
+                outBinaryOriginMap.clear();
+                for ( const ShaderCookRequest& request : requests )
                 {
                     const optional<BinarySlot> slot = findBinarySlot( request, targetFormat );
                     if ( slot.has_value() == false )
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    PackShaderBinary& binary = outMapBinaryOrigin[PathUtil::normalizePath( PathUtil::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
+                    PackShaderBinary& binary = outBinaryOriginMap[PathUtil::normalizePath( PathUtil::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
                     binary._sourceID         = PathUtil::normalizePath( request._shaderPath ).str();
-                    binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
+                    binary._origins.insert( binary._origins.end(), request._origins.begin(), request._origins.end() );
                 }
             }
 
@@ -801,13 +801,13 @@ namespace sw
             {
                 ShaderCompileDesc deviceDesc = desc;
                 RHIShaderRequest::applyDeviceDefines( deviceDesc, RHIAvailability::getStaticCapabilities( desc._targetFormat ) );
-                if ( deviceDesc._listDefine.size() > desc._listDefine.size() )
+                if ( deviceDesc._defines.size() > desc._defines.size() )
                     return deviceDesc;
                 return nullopt;
             }
 
-            /** @brief 컴파일 계획의 요청 한 줄입니다(`ShaderBatchCooker::writeCompilePlan`). @p listFormat 은 그 변형을 굽는 형식이다. */
-            static void writePlanRequest( JSONWriter& writer, const ShaderCompileDesc& desc, const vector<RHIBackend>& listFormat )
+            /** @brief 컴파일 계획의 요청 한 줄입니다(`ShaderBatchCooker::writeCompilePlan`). @p formats 은 그 변형을 굽는 형식이다. */
+            static void writePlanRequest( JSONWriter& writer, const ShaderCompileDesc& desc, const vector<RHIBackend>& formats )
             {
                 writer.beginObject();
                 writer.key( ShaderPlanKey::kSource );
@@ -817,10 +817,10 @@ namespace sw
                 writer.key( ShaderPlanKey::kStage );
                 writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
                 writer.key( ShaderPlanKey::kDefines );
-                writeDefineArray( writer, desc._listDefine );
+                writeDefineArray( writer, desc._defines );
                 writer.key( ShaderPlanKey::kFormats );
                 writer.beginArray();
-                for ( const RHIBackend format : listFormat )
+                for ( const RHIBackend format : formats )
                 {
                     writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
                 }
@@ -829,74 +829,74 @@ namespace sw
             }
 
             /** @brief 요청들을 셰이더 DDC 에만 굽습니다(`ShaderBatchCooker::bakeDevelopmentShaders` 의 본체). */
-            [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& listRequest )
+            [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& requests )
             {
                 const Stopwatch              watch;
                 const span<const RHIBackend> spanBackend = RHIAvailability::getScenarioBackends();
-                vector<ShaderCompileDesc>    listDesc;
-                ShaderBatchCooker::collectBakeVariants( listRequest, vector<RHIBackend>( spanBackend.begin(), spanBackend.end() ), listDesc );
-                const vector<uint8> listFailed  = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
+                vector<ShaderCompileDesc>    descs;
+                ShaderBatchCooker::collectBakeVariants( requests, vector<RHIBackend>( spanBackend.begin(), spanBackend.end() ), descs );
+                const vector<uint8> failedList  = ShaderCompiler::compileBatch( makeKey(), descs, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
                 uint32              failedCount = 0;
-                for ( size_t index = 0; index < listDesc.size(); ++index )
+                for ( size_t index = 0; index < descs.size(); ++index )
                 {
-                    if ( listFailed[index] == SW_FALSE )
+                    if ( failedList[index] == SW_FALSE )
                         continue;
                     ++failedCount;
-                    SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentShaderFailed", "Shader does not compile: '%#' %# (%#)", listDesc[index]._source.str(), listDesc[index]._entryPoint,
-                                     ShaderCooker::getSubfolderForFormat( listDesc[index]._targetFormat ) );
+                    SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentShaderFailed", "Shader does not compile: '%#' %# (%#)", descs[index]._source.str(), descs[index]._entryPoint,
+                                     ShaderCooker::getSubfolderForFormat( descs[index]._targetFormat ) );
                 }
-                SW_LOG_INFO_ID( "ShaderCooker.DevelopmentShadersBaked", "Development shaders baked for every scenario backend: %# request(s) from %# variant(s), %# failed, %# ms", listDesc.size(), listRequest.size(), failedCount,
+                SW_LOG_INFO_ID( "ShaderCooker.DevelopmentShadersBaked", "Development shaders baked for every scenario backend: %# request(s) from %# variant(s), %# failed, %# ms", descs.size(), requests.size(), failedCount,
                                 watch.getElapsed().toMilliseconds() );
                 return failedCount == 0;
             }
         };
     } // namespace
 
-    void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listBackend, vector<ShaderCompileDesc>& outListDesc )
+    void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& requests, const vector<RHIBackend>& backends, vector<ShaderCompileDesc>& outDescs )
     {
         const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
-        outListDesc.clear();
-        for ( const ShaderCookRequest& request : listRequest )
+        outDescs.clear();
+        for ( const ShaderCookRequest& request : requests )
         {
-            for ( const RHIBackend backend : listBackend )
+            for ( const RHIBackend backend : backends )
             {
                 if ( ShaderBatchCookerInternal::findBinarySlot( request, backend ).has_value() == false )
                     continue;
-                ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation );
+                ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._permutations );
                 // 능력이 없는 장치가 청하는 원래 요청도 남긴다.
                 optional<ShaderCompileDesc> deviceDesc = ShaderBatchCookerInternal::makeDeviceVariant( desc );
-                outListDesc.push_back( std::move( desc ) );
+                outDescs.push_back( std::move( desc ) );
                 if ( deviceDesc.has_value() )
-                    outListDesc.push_back( std::move( *deviceDesc ) );
+                    outDescs.push_back( std::move( *deviceDesc ) );
             }
         }
     }
 
     bool ShaderBatchCooker::bakeDevelopmentShaders()
     {
-        vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest, ShaderRequestUse::Development ) == false )
+        vector<ShaderCookRequest> requests;
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), requests, ShaderRequestUse::Development ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentRequestsUnavailable", "The development shader requests could not be collected (see the error above)" );
             return false;
         }
-        return ShaderBatchCookerInternal::bakeRequests( listRequest );
+        return ShaderBatchCookerInternal::bakeRequests( requests );
     }
 
     ShaderCookSummary ShaderBatchCooker::cookAllShaders( const AbsolutePath&       cookedDir,
                                                          const AbsolutePath&       contentRoot,
-                                                         const vector<RHIBackend>& listTargetFormat,
+                                                         const vector<RHIBackend>& targetFormats,
                                                          ShaderCookScope           scope )
     {
         // 표본은 빈 스테이징에만 굽는다 — 쿠커가 요청 밖의 바이너리를 지우므로 채워진 스테이징을 표본으로 덮으면 쿠킹본을 잃는다.
-        vector<ShaderCookSampleAxis> listSampleAxis;
+        vector<ShaderCookSampleAxis> sampleAxes;
         if ( scope == ShaderCookScope::Sample )
         {
-            vector<AbsolutePath> listExisting;
+            vector<AbsolutePath> existingList;
             // 폴더가 없으면 빈 스테이징이다. 있는데 다 훑지 못했으면 빈 것으로 보지 않는다(남은 쿠킹본을 표본이 지운다).
-            const bool                           bListed              = FileUtil::isFolder( cookedDir ) == false || FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive );
+            const bool                           bListed              = FileUtil::isFolder( cookedDir ) == false || FileUtil::collectFiles( cookedDir, "", existingList, ScanDepth::Recursive );
             const expected<ShaderCookSampleRule> rule                 = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
-            const bool                           bFreshFolderWithRule = cookedDir.empty() == false && bListed && listExisting.empty() && rule.has_value();
+            const bool                           bFreshFolderWithRule = cookedDir.empty() == false && bListed && existingList.empty() && rule.has_value();
             if ( bFreshFolderWithRule == false )
             {
                 if ( rule.has_value() == false )
@@ -905,128 +905,128 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
                 return ShaderCookSummary::makeFailed();
             }
-            listSampleAxis = rule->_listCoverAxis;
+            sampleAxes = rule->_coverAxes;
         }
 
-        vector<ShaderCookRequest> listRequest;
-        if ( ShaderBatchCookerInternal::collectRequests( contentRoot, listRequest ) == false )
+        vector<ShaderCookRequest> requests;
+        if ( ShaderBatchCookerInternal::collectRequests( contentRoot, requests ) == false )
             return ShaderCookSummary::makeFailed();
         if ( scope == ShaderCookScope::Sample )
         {
-            const size_t requestCount = listRequest.size();
-            listRequest               = selectSample( listRequest, listSampleAxis );
-            SW_LOG_INFO_ID( "ShaderCooker.SampleSelected", "Sample cook: %# of %# requests cover every value of the rule axes (%#)", listRequest.size(), requestCount, ShaderCookSampleRule::kConfigFile.getPath() );
+            const size_t requestCount = requests.size();
+            requests                  = selectSample( requests, sampleAxes );
+            SW_LOG_INFO_ID( "ShaderCooker.SampleSelected", "Sample cook: %# of %# requests cover every value of the rule axes (%#)", requests.size(), requestCount, ShaderCookSampleRule::kConfigFile.getPath() );
         }
-        return cookRequests( cookedDir, listRequest, listTargetFormat );
+        return cookRequests( cookedDir, requests, targetFormats );
     }
 
-    bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
-                                                PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem )
+    bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& reachedAssetSet,
+                                                PackShaderBinaryMap& outBinaryOriginMap, vector<string>& outProblems )
     {
         using Internal = ShaderBatchCookerInternal;
-        vector<ShaderCookRequest> listRequest;
-        if ( Internal::collectRequests( {}, listRequest ) == false )
+        vector<ShaderCookRequest> requests;
+        if ( Internal::collectRequests( {}, requests ) == false )
             return false;
         // 바이너리 표는 닿지 않은 요청까지 담는다. 팩 쿠커가 이 표로 싣지 않을 변형을 가른다(`PackCooker::isStrippedShaderVariant`).
-        Internal::collectRequestedBinaries( listRequest, targetFormat, outMapBinaryOrigin );
-        Internal::removeUnreachedRequests( uniqueReachedAsset, listRequest );
-        const vector<RHIBackend> listTargetFormat{ targetFormat };
-        if ( cookRequests( cookedDir, listRequest, listTargetFormat ).isClean() == false )
+        Internal::collectRequestedBinaries( requests, targetFormat, outBinaryOriginMap );
+        Internal::removeUnreachedRequests( reachedAssetSet, requests );
+        const vector<RHIBackend> targetFormats{ targetFormat };
+        if ( cookRequests( cookedDir, requests, targetFormats ).isClean() == false )
             return false;
-        Internal::validateCookRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
-        return outListProblem.empty();
+        Internal::validateCookRequests( cookedDir, requests, targetFormats, outProblems );
+        return outProblems.empty();
     }
 
     void ShaderCookSampleRule::validate( ValidationContext& context ) const
     {
-        if ( _listCoverAxis.empty() )
+        if ( _coverAxes.empty() )
         {
-            context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis needs at least one axis" );
+            context.addError( "ShaderCookSampleRule.Invalid", "_coverAxes needs at least one axis" );
             return;
         }
-        for ( size_t index = 1; index < _listCoverAxis.size(); ++index )
+        for ( size_t index = 1; index < _coverAxes.size(); ++index )
         {
-            if ( std::find( _listCoverAxis.begin(), _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ), _listCoverAxis[index] ) != _listCoverAxis.begin() + static_cast<ptrdiff_t>( index ) )
+            if ( std::find( _coverAxes.begin(), _coverAxes.begin() + static_cast<ptrdiff_t>( index ), _coverAxes[index] ) != _coverAxes.begin() + static_cast<ptrdiff_t>( index ) )
             {
-                context.addError( "ShaderCookSampleRule.Invalid", "_listCoverAxis takes each axis once" );
+                context.addError( "ShaderCookSampleRule.Invalid", "_coverAxes takes each axis once" );
                 return;
             }
         }
     }
 
-    vector<ShaderCookRequest> ShaderBatchCooker::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )
+    vector<ShaderCookRequest> ShaderBatchCooker::selectSample( const vector<ShaderCookRequest>& requests, const vector<ShaderCookSampleAxis>& axes )
     {
         // 축마다 이미 덮은 값. 값 글은 축 안에서만 견주므로 축끼리 섞이지 않는다.
-        vector<unordered_set<string>> listCovered( listAxis.size() );
-        vector<ShaderCookRequest>     listSample;
-        vector<string>                listValue;
-        for ( const ShaderCookRequest& request : listRequest )
+        vector<unordered_set<string>> coveredList( axes.size() );
+        vector<ShaderCookRequest>     samples;
+        vector<string>                values;
+        for ( const ShaderCookRequest& request : requests )
         {
             bool bAddsValue = false;
-            for ( size_t axisIndex = 0; axisIndex < listAxis.size(); ++axisIndex )
+            for ( size_t axisIndex = 0; axisIndex < axes.size(); ++axisIndex )
             {
-                listValue.clear();
-                switch ( listAxis[axisIndex] )
+                values.clear();
+                switch ( axes[axisIndex] )
                 {
                     case ShaderCookSampleAxis::Source:
                     {
-                        listValue.push_back( request._shaderPath );
+                        values.push_back( request._shaderPath );
                         break;
                     }
                     case ShaderCookSampleAxis::EntryPoint:
                     {
-                        StringBuilder<>::emplaceFormatTo( listValue, "%#|%#", request._shaderPath, request._entryPoint );
+                        StringBuilder<>::emplaceFormatTo( values, "%#|%#", request._shaderPath, request._entryPoint );
                         break;
                     }
                     case ShaderCookSampleAxis::Stage:
                     {
-                        listValue.push_back( to_string( static_cast<uint32>( request._stage ) ) );
+                        values.push_back( to_string( static_cast<uint32>( request._stage ) ) );
                         break;
                     }
                     case ShaderCookSampleAxis::PermutationDefine:
                     {
-                        if ( request._listPermutation.empty() )
-                            listValue.emplace_back(); // 퍼뮤테이션이 없는 갈래도 한 번 덮는다
-                        listValue.insert( listValue.end(), request._listPermutation.begin(), request._listPermutation.end() );
+                        if ( request._permutations.empty() )
+                            values.emplace_back(); // 퍼뮤테이션이 없는 갈래도 한 번 덮는다
+                        values.insert( values.end(), request._permutations.begin(), request._permutations.end() );
                         break;
                     }
                 }
-                for ( const string& value : listValue )
+                for ( const string& value : values )
                 {
-                    bAddsValue = listCovered[axisIndex].insert( value ).second || bAddsValue;
+                    bAddsValue = coveredList[axisIndex].insert( value ).second || bAddsValue;
                 }
             }
             if ( bAddsValue )
-                listSample.push_back( request );
+                samples.push_back( request );
         }
-        return listSample;
+        return samples;
     }
 
-    void ShaderBatchCooker::collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain )
+    void ShaderBatchCooker::collectCookedDomains( const vector<ShaderCookRequest>& requests, vector<string>& outDomains )
     {
-        outListDomain.clear();
-        unordered_set<string> uniqueDomain; // 목록은 처음 나온 순서를 지키고, 있는지는 집합으로 본다(요청 수 × 도메인 수를 훑지 않는다)
-        for ( const ShaderCookRequest& request : listRequest )
+        outDomains.clear();
+        unordered_set<string> domainSet; // 목록은 처음 나온 순서를 지키고, 있는지는 집합으로 본다(요청 수 × 도메인 수를 훑지 않는다)
+        for ( const ShaderCookRequest& request : requests )
         {
             const ShaderSourceID        source{ request._shaderPath }; // 도메인 값은 이 객체의 글을 가리킨다
             const optional<string_view> sourceDomain = source.getDomain();
             if ( sourceDomain.has_value() == false )
                 continue;
             string domain{ *sourceDomain };
-            if ( uniqueDomain.insert( domain ).second )
-                outListDomain.push_back( std::move( domain ) );
+            if ( domainSet.insert( domain ).second )
+                outDomains.push_back( std::move( domain ) );
         }
     }
 
-    void ShaderBatchCooker::validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
+    void ShaderBatchCooker::validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& targetFormats, vector<string>& outProblems )
     {
-        vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
+        vector<ShaderCookRequest> requests;
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), requests ) == false )
         {
-            outListProblem.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
+            outProblems.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
             return;
         }
-        ShaderBatchCookerInternal::validateCookRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
+        ShaderBatchCookerInternal::validateCookRequests( cookedDir, requests, targetFormats, outProblems );
     }
 
     bool ShaderBatchCooker::writeCompilePlan( const AbsolutePath& planFile )
@@ -1034,9 +1034,9 @@ namespace sw
         const AssetPaths&                    assetPaths  = engine::getSubsystem<AssetPaths>();
         const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
         const optional<ShaderSourceResolver> resolver    = ShaderSourceResolver::make( assetPaths );
-        vector<ShaderCookRequest>            listRequest;
+        vector<ShaderCookRequest>            requests;
         // 개발 요청은 배포 요청을 품고 보기 모드 · 메시지 변형을 더 든다 — 문법 검사(`shader-syntax-check`)가 그 define 도 한 번씩 컴파일한다.
-        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest, ShaderRequestUse::Development ) == false )
+        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, requests, ShaderRequestUse::Development ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanUnavailable", "The shader compile plan cannot be made: the include roots or the cook requests could not be resolved (see the error above)" );
             return false;
@@ -1061,10 +1061,10 @@ namespace sw
             writer.valueString( PathUtil::normalizePath( relative ).str() );
         }
         writer.endArray();
-        vector<ShaderMacroDefine> listEngineDefine;
-        ShaderCompiler::appendEngineDefines( listEngineDefine, enginePolicy );
+        vector<ShaderMacroDefine> engineDefines;
+        ShaderCompiler::appendEngineDefines( engineDefines, enginePolicy );
         writer.key( ShaderPlanKey::kEngineDefines );
-        ShaderBatchCookerInternal::writeDefineArray( writer, listEngineDefine );
+        ShaderBatchCookerInternal::writeDefineArray( writer, engineDefines );
         writer.key( ShaderPlanKey::kStages );
         writer.beginObject();
         for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
@@ -1080,15 +1080,15 @@ namespace sw
         }
         writer.endObject();
         // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자와 형식 define(`ShaderCompiler::appendTargetDefines`, 컴파일과 같은 함수). 이 플랫폼에서 낼 수 없는 형식은 뺀다.
-        vector<RHIBackend> listFormat;
+        vector<RHIBackend> formats;
         for ( const RHIBackend format : EnumRange<RHIBackend>{} )
         {
             if ( ShaderBackendParams::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
-                listFormat.push_back( format );
+                formats.push_back( format );
         }
         writer.key( ShaderPlanKey::kFormats );
         writer.beginObject();
-        for ( const RHIBackend format : listFormat )
+        for ( const RHIBackend format : formats )
         {
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
             writer.beginObject();
@@ -1107,12 +1107,12 @@ namespace sw
         writer.endObject();
         writer.key( ShaderPlanKey::kFormatDefines );
         writer.beginObject();
-        for ( const RHIBackend format : listFormat )
+        for ( const RHIBackend format : formats )
         {
-            vector<ShaderMacroDefine> listTargetDefine;
-            ShaderCompiler::appendTargetDefines( listTargetDefine, format );
+            vector<ShaderMacroDefine> targetDefines;
+            ShaderCompiler::appendTargetDefines( targetDefines, format );
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
-            ShaderBatchCookerInternal::writeDefineArray( writer, listTargetDefine );
+            ShaderBatchCookerInternal::writeDefineArray( writer, targetDefines );
         }
         writer.endObject();
         writer.key( ShaderPlanKey::kWgslFormat );
@@ -1132,18 +1132,18 @@ namespace sw
         // 장치 능력으로 define 이 느는 형식은 그 변형을 그 형식만의 요청으로 한 줄 더 적는다(`makeDeviceVariant` — 개발 굽기와 같은 규칙). 문법 검사가 그 define 도 컴파일한다.
         writer.key( ShaderPlanKey::kRequests );
         writer.beginArray();
-        vector<RHIBackend> listBaked;
-        for ( const ShaderCookRequest& request : listRequest )
+        vector<RHIBackend> bakedList;
+        for ( const ShaderCookRequest& request : requests )
         {
-            ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy, request._listPermutation );
-            listBaked.clear();
-            for ( const RHIBackend format : listFormat )
+            ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy, request._permutations );
+            bakedList.clear();
+            for ( const RHIBackend format : formats )
             {
                 if ( ShaderBatchCookerInternal::findBinarySlot( request, format ).has_value() )
-                    listBaked.push_back( format );
+                    bakedList.push_back( format );
             }
-            ShaderBatchCookerInternal::writePlanRequest( writer, desc, listBaked );
-            for ( const RHIBackend format : listBaked )
+            ShaderBatchCookerInternal::writePlanRequest( writer, desc, bakedList );
+            for ( const RHIBackend format : bakedList )
             {
                 desc._targetFormat                           = format; // define 은 형식과 무관하다(형식 define 은 위 칸) — 형식만 바꿔 그 형식의 장치 변형을 묻는다
                 const optional<ShaderCompileDesc> deviceDesc = ShaderBatchCookerInternal::makeDeviceVariant( desc );
@@ -1158,13 +1158,13 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanWriteFailed", "The shader compile plan could not be written to '%#'", planFile.str() );
             return false;
         }
-        SW_LOG_INFO_ID( "ShaderCooker.CompilePlanWritten", "Shader compile plan: %# request(s) -> '%#'", static_cast<uint32>( listRequest.size() ), planFile.str() );
+        SW_LOG_INFO_ID( "ShaderCooker.CompilePlanWritten", "Shader compile plan: %# request(s) -> '%#'", static_cast<uint32>( requests.size() ), planFile.str() );
         return true;
     }
 
     ShaderCookSummary ShaderBatchCooker::cookRequests( const AbsolutePath&              cookedDir,
-                                                       const vector<ShaderCookRequest>& listRequest,
-                                                       const vector<RHIBackend>&        listTargetFormat )
+                                                       const vector<ShaderCookRequest>& requests,
+                                                       const vector<RHIBackend>&        targetFormats )
     {
         using Internal = ShaderBatchCookerInternal;
         const Stopwatch     totalWatch;
@@ -1183,30 +1183,30 @@ namespace sw
         state._cookedDir = cookedDir;
 
         // 같은 바이너리 이름에 다른 define 이 오면 한 파일을 두 변형이 덮어 틀린 셰이더가 조용히 실린다 — 쿠킹 실패로 세고 뒤 요청은 굽지 않는다.
-        vector<uint8> listRejected( listRequest.size(), SW_FALSE );
-        for ( const ShaderBinaryNameCollision& collision : ShaderCooker::findBinaryNameCollisions( listRequest ) )
+        vector<uint8> rejectedList( requests.size(), SW_FALSE );
+        for ( const ShaderBinaryNameCollision& collision : ShaderCooker::findBinaryNameCollisions( requests ) )
         {
             ++state._summary._failedCount;
-            listRejected[collision._secondIndex] = SW_TRUE;
+            rejectedList[collision._secondIndex] = SW_TRUE;
             SW_LOG_ERROR_ID( "ShaderCooker.BinaryNameCollision", "Shader binary name %# of %# is claimed by two different define sets (request %# and %#) - the permutation hashes collide; rename a define",
-                             collision._fileName, listRequest[collision._secondIndex]._shaderPath, static_cast<uint64>( collision._firstIndex ), static_cast<uint64>( collision._secondIndex ) );
+                             collision._fileName, requests[collision._secondIndex]._shaderPath, static_cast<uint64>( collision._firstIndex ), static_cast<uint64>( collision._secondIndex ) );
         }
-        vector<Internal::FormatTask> listTask;
-        for ( size_t index = 0; index < listRequest.size(); ++index )
+        vector<Internal::FormatTask> tasks;
+        for ( size_t index = 0; index < requests.size(); ++index )
         {
-            if ( listRejected[index] == SW_FALSE )
-                Internal::planRequest( listRequest[index], listTargetFormat, state, listTask );
+            if ( rejectedList[index] == SW_FALSE )
+                Internal::planRequest( requests[index], targetFormats, state, tasks );
         }
         // 굽기 전에 할 일의 수를 알린다 — 빈 캐시에서는 한 시간 남짓 걸리는데 전체를 모르면 얼마나 남았는지 알 수 없었다(줄마다의 `CookedShader` 와 견준다).
-        SW_LOG_INFO_ID( "ShaderCooker.PlannedTasks", "Planned %# shader cook tasks from %# requests across %# format(s)", static_cast<uint32>( listTask.size() ), static_cast<uint32>( listRequest.size() ),
-                        static_cast<uint32>( listTargetFormat.size() ) );
-        vector<Internal::FormatResult> listResult;
+        SW_LOG_INFO_ID( "ShaderCooker.PlannedTasks", "Planned %# shader cook tasks from %# requests across %# format(s)", static_cast<uint32>( tasks.size() ), static_cast<uint32>( requests.size() ),
+                        static_cast<uint32>( targetFormats.size() ) );
+        vector<Internal::FormatResult> results;
         const Stopwatch                batchWatch;
-        Internal::cookTasks( listTask, state, listResult );
+        Internal::cookTasks( tasks, state, results );
         state._summary._compile = batchWatch.getElapsed();
-        Internal::logVariantOverlap( listTask, listResult );
-        Internal::logWebTextureLoss( listTask, listResult, state._enginePolicy );
-        Internal::mergeResults( listTask, listResult, state );
+        Internal::logVariantOverlap( tasks, results );
+        Internal::logWebTextureLoss( tasks, results, state._enginePolicy );
+        Internal::mergeResults( tasks, results, state );
         Internal::writeManifests( state );
         state._summary._total = totalWatch.getElapsed();
 

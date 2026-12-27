@@ -71,11 +71,11 @@ namespace sw
         {
             Entry             taken;
             ScopedLock<mutex> lock{ _mutex };
-            const auto        it = _mapKeyToEntry.find( key );
-            if ( it != _mapKeyToEntry.end() )
+            const auto        it = _keyToEntry.find( key );
+            if ( it != _keyToEntry.end() )
             {
                 taken = std::move( it->second );
-                _mapKeyToEntry.erase( it );
+                _keyToEntry.erase( it );
             }
             return taken;
         }
@@ -84,8 +84,8 @@ namespace sw
         [[nodiscard]] optional<AssetReadDigest> findDigest( const string& key, const AssetType* pAsset ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        it = _mapKeyToEntry.find( key );
-            if ( it == _mapKeyToEntry.end() || it->second._pAsset.get() != pAsset )
+            const auto        it = _keyToEntry.find( key );
+            if ( it == _keyToEntry.end() || it->second._pAsset.get() != pAsset )
                 return nullopt;
             return it->second._digest;
         }
@@ -94,21 +94,21 @@ namespace sw
         void assign( const string& key, Entry entry )
         {
             ScopedLock<mutex> lock{ _mutex };
-            std::swap( _mapKeyToEntry[key], entry );
+            std::swap( _keyToEntry[key], entry );
         }
 
         /** @brief 쥔 값을 모두 놓습니다(잠금 밖에서). */
         void clear()
         {
-            unordered_map<string, Entry> mapReleased;
+            unordered_map<string, Entry> releasedMap;
             ScopedLock<mutex>            lock{ _mutex };
-            mapReleased    = std::move( _mapKeyToEntry );
-            _mapKeyToEntry = unordered_map<string, Entry>{};
+            releasedMap = std::move( _keyToEntry );
+            _keyToEntry = unordered_map<string, Entry>{};
         }
 
     private:
-        mutable mutex                               _mutex;
-        unordered_map<string, Entry> _mapKeyToEntry SW_GUARDED_BY( _mutex );
+        mutable mutex                            _mutex;
+        unordered_map<string, Entry> _keyToEntry SW_GUARDED_BY( _mutex );
     };
 
     template <typename AssetType>
@@ -276,12 +276,12 @@ namespace sw
     }
 
     template <typename AssetType>
-    void SharedAssetCache<AssetType>::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
+    void SharedAssetCache<AssetType>::collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const
     {
         // 읽으며 남긴 바이트(객체 + 안쪽 컨테이너)다. 재지 않는 구성(배포본)은 객체 크기만 안다.
         const Table& table = *_pTable;
-        table.forEachLive( [&table, &outListEntry]( const string& key, const AssetType& /*asset*/, uint32 referenceCount )
-        { outListEntry.push_back( AssetMemoryEntry{ key, MathUtil::max<uint64>( sizeof( AssetType ), table.findLoadedBytes( key ) ), 0, referenceCount } ); } );
+        table.forEachLive( [&table, &outEntries]( const string& key, const AssetType& /*asset*/, uint32 referenceCount )
+        { outEntries.push_back( AssetMemoryEntry{ key, MathUtil::max<uint64>( sizeof( AssetType ), table.findLoadedBytes( key ) ), 0, referenceCount } ); } );
     }
 
     template <typename AssetType>

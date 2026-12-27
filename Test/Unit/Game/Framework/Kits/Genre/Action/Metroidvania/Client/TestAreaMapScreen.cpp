@@ -75,12 +75,12 @@ SW_TEST_CASE( AreaMapScreenTest, CollectsDiscoveredRoomsWithTheirState )
     (void)graph.enterArea( hashed_string( "kitchen" ) );
     (void)graph.discoverArea( hashed_string( "cellar" ) );
 
-    const vector<AreaMapRoom> listRoom = AreaMapRoom::collect(graph, hashed_string( "kitchen" ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listRoom.size() );
-    SW_EXPECT_TRUE( listRoom[0]._state == AreaMapRoomState::Visited );
-    SW_EXPECT_TRUE( listRoom[1]._state == AreaMapRoomState::Current );
-    SW_EXPECT_TRUE( listRoom[2]._state == AreaMapRoomState::Discovered );
-    SW_EXPECT_NEAR( 15.0f, listRoom[1]._max._x, kTolerance );
+    const vector<AreaMapRoom> rooms = AreaMapRoom::collect(graph, hashed_string( "kitchen" ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), rooms.size() );
+    SW_EXPECT_TRUE( rooms[0]._state == AreaMapRoomState::Visited );
+    SW_EXPECT_TRUE( rooms[1]._state == AreaMapRoomState::Current );
+    SW_EXPECT_TRUE( rooms[2]._state == AreaMapRoomState::Discovered );
+    SW_EXPECT_NEAR( 15.0f, rooms[1]._max._x, kTolerance );
 }
 
 /** @brief [AreaMapScreenTest] 방은 스타일 클래스를 가진 칸으로 놓이고 표시는 그 위에 온다. 다시 지으면 쌓이지 않는다 */
@@ -92,11 +92,11 @@ SW_TEST_CASE( AreaMapScreenTest, PopulatePlacesRoomsThenMarkers )
     AreaMapRoom room;
     room._max   = float2{ 20.0f, 10.0f };
     room._state = AreaMapRoomState::Current;
-    desc._listRoom.push_back( room );
+    desc._rooms.push_back( room );
     AreaMapMarker marker;
     marker._position = float2{ 0.0f, 10.0f };
     marker._label    = "Shop";
-    desc._listMarker.push_back( marker );
+    desc._markers.push_back( marker );
 
     SW_REQUIRE_TRUE( desc.populateMap( map ) );
     SW_REQUIRE_TRUE( desc.populateMap( map ) );

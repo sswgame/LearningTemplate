@@ -51,7 +51,7 @@ namespace sw
         /** @brief 대시가 열렸는지(`dash` 값이 0이 아닌 능력을 얻었는지) 반환합니다. */
         bool canDash() const;
 
-        const vector<hashed_string>& getAbilities() const { return _listAbility; }
+        const vector<hashed_string>& getAbilities() const { return _abilityList; }
 
         /** @brief 능력의 `<Motor>` 에 쓸 수 있는 이름인지 반환합니다(카탈로그가 읽을 때 오타를 알립니다). */
         static bool isMotorSettingName( const hashed_string& name );
@@ -59,6 +59,6 @@ namespace sw
     private:
         const MetroidvaniaCatalog* _pCatalog;
         PlatformerSettings         _baseSettings;
-        vector<hashed_string>      _listAbility{}; ///< 얻은 순서. 세이브에 싣지 않고 읽은 뒤 `GameFlags` 에서 `restoreFromFlags` 로 되살린다(플래그가 정본이다)
+        vector<hashed_string>      _abilityList{}; ///< 얻은 순서. 세이브에 싣지 않고 읽은 뒤 `GameFlags` 에서 `restoreFromFlags` 로 되살린다(플래그가 정본이다)
     };
 } // namespace sw

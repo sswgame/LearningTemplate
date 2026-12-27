@@ -111,12 +111,12 @@ namespace sw
 
         ServiceStoreResult getLastReloadResult() const { return _lastReloadResult; }
         ServiceStoreResult getLastSetResult() const { return _lastSetResult; }
-        int32              getValueCount() const { return static_cast<int32>( _mapEntry.size() ); }
+        int32              getValueCount() const { return static_cast<int32>( _entryMap.size() ); }
 
         static const ServiceRecordTable<RemoteConfigValue>& getTable(); ///< "remote_config"
         static bool                                         isValidKey( string_view key );
         /** @brief 실험 값 `이름:비중;이름:비중` 을 읽습니다. 이름 규칙, 비중(1 이상), 합 10000, 같은 이름 두 번이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseVariants( string_view text, vector<RemoteConfigVariant>& outListVariant );
+        [[nodiscard]] static bool parseVariants( string_view text, vector<RemoteConfigVariant>& outVariants );
         /** @brief 계정의 출시 버킷(0..9999)입니다. `isFeatureEnabled` 가 비율과 비교합니다. */
         static int32 computeRolloutBucket( string_view flag, uint64 accountID );
 
@@ -129,7 +129,7 @@ namespace sw
 
         const Entry* findEntry( string_view key, RemoteConfigValueType type ) const;
         void         computeSnapshotHash();
-        void         onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry );
+        void         onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutEntryMap );
         void         onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version );
         /** @brief 테이블 전체를 읽습니다(저장소 스레드). */
         static ServiceStoreRead<map<string, Entry>> readTable( IServiceStoreConnection& connection );
@@ -138,8 +138,8 @@ namespace sw
                                                     uint64 expectedVersion );
 
     private:
-        map<string, Entry> _mapEntry;
-        map<string, Entry> _mapSetDuringReload; ///< 다시 읽기를 맡긴 뒤 끝난 바꾸기. 늦게 끝난 다시 읽기가 이 서버의 새 값을 옛 값으로 덮지 않게 키마다 버전이 높은 쪽을 남긴다
+        map<string, Entry> _entryMap;
+        map<string, Entry> _setDuringReloadMap; ///< 다시 읽기를 맡긴 뒤 끝난 바꾸기. 늦게 끝난 다시 읽기가 이 서버의 새 값을 옛 값으로 덮지 않게 키마다 버전이 높은 쪽을 남긴다
         uint64             _snapshotHash;
         PROPERTY( Transient )
         ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소). 테스트만 개발 구성 칸으로 읽는다

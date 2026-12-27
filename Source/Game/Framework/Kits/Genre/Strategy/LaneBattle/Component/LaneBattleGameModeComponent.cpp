@@ -60,13 +60,13 @@ namespace sw
         const LaneBattleCatalog* const pCatalog = _match.getCatalog();
         if ( pCatalog == nullptr || _match.getChampions().empty() )
             return kNoLaneIndex;
-        const int32                    player  = getLocalPlayer();
-        const LaneChampion&            self    = _match.getChampions()[static_cast<size_t>( player )];
-        const hashed_string            pick    = _match.getDraft().findPick( self._team, self._team, player % pCatalog->getRules()._teamSize );
-        const vector<LaneChampionDef>& listDef = pCatalog->getChampions().getAll();
-        for ( int32 index = 0; index < static_cast<int32>( listDef.size() ); ++index )
+        const int32                    player = getLocalPlayer();
+        const LaneChampion&            self   = _match.getChampions()[static_cast<size_t>( player )];
+        const hashed_string            pick   = _match.getDraft().findPick( self._team, self._team, player % pCatalog->getRules()._teamSize );
+        const vector<LaneChampionDef>& defs   = pCatalog->getChampions().getAll();
+        for ( int32 index = 0; index < static_cast<int32>( defs.size() ); ++index )
         {
-            if ( listDef[static_cast<size_t>( index )]._id == pick )
+            if ( defs[static_cast<size_t>( index )]._id == pick )
                 return index;
         }
         return kNoLaneIndex;
@@ -84,10 +84,10 @@ namespace sw
 
     float32 LaneBattleGameModeComponent::findLastCastX() const
     {
-        const vector<LaneCommand>& listCommand = _match.getCommandLog();
-        for ( size_t index = listCommand.size(); index > 0; --index )
+        const vector<LaneCommand>& commands = _match.getCommandLog();
+        for ( size_t index = commands.size(); index > 0; --index )
         {
-            const LaneCommand& command = listCommand[index - 1];
+            const LaneCommand& command = commands[index - 1];
             if ( command._type == LaneCommandType::Cast && command._champion == getLocalPlayer() )
                 return command._point._x;
         }
@@ -240,10 +240,10 @@ namespace sw
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.
         uint32              seed      = _match.getSeed();
         uint32              stepCount = _match.getStepCount();
-        vector<LaneCommand> listLog   = _match.getCommandLog();
+        vector<LaneCommand> logs      = _match.getCommandLog();
         io.value( seed );
         io.value( stepCount );
-        io.list( listLog, sizeof( uint32 ), [&io]( LaneCommand& command )
+        io.list( logs, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
             io.enumValue( command._type, LaneCommandType::Guard );
             io.value( command._champion );
@@ -255,7 +255,7 @@ namespace sw
             io.value( command._step );
         } );
         if ( io.isOk() && io.isWriting() == false )
-            io.validate( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, listLog, stepCount ) );
+            io.validate( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, logs, stepCount ) );
         if ( io.isOk() )
             io.end();
     }

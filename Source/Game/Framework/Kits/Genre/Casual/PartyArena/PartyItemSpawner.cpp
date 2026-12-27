@@ -38,11 +38,11 @@ namespace sw
         if ( bSettingsRead == false )
             return XMLElementReadResult::makeFailed();
         applySettings( settings );
-        using Element                          = XMLCatalogElement<PartyItemSpawner>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<PartyItemSpawner>;
+        static constexpr Element kElements[] = {
             Element::of<&PartyItemSpawner::loadSpawn>( "Spawn" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )

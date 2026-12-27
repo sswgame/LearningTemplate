@@ -57,9 +57,9 @@ SW_TEST_CASE( FileWatcherTest, ConsecutiveDuplicatesCollapse )
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
 
-    sw::vector<sw::FileChangeEvent> listEvent;
-    SW_EXPECT_EQUAL( 1u, watcher.pollEvents( listEvent )._eventCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listEvent.size() );
+    sw::vector<sw::FileChangeEvent> events;
+    SW_EXPECT_EQUAL( 1u, watcher.pollEvents( events )._eventCount );
+    SW_EXPECT_EQUAL( size_t{ 1 }, events.size() );
 }
 
 /**
@@ -75,16 +75,16 @@ SW_TEST_CASE( FileWatcherTest, NonConsecutiveDuplicatesAreKept )
     watcher.push( sw::FileWatcherAction::Modified, "b.txt" );
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
 
-    sw::vector<sw::FileChangeEvent> listEvent;
-    SW_EXPECT_EQUAL( 3u, watcher.pollEvents( listEvent )._eventCount );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listEvent.size() );
+    sw::vector<sw::FileChangeEvent> events;
+    SW_EXPECT_EQUAL( 3u, watcher.pollEvents( events )._eventCount );
+    SW_EXPECT_EQUAL( size_t{ 3 }, events.size() );
 
     // 같은 파일이라도 동작이 다르면 접지 않는다.
     watcher.push( sw::FileWatcherAction::Added, "c.txt" );
     watcher.push( sw::FileWatcherAction::Removed, "c.txt" );
 
-    listEvent.clear();
-    SW_EXPECT_EQUAL( 2u, watcher.pollEvents( listEvent )._eventCount );
+    events.clear();
+    SW_EXPECT_EQUAL( 2u, watcher.pollEvents( events )._eventCount );
 }
 
 /**
@@ -106,21 +106,21 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
         watcher.push( sw::FileWatcherAction::Modified, filename.view() );
     }
 
-    sw::vector<sw::FileChangeEvent> listEvent;
-    const uint32                    polled = watcher.pollEvents( listEvent )._eventCount;
+    sw::vector<sw::FileChangeEvent> events;
+    const uint32                    polled = watcher.pollEvents( events )._eventCount;
 
     // 상한만큼 담기고, 버린 것을 알리는 합성 리스캔 하나가 더 붙는다.
     SW_EXPECT_TRUE_MSG( polled < kPushCount, "the queue cap did not apply - the queue grew without bound" );
-    SW_EXPECT_EQUAL( static_cast<uint32>( listEvent.size() ), polled );
+    SW_EXPECT_EQUAL( static_cast<uint32>( events.size() ), polled );
 
-    const sw::FileChangeEvent& rescanEvent = listEvent.back();
+    const sw::FileChangeEvent& rescanEvent = events.back();
     SW_EXPECT_TRUE_MSG( rescanEvent.isRescan(), "the synthetic rescan has a file name - consumers would read it as an ordinary change" );
     SW_EXPECT_TRUE( rescanEvent._action == sw::FileWatcherAction::Modified );
     SW_EXPECT_EQUAL( sw::test::makeScratchPath( "root" ).str(), rescanEvent._folder );
 
     // 리스캔은 한 번만 알린다 — 다음 폴링에는 남아 있지 않다.
-    listEvent.clear();
-    SW_EXPECT_EQUAL( 0u, watcher.pollEvents( listEvent )._eventCount );
+    events.clear();
+    SW_EXPECT_EQUAL( 0u, watcher.pollEvents( events )._eventCount );
 }
 
 /**
@@ -136,19 +136,19 @@ SW_TEST_CASE( FileWatcherTest, SameNameInDifferentDirectoriesIsNotCollapsed )
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/ui", "config.json" );
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/audio", "config.json" );
 
-    sw::vector<sw::FileChangeEvent> listEvent;
-    const uint32                    count = watcher.pollEvents( listEvent )._eventCount;
+    sw::vector<sw::FileChangeEvent> events;
+    const uint32                    count = watcher.pollEvents( events )._eventCount;
 
     SW_REQUIRE_EQUAL( 2u, count );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_EQUAL( sw::string( "assets/ui" ), listEvent[0]._folder );
-    SW_EXPECT_EQUAL( sw::string( "assets/audio" ), listEvent[1]._folder );
+    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
+    SW_EXPECT_EQUAL( sw::string( "assets/ui" ), events[0]._folder );
+    SW_EXPECT_EQUAL( sw::string( "assets/audio" ), events[1]._folder );
 
     // 같은 디렉터리의 같은 이름은 그대로 접힌다.
-    sw::vector<sw::FileChangeEvent> listSecond;
+    sw::vector<sw::FileChangeEvent> seconds;
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/ui", "config.json" );
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/ui", "config.json" );
-    SW_EXPECT_EQUAL( 1u, watcher.pollEvents( listSecond )._eventCount );
+    SW_EXPECT_EQUAL( 1u, watcher.pollEvents( seconds )._eventCount );
 }
 
 /**
@@ -164,15 +164,15 @@ SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
     watcher.loseWatch();
 
-    sw::vector<sw::FileChangeEvent> listEvent;
-    const sw::FileWatchPollResult   lost = watcher.pollEvents( listEvent );
+    sw::vector<sw::FileChangeEvent> events;
+    const sw::FileWatchPollResult   lost = watcher.pollEvents( events );
     SW_EXPECT_TRUE_MSG( lost._bWatchLost, "the lost watch was not reported in the poll result" );
     SW_REQUIRE_EQUAL( 2u, lost._eventCount );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listEvent.size() );
-    SW_EXPECT_TRUE_MSG( listEvent.back().isRescan(), "no synthetic rescan followed the lost watch" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, events.size() );
+    SW_EXPECT_TRUE_MSG( events.back().isRescan(), "no synthetic rescan followed the lost watch" );
 
-    listEvent.clear();
-    const sw::FileWatchPollResult after = watcher.pollEvents( listEvent );
+    events.clear();
+    const sw::FileWatchPollResult after = watcher.pollEvents( events );
     SW_EXPECT_TRUE_MSG( after._bWatchLost == false, "the lost watch was reported twice" );
     SW_EXPECT_EQUAL( 0u, after._eventCount );
 }

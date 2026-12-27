@@ -62,22 +62,22 @@ SW_TEST_CASE( LockOnSelectorTest, PriorityWins )
 SW_TEST_CASE( LockOnSelectorTest, CycleMovesSideways )
 {
     LockOnSelector                selector;
-    const vector<LockOnCandidate> listCandidate = {
+    const vector<LockOnCandidate> candidates = {
         makeCandidate( 1, -4.0f, 10.0f ),
         makeCandidate( 2, 0.0f, 10.0f ),
         makeCandidate( 3, 2.0f, 10.0f ),
         makeCandidate( 4, 5.0f, 10.0f ),
         makeCandidate( 5, 1.0f, 10.0f, 0.0f, SW_FALSE ),
     };
-    SW_REQUIRE_EQUAL( uint64( 2 ), selector.pickBest( kEye, kForward, listCandidate ) );
+    SW_REQUIRE_EQUAL( uint64( 2 ), selector.pickBest( kEye, kForward, candidates ) );
 
-    SW_EXPECT_EQUAL( uint64( 3 ), selector.cycle( kEye, kForward, listCandidate, 1 ) );
-    SW_EXPECT_EQUAL( uint64( 4 ), selector.cycle( kEye, kForward, listCandidate, 1 ) );
-    SW_EXPECT_EQUAL( uint64( 4 ), selector.cycle( kEye, kForward, listCandidate, 1 ) ); // 더 오른쪽이 없다
-    SW_EXPECT_EQUAL( uint64( 3 ), selector.cycle( kEye, kForward, listCandidate, -1 ) );
-    SW_EXPECT_EQUAL( uint64( 2 ), selector.cycle( kEye, kForward, listCandidate, -1 ) ); // 가려진 5 를 건너뛴다
-    SW_EXPECT_EQUAL( uint64( 1 ), selector.cycle( kEye, kForward, listCandidate, -1 ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), selector.cycle( kEye, kForward, listCandidate, -1 ) );
+    SW_EXPECT_EQUAL( uint64( 3 ), selector.cycle( kEye, kForward, candidates, 1 ) );
+    SW_EXPECT_EQUAL( uint64( 4 ), selector.cycle( kEye, kForward, candidates, 1 ) );
+    SW_EXPECT_EQUAL( uint64( 4 ), selector.cycle( kEye, kForward, candidates, 1 ) ); // 더 오른쪽이 없다
+    SW_EXPECT_EQUAL( uint64( 3 ), selector.cycle( kEye, kForward, candidates, -1 ) );
+    SW_EXPECT_EQUAL( uint64( 2 ), selector.cycle( kEye, kForward, candidates, -1 ) ); // 가려진 5 를 건너뛴다
+    SW_EXPECT_EQUAL( uint64( 1 ), selector.cycle( kEye, kForward, candidates, -1 ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), selector.cycle( kEye, kForward, candidates, -1 ) );
 }
 
 /** @brief [LockOnSelectorTest] 유지: 잡은 뒤에는 더 먼 거리까지 유지하고, 넘거나 사라지면 풀린다 */
@@ -100,14 +100,14 @@ SW_TEST_CASE( LockOnSelectorTest, UpdateKeepsUntilBreakDistance )
 SW_TEST_CASE( LockOnSelectorTest, HiddenGrace )
 {
     LockOnSelector                selector;
-    const vector<LockOnCandidate> listHidden  = { makeCandidate( 1, 0.0f, 5.0f, 0.0f, SW_FALSE ) };
-    const vector<LockOnCandidate> listVisible = { makeCandidate( 1, 0.0f, 5.0f ) };
-    SW_REQUIRE_EQUAL( uint64( 1 ), selector.pickBest( kEye, kForward, listVisible ) );
+    const vector<LockOnCandidate> hiddenList  = { makeCandidate( 1, 0.0f, 5.0f, 0.0f, SW_FALSE ) };
+    const vector<LockOnCandidate> visibleList = { makeCandidate( 1, 0.0f, 5.0f ) };
+    SW_REQUIRE_EQUAL( uint64( 1 ), selector.pickBest( kEye, kForward, visibleList ) );
 
-    SW_EXPECT_TRUE( selector.update( kEye, listHidden, 0.9f ) );
-    SW_EXPECT_TRUE( selector.update( kEye, listVisible, 0.1f ) );
-    SW_EXPECT_TRUE( selector.update( kEye, listHidden, 0.9f ) ); // 다시 센다
-    SW_EXPECT_FALSE( selector.update( kEye, listHidden, 0.2f ) );
+    SW_EXPECT_TRUE( selector.update( kEye, hiddenList, 0.9f ) );
+    SW_EXPECT_TRUE( selector.update( kEye, visibleList, 0.1f ) );
+    SW_EXPECT_TRUE( selector.update( kEye, hiddenList, 0.9f ) ); // 다시 센다
+    SW_EXPECT_FALSE( selector.update( kEye, hiddenList, 0.2f ) );
     SW_EXPECT_FALSE( selector.hasTarget() );
 }
 
@@ -137,9 +137,9 @@ SW_TEST_CASE( LockOnSelectorTest, StateRoundTrips )
     SW_EXPECT_EQUAL( uint64( 1 ), restored.getTarget() );
     SW_EXPECT_FALSE( restored.update( kEye, { makeCandidate( 1, 0.0f, 5.0f, 0.0f, SW_FALSE ) }, 0.2f ) ); // 숨은 시간을 이어 간다
 
-    vector<uint8> listBroken = StateIOTestUtil::computeStateBytes( selector ); // 마지막 칸(숨은 시간)을 음수로 덮는다
-    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listBroken, listBroken.size() - sizeof( float32 ), -1.0f ) );
-    Archive brokenReading( listBroken.data(), listBroken.size() );
+    vector<uint8> brokenList = StateIOTestUtil::computeStateBytes( selector ); // 마지막 칸(숨은 시간)을 음수로 덮는다
+    SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( brokenList, brokenList.size() - sizeof( float32 ), -1.0f ) );
+    Archive brokenReading( brokenList.data(), brokenList.size() );
     SW_EXPECT_FALSE( selector.readState( brokenReading ) );
     SW_EXPECT_EQUAL( uint64( 1 ), selector.getTarget() );
 }

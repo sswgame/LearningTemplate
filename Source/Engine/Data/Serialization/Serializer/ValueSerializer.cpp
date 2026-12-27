@@ -100,14 +100,14 @@ namespace sw
                     return;
                 }
 
-                vector<hashed_string> listName;
-                const int64           unnamedBits = enumInfo.collectFlagNames( value, listName );
-                vector<uint32>        listNameHash;
-                listNameHash.reserve( listName.size() );
+                vector<hashed_string> names;
+                const int64           unnamedBits = enumInfo.collectFlagNames( value, names );
+                vector<uint32>        nameHashes;
+                nameHashes.reserve( names.size() );
                 bool bUnhashed = false;
-                for ( const hashed_string& name : listName )
+                for ( const hashed_string& name : names )
                 {
-                    listNameHash.push_back( name.getHash() );
+                    nameHashes.push_back( name.getHash() );
                     bUnhashed = bUnhashed || name.getHash() == 0;
                 }
                 if ( bUnhashed )
@@ -116,9 +116,9 @@ namespace sw
                     appendEnumEntry( buffer, 0, value );
                     return;
                 }
-                VectorUtil::sort( listNameHash );
-                ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( listNameHash.size() + ( unnamedBits != 0 ? 1 : 0 ) ) );
-                for ( const uint32 nameHash : listNameHash )
+                VectorUtil::sort( nameHashes );
+                ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( nameHashes.size() + ( unnamedBits != 0 ? 1 : 0 ) ) );
+                for ( const uint32 nameHash : nameHashes )
                 {
                     appendEnumEntry( buffer, nameHash, 0 );
                 }
@@ -138,16 +138,16 @@ namespace sw
             }
 
             /** @brief 열거자 항목 하나를 읽습니다. 이름을 모르면 `outKnown` 이 false 이고 바이트는 읽었습니다. 바이트가 모자라면 false 입니다. */
-            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& outbKnown )
+            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& bOutKnown )
             {
                 uint32 nameHash{ 0 };
                 if ( readUint32( pData, dataSize, inoutOffset, nameHash ) == false )
                     return false;
-                outbKnown = true;
+                bOutKnown = true;
                 if ( nameHash == 0 )
                     return readInt64( pData, dataSize, inoutOffset, outValue );
-                outbKnown = enumInfo.findValueByNameHash( nameHash, outValue );
-                if ( outbKnown == false )
+                bOutKnown = enumInfo.findValueByNameHash( nameHash, outValue );
+                if ( bOutKnown == false )
                     warnUnknownEnumeratorOnce( enumInfo, nameHash );
                 return true;
             }
@@ -312,35 +312,35 @@ namespace sw
             {
             public:
                 ContainerWriter( vector<uint8>& buffer, const SerializeContext& context, const NestedContainerInfo& shape )
-                    : _listBuffer{ buffer }
+                    : _buffers{ buffer }
                     , _context{ context }
                     , _shape{ shape }
                     , _bAllWritten{ SW_TRUE }
                 {
                 }
 
-                void beginSequence( const size_t elementCount ) override { ByteOrderCodec::appendUint32( _listBuffer, static_cast<uint32>( elementCount ) ); }
+                void beginSequence( const size_t elementCount ) override { ByteOrderCodec::appendUint32( _buffers, static_cast<uint32>( elementCount ) ); }
                 void endSequence() override {}
-                void beginMap( const size_t entryCount ) override { ByteOrderCodec::appendUint32( _listBuffer, static_cast<uint32>( entryCount ) ); }
+                void beginMap( const size_t entryCount ) override { ByteOrderCodec::appendUint32( _buffers, static_cast<uint32>( entryCount ) ); }
                 void endMap() override {}
                 void beginMapEntry( const ValueAddress key, const hashed_string& keyTypeName ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _listBuffer, _context, _shape.findBinding( keyTypeName ) ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( key, keyTypeName, _buffers, _context, _shape.findBinding( keyTypeName ) ) );
                 }
                 void endMapEntry() override {}
                 void beginNestedContainer( ContainerSlot ) override {}
                 void endNestedContainer( ContainerSlot ) override {}
-                void writeOwnedPointer( const ObjectAddress object ) override { recordWritten( writeOwnedPointerBinary( object, _listBuffer, _context ) ); }
+                void writeOwnedPointer( const ObjectAddress object ) override { recordWritten( writeOwnedPointerBinary( object, _buffers, _context ) ); }
 
                 // 값 구조체도 값 하나를 적는 경로로 적는다. 등록된 바이너리 핸들러가 구조체보다 먼저다(`serializeValueBinary` 의 순서).
                 void writeValueObject( const ValueAddress value, const hashed_string& typeName, const TypeInfo&, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _buffers, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 void writeScalar( const ValueAddress value, const hashed_string& typeName, ContainerSlot ) override
                 {
-                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _listBuffer, _context, _shape.findBinding( typeName ) ) );
+                    recordWritten( ValueSerializer::serializeValueBinary( value, typeName, _buffers, _context, _shape.findBinding( typeName ) ) );
                 }
 
                 /** @brief 원소 · 키 · 값을 하나도 빠짐없이 썼는가입니다. 방문자의 콜백은 결과를 돌려주지 못하므로 여기에 모읍니다. */
@@ -354,7 +354,7 @@ namespace sw
                 }
 
             private:
-                vector<uint8>&          _listBuffer;
+                vector<uint8>&          _buffers;
                 const SerializeContext& _context;
                 NestedContainerInfo     _shape;
                 uint8                   _bAllWritten : 1;
@@ -366,7 +366,7 @@ namespace sw
             public:
                 ContainerReader( const uint8* pData, const size_t dataSize, size_t* pInOutOffset, const SerializeContext& context, const BinaryWireVersion wireVersion,
                                  const NestedContainerInfo& shape )
-                    : _listOpenCount{}
+                    : _openCounts{}
                     , _pData{ pData }
                     , _dataSize{ dataSize }
                     , _pInOutOffset{ pInOutOffset }
@@ -382,8 +382,8 @@ namespace sw
                 ContainerReadResult forEachElement( const ContainerElementVisitDelegate& visit ) override
                 {
                     // 원소가 또 컨테이너면 그 안에서 begin* 이 다시 쌓으므로, 이 컨테이너의 수는 돌기 전에 꺼낸다.
-                    const uint32 elementCount = _listOpenCount.back();
-                    _listOpenCount.pop_back();
+                    const uint32 elementCount = _openCounts.back();
+                    _openCounts.pop_back();
                     ContainerReadResult total{ ContainerReadResult::Read };
                     for ( uint32 elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
@@ -413,7 +413,7 @@ namespace sw
                     // 원소마다 적어도 한 바이트다. 남은 바이트보다 많은 원소 수는 거짓이다(손상된 개수 필드 하나로 큰 할당을 하지 않는다).
                     if ( _dataSize - *_pInOutOffset < count )
                         return ContainerReadResult::StreamBroken;
-                    _listOpenCount.push_back( count );
+                    _openCounts.push_back( count );
                     outCountHint = count;
                     return ContainerReadResult::Read;
                 }
@@ -440,7 +440,7 @@ namespace sw
                 }
 
             private:
-                small_vector<uint32, 4> _listOpenCount;
+                small_vector<uint32, 4> _openCounts;
                 const uint8*            _pData;
                 size_t                  _dataSize;
                 size_t*                 _pInOutOffset;
@@ -566,7 +566,7 @@ namespace sw
         return codecs;
     }
 
-    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& listBuffer, const SerializeContext& context,
+    bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, vector<uint8>& buffers, const SerializeContext& context,
                                                 const ReflectValueBinding* pBinding )
     {
         const void* const                            pValuePointer = value.get();
@@ -574,30 +574,30 @@ namespace sw
         const SerializeContext::BinaryWriteFunction* pWriter       = codecs.findBinaryWriter( context );
         if ( pWriter != nullptr )
         {
-            ( *pWriter )( pValuePointer, listBuffer );
+            ( *pWriter )( pValuePointer, buffers );
             return true;
         }
 
         if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
         {
             // 값이 아니라 열거자 정체성(이름 해시)으로 싣는다. 값으로 실으면 열거자 순서가 바뀔 때 세이브와 스냅샷의 뜻이 바뀐다.
-            ValueSerializerInternal::writeEnumBinary( *pEnumInfo, value, listBuffer );
+            ValueSerializerInternal::writeEnumBinary( *pEnumInfo, value, buffers );
             return true;
         }
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
-            { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
+            return ValueSerializerInternal::writeSizedBlock( buffers, [&]
+            { return BinarySerializer::serialize( pValuePointer, *pStructInfo, buffers, {}, context ); } );
         }
 
         const SerializeContext::TextWriteFunction* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
             const string text = ( *pTextWriter )( pValuePointer );
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
+            return ValueSerializerInternal::writeSizedBlock( buffers, [&]
             {
-                listBuffer.insert( listBuffer.end(), text.begin(), text.end() );
+                buffers.insert( buffers.end(), text.begin(), text.end() );
                 return true;
             } );
         }
@@ -605,9 +605,9 @@ namespace sw
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
+            return ValueSerializerInternal::writeSizedBlock( buffers, [&]
             {
-                StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
+                StateIO::writeStateValue( codecs._pStateValue, pValuePointer, buffers );
                 return true;
             } );
         }
@@ -663,9 +663,9 @@ namespace sw
     }
 
     bool ValueSerializer::serializeNestedContainerBinary( ValueAddress container, const NestedContainerInfo& nested,
-                                                          vector<uint8>& listBuffer, const SerializeContext& context )
+                                                          vector<uint8>& buffers, const SerializeContext& context )
     {
-        ValueSerializerInternal::ContainerWriter writer( listBuffer, context, nested );
+        ValueSerializerInternal::ContainerWriter writer( buffers, context, nested );
         ContainerVisitor::write( container, nested, writer, context );
         return writer.isAllWritten();
     }

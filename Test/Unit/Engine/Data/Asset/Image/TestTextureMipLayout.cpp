@@ -20,7 +20,7 @@ using namespace sw;
 /** @brief [TextureMipLayoutTest] BC1 · BC7 · RGBA8 · ASTC 에서 밉 구간이 이어져 있고, 크기가 블록 셈과 같고, 내용이 전체 풀이의 같은 자리와 같다 */
 SW_TEST_CASE( TextureMipLayoutTest, OffsetsMatchWholeFileDecode )
 {
-    const test::DDSTestFormat arrFormatCase[] = {
+    const test::DDSTestFormat formatCases[] = {
         {                          71, 4,  8}, // BC1_UNORM
         {                          98, 4, 16}, // BC7_UNORM
         {                          28, 1,  4}, // R8G8B8A8_UNORM
@@ -29,7 +29,7 @@ SW_TEST_CASE( TextureMipLayoutTest, OffsetsMatchWholeFileDecode )
     constexpr uint32 kWidth    = 64;
     constexpr uint32 kHeight   = 32;
     constexpr uint32 kMipCount = 7; // 64 × 32 → 1 × 1
-    for ( const test::DDSTestFormat& format : arrFormatCase )
+    for ( const test::DDSTestFormat& format : formatCases )
     {
         uint64                           payloadBytes = 0;
         const vector<uint8>              file         = format.makeDDS( kWidth, kHeight, kMipCount, payloadBytes );
@@ -37,14 +37,14 @@ SW_TEST_CASE( TextureMipLayoutTest, OffsetsMatchWholeFileDecode )
         SW_REQUIRE_TRUE( layout.has_value() );
         DDSImageData whole;
         SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( file.data(), file.size(), whole ) );
-        SW_REQUIRE_EQUAL( size_t( kMipCount ), layout.value()._listMip.size() );
+        SW_REQUIRE_EQUAL( size_t( kMipCount ), layout.value()._mips.size() );
         SW_EXPECT_EQUAL( format._dxgiFormat, layout.value()._dxgiFormat );
 
         const uint64 dataOffset = file.size() - whole._bytes.size();
         uint64       nextOffset = dataOffset;
         for ( uint32 mip = 0; mip < kMipCount; ++mip )
         {
-            const TextureMipLayout::MipRange& entry = layout.value()._listMip[mip];
+            const TextureMipLayout::MipRange& entry = layout.value()._mips[mip];
             SW_EXPECT_EQUAL( nextOffset, entry._offset );
             SW_EXPECT_EQUAL( format.computeMipBytes( kWidth, kHeight, mip ), uint64( entry._size ) );
             SW_EXPECT_EQUAL( MathUtil::max( kWidth >> mip, 1u ), entry._width );

@@ -52,7 +52,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     sw::SceneDataLayerDef                 probe{};
     probe._name             = Internal::kProbeLayer;
     probe._bInitiallyActive = false;
-    withProbe._listDataLayer.push_back( probe );
+    withProbe._dataLayerList.push_back( probe );
     pScene->setSceneSettings( withProbe );
 
     sw::CommandStack stack{
@@ -75,7 +75,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
         viewModel.gather( state );
         SW_EXPECT_TRUE( state._content == sw::editor::DataLayersContent::Layers );
         bool bProbeRowOn = false;
-        for ( const sw::editor::DataLayerRow& row : state._listRow )
+        for ( const sw::editor::DataLayerRow& row : state._rows )
         {
             if ( row._name == Internal::kProbeLayer )
                 bProbeRowOn = row._bInitiallyActive != SW_FALSE;

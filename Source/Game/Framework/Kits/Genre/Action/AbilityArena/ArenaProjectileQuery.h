@@ -22,7 +22,7 @@ namespace sw
     class SW_KIT_API ArenaProjectileQuery final : public IProjectileWorld
     {
     public:
-        ArenaProjectileQuery( const vector<ArenaUnitSnapshot>& listView, float32 unitRadius, float32 boundsHalfSize );
+        ArenaProjectileQuery( const vector<ArenaUnitSnapshot>& views, float32 unitRadius, float32 boundsHalfSize );
 
         bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
 
@@ -30,7 +30,7 @@ namespace sw
         const ArenaUnitSnapshot* findView( ProjectileTargetID other ) const;
 
     private:
-        const vector<ArenaUnitSnapshot>& _listView;
+        const vector<ArenaUnitSnapshot>& _viewList;
         float32                          _unitRadius;
         float32                          _boundsHalfSize;
     };

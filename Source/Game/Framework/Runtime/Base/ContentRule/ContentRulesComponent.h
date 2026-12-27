@@ -57,8 +57,8 @@ namespace sw
         static bool isMicrophoneAllowed( const GameObjectManager* pManager );
         /** @brief 플레이어 동의(`privacy.microphone`)와 연령 규칙(`isMicrophoneAllowed`)이 모두 허용하면 true 입니다. 마이크를 여는 쪽은 이것만 본다. */
         static bool canUseMicrophone( const GameObjectManager* pManager );
-        /** @brief 규칙 `difficulty` 의 값으로 @p listScale 에서 고른 배율입니다(범위 밖 값은 끝 항목). 선언이 없거나 표가 비면 1 입니다. */
-        static float32 computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale );
+        /** @brief 규칙 `difficulty` 의 값으로 @p scales 에서 고른 배율입니다(범위 밖 값은 끝 항목). 선언이 없거나 표가 비면 1 입니다. */
+        static float32 computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& scales );
 
         /** @brief 선언한 규칙입니다. `_catalog` 를 지정하면 그 카탈로그의 것입니다. */
         const vector<ContentRuleDef>& getRules() const;
@@ -90,7 +90,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Rules" )
-        vector<ContentRuleDef> _listRule{};
+        vector<ContentRuleDef> _ruleList{};
         PROPERTY( Category = "Rules", DisplayName = "Rule Catalog", Tooltip = "Shared rule declarations; used instead of the inline rules" )
         AssetRef<ContentRuleCatalog> _catalog;
         PROPERTY( Category = "Rules", DisplayName = "Room Draft", Tooltip = "Holds the room settings of a lobby instead of this world's rules" )

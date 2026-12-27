@@ -52,8 +52,8 @@ namespace
         tags.add( pPlatformTag );
         string         resolvedText;
         bool           bChanged = false;
-        vector<string> listLoadTag;
-        if ( AssetComposer::resolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, listLoadTag ) == false )
+        vector<string> loadTags;
+        if ( AssetComposer::resolveConditions( text, "engine.settings.xml", AssetTagTiming::Load, tags, resolvedText, bChanged, loadTags ) == false )
             return {};
         return bChanged ? resolvedText : text;
     }
@@ -132,16 +132,16 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
-    vector<string> listTier = tiers.getRoot().getMemberNames();
-    vector<string> listOption;
-    for ( const UserSettingOption& option : pSetting->_listOption )
+    vector<string> tierList = tiers.getRoot().getMemberNames();
+    vector<string> optionList;
+    for ( const UserSettingOption& option : pSetting->_optionList )
     {
         SW_EXPECT_TRUE_MSG( option._targetValue.empty(), option._value.c_str() ); // 글 변수에는 선택지 이름이 그대로 간다
-        listOption.push_back( option._value );
+        optionList.push_back( option._value );
     }
-    VectorUtil::sort( listTier );
-    VectorUtil::sort( listOption );
-    SW_EXPECT_TRUE( listTier == listOption );
+    VectorUtil::sort( tierList );
+    VectorUtil::sort( optionList );
+    SW_EXPECT_TRUE( tierList == optionList );
     SW_EXPECT_TRUE( pSetting->_defaultValue == "high" ); // gv_renderQuality 의 기본값과 같다(바탕 그대로인 단계)
 
     bool bFoundGroup = false;
@@ -150,9 +150,9 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
         if ( ( group._settingID == hashed_string( "graphics.quality" ) ) == false )
             continue;
         bFoundGroup = true;
-        for ( const ScalabilityPresetDef& preset : group._listPreset )
+        for ( const ScalabilityPresetDef& preset : group._presets )
         {
-            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._listValue, []( const ScalabilityPresetValue& value )
+            const ScalabilityPresetValue* pValue = VectorUtil::findIf( preset._valueList, []( const ScalabilityPresetValue& value )
             { return value._settingID == hashed_string( "graphics.renderQuality" ); } );
             SW_REQUIRE_TRUE_MSG( pValue != nullptr, preset._name.c_str() );
             SW_EXPECT_TRUE_MSG( pValue->_value == preset._name.c_str(), preset._name.c_str() );

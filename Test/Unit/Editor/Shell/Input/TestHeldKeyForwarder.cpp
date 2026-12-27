@@ -16,10 +16,10 @@ using namespace sw::editor;
 SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
 {
     HeldKeyForwarder      forwarder;
-    vector<RawInputEvent> listPosted;
-    const auto            post = [&listPosted]( const RawInputEvent& event )
+    vector<RawInputEvent> postedList;
+    const auto            post = [&postedList]( const RawInputEvent& event )
     {
-        listPosted.push_back( event );
+        postedList.push_back( event );
         return true;
     };
 
@@ -29,12 +29,12 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
     SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
     SW_EXPECT_TRUE( forwarder.getHeldKeys()[0] == Key::B );
 
-    listPosted.clear();
+    postedList.clear();
     forwarder.forward( false, { RawInputEvent::makeKeyDown( Key::C ) }, post );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPosted.size() );
-    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventType::KeyUp );
-    SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::B );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, postedList.size() );
+    SW_EXPECT_TRUE( postedList[0]._type == RawInputEventType::KeyUp );
+    SW_EXPECT_TRUE( postedList[0]._payload._keyData._key == Key::B );
 }
 
 /**
@@ -43,7 +43,7 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
 SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
 {
     HeldKeyForwarder            forwarder;
-    const vector<RawInputEvent> listNoEvent;
+    const vector<RawInputEvent> noEvents;
     const auto                  reject = []( const RawInputEvent& )
     { return false; };
     const auto accept = []( const RawInputEvent& )
@@ -53,9 +53,9 @@ SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
 
     forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::B ) }, accept );
-    forwarder.forward( false, listNoEvent, reject );
+    forwarder.forward( false, noEvents, reject );
     SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
-    forwarder.forward( false, listNoEvent, accept );
+    forwarder.forward( false, noEvents, accept );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
 }
 
@@ -65,13 +65,13 @@ SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
 SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
 {
     HeldKeyForwarder            forwarder;
-    const vector<RawInputEvent> listNoEvent;
-    vector<RawInputEvent>       listPosted;
+    const vector<RawInputEvent> noEvents;
+    vector<RawInputEvent>       postedList;
     const auto                  reject = []( const RawInputEvent& )
     { return false; };
-    const auto accept = [&listPosted]( const RawInputEvent& event )
+    const auto accept = [&postedList]( const RawInputEvent& event )
     {
-        listPosted.push_back( event );
+        postedList.push_back( event );
         return true;
     };
 
@@ -79,12 +79,12 @@ SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
     forwarder.forward( true, { RawInputEvent::makeKeyUp( Key::A ) }, reject );
     SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
 
-    listPosted.clear();
-    forwarder.forward( true, listNoEvent, accept );
+    postedList.clear();
+    forwarder.forward( true, noEvents, accept );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPosted.size() );
-    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventType::KeyUp );
-    SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::A );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, postedList.size() );
+    SW_EXPECT_TRUE( postedList[0]._type == RawInputEventType::KeyUp );
+    SW_EXPECT_TRUE( postedList[0]._payload._keyData._key == Key::A );
 }
 
 SW_TEST_FILE_END()

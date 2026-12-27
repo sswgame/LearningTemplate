@@ -126,7 +126,7 @@ namespace sw
         PROPERTY()
         string _title{};
         PROPERTY( Name = "clues" )
-        vector<hashed_string> _listClue{};
+        vector<hashed_string> _clues{};
     };
 
     /** @brief 추리 하나입니다. 정답과, 그 답에 이르는 데 꼭 필요한 단서 연결을 가집니다. */
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY()
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
         PROPERTY( Name = "links" )
-        vector<ClueLink> _listRequiredLink{}; ///< `단서:단서` 목록이다
+        vector<ClueLink> _requiredLinks{}; ///< `단서:단서` 목록이다
         PROPERTY( Min = 0.0 )
         float32 _wrongSanity{ 10.0f }; ///< 틀린 추리의 벌칙(정신력)
     };
@@ -221,12 +221,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "horror";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SurvivalHorrorCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".horror.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SurvivalHorrorCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.horror.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         SurvivalHorrorCatalog();
 

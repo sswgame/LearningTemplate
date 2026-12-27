@@ -30,37 +30,37 @@ namespace sw::editor
             string_view        getName() const override { return "Memory"; }
             bool               canLock() const override { return true; }
             ProcessCommand     makeRefreshCommand() const override { return GitChangeCommands::makeProbeCommand(); }
-            [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
+            [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*lines*/, vector<SourceControlLock>& outLocks ) const override
             {
-                outListLock = _listLock;
+                outLocks = _locks;
                 return true;
             }
             ProcessCommand makeLockCommand( string_view repositoryPath ) const override
             {
                 (void)makeUnlockCommand( repositoryPath ); // 앞 도구가 안 끝나면 같은 명령을 다시 만든다 - 잠금이 겹치지 않게
-                _listLock.push_back( SourceControlLock{ string( repositoryPath ), "scenario", "1" } );
+                _locks.push_back( SourceControlLock{ string( repositoryPath ), "scenario", "1" } );
                 return GitChangeCommands::makeProbeCommand();
             }
             ProcessCommand makeUnlockCommand( string_view repositoryPath ) const override
             {
-                VectorUtil::removeIf( _listLock, [repositoryPath]( const SourceControlLock& lock )
+                VectorUtil::removeIf( _locks, [repositoryPath]( const SourceControlLock& lock )
                 { return lock._path == repositoryPath; } );
                 return GitChangeCommands::makeProbeCommand();
             }
             bool canTrackChanges() const override { return true; }
 
         private:
-            mutable vector<SourceControlLock> _listLock;
+            mutable vector<SourceControlLock> _locks;
         };
 
         struct EditorSourceControlSubsystemInternal
         {
             /** @brief `sourcecontrol.useMemoryLocks <on|off>`: 잠금 공급자를 메모리 공급자로 바꾸거나, 저장소의 공급자를 다시 찾는다. */
-            static DevCommandResult runUseMemoryLocks( const vector<string>& listArgument )
+            static DevCommandResult runUseMemoryLocks( const vector<string>& arguments )
             {
                 EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
-                const bool                          bOn            = listArgument[0] == "on";
-                const bool                          bKnownArgument = bOn || listArgument[0] == "off";
+                const bool                          bOn            = arguments[0] == "on";
+                const bool                          bKnownArgument = bOn || arguments[0] == "off";
                 if ( pSourceControl == nullptr || bKnownArgument == false )
                     return DevCommandFailure::invalidArguments();
                 if ( bOn )
@@ -72,7 +72,7 @@ namespace sw::editor
                     pSourceControl->setProvider( nullptr );
                     pSourceControl->initialize();
                 }
-                return DevCommandReply::okFormat( "memory locks %#", listArgument[0] );
+                return DevCommandReply::okFormat( "memory locks %#", arguments[0] );
             }
 
             /** @brief 감시 값 `Editor.SourceControlLockCount` — 마지막으로 읽은 잠금 목록의 수입니다. */
@@ -86,14 +86,14 @@ namespace sw::editor
             }
 
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
-            static DevCommandResult runHistory( const vector<string>& listArgument )
+            static DevCommandResult runHistory( const vector<string>& arguments )
             {
                 EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
-                if ( pSourceControl->requestHistory( listArgument[0] ) == false )
+                if ( pSourceControl->requestHistory( arguments[0] ) == false )
                     return DevCommandFailure::make( "source control does not track changes (no git)" );
-                return DevCommandReply::okFormat( "reading history of %#", listArgument[0] );
+                return DevCommandReply::okFormat( "reading history of %#", arguments[0] );
             }
         };
     } // namespace
@@ -108,13 +108,13 @@ namespace sw::editor
         : _repositoryRoot{ PathUtil::normalizeSeparators( repositoryRoot ) }
         , _pProvider{ BasicSourceControlProvider::createNoneProvider() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
-        , _listLock{}
-        , _mapLockIndex{}
-        , _listPending{}
+        , _locks{}
+        , _lockIndexMap{}
+        , _pendingList{}
         , _running{}
-        , _listChange{}
+        , _changes{}
         , _detailPath{}
-        , _listDetailLine{}
+        , _detailLines{}
         , _lastError{}
         , _detailOperation{ SourceControlOperation::None }
         , _bStatusKnown{ SW_FALSE }
@@ -163,15 +163,15 @@ namespace sw::editor
     {
         _pJob->cancelAndWait();
         _running = PendingOperation{};
-        _listPending.clear();
+        _pendingList.clear();
     }
 
     void EditorSourceControlSubsystem::resetToFreshEditor()
     {
         // 공급자 · 잠금 · 도는 작업은 저장소와 맞춘 값이라 둔다 — 앞 단계가 보던 변경 목록과 상세만 비운다.
-        _listChange.clear();
+        _changes.clear();
         _detailPath.clear();
-        _listDetailLine.clear();
+        _detailLines.clear();
         _lastError.clear();
         _detailOperation = SourceControlOperation::None;
         _bStatusKnown    = SW_FALSE;
@@ -183,24 +183,24 @@ namespace sw::editor
         assignLocks( {} );
     }
 
-    void EditorSourceControlSubsystem::assignLocks( vector<SourceControlLock>&& listLock )
+    void EditorSourceControlSubsystem::assignLocks( vector<SourceControlLock>&& locks )
     {
-        _listLock = std::move( listLock );
-        _mapLockIndex.clear();
-        for ( uint32 index = 0; index < _listLock.size(); ++index )
+        _locks = std::move( locks );
+        _lockIndexMap.clear();
+        for ( uint32 index = 0; index < _locks.size(); ++index )
         {
-            _mapLockIndex.emplace( PathUtil::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
+            _lockIndexMap.emplace( PathUtil::makeComparableDiskPath( _locks[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
         }
     }
 
     bool EditorSourceControlSubsystem::isBusy() const
     {
-        return _running._operation != SourceControlOperation::None || _listPending.empty() == false;
+        return _running._operation != SourceControlOperation::None || _pendingList.empty() == false;
     }
 
     void EditorSourceControlSubsystem::enqueue( SourceControlOperation operation, string_view repositoryPath )
     {
-        for ( const PendingOperation& pending : _listPending )
+        for ( const PendingOperation& pending : _pendingList )
         {
             if ( pending._operation == operation && pending._repositoryPath == repositoryPath )
                 return;
@@ -208,7 +208,7 @@ namespace sw::editor
         PendingOperation pending;
         pending._operation      = operation;
         pending._repositoryPath = string{ repositoryPath };
-        _listPending.push_back( std::move( pending ) );
+        _pendingList.push_back( std::move( pending ) );
     }
 
     bool EditorSourceControlSubsystem::enqueueIfSupported( bool bSupported, SourceControlOperation operation, string_view repositoryPath )
@@ -242,13 +242,13 @@ namespace sw::editor
         {
             const PendingOperation finished = std::move( _running );
             _running                        = PendingOperation{};
-            applyResult( finished, result._exitCode, result._bLaunched, result._listLine );
+            applyResult( finished, result._exitCode, result._bLaunched, result._lines );
         }
-        if ( _running._operation != SourceControlOperation::None || _listPending.empty() )
+        if ( _running._operation != SourceControlOperation::None || _pendingList.empty() )
             return;
 
         // 맨 앞 작업은 도구를 띄운 뒤에야 줄에서 뺀다. 먼저 빼면 띄우기가 거절될 때 작업이 사라진다.
-        const PendingOperation next = _listPending.front();
+        const PendingOperation next = _pendingList.front();
         ProcessCommand         command;
         switch ( next._operation )
         {
@@ -305,19 +305,19 @@ namespace sw::editor
         if ( command._executable.empty() )
         {
             // 그 사이 공급자가 바뀌어 이 작업을 할 수 없다. 띄우지 못한 작업으로 끝내 창 · 로그가 실패를 알린다.
-            _listPending.erase( _listPending.begin() );
+            _pendingList.erase( _pendingList.begin() );
             applyResult( next, nullopt, false, { string( "the source control provider has no command for this operation" ) } );
             return;
         }
         if ( _pJob->request( std::move( command ), _repositoryRoot ) == false )
             return; // 앞 도구가 아직 끝나지 않았다. 다음 update 에서 다시 띄운다
-        _listPending.erase( _listPending.begin() );
+        _pendingList.erase( _pendingList.begin() );
         _running = next;
     }
 
-    void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine )
+    void EditorSourceControlSubsystem::applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& lines )
     {
-        const string lastLine = listLine.empty() ? string{} : listLine.back();
+        const string lastLine = lines.empty() ? string{} : lines.back();
         const string exitText = exitCode.has_value() ? to_string( *exitCode ) : string( "none - not waited for" ); // 기다리지 못한 도구는 종료 코드가 없다(까닭은 마지막 줄)
         switch ( operation._operation )
         {
@@ -353,10 +353,10 @@ namespace sw::editor
             }
             case SourceControlOperation::Status:
             {
-                vector<SourceControlChange> listChange;
-                if ( exitCode == 0 && GitChangeCommands::parseStatusOutput( listLine, listChange ) )
+                vector<SourceControlChange> changes;
+                if ( exitCode == 0 && GitChangeCommands::parseStatusOutput( lines, changes ) )
                 {
-                    _listChange   = std::move( listChange );
+                    _changes      = std::move( changes );
                     _bStatusKnown = SW_TRUE;
                     _lastError.clear();
                 }
@@ -374,7 +374,7 @@ namespace sw::editor
             {
                 _detailPath      = operation._repositoryPath;
                 _detailOperation = operation._operation;
-                _listDetailLine  = listLine;
+                _detailLines     = lines;
                 if ( exitCode != 0 )
                 {
                     StringBuilder<constant::buffer::kMax256> lastErrorBuilder;
@@ -402,9 +402,9 @@ namespace sw::editor
             }
             case SourceControlOperation::Refresh:
             {
-                vector<SourceControlLock> listLock;
-                if ( exitCode == 0 && _pProvider->parseRefreshOutput( listLine, listLock ) )
-                    assignLocks( std::move( listLock ) );
+                vector<SourceControlLock> locks;
+                if ( exitCode == 0 && _pProvider->parseRefreshOutput( lines, locks ) )
+                    assignLocks( std::move( locks ) );
                 else
                     SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", exitText, lastLine.c_str() );
                 return;
@@ -429,14 +429,14 @@ namespace sw::editor
 
     const SourceControlLock* EditorSourceControlSubsystem::findLock( const AbsolutePath& absolutePath ) const
     {
-        if ( _listLock.empty() )
+        if ( _locks.empty() )
             return nullptr; // 잠금이 없으면 저장소 경로 · 비교 키를 짓지 않는다
         const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
         if ( repositoryPath.empty() )
             return nullptr;
         // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다. 파일 행마다 프레임마다 부르므로 색인으로 찾는다.
-        const auto itLock = _mapLockIndex.find( PathUtil::makeComparableDiskPath( repositoryPath ).str() );
-        return itLock != _mapLockIndex.end() ? &_listLock[itLock->second] : nullptr;
+        const auto itLock = _lockIndexMap.find( PathUtil::makeComparableDiskPath( repositoryPath ).str() );
+        return itLock != _lockIndexMap.end() ? &_locks[itLock->second] : nullptr;
     }
 
     string EditorSourceControlSubsystem::describeStatus( const AbsolutePath& absolutePath, bool bReadOnly ) const

@@ -66,38 +66,38 @@ namespace
          */
         static void replyToSwitch( SwitchPadProtocol& protocol, const uint8* pCommand, bool bUsb, UserFlash userFlash, uint8 deviceType )
         {
-            uint8       arrReply[kSwitchReportSize]{};
+            uint8       replies[kSwitchReportSize]{};
             HidPadState ignored;
             if ( pCommand[0] == 0x80 )
             {
                 if ( bUsb == false )
                     return;
-                arrReply[0] = 0x81;
-                arrReply[1] = pCommand[1];
+                replies[0] = 0x81;
+                replies[1] = pCommand[1];
             }
             else
             {
-                arrReply[0]  = 0x21;
-                arrReply[13] = 0x80;         // ack
-                arrReply[14] = pCommand[10]; // 부명령
+                replies[0]  = 0x21;
+                replies[13] = 0x80;         // ack
+                replies[14] = pCommand[10]; // 부명령
                 if ( pCommand[10] == 0x02 )
-                    arrReply[17] = deviceType;
+                    replies[17] = deviceType;
                 if ( pCommand[10] == 0x10 )
                 {
                     for ( uint32 byteIndex = 0; byteIndex < 5; ++byteIndex )
                     {
-                        arrReply[15 + byteIndex] = pCommand[11 + byteIndex]; // 주소 넷 · 길이
+                        replies[15 + byteIndex] = pCommand[11 + byteIndex]; // 주소 넷 · 길이
                     }
                     const bool bStick = pCommand[11] == 0x3D;
                     for ( uint32 byteIndex = 0; byteIndex < pCommand[15]; ++byteIndex )
                     {
-                        arrReply[20 + byteIndex] = bStick ? 0xFF : 0x00;
+                        replies[20 + byteIndex] = bStick ? 0xFF : 0x00;
                     }
                     if ( bStick == false )
                     {
                         for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
                         {
-                            writeInt16( arrReply + 20 + 18 + axisIndex * 2, 13371 );
+                            writeInt16( replies + 20 + 18 + axisIndex * 2, 13371 );
                         }
                     }
                     const bool bUserRead = pCommand[12] == 0x80;
@@ -105,23 +105,23 @@ namespace
                         return;
                     if ( bUserRead && userFlash == UserFlash::Written )
                     {
-                        arrReply[20] = 0xB2;
-                        arrReply[21] = 0xA1;
+                        replies[20] = 0xB2;
+                        replies[21] = 0xA1;
                         if ( pCommand[11] == 0x26 )
                         {
-                            writeInt16( arrReply + 22 + 12 + 4, 247 );
-                            writeInt16( arrReply + 22 + 18 + 4, 13371 + 247 );
+                            writeInt16( replies + 22 + 12 + 4, 247 );
+                            writeInt16( replies + 22 + 18 + 4, 13371 + 247 );
                         }
                         else
                         {
-                            writePair( arrReply + 22, 1000, 1000 );
-                            writePair( arrReply + 25, 2000, 2000 );
-                            writePair( arrReply + 28, 1000, 1000 );
+                            writePair( replies + 22, 1000, 1000 );
+                            writePair( replies + 25, 2000, 2000 );
+                            writePair( replies + 28, 1000, 1000 );
                         }
                     }
                 }
             }
-            (void)protocol.parseInput( span<const uint8>( arrReply, kSwitchReportSize ), ignored ); // 명령 답에는 늘 false 다 — 초기화 상태만 나아간다
+            (void)protocol.parseInput( span<const uint8>( replies, kSwitchReportSize ), ignored ); // 명령 답에는 늘 false 다 — 초기화 상태만 나아간다
         }
 
         /** @brief 초기화가 끝날(또는 실패할) 때까지 명령을 받아 답합니다. */
@@ -132,10 +132,10 @@ namespace
                 const bool bDone = protocol.isReady() || protocol.hasFailed();
                 if ( bDone )
                     break;
-                uint8        arrCommand[SwitchPadProtocol::kMaxCommandSize]{};
-                const uint32 size = protocol.takeCommand( SwitchPadProtocol::kReplyTimeout.toSecondsFloat32() * 2.0f, span<uint8>( arrCommand, SwitchPadProtocol::kMaxCommandSize ) );
+                uint8        commands[SwitchPadProtocol::kMaxCommandSize]{};
+                const uint32 size = protocol.takeCommand( SwitchPadProtocol::kReplyTimeout.toSecondsFloat32() * 2.0f, span<uint8>( commands, SwitchPadProtocol::kMaxCommandSize ) );
                 if ( size != 0 )
-                    replyToSwitch( protocol, arrCommand, bUsb, userFlash, deviceType );
+                    replyToSwitch( protocol, commands, bUsb, userFlash, deviceType );
             }
         }
     };
@@ -189,24 +189,24 @@ SW_TEST_CASE( GamepadGyroTest, SensorRateFlipsYawAndClearsOnDisconnect )
 /** @brief [GamepadGyroTest] DualSense 의 보정 보고가 눈금을 도/초로 바꾸고, 짧거나 범위가 0 인 보고는 거절한다 */
 SW_TEST_CASE( GamepadGyroTest, DualSenseReportsParseWithCalibration )
 {
-    uint8 arrCalibration[SonyPadProtocol::kCalibrationSize]{};
-    TestGamepadGyroInternal::fillSonyCalibration( arrCalibration, 0x05, false );
+    uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
+    TestGamepadGyroInternal::fillSonyCalibration( calibrations, 0x05, false );
     SonyPadProtocol protocol;
-    SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( arrCalibration, SonyPadProtocol::kCalibrationSize ) ) );
+    SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, SonyPadProtocol::kCalibrationSize ) ) );
     SonyPadProtocol rejected;
-    SW_EXPECT_FALSE( rejected.parseCalibration( span<const uint8>( arrCalibration, SonyPadProtocol::kCalibrationSize - 1 ) ) );
-    const uint8 arrZero[SonyPadProtocol::kCalibrationSize]{ 0x05 };
-    SW_EXPECT_FALSE( rejected.parseCalibration( span<const uint8>( arrZero, SonyPadProtocol::kCalibrationSize ) ) );
+    SW_EXPECT_FALSE( rejected.parseCalibration( span<const uint8>( calibrations, SonyPadProtocol::kCalibrationSize - 1 ) ) );
+    const uint8 zeros[SonyPadProtocol::kCalibrationSize]{ 0x05 };
+    SW_EXPECT_FALSE( rejected.parseCalibration( span<const uint8>( zeros, SonyPadProtocol::kCalibrationSize ) ) );
 
-    uint8 arrInput[SonyPadProtocol::kUsbReportSize]{};
-    arrInput[0] = SonyPadProtocol::kUsbReportID;
-    arrInput[1] = 255;                                             // 왼 스틱 오른쪽 끝
-    arrInput[2] = 0;                                               // 위 끝
-    arrInput[8] = 0x28;                                            // 해트 놓음(8) + 가위표
-    TestGamepadGyroInternal::writeInt16( arrInput + 16 + 2, 100 ); // 요
+    uint8 inputs[SonyPadProtocol::kUsbReportSize]{};
+    inputs[0] = SonyPadProtocol::kUsbReportID;
+    inputs[1] = 255;                                             // 왼 스틱 오른쪽 끝
+    inputs[2] = 0;                                               // 위 끝
+    inputs[8] = 0x28;                                            // 해트 놓음(8) + 가위표
+    TestGamepadGyroInternal::writeInt16( inputs + 16 + 2, 100 ); // 요
 
     HidPadState state;
-    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( arrInput, SonyPadProtocol::kUsbReportSize ), state ) );
+    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, SonyPadProtocol::kUsbReportSize ), state ) );
     SW_EXPECT_NEAR( 54.0f, state._sensorGyro._y, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, state._sensorGyro._x, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, state._leftStick._x, 1e-3f );
@@ -214,7 +214,7 @@ SW_TEST_CASE( GamepadGyroTest, DualSenseReportsParseWithCalibration )
     SW_EXPECT_EQUAL( 1u << static_cast<uint32>( GamepadButton::A ), state._buttonMask );
     // USB 보고를 블루투스로 읽으면 id · 길이가 달라 거절한다
     protocol._bBluetooth = true;
-    SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( arrInput, SonyPadProtocol::kUsbReportSize ), state ) );
+    SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( inputs, SonyPadProtocol::kUsbReportSize ), state ) );
 }
 
 /** @brief [GamepadGyroTest] DualShock 4 는 USB · 블루투스의 보정 순서와 보고 배치가 다르고, 둘 다 같은 값을 낸다 */
@@ -229,14 +229,14 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         protocol._model      = SonyPadModel::DualShock4;
         protocol._bBluetooth = bBluetooth;
 
-        uint8 arrCalibration[SonyPadProtocol::kCalibrationSize]{};
-        TestGamepadGyroInternal::fillSonyCalibration( arrCalibration, protocol.getCalibrationReportID(), bBluetooth );
-        SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( arrCalibration, protocol.getCalibrationReportSize() ) ) );
+        uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
+        TestGamepadGyroInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), bBluetooth );
+        SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, protocol.getCalibrationReportSize() ) ) );
 
-        uint8        arrInput[SonyPadProtocol::kBluetoothReportSize]{};
+        uint8        inputs[SonyPadProtocol::kBluetoothReportSize]{};
         const uint32 size    = bBluetooth ? SonyPadProtocol::kBluetoothReportSize : SonyPadProtocol::kUsbReportSize;
-        uint8* const pCommon = arrInput + ( bBluetooth ? 3 : 1 );
-        arrInput[0]          = protocol.getInputReportID();
+        uint8* const pCommon = inputs + ( bBluetooth ? 3 : 1 );
+        inputs[0]          = protocol.getInputReportID();
         pCommon[4]           = 0x28; // 해트 놓음 + 가위표
         pCommon[7]           = 255;  // 왼 트리거
         TestGamepadGyroInternal::writeInt16( pCommon + 12 + 2, 100 );
@@ -244,15 +244,15 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         HidPadState state;
         if ( bBluetooth )
         {
-            arrInput[1]       = 0x80; // 상태가 든 보고
-            const uint32 crc  = SonyPadProtocol::computeInputChecksum( arrInput );
-            uint8* const pTail = arrInput + SonyPadProtocol::kBluetoothReportSize - 4;
+            inputs[1]       = 0x80; // 상태가 든 보고
+            const uint32 crc  = SonyPadProtocol::computeInputChecksum( inputs );
+            uint8* const pTail = inputs + SonyPadProtocol::kBluetoothReportSize - 4;
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
             {
                 pTail[byteIndex] = static_cast<uint8>( crc >> ( byteIndex * 8 ) );
             }
         }
-        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( arrInput, size ), state ) );
+        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, size ), state ) );
         SW_EXPECT_NEAR( 54.0f, state._sensorGyro._y, 1e-3f );
         SW_EXPECT_NEAR( 1.0f, state._leftTrigger, 1e-6f );
         SW_EXPECT_EQUAL( 1u << static_cast<uint32>( GamepadButton::A ), state._buttonMask );
@@ -260,7 +260,7 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
         if ( bBluetooth )
         {
             pCommon[7] = 254; // 한 바이트가 깨진 보고
-            SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( arrInput, size ), state ) );
+            SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( inputs, size ), state ) );
         }
     }
 }
@@ -268,9 +268,9 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4ReportsParseOverUsbAndBluetooth )
 /** @brief [GamepadGyroTest] 블루투스 입력 보고의 CRC 는 HIDP 머리 0xA1 을 앞에 둔 앞 74 바이트의 IEEE CRC32 다 */
 SW_TEST_CASE( GamepadGyroTest, SonyBluetoothChecksumMatchesReference )
 {
-    uint8 arrInput[SonyPadProtocol::kBluetoothReportSize]{};
-    arrInput[0] = 0x11;
-    SW_EXPECT_EQUAL( 0x990118ACu, SonyPadProtocol::computeInputChecksum( arrInput ) ); // zlib.crc32(a1 11 00 x73)
+    uint8 inputs[SonyPadProtocol::kBluetoothReportSize]{};
+    inputs[0] = 0x11;
+    SW_EXPECT_EQUAL( 0x990118ACu, SonyPadProtocol::computeInputChecksum( inputs ) ); // zlib.crc32(a1 11 00 x73)
 }
 
 /** @brief [GamepadGyroTest] DualShock 4 동글은 패드가 없으면 상태를 내지 않고, 보정은 블루투스와 같은 순서다 */
@@ -282,29 +282,29 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4DongleReportsAbsentPad )
     protocol._model   = SonyPadModel::DualShock4;
     protocol._bDongle = true;
 
-    uint8 arrCalibration[SonyPadProtocol::kCalibrationSize]{};
-    TestGamepadGyroInternal::fillSonyCalibration( arrCalibration, protocol.getCalibrationReportID(), true );
-    SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( arrCalibration, protocol.getCalibrationReportSize() ) ) );
+    uint8 calibrations[SonyPadProtocol::kCalibrationSize]{};
+    TestGamepadGyroInternal::fillSonyCalibration( calibrations, protocol.getCalibrationReportID(), true );
+    SW_REQUIRE_TRUE( protocol.parseCalibration( span<const uint8>( calibrations, protocol.getCalibrationReportSize() ) ) );
 
-    uint8 arrInput[SonyPadProtocol::kUsbReportSize]{};
-    arrInput[0]  = SonyPadProtocol::kUsbReportID;
-    arrInput[31] = 0x04;
-    TestGamepadGyroInternal::writeInt16( arrInput + 1 + 12 + 2, 100 );
-    const span<const uint8> report( arrInput, SonyPadProtocol::kUsbReportSize );
+    uint8 inputs[SonyPadProtocol::kUsbReportSize]{};
+    inputs[0]  = SonyPadProtocol::kUsbReportID;
+    inputs[31] = 0x04;
+    TestGamepadGyroInternal::writeInt16( inputs + 1 + 12 + 2, 100 );
+    const span<const uint8> report( inputs, SonyPadProtocol::kUsbReportSize );
 
     HidPadState state;
     SW_EXPECT_TRUE( protocol.isPadAbsent( report ) );
     SW_EXPECT_FALSE( protocol.parseInput( report, state ) );
-    arrInput[31] = 0;
+    inputs[31] = 0;
     SW_EXPECT_FALSE( protocol.isPadAbsent( report ) );
     SW_REQUIRE_TRUE( protocol.parseInput( report, state ) );
     SW_EXPECT_NEAR( 54.0f, state._sensorGyro._y, 1e-3f );
 
-    uint8 arrPairing[16]{ SonyPadProtocol::kPairingReportID };
-    SW_EXPECT_FALSE( SonyPadProtocol::hasPairedSerial( span<const uint8>( arrPairing, 16 ) ) );
-    arrPairing[6] = 0x11;
-    SW_EXPECT_TRUE( SonyPadProtocol::hasPairedSerial( span<const uint8>( arrPairing, 16 ) ) );
-    SW_EXPECT_FALSE( SonyPadProtocol::hasPairedSerial( span<const uint8>( arrPairing, 6 ) ) ); // 짧은 보고
+    uint8 pairings[16]{ SonyPadProtocol::kPairingReportID };
+    SW_EXPECT_FALSE( SonyPadProtocol::hasPairedSerial( span<const uint8>( pairings, 16 ) ) );
+    pairings[6] = 0x11;
+    SW_EXPECT_TRUE( SonyPadProtocol::hasPairedSerial( span<const uint8>( pairings, 16 ) ) );
+    SW_EXPECT_FALSE( SonyPadProtocol::hasPairedSerial( span<const uint8>( pairings, 6 ) ) ); // 짧은 보고
 }
 
 /** @brief [GamepadGyroTest] Switch Pro 는 USB 핸드셰이크와 SPI 보정을 거친 뒤 보고를 해석하고, USB 답이 없으면 블루투스로 보고 같은 끝에 닿는다 */
@@ -313,21 +313,21 @@ SW_TEST_CASE( GamepadGyroTest, SwitchProInitializesAndParses )
     for ( const bool bUsb : { true, false } )
     {
         SwitchPadProtocol protocol;
-        uint8             arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
-        arrInput[0] = 0x30;
-        arrInput[3] = 0x04; // 아래 얼굴 버튼(닌텐도 B) — 자리대로 A
-        TestGamepadGyroInternal::writePair( arrInput + 6, 3500, 500 );
+        uint8             inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+        inputs[0] = 0x30;
+        inputs[3] = 0x04; // 아래 얼굴 버튼(닌텐도 B) — 자리대로 A
+        TestGamepadGyroInternal::writePair( inputs + 6, 3500, 500 );
         for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
         {
-            TestGamepadGyroInternal::writeInt16( arrInput + 13 + sampleIndex * 12 + 6 + 4, 14247 ); // 패드 Z 축 1000 도/초
+            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 ); // 패드 Z 축 1000 도/초
         }
 
         HidPadState state;
-        SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( arrInput, TestGamepadGyroInternal::kSwitchReportSize ), state ) ); // 준비 전
+        SW_EXPECT_FALSE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) ); // 준비 전
 
         TestGamepadGyroInternal::runSwitchHandshake( protocol, bUsb );
         SW_REQUIRE_TRUE( protocol.isReady() );
-        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( arrInput, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
+        SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
         SW_EXPECT_EQUAL( 1u << static_cast<uint32>( GamepadButton::A ), state._buttonMask );
         SW_EXPECT_NEAR( 1.0f, state._leftStick._x, 1e-3f );
         SW_EXPECT_NEAR( -1.0f, state._leftStick._y, 1e-3f );
@@ -340,14 +340,14 @@ SW_TEST_CASE( GamepadGyroTest, SwitchProInitializesAndParses )
 SW_TEST_CASE( GamepadGyroTest, SwitchUserCalibrationOverridesFactory )
 {
     using UserFlash = TestGamepadGyroInternal::UserFlash;
-    uint8 arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
-    arrInput[0] = 0x30;
-    TestGamepadGyroInternal::writePair( arrInput + 6, 2500, 1500 );
+    uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+    inputs[0] = 0x30;
+    TestGamepadGyroInternal::writePair( inputs + 6, 2500, 1500 );
     for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
     {
-        TestGamepadGyroInternal::writeInt16( arrInput + 13 + sampleIndex * 12 + 6 + 4, 14247 );
+        TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
     }
-    const span<const uint8> report( arrInput, TestGamepadGyroInternal::kSwitchReportSize );
+    const span<const uint8> report( inputs, TestGamepadGyroInternal::kSwitchReportSize );
 
     HidPadState       state;
     SwitchPadProtocol written;
@@ -370,7 +370,7 @@ SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
     SW_EXPECT_TRUE( SwitchPadProtocol::findType( SwitchPadProtocol::kJoyConLeftID ) == SwitchPadType::JoyConLeft );
     SW_EXPECT_FALSE( SwitchPadProtocol::findType( 0x1234 ).has_value() );
 
-    HidPadState arrState[2]{};
+    HidPadState states[2]{};
     for ( uint32 side = 0; side < 2; ++side )
     {
         const bool        bLeft = side == 0;
@@ -379,21 +379,21 @@ SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
         TestGamepadGyroInternal::runSwitchHandshake( protocol, false );
         SW_REQUIRE_TRUE( protocol.isReady() );
 
-        uint8 arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
-        arrInput[0] = 0x30;
+        uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+        inputs[0] = 0x30;
         if ( bLeft )
-            arrInput[5] = 0x11; // 아래 방향 · SR
+            inputs[5] = 0x11; // 아래 방향 · SR
         else
-            arrInput[3] = 0x28; // A · SL
-        TestGamepadGyroInternal::writePair( arrInput + ( bLeft ? 6 : 9 ), 2000, 3500 );
+            inputs[3] = 0x28; // A · SL
+        TestGamepadGyroInternal::writePair( inputs + ( bLeft ? 6 : 9 ), 2000, 3500 );
         for ( uint32 sampleIndex = 0; sampleIndex < 3; ++sampleIndex )
         {
-            TestGamepadGyroInternal::writeInt16( arrInput + 13 + sampleIndex * 12 + 6, 14247 );
-            TestGamepadGyroInternal::writeInt16( arrInput + 13 + sampleIndex * 12 + 6 + 4, 14247 );
+            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6, 14247 );
+            TestGamepadGyroInternal::writeInt16( inputs + 13 + sampleIndex * 12 + 6 + 4, 14247 );
         }
-        const span<const uint8> report( arrInput, TestGamepadGyroInternal::kSwitchReportSize );
+        const span<const uint8> report( inputs, TestGamepadGyroInternal::kSwitchReportSize );
 
-        HidPadState& state = arrState[side];
+        HidPadState& state = states[side];
         SW_REQUIRE_TRUE( protocol.parseInput( report, state ) );
         const uint32 expected = bLeft ? ( 1u << static_cast<uint32>( GamepadButton::B ) ) | ( 1u << static_cast<uint32>( GamepadButton::RightShoulder ) )
                                       : ( 1u << static_cast<uint32>( GamepadButton::A ) ) | ( 1u << static_cast<uint32>( GamepadButton::LeftShoulder ) );
@@ -410,46 +410,46 @@ SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
         SW_EXPECT_NEAR( 1.0f, bLeft ? state._leftStick._y : state._rightStick._y, 1e-3f );
     }
 
-    const HidPadState merged = SwitchPadProtocol::mergeJoyConStates( arrState[0], arrState[1] );
-    SW_EXPECT_EQUAL( arrState[0]._buttonMask | arrState[1]._buttonMask, merged._buttonMask );
+    const HidPadState merged = SwitchPadProtocol::mergeJoyConStates( states[0], states[1] );
+    SW_EXPECT_EQUAL( states[0]._buttonMask | states[1]._buttonMask, merged._buttonMask );
     SW_EXPECT_NEAR( 1.0f, merged._leftStick._y, 1e-3f );
     SW_EXPECT_NEAR( 1.0f, merged._rightStick._y, 1e-3f );
-    SW_EXPECT_NEAR( arrState[1]._sensorGyro._y, merged._sensorGyro._y, 1e-6f );
+    SW_EXPECT_NEAR( states[1]._sensorGyro._y, merged._sensorGyro._y, 1e-6f );
 }
 
 /** @brief [GamepadGyroTest] Switch 진동은 4 바이트 부호로 싣고, 켜진 동안만 다시 보내며 끌 때 쉬는 값을 한 번 보낸다 */
 SW_TEST_CASE( GamepadGyroTest, SwitchVibrationEncodesAndRefreshes )
 {
-    uint8 arrMotor[4]{};
-    SwitchPadProtocol::encodeVibration( 0.0f, 0.0f, arrMotor );
-    SW_EXPECT_EQUAL( 0x00, arrMotor[0] );
-    SW_EXPECT_EQUAL( 0x01, arrMotor[1] );
-    SW_EXPECT_EQUAL( 0x40, arrMotor[2] );
-    SW_EXPECT_EQUAL( 0x40, arrMotor[3] );
-    SwitchPadProtocol::encodeVibration( 1.0f, 1.0f, arrMotor );
-    SW_EXPECT_EQUAL( 0x74, arrMotor[0] );
-    SW_EXPECT_EQUAL( 0xC8, arrMotor[1] );
-    SW_EXPECT_EQUAL( 0x3D, arrMotor[2] );
-    SW_EXPECT_EQUAL( 0x72, arrMotor[3] );
+    uint8 motors[4]{};
+    SwitchPadProtocol::encodeVibration( 0.0f, 0.0f, motors );
+    SW_EXPECT_EQUAL( 0x00, motors[0] );
+    SW_EXPECT_EQUAL( 0x01, motors[1] );
+    SW_EXPECT_EQUAL( 0x40, motors[2] );
+    SW_EXPECT_EQUAL( 0x40, motors[3] );
+    SwitchPadProtocol::encodeVibration( 1.0f, 1.0f, motors );
+    SW_EXPECT_EQUAL( 0x74, motors[0] );
+    SW_EXPECT_EQUAL( 0xC8, motors[1] );
+    SW_EXPECT_EQUAL( 0x3D, motors[2] );
+    SW_EXPECT_EQUAL( 0x72, motors[3] );
 
     SwitchPadProtocol protocol;
     TestGamepadGyroInternal::runSwitchHandshake( protocol, true );
     SW_REQUIRE_TRUE( protocol.isReady() );
-    uint8               arrCommand[SwitchPadProtocol::kMaxCommandSize]{};
-    const span<uint8>   command( arrCommand, SwitchPadProtocol::kMaxCommandSize );
+    uint8               commands[SwitchPadProtocol::kMaxCommandSize]{};
+    const span<uint8>   command( commands, SwitchPadProtocol::kMaxCommandSize );
     SW_EXPECT_EQUAL( 0u, protocol.takeCommand( 1.0f, command ) ); // 진동이 없으면 보낼 것도 없다
 
     protocol.setVibration( 1.0f, 1.0f );
     SW_EXPECT_EQUAL( 10u, protocol.takeCommand( 0.01f, command ) );
-    SW_EXPECT_EQUAL( 0x10, arrCommand[0] );
-    SW_EXPECT_EQUAL( 0xC8, arrCommand[3] );
-    SW_EXPECT_EQUAL( 0xC8, arrCommand[7] );
+    SW_EXPECT_EQUAL( 0x10, commands[0] );
+    SW_EXPECT_EQUAL( 0xC8, commands[3] );
+    SW_EXPECT_EQUAL( 0xC8, commands[7] );
     SW_EXPECT_EQUAL( 0u, protocol.takeCommand( 0.01f, command ) );
     SW_EXPECT_EQUAL( 10u, protocol.takeCommand( 0.06f, command ) );
 
     protocol.setVibration( 0.0f, 0.0f );
     SW_EXPECT_EQUAL( 10u, protocol.takeCommand( 0.04f, command ) );
-    SW_EXPECT_EQUAL( 0x01, arrCommand[3] );
+    SW_EXPECT_EQUAL( 0x01, commands[3] );
     SW_EXPECT_EQUAL( 0u, protocol.takeCommand( 1.0f, command ) );
 }
 
@@ -469,11 +469,11 @@ SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
     SW_REQUIRE_TRUE( protocol.isReady() );
     SW_EXPECT_TRUE( protocol.getType() == SwitchPadType::JoyConRight );
 
-    uint8 arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
-    arrInput[0] = 0x30;
-    TestGamepadGyroInternal::writePair( arrInput + 9, 2000, 3500 );
+    uint8 inputs[TestGamepadGyroInternal::kSwitchReportSize]{};
+    inputs[0] = 0x30;
+    TestGamepadGyroInternal::writePair( inputs + 9, 2000, 3500 );
     HidPadState state;
-    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( arrInput, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
+    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( inputs, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
     SW_EXPECT_NEAR( 1.0f, state._rightStick._y, 1e-3f ); // 그립에 꽂힌 Joy-Con 은 가로로 돌려 읽지 않는다
 
     SwitchPadProtocol unknownDevice;
@@ -490,16 +490,16 @@ SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
 /** @brief [GamepadGyroTest] 적응형 방아쇠 효과는 구역 비트와 구역마다 3 비트 세기로 쓰고, 세기 0 · 주파수 0 은 끄는 값이다 */
 SW_TEST_CASE( GamepadGyroTest, TriggerEffectEncodesZonesAndStrength )
 {
-    uint8 arrBytes[SonyPadProtocol::kTriggerEffectSize]{};
+    uint8 rawBytes[SonyPadProtocol::kTriggerEffectSize]{};
 
     GamepadTriggerEffect feedback;
     feedback._mode     = GamepadTriggerEffectMode::Feedback;
     feedback._strength = 1.0f;
-    SonyPadProtocol::encodeTriggerEffect( feedback, arrBytes );
-    const uint8 arrFeedback[SonyPadProtocol::kTriggerEffectSize]{ 0x21, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F };
+    SonyPadProtocol::encodeTriggerEffect( feedback, rawBytes );
+    const uint8 feedbackArray[SonyPadProtocol::kTriggerEffectSize]{ 0x21, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F };
     for ( uint32 index = 0; index < SonyPadProtocol::kTriggerEffectSize; ++index )
     {
-        SW_EXPECT_EQUAL( arrFeedback[index], arrBytes[index] );
+        SW_EXPECT_EQUAL( feedbackArray[index], rawBytes[index] );
     }
 
     GamepadTriggerEffect weapon;
@@ -507,52 +507,52 @@ SW_TEST_CASE( GamepadGyroTest, TriggerEffectEncodesZonesAndStrength )
     weapon._start    = 0.0f; // 걸림은 구역 2 부터라 2 로 올린다
     weapon._end      = 0.0f; // 시작 다음 구역으로 올린다
     weapon._strength = 1.0f;
-    SonyPadProtocol::encodeTriggerEffect( weapon, arrBytes );
-    SW_EXPECT_EQUAL( 0x25, arrBytes[0] );
-    SW_EXPECT_EQUAL( 0x0C, arrBytes[1] );
-    SW_EXPECT_EQUAL( 0x00, arrBytes[2] );
-    SW_EXPECT_EQUAL( 0x07, arrBytes[3] );
+    SonyPadProtocol::encodeTriggerEffect( weapon, rawBytes );
+    SW_EXPECT_EQUAL( 0x25, rawBytes[0] );
+    SW_EXPECT_EQUAL( 0x0C, rawBytes[1] );
+    SW_EXPECT_EQUAL( 0x00, rawBytes[2] );
+    SW_EXPECT_EQUAL( 0x07, rawBytes[3] );
 
     GamepadTriggerEffect vibration;
     vibration._mode      = GamepadTriggerEffectMode::Vibration;
     vibration._start     = 1.0f;
     vibration._strength  = 0.25f;
     vibration._frequency = 40.0f;
-    SonyPadProtocol::encodeTriggerEffect( vibration, arrBytes );
-    const uint8 arrVibration[SonyPadProtocol::kTriggerEffectSize]{ 0x26, 0x00, 0x02, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x28, 0x00 };
+    SonyPadProtocol::encodeTriggerEffect( vibration, rawBytes );
+    const uint8 vibrations[SonyPadProtocol::kTriggerEffectSize]{ 0x26, 0x00, 0x02, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x28, 0x00 };
     for ( uint32 index = 0; index < SonyPadProtocol::kTriggerEffectSize; ++index )
     {
-        SW_EXPECT_EQUAL( arrVibration[index], arrBytes[index] );
+        SW_EXPECT_EQUAL( vibrations[index], rawBytes[index] );
     }
 
     vibration._frequency = 0.0f;
-    SonyPadProtocol::encodeTriggerEffect( vibration, arrBytes );
-    SW_EXPECT_EQUAL( 0x05, arrBytes[0] );
-    SW_EXPECT_EQUAL( 0x00, arrBytes[2] );
+    SonyPadProtocol::encodeTriggerEffect( vibration, rawBytes );
+    SW_EXPECT_EQUAL( 0x05, rawBytes[0] );
+    SW_EXPECT_EQUAL( 0x00, rawBytes[2] );
     feedback._strength = 0.0f;
-    SonyPadProtocol::encodeTriggerEffect( feedback, arrBytes );
-    SW_EXPECT_EQUAL( 0x05, arrBytes[0] );
-    SW_EXPECT_EQUAL( 0x00, arrBytes[1] );
+    SonyPadProtocol::encodeTriggerEffect( feedback, rawBytes );
+    SW_EXPECT_EQUAL( 0x05, rawBytes[0] );
+    SW_EXPECT_EQUAL( 0x00, rawBytes[1] );
 }
 
 /** @brief [GamepadGyroTest] DualSense 출력 보고는 바뀐 진동 · 방아쇠만 한 번 싣고, 블루투스는 순번 · 꼬리표 · CRC 를 붙인다 */
 SW_TEST_CASE( GamepadGyroTest, DualSenseOutputReportCarriesVibrationAndTriggers )
 {
-    uint8             arrReport[SonyPadProtocol::kMaxOutputReportSize]{};
-    const span<uint8> report( arrReport, SonyPadProtocol::kMaxOutputReportSize );
+    uint8             reports[SonyPadProtocol::kMaxOutputReportSize]{};
+    const span<uint8> report( reports, SonyPadProtocol::kMaxOutputReportSize );
 
     SonyPadProtocol usb;
     SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) ); // 바뀐 것이 없다
     SW_EXPECT_EQUAL( 0u, usb.takeResetReport( report ) );  // 낸 적이 없으면 끌 것도 없다
     usb.setVibration( 1.0f, 0.2f );
     SW_REQUIRE_EQUAL( 48u, usb.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x02, arrReport[0] );
-    SW_EXPECT_EQUAL( 0x0F, arrReport[1] ); // 옛 진동 · 모터 고르기 · 두 방아쇠
-    SW_EXPECT_EQUAL( 51, arrReport[3] );   // 오른쪽(고주파) 모터
-    SW_EXPECT_EQUAL( 255, arrReport[4] );  // 왼쪽(저주파) 모터
-    SW_EXPECT_EQUAL( 0x05, arrReport[11] );
-    SW_EXPECT_EQUAL( 0x05, arrReport[22] );
-    SW_EXPECT_EQUAL( 0x00, arrReport[39] );
+    SW_EXPECT_EQUAL( 0x02, reports[0] );
+    SW_EXPECT_EQUAL( 0x0F, reports[1] ); // 옛 진동 · 모터 고르기 · 두 방아쇠
+    SW_EXPECT_EQUAL( 51, reports[3] );   // 오른쪽(고주파) 모터
+    SW_EXPECT_EQUAL( 255, reports[4] );  // 왼쪽(저주파) 모터
+    SW_EXPECT_EQUAL( 0x05, reports[11] );
+    SW_EXPECT_EQUAL( 0x05, reports[22] );
+    SW_EXPECT_EQUAL( 0x00, reports[39] );
     usb.setVibration( 1.0f, 0.2f );
     SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) ); // 같은 값은 다시 보내지 않는다
 
@@ -563,60 +563,60 @@ SW_TEST_CASE( GamepadGyroTest, DualSenseOutputReportCarriesVibrationAndTriggers 
     weapon._strength = 0.5f;
     SW_EXPECT_TRUE( usb.setTriggerEffect( GamepadTrigger::Right, weapon ) );
     usb._bVibrationV2 = true;
-    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( span<uint8>( arrReport, 8 ) ) ); // 버퍼가 작으면 쓰지 않고 값을 쥐고 있는다
+    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( span<uint8>( reports, 8 ) ) ); // 버퍼가 작으면 쓰지 않고 값을 쥐고 있는다
     SW_REQUIRE_EQUAL( 48u, usb.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x0E, arrReport[1] );
-    SW_EXPECT_EQUAL( 0x04, arrReport[39] ); // 새 진동 방식
-    SW_EXPECT_EQUAL( 0x25, arrReport[11] );
-    SW_EXPECT_EQUAL( 0x04, arrReport[12] ); // 구역 2
-    SW_EXPECT_EQUAL( 0x01, arrReport[13] ); // 구역 8
-    SW_EXPECT_EQUAL( 0x03, arrReport[14] );
-    SW_EXPECT_EQUAL( 0x05, arrReport[22] ); // 왼쪽은 그대로 꺼짐
+    SW_EXPECT_EQUAL( 0x0E, reports[1] );
+    SW_EXPECT_EQUAL( 0x04, reports[39] ); // 새 진동 방식
+    SW_EXPECT_EQUAL( 0x25, reports[11] );
+    SW_EXPECT_EQUAL( 0x04, reports[12] ); // 구역 2
+    SW_EXPECT_EQUAL( 0x01, reports[13] ); // 구역 8
+    SW_EXPECT_EQUAL( 0x03, reports[14] );
+    SW_EXPECT_EQUAL( 0x05, reports[22] ); // 왼쪽은 그대로 꺼짐
 
     SW_REQUIRE_EQUAL( 48u, usb.takeResetReport( report ) );
-    SW_EXPECT_EQUAL( 0, arrReport[3] );
-    SW_EXPECT_EQUAL( 0, arrReport[4] );
-    SW_EXPECT_EQUAL( 0x05, arrReport[11] );
+    SW_EXPECT_EQUAL( 0, reports[3] );
+    SW_EXPECT_EQUAL( 0, reports[4] );
+    SW_EXPECT_EQUAL( 0x05, reports[11] );
     SW_EXPECT_EQUAL( 0u, usb.takeResetReport( report ) );
 
     SonyPadProtocol bluetooth;
     bluetooth._bBluetooth = true;
     bluetooth.setVibration( 1.0f, 0.2f );
     SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x31, arrReport[0] );
-    SW_EXPECT_EQUAL( 0x00, arrReport[1] );
-    SW_EXPECT_EQUAL( 0x10, arrReport[2] );
-    SW_EXPECT_EQUAL( 0x0F, arrReport[3] );
-    SW_EXPECT_EQUAL( 51, arrReport[5] );
-    SW_EXPECT_EQUAL( 255, arrReport[6] );
-    SW_EXPECT_EQUAL( 0x05, arrReport[13] );
-    SW_EXPECT_EQUAL( 0x05, arrReport[24] );
+    SW_EXPECT_EQUAL( 0x31, reports[0] );
+    SW_EXPECT_EQUAL( 0x00, reports[1] );
+    SW_EXPECT_EQUAL( 0x10, reports[2] );
+    SW_EXPECT_EQUAL( 0x0F, reports[3] );
+    SW_EXPECT_EQUAL( 51, reports[5] );
+    SW_EXPECT_EQUAL( 255, reports[6] );
+    SW_EXPECT_EQUAL( 0x05, reports[13] );
+    SW_EXPECT_EQUAL( 0x05, reports[24] );
     // zlib.crc32(a2 31 00 10 0f 00 33 ff …) — 리틀 엔디언으로 끝 4 바이트
-    SW_EXPECT_EQUAL( 0x6D, arrReport[74] );
-    SW_EXPECT_EQUAL( 0x50, arrReport[75] );
-    SW_EXPECT_EQUAL( 0x7C, arrReport[76] );
-    SW_EXPECT_EQUAL( 0x8A, arrReport[77] );
+    SW_EXPECT_EQUAL( 0x6D, reports[74] );
+    SW_EXPECT_EQUAL( 0x50, reports[75] );
+    SW_EXPECT_EQUAL( 0x7C, reports[76] );
+    SW_EXPECT_EQUAL( 0x8A, reports[77] );
     bluetooth.setVibration( 0.0f, 0.0f );
     SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x10, arrReport[1] ); // 순번은 위 4 비트에서 는다
+    SW_EXPECT_EQUAL( 0x10, reports[1] ); // 순번은 위 4 비트에서 는다
 
     // 진동 방식: Edge 는 늘 새 방식, DualSense 는 펌웨어 기능 판 2.21 부터
-    uint8 arrVersion[SonyPadProtocol::kVersionReportSize]{ SonyPadProtocol::kVersionReportID };
-    arrVersion[44] = 0x15;
-    arrVersion[45] = 0x02;
-    const span<const uint8> versionReport( arrVersion, SonyPadProtocol::kVersionReportSize );
+    uint8 versions[SonyPadProtocol::kVersionReportSize]{ SonyPadProtocol::kVersionReportID };
+    versions[44] = 0x15;
+    versions[45] = 0x02;
+    const span<const uint8> versionReport( versions, SonyPadProtocol::kVersionReportSize );
     SW_EXPECT_TRUE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, versionReport ) );
     SW_EXPECT_TRUE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseEdgeProductID, span<const uint8>{} ) );
     SW_EXPECT_FALSE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, span<const uint8>{} ) );
-    arrVersion[44] = 0x14;
+    versions[44] = 0x14;
     SW_EXPECT_FALSE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, versionReport ) );
 }
 
 /** @brief [GamepadGyroTest] DualShock 4 출력 보고는 모터만 싣고 적응형 방아쇠를 거절한다 */
 SW_TEST_CASE( GamepadGyroTest, DualShock4OutputReportCarriesMotorsOnly )
 {
-    uint8             arrReport[SonyPadProtocol::kMaxOutputReportSize]{};
-    const span<uint8> report( arrReport, SonyPadProtocol::kMaxOutputReportSize );
+    uint8             reports[SonyPadProtocol::kMaxOutputReportSize]{};
+    const span<uint8> report( reports, SonyPadProtocol::kMaxOutputReportSize );
 
     SonyPadProtocol usb;
     usb._model = SonyPadModel::DualShock4;
@@ -627,24 +627,24 @@ SW_TEST_CASE( GamepadGyroTest, DualShock4OutputReportCarriesMotorsOnly )
     SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) );
     usb.setVibration( 1.0f, 0.2f );
     SW_REQUIRE_EQUAL( 32u, usb.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x05, arrReport[0] );
-    SW_EXPECT_EQUAL( 0x01, arrReport[1] ); // 모터 깃발만 — 라이트바는 건드리지 않는다
-    SW_EXPECT_EQUAL( 51, arrReport[4] );
-    SW_EXPECT_EQUAL( 255, arrReport[5] );
+    SW_EXPECT_EQUAL( 0x05, reports[0] );
+    SW_EXPECT_EQUAL( 0x01, reports[1] ); // 모터 깃발만 — 라이트바는 건드리지 않는다
+    SW_EXPECT_EQUAL( 51, reports[4] );
+    SW_EXPECT_EQUAL( 255, reports[5] );
 
     SonyPadProtocol bluetooth;
     bluetooth._model      = SonyPadModel::DualShock4;
     bluetooth._bBluetooth = true;
     bluetooth.setVibration( 1.0f, 0.2f );
     SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
-    SW_EXPECT_EQUAL( 0x11, arrReport[0] );
-    SW_EXPECT_EQUAL( 0xC4, arrReport[1] ); // HID · CRC · 간격 4 ms
-    SW_EXPECT_EQUAL( 0x01, arrReport[3] );
-    SW_EXPECT_EQUAL( 51, arrReport[6] );
-    SW_EXPECT_EQUAL( 255, arrReport[7] );
-    SW_EXPECT_EQUAL( 0x273445BDu, SonyPadProtocol::computeOutputChecksum( arrReport ) ); // zlib.crc32(a2 11 c4 00 01 00 00 33 ff …)
-    SW_EXPECT_EQUAL( 0xBD, arrReport[74] );
-    SW_EXPECT_EQUAL( 0x27, arrReport[77] );
+    SW_EXPECT_EQUAL( 0x11, reports[0] );
+    SW_EXPECT_EQUAL( 0xC4, reports[1] ); // HID · CRC · 간격 4 ms
+    SW_EXPECT_EQUAL( 0x01, reports[3] );
+    SW_EXPECT_EQUAL( 51, reports[6] );
+    SW_EXPECT_EQUAL( 255, reports[7] );
+    SW_EXPECT_EQUAL( 0x273445BDu, SonyPadProtocol::computeOutputChecksum( reports ) ); // zlib.crc32(a2 11 c4 00 01 00 00 33 ff …)
+    SW_EXPECT_EQUAL( 0xBD, reports[74] );
+    SW_EXPECT_EQUAL( 0x27, reports[77] );
 }
 
 /** @brief [GamepadGyroTest] 패드는 방아쇠 효과를 끊긴 동안 적어 두었다가 하드웨어가 붙을 때 다시 보내고, 지원하지 않는 패드면 거절을 돌려준다 */
@@ -776,7 +776,7 @@ SW_TEST_CASE( GamepadGyroTest, EvdevCodesMapByVendor )
 SW_TEST_CASE( GamepadGyroTest, DeviceRateFollowsScreenRotation )
 {
     const float3  deviceRate{ 1.0f, 2.0f, 3.0f };
-    const float32 arrExpected[4][2]{
+    const float32 expectedArray[4][2]{
         {  1.0f,  2.0f },
         { -2.0f,  1.0f },
         { -1.0f, -2.0f },
@@ -785,8 +785,8 @@ SW_TEST_CASE( GamepadGyroTest, DeviceRateFollowsScreenRotation )
     for ( uint32 quarterTurns = 0; quarterTurns < 4; ++quarterTurns )
     {
         const float3 rate = PlatformGamepadLayout::toScreenGyro( deviceRate, quarterTurns );
-        SW_EXPECT_NEAR( arrExpected[quarterTurns][0], rate._x, 1e-6f );
-        SW_EXPECT_NEAR( arrExpected[quarterTurns][1], rate._y, 1e-6f );
+        SW_EXPECT_NEAR( expectedArray[quarterTurns][0], rate._x, 1e-6f );
+        SW_EXPECT_NEAR( expectedArray[quarterTurns][1], rate._y, 1e-6f );
         SW_EXPECT_NEAR( 3.0f, rate._z, 1e-6f );
     }
 }

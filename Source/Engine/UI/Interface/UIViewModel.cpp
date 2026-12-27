@@ -12,7 +12,7 @@ namespace sw
     }
 
     UIViewModel::UIViewModel()
-        : _listFieldChange{}
+        : _fieldChanges{}
         , _changeSerial{ 0 }
         , _onDestroyed{}
     {
@@ -32,7 +32,7 @@ namespace sw
     void UIViewModel::notifyFieldChanged( const hashed_string& field )
     {
         ++_changeSerial;
-        for ( FieldChange& change : _listFieldChange )
+        for ( FieldChange& change : _fieldChanges )
         {
             if ( change._field == field )
             {
@@ -40,12 +40,12 @@ namespace sw
                 return;
             }
         }
-        _listFieldChange.push_back( FieldChange{ field, _changeSerial } );
+        _fieldChanges.push_back( FieldChange{ field, _changeSerial } );
     }
 
     uint64 UIViewModel::findFieldChangeSerial( const hashed_string& field ) const
     {
-        for ( const FieldChange& change : _listFieldChange )
+        for ( const FieldChange& change : _fieldChanges )
         {
             if ( change._field == field )
                 return change._serial;

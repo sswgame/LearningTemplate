@@ -110,10 +110,10 @@ namespace sw
         uint32                _minContentVersion{ 0 }; ///< 맞는 게임 콘텐츠 판의 아래 끝(포함, `ModSupportSettings::_contentVersion`)
         uint32                _maxContentVersion{ 0 }; ///< 위 끝(포함)
         int32                 _priority{ 0 };          ///< 의존이 순서를 정하지 않는 모드끼리의 순서 — 클수록 뒤(위)에 올라 이긴다. 같으면 id 순
-        vector<ModDependency> _listDependency;
-        vector<string>        _listConflict; ///< 함께 켜면 거절하는 모드 id
-        vector<string>        _listOverride; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
-        vector<string>        _listLayer;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
+        vector<ModDependency> _dependencies;
+        vector<string>        _conflicts; ///< 함께 켜면 거절하는 모드 id
+        vector<string>        _overrides; ///< 덮어쓰는 기본 에셋 id(정규형). 모드 팩에 그 경로가 있어야 한다
+        vector<string>        _layers;    ///< 층으로 얹는 기본 에셋 id(정규형). 모드 팩에 `AssetLayers::makeLayerAssetID( makeLayerRoot( id ), 경로 )` 가 있어야 한다. 덮어쓰기와 겹치지 않는다
 
         /**
          * @brief id 규칙(소문자 · 숫자 · `_`, 1 ~ `kMaxIDLength` 글자)을 지키면 true 입니다.
@@ -140,9 +140,9 @@ namespace sw
         /** @brief `<Conflict>` 한 줄을 읽습니다. */
         [[nodiscard]] bool readConflict( const XMLNode& node, ValidationContext& context );
         /** @brief `<Override>` 한 줄을 읽습니다(정규형 기본 에셋 id 만). */
-        [[nodiscard]] bool readOverride( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _listOverride ); }
+        [[nodiscard]] bool readOverride( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _overrides ); }
         /** @brief `<Layer>` 한 줄을 읽습니다(정규형 기본 에셋 id 만, 덮어쓰기와 겹치지 않는다). */
-        [[nodiscard]] bool readLayer( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _listLayer ); }
+        [[nodiscard]] bool readLayer( const XMLNode& node, ValidationContext& context ) { return readAssetPath( node, context, _layers ); }
         /** @brief `<Override>` · `<Layer>` 의 경로를 확인해 @p outList 에 넣습니다. 두 목록 어디에든 이미 있으면 거절한다. */
         [[nodiscard]] bool readAssetPath( const XMLNode& node, ValidationContext& context, vector<string>& outList ) const;
     };

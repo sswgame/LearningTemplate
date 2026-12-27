@@ -45,8 +45,8 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
         {
-            pManager->destroyGameObjects( _listCrowd );
-            pManager->destroyGameObjects( _listTraffic );
+            pManager->destroyGameObjects( _crowds );
+            pManager->destroyGameObjects( _trafficList );
         }
         Component::onEndPlay();
     }
@@ -74,82 +74,82 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "Population.ClockMissing", "'%#': 열린 판 상태가 없어 시각을 모른다 - 인구를 세우지 않는다", getOwnerName().c_str() );
             return;
         }
-        vector<PopulationViewer> listViewer = PopulationViewer::collect( manager );
-        if ( listViewer.empty() )
+        vector<PopulationViewer> viewers = PopulationViewer::collect( manager );
+        if ( viewers.empty() )
             return; // 리스폰 · 컷신 · 폰 교체 사이다. 카메라 앞의 사람과 차를 그대로 둔다
         const PopulationCatalog& catalog = *_pCatalog;
         const float32            hour    = pState->getClock().getHour();
-        for ( PopulationViewer& viewer : listViewer )
+        for ( PopulationViewer& viewer : viewers )
         {
             viewer._zone = viewer.findZone( manager, catalog );
         }
-        updateType( manager, catalog, listViewer, PopulationType::Crowd, hour );
-        updateType( manager, catalog, listViewer, PopulationType::Traffic, hour );
+        updateType( manager, catalog, viewers, PopulationType::Crowd, hour );
+        updateType( manager, catalog, viewers, PopulationType::Traffic, hour );
         updateWander( manager, catalog.getParams() );
     }
 
-    void PopulationComponent::updateType( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, PopulationType type, float32 hour )
+    void PopulationComponent::updateType( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, PopulationType type, float32 hour )
     {
-        vector<GameObjectHandle>& listMember = type == PopulationType::Crowd ? _listCrowd : _listTraffic;
-        vector<int32>             listExtraCount; // 플레이어마다 둘레의 수에서 목표 수를 뺀 값
-        for ( const PopulationViewer& viewer : listViewer )
+        vector<GameObjectHandle>& members = type == PopulationType::Crowd ? _crowds : _trafficList;
+        vector<int32>             extraCounts; // 플레이어마다 둘레의 수에서 목표 수를 뺀 값
+        for ( const PopulationViewer& viewer : viewers )
         {
             int32 count = 0;
-            for ( const GameObjectHandle handle : listMember )
+            for ( const GameObjectHandle handle : members )
             {
                 const GameObject* pMember = manager.resolveGameObject( handle );
                 if ( pMember != nullptr && viewer.isAround( catalog.getParams(), *pMember ) )
                     ++count;
             }
-            listExtraCount.push_back( count - catalog.computeTargetCount( type, viewer._zone, hour ) );
+            extraCounts.push_back( count - catalog.computeTargetCount( type, viewer._zone, hour ) );
         }
-        removeExtra( manager, catalog.getParams(), listViewer, listExtraCount, listMember );
-        for ( size_t index = 0; index < listViewer.size(); ++index )
+        removeExtra( manager, catalog.getParams(), viewers, extraCounts, members );
+        for ( size_t index = 0; index < viewers.size(); ++index )
         {
-            if ( listExtraCount[index] >= 0 )
+            if ( extraCounts[index] >= 0 )
                 continue;
             if ( type == PopulationType::Crowd )
-                spawnCrowd( manager, catalog, listViewer, listViewer[index] );
+                spawnCrowd( manager, catalog, viewers, viewers[index] );
             else
-                spawnTraffic( manager, catalog, listViewer, listViewer[index] );
+                spawnTraffic( manager, catalog, viewers, viewers[index] );
         }
     }
 
-    void PopulationComponent::removeExtra( GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& listViewer, vector<int32>& inoutListExtraCount,
-                                           vector<GameObjectHandle>& inoutListMember )
+    void PopulationComponent::removeExtra( GameObjectManager& manager, const PopulationCatalogRootParams& params, const vector<PopulationViewer>& viewers, vector<int32>& inoutExtraCounts,
+                                           vector<GameObjectHandle>& inoutMembers )
     {
-        vector<GameObjectHandle> listKept;
-        for ( const GameObjectHandle handle : inoutListMember )
+        vector<GameObjectHandle> keptList;
+        for ( const GameObjectHandle handle : inoutMembers )
         {
             const GameObject*     pMember = manager.resolveGameObject( handle );
             const SceneComponent* pRoot   = pMember != nullptr ? pMember->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue; // 게임이 지웠다(사고 · 전투)
             const float3            position = pRoot->getWorldPosition();
-            const optional<float32> nearest  = PopulationViewer::computeNearestDistance( listViewer, position );
+            const optional<float32> nearest  = PopulationViewer::computeNearestDistance( viewers, position );
             // 둘레에 든 플레이어 모두에게 남을 때만 거둔다 — 한 사람에게 남아도 다른 사람 둘레에서는 모자랄 수 있다
             bool bExtra = nearest.has_value() && *nearest >= params._spawnInner;
-            for ( size_t index = 0; index < listViewer.size(); ++index )
+            for ( size_t index = 0; index < viewers.size(); ++index )
             {
-                if ( listViewer[index].isAround( params, *pMember ) )
-                    bExtra = bExtra && inoutListExtraCount[index] > 0;
+                if ( viewers[index].isAround( params, *pMember ) )
+                    bExtra = bExtra && inoutExtraCounts[index] > 0;
             }
             // 보이지 않아야 거둘 후보만 시야선을 긋는다. 너무 먼 것은 보여도 거둔다
-            const bool bHidden = ( bExtra || params.shouldRecycle( nearest, false ) ) && PopulationViewer::isSeen( manager, params.makeSight(), listViewer, position, handle.objectID() ) == false;
+            const bool bHidden = ( bExtra || params.shouldRecycle( nearest, false ) ) && PopulationViewer::isSeen( manager, params.makeSight(), viewers, position, handle.objectID() ) == false;
             if ( bHidden == false && params.shouldRecycle( nearest, true ) == false )
             {
-                listKept.push_back( handle );
+                keptList.push_back( handle );
                 continue;
             }
-            for ( size_t index = 0; index < listViewer.size(); ++index )
+            for ( size_t index = 0; index < viewers.size(); ++index )
             {
-                if ( listViewer[index].isAround( params, *pMember ) )
-                    --inoutListExtraCount[index];
+                if ( viewers[index].isAround( params, *pMember ) )
+                    --inoutExtraCounts[index];
             }
             manager.destroyGameObject( handle );
             ++_removedCount;
         }
-        inoutListMember = std::move( listKept );
+        inoutMembers = std::move( keptList );
     }
 
     GameObject* PopulationComponent::spawnMember( GameObjectManager& manager, const PopulationCatalog& catalog, const PopulationViewer& viewer, PopulationType type )
@@ -158,9 +158,9 @@ namespace sw
         return pMember != nullptr ? PrefabCache::spawnInScene( manager, pMember->_prefab.path(), SpawnLifetime::Derived, nullptr ) : nullptr; // 못 세운 까닭은 프리팹 캐시가 남긴다
     }
 
-    void PopulationComponent::spawnCrowd( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, const PopulationViewer& viewer )
+    void PopulationComponent::spawnCrowd( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, const PopulationViewer& viewer )
     {
-        const optional<float3> point    = viewer.findWalkPoint( manager, catalog.getParams(), listViewer, _random );
+        const optional<float3> point    = viewer.findWalkPoint( manager, catalog.getParams(), viewers, _random );
         GameObject*            pSpawned = point.has_value() ? spawnMember( manager, catalog, viewer, PopulationType::Crowd ) : nullptr;
         if ( pSpawned == nullptr )
             return;
@@ -172,20 +172,20 @@ namespace sw
             return;
         }
         pRoot->setWorldPosition( *point );
-        _listCrowd.push_back( pSpawned->getHandle() );
+        _crowds.push_back( pSpawned->getHandle() );
     }
 
-    void PopulationComponent::spawnTraffic( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& listViewer, const PopulationViewer& viewer )
+    void PopulationComponent::spawnTraffic( GameObjectManager& manager, const PopulationCatalog& catalog, const vector<PopulationViewer>& viewers, const PopulationViewer& viewer )
     {
-        const PopulationCatalogRootParams& params   = catalog.getParams();
-        const vector<const GameObject*>    listRoad = TrafficLaneSpot::collectLanes( manager, viewer._position, params._spawnOuter );
+        const PopulationCatalogRootParams& params = catalog.getParams();
+        const vector<const GameObject*>    roads  = TrafficLaneSpot::collectLanes( manager, viewer._position, params._spawnOuter );
         optional<TrafficLaneSpot>          found;
-        for ( int32 attempt = 0; attempt < PopulationCatalogRootParams::kSpawnAttemptCount && listRoad.empty() == false; ++attempt )
+        for ( int32 attempt = 0; attempt < PopulationCatalogRootParams::kSpawnAttemptCount && roads.empty() == false; ++attempt )
         {
-            const TrafficLaneSpot spot   = TrafficLaneSpot::pickNear( listRoad, viewer._position, params._spawnOuter, _random );
+            const TrafficLaneSpot spot   = TrafficLaneSpot::pickNear( roads, viewer._position, params._spawnOuter, _random );
             const bool            bInner = float3::getHorizontalDistance( spot._position, viewer._position ) <= params._spawnOuter;
             const bool            bFree  = bInner && spot.isClear( manager, params._trafficSpacing );
-            if ( bFree && PopulationViewer::canSpawnAt( manager, params, listViewer, spot._position ) )
+            if ( bFree && PopulationViewer::canSpawnAt( manager, params, viewers, spot._position ) )
             {
                 found = spot;
                 break;
@@ -201,13 +201,13 @@ namespace sw
             manager.destroyGameObject( pSpawned );
             return;
         }
-        _listTraffic.push_back( pSpawned->getHandle() );
+        _trafficList.push_back( pSpawned->getHandle() );
     }
 
     void PopulationComponent::updateWander( GameObjectManager& manager, const PopulationCatalogRootParams& params )
     {
         const SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
-        for ( const GameObjectHandle handle : _listCrowd )
+        for ( const GameObjectHandle handle : _crowds )
         {
             GameObject*            pMember = manager.resolveGameObject( handle );
             NavMeshAgentComponent* pAgent  = pMember != nullptr ? pMember->getComponent<NavMeshAgentComponent>() : nullptr;

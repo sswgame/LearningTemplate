@@ -55,10 +55,10 @@ namespace sw
                 return wallet.getBalance( currency ) > MathUtil::kMaxInt64 - total;
             }
 
-            static int32 countPieces( const vector<InventorySlot>& listPiece )
+            static int32 countPieces( const vector<InventorySlot>& pieces )
             {
                 int32 count = 0;
-                for ( const InventorySlot& piece : listPiece )
+                for ( const InventorySlot& piece : pieces )
                 {
                     count += piece._count;
                 }
@@ -75,21 +75,21 @@ namespace sw
     // ------------------------------------------------------------------------------
     const ShopStockDef* ShopDef::findStock( const hashed_string& itemID ) const
     {
-        return VectorUtil::findBy<&ShopStockDef::_itemID>( _listStock, CatalogKey<ItemDef>{ itemID } );
+        return VectorUtil::findBy<&ShopStockDef::_itemID>( _stocks, CatalogKey<ItemDef>{ itemID } );
     }
 
     bool ShopDef::isRefusedCategory( const hashed_string& category ) const
     {
-        return category.empty() == false && VectorUtil::contains( _listRefusedCategory, category );
+        return category.empty() == false && VectorUtil::contains( _refusedCategories, category );
     }
 
     XMLElementReadResult ShopCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<ShopCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<ShopCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&ShopCatalog::loadShop>( "Shop" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool ShopCatalog::loadShop( const XMLNode& node, ValidationContext& context )
@@ -99,7 +99,7 @@ namespace sw
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
-        bValid                = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
+        bValid                = GameDataXML::readChildrenInto( node, "Stock", def._stocks, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
             PropertyReadResult<ShopStockDef> read  = XMLFields::readProperties<ShopStockDef>( stockNode, context );
             ShopStockDef&                    stock = read._value;
@@ -113,7 +113,7 @@ namespace sw
             read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
             return read;
         } ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
+        bValid                = GameDataXML::readChildrenInto( node, "Discount", def._discounts, [&]( const XMLNode& discountNode )
         {
             PropertyReadResult<ShopDiscountDef> read     = XMLFields::readProperties<ShopDiscountDef>( discountNode, context );
             ShopDiscountDef&                    discount = read._value;
@@ -138,7 +138,7 @@ namespace sw
     // ShopManager
     // ------------------------------------------------------------------------------
     ShopManager::ShopManager( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog )
-        : _listRuntime{}
+        : _runtimes{}
         , _eventBuffer{}
         , _pShopCatalog{ &shopCatalog }
         , _pItemCatalog{ &itemCatalog }
@@ -155,11 +155,11 @@ namespace sw
             }
             ShopState runtime;
             runtime._shopID = shop._id;
-            for ( const ShopStockDef& stock : shop._listStock )
+            for ( const ShopStockDef& stock : shop._stocks )
             {
-                runtime._listStockCount.push_back( stock._count );
+                runtime._stockCounts.push_back( stock._count );
             }
-            _listRuntime.push_back( runtime );
+            _runtimes.push_back( runtime );
         }
     }
 
@@ -205,23 +205,23 @@ namespace sw
                         wallet, inventory, pOutPaid );
     }
 
-    ShopResult ShopManager::evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const
+    ShopResult ShopManager::evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, const Wallet& wallet, const Inventory& inventory ) const
     {
         Inventory trial = inventory;
         int64     total = 0;
-        return applyCart( shopID, listLine, wallet, trial, total );
+        return applyCart( shopID, lines, wallet, trial, total );
     }
 
-    ShopResult ShopManager::applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const
+    ShopResult ShopManager::applyCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const
     {
         const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
-        if ( listLine.empty() )
+        if ( lines.empty() )
             return ShopResult::InvalidCount;
         ItemStackList order; // 같은 아이템의 줄을 합친다
-        for ( const ShopCartLine& line : listLine )
+        for ( const ShopCartLine& line : lines )
         {
             const bool bUnknownShopItem = findStockIndex( *pShop, line._itemID ).has_value() == false || _pItemCatalog->find( line._itemID ) == nullptr;
             if ( bUnknownShopItem )
@@ -234,12 +234,12 @@ namespace sw
         for ( const ItemStack& stack : order.getItems() )
         {
             const int32         stockIndex = findStockIndex( *pShop, stack._itemID ).value(); // 위에서 확인했다
-            const ShopStockDef& stock      = pShop->_listStock[static_cast<size_t>( stockIndex )];
+            const ShopStockDef& stock      = pShop->_stocks[static_cast<size_t>( stockIndex )];
             if ( isUnlocked( stock ) == false )
                 return ShopResult::Locked;
             if ( isStockOnDisplay( *pShop, *pRuntime, stockIndex ) == false )
                 return ShopResult::NotOnDisplay;
-            const int32 stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
+            const int32 stockCount = pRuntime->_stockCounts[static_cast<size_t>( stockIndex )];
             if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
                 return ShopResult::OutOfStock;
             const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, stack._itemID ).value() ) * stack._count;
@@ -272,12 +272,12 @@ namespace sw
         return ShopResult::Ok;
     }
 
-    ShopResult ShopManager::buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
+    ShopResult ShopManager::buyCart( const hashed_string& shopID, const vector<ShopCartLine>& lines, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
         // 가방을 먼저 바꾸고 돈을 쓴다. 어느 단계든 지면 가방을 넣기 전으로 되돌려 돈 · 재료만 빠지는 길이 없다(`buyBack` 과 같은 차례).
         ScopedRollback<Inventory> rollback{ inventory };
         int64                     total  = 0;
-        const ShopResult          result = applyCart( shopID, listLine, wallet, inventory, total );
+        const ShopResult          result = applyCart( shopID, lines, wallet, inventory, total );
         if ( result != ShopResult::Ok )
             return result;
         const ShopDef* pShop = _pShopCatalog->find( shopID );
@@ -285,9 +285,9 @@ namespace sw
             return ShopResult::NotEnoughMoney;
         rollback.commit();
         ShopState* pRuntime = findRuntimeMutable( shopID );
-        for ( const ShopCartLine& line : listLine )
+        for ( const ShopCartLine& line : lines )
         {
-            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, line._itemID ).value() )];
+            int32& stockCount = pRuntime->_stockCounts[static_cast<size_t>( findStockIndex( *pShop, line._itemID ).value() )];
             if ( ShopStockDef::isFiniteStock( stockCount ) )
                 stockCount -= line._count;
             const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, line._itemID ).value() ) * line._count;
@@ -312,7 +312,7 @@ namespace sw
         }
         for ( const ItemStack& stack : items.getItems() )
         {
-            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, stack._itemID ).value() )];
+            int32& stockCount = pRuntime->_stockCounts[static_cast<size_t>( findStockIndex( *pShop, stack._itemID ).value() )];
             if ( ShopStockDef::isFiniteStock( stockCount ) )
                 stockCount -= stack._count;
         }
@@ -331,7 +331,7 @@ namespace sw
 
     bool ShopManager::isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const
     {
-        const int32 stockTotal = static_cast<int32>( shop._listStock.size() );
+        const int32 stockTotal = static_cast<int32>( shop._stocks.size() );
         if ( shop._rotationSize <= 0 || shop._rotationSize >= stockTotal )
             return true;
         // 회차마다 항목을 해시 순으로 세워 앞의 `_rotationSize` 개를 진열한다(상태를 저장하지 않는 결정적 뽑기)
@@ -374,10 +374,10 @@ namespace sw
         const int64 total = computeSellTotal( shopID, itemID, count );
         if ( ShopCatalogInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
             return ShopResult::WalletFull;
-        vector<InventorySlot> listPiece;
-        if ( inventory.takeItem( itemID, count, listPiece ) == false )
+        vector<InventorySlot> pieces;
+        if ( inventory.takeItem( itemID, count, pieces ) == false )
             return ShopResult::NotOwned;
-        settleSale( shopID, itemID, count, total, std::move( listPiece ), wallet, pOutReceived );
+        settleSale( shopID, itemID, count, total, std::move( pieces ), wallet, pOutReceived );
         return ShopResult::Ok;
     }
 
@@ -397,13 +397,13 @@ namespace sw
         const int64 total = computeSellTotal( shopID, itemID, count );
         if ( ShopCatalogInternal::isWalletFull( wallet, getCurrency( shopID ), total ) )
             return ShopResult::WalletFull;
-        vector<InventorySlot> listPiece;
-        listPiece.push_back( inventory.takeFromSlot( slot, count ) );
-        settleSale( shopID, itemID, count, total, std::move( listPiece ), wallet, pOutReceived );
+        vector<InventorySlot> pieces;
+        pieces.push_back( inventory.takeFromSlot( slot, count ) );
+        settleSale( shopID, itemID, count, total, std::move( pieces ), wallet, pOutReceived );
         return ShopResult::Ok;
     }
 
-    void ShopManager::settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet,
+    void ShopManager::settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& pieces, Wallet& wallet,
                                   int64* pOutReceived )
     {
         const ShopDef* pShop    = _pShopCatalog->find( shopID );
@@ -411,20 +411,20 @@ namespace sw
         wallet.add( pShop->_currency, total );
         if ( pShop->_buybackLimit > 0 )
         {
-            pRuntime->_listBuyback.push_back( ShopBuybackEntry{ std::move( listPiece ), itemID, total } );
+            pRuntime->_buybacks.push_back( ShopBuybackEntry{ std::move( pieces ), itemID, total } );
             const size_t limit = static_cast<size_t>( pShop->_buybackLimit );
-            if ( pRuntime->_listBuyback.size() > limit )
-                pRuntime->_listBuyback.erase( pRuntime->_listBuyback.begin(), pRuntime->_listBuyback.end() - static_cast<std::ptrdiff_t>( limit ) );
+            if ( pRuntime->_buybacks.size() > limit )
+                pRuntime->_buybacks.erase( pRuntime->_buybacks.begin(), pRuntime->_buybacks.end() - static_cast<std::ptrdiff_t>( limit ) );
         }
         if ( pOutReceived != nullptr )
             *pOutReceived = total;
         if ( pShop->_saturation > 0.0f )
         {
-            ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_listSellFactor, itemID );
+            ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_sellFactors, itemID );
             if ( pFactor == nullptr )
             {
-                pRuntime->_listSellFactor.push_back( ShopSellFactor{ itemID, 1.0f } );
-                pFactor = &pRuntime->_listSellFactor.back();
+                pRuntime->_sellFactors.push_back( ShopSellFactor{ itemID, 1.0f } );
+                pFactor = &pRuntime->_sellFactors.back();
             }
             pFactor->_factor = MathUtil::max( pShop->_minSellFactor, pFactor->_factor - pShop->_saturation * static_cast<float32>( count ) );
         }
@@ -437,20 +437,20 @@ namespace sw
         ShopState*     pRuntime = findRuntimeMutable( shopID );
         if ( pShop == nullptr || pRuntime == nullptr )
             return ShopResult::UnknownShop;
-        if ( VectorUtil::isValidIndex( pRuntime->_listBuyback, buybackIndex ) == false )
+        if ( VectorUtil::isValidIndex( pRuntime->_buybacks, buybackIndex ) == false )
             return ShopResult::InvalidCount;
-        const ShopBuybackEntry& entry = pRuntime->_listBuyback[static_cast<size_t>( buybackIndex )];
+        const ShopBuybackEntry& entry = pRuntime->_buybacks[static_cast<size_t>( buybackIndex )];
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;
         ScopedRollback<Inventory> rollback{ inventory };
-        if ( inventory.addStacks( entry._listPiece, rollback ) == false )
+        if ( inventory.addStacks( entry._pieces, rollback ) == false )
             return ShopResult::NoRoom;
         if ( wallet.trySpend( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;
         rollback.commit();
         const int64 paid = entry._price;
-        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopCatalogInternal::countPieces( entry._listPiece ), ShopEvent::Type::BoughtBack } );
-        VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );
+        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopCatalogInternal::countPieces( entry._pieces ), ShopEvent::Type::BoughtBack } );
+        VectorUtil::removeAt( pRuntime->_buybacks, static_cast<size_t>( buybackIndex ) );
         if ( pOutPaid != nullptr )
             *pOutPaid = paid;
         return ShopResult::Ok;
@@ -458,12 +458,12 @@ namespace sw
 
     void ShopManager::advanceDay()
     {
-        for ( ShopState& runtime : _listRuntime )
+        for ( ShopState& runtime : _runtimes )
         {
             const ShopDef* pShop = _pShopCatalog->find( runtime._shopID );
             if ( pShop == nullptr )
                 continue;
-            for ( ShopSellFactor& factor : runtime._listSellFactor )
+            for ( ShopSellFactor& factor : runtime._sellFactors )
             {
                 factor._factor = MathUtil::min( 1.0f, factor._factor + pShop->_recoveryPerDay );
             }
@@ -475,10 +475,10 @@ namespace sw
             if ( runtime._daysSinceRestock < pShop->_restockDays )
                 continue;
             runtime._daysSinceRestock = 0;
-            for ( size_t stockIndex = 0; stockIndex < pShop->_listStock.size() && stockIndex < runtime._listStockCount.size(); ++stockIndex )
+            for ( size_t stockIndex = 0; stockIndex < pShop->_stocks.size() && stockIndex < runtime._stockCounts.size(); ++stockIndex )
             {
-                const ShopStockDef& stock        = pShop->_listStock[stockIndex];
-                int32&              stockCount   = runtime._listStockCount[stockIndex];
+                const ShopStockDef& stock        = pShop->_stocks[stockIndex];
+                int32&              stockCount   = runtime._stockCounts[stockIndex];
                 const bool          bSkipRestock = stock.hasFiniteStock() == false || stock._restock <= 0 || stockCount >= stock._count;
                 if ( bSkipRestock )
                     continue;
@@ -489,9 +489,9 @@ namespace sw
         }
     }
 
-    void ShopManager::pollEvents( vector<ShopEvent>& outListEvent )
+    void ShopManager::pollEvents( vector<ShopEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     optional<int32> ShopManager::computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const
@@ -503,13 +503,13 @@ namespace sw
         const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
         if ( stockIndex.has_value() == false )
             return nullopt;
-        return ShopCatalogInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier * findDiscount( *pShop ) );
+        return ShopCatalogInternal::computeBuyUnitPrice( computeBasePrice( pShop->_stocks[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier * findDiscount( *pShop ) );
     }
 
     float32 ShopManager::findDiscount( const ShopDef& shop ) const
     {
         float32 multiplier = 1.0f;
-        for ( const ShopDiscountDef& discount : shop._listDiscount )
+        for ( const ShopDiscountDef& discount : shop._discounts )
         {
             const bool bMet = _pConditionContext != nullptr && discount._condition.evaluate( *_pConditionContext );
             if ( bMet )
@@ -548,7 +548,7 @@ namespace sw
         if ( pShop == nullptr || pRuntime == nullptr )
             return 0;
         const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
-        return stockIndex.has_value() ? pRuntime->_listStockCount[static_cast<size_t>( *stockIndex )] : 0;
+        return stockIndex.has_value() ? pRuntime->_stockCounts[static_cast<size_t>( *stockIndex )] : 0;
     }
 
     float32 ShopManager::getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const
@@ -556,7 +556,7 @@ namespace sw
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pRuntime == nullptr )
             return 1.0f;
-        const ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_listSellFactor, itemID );
+        const ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_sellFactors, itemID );
         return pFactor != nullptr ? pFactor->_factor : 1.0f;
     }
 
@@ -575,7 +575,7 @@ namespace sw
 
     const ShopState* ShopManager::findRuntime( const hashed_string& shopID ) const
     {
-        return VectorUtil::findBy<&ShopState::_shopID>( _listRuntime, shopID );
+        return VectorUtil::findBy<&ShopState::_shopID>( _runtimes, shopID );
     }
 
     ShopState* ShopManager::findRuntimeMutable( const hashed_string& shopID )
@@ -585,7 +585,7 @@ namespace sw
 
     optional<int32> ShopManager::findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const
     {
-        return VectorUtil::findIndexBy<&ShopStockDef::_itemID, int32>( shop._listStock, CatalogKey<ItemDef>{ itemID } );
+        return VectorUtil::findIndexBy<&ShopStockDef::_itemID, int32>( shop._stocks, CatalogKey<ItemDef>{ itemID } );
     }
 
     int32 ShopManager::computeBasePrice( const ShopStockDef& stock ) const
@@ -601,17 +601,17 @@ namespace sw
         const ItemDef* pItem = _pItemCatalog->find( itemID );
         if ( pItem == nullptr || pItem->_category.empty() )
             return false;
-        return shop.isRefusedCategory( pItem->_category ) || VectorUtil::contains( runtime._listExtraRefused, pItem->_category );
+        return shop.isRefusedCategory( pItem->_category ) || VectorUtil::contains( runtime._extraRefusedList, pItem->_category );
     }
 
     const ShopStockDef* ShopManager::findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const
     {
         float32 lowestDiscount = 1.0f; // 조건과 상관없이 가장 싼 할인으로 본다(조건은 실행 중에 바뀐다)
-        for ( const ShopDiscountDef& discount : shop._listDiscount )
+        for ( const ShopDiscountDef& discount : shop._discounts )
         {
             lowestDiscount = MathUtil::min( lowestDiscount, discount._multiplier );
         }
-        for ( const ShopStockDef& stock : shop._listStock )
+        for ( const ShopStockDef& stock : shop._stocks )
         {
             const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
             if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
@@ -636,8 +636,8 @@ namespace sw
         const auto serializeShop = [&]( ShopState& shop )
         {
             io.value( shop._shopID );
-            io.list( shop._listStockCount );
-            io.list( shop._listSellFactor, ShopCatalogInternal::kSaturatedMinBytes, [&io]( ShopSellFactor& factor )
+            io.list( shop._stockCounts );
+            io.list( shop._sellFactors, ShopCatalogInternal::kSaturatedMinBytes, [&io]( ShopSellFactor& factor )
             {
                 io.value( factor._itemID );
                 io.value( factor._factor );
@@ -645,7 +645,7 @@ namespace sw
             } );
             if ( io.isOk() == false )
                 return;
-            io.list( shop._listExtraRefused );
+            io.list( shop._extraRefusedList );
             io.value( shop._buyModifier );
             io.value( shop._sellModifier );
             io.value( shop._daysSinceRestock );
@@ -654,18 +654,18 @@ namespace sw
             io.validate( MathUtil::isFinite( shop._buyModifier ) && MathUtil::isFinite( shop._sellModifier ) && 0.0f <= shop._buyModifier && 0.0f <= shop._sellModifier &&
                          0 <= shop._daysSinceRestock && 0 <= shop._dayCount );
             // 되사기 판매마다 이름(4) + 돈(8) + 조각 수(4), 조각마다 슬롯 하나 — 제작 대기열의 꺼낸 재료와 같은 슬롯 형식
-            io.list( shop._listBuyback, static_cast<uint32>( sizeof( uint32 ) + sizeof( int64 ) + sizeof( uint32 ) ), [&]( ShopBuybackEntry& entry )
+            io.list( shop._buybacks, static_cast<uint32>( sizeof( uint32 ) + sizeof( int64 ) + sizeof( uint32 ) ), [&]( ShopBuybackEntry& entry )
             {
                 io.value( entry._itemID );
                 io.value( entry._price );
-                uint32 pieceCount = static_cast<uint32>( entry._listPiece.size() );
+                uint32 pieceCount = static_cast<uint32>( entry._pieces.size() );
                 io.count( Inventory::kSlotStateMinBytes, pieceCount );
                 const bool bEntryValid = entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount;
                 if ( io.validate( bEntryValid ) == false )
                     return;
                 if ( io.isReading() )
-                    entry._listPiece.assign( pieceCount, InventorySlot{} );
-                for ( InventorySlot& piece : entry._listPiece )
+                    entry._pieces.assign( pieceCount, InventorySlot{} );
+                for ( InventorySlot& piece : entry._pieces )
                 {
                     Inventory::serializeSlot( io, piece );
                     if ( io.isOk() == false )
@@ -674,13 +674,13 @@ namespace sw
             } );
         };
         io.header( kStateFormat );
-        uint32 shopCount = static_cast<uint32>( _listRuntime.size() );
+        uint32 shopCount = static_cast<uint32>( _runtimes.size() );
         io.count( ShopCatalogInternal::kShopMinBytes, shopCount );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )
         {
-            for ( ShopState& runtime : _listRuntime )
+            for ( ShopState& runtime : _runtimes )
             {
                 serializeShop( runtime );
             }
@@ -693,11 +693,11 @@ namespace sw
             if ( io.isOk() == false )
                 return;
             // 카탈로그에서 지운 가게는 버리고, 재고 항목 수가 바뀐 가게는 깨진 것으로 본다. 재고는 정의 순서로 짝지어 복원한다
-            for ( ShopState& runtime : _listRuntime )
+            for ( ShopState& runtime : _runtimes )
             {
                 if ( runtime._shopID != saved._shopID )
                     continue;
-                if ( io.validate( runtime._listStockCount.size() == saved._listStockCount.size() ) == false )
+                if ( io.validate( runtime._stockCounts.size() == saved._stockCounts.size() ) == false )
                     return;
                 runtime = std::move( saved );
                 break;

@@ -36,7 +36,7 @@ namespace sw
     };
 
 /**
- * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitType` 와 표 `kArrReflectUnit` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
+ * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitType` 와 표 `kReflectUnits` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
  * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
  *          기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다.
  */
@@ -122,7 +122,7 @@ namespace sw
     };
 
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */
-    inline constexpr ReflectUnit kArrReflectUnit[] = {
+    inline constexpr ReflectUnit kReflectUnits[] = {
 #define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { ReflectUnitType::type, name, ReflectUnitDimension::dimension, toBase },
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_ROW )
 #undef SW_REFLECT_UNIT_ROW
@@ -130,7 +130,7 @@ namespace sw
 
     constexpr ReflectUnitType ReflectUnit::getTypeOf( const string_view name ) noexcept
     {
-        for ( const ReflectUnit& unit : kArrReflectUnit )
+        for ( const ReflectUnit& unit : kReflectUnits )
         {
             if ( name == unit._pName )
                 return unit._type;
@@ -165,7 +165,7 @@ namespace sw
 
     inline const ReflectUnit* ReflectUnit::findUnit( const ReflectUnitType type ) noexcept
     {
-        return type == ReflectUnitType::None ? nullptr : &kArrReflectUnit[static_cast<size_t>( type ) - 1];
+        return type == ReflectUnitType::None ? nullptr : &kReflectUnits[static_cast<size_t>( type ) - 1];
     }
 
     inline const ReflectUnit* ReflectUnit::findUnit( const string_view name ) noexcept

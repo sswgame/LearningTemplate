@@ -284,7 +284,7 @@ namespace sw
             OnlineResponseDelegate _onResponse{};
             uint64                 _requestID{ 0 };
             MonotonicMilliseconds  _deadline{ 0 };
-            MonotonicMilliseconds  _retryAtMs{ 0 };                      ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
+            MonotonicMilliseconds  _retryAtMs{ 0 };                      ///< 재시도 대기열(`_retryCalls`)에서 다시 보낼 시각이다
             ExponentialBackoff     _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
             int32                  _retryCount{ 0 };
             uint16                 _method{ 0 };
@@ -318,11 +318,11 @@ namespace sw
 
     private:
         OnlineServiceClientDesc           _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다
-        vector<OnlineClientService*>      _listService;
-        vector<QueuedCall>                _listQueuedCall;
-        vector<QueuedCall>                _listRetryCall;    ///< 서버가 다시 하라고 답해 백오프를 기다리는 요청이다
-        vector<vector<QueuedCall>*>       _listDrainingCall; ///< `flushQueuedCalls` · `failQueuedCalls` 가 꺼내 도는 지역 목록(겹쳐 불리면 여럿)
-        unordered_map<uint64, QueuedCall> _mapPendingCall;   ///< 요청 클라이언트의 id → 보낸 요청. 재시도할 수 있게 보낸 그대로를 쥔다(재시도 정책이 없으면 몸은 비운다)
+        vector<OnlineClientService*>      _services;
+        vector<QueuedCall>                _queuedCalls;
+        vector<QueuedCall>                _retryCalls;     ///< 서버가 다시 하라고 답해 백오프를 기다리는 요청이다
+        vector<vector<QueuedCall>*>       _drainingCalls;  ///< `flushQueuedCalls` · `failQueuedCalls` 가 꺼내 도는 지역 목록(겹쳐 불리면 여럿)
+        unordered_map<uint64, QueuedCall> _pendingCallMap; ///< 요청 클라이언트의 id → 보낸 요청. 재시도할 수 있게 보낸 그대로를 쥔다(재시도 정책이 없으면 몸은 비운다)
         unique_ptr<StreamMessageEndpoint> _ownedEndpoint;
         unique_ptr<NetRequestClient>      _ownedRequestClient;
         StreamMessageEndpoint*            _pEndpoint;

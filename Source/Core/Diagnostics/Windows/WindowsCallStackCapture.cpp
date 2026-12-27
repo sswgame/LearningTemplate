@@ -52,9 +52,9 @@ namespace sw
             searchPath += pExecutableFolder;
             // Dev 빌드는 PDB 를 `Bin/Symbols` 와 그 성격 폴더(모듈 것)에 낸다 — DbgHelp 는 하위 폴더를 훑지 않는다.
             const AbsolutePath   symbolFolder = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
-            vector<AbsolutePath> listSymbolFolder{ symbolFolder };
-            (void)FileUtil::collectFolders( symbolFolder, listSymbolFolder, ScanDepth::TopOnly ); // 폴더가 없는 배포본은 뿌리 경로만 남는다
-            for ( const AbsolutePath& folder : listSymbolFolder )
+            vector<AbsolutePath> symbolFolders{ symbolFolder };
+            (void)FileUtil::collectFolders( symbolFolder, symbolFolders, ScanDepth::TopOnly ); // 폴더가 없는 배포본은 뿌리 경로만 남는다
+            for ( const AbsolutePath& folder : symbolFolders )
             {
                 searchPath += L";";
                 searchPath += StringUtil::utf8ToUTF16( PathUtil::toNativeSeparators( folder.str() ).c_str() );
@@ -87,7 +87,7 @@ namespace sw
         outStack._hash       = 0;
 
         // 이 capture 함수 자신을 건너뛰도록 +1
-        outStack._frameCount = CaptureStackBackTrace( skipFrames + 1, CallStack::kMaxFrames, outStack._arrFrame, nullptr );
+        outStack._frameCount = CaptureStackBackTrace( skipFrames + 1, CallStack::kMaxFrames, outStack._frames, nullptr );
         outStack._hash       = outStack.computeHash();
     }
 
@@ -127,7 +127,7 @@ namespace sw
                 break;
             if ( frame.AddrPC.Offset == 0 )
                 break;
-            outStack._arrFrame[outStack._frameCount++] = reinterpret_cast<void*>( frame.AddrPC.Offset );
+            outStack._frames[outStack._frameCount++] = reinterpret_cast<void*>( frame.AddrPC.Offset );
         }
     }
 

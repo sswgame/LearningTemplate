@@ -26,7 +26,7 @@ namespace sw
     }
 
     GameFlags::GameFlags()
-        : _mapFlag{}
+        : _flagMap{}
         , _revision{ 0 }
     {
     }
@@ -35,16 +35,16 @@ namespace sw
     {
         if ( flag.isValid() == false )
             return;
-        const auto mapIter = _mapFlag.find( flag );
+        const auto mapIter = _flagMap.find( flag );
         if ( value == 0 )
         {
-            if ( mapIter == _mapFlag.end() )
+            if ( mapIter == _flagMap.end() )
                 return;
-            _mapFlag.erase( mapIter );
+            _flagMap.erase( mapIter );
             ++_revision;
             return;
         }
-        if ( mapIter != _mapFlag.end() )
+        if ( mapIter != _flagMap.end() )
         {
             if ( mapIter->second == value )
                 return;
@@ -52,7 +52,7 @@ namespace sw
         }
         else
         {
-            _mapFlag[flag] = value;
+            _flagMap[flag] = value;
         }
         ++_revision;
     }
@@ -68,8 +68,8 @@ namespace sw
 
     int32 GameFlags::getFlag( const FlagName& flag ) const
     {
-        const auto mapIter = _mapFlag.find( flag );
-        return mapIter != _mapFlag.end() ? mapIter->second : 0;
+        const auto mapIter = _flagMap.find( flag );
+        return mapIter != _flagMap.end() ? mapIter->second : 0;
     }
 
     optional<int32> GameFlags::findDeclaredFlag( string_view name ) const
@@ -82,7 +82,7 @@ namespace sw
 
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
-        return _mapFlag.find( flag ) != _mapFlag.end();
+        return _flagMap.find( flag ) != _flagMap.end();
     }
 
     bool GameFlags::clearFlag( const FlagName& flag )
@@ -94,27 +94,27 @@ namespace sw
 
     int32 GameFlags::clearLifetime( FlagLifetime lifetime )
     {
-        vector<FlagName> listEnded;
-        for ( const auto& [flag, value] : _mapFlag )
+        vector<FlagName> endedList;
+        for ( const auto& [flag, value] : _flagMap )
         {
             const optional<FlagLifetime> declared = FlagRegistry::findLifetime( flag );
             if ( declared.has_value() && *declared >= lifetime )
-                listEnded.push_back( flag );
+                endedList.push_back( flag );
         }
-        for ( const FlagName& flag : listEnded )
+        for ( const FlagName& flag : endedList )
         {
-            _mapFlag.erase( flag );
+            _flagMap.erase( flag );
         }
-        if ( listEnded.empty() == false )
+        if ( endedList.empty() == false )
             ++_revision;
-        return static_cast<int32>( listEnded.size() );
+        return static_cast<int32>( endedList.size() );
     }
 
     void GameFlags::clear()
     {
-        if ( _mapFlag.empty() )
+        if ( _flagMap.empty() )
             return;
-        _mapFlag.clear();
+        _flagMap.clear();
         ++_revision;
     }
 
@@ -125,39 +125,39 @@ namespace sw
         return expression.evaluate( context );
     }
 
-    void GameFlags::fillEntries( vector<GameFlagEntry>& outListEntry ) const
+    void GameFlags::fillEntries( vector<GameFlagEntry>& outEntries ) const
     {
-        outListEntry.clear();
-        outListEntry.reserve( _mapFlag.size() );
-        for ( const auto& [flag, value] : _mapFlag )
+        outEntries.clear();
+        outEntries.reserve( _flagMap.size() );
+        for ( const auto& [flag, value] : _flagMap )
         {
-            outListEntry.push_back( GameFlagEntry{ flag, value } );
+            outEntries.push_back( GameFlagEntry{ flag, value } );
         }
-        VectorUtil::sort( outListEntry, []( const GameFlagEntry& lhs, const GameFlagEntry& rhs )
+        VectorUtil::sort( outEntries, []( const GameFlagEntry& lhs, const GameFlagEntry& rhs )
         {
             return StringUtil::compare( lhs._name.getString(), rhs._name.getString(), TextCase::IgnoreCase ) < 0;
         } );
     }
 
-    void GameFlags::restoreEntries( const vector<GameFlagEntry>& listEntry )
+    void GameFlags::restoreEntries( const vector<GameFlagEntry>& entries )
     {
-        _mapFlag.clear();
-        for ( const GameFlagEntry& entry : listEntry )
+        _flagMap.clear();
+        for ( const GameFlagEntry& entry : entries )
         {
             if ( entry._name.isValid() && entry._value != 0 )
-                _mapFlag[entry._name] = entry._value;
+                _flagMap[entry._name] = entry._value;
         }
         ++_revision;
     }
 
     void GameFlags::serializeState( StateIO& io )
     {
-        vector<GameFlagEntry> listEntry;
-        fillEntries( listEntry );
+        vector<GameFlagEntry> entries;
+        fillEntries( entries );
         // 칸마다 이름 길이(4) + 값(4) 이상. 이름은 표 철자로 싣는다.
         // 표에 없는 이름은 그 플래그만 경고하고 버린다 — 플래그는 서로 묶이지 않은 칸이라, 꺼진 모드가 선언한 플래그 하나 때문에 판 전체를 거절하면
         // 모드를 끈 판 복구(`ModSetDigest.SaveModMissing` 은 "그 내용만 빠지고 이어 간다" 를 약속한다)가 막힌다. 베데스다 · 언리얼 세이브도 없는 콘텐츠의 칸만 버린다.
-        io.list( listEntry, 8, [&]( GameFlagEntry& entry )
+        io.list( entries, 8, [&]( GameFlagEntry& entry )
         {
             hashed_string name = entry._name.getName();
             io.value( name );
@@ -170,7 +170,7 @@ namespace sw
             entry._name = found.has_value() ? *found : FlagName{}; // 빈 이름 칸은 `restoreEntries` 가 넣지 않는다
         } );
         if ( io.isReading() && io.isOk() )
-            restoreEntries( listEntry );
+            restoreEntries( entries );
     }
 
 } // namespace sw

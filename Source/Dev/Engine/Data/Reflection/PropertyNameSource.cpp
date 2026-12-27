@@ -21,11 +21,11 @@ namespace sw
     {
         struct PropertyNameSourceInternal
         {
-            /** @brief 이름 @p name 이 표 @p listName 에 없으면 오류를 적습니다. @p bFix 면 이름을 지우는 고침을 함께 적는다(`canClear` — 시퀀스 원소는 칸 하나로 지울 수 없어 없다). */
-            static void validateName( const PropertyInfo& prop, const PropertyNameSource& source, const vector<hashed_string>& listName, const hashed_string& name, const bool bFix,
+            /** @brief 이름 @p name 이 표 @p names 에 없으면 오류를 적습니다. @p bFix 면 이름을 지우는 고침을 함께 적는다(`canClear` — 시퀀스 원소는 칸 하나로 지울 수 없어 없다). */
+            static void validateName( const PropertyInfo& prop, const PropertyNameSource& source, const vector<hashed_string>& names, const hashed_string& name, const bool bFix,
                                       ValidationContext& context )
             {
-                if ( name.empty() || VectorUtil::contains( listName, name ) )
+                if ( name.empty() || VectorUtil::contains( names, name ) )
                     return;
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%# names '%#', which is not in the %# - %#", prop._name.c_str(), name.c_str(), source._pTableLabel, source._pFallback );
@@ -57,9 +57,9 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion )
 
-    bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outListName )
+    bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outNames )
     {
-        outListName.clear();
+        outNames.clear();
         const PropertyNameSource* pSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() );
         if ( pSource == nullptr )
         {
@@ -67,7 +67,7 @@ namespace sw
                                       PropertyNameSourceInternal::joinSourceNames() );
             return false;
         }
-        pSource->_pCollect( outListName );
+        pSource->_pCollect( outNames );
         return true;
     }
 
@@ -91,20 +91,20 @@ namespace sw
         }
 
         // 출처 표는 검증 한 번 안에서 한 번만 모은다 — 오브젝트 하나에 같은 출처의 칸이 여럿이다(셰이프마다 재질 · 강체의 프로필).
-        const auto [itCached, bFirst]         = inoutCache.try_emplace( sourceName );
-        const vector<hashed_string>& listName = itCached->second;
+        const auto [itCached, bFirst]      = inoutCache.try_emplace( sourceName );
+        const vector<hashed_string>& names = itCached->second;
         if ( bFirst )
             pSource->_pCollect( itCached->second );
         const void* pValue = prop.getRawPointer( pInstance );
         if ( bSingle )
         {
-            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), PropertyNameSourceInternal::canClear( prop, *pSource ), context );
+            PropertyNameSourceInternal::validateName( prop, *pSource, names, *static_cast<const hashed_string*>( pValue ), PropertyNameSourceInternal::canClear( prop, *pSource ), context );
             return;
         }
         const size_t count = pSequence->getSize( pValue );
         for ( size_t index = 0; index < count; ++index )
         {
-            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );
+            PropertyNameSourceInternal::validateName( prop, *pSource, names, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );
         }
     }
 

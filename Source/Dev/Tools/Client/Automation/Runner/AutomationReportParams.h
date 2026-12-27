@@ -60,14 +60,14 @@ namespace sw
         int32                                 _exitCode{ 0 };
         uint32                                _frameCount{ 0 };
         const AutomationRunResult*            _pRunResult{ nullptr }; ///< 판정 값 하나 — 항목의 `failureType` · `reason` · `step`(단계 자리)을 쓴다. 끝난 실행만 보고를 쓰므로 비지 않는다
-        const vector<string>*                 _pListFailure{ nullptr };
-        const vector<string>*                 _pListUpdatedGolden{ nullptr };   ///< `-scenario-update-golden` 이 쓴 골든(에셋 id) — 리뷰할 목록
-        const vector<string>*                 _pListNearLimitGolden{ nullptr }; ///< 통과했지만 허용치에 가까운 골든의 비교 줄 — 기록 모드로 다시 뜰 목록
-        const vector<AutomationGoldenSample>* _pListGoldenSample{ nullptr };    ///< 골든마다의 측정값과 상한(기록 모드가 아닌 실행) — 여러 보고를 모아 실행 사이 흔들림을 잰다
-        const vector<string>*                 _pListUnhandledLog{ nullptr };    ///< 로그 게이트가 처리하지 않았다고 본 Warning · Error 줄
-        const vector<string>*                 _pListAllowedLog{ nullptr };      ///< 허용 목록 항목이 맞은 로그 id(`scenario-logs --check` 가 낡은 항목을 세는 근거)
-        const vector<string>*                 _pListMetric{ nullptr };          ///< 지표 값 줄(`darkFraction(0,0,1,0.12) park.ppm = 0.034`) — 판정(`AutomationEvaluator`)이 소유한다
-        const vector<AutomationRecord>*       _pListRecord{ nullptr };          ///< 기록 값(`<Record>`, 결정성 대조) — 판정이 소유한다
+        const vector<string>*                 _pFailures{ nullptr };
+        const vector<string>*                 _pUpdatedGoldenList{ nullptr };   ///< `-scenario-update-golden` 이 쓴 골든(에셋 id) — 리뷰할 목록
+        const vector<string>*                 _pNearLimitGoldenList{ nullptr }; ///< 통과했지만 허용치에 가까운 골든의 비교 줄 — 기록 모드로 다시 뜰 목록
+        const vector<AutomationGoldenSample>* _pGoldenSamples{ nullptr };       ///< 골든마다의 측정값과 상한(기록 모드가 아닌 실행) — 여러 보고를 모아 실행 사이 흔들림을 잰다
+        const vector<string>*                 _pUnhandledLogs{ nullptr };       ///< 로그 게이트가 처리하지 않았다고 본 Warning · Error 줄
+        const vector<string>*                 _pAllowedLogs{ nullptr };         ///< 허용 목록 항목이 맞은 로그 id(`scenario-logs --check` 가 낡은 항목을 세는 근거)
+        const vector<string>*                 _pMetrics{ nullptr };             ///< 지표 값 줄(`darkFraction(0,0,1,0.12) park.ppm = 0.034`) — 판정(`AutomationEvaluator`)이 소유한다
+        const vector<AutomationRecord>*       _pRecords{ nullptr };             ///< 기록 값(`<Record>`, 결정성 대조) — 판정이 소유한다
         // --- 실행 환경: 이 보고만으로 어디서 어떻게 돌았고 어떻게 다시 돌리는지 알게 하는 칸입니다(없으면 빈 글 · 0) ---
         string_view               _backendName{};              ///< 끝날 때의 RHI 백엔드(`dx12` …). 헤드리스면 빔
         string_view               _gameName{};                 ///< 돌린 게임
@@ -114,7 +114,7 @@ namespace sw
         string                   _name{};
         string                   _type{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
         string                   _reason{};
-        vector<AutomationRecord> _listRecord{}; ///< 항목의 `records[]`(적은 순서)
+        vector<AutomationRecord> _records{}; ///< 항목의 `records[]`(적은 순서)
         int32                    _exitCode{ 0 };
 
         /**

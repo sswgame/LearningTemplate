@@ -40,7 +40,7 @@ namespace sw
             {
                 bool bValid = XMLFields::overlayProperties( node, inoutBlend, context );
                 if ( node.findChild( "Key" ).isValid() )
-                    inoutBlend._listCustomKey.clear();
+                    inoutBlend._customKeys.clear();
                 for ( const XMLNode keyNode : node.children( "Key" ) )
                 {
                     auto [key, bKeyRead] = XMLFields::readProperties<BlendCurveKey>( keyNode, context );
@@ -49,12 +49,12 @@ namespace sw
                         bValid = false;
                         continue;
                     }
-                    if ( inoutBlend._listCustomKey.empty() == false && key._time < inoutBlend._listCustomKey.back()._time )
+                    if ( inoutBlend._customKeys.empty() == false && key._time < inoutBlend._customKeys.back()._time )
                     {
                         context.addError( "CameraPreset.KeysNotTimeOrder", "<%#> keys are not in time order", node.getName() );
                         bValid = false;
                     }
-                    inoutBlend._listCustomKey.push_back( key );
+                    inoutBlend._customKeys.push_back( key );
                 }
                 return bValid;
             }
@@ -129,16 +129,16 @@ namespace sw
                 PropertyReadResult<CameraDollyDef> read  = XMLFields::readProperties<CameraDollyDef>( node, context );
                 CameraDollyDef&                    dolly = read._value;
                 if ( node.findChild( "Point" ).isValid() )
-                    dolly._listPoint.clear();
+                    dolly._pointList.clear();
                 for ( const XMLNode pointNode : node.children( "Point" ) )
                 {
                     auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
                     if ( bPointRead )
-                        dolly._listPoint.push_back( point._position );
+                        dolly._pointList.push_back( point._position );
                     else
                         read._bValid = false;
                 }
-                if ( dolly._listPoint.size() < 2 )
+                if ( dolly._pointList.size() < 2 )
                 {
                     context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
                     read._bValid = false;
@@ -157,7 +157,7 @@ namespace sw
                 inoutDef._collision           = std::move( collision );
                 inoutDef._collision._bEnabled = SW_TRUE;
                 // 레이어를 코드가 짐작하지 않는다 — 없으면 암이 조용히 아무것에도 안 걸리거나 엉뚱한 것에 걸린다(감사 G-11).
-                if ( inoutDef._collision._listLayer.empty() )
+                if ( inoutDef._collision._layers.empty() )
                 {
                     context.addError( "CameraPreset.CollisionNeedsLayers", "preset '%#' <Collision> needs layers (the physics layers that block the arm)", inoutDef._id.c_str() );
                     return false;
@@ -173,7 +173,7 @@ namespace sw
                 occlusion._mode     = CameraOcclusionMode::Fade;
                 const bool bValid   = XMLFields::overlayProperties( node, occlusion, context );
                 inoutDef._occlusion = std::move( occlusion );
-                if ( inoutDef._occlusion._listLayer.empty() )
+                if ( inoutDef._occlusion._layers.empty() )
                 {
                     context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
                     return false;
@@ -188,8 +188,8 @@ namespace sw
             [[nodiscard]] static bool readPreset( const XMLNode& node, const XMLSourceText& source, CameraPresetDef& inoutDef, ValidationContext& context )
             {
                 // 머리 칸(id · 모르는 속성)은 부르는 쪽이 CameraPresetHeadParams 로 읽었다
-                using Element                          = XMLCatalogElement<CameraPresetDef>;
-                static constexpr Element kArrElement[] = {
+                using Element                        = XMLCatalogElement<CameraPresetDef>;
+                static constexpr Element kElements[] = {
                     Element::of<&CameraPresetDef::_view>( "View" ).once(),
                     Element::of<&readLens>( "Lens" ).once(),
                     Element::of<&CameraPresetDef::_damping>( "Damping" ).once(),
@@ -205,7 +205,7 @@ namespace sw
                     Element::of<&readDolly>( "Dolly" ).once(),
                     Element::of<&CameraPresetDef::_postProcess>( "PostProcess" ).once(),
                 };
-                return XMLElementReadResult::readChildren( inoutDef, node, context, kArrElement, source ).isClean();
+                return XMLElementReadResult::readChildren( inoutDef, node, context, kElements, source ).isClean();
             }
         };
     } // namespace
@@ -244,16 +244,16 @@ namespace sw
         if ( noise._frequency <= 0.0f )
             return offset;
         const float32 position = time * noise._frequency;
-        float32       arrValue[6]{};
+        float32       values[6]{};
         for ( uint32 channel = 0; channel < 6; ++channel )
         {
             const uint32  seed    = noise._seed + ( channel + 1u ) * CameraShakeInternal::kChannelSeedStride;
             const float32 shifted = position + static_cast<float32>( channel ) * CameraShakeInternal::kChannelTimeOffset;
-            arrValue[channel]     = Noise::samplePerlin1D( shifted, seed );
+            values[channel]       = Noise::samplePerlin1D( shifted, seed );
         }
-        offset._position = float3{ arrValue[0] * noise._positionAmplitude._x, arrValue[1] * noise._positionAmplitude._y, arrValue[2] * noise._positionAmplitude._z };
-        offset._rotation = float3{ arrValue[3] * noise._rotationAmplitude.getPitch().radians(), arrValue[4] * noise._rotationAmplitude.getYaw().radians(),
-                                   arrValue[5] * noise._rotationAmplitude.getRoll().radians() };
+        offset._position = float3{ values[0] * noise._positionAmplitude._x, values[1] * noise._positionAmplitude._y, values[2] * noise._positionAmplitude._z };
+        offset._rotation = float3{ values[3] * noise._rotationAmplitude.getPitch().radians(), values[4] * noise._rotationAmplitude.getYaw().radians(),
+                                   values[5] * noise._rotationAmplitude.getRoll().radians() };
         return offset;
     }
 
@@ -278,43 +278,43 @@ namespace sw
     }
 
     CameraPresetCatalog::CameraPresetCatalog()
-        : _listBlendRule{}
-        , _listContext{}
+        : _blendRules{}
+        , _contexts{}
         , _defaultBlend{}
     {
     }
 
     void CameraPresetCatalog::addBlendRule( const CameraBlendRule& rule )
     {
-        _listBlendRule.push_back( rule );
+        _blendRules.push_back( rule );
     }
 
     void CameraPresetCatalog::clear()
     {
         GameCatalog<CameraPresetDef, XMLCatalog<CameraPresetCatalog>>::clear();
-        _listBlendRule.clear();
-        _listContext.clear();
+        _blendRules.clear();
+        _contexts.clear();
         _defaultBlend = BlendCurveDef{};
     }
 
     const CameraContextDef* CameraPresetCatalog::findContext( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CameraContextDef::_name>( _listContext, name );
+        return VectorUtil::findBy<&CameraContextDef::_name>( _contexts, name );
     }
 
-    hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const
+    hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& activeList ) const
     {
-        if ( _listContext.empty() || listActive.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
+        if ( _contexts.empty() || activeList.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
             return selected;
         const hashed_string     any( CameraPresetInternal::kAnyPreset );
         const CameraContextDef* pWinner = nullptr;
         const hashed_string*    pTo     = nullptr;
-        for ( const CameraContextDef& context : _listContext )
+        for ( const CameraContextDef& context : _contexts )
         {
             const bool bLowerPriority = pWinner != nullptr && context._priority <= pWinner->_priority;
-            if ( bLowerPriority || VectorUtil::contains( listActive, context._name ) == false )
+            if ( bLowerPriority || VectorUtil::contains( activeList, context._name ) == false )
                 continue;
-            const CameraContextMap* pMap = VectorUtil::findIf( context._listMap, [&]( const CameraContextMap& map )
+            const CameraContextMap* pMap = VectorUtil::findIf( context._maps, [&]( const CameraContextMap& map )
             { return map._from == selected || map._from == any; } );
             if ( pMap == nullptr )
                 continue;
@@ -326,8 +326,8 @@ namespace sw
 
     bool CameraPresetCatalog::isContextPreset( const hashed_string& id ) const
     {
-        return ContainerUtil::containsIf( _listContext, [&id]( const CameraContextDef& context )
-        { return VectorUtil::containsBy<&CameraContextMap::_to>( context._listMap, id ); } );
+        return ContainerUtil::containsIf( _contexts, [&id]( const CameraContextDef& context )
+        { return VectorUtil::containsBy<&CameraContextMap::_to>( context._maps, id ); } );
     }
 
     const BlendCurveDef& CameraPresetCatalog::getBlend( const hashed_string& from, const hashed_string& to ) const
@@ -335,7 +335,7 @@ namespace sw
         const hashed_string  any( CameraPresetInternal::kAnyPreset );
         const BlendCurveDef* pFromAny = nullptr;
         const BlendCurveDef* pToAny   = nullptr;
-        for ( const CameraBlendRule& rule : _listBlendRule )
+        for ( const CameraBlendRule& rule : _blendRules )
         {
             const bool bFromMatches = rule._from == from;
             const bool bToMatches   = rule._to == to;
@@ -370,15 +370,15 @@ namespace sw
             bool loadContext( const XMLNode& node, ValidationContext& readContext ) { return _catalog.loadContext( node, readContext ); }
         };
         // 기본 블렌드를 먼저 — `<BlendIn>` 이 없는 프리셋이 이 값으로 시작한다.
-        using Element                          = XMLCatalogElement<RootReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<RootReader>;
+        static constexpr Element kElements[] = {
             Element::of<&RootReader::loadDefaultBlend>( "DefaultBlend" ).uncounted(),
             Element::of<&RootReader::loadPreset>( "Preset" ),
             Element::of<&RootReader::loadBlendRule>( "Blend" ).uncounted(),
             Element::of<&RootReader::loadContext>( "Context" ).uncounted(),
         };
         RootReader                 reader{ *this, root.getSource() };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kElements );
         return validateContextList( context ) ? result : XMLElementReadResult::makeFailed();
     }
 
@@ -446,20 +446,20 @@ namespace sw
         context._action   = head._action;
         context._priority = head._priority;
         bool bValid       = true;
-        for ( const XMLNode mapNode : node.children( "Map" ) )
+        for ( const XMLNode nodeMap : node.children( "Map" ) )
         {
-            auto [map, bMapRead] = XMLFields::readProperties<CameraContextMap>( mapNode, issues );
+            auto [map, bMapRead] = XMLFields::readProperties<CameraContextMap>( nodeMap, issues );
             if ( bMapRead )
-                context._listMap.push_back( map );
+                context._maps.push_back( map );
             else
                 bValid = false;
         }
-        if ( bValid == false || context._listMap.empty() )
+        if ( bValid == false || context._maps.empty() )
         {
             issues.addError( "CameraPreset.ContextNeedsMaps", "context '%#' needs one or more valid <Map from to> - skipped", head._name.c_str() );
             return false;
         }
-        _listContext.push_back( std::move( context ) );
+        _contexts.push_back( std::move( context ) );
         return true;
     }
 
@@ -467,9 +467,9 @@ namespace sw
     {
         const hashed_string any( CameraPresetInternal::kAnyPreset );
         bool                bValid = true;
-        for ( const CameraContextDef& context : _listContext )
+        for ( const CameraContextDef& context : _contexts )
         {
-            for ( const CameraContextMap& map : context._listMap )
+            for ( const CameraContextMap& map : context._maps )
             {
                 const bool bFromKnown = map._from == any || find( map._from ) != nullptr;
                 if ( bFromKnown && find( map._to ) != nullptr )

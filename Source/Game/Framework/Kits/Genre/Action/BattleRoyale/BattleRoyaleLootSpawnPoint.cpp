@@ -19,13 +19,13 @@ namespace sw
         constexpr int32 kLootSpotSalt = 0x4252; ///< 전리품 자리 굴림을 다른 굴림과 가르는 값('BR')
     } // namespace
 
-    int32 BattleRoyaleGroundItem::placeMapLoot( const BattleRoyaleCatalog& catalog, const LootCatalog& lootCatalog, const vector<BattleRoyaleLootSpawnPoint>& listSpot, uint32 seed,
-                                                vector<BattleRoyaleGroundItem>& outListItem )
+    int32 BattleRoyaleGroundItem::placeMapLoot( const BattleRoyaleCatalog& catalog, const LootCatalog& lootCatalog, const vector<BattleRoyaleLootSpawnPoint>& spots, uint32 seed,
+                                                vector<BattleRoyaleGroundItem>& outItems )
     {
-        outListItem.clear();
-        for ( size_t spotIndex = 0; spotIndex < listSpot.size(); ++spotIndex )
+        outItems.clear();
+        for ( size_t spotIndex = 0; spotIndex < spots.size(); ++spotIndex )
         {
-            const BattleRoyaleLootSpawnPoint&    spot = listSpot[spotIndex];
+            const BattleRoyaleLootSpawnPoint&    spot = spots[spotIndex];
             const BattleRoyaleLootSpawnPointDef* pDef = catalog.findLootSpot( spot._type );
             if ( pDef == nullptr )
                 continue;
@@ -33,31 +33,31 @@ namespace sw
             if ( random.nextChance( pDef->_chance ) == false )
                 continue;
             const int32 rollCount = random.nextInt( pDef->_minRolls, pDef->_maxRolls );
-            (void)rollTableAt( lootCatalog, pDef->_tableID.key(), spot._position, static_cast<int32>( spotIndex ), rollCount, random, outListItem );
+            (void)rollTableAt( lootCatalog, pDef->_tableID.key(), spot._position, static_cast<int32>( spotIndex ), rollCount, random, outItems );
         }
-        return static_cast<int32>( outListItem.size() );
+        return static_cast<int32>( outItems.size() );
     }
 
     int32 BattleRoyaleGroundItem::rollTableAt( const LootCatalog& lootCatalog, const hashed_string& tableID, const float2& position, int32 spotIndex, int32 rollCount,
-                                               DeterministicRandom32& random, vector<BattleRoyaleGroundItem>& outListItem )
+                                               DeterministicRandom32& random, vector<BattleRoyaleGroundItem>& outItems )
     {
         ItemStackList items;
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
             (void)lootCatalog.roll( tableID, random, items );
         }
-        vector<hashed_string> listItemID;
-        items.getItemIDs( listItemID );
-        VectorUtil::sort( listItemID, HashedStringLexicalLess{} );
-        for ( const hashed_string& itemID : listItemID )
+        vector<hashed_string> itemIDs;
+        items.getItemIDs( itemIDs );
+        VectorUtil::sort( itemIDs, HashedStringLexicalLess{} );
+        for ( const hashed_string& itemID : itemIDs )
         {
             BattleRoyaleGroundItem item;
             item._position  = position;
             item._itemID    = itemID;
             item._count     = items.getItemCount( itemID );
             item._spotIndex = spotIndex;
-            outListItem.push_back( item );
+            outItems.push_back( item );
         }
-        return static_cast<int32>( listItemID.size() );
+        return static_cast<int32>( itemIDs.size() );
     }
 } // namespace sw

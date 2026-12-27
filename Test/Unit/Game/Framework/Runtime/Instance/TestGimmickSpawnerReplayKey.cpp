@@ -39,19 +39,19 @@ namespace
         static constexpr const utf8* kOwnerName = "Dispenser";
         static constexpr const utf8* kSpawnNode = "spawn";
         /** @brief 씬 컴포넌트 하나만 든 프리팹 글입니다(Spawner 가 세우는 상자 자리). */
-        static constexpr const utf8* kCratePrefab = R"(<Prefab formatVersion="0" name="Crate"><GameObject _schemaVersion="0" _name="Crate" _bActive="true"><_listComponent>)"
-                                                    R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+        static constexpr const utf8* kCratePrefab = R"(<Prefab formatVersion="0" name="Crate"><GameObject _schemaVersion="0" _name="Crate" _bActive="true"><_components>)"
+                                                    R"(<SceneComponent _localID="7001"/></_components></GameObject></Prefab>)";
 
         /** @brief 기믹 오브젝트 @p spawner 의 노드 `spawn` 이 세워 지금 살아 있는 오브젝트들입니다(기믹이 세는 것과 같은 표지 목록 — `GimmickComponent::countLiveSpawns`). */
         static vector<GameObjectHandle> collectSpawned( const GameObjectManager& manager, GameObjectHandle spawner )
         {
-            vector<GameObjectHandle> listSpawned;
+            vector<GameObjectHandle> spawnedList;
             for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
             {
                 if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, hashed_string( kSpawnNode ) ) )
-                    listSpawned.push_back( pSpawned->getOwner().getHandle() );
+                    spawnedList.push_back( pSpawned->getOwner().getHandle() );
             }
-            return listSpawned;
+            return spawnedList;
         }
 
         /** @brief 신호를 켰다 끄고, 켠 스텝에 Spawner 가 냈으면 true 입니다. 틱 밖이라 낸 스폰은 그 자리에서 선다. */
@@ -121,8 +121,8 @@ SW_TEST_CASE( GimmickSpawnerReplayKeyTest, LiveCountCapSurvivesAReplayKey )
 
     SW_REQUIRE_TRUE( Util::press( *pGimmick, *pTrigger ) ); // 하나를 세운다
     SW_EXPECT_FALSE( Util::press( *pGimmick, *pTrigger ) ); // 상한(1)이 찼다
-    const vector<GameObjectHandle> listBeforeKey = Util::collectSpawned( manager, pOwner->getHandle() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listBeforeKey.size() );
+    const vector<GameObjectHandle> beforeKeys = Util::collectSpawned( manager, pOwner->getHandle() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, beforeKeys.size() );
 
     MemoryLocalStoreBackend  store;
     SpawnerKeyTestGame       instance{ store };
@@ -132,7 +132,7 @@ SW_TEST_CASE( GimmickSpawnerReplayKeyTest, LiveCountCapSurvivesAReplayKey )
     SW_REQUIRE_TRUE( world.captureKey( key ) );
 
     // 버릴 시간선: 세운 것을 지우면 자리가 나 하나를 더 세운다.
-    manager.destroyGameObject( manager.resolveGameObject( listBeforeKey[0] ) );
+    manager.destroyGameObject( manager.resolveGameObject( beforeKeys[0] ) );
     SW_EXPECT_TRUE( Util::press( *pGimmick, *pTrigger ) );
     world.stepTick();
 
@@ -142,11 +142,11 @@ SW_TEST_CASE( GimmickSpawnerReplayKeyTest, LiveCountCapSurvivesAReplayKey )
     GimmickComponent* const        pRestoredGimmick = pRestoredOwner != nullptr ? pRestoredOwner->getComponent<GimmickComponent>() : nullptr;
     GimmickTriggerComponent* const pRestoredTrigger = pRestoredOwner != nullptr ? pRestoredOwner->getComponent<GimmickTriggerComponent>() : nullptr;
     SW_REQUIRE_TRUE( pRestoredGimmick != nullptr && pRestoredTrigger != nullptr );
-    const vector<GameObjectHandle> listRestored = Util::collectSpawned( manager, pRestoredOwner->getHandle() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRestored.size() );                    // 키 때의 하나만 — 버린 시간선의 것은 없다
+    const vector<GameObjectHandle> restoredList = Util::collectSpawned( manager, pRestoredOwner->getHandle() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, restoredList.size() );                    // 키 때의 하나만 — 버린 시간선의 것은 없다
     SW_EXPECT_FALSE( Util::press( *pRestoredGimmick, *pRestoredTrigger ) ); // 되살아난 표지가 되살아난 기믹 · 노드를 가리킨다
 
-    manager.destroyGameObject( manager.resolveGameObject( listRestored[0] ) );
+    manager.destroyGameObject( manager.resolveGameObject( restoredList[0] ) );
     SW_EXPECT_TRUE( Util::press( *pRestoredGimmick, *pRestoredTrigger ) ); // 대조: 회로는 살아 있고, 자리가 나면 다시 낸다
     manager.endPlay();
 }

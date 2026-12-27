@@ -72,10 +72,10 @@ namespace sw::editor
                     return false;
                 }
                 outData._resolution = side;
-                outData._listHeight.resize( sampleCount );
+                outData._heights.resize( sampleCount );
                 for ( size_t sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
                 {
-                    outData._listHeight[sampleIndex] = static_cast<uint16>( bytes[sampleIndex * 2] | ( bytes[sampleIndex * 2 + 1] << 8 ) );
+                    outData._heights[sampleIndex] = static_cast<uint16>( bytes[sampleIndex * 2] | ( bytes[sampleIndex * 2 + 1] << 8 ) );
                 }
                 return true;
             }
@@ -118,7 +118,7 @@ namespace sw::editor
                 if ( FileUtil::exists( holePath ) == false )
                     return true;
                 vector<uint8>  bytes;
-                vector<uint16> listSample;
+                vector<uint16> samples;
                 int32          width{ 0 };
                 int32          height{ 0 };
                 if ( FileUtil::readFile( holePath, bytes ).has_value() == false )
@@ -126,7 +126,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldHoleMaskCould", "Heightfield hole mask '%#' could not be opened", holePath.c_str() );
                     return false;
                 }
-                if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), listSample, width, height ) == false )
+                if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), samples, width, height ) == false )
                 {
                     SW_LOG_ERROR_ID( "HeightfieldImporter.HeightfieldHoleMaskNot", "Heightfield hole mask '%#' is not a readable 16-bit grayscale image", holePath.c_str() );
                     return false;
@@ -140,20 +140,20 @@ namespace sw::editor
                                      inoutData._resolution, inoutData._resolution );
                     return false;
                 }
-                inoutData._listHoleCell.assign( static_cast<size_t>( cells ) * cells, 0u );
+                inoutData._holeCells.assign( static_cast<size_t>( cells ) * cells, 0u );
                 bool bAnyHole = false;
                 for ( uint32 cellZ = 0; cellZ < cells; ++cellZ )
                 {
                     for ( uint32 cellX = 0; cellX < cells; ++cellX )
                     {
                         // 16 비트로 읽었다. 8 비트 기준으로 128 미만이 구멍이다.
-                        const bool bHole                                                      = listSample[static_cast<size_t>( cellZ ) * static_cast<uint32>( width ) + cellX] < kHoleThreshold16;
-                        inoutData._listHoleCell[static_cast<size_t>( cellZ ) * cells + cellX] = bHole ? 1u : 0u;
-                        bAnyHole                                                              = bAnyHole || bHole;
+                        const bool bHole                                                   = samples[static_cast<size_t>( cellZ ) * static_cast<uint32>( width ) + cellX] < kHoleThreshold16;
+                        inoutData._holeCells[static_cast<size_t>( cellZ ) * cells + cellX] = bHole ? 1u : 0u;
+                        bAnyHole                                                           = bAnyHole || bHole;
                     }
                 }
                 if ( bAnyHole == false )
-                    inoutData._listHoleCell.clear();
+                    inoutData._holeCells.clear();
                 return true;
             }
         };
@@ -181,7 +181,7 @@ namespace sw::editor
             }
             uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
-                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
+                return HeightfieldImporter::computeSourceHash( sourcePath, outInput._fileList );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
             {
@@ -268,9 +268,9 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫은 원본의 입력 기록이라
         // 그것만 바뀌면 임포트 잡이 입력 역참조(`AssetImportInputIndex`)로 그 원본을 올린다.
-        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawHeightfieldPath );
+        const vector<AssetSourceBatchEntry> entries = batch.collectSourceEntries( &isRawHeightfieldPath );
         const HeightfieldSourceImporter     importer;
-        AssetImportPipeline::importChangedSources( batch, listEntry, importer );
+        AssetImportPipeline::importChangedSources( batch, entries, importer );
     }
 
     AbsolutePath HeightfieldImporter::makeImportedHeightfieldPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath )
@@ -278,7 +278,7 @@ namespace sw::editor
         return AssetImportPipeline::makeImportedPath( contentRoot, rawPath, kImportFolder, HeightfieldAsset::kExtension );
     }
 
-    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
+    uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outInputs )
     {
         using Internal          = HeightfieldImporterInternal;
         const uint64 sourceHash = AssetSourceLocator::computeHash( sourcePath );
@@ -293,7 +293,7 @@ namespace sw::editor
         // 옆에 둔 파일(스플랫이면 레이어 4..7 의 `x_splat1.png`, 높이장이면 구멍 마스크)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      sideBytes;
         const AbsolutePath sidePath = bSplat ? Internal::makeHighSplatPath( sourcePath ) : Internal::makeHolePath( sourcePath );
-        outListInput.push_back( sidePath ); // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+        outInputs.push_back( sidePath ); // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
         // 곁 파일은 선택이라 없는 것은 정상이다. 있는데 못 읽으면 "없음" 과 같은 해시를 내지 않고 0(읽지 못함)이다 — 텍스처 채널 팩 입력과 같은 규약(D4-10 T9).
         const bool bSideExists = FileUtil::exists( sidePath );
         if ( bSideExists && FileUtil::readFile( sidePath, sideBytes ).has_value() == false )
@@ -325,7 +325,7 @@ namespace sw::editor
         {
             int32 width{ 0 };
             int32 height{ 0 };
-            if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), outData._listHeight, width, height ) == false )
+            if ( RawImageData::loadGray16FromMemory( bytes.data(), bytes.size(), outData._heights, width, height ) == false )
                 return false;
             if ( width != height || width < 2 )
             {

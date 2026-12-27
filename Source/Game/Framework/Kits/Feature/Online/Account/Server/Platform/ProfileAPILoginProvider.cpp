@@ -35,7 +35,7 @@ namespace sw
     ProfileAPILoginProvider::ProfileAPILoginProvider( PlatformLoginProviderConfig settings, HTTPClient* pHTTPClient, const SecretText& key )
         : _settings{ std::move( settings ) }
         , _key{ key }
-        , _mapRequestToVerification{}
+        , _requestToVerification{}
         , _verificationBuffer{}
         , _pHTTPClient{ pHTTPClient }
         , _verificationIDAllocator{}
@@ -89,30 +89,30 @@ namespace sw
         else
         {
             request._url = _settings._profileURL;
-            request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( ticket ) );
+            request._headers.push_back( HTTPHeader::makeBearerAuthorization( ticket ) );
         }
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
-        _mapRequestToVerification[_pHTTPClient->submitRequest( request )] = verificationID;
+        request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
+        _requestToVerification[_pHTTPClient->submitRequest( request )] = verificationID;
         return verificationID;
     }
 
-    int32 ProfileAPILoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
+    int32 ProfileAPILoginProvider::pollVerifications( vector<PlatformLoginVerification>& outVerifications )
     {
-        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outVerifications ) );
     }
 
     void ProfileAPILoginProvider::update( UnixMilliseconds /*now*/ )
     {
         _pHTTPClient->update();
-        vector<HTTPClientResponse> listResponse;
-        (void)_pHTTPClient->pollResponses( listResponse );
-        for ( const HTTPClientResponse& response : listResponse )
+        vector<HTTPClientResponse> responses;
+        (void)_pHTTPClient->pollResponses( responses );
+        for ( const HTTPClientResponse& response : responses )
         {
-            const auto requestIt = _mapRequestToVerification.find( response._requestID );
-            if ( requestIt == _mapRequestToVerification.end() )
+            const auto requestIt = _requestToVerification.find( response._requestID );
+            if ( requestIt == _requestToVerification.end() )
                 continue;
             PlatformLoginVerification& verification = pushVerification( requestIt->second );
-            _mapRequestToVerification.erase( requestIt );
+            _requestToVerification.erase( requestIt );
             readVerification( response, verification );
         }
     }
@@ -148,7 +148,7 @@ namespace sw
         {
             // 액세스 토큰은 그 토큰을 받은 앱이 우리 앱일 때만 받는다 — 다른 앱이 받은 토큰으로 로그인하는 치환을 막는다.
             string audience;
-            bResultOk = document.getRoot().findPathText( _settings._audiencePath, audience ) && VectorUtil::contains( _settings._listClientID, audience );
+            bResultOk = document.getRoot().findPathText( _settings._audiencePath, audience ) && VectorUtil::contains( _settings._clientIDs, audience );
         }
         const bool bSubject = bResultOk && document.getRoot().findPathText( _settings._subjectPath, outVerification._subject );
         if ( bSubject == false || outVerification._subject.empty() )

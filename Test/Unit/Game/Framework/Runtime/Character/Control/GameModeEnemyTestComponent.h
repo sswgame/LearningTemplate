@@ -90,7 +90,7 @@ namespace sw
     };
 
     /**
-     * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_listEnemyNumber`)에서 다시 세우는 모습이다.
+     * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_enemyNumbers`)에서 다시 세우는 모습이다.
      * @details 적마다 단조 스폰 번호를 상태에 싣고 그 번호를 짝 열쇠로 준다. `removeEnemy` 는 지운 칸을 맨 끝 원소로 메워(swap-and-pop) 상태 차례가 세운 차례와 달라진다.
      *          `spawnEffect` 는 바디 없는 효과를 세운다. 복원은 효과를 다시 세우지 않으므로, 효과가 적 사이에 서도 적의 짝이 밀리지 않아야 한다.
      *          `_controllerPrefab` 을 주면 적마다 조종자 오브젝트를 다른 종류의 열쇠로 하나 더 세운다(아레나의 유닛 몸 + 적 AI 조종자 모양). `_pool` 이 0 보다 크면 둘 다 풀로 받는다.
@@ -105,7 +105,7 @@ namespace sw
         static constexpr uint32 kControllerSpawnType = 2;
 
         PROPERTY( RuntimeState )
-        vector<uint32> _listEnemyNumber{}; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
+        vector<uint32> _enemyNumbers{}; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
         PROPERTY( RuntimeState )
         uint32 _nextEnemyNumber{ 1 }; ///< 다음 적의 스폰 번호(늘기만 한다)
         PROPERTY()
@@ -116,8 +116,8 @@ namespace sw
         string _controllerPrefab{}; ///< 적마다 세우는 조종자 프리팹(비면 세우지 않는다)
         PROPERTY()
         PrefabPoolPolicy         _pool{};           ///< 적 · 조종자를 받는 풀(0 이면 매번 스폰)
-        vector<GameObjectHandle> _listEnemy{};      ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
-        vector<GameObjectHandle> _listController{}; ///< 세운 조종자(`_listEnemy` 와 같은 칸)
+        vector<GameObjectHandle> _enemies{};      ///< 세운 적(`_enemyNumbers` 와 같은 칸)
+        vector<GameObjectHandle> _controllers{}; ///< 세운 조종자(`_enemies` 와 같은 칸)
         PROPERTY()
         uint8                  _bDecorateBody  : 1; ///< 세운 적의 수를 꾸미기 값으로 덮는다(`GameModeBodyCounterTestComponent::decorate`)
         uint8                  _bEffectPending : 1;
@@ -134,21 +134,21 @@ namespace sw
         /** @brief 적을 하나 더합니다. 틱 밖이면 그 자리에서 세운다. */
         void addEnemy()
         {
-            _listEnemyNumber.push_back( _nextEnemyNumber++ );
+            _enemyNumbers.push_back( _nextEnemyNumber++ );
             scheduleFlush();
         }
         /** @brief @p index 칸의 적을 지우고 그 칸을 맨 끝 적으로 메웁니다(swap-and-pop). */
         void removeEnemy( size_t index )
         {
             GameObjectManager* const pManager = findMutableManager();
-            if ( pManager != nullptr && index < _listEnemy.size() )
-                destroySpawned( *pManager, _listEnemy[index] );
-            _listEnemyNumber[index] = _listEnemyNumber.back();
-            _listEnemyNumber.pop_back();
-            if ( index < _listEnemy.size() )
+            if ( pManager != nullptr && index < _enemies.size() )
+                destroySpawned( *pManager, _enemies[index] );
+            _enemyNumbers[index] = _enemyNumbers.back();
+            _enemyNumbers.pop_back();
+            if ( index < _enemies.size() )
             {
-                _listEnemy[index] = _listEnemy.back();
-                _listEnemy.pop_back();
+                _enemies[index] = _enemies.back();
+                _enemies.pop_back();
             }
         }
         /** @brief 바디 없는 효과를 하나 세웁니다. 상태가 아니라 복원이 다시 세우지 않는다. */
@@ -161,8 +161,8 @@ namespace sw
     protected:
         bool startGame() override
         {
-            _listEnemyNumber.clear();
-            _listEnemyNumber.push_back( 1 );
+            _enemyNumbers.clear();
+            _enemyNumbers.push_back( 1 );
             _nextEnemyNumber = 2;
             return true;
         }
@@ -174,10 +174,10 @@ namespace sw
         void updateGame( GameSeconds frameTime ) override { (void)frameTime; }
         void onFlush( GameObjectManager& manager, bool bRespawnViews ) override
         {
-            (void)bRespawnViews; // 걷은 뒤면 `_listEnemy` 가 비어 상태의 적을 모두 세운다
-            while ( _listEnemy.size() < _listEnemyNumber.size() )
+            (void)bRespawnViews; // 걷은 뒤면 `_enemies` 가 비어 상태의 적을 모두 세운다
+            while ( _enemies.size() < _enemyNumbers.size() )
             {
-                const uint32      number = _listEnemyNumber[_listEnemy.size()];
+                const uint32      number = _enemyNumbers[_enemies.size()];
                 const float32     height = static_cast<float32>( number );
                 GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, SpawnedChildKey::make( kEnemySpawnType, number ), "Enemy", _pool );
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
@@ -185,11 +185,11 @@ namespace sw
                     pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
                 if ( _bDecorateBody == SW_TRUE )
                     GameModeBodyCounterTestComponent::decorate( pEnemy );
-                _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
+                _enemies.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
                 if ( _controllerPrefab.empty() )
                     continue;
                 GameObject* const pController = spawnPrefab( manager, _controllerPrefab, SpawnedChildKey::make( kControllerSpawnType, number ), "Controller", _pool );
-                _listController.push_back( pController != nullptr ? pController->getHandle() : GameObjectHandle{} );
+                _controllers.push_back( pController != nullptr ? pController->getHandle() : GameObjectHandle{} );
             }
             if ( _bEffectPending == SW_TRUE )
                 (void)spawnPrefab( manager, _effectPrefab, SpawnedChildKey::make( kEffectSpawnType, 0 ), "Effect" );
@@ -197,8 +197,8 @@ namespace sw
         }
         void onViewsDespawned() override
         {
-            _listEnemy.clear();
-            _listController.clear();
+            _enemies.clear();
+            _controllers.clear();
         }
     };
 } // namespace sw

@@ -57,16 +57,16 @@ namespace sw
             const utf8*  _pHelp{ nullptr };
         };
 
-        constexpr OptionRow kArrOptionRow[] = {
-            {          cli::kInput,       &ParserParams::_listInputFile,              "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
+        constexpr OptionRow kOptionRows[] = {
+            {          cli::kInput,          &ParserParams::_inputFiles,              "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
             {         cli::kOutput,           &ParserParams::_outputDir,                   "<dir>",                                         "directory for .gen.cpp / .gen.meta.cpp / .gen.inl / FlagOps.gen.h"},
             {   cli::kIntermediate,     &ParserParams::_intermediateDir,                   "<dir>",                                                      "directory for stamps and target lists (not compiled)"},
-            {        cli::kInclude,     &ParserParams::_listIncludePath,                   "<dir>",                                                                           "clang include path (repeatable)"},
+            {        cli::kInclude,        &ParserParams::_includePaths,                   "<dir>",                                                                           "clang include path (repeatable)"},
             {         cli::kConfig,          &ParserParams::_configPath, "<abs ParserConfig.json>",                                                            "committed Config/Environment/ParserConfig.json"},
             {         cli::kModule,          &ParserParams::_moduleName,                  "<name>",                                       "runtime module the types register under (the CMake target's module)"},
             {cli::kEmitBuiltinsGen, &ParserParams::_emitBuiltinsGenPath,              "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
-            { cli::kTargetArgument,  &ParserParams::_listTargetArgument,             "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,    &ParserParams::_listTargetOption,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            { cli::kTargetArgument,     &ParserParams::_targetArguments,             "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
+            {   cli::kTargetOption,    &ParserParams::_targetOptionList,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
             {        cli::kDepfile,         &ParserParams::_depfilePath,                "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
         };
 
@@ -122,7 +122,7 @@ namespace sw
             const utf8*          _pHelp;
         };
 
-        constexpr SwitchRow kArrSwitchRow[] = {
+        constexpr SwitchRow kSwitchRows[] = {
             {       cli::kDump,        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
             {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
             {    cli::kFlagOps,     &ParserParams::_bFlagOps,             "write FlagOps.gen.h (the target may declare ENUM(Flags); without this switch such an enum is an error)"},
@@ -137,12 +137,12 @@ namespace sw
             static constexpr const utf8* kForceInclude  = "-include";
             static constexpr const utf8* kResourceDir   = "-resource-dir";
 
-            /** @brief 헤더 경로(구분자는 두 OS 것 모두)가 @p listPart 의 조각(`/Test/Unit/` 처럼 앞뒤 `/` 를 붙여 폴더 경계를 적는다) 하나를 가졌는지 봅니다. */
-            static bool hasAnyPathPart( const string_view headerPath, const vector<string>& listPart )
+            /** @brief 헤더 경로(구분자는 두 OS 것 모두)가 @p parts 의 조각(`/Test/Unit/` 처럼 앞뒤 `/` 를 붙여 폴더 경계를 적는다) 하나를 가졌는지 봅니다. */
+            static bool hasAnyPathPart( const string_view headerPath, const vector<string>& parts )
             {
                 string path( headerPath );
                 StringUtil::replaceChar( path, '\\', '/' );
-                for ( const string& part : listPart )
+                for ( const string& part : parts )
                 {
                     if ( path.find( part ) != string::npos )
                         return true;
@@ -155,7 +155,7 @@ namespace sw
              * @return 선택 파일이 없거나 비었으면 null 객체와 true, 필수 파일(`Requirement::Required`)이 없거나 있는데 못 읽거나 JSON 이 깨졌거나 문서 상한(`ReadLimits::forDocument`)을 넘으면 false 입니다.
              * @details 깨진 설정을 기본값으로 대신하지 않는다 — 어느 칸이 왜 무시됐는지 남지 않고 libclang 오류가 엉뚱한 자리에서 난다.
              */
-            [[nodiscard]] static bool loadDocument( const AbsolutePath& path, vector<AbsolutePath>& inoutListLoadedFile, nlohmann::json& outDocument, Requirement requirement )
+            [[nodiscard]] static bool loadDocument( const AbsolutePath& path, vector<AbsolutePath>& inoutLoadedFiles, nlohmann::json& outDocument, Requirement requirement )
             {
                 outDocument         = nlohmann::json{};
                 const bool bPresent = FileUtil::isRegularFile( path );
@@ -173,7 +173,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileExists", "Parser setting file '%#' exists but cannot be read", path.str() );
                     return false;
                 }
-                inoutListLoadedFile.push_back( path );
+                inoutLoadedFiles.push_back( path );
                 if ( text.empty() )
                     return true;
                 // 엔진 문서 입구(`JSONDocument`)와 같은 상한이다. 파서가 값을 짓기 전에 바이트를, 짓는 동안 값 수 · 깊이를 본다.
@@ -210,11 +210,11 @@ namespace sw
                 return true;
             }
 
-            static void appendUnique( vector<string>& inoutListDestination, const vector<string>& listSource )
+            static void appendUnique( vector<string>& inoutDestinations, const vector<string>& sources )
             {
-                for ( const string& item : listSource )
+                for ( const string& item : sources )
                 {
-                    VectorUtil::addUnique( inoutListDestination, item );
+                    VectorUtil::addUnique( inoutDestinations, item );
                 }
             }
 
@@ -229,23 +229,23 @@ namespace sw
             /** @brief JSON 배열 항목들을 string 벡터로 변환합니다. */
             static vector<string> collectStringArray( const nlohmann::json& arr )
             {
-                vector<string> listResult;
+                vector<string> results;
                 if ( arr.is_array() == false )
-                    return listResult;
+                    return results;
                 for ( const nlohmann::json& item : arr )
                 {
                     if ( item.is_string() )
-                        listResult.push_back( item.get_ref<const std::string&>().c_str() );
+                        results.push_back( item.get_ref<const std::string&>().c_str() );
                 }
-                return listResult;
+                return results;
             }
 
             /** @brief 키가 있고 배열이면 목록을 통째로 바꿉니다. */
-            static void assignArrayIfPresent( vector<string>& outListValue, const nlohmann::json& jsonSection, const utf8* pKey )
+            static void assignArrayIfPresent( vector<string>& outValues, const nlohmann::json& jsonSection, const utf8* pKey )
             {
                 const auto it = jsonSection.find( pKey );
                 if ( it != jsonSection.end() && it->is_array() )
-                    outListValue = collectStringArray( *it );
+                    outValues = collectStringArray( *it );
             }
 
             /** @brief 설정 목록 칸 하나입니다. `_bRequired` 면 빈 목록이 오류다(`hasRequiredValues` 가 같은 표를 본다). */
@@ -256,16 +256,16 @@ namespace sw
                 bool                           _bRequired{ false };
             };
 
-            static constexpr ListBinding kArrParsingBinding[] = {
-                {&ParserConfig::_listComponentBaseType, jsonkey::kParsingComponentBaseTypes,  true},
-                {&ParserConfig::_listSubsystemBaseType, jsonkey::kParsingSubsystemBaseTypes,  true},
-                {  &ParserConfig::_listTypeStripPrefix,  jsonkey::kParsingTypeStripPrefixes,  true},
-                {    &ParserConfig::_listCheckSkipPath,     jsonkey::kParsingCheckSkipPaths, false},
+            static constexpr ListBinding kParsingBindings[] = {
+                {&ParserConfig::_componentBaseTypes, jsonkey::kParsingComponentBaseTypes,  true},
+                {&ParserConfig::_subsystemBaseTypes, jsonkey::kParsingSubsystemBaseTypes,  true},
+                { &ParserConfig::_typeStripPrefixes,  jsonkey::kParsingTypeStripPrefixes,  true},
+                {    &ParserConfig::_checkSkipPaths,     jsonkey::kParsingCheckSkipPaths, false},
             };
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                for ( const ListBinding& binding : kArrParsingBinding )
+                for ( const ListBinding& binding : kParsingBindings )
                 {
                     assignArrayIfPresent( config.*binding._member, jsonSection, binding._pKey );
                 }
@@ -284,7 +284,7 @@ namespace sw
             [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& configPath )
             {
                 bool bComplete = true;
-                for ( const ListBinding& binding : kArrParsingBinding )
+                for ( const ListBinding& binding : kParsingBindings )
                 {
                     if ( binding._bRequired == false || ( config.*binding._member ).empty() == false )
                         continue;
@@ -340,11 +340,11 @@ namespace sw
             }
 
             /**
-             * @brief 타깃 컴파일 옵션을 libclang 인자로 바꿔 @p outListArgument 에 더합니다. 표 셋 중 하나에 있어야 한다 — 바꾸는 표(`target_options`: 옵션 → 인자),
+             * @brief 타깃 컴파일 옵션을 libclang 인자로 바꿔 @p outArguments 에 더합니다. 표 셋 중 하나에 있어야 한다 — 바꾸는 표(`target_options`: 옵션 → 인자),
              *        그대로 넘기는 접두어(`target_option_pass_prefixes`: `-march=` 같은 대상 기능), 파싱 뜻이 없어 버리는 접두어(`target_option_ignored_prefixes`: 경고 · 최적화 · `/FI`).
              * @details 어느 표에도 없는 옵션은 생성 오류다. 조용히 버리면 뜻 있는 옵션(매크로를 정의하거나 언어 규칙을 바꾸는 것)이 새로 생겨도 파서만 옛 규칙으로 읽는다.
              */
-            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& configDoc, const string& configPath, const vector<string>& listTargetOption, vector<string>& outListArgument )
+            [[nodiscard]] static bool appendTargetArgs( const nlohmann::json& configDoc, const string& configPath, const vector<string>& targetOptionList, vector<string>& outArguments )
             {
                 const auto mapIt          = configDoc.find( jsonkey::kTargetOptionMap );
                 const auto passIt         = configDoc.find( jsonkey::kTargetOptionPass );
@@ -358,7 +358,7 @@ namespace sw
                     return false;
                 }
                 bool bAllKnown = true;
-                for ( const string& targetOption : listTargetOption )
+                for ( const string& targetOption : targetOptionList )
                 {
                     const auto rowIt = mapIt->find( targetOption.c_str() );
                     if ( rowIt != mapIt->end() )
@@ -370,13 +370,13 @@ namespace sw
                         }
                         for ( const string& argument : collectStringArray( *rowIt ) )
                         {
-                            outListArgument.push_back( argument );
+                            outArguments.push_back( argument );
                         }
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *passIt ) )
                     {
-                        outListArgument.push_back( targetOption );
+                        outArguments.push_back( targetOption );
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *ignoreIt ) )
@@ -403,11 +403,11 @@ namespace sw
             /** @brief 표의 줄마다 인자 하나를 등록합니다. 값은 CMake 가 넘기는 꼴(`--input <파일>`)이라 다음 인자로도 받는다. */
             static void registerArguments( CommandLine& commandLine )
             {
-                for ( const OptionRow& row : kArrOptionRow )
+                for ( const OptionRow& row : kOptionRows )
                 {
                     std::visit( OptionRegisterVisitor{ commandLine, CommandLine::getArgumentName( row._pFlag ) }, row._target );
                 }
-                for ( const SwitchRow& row : kArrSwitchRow )
+                for ( const SwitchRow& row : kSwitchRows )
                 {
                     commandLine.addArgument( { CommandLine::getArgumentName( row._pFlag ) }, false );
                 }
@@ -416,11 +416,11 @@ namespace sw
             /** @brief 파싱한 값을 표의 멤버로 옮깁니다. 적지 않은 인자는 멤버를 건드리지 않는다. */
             static void readArguments( const CommandLine& commandLine, ParserParams& outParams )
             {
-                for ( const OptionRow& row : kArrOptionRow )
+                for ( const OptionRow& row : kOptionRows )
                 {
                     std::visit( OptionReadVisitor{ commandLine, outParams, CommandLine::getArgumentName( row._pFlag ) }, row._target );
                 }
-                for ( const SwitchRow& row : kArrSwitchRow )
+                for ( const SwitchRow& row : kSwitchRows )
                 {
                     if ( commandLine.isFlagGiven( CommandLine::getArgumentName( row._pFlag ) ) )
                         outParams.*row._pSwitch = true;
@@ -439,25 +439,25 @@ namespace sw
     } // namespace
 
     ParserConfig::ParserConfig() noexcept
-        : _listBaseArgument{}
-        , _listForceInclude{}
-        , _listComponentBaseType{}
-        , _listSubsystemBaseType{}
-        , _listTypeStripPrefix{}
-        , _listCheckSkipPath{}
-        , _listLoadedFile{}
+        : _baseArguments{}
+        , _forceIncludes{}
+        , _componentBaseTypes{}
+        , _subsystemBaseTypes{}
+        , _typeStripPrefixes{}
+        , _checkSkipPaths{}
+        , _loadedFiles{}
         , _maxParallelParses{ 0 }
         , _minTranslationUnitsForPCH{ 0 }
     {
     }
 
-    bool ParserConfig::load( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
+    bool ParserConfig::load( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptionList )
     {
         return StagedRead::into( *this, [&]( ParserConfig& staged )
-        { return staged.readDocument( configPath, listTargetArgument, listTargetOption ); } );
+        { return staged.readDocument( configPath, targetArguments, targetOptionList ); } );
     }
 
-    bool ParserConfig::readDocument( const AbsolutePath& configPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
+    bool ParserConfig::readDocument( const AbsolutePath& configPath, const vector<string>& targetArguments, const vector<string>& targetOptionList )
     {
         if ( configPath.empty() )
         {
@@ -465,12 +465,12 @@ namespace sw
             return false;
         }
         nlohmann::json configDoc;
-        if ( ParserConfigInternal::loadDocument( configPath, _listLoadedFile, configDoc, Requirement::Required ) == false )
+        if ( ParserConfigInternal::loadDocument( configPath, _loadedFiles, configDoc, Requirement::Required ) == false )
             return false;
 
         BLOCK( "Load Base Arguments from Config" )
         {
-            _listBaseArgument = ParserConfigInternal::loadArgsFromDocument( configDoc );
+            _baseArguments = ParserConfigInternal::loadArgsFromDocument( configDoc );
         }
 
         BLOCK( "Load parsing / tuning" )
@@ -483,10 +483,10 @@ namespace sw
 
         BLOCK( "Load force_include" )
         {
-            ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( configDoc ) );
+            ParserConfigInternal::appendUnique( _forceIncludes, ParserConfigInternal::loadForceIncludeFromDocument( configDoc ) );
         }
 
-        if ( _listBaseArgument.empty() )
+        if ( _baseArguments.empty() )
         {
             SW_LOG_ERROR_ID( "ParserConfig.NoParserArgsAvailable", "No parser_args available (config empty)." );
             return false;
@@ -497,21 +497,21 @@ namespace sw
             // 헤더는 CMake 가 정의하는 타깃 매크로만 읽고 `Core/Base/TargetMacroCheck.h` 가 그것을 실제 컴파일러와 대조한다.
             // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-argument` 로 넘긴다(ReflectionCodeGen.cmake).
             // 파서 자신의 매크로를 쓰지 않는다 — 교차 빌드(웹 · Android)는 호스트에서 지은 파서가 다른 대상을 읽는다. libclang 은 언제나 clang 이다.
-            for ( const string& targetArgument : listTargetArgument )
+            for ( const string& targetArgument : targetArguments )
             {
-                _listBaseArgument.push_back( targetArgument );
+                _baseArguments.push_back( targetArgument );
             }
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
-            if ( ParserConfigInternal::appendTargetArgs( configDoc, configPath.str(), listTargetOption, _listBaseArgument ) == false )
+            if ( ParserConfigInternal::appendTargetArgs( configDoc, configPath.str(), targetOptionList, _baseArguments ) == false )
                 return false;
-            _listBaseArgument.emplace_back( "-DSW_COMPILER_CLANG" );
+            _baseArguments.emplace_back( "-DSW_COMPILER_CLANG" );
         }
 
         if ( appendResourceDir() == false )
             return false;
 
-        SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _listBaseArgument.size() ) );
+        SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _baseArguments.size() ) );
         return true;
     }
 
@@ -528,33 +528,33 @@ namespace sw
                              resourceDir.str() );
             return false;
         }
-        _listBaseArgument.emplace_back( ParserConfigInternal::kResourceDir );
-        _listBaseArgument.emplace_back( resourceDir.str() );
+        _baseArguments.emplace_back( ParserConfigInternal::kResourceDir );
+        _baseArguments.emplace_back( resourceDir.str() );
         return true;
     }
 
-    vector<string> ParserConfig::makeArgs( const vector<string>& listIncludePath ) const
+    vector<string> ParserConfig::makeArgs( const vector<string>& includePaths ) const
     {
-        vector<string> listArgument;
-        listArgument.reserve( _listBaseArgument.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
-        listArgument.insert( listArgument.end(), _listBaseArgument.begin(), _listBaseArgument.end() );
-        for ( const string& includePath : listIncludePath )
+        vector<string> arguments;
+        arguments.reserve( _baseArguments.size() + includePaths.size() + _forceIncludes.size() * 2 );
+        arguments.insert( arguments.end(), _baseArguments.begin(), _baseArguments.end() );
+        for ( const string& includePath : includePaths )
         {
             StringBuilder<constant::buffer::kMax1024> argument;
             argument.appendFormat( "%#%#", ParserConfigInternal::kIncludePrefix, includePath );
-            listArgument.emplace_back( argument.view() );
+            arguments.emplace_back( argument.view() );
         }
-        for ( const string& forceInclude : _listForceInclude )
+        for ( const string& forceInclude : _forceIncludes )
         {
-            listArgument.emplace_back( ParserConfigInternal::kForceInclude );
-            listArgument.push_back( forceInclude );
+            arguments.emplace_back( ParserConfigInternal::kForceInclude );
+            arguments.push_back( forceInclude );
         }
-        return listArgument;
+        return arguments;
     }
 
     bool ParserConfig::isCheckSkipped( const string_view headerPath ) const
     {
-        return ParserConfigInternal::hasAnyPathPart( headerPath, _listCheckSkipPath );
+        return ParserConfigInternal::hasAnyPathPart( headerPath, _checkSkipPaths );
     }
 
     bool ParserParams::parse( const int32 argc, utf8* argv[] )
@@ -574,14 +574,14 @@ namespace sw
         ParserConfigInternal::registerArguments( commandLine );
         commandLine.parse( argc, argv, *baseFolder );
         // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
-        const vector<string> listPendingGlobal = commandLine.collectPendingGlobalNames();
-        if ( commandLine.getParseErrors().empty() == false || listPendingGlobal.empty() == false )
+        const vector<string> pendingGlobalList = commandLine.collectPendingGlobalNames();
+        if ( commandLine.getParseErrors().empty() == false || pendingGlobalList.empty() == false )
         {
             for ( const string& error : commandLine.getParseErrors() )
             {
                 SW_LOG_ERROR_ID( "ParserParams.BadArgument", "%#", error );
             }
-            for ( const string& name : listPendingGlobal )
+            for ( const string& name : pendingGlobalList )
             {
                 SW_LOG_ERROR_ID( "ParserParams.UnknownGlobalArgument", "No argument matches %#", name );
             }
@@ -596,7 +596,7 @@ namespace sw
         if ( isBuiltinsGenMode() )
             return ParserConfigInternal::isGiven( _moduleName, cli::kModule, cli::kEmitBuiltinsGen );
 
-        if ( _listInputFile.empty() )
+        if ( _inputFiles.empty() )
         {
             SW_LOG_ERROR_ID( "ParserParams.NoFilesSpecified", "No %# files specified.", cli::kInput );
             return false;
@@ -610,7 +610,7 @@ namespace sw
 
     bool ParserParams::hasTargetArgs() const
     {
-        if ( _listTargetArgument.empty() == false )
+        if ( _targetArguments.empty() == false )
             return true;
         SW_LOG_ERROR_ID( "ParserParams.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArgument );
         return false;
@@ -622,11 +622,11 @@ namespace sw
         out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --intermediate <dir> --module <name> --config <file> [...]\n" );
         out.append( "   or: ReflectionParser --module <name> --emit-builtins-gen <file.cpp>\n" );
         out.append( "  @<file>  read more arguments from a response file, one per line\n" );
-        for ( const OptionRow& row : kArrOptionRow )
+        for ( const OptionRow& row : kOptionRows )
         {
             out.appendFormat( "  %# %#  %#\n", row._pFlag, row._pValueName, row._pHelp );
         }
-        for ( const SwitchRow& row : kArrSwitchRow )
+        for ( const SwitchRow& row : kSwitchRows )
         {
             out.appendFormat( "  %#  %#\n", row._pFlag, row._pHelp );
         }

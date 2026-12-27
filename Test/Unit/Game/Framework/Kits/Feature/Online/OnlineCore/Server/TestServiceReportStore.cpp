@@ -32,7 +32,7 @@ namespace
             report._reporterID      = kReporter;
             report._targetID        = kTarget;
             report._created         = created;
-            ServiceReportLine& line = report._listLine.emplace_back();
+            ServiceReportLine& line = report._lines.emplace_back();
             line._senderName        = "target";
             line._text              = "buy gold";
             line._senderID          = kTarget;
@@ -67,15 +67,15 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
     SW_EXPECT_TRUE( ServiceReportStore::isValidReport( Util::makeReport( Util::kNow ) ) );
 
     ServiceReport fullLines = Util::makeReport( Util::kNow );
-    fullLines._listLine.resize( static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) );
+    fullLines._lines.resize( static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) );
     fullLines._context.assign( static_cast<size_t>( ServiceReportConstant::kMaxContextSize ), 'c' );
     SW_EXPECT_TRUE( ServiceReportStore::isValidReport( fullLines ) );
 
     ServiceReport tooManyLines = fullLines;
-    tooManyLines._listLine.emplace_back();
+    tooManyLines._lines.emplace_back();
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( tooManyLines ) );
     ServiceReport noLines = Util::makeReport( Util::kNow );
-    noLines._listLine.clear();
+    noLines._lines.clear();
     SW_EXPECT_FALSE( ServiceReportStore::isValidReport( noLines ) );
     ServiceReport longContext = fullLines;
     longContext._context.push_back( 'c' );
@@ -195,17 +195,17 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveMovesTheReportOnceEvenWithTwoGMs )
     SW_REQUIRE_TRUE( database.commit( first ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( database.commit( second ) == ServiceStoreResult::Conflict );
 
-    vector<ServiceReport> listReport;
+    vector<ServiceReport> reports;
     string                cursor;
-    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, cursor ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( listReport.empty() );
-    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, false, "", 10, listReport, cursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listReport.size() );
-    SW_EXPECT_TRUE( listReport[0]._status == ServiceReportStatus::Resolved );
-    SW_EXPECT_EQUAL( Util::kGM, listReport[0]._resolverID );
-    SW_EXPECT_EQUAL( string( "muted" ), listReport[0]._resolutionMemo );
-    SW_EXPECT_EQUAL( firstReport._reportKey, listReport[0]._reportKey );
-    SW_EXPECT_EQUAL( string( "buy gold" ), listReport[0]._listLine[0]._text );
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, reports, cursor ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( reports.empty() );
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, false, "", 10, reports, cursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), reports.size() );
+    SW_EXPECT_TRUE( reports[0]._status == ServiceReportStatus::Resolved );
+    SW_EXPECT_EQUAL( Util::kGM, reports[0]._resolverID );
+    SW_EXPECT_EQUAL( string( "muted" ), reports[0]._resolutionMemo );
+    SW_EXPECT_EQUAL( firstReport._reportKey, reports[0]._reportKey );
+    SW_EXPECT_EQUAL( string( "buy gold" ), reports[0]._lines[0]._text );
 
     ServiceTransaction again; // 이미 닫힌 신고를 다시 처리하면 열린 키가 없다
     ServiceReport      againReport;
@@ -263,9 +263,9 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
     ServiceStoreTestAccess::putBytes( seed, ServiceReportStore::getTable(), brokenKey, vector<uint8>{ 0, 0, 0, 0 } ); // 버전 머리만 있고 몸이 없다
     SW_REQUIRE_TRUE( database.commit( seed ) == ServiceStoreResult::Ok );
 
-    vector<ServiceReport> listReport;
+    vector<ServiceReport> reports;
     string                cursor;
-    SW_EXPECT_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, cursor ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( ServiceReportStore::listReports( database, true, "", 10, reports, cursor ) == ServiceStoreResult::Invalid );
 
     ServiceTransaction transaction;
     ServiceReport      report;

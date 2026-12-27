@@ -18,7 +18,7 @@ namespace sw
      *          같은 텍스처의 이펙트 백 개가 각자 다른 알파여도 한 배치로 그려진다.
      *
      *          페이드 중에 상태를 다시 읽어도 이어 간다. 플레이 중 되돌리기나 핫 리로드가 그 경우이다.
-     *          다시 만든 컴포넌트에 `onBeginPlay` 가 다시 오는데, 흐른 시간(`_currentTimer`)과 기준 알파(`_listBaseAlpha`)를 상태에 싣고,
+     *          다시 만든 컴포넌트에 `onBeginPlay` 가 다시 오는데, 흐른 시간(`_currentTimer`)과 기준 알파(`_baseAlphaList`)를 상태에 싣고,
      *          흐른 시간이 있으면 처음으로 되돌리지 않는다.
      *          이미 흐려진 스프라이트 알파를 기준으로 다시 잡으면 그 알파에서 처음부터 다시 흐려지기 때문이다.
      */
@@ -59,6 +59,6 @@ namespace sw
         float32 _currentAlpha{ 0.0f };
         /** @brief 시작할 때 스프라이트마다의 색 알파입니다. 컴포넌트 순서대로 담으며, 페이드 중에 다시 읽은 상태가 같은 기준으로 이어 가도록 저장합니다. */
         PROPERTY( HideInInspector )
-        vector<float32> _listBaseAlpha{};
+        vector<float32> _baseAlphaList{};
     };
 } // namespace sw

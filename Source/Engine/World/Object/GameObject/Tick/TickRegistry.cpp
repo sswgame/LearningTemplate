@@ -40,26 +40,26 @@ namespace sw
     TickTypeDispatch TickTypeDispatchCache::resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp )
     {
         const TypeInfo* pType = pComp->getCachedTypeInfo();
-        auto            found = _mapTypeDispatch.find( pType );
-        if ( found != _mapTypeDispatch.end() )
+        auto            found = _typeDispatchMap.find( pType );
+        if ( found != _typeDispatchMap.end() )
             return found->second;
         // 표가 없는 매니저(엔진 없는 테스트)는 모든 타입이 Batch 모드의 가상 호출 함수다.
         TickTypeDispatch dispatch = ( pBatchRegistry != nullptr && pType != nullptr ) ? pBatchRegistry->findDispatch( pType ) : TickTypeDispatch{};
         if ( dispatch._pFunction == nullptr )
             dispatch._pFunction = &TickBatchUtil::tickVirtual;
-        _mapTypeDispatch.insert_or_assign( pType, dispatch );
+        _typeDispatchMap.insert_or_assign( pType, dispatch );
         return dispatch;
     }
 
     TickRegistry::TickRegistry()
-        : _arrListEntry{}
-        , _arrListMainEntry{}
-        , _arrListWave{}
+        : _entryLists{}
+        , _mainEntryLists{}
+        , _waveLists{}
         , _typeDispatchCache{}
         , _bBatchPathEnabled{ SW_TRUE }
         , _batchGeneration{ 0 } // 처음에는 어차피 모두 다시 훑는다(`_bAllDirty`)
-        , _listDirtyObjectID{}
-        , _listProcessingObjectID{}
+        , _dirtyObjectIDs{}
+        , _processingObjectIDs{}
         , _dirtyLock{}
         , _bAllDirty{ SW_TRUE }
         , _prerequisiteCount{ 0 }
@@ -85,7 +85,7 @@ namespace sw
         if ( pObject == nullptr || pObject->_bTickDirty.exchange( SW_TRUE, std::memory_order_acq_rel ) != SW_FALSE )
             return;
         ScopedLock<SpinLock> lock{ _dirtyLock };
-        _listDirtyObjectID.push_back( pObject->getObjectID() );
+        _dirtyObjectIDs.push_back( pObject->getObjectID() );
     }
 
     void TickRegistry::markAllDirty()
@@ -107,7 +107,7 @@ namespace sw
         const bool bAll = _bAllDirty.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE;
         {
             ScopedLock<SpinLock> lock{ _dirtyLock };
-            _listProcessingObjectID.swap( _listDirtyObjectID );
+            _processingObjectIDs.swap( _dirtyObjectIDs );
         }
         bool bRefreshedAny = false;
         if ( bAll )
@@ -118,12 +118,12 @@ namespace sw
                 refreshObject( manager, pObject );
             } );
             // 모두 훑었으니 개별 표시는 지운다. 죽어 가는 오브젝트의 id 는 어차피 해석이 비었을 것이다.
-            _listProcessingObjectID.clear();
+            _processingObjectIDs.clear();
             bRefreshedAny = true;
         }
         else
         {
-            for ( const uint64 objectID : _listProcessingObjectID )
+            for ( const uint64 objectID : _processingObjectIDs )
             {
                 // 삭제 대기면 비어 있다. 그 오브젝트는 파괴 때 `unregisterObject` 로 빠진다.
                 GameObject* pObject = manager.findGameObjectByID( objectID );
@@ -133,7 +133,7 @@ namespace sw
                 refreshObject( manager, pObject );
                 bRefreshedAny = true;
             }
-            _listProcessingObjectID.clear();
+            _processingObjectIDs.clear();
         }
         // `unregisterObject` 만 있었던 프레임도 빈 자리를 메워야 한다(`bRefreshedAny` 와 무관).
         if ( _bBatchListDirty == SW_TRUE )
@@ -149,13 +149,13 @@ namespace sw
 
     void TickRegistry::refreshObject( GameObjectManager& manager, GameObject* pObject )
     {
-        TickItemList& listItem = pObject->_listTickItem;
+        TickItemList& items = pObject->_tickItemList;
         // 지금 버퍼의 위치(칸 · 파도 원소)로 먼저 뺀다 — 버퍼를 다시 지으면 위치를 잃는다.
         removeMembership( pObject );
-        listItem.clear();
+        items.clear();
 
         uint32 prerequisiteCount = 0;
-        for ( Component* pComp : pObject->_listComponent )
+        for ( Component* pComp : pObject->_components )
         {
             // 나눠 짓는 셀의 컴포넌트는 틱에 들지 않는다 — 드러날 때(`GameObjectManager::releaseStagedGameObjects`) 항목을 다시 만든다.
             const bool bOutsideTick = pComp == nullptr || pComp->isPendingDestroy() || pComp->isStaged();
@@ -166,10 +166,10 @@ namespace sw
                 const uint8 group = static_cast<uint8>( pComp->getTickGroup() );
                 if ( group < kGroupCount )
                 {
-                    const vector<SubTickPrerequisite>* pListPrerequisite     = pComp->findTickPrerequisites( 0 ); // 주 틱 선행 조건(`addTickPrerequisite`)
-                    const uint32                       mainPrerequisiteCount = pListPrerequisite != nullptr ? static_cast<uint32>( pListPrerequisite->size() ) : 0u;
+                    const vector<SubTickPrerequisite>* pPrerequisites        = pComp->findTickPrerequisites( 0 ); // 주 틱 선행 조건(`addTickPrerequisite`)
+                    const uint32                       mainPrerequisiteCount = pPrerequisites != nullptr ? static_cast<uint32>( pPrerequisites->size() ) : 0u;
 
-                    TickItem& item         = listItem.emplace_back();
+                    TickItem& item         = items.emplace_back();
                     item._pComponent       = pComp;
                     item._group            = group;
                     item._orderKey         = static_cast<uint8>( TickPhase::Normal );
@@ -178,29 +178,29 @@ namespace sw
                     prerequisiteCount += mainPrerequisiteCount;
                 }
             }
-            pComp->forEachSubTick( [&listItem, &prerequisiteCount, pComp]( const SubTickRecord& subTick )
+            pComp->forEachSubTick( [&items, &prerequisiteCount, pComp]( const SubTickRecord& subTick )
             {
                 if ( subTick._bActive != SW_TRUE )
                     return;
                 const uint8 group = static_cast<uint8>( subTick._group );
                 if ( group >= kGroupCount )
                     return;
-                const bool bHasPrerequisite = subTick._listPrerequisite.empty() == false;
+                const bool bHasPrerequisite = subTick._prerequisites.empty() == false;
                 // 우선순위는 등록할 때 `kMaxTickPriority` 로 묶였다 — 단계(64 칸)를 넘지 않는다.
-                TickItem& item         = listItem.emplace_back();
+                TickItem& item         = items.emplace_back();
                 item._pComponent       = pComp;
                 item._subTickID        = subTick._subTickID;
                 item._group            = group;
                 item._orderKey         = static_cast<uint8>( static_cast<uint8>( subTick._phase ) + subTick._priority );
                 item._bHasPrerequisite = static_cast<uint8>( bHasPrerequisite ? SW_TRUE : SW_FALSE );
                 item._interval         = subTick._interval;
-                prerequisiteCount += static_cast<uint32>( subTick._listPrerequisite.size() );
+                prerequisiteCount += static_cast<uint32>( subTick._prerequisites.size() );
             } );
         }
 
         // (그룹, 선행 조건 여부, 순서 키) 순으로 정렬한다. 같은 키끼리는 컴포넌트 순서 그대로다(안정 정렬). 선행 조건을 가진 항목은 그룹의
         // 끝에 모인다 — 칸은 그 앞까지만 들고, 뒤는 스테이지가 돈다. 오브젝트 하나의 항목은 몇 개뿐이다.
-        VectorUtil::sort<SortStability::Stable>( listItem, []( const TickItem& left, const TickItem& right )
+        VectorUtil::sort<SortStability::Stable>( items, []( const TickItem& left, const TickItem& right )
         {
             if ( left._group != right._group )
                 return left._group < right._group;
@@ -219,13 +219,13 @@ namespace sw
             const uint32 begin = cursor;
             while ( true )
             {
-                const bool bSameGroupWithoutPrerequisite = cursor < listItem.size() && listItem[cursor]._group == group && listItem[cursor]._bHasPrerequisite == SW_FALSE;
+                const bool bSameGroupWithoutPrerequisite = cursor < items.size() && items[cursor]._group == group && items[cursor]._bHasPrerequisite == SW_FALSE;
                 if ( bSameGroupWithoutPrerequisite == false )
                     break;
                 ++cursor;
             }
             const uint32 end = cursor;
-            while ( cursor < listItem.size() && listItem[cursor]._group == group )
+            while ( cursor < items.size() && items[cursor]._group == group )
             {
                 ++cursor;
             }
@@ -250,16 +250,16 @@ namespace sw
 
     void TickRegistry::addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end )
     {
-        TickItemList& listItem = pObject->_listTickItem;
+        TickItemList& items = pObject->_tickItemList;
         // 모드는 그 오브젝트 그룹 항목의 가장 큰 선언이다 — 오브젝트 안 순서를 한 스레드(Task) · 게임 스레드(Main)가 지키게.
         TickMode objectMode = _bBatchPathEnabled == SW_TRUE ? TickMode::Batch : TickMode::Task;
         for ( uint32 index = begin; index < end && objectMode == TickMode::Batch; ++index )
         {
-            const TickMode mode = _typeDispatchCache.resolve( pBatchRegistry, listItem[index]._pComponent )._mode;
+            const TickMode mode = _typeDispatchCache.resolve( pBatchRegistry, items[index]._pComponent )._mode;
             objectMode          = MathUtil::max( mode, objectMode );
             // 파도 키의 순번은 uint8 이다 — 같은 순서 키 항목이 256 개를 넘는 오브젝트는 파도 대신 칸으로 간다(순서는 그대로다).
-            const bool bOrdinalOverflow  = index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey && listItem[index - 1]._waveOrdinal == TickRegistryInternal::kMaxWaveOrdinal;
-            listItem[index]._waveOrdinal = ( index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey ) ? static_cast<uint8>( listItem[index - 1]._waveOrdinal + 1 ) : 0;
+            const bool bOrdinalOverflow = index > begin && items[index - 1]._orderKey == items[index]._orderKey && items[index - 1]._waveOrdinal == TickRegistryInternal::kMaxWaveOrdinal;
+            items[index]._waveOrdinal   = ( index > begin && items[index - 1]._orderKey == items[index]._orderKey ) ? static_cast<uint8>( items[index - 1]._waveOrdinal + 1 ) : 0;
             if ( bOrdinalOverflow )
                 objectMode = TickMode::Task;
         }
@@ -268,25 +268,25 @@ namespace sw
         {
             TickObjectEntry entry{};
             entry._pObject                = pObject;
-            entry._pItem                  = listItem.data() + begin;
+            entry._pItem                  = items.data() + begin;
             entry._itemCount              = end - begin;
             entry._clock                  = pObject->getTimeClock();
-            vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _arrListMainEntry[group] : _arrListEntry[group];
-            pObject->_arrTickIndex[group] = static_cast<uint32>( list.size() );
+            vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _mainEntryLists[group] : _entryLists[group];
+            pObject->_tickIndices[group]  = static_cast<uint32>( list.size() );
             list.push_back( entry );
             return;
         }
 
         for ( uint32 index = begin; index < end; ++index )
         {
-            TickItem&               item       = listItem[index];
+            TickItem&               item       = items[index];
             const TickBatchFunction pFunction  = _typeDispatchCache.resolve( pBatchRegistry, item._pComponent )._pFunction;
             TickWave&               wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
-            TickBatchList*          pBatchList = VectorUtil::findIf( wave._listBatch, [pFunction, &item]( const TickBatchList& batchList )
+            TickBatchList*          pBatchList = VectorUtil::findIf( wave._batches, [pFunction, &item]( const TickBatchList& batchList )
             { return batchList.isKeyOf( pFunction, item ); } );
             if ( pBatchList == nullptr )
             {
-                pBatchList = &wave._listBatch.emplace_back();
+                pBatchList = &wave._batches.emplace_back();
                 pBatchList->setKey( pFunction, item );
                 // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다. 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
                 const hashed_string typeName  = item._pComponent->getTypeName();
@@ -299,7 +299,7 @@ namespace sw
             const uint32          typeID     = pType != nullptr ? pType->_typeID : 0u;
             const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::invalid_index::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;
-            pBatchList->_listPending.push_back( PendingTickElement{
+            pBatchList->_pendingList.push_back( PendingTickElement{
                 item._batchKey, TickBatchElement::make( *pComp, *pObject ) } );
             _bBatchListDirty = SW_TRUE;
         }
@@ -308,55 +308,55 @@ namespace sw
     void TickRegistry::commitBatchLists()
     {
         _bBatchListDirty = SW_FALSE;
-        for ( vector<TickWave>& listWave : _arrListWave )
+        for ( vector<TickWave>& waves : _waveLists )
         {
-            for ( TickWave& wave : listWave )
+            for ( TickWave& wave : waves )
             {
-                for ( TickBatchList& batchList : wave._listBatch )
+                for ( TickBatchList& batchList : wave._batches )
                 {
-                    vector<TickBatchElement>&   listElement = batchList._listElement;
-                    vector<uint64>&             listKey     = batchList._listSortKey;
-                    vector<PendingTickElement>& listPending = batchList._listPending;
-                    if ( batchList._removedCount == 0 && listPending.empty() )
+                    vector<TickBatchElement>&   elements    = batchList._elements;
+                    vector<uint64>&             keys        = batchList._sortKeys;
+                    vector<PendingTickElement>& pendingList = batchList._pendingList;
+                    if ( batchList._removedCount == 0 && pendingList.empty() )
                         continue;
 
-                    size_t keptCount = listElement.size();
+                    size_t keptCount = elements.size();
                     if ( batchList._removedCount > 0 )
                     {
                         keptCount = 0;
-                        for ( size_t index = 0; index < listElement.size(); ++index )
+                        for ( size_t index = 0; index < elements.size(); ++index )
                         {
-                            if ( listElement[index]._pComponent == nullptr )
+                            if ( elements[index]._pComponent == nullptr )
                                 continue;
-                            listElement[keptCount] = listElement[index];
-                            listKey[keptCount]     = listKey[index];
+                            elements[keptCount] = elements[index];
+                            keys[keptCount]     = keys[index];
                             ++keptCount;
                         }
                         batchList._removedCount = 0;
                     }
 
-                    VectorUtil::sort<SortStability::Stable>( listPending, []( const PendingTickElement& left, const PendingTickElement& right )
+                    VectorUtil::sort<SortStability::Stable>( pendingList, []( const PendingTickElement& left, const PendingTickElement& right )
                     { return left._sortKey < right._sortKey; } );
                     // 뒤에서부터 병합한다 — 새 원소보다 앞인 원소는 옮기지 않는다.
-                    size_t writeCount = keptCount + listPending.size();
-                    listElement.resize( writeCount );
-                    listKey.resize( writeCount );
-                    for ( size_t addCount = listPending.size(); addCount > 0; --writeCount )
+                    size_t writeCount = keptCount + pendingList.size();
+                    elements.resize( writeCount );
+                    keys.resize( writeCount );
+                    for ( size_t addCount = pendingList.size(); addCount > 0; --writeCount )
                     {
-                        if ( keptCount > 0 && listKey[keptCount - 1] > listPending[addCount - 1]._sortKey )
+                        if ( keptCount > 0 && keys[keptCount - 1] > pendingList[addCount - 1]._sortKey )
                         {
                             --keptCount;
-                            listElement[writeCount - 1] = listElement[keptCount];
-                            listKey[writeCount - 1]     = listKey[keptCount];
+                            elements[writeCount - 1] = elements[keptCount];
+                            keys[writeCount - 1]     = keys[keptCount];
                         }
                         else
                         {
                             --addCount;
-                            listElement[writeCount - 1] = listPending[addCount]._element;
-                            listKey[writeCount - 1]     = listPending[addCount]._sortKey;
+                            elements[writeCount - 1] = pendingList[addCount]._element;
+                            keys[writeCount - 1]     = pendingList[addCount]._sortKey;
                         }
                     }
-                    listPending.clear();
+                    pendingList.clear();
                 }
             }
         }
@@ -365,44 +365,44 @@ namespace sw
     TickWave& TickRegistry::getOrCreateWave( uint32 group, uint8 orderKey, uint8 ordinal )
     {
         // 파도는 (orderKey, ordinal) 순이다.
-        vector<TickWave>& listWave = _arrListWave[group];
-        const auto        waveIt   = std::lower_bound( listWave.begin(), listWave.end(), make_pair( orderKey, ordinal ), []( const TickWave& wave, const pair<uint8, uint8>& key )
+        vector<TickWave>& waves    = _waveLists[group];
+        const auto        waveIt   = std::lower_bound( waves.begin(), waves.end(), make_pair( orderKey, ordinal ), []( const TickWave& wave, const pair<uint8, uint8>& key )
         { return make_pair( wave._orderKey, wave._ordinal ) < key; } );
-        const size_t      position = static_cast<size_t>( waveIt - listWave.begin() );
-        const bool        bFound   = waveIt != listWave.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
+        const size_t      position = static_cast<size_t>( waveIt - waves.begin() );
+        const bool        bFound   = waveIt != waves.end() && waveIt->_orderKey == orderKey && waveIt->_ordinal == ordinal;
         if ( bFound )
             return *waveIt;
         TickWave created{};
         created._orderKey = orderKey;
         created._ordinal  = ordinal;
-        listWave.insert( listWave.begin() + static_cast<ptrdiff_t>( position ), std::move( created ) );
-        return listWave[position];
+        waves.insert( waves.begin() + static_cast<ptrdiff_t>( position ), std::move( created ) );
+        return waves[position];
     }
 
-    void TickRegistry::removeEntry( vector<TickObjectEntry>& listEntry, uint32 group, uint32 index )
+    void TickRegistry::removeEntry( vector<TickObjectEntry>& entries, uint32 group, uint32 index )
     {
-        const TickObjectEntry moved          = listEntry.back();
-        listEntry[index]                     = moved;
-        moved._pObject->_arrTickIndex[group] = index;
-        listEntry.pop_back();
+        const TickObjectEntry moved         = entries.back();
+        entries[index]                      = moved;
+        moved._pObject->_tickIndices[group] = index;
+        entries.pop_back();
     }
 
     void TickRegistry::removeWaveElement( GameObject* pObject, TickItem& item )
     {
         const uint64 key = item._batchKey;
         item._batchKey   = TickItem::kNotInBatch;
-        for ( TickWave& wave : _arrListWave[item._group] )
+        for ( TickWave& wave : _waveLists[item._group] )
         {
             if ( wave._orderKey != item._orderKey || wave._ordinal != item._waveOrdinal )
                 continue;
             // 한 오브젝트의 원소는 파도마다 하나라, 키가 같고 이 오브젝트인 원소가 이 항목이다(서브틱 목록이 달라도 파도는 다르다).
-            for ( TickBatchList& batchList : wave._listBatch )
+            for ( TickBatchList& batchList : wave._batches )
             {
-                const vector<uint64>& listKey = batchList._listSortKey;
-                for ( size_t index = static_cast<size_t>( std::lower_bound( listKey.begin(), listKey.end(), key ) - listKey.begin() );
-                      index < listKey.size() && listKey[index] == key; ++index )
+                const vector<uint64>& keys = batchList._sortKeys;
+                for ( size_t index = static_cast<size_t>( std::lower_bound( keys.begin(), keys.end(), key ) - keys.begin() );
+                      index < keys.size() && keys[index] == key; ++index )
                 {
-                    TickBatchElement& element = batchList._listElement[index];
+                    TickBatchElement& element = batchList._elements[index];
                     if ( element._pObject != pObject )
                         continue;
                     element = TickBatchElement{}; // 키는 남긴다 — 이분 탐색이 그대로다
@@ -411,11 +411,11 @@ namespace sw
                     return;
                 }
                 // 아직 병합 전인 원소(한 `refresh` 안에서 같은 오브젝트를 두 번 다시 만든 경우)
-                const PendingTickElement* const pPending = VectorUtil::findIf( batchList._listPending, [key, pObject]( const PendingTickElement& pending )
+                const PendingTickElement* const pPending = VectorUtil::findIf( batchList._pendingList, [key, pObject]( const PendingTickElement& pending )
                 { return pending._sortKey == key && pending._element._pObject == pObject; } );
                 if ( pPending != nullptr )
                 {
-                    batchList._listPending.erase( batchList._listPending.begin() + ( pPending - batchList._listPending.data() ) );
+                    batchList._pendingList.erase( batchList._pendingList.begin() + ( pPending - batchList._pendingList.data() ) );
                     return;
                 }
             }
@@ -425,38 +425,38 @@ namespace sw
 
     void TickRegistry::removeMembership( GameObject* pObject )
     {
-        for ( TickItem& item : pObject->_listTickItem )
+        for ( TickItem& item : pObject->_tickItemList )
         {
             if ( item._batchKey != TickItem::kNotInBatch )
                 removeWaveElement( pObject, item );
         }
         for ( uint32 group = 0; group < kGroupCount; ++group )
         {
-            uint32& index = pObject->_arrTickIndex[group];
+            uint32& index = pObject->_tickIndices[group];
             if ( index == kNotInList )
                 continue;
-            vector<TickObjectEntry>& listTask = _arrListEntry[group];
-            vector<TickObjectEntry>& listMain = _arrListMainEntry[group];
-            if ( index < listTask.size() && listTask[index]._pObject == pObject )
-                removeEntry( listTask, group, index );
-            else if ( index < listMain.size() && listMain[index]._pObject == pObject )
-                removeEntry( listMain, group, index );
+            vector<TickObjectEntry>& tasks    = _entryLists[group];
+            vector<TickObjectEntry>& mainList = _mainEntryLists[group];
+            if ( index < tasks.size() && tasks[index]._pObject == pObject )
+                removeEntry( tasks, group, index );
+            else if ( index < mainList.size() && mainList[index]._pObject == pObject )
+                removeEntry( mainList, group, index );
             index = kNotInList;
         }
     }
 
     void TickRegistry::removeEmptyBatchLists()
     {
-        for ( vector<TickWave>& listWave : _arrListWave )
+        for ( vector<TickWave>& waves : _waveLists )
         {
             // 목록 · 파도의 자리는 아무도 들지 않는다(항목은 정렬 키만 든다) — 순서를 지켜 걷기만 한다.
-            for ( TickWave& wave : listWave )
+            for ( TickWave& wave : waves )
             {
-                (void)VectorUtil::removeIf( wave._listBatch, []( const TickBatchList& batchList )
-                { return batchList._listElement.empty(); } );
+                (void)VectorUtil::removeIf( wave._batches, []( const TickBatchList& batchList )
+                { return batchList._elements.empty(); } );
             }
-            (void)VectorUtil::removeIf( listWave, []( const TickWave& wave )
-            { return wave._listBatch.empty(); } );
+            (void)VectorUtil::removeIf( waves, []( const TickWave& wave )
+            { return wave._batches.empty(); } );
         }
     }
 
@@ -468,24 +468,24 @@ namespace sw
         _pStageGraph->unregisterObject( pObject->getObjectID() );
         _prerequisiteCount -= pObject->_tickPrerequisiteCount;
         pObject->_tickPrerequisiteCount = 0;
-        pObject->_listTickItem.clear();
+        pObject->_tickItemList.clear();
     }
 
     void TickRegistry::clear()
     {
-        // 오브젝트가 든 위치(`_arrTickIndex` · 항목의 `_batchKey`)는 낡지만, 빼는 쪽이 거기에 자기가 있는지 보고 빼므로 다음 `refresh` 가 안전하게 다시 넣는다.
+        // 오브젝트가 든 위치(`_tickIndices` · 항목의 `_batchKey`)는 낡지만, 빼는 쪽이 거기에 자기가 있는지 보고 빼므로 다음 `refresh` 가 안전하게 다시 넣는다.
         for ( uint32 group = 0; group < kGroupCount; ++group )
         {
-            _arrListEntry[group].clear();
-            _arrListMainEntry[group].clear();
-            _arrListWave[group].clear();
+            _entryLists[group].clear();
+            _mainEntryLists[group].clear();
+            _waveLists[group].clear();
         }
         _typeDispatchCache.clear();
         {
             ScopedLock<SpinLock> lock{ _dirtyLock };
-            _listDirtyObjectID.clear();
+            _dirtyObjectIDs.clear();
         }
-        _listProcessingObjectID.clear();
+        _processingObjectIDs.clear();
         _prerequisiteCount = 0;
         _bBatchListDirty   = SW_FALSE;
         _pStageGraph->clear();

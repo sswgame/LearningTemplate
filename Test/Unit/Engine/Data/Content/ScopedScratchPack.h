@@ -46,14 +46,14 @@ namespace sw::test
         [[nodiscard]] const ScopedScratchDomain& getDomain() const { return _domain; }
 
         /**
-         * @brief 도메인 매니페스트(`<도메인>.pack.xml`)를 @p listRow 의 데이터 줄로 쓰고, 줄마다 새 GUID 를 색인 사본에 적은 뒤 종류 표를 다시 짓게 합니다. 못 쓰면 false 입니다.
+         * @brief 도메인 매니페스트(`<도메인>.pack.xml`)를 @p rows 의 데이터 줄로 쓰고, 줄마다 새 GUID 를 색인 사본에 적은 뒤 종류 표를 다시 짓게 합니다. 못 쓰면 false 입니다.
          * @details 데이터 줄은 제 팩의 에셋만 적을 수 있다(`ContentPackManifest::makeEntryID`). 가리키는 파일은 부르는 쪽이 도메인 아래에 쓴다.
          */
-        [[nodiscard]] bool declareData( std::initializer_list<DataRow> listRow ) const
+        [[nodiscard]] bool declareData( std::initializer_list<DataRow> rows ) const
         {
             StringBuilder<constant::buffer::kMax1024> manifest;
             manifest.append( "<ContentPack>" );
-            for ( const DataRow& row : listRow )
+            for ( const DataRow& row : rows )
             {
                 const AssetGUID guid = AssetGUID::create();
                 manifest.appendFormat( R"(<Data type="%#" asset="%#"/>)", row._type, guid.toString() );

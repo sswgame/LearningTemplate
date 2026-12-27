@@ -17,10 +17,10 @@ sw::PaintStroke makeStroke( float u, float v, float radius, const sw::float3& co
 /** @brief [PaintStrokeTest] 자국은 둘레를 돌아 이어지고 나중 자국이 위에 덮는다 */
 SW_TEST_CASE( PaintStrokeTest, StrokeWrapsAroundAndLaterWins )
 {
-    sw::vector<sw::PaintStroke> listStroke;
-    listStroke.push_back( makeStroke( 0.0f, 0.5f, 0.1f, sw::float3{ 1.0f, 0.0f, 0.0f } ) );
+    sw::vector<sw::PaintStroke> strokes;
+    strokes.push_back( makeStroke( 0.0f, 0.5f, 0.1f, sw::float3{ 1.0f, 0.0f, 0.0f } ) );
     sw::vector<uint8> pixels;
-    sw::PaintStroke::rasterize( sw::float3{ 0.0f, 0.0f, 1.0f }, listStroke, pixels );
+    sw::PaintStroke::rasterize( sw::float3{ 0.0f, 0.0f, 1.0f }, strokes, pixels );
     constexpr uint32 kSize = sw::PaintStroke::kCanvasSize;
     SW_REQUIRE_EQUAL( static_cast<size_t>( kSize ) * kSize * 4, pixels.size() );
     const size_t left    = static_cast<size_t>( kSize / 2 ) * kSize * 4;
@@ -30,8 +30,8 @@ SW_TEST_CASE( PaintStrokeTest, StrokeWrapsAroundAndLaterWins )
     SW_EXPECT_EQUAL( 255, static_cast<int>( pixels[right] ) );
     SW_EXPECT_EQUAL( 0, static_cast<int>( pixels[farSide] ) );
 
-    listStroke.push_back( makeStroke( 0.0f, 0.5f, 0.1f, sw::float3{ 0.0f, 1.0f, 0.0f } ) );
-    sw::PaintStroke::rasterize( sw::float3{ 0.0f, 0.0f, 1.0f }, listStroke, pixels );
+    strokes.push_back( makeStroke( 0.0f, 0.5f, 0.1f, sw::float3{ 0.0f, 1.0f, 0.0f } ) );
+    sw::PaintStroke::rasterize( sw::float3{ 0.0f, 0.0f, 1.0f }, strokes, pixels );
     SW_EXPECT_EQUAL( 0, static_cast<int>( pixels[left] ) );
     SW_EXPECT_EQUAL( 255, static_cast<int>( pixels[left + 1] ) );
 }
@@ -40,10 +40,10 @@ SW_TEST_CASE( PaintStrokeTest, StrokeWrapsAroundAndLaterWins )
 SW_TEST_CASE( PaintStrokeTest, MeanColorFollowsPaintedArea )
 {
     const sw::float3            base{ 0.0f, 0.0f, 0.0f };
-    sw::vector<sw::PaintStroke> listStroke;
-    SW_EXPECT_TRUE( sw::PaintStroke::computeMeanColor( base, listStroke )._x == 0.0f );
-    listStroke.push_back( makeStroke( 0.5f, 0.5f, 0.25f, sw::float3{ 1.0f, 1.0f, 1.0f } ) );
-    const float mean = sw::PaintStroke::computeMeanColor( base, listStroke )._x;
+    sw::vector<sw::PaintStroke> strokes;
+    SW_EXPECT_TRUE( sw::PaintStroke::computeMeanColor( base, strokes )._x == 0.0f );
+    strokes.push_back( makeStroke( 0.5f, 0.5f, 0.25f, sw::float3{ 1.0f, 1.0f, 1.0f } ) );
+    const float mean = sw::PaintStroke::computeMeanColor( base, strokes )._x;
     // 반지름 0.25 원의 넓이는 약 0.196 이다.
     SW_EXPECT_TRUE( 0.18f < mean && mean < 0.21f );
 }

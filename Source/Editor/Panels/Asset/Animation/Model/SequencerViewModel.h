@@ -36,10 +36,10 @@ namespace sw::editor
         SequenceItemType _type{ SequenceItemType::Clip };
 
         // 항목 띠(더하기 · 지우기 · 사본 · 구간 끌기)를 그리기 전후의 배치를 비교합니다.
-        /** @brief 항목들의 배치를 @p outListTiming 에 뜹니다(앞 내용은 버린다 — 멤버 버퍼를 다시 쓰면 프레임마다 할당하지 않는다). */
-        static void captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming );
+        /** @brief 항목들의 배치를 @p outTimings 에 뜹니다(앞 내용은 버린다 — 멤버 버퍼를 다시 쓰면 프레임마다 할당하지 않는다). */
+        static void captureTiming( const vector<SequenceTrackItem>& items, vector<SequenceClipTiming>& outTimings );
         /** @brief 떠 둔 배치와 지금 항목들의 개수 · 시작 · 끝 · 종류 가운데 하나라도 다르면 true 입니다. */
-        static bool hasTimingChanged( const vector<SequenceClipTiming>& listTimingBefore, const vector<SequenceTrackItem>& listItem );
+        static bool hasTimingChanged( const vector<SequenceClipTiming>& timingBeforeList, const vector<SequenceTrackItem>& items );
     };
 
     class AssetWriter;
@@ -76,8 +76,8 @@ namespace sw::editor
         bool bindSelection( string_view documentPath, uint32 bindingID ) const;
         /** @brief 바인딩 문맥에서 묶이지 않은(스폰 항목도 아닌) 바인딩 수입니다. 문맥이 없으면 스폰하지 않는 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings( const SequenceAsset& asset, string_view documentPath ) const;
-        /** @brief @p track 의 대상(바인딩 문맥으로 찾는다)의 지금 채널 값을 @p pOutArrValue 에 읽습니다. 대상이 없거나 읽지 못하면 false 입니다. */
-        [[nodiscard]] bool readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, uint32 valueCapacity ) const;
+        /** @brief @p track 의 대상(바인딩 문맥으로 찾는다)의 지금 채널 값을 @p pOutValues 에 읽습니다. 대상이 없거나 읽지 못하면 false 입니다. */
+        [[nodiscard]] bool readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutValues, uint32 valueCapacity ) const;
 
         /** @brief 프로퍼티 트랙이 가리키는 대상 값의 성분 수입니다. 대상이나 값이 없으면 0 입니다. */
         [[nodiscard]] uint32 findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const;
@@ -99,9 +99,9 @@ namespace sw::editor
         SequenceBindingView makeBindingView( const SequenceAsset& asset, const SequencePlayerComponent* pContext ) const;
 
     private:
-        SequencePlaybackState         _preview;          ///< 미리보기가 쥔 구간 동작(소리 · 애니메이션) · 카메라 컷 자리
-        vector<SequenceSpawnedObject> _listPreviewSpawn; ///< 미리보기는 스폰하지 않는다 — 바인딩 창이 비어 있는 목록을 가리킨다
-        vector<SequenceBindingSlot>   _listNoSlot;       ///< 문맥이 없을 때 바인딩 창이 가리키는 빈 표(읽기만 한다)
-        GameObjectHandle              _contextPlayer;    ///< 바인딩 문맥으로 고른 플레이어의 오브젝트
+        SequencePlaybackState         _preview;       ///< 미리보기가 쥔 구간 동작(소리 · 애니메이션) · 카메라 컷 자리
+        vector<SequenceSpawnedObject> _previewSpawns; ///< 미리보기는 스폰하지 않는다 — 바인딩 창이 비어 있는 목록을 가리킨다
+        vector<SequenceBindingSlot>   _noSlots;       ///< 문맥이 없을 때 바인딩 창이 가리키는 빈 표(읽기만 한다)
+        GameObjectHandle              _contextPlayer; ///< 바인딩 문맥으로 고른 플레이어의 오브젝트
     };
 } // namespace sw::editor

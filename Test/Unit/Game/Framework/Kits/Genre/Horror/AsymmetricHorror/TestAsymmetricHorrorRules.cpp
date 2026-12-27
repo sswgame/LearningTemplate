@@ -91,7 +91,7 @@ namespace
     /** @brief 정상 상태 바이트입니다. 칸 하나를 바꿔 읽어 봅니다. */
     struct AsymmetricFixtureBytes
     {
-        vector<uint8> _listByte{};
+        vector<uint8> _bytes{};
         size_t        _completedAt{ 0 }; ///< 리플렉션 칸의 완료 수 자리이다(해치 자리 다음)
         size_t        _killerEnd{ 0 };   ///< 리플렉션 본문의 끝이자 살인마 칸의 끝이다
         size_t        _stageBase{ 0 };   ///< 무대(갈고리 수)가 시작하는 자리이다
@@ -100,7 +100,7 @@ namespace
         {
             Archive written;
             match.writeState( written );
-            _listByte.assign( written.getData(), written.getData() + written.getSize() );
+            _bytes.assign( written.getData(), written.getData() + written.getSize() );
             Archive name;
             StateIO::writeName( name, AsymmetricHorrorTestUtil::makeSettings()._killerID );
             Archive matchBytes;
@@ -117,7 +117,7 @@ namespace
         /** @brief 살인마 칸의 끝에서 센 @p fromEnd 바이트 앞의 자리입니다. 살인마는 리플렉션 본문의 끝에 실려 무대 · 생존자 앞에 있다. */
         size_t killerAt( size_t fromEnd ) const { return _killerEnd - fromEnd; }
 
-        size_t getSize() const { return _listByte.size(); }
+        size_t getSize() const { return _bytes.size(); }
         /** @brief 깃발 여섯(전원 · 해치 놓임 · 열림 · 닫힘 · 붕괴 · 끝 알림) 중 @p index 번째 자리입니다. */
         size_t flagAt( size_t index ) const { return _completedAt + 16 + index; }
         /** @brief 붕괴 남은 시간의 자리입니다(리플렉션 칸의 끝, 깃발 · 걸음 시계 다음). */
@@ -129,7 +129,7 @@ namespace
         TValue readAt( size_t offset ) const
         {
             TValue value{};
-            Memory::copy( &value, _listByte.data() + offset, sizeof( TValue ) );
+            Memory::copy( &value, _bytes.data() + offset, sizeof( TValue ) );
             return value;
         }
 
@@ -137,12 +137,12 @@ namespace
         template <typename TValue>
         [[nodiscard]] bool readPatched( const AsymmetricHorrorRulesCatalog& catalog, size_t offset, TValue value ) const
         {
-            vector<uint8> listByte = _listByte;
-            Memory::copy( listByte.data() + offset, &value, sizeof( TValue ) );
+            vector<uint8> byteList = _bytes;
+            Memory::copy( byteList.data() + offset, &value, sizeof( TValue ) );
             optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( catalog );
             if ( restored.has_value() == false )
                 return false;
-            Archive reading( listByte.data(), listByte.size() );
+            Archive reading( byteList.data(), byteList.size() );
             return restored->readState( reading );
         }
     };
@@ -152,7 +152,7 @@ namespace
     {
         AsymmetricHorrorRulesCatalog  _catalog{};
         optional<AsymmetricHorrorMatch> _match{};
-        vector<AsymmetricHorrorEvent>   _listEvent{};
+        vector<AsymmetricHorrorEvent>   _events{};
 
         AsymmetricHorrorRulesTest()
         {
@@ -163,11 +163,11 @@ namespace
 
         void advance( float32 seconds ) { AsymmetricHorrorTestUtil::advance( *_match, seconds ); }
 
-        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
+        /** @brief 쌓인 이벤트를 `_events` 뒤로 모으고 @p type 의 수를 셉니다. */
         int32 countEvents( AsymmetricHorrorEvent::Type type )
         {
-            _match->pollEvents( _listEvent );
-            return VectorUtil::countBy<&AsymmetricHorrorEvent::_type>( _listEvent, type );
+            _match->pollEvents( _events );
+            return VectorUtil::countBy<&AsymmetricHorrorEvent::_type>( _events, type );
         }
 
         const AsymmetricHorrorSurvivor& survivor( int32 index ) const { return *_match->findSurvivor( index ); }
@@ -206,9 +206,9 @@ namespace
             optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( _catalog );
             SW_REQUIRE_TRUE( restored.has_value() );
             SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_match, *restored ) );
-            vector<AsymmetricHorrorEvent> listEvent;
-            restored->pollEvents( listEvent );
-            SW_EXPECT_TRUE( listEvent.empty() );
+            vector<AsymmetricHorrorEvent> events;
+            restored->pollEvents( events );
+            SW_EXPECT_TRUE( events.empty() );
             advance( 0.5f );
             AsymmetricHorrorTestUtil::advance( *restored, 0.5f );
             SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *_match, *restored ) );
@@ -220,7 +220,7 @@ namespace
     {
         AsymmetricHorrorRulesCatalog  _catalog{};
         optional<AsymmetricHorrorMatch> _match{};
-        vector<AsymmetricHorrorEvent>   _listEvent{};
+        vector<AsymmetricHorrorEvent>   _events{};
 
         AsymmetricHorrorTest()
         {
@@ -231,8 +231,8 @@ namespace
 
         int32 countEvents( AsymmetricHorrorEvent::Type type )
         {
-            _match->pollEvents( _listEvent );
-            return VectorUtil::countBy<&AsymmetricHorrorEvent::_type>( _listEvent, type );
+            _match->pollEvents( _events );
+            return VectorUtil::countBy<&AsymmetricHorrorEvent::_type>( _events, type );
         }
 
         /** @brief @p index 에게 스킬 체크가 뜰 때까지 걸음을 돌립니다. */
@@ -253,9 +253,9 @@ namespace
     void fillAsymmetricHorrorBotSample( void* pValue )
     {
         AIPerception       perception;
-        vector<AIStimulus> listStimulus;
-        listStimulus.push_back( AIStimulus::makeSight( float3{ 1.0f, 0.0f, 0.0f }, 7 ) );
-        perception.sense( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, listStimulus, nullptr, 0.0f );
+        vector<AIStimulus> stimuli;
+        stimuli.push_back( AIStimulus::makeSight( float3{ 1.0f, 0.0f, 0.0f }, 7 ) );
+        perception.sense( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, stimuli, nullptr, 0.0f );
         Archive archive;
         StateIO::writeObject( perception, archive );
         vector<uint8> bytes;
@@ -279,8 +279,8 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CatalogReadsEveryElement )
     SW_EXPECT_EQUAL( 2, rules._generatorsRequired );
     SW_EXPECT_NEAR( 2.0f, rules._interactRange, kAsymmetricTolerance );
     SW_EXPECT_NEAR( 1.0f, rules._generator._time.toSeconds(), kAsymmetricTolerance );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, rules._generator._listScale.size() );
-    SW_EXPECT_NEAR( 1.5f, rules._generator._listScale[1], kAsymmetricTolerance );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, rules._generator._scales.size() );
+    SW_EXPECT_NEAR( 1.5f, rules._generator._scales[1], kAsymmetricTolerance );
     SW_EXPECT_NEAR( 40.0f, rules._window._noiseRadius, kAsymmetricTolerance );
     SW_EXPECT_EQUAL( 3, rules._hook._stages );
 
@@ -529,13 +529,13 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HeartbeatAndStimuli )
     _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 99.0f, 0.0f ) );
     SW_EXPECT_NEAR( 0.0f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
 
-    vector<AIStimulus> listStimulus;
-    _match->collectKillerStimuli( listStimulus );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listStimulus.size() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, listStimulus[0].getID() );
+    vector<AIStimulus> stimuli;
+    _match->collectKillerStimuli( stimuli );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, stimuli.size() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, stimuli[0].getID() );
     SW_REQUIRE_TRUE( _match->enterLocker( 0, 0 ) );
-    _match->collectKillerStimuli( listStimulus );
-    SW_EXPECT_TRUE( listStimulus.empty() );
+    _match->collectKillerStimuli( stimuli );
+    SW_EXPECT_TRUE( stimuli.empty() );
 }
 
 /**
@@ -1038,11 +1038,11 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, FastVaultMakesNoise )
     SW_EXPECT_TRUE( _match->vault( 0, 0 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Type::Noise ) );
     SW_EXPECT_NEAR( 40.0f, survivor( 0 )._noiseRadius, kAsymmetricTolerance );
-    vector<AIStimulus> listStimulus;
-    _match->collectKillerStimuli( listStimulus );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listStimulus.size() ); // 보이는 몸 + 낸 소리
-    SW_EXPECT_TRUE( listStimulus[1].getType() == AIStimulusType::Hearing );
-    SW_EXPECT_NEAR( 40.0f, listStimulus[1].getNoiseRadius(), kAsymmetricTolerance );
+    vector<AIStimulus> stimuli;
+    _match->collectKillerStimuli( stimuli );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stimuli.size() ); // 보이는 몸 + 낸 소리
+    SW_EXPECT_TRUE( stimuli[1].getType() == AIStimulusType::Hearing );
+    SW_EXPECT_NEAR( 40.0f, stimuli[1].getNoiseRadius(), kAsymmetricTolerance );
     advance( 0.7f );
     SW_EXPECT_NEAR( 0.6f, survivor( 0 )._position._x, kAsymmetricTolerance );
 }
@@ -1277,13 +1277,13 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, SnapshotCopiesVisibleState )
     _match->makeSnapshot( snapshot );
     SW_EXPECT_EQUAL( 5u, snapshot._tick );
     SW_EXPECT_TRUE( snapshot._phase == MatchPhase::InProgress );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._listSurvivor.size() );
-    SW_EXPECT_TRUE( snapshot._listSurvivor[0]._activity == SurvivorActivity::Repairing );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._listGenerator.size() );
-    SW_EXPECT_NEAR( 0.5f, snapshot._listGenerator[0]._progress, kAsymmetricTolerance );
-    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._listGateProgress.size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._listPalletState.size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._listWindowBlocked.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._survivors.size() );
+    SW_EXPECT_TRUE( snapshot._survivors[0]._activity == SurvivorActivity::Repairing );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._generators.size() );
+    SW_EXPECT_NEAR( 0.5f, snapshot._generators[0]._progress, kAsymmetricTolerance );
+    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._gateProgressList.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._palletStates.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, snapshot._windowBlockedList.size() );
     SW_EXPECT_EQUAL( -1, snapshot._killerCarrying );
 }
 

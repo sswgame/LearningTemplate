@@ -56,31 +56,31 @@ namespace
         static MeshSkinVertex makeSkin( uint16 joint )
         {
             MeshSkinVertex skin{};
-            skin._arrJoint[0]  = joint;
-            skin._arrWeight[0] = 1.0f;
+            skin._jointArray[0]  = joint;
+            skin._weights[0] = 1.0f;
             return skin;
         }
 
         /** @brief LOD 0 은 spine · head · hand · finger 를, LOD 1 은 손가락 없이 spine · head · hand 만 가중치로 쓰는 스킨드 메시입니다. */
         static shared_ptr<Mesh> makeMesh()
         {
-            vector<MeshVertex> listVertex( 6u );
-            for ( size_t index = 0; index < listVertex.size(); ++index )
+            vector<MeshVertex> vertices( 6u );
+            for ( size_t index = 0; index < vertices.size(); ++index )
             {
-                listVertex[index]._arrPosition[0] = static_cast<float>( index % 3u );
+                vertices[index]._positionArray[0] = static_cast<float>( index % 3u );
                 const size_t triangle             = index / 3u;
-                listVertex[index]._arrPosition[1] = static_cast<float>( triangle );
-                listVertex[index]._arrNormal[2]   = 1.0f;
+                vertices[index]._positionArray[1] = static_cast<float>( triangle );
+                vertices[index]._normalArray[2]   = 1.0f;
             }
-            vector<uint32>   listIndex{ 0, 1, 2, 3, 4, 5 };
+            vector<uint32>   indices{ 0, 1, 2, 3, 4, 5 };
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
+            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( vertices ), std::move( indices ) ) );
             SW_EXPECT_TRUE( mesh->setSkin( { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ), makeSkin( kFinger ), makeSkin( kFinger ), makeSkin( kFinger ) }, MeshSkinBinding::makeIdentity( kBoneCount ) ) );
             MeshLODLevel level{};
-            level._listVertex.resize( 3u );
-            level._listIndex      = { 0, 1, 2 };
+            level._vertexList.resize( 3u );
+            level._indexList      = { 0, 1, 2 };
             level._error          = 0.01f;
-            level._listSkinVertex = { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ) };
+            level._skinVertices = { makeSkin( kSpine ), makeSkin( kHead ), makeSkin( kHand ) };
             SW_EXPECT_TRUE( mesh->setLODs( { level } ) );
             return mesh;
         }
@@ -97,10 +97,10 @@ SW_TEST_CASE( SkeletonBoneLODTest, MeshMasksDropBonesTheLevelDoesNotWeight )
     const shared_ptr<Mesh> mesh     = Util::makeMesh();
     vector<uint8>          requiredMask;
     SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, nullptr, {}, requiredMask, "test" ) );
-    vector<vector<uint8>> listMask;
-    SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, listMask );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMask.size() ) );
-    const vector<uint8>& mask = listMask[0];
+    vector<vector<uint8>> masks;
+    SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, masks );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
+    const vector<uint8>& mask = masks[0];
     SW_EXPECT_TRUE( mask[Util::kRoot] == SW_TRUE ); // 쓰는 본의 부모 사슬
     SW_EXPECT_TRUE( mask[Util::kSpine] == SW_TRUE );
     SW_EXPECT_TRUE( mask[Util::kHead] == SW_TRUE );
@@ -110,17 +110,17 @@ SW_TEST_CASE( SkeletonBoneLODTest, MeshMasksDropBonesTheLevelDoesNotWeight )
 
     // 단계를 다시 걸면 관절 목록도 새 단계 것이다. 가중치 0 인 관절(kneeIK)은 들지 않는다.
     MeshLODLevel level{};
-    level._listVertex.resize( 3u );
-    level._listIndex                    = { 0, 1, 2 };
+    level._vertexList.resize( 3u );
+    level._indexList                    = { 0, 1, 2 };
     level._error                        = 0.01f;
-    level._listSkinVertex               = { Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ) };
-    level._listSkinVertex[0]._arrJoint[1] = static_cast<uint16>( Util::kKneeIK );
+    level._skinVertices               = { Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ), Util::makeSkin( Util::kFinger ) };
+    level._skinVertices[0]._jointArray[1] = static_cast<uint16>( Util::kKneeIK );
     SW_REQUIRE_TRUE( mesh->setLODs( { level } ) );
-    SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, listMask );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMask.size() ) );
-    SW_EXPECT_TRUE( listMask[0][Util::kFinger] == SW_TRUE );
-    SW_EXPECT_TRUE( listMask[0][Util::kHead] == SW_FALSE );
-    SW_EXPECT_TRUE( listMask[0][Util::kKneeIK] == SW_FALSE );
+    SkeletonBoneLOD::computeMeshMasks( skeleton, *mesh, requiredMask, masks );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
+    SW_EXPECT_TRUE( masks[0][Util::kFinger] == SW_TRUE );
+    SW_EXPECT_TRUE( masks[0][Util::kHead] == SW_FALSE );
+    SW_EXPECT_TRUE( masks[0][Util::kKneeIK] == SW_FALSE );
 }
 
 /**
@@ -136,7 +136,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, CoreBonesSocketsAndTheirParentsAreKept )
     SkeletonSocket socket{};
     socket._name       = hashed_string( "Muzzle" );
     socket._parentBone = hashed_string( "finger" );
-    variant._listSocket.push_back( socket );
+    variant._sockets.push_back( socket );
     Skeleton skeleton;
     SW_REQUIRE_TRUE( skeleton.applyVariant( variant, base, "test" ) );
 
@@ -150,11 +150,11 @@ SW_TEST_CASE( SkeletonBoneLODTest, CoreBonesSocketsAndTheirParentsAreKept )
     SW_EXPECT_TRUE( requiredMask[Util::kHand] == SW_TRUE );   // 그 부모 사슬
     SW_EXPECT_TRUE( requiredMask[Util::kHead] == SW_FALSE );
 
-    vector<vector<uint8>> listMask;
-    SkeletonBoneLOD::computeMeshMasks( skeleton, *Util::makeMesh(), requiredMask, listMask );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMask.size() ) );
-    SW_EXPECT_TRUE( listMask[0][Util::kFinger] == SW_TRUE );
-    SW_EXPECT_TRUE( listMask[0][Util::kKneeIK] == SW_TRUE );
+    vector<vector<uint8>> masks;
+    SkeletonBoneLOD::computeMeshMasks( skeleton, *Util::makeMesh(), requiredMask, masks );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
+    SW_EXPECT_TRUE( masks[0][Util::kFinger] == SW_TRUE );
+    SW_EXPECT_TRUE( masks[0][Util::kKneeIK] == SW_TRUE );
 
     // 사용처가 알린 본(`SkeletalMeshComponent::requireBones` — 리그 · 래그돌 · 알림)도 같은 길이다.
     SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( base, nullptr, { hashed_string( "finger" ), hashed_string( "notInSkeleton" ) }, requiredMask, "test" ) );
@@ -179,17 +179,17 @@ SW_TEST_CASE( SkeletonBoneLODTest, HandWrittenLevelsMustNotRemoveCoreBones )
     SkeletonBoneLOD boneLOD;
     SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD><levels><level max_screen_size="0.2"><remove><item>hand</item></remove></level></levels></SkeletonBoneLOD>)", "test" ) );
     vector<uint8>         requiredMask;
-    vector<vector<uint8>> listMask;
+    vector<vector<uint8>> masks;
     // 핵심 본이 없으면 손 표 그대로다.
     SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, {}, requiredMask, "test" ) );
-    SW_REQUIRE_TRUE( boneLOD.computeMasks( skeleton, requiredMask, listMask, "test" ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMask.size() ) );
-    SW_EXPECT_TRUE( listMask[0][Util::kFinger] == SW_FALSE );
+    SW_REQUIRE_TRUE( boneLOD.computeMasks( skeleton, requiredMask, masks, "test" ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( masks.size() ) );
+    SW_EXPECT_TRUE( masks[0][Util::kFinger] == SW_FALSE );
     // 사용처가 손가락을 쓰면(소켓) 손을 빼는 표는 오류다 — 조용히 손가락을 굳히지 않는다.
     SW_EXPECT_LOG( "SkeletonBoneLOD.CoreBoneRemoved" );
     SW_REQUIRE_TRUE( SkeletonBoneLOD::computeRequiredMask( skeleton, &boneLOD, { hashed_string( "finger" ) }, requiredMask, "test" ) );
-    SW_EXPECT_FALSE( boneLOD.computeMasks( skeleton, requiredMask, listMask, "test" ) );
-    SW_EXPECT_TRUE( listMask.empty() );
+    SW_EXPECT_FALSE( boneLOD.computeMasks( skeleton, requiredMask, masks, "test" ) );
+    SW_EXPECT_TRUE( masks.empty() );
 }
 
 /**
@@ -201,24 +201,24 @@ SW_TEST_CASE( SkeletonBoneLODTest, MaskSetIsSharedOnlyForTheSameInputs )
     const Skeleton              skeleton   = Util::makeSkeleton();
     const shared_ptr<Mesh>      mesh       = Util::makeMesh();
     const shared_ptr<Mesh>      otherMesh  = Util::makeMesh();
-    const vector<hashed_string> listNoBone = {};
-    const vector<hashed_string> listFinger = { hashed_string( "finger" ) };
+    const vector<hashed_string> noBones = {};
+    const vector<hashed_string> fingers = { hashed_string( "finger" ) };
 
     SkeletonBoneLODMaskCache                       cache;
-    const shared_ptr<const SkeletonBoneLODMaskSet> first  = cache.acquire( skeleton, nullptr, mesh.get(), listNoBone, "test" );
-    const shared_ptr<const SkeletonBoneLODMaskSet> second = cache.acquire( skeleton, nullptr, mesh.get(), listNoBone, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> first  = cache.acquire( skeleton, nullptr, mesh.get(), noBones, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> second = cache.acquire( skeleton, nullptr, mesh.get(), noBones, "test" );
     SW_REQUIRE_TRUE( first != nullptr );
     SW_EXPECT_TRUE( first.get() == second.get() );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( first->_listMask.size() ) );
-    SW_EXPECT_TRUE( first->_listMask[0][Util::kFinger] == SW_FALSE );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( first->_masks.size() ) );
+    SW_EXPECT_TRUE( first->_masks[0][Util::kFinger] == SW_FALSE );
 
-    const shared_ptr<const SkeletonBoneLODMaskSet> withFinger = cache.acquire( skeleton, nullptr, mesh.get(), listFinger, "test" );
+    const shared_ptr<const SkeletonBoneLODMaskSet> withFinger = cache.acquire( skeleton, nullptr, mesh.get(), fingers, "test" );
     SW_REQUIRE_TRUE( withFinger != nullptr );
     SW_EXPECT_TRUE( withFinger.get() != first.get() );
-    SW_EXPECT_TRUE( withFinger->_listMask[0][Util::kFinger] == SW_TRUE );
-    SW_EXPECT_TRUE( cache.acquire( skeleton, nullptr, otherMesh.get(), listNoBone, "test" ).get() != first.get() );
+    SW_EXPECT_TRUE( withFinger->_masks[0][Util::kFinger] == SW_TRUE );
+    SW_EXPECT_TRUE( cache.acquire( skeleton, nullptr, otherMesh.get(), noBones, "test" ).get() != first.get() );
     const Skeleton otherSkeleton = Util::makeSkeleton();
-    SW_EXPECT_TRUE( cache.acquire( otherSkeleton, nullptr, mesh.get(), listNoBone, "test" ).get() != first.get() );
+    SW_EXPECT_TRUE( cache.acquire( otherSkeleton, nullptr, mesh.get(), noBones, "test" ).get() != first.get() );
 }
 
 /**
@@ -231,10 +231,10 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     SkeletonBoneLOD boneLOD;
     SW_REQUIRE_TRUE( boneLOD.loadFromDetachedText( R"(<SkeletonBoneLOD _base="a/base.bonelod.xml"><coreBones><bone name="cape"/><bone name="head" _op="Remove"/></coreBones></SkeletonBoneLOD>)",
                                                    "a/variant.bonelod.xml", source ) );
-    const vector<hashed_string>& listCore = boneLOD.getCoreBones();
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listCore.size() ) );
-    SW_EXPECT_TRUE( listCore[0] == hashed_string( "kneeIK" ) );
-    SW_EXPECT_TRUE( listCore[1] == hashed_string( "cape" ) );
+    const vector<hashed_string>& cores = boneLOD.getCoreBones();
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( cores.size() ) );
+    SW_EXPECT_TRUE( cores[0] == hashed_string( "kneeIK" ) );
+    SW_EXPECT_TRUE( cores[1] == hashed_string( "cape" ) );
 
     // 변형이 뒤에 붙인 본(망토)은 부모 파일 이름으로 지켜진다 — 이름으로 찾으므로 부모 본 번호와 무관하다.
     const Skeleton  base = SkeletonBoneLODTestUtil::makeSkeleton();
@@ -243,7 +243,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, VariantInheritsParentCoreBones )
     SkeletonAddedBone cape{};
     cape._name       = hashed_string( "cape" );
     cape._parentBone = hashed_string( "spine" );
-    variant._listAddedBone.push_back( cape );
+    variant._addedBones.push_back( cape );
     Skeleton skeleton;
     SW_REQUIRE_TRUE( skeleton.applyVariant( variant, base, "test" ) );
     vector<uint8> requiredMask;
@@ -290,8 +290,8 @@ SW_TEST_CASE( SkeletonBoneLODTest, SameBonesRequiredAgainKeepTheMaskSet )
 
     const shared_ptr<const SkeletonBoneLODMaskSet>& maskSet = test::ReflectedFieldRead::readReference<shared_ptr<const SkeletonBoneLODMaskSet>>( *pUnit, Util::kMaskSetField );
     SW_REQUIRE_TRUE( maskSet != nullptr );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_listMask.size() ) );
-    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kFinger] == SW_TRUE );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_masks.size() ) );
+    SW_EXPECT_TRUE( maskSet->_masks[0][Util::kFinger] == SW_TRUE );
     weak_ptr<const SkeletonBoneLODMaskSet> built;
     built = maskSet;
 
@@ -303,9 +303,9 @@ SW_TEST_CASE( SkeletonBoneLODTest, SameBonesRequiredAgainKeepTheMaskSet )
     requirement = pUnit->requireBones( { hashed_string( "kneeIK" ) } ); // 본이 바뀌면 다시 짓는다
     (void)pUnit->beginAnimationFrame( 1.0f / 60.0f, 3, 3 );
     SW_REQUIRE_TRUE( maskSet != nullptr );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_listMask.size() ) );
-    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kKneeIK] == SW_TRUE );
-    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kFinger] == SW_FALSE );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_masks.size() ) );
+    SW_EXPECT_TRUE( maskSet->_masks[0][Util::kKneeIK] == SW_TRUE );
+    SW_EXPECT_TRUE( maskSet->_masks[0][Util::kFinger] == SW_FALSE );
 }
 
 /**

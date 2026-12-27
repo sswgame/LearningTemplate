@@ -160,7 +160,7 @@ namespace sw
         static constexpr int32 computeTeam( int32 position ) { return position % kTeamCount; }
 
         /** @brief 양쪽 파티로 전투를 시작합니다. 앞에서부터 싸울 수 있는 개체가 나섭니다. @p bWild 가 true 면 볼과 도망을 쓸 수 있는 야생전이고, @p slotCount 2 는 2:2 입니다(1 ~ `kMaxSlotCount` 로 자릅니다). */
-        void start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount = 1 );
+        void start( const vector<MonsterInstance>& players, const vector<MonsterInstance>& foes, bool bWild, int32 slotCount = 1 );
         /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
         void setWeather( const hashed_string& weatherID, int32 turns );
         /** @brief 이번 라운드 행동을 정합니다. 쓸 수 없는 행동(시작 전, 없는 슬롯, 기절한 개체, 트레이너전의 볼)이면 false 를 반환합니다. */
@@ -169,7 +169,7 @@ namespace sw
         void resolveRound();
         /** @brief 쓰러진 자리를 @p partyIndex 의 개체로 채웁니다(`needsSwitch` 가 true 일 때 호출합니다). */
         [[nodiscard]] bool switchFainted( int32 position, int32 partyIndex );
-        void               pollEvents( vector<MonsterBattleEvent>& outListEvent );
+        void               pollEvents( vector<MonsterBattleEvent>& outEvents );
         /**
          * @brief 양쪽(개체, 능력 변화, 정한 행동, 나선 개체, 교체 대기), 난수, 잡은 개체, 날씨, 도망 횟수, 결과, 야생 여부(리플렉션 상태 칸)와 턴 순서(손 본문)를 씁니다. 카탈로그와 상성표는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 종, 기술, 성격, 날씨이거나 값이 범위 밖이거나(쓸 수 없는 행동, 교체할 개체가 없는 교체 대기 등) 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -185,7 +185,7 @@ namespace sw
         static MonsterCaptureResult computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random );
         /** @brief 능력 변화 단계의 배율입니다. +n 은 (2+n)/2, −n 은 2/(2+n) 입니다. */
         static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage );
-        /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_listCritDivisor`). 표를 넘는 단계는 1 입니다. */
+        /** @brief 급소 단계의 확률 분모입니다(`MonsterBattleRules::_critDivisors`). 표를 넘는 단계는 1 입니다. */
         static int32 computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage );
 
         /** @brief 공격 타입이 방어 개체에 주는 상성 배율입니다(복합 타입은 곱합니다). */
@@ -202,11 +202,11 @@ namespace sw
         MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild == SW_TRUE; }
         int32                          getSlotCount() const { return _slotCount; }
-        int32                          getActiveIndex( int32 position ) const { return _arrPosition[position]._activeIndex; }
+        int32                          getActiveIndex( int32 position ) const { return _positionArray[position]._activeIndex; }
         const MonsterInstance&         getActive( int32 position ) const;
-        const vector<MonsterInstance>& getParty( int32 team ) const { return _arrTeam[team]._listMonster; }
-        int32                          getStage( int32 position, MonsterStat stat ) const { return _arrPosition[position]._arrStage[static_cast<size_t>( stat )]; }
-        bool                           needsSwitch( int32 position ) const { return _arrPosition[position]._bNeedsSwitch; }
+        const vector<MonsterInstance>& getParty( int32 team ) const { return _teams[team]._monsters; }
+        int32                          getStage( int32 position, MonsterStat stat ) const { return _positionArray[position]._stageArray[static_cast<size_t>( stat )]; }
+        bool                           needsSwitch( int32 position ) const { return _positionArray[position]._bNeedsSwitch; }
         /** @brief 그 자리에 쓰러지지 않은 개체가 서 있으면 true 입니다. */
         bool isStanding( int32 position ) const;
         /** @brief 이 편에서 개체가 서 있는 자리의 수입니다. */
@@ -219,24 +219,24 @@ namespace sw
         /** @brief 잡아서 끝난 전투이면 true 입니다(결과는 Win). */
         bool isCaptured() const { return _captured._speciesID.empty() == false; }
 
-        /** @brief 한 편의 파티입니다(리플렉션 상태 칸 `_arrTeam` 의 원소 — 개체의 카탈로그 검사는 전투의 손 본문이 본다). */
+        /** @brief 한 편의 파티입니다(리플렉션 상태 칸 `_teams` 의 원소 — 개체의 카탈로그 검사는 전투의 손 본문이 본다). */
         REFLECT()
         struct TeamState
         {
             REFLECT_BODY();
 
             PROPERTY()
-            vector<MonsterInstance> _listMonster{};
+            vector<MonsterInstance> _monsters{};
         };
 
-        /** @brief 자리 하나의 상태입니다(리플렉션 상태 칸 `_arrPosition` 의 원소 — 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
+        /** @brief 자리 하나의 상태입니다(리플렉션 상태 칸 `_positionArray` 의 원소 — 나선 개체 · 교체 대기는 전투의 손 본문이 본다). */
         REFLECT()
         struct PositionState
         {
             REFLECT_BODY();
 
             PROPERTY( Min = MonsterBattle::kMinStage, Max = MonsterBattle::kMaxStage )
-            int32 _arrStage[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
+            int32 _stageArray[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
             PROPERTY()
             MonsterAction _action{};
             PROPERTY( Min = -1 )
@@ -255,7 +255,7 @@ namespace sw
         /** @brief 읽은 한 자리의 나선 개체와 교체 대기가 맞는지입니다. */
         [[nodiscard]] bool isPositionStateValid( int32 position ) const;
         bool               isPositionUsed( int32 position ) const { return 0 <= position && position < kTeamCount * _slotCount; }
-        MonsterInstance&   getActiveMutable( int32 position ) { return _arrTeam[computeTeam( position )]._listMonster[static_cast<size_t>( _arrPosition[position]._activeIndex )]; }
+        MonsterInstance&   getActiveMutable( int32 position ) { return _teams[computeTeam( position )]._monsters[static_cast<size_t>( _positionArray[position]._activeIndex )]; }
         void               pushEvent( MonsterBattleEvent::Type type, int32 position, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
         void               executeAction( int32 position );
         void               executeMove( int32 position, const MonsterAction& action );
@@ -285,9 +285,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        TeamState _arrTeam[kTeamCount]{};
+        TeamState _teams[kTeamCount]{};
         PROPERTY( RuntimeState )
-        PositionState _arrPosition[kPositionCount]{};
+        PositionState _positionArray[kPositionCount]{};
         PROPERTY( RuntimeState, Min = 1, Max = MonsterBattle::kMaxSlotCount )
         int32 _slotCount{ 1 };
         PROPERTY( Transient )

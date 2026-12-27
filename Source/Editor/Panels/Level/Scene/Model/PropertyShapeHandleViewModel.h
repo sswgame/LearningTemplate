@@ -7,7 +7,7 @@
  *          - `PROPERTY( …, Meta = "Shape=Box" ) float3 _halfExtents;`
  *          - `PROPERTY( …, Meta = "Shape=Cone, ShapeRange=_radius" ) Radians _outerConeAngle;`(반각 — 각 형식, 길이는 같은 타입의 float32 프로퍼티)
  *          - `PROPERTY( …, Meta = "Shape=Arrow" ) float3 _localDirection;`
- *          - `PROPERTY( …, Meta = "Shape=Points,ShapeScale=Transform" ) vector<float3> _listControlPoint;`(점마다 손잡이 하나 — 점을 더하고 빼는 것은 인스펙터의 목록 칸이다)
+ *          - `PROPERTY( …, Meta = "Shape=Points,ShapeScale=Transform" ) vector<float3> _controlPoints;`(점마다 손잡이 하나 — 점을 더하고 빼는 것은 인스펙터의 목록 칸이다)
  *          - `PROPERTY( …, Meta = "Shape=Circle" ) float32 _outerRadius;`(로컬 XY 평면 — 2D)
  *          - `PROPERTY( …, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base" ) float32 _radius;`(축 로컬 +Y, `Base` 면 바닥이 원점)
  *          - `PROPERTY( …, Meta = "Shape=Rect, ShapeRange=_sourceHeight" ) float32 _sourceWidth;`(로컬 XY 사각형 — 너비 · 높이는 온 크기, 가운데가 원점)
@@ -24,7 +24,7 @@
  *            Radians 프로퍼티면 로컬 XY 평면의 한 각이다(2D 셰이프 `_localAngle`, Box2D `b2MakeRot` 와 같은 방향).
  *          - 값 형식: 상자 · 화살표 · 원기둥은 float3 또는 float2(2D — 상자는 XY 사각형이고 Z 손잡이가 없다), 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다
  *            (지역 볼륨 `Shape=Box|Sphere|Cylinder` 는 반 크기 float3 하나를 나눠 쓴다). `ShapeCenter=` 는 float3 또는 float2 다.
- *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _listShape` · 2D `vector<PhysicsShapeDesc2D>`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
+ *          - 구조체 시퀀스(`vector<PhysicsShapeDesc3D> _shapeList` · 2D `vector<PhysicsShapeDesc2D>`)는 원소 형식의 선언을 원소마다 그린다. 원소 형식에 선언이 있으면 시퀀스에 따로 적을 것이 없다.
  *            구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)도 같은 길로 그 칸 자리에서 그린다.
  *            손잡이는 (시퀀스, 원소 자리, 필드)를 들고, 되돌리기 · 알림은 시퀀스 단위다. 강체 셰이프는 이 길로 그린다
  *            (`Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics`).
@@ -109,14 +109,14 @@ namespace sw::editor
         PropertyShapeScaleRule _scaleRule{ PropertyShapeScaleRule::None };
 
         /**
-         * @brief 타입 @p type(상속 포함)의 모양 선언을 @p outListDecl 뒤에 붙입니다(비우지 않는다).
+         * @brief 타입 @p type(상속 포함)의 모양 선언을 @p outDecls 뒤에 붙입니다(비우지 않는다).
          * @return 선언이 틀리면(모르는 모양 · 값 형식이 맞지 않음 · 원뿔 · 캡슐을 적고 `ShapeRange` 가 없거나 float32 가 아님 · 원뿔 · 캡슐 없는 `ShapeRange` ·
          *         모르는 `ShapeAxes` · `ShapeOrigin` · `ShapeScale` 값 · 캡슐 밖의 `ShapeOrigin` · 원뿔 · 화살표의 `ShapeScale` · 점 목록 · 상자 · 구 · 원기둥 밖의 `ShapeScale=Transform` ·
          *         점 목록의 `Physics` 배율 · 벡터(float3 · float2)가 아닌 `ShapeCenter` · float3 · Radians 가 아닌 `ShapeRotation` ·
          *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없음 · 적은 모양과 같은 이름의 열거자가 없음 · 고르는 열거와 함께 쓴 `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
          *         폴백으로 그리지 않는다: 틀린 선언은 그 타입의 모양 전부를 막고 오류를 남긴다.
          */
-        static expected<void> collect( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl );
+        static expected<void> collect( const TypeInfo& type, vector<PropertyShapeInfo>& outDecls );
         /**
          * @brief 인스턴스 @p pInstance 의 지금 값으로 틀 @p frame(컴포넌트의 월드 자세 — `ShapeAxes=World` 면 축을 월드 축으로 바꾼다) 위의 모양 값을 만듭니다.
          * @details 저장 → 월드 배율은 `_scaleRule` 이 틀의 배율(`PropertyShapeFrame::_scale`)에서 정한다.
@@ -129,8 +129,8 @@ namespace sw::editor
     /** @brief 손잡이 도구가 이번 프레임에 그릴 값입니다(`PropertyShapeHandleViewModel::gather`). */
     struct PropertyShapeHandleViewState
     {
-        GameObjectHandle            _object{};   ///< 손잡이의 오브젝트
-        vector<PropertyShapeHandle> _listHandle; ///< 선언마다의 손잡이(월드). 비면 대상이 없거나(플레이 중 포함) 손잡이가 없다
+        GameObjectHandle            _object{}; ///< 손잡이의 오브젝트
+        vector<PropertyShapeHandle> _handles;  ///< 선언마다의 손잡이(월드). 비면 대상이 없거나(플레이 중 포함) 손잡이가 없다
     };
 
     /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. 명령 종류는 `EditorDragCommandType` 그대로다. */
@@ -159,7 +159,7 @@ namespace sw::editor
 
         /**
          * @brief 손잡이 대상(끄는 중이면 @p dragged, 아니면 메인 선택이 하나일 때 그 오브젝트)의 선언형 모양 손잡이를 @p outState 에 모읍니다(선언 목록은 @p session 의 캐시).
-         * @details 플레이 중이면 편집이 막혀 대상이 없다(`_listHandle` 이 빈다).
+         * @details 플레이 중이면 편집이 막혀 대상이 없다(`_handles` 이 빈다).
          */
         static void gather( PropertyShapeHandleSession& session, GameObjectHandle dragged, PropertyShapeHandleViewState& outState );
         /**
@@ -180,7 +180,7 @@ namespace sw::editor
          */
         static PropertyShapeDragResult computeDragResult( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive );
         /** @brief 명령들을 차례로 적용합니다. */
-        void apply( const vector<PropertyShapeHandleCommand>& listCommand );
+        void apply( const vector<PropertyShapeHandleCommand>& commands );
         /** @brief 끌기를 마치고 되돌리기를 남긴 횟수입니다(감시 값 `Editor.PropertyShapeCommitCount`). */
         uint32 getCommitCount() const { return _commitCount; }
 
@@ -214,30 +214,30 @@ namespace sw::editor
         PropertyShapeHandleDragTracker                                   _tracker;
         PropertyShapeHandleViewModel                                     _viewModel;
         PropertyShapeHandleViewState                                     _state;
-        vector<PropertyShapeHandleCommand>                               _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
-        vector<const TypeInfo*>                                          _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
-        unordered_map<const TypeInfo*, vector<PropertyShapeInfo>>        _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
-        unordered_map<const TypeInfo*, vector<PropertyShapeNestedField>> _mapNestedField;             ///< 타입마다 선언을 든 칸만 추린 목록 — 프레임마다 모든 칸을 형식 표에서 다시 찾지 않는다(`_mapDeclaration` 과 함께 비운다)
-        uint32                                                           _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
+        vector<PropertyShapeHandleCommand>                               _commands;                   ///< 이번 프레임에 낸 명령(재사용 버퍼)
+        vector<const TypeInfo*>                                          _reportedTypes;              ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
+        unordered_map<const TypeInfo*, vector<PropertyShapeInfo>>        _declarationMap;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
+        unordered_map<const TypeInfo*, vector<PropertyShapeNestedField>> _nestedFieldMap;             ///< 타입마다 선언을 든 칸만 추린 목록 — 프레임마다 모든 칸을 형식 표에서 다시 찾지 않는다(`_declarationMap` 과 함께 비운다)
+        uint32                                                           _declarationGeneration{ 0 }; ///< `_declarationMap` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
         uint32                                                           _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
-        vector<GameObjectHandle>                                         _listShapeOwner;             ///< 선택 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트(`collectShapeOwners`)
-        uint64                                                           _shapeOwnerDigest{ 0 };      ///< `_listShapeOwner` 를 모은 선택 차례 · 구조 세대 · 타입 표 세대
+        vector<GameObjectHandle>                                         _shapeOwners;                ///< 선택 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트(`collectShapeOwners`)
+        uint64                                                           _shapeOwnerDigest{ 0 };      ///< `_shapeOwners` 를 모은 선택 차례 · 구조 세대 · 타입 표 세대
 
         /** @brief 타입 @p type 의 선언 목록(캐시 참조)입니다. 틀렸으면 빈 목록이고 그 타입의 첫 오류만 로그로 남긴다. 다음 호출 전까지만 쓴다. */
         const vector<PropertyShapeInfo>& collectDeclarations( const TypeInfo& type );
         /** @brief 타입 @p type 안에서 선언을 든 구조체 칸 · 구조체 시퀀스 칸 목록(캐시 참조)입니다. 다음 호출 전까지만 쓴다. */
         const vector<PropertyShapeNestedField>& collectNestedProperties( const TypeInfo& type );
         /**
-         * @brief 선택 @p listHandle 의 앞 `EditorVisualizerDrawList::kMaxDrawnSelectionCount` 개 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트만 선택 차례로 반환합니다(캐시 참조).
+         * @brief 선택 @p handles 의 앞 `EditorVisualizerDrawList::kMaxDrawnSelectionCount` 개 가운데 모양 선언이 있는 컴포넌트를 든 오브젝트만 선택 차례로 반환합니다(캐시 참조).
          * @details 선택 차례 @p selectionRevision · 구조 세대(컴포넌트 붙이기와 떼기 · 오브젝트 생성과 파괴) · 타입 표 세대가 그대로면 다시 모으지 않는다.
          *          활성 여부는 이 셋이 알리지 않으므로 거르지 않는다. 그리는 쪽이 본다.
          */
-        const vector<GameObjectHandle>& collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& listHandle, uint64 selectionRevision );
+        const vector<GameObjectHandle>& collectShapeOwners( const GameObjectManager& manager, const vector<GameObjectHandle>& handles, uint64 selectionRevision );
         /**
-         * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
+         * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outHandles 뒤에 붙입니다(`_componentID` 는 @p componentID).
          * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.
          */
-        void collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID, vector<PropertyShapeHandle>& outListHandle );
+        void collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID, vector<PropertyShapeHandle>& outHandles );
     };
 
     /** @brief 선택된 오브젝트들의 선언형 모양을 선 값으로 모읍니다(시각화 `property_shapes` 의 모으기 — 플레이 중에도 그린다). */

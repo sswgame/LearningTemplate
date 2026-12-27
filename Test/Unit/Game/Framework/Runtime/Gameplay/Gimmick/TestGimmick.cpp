@@ -69,26 +69,26 @@ namespace
             GimmickNodeType trigger;
             trigger._name       = hashed_string( "Trigger" );
             trigger._category   = GimmickNodeCategory::Trigger;
-            trigger._listOutput = { hashed_string( "Out" ) };
+            trigger._outputs = { hashed_string( "Out" ) };
             GimmickParamInfo threshold;
             threshold._name          = hashed_string( "Threshold" );
             threshold._defaultText   = "1";
-            trigger._listParam       = { threshold };
+            trigger._paramList       = { threshold };
             trigger._floatStateCount = 1;
             trigger._pStep           = &stepTrigger;
             SW_REQUIRE_TRUE( registry.registerType( trigger ) );
 
             GimmickNodeType gate;
             gate._name       = hashed_string( "And" );
-            gate._listInput  = { hashed_string( "A" ), hashed_string( "B" ) };
-            gate._listOutput = { hashed_string( "Out" ) };
+            gate._inputs  = { hashed_string( "A" ), hashed_string( "B" ) };
+            gate._outputs = { hashed_string( "Out" ) };
             gate._pStep      = &stepAnd;
             SW_REQUIRE_TRUE( registry.registerType( gate ) );
 
             GimmickNodeType count;
             count._name            = hashed_string( "Count" );
             count._category        = GimmickNodeCategory::Actuator;
-            count._listInput       = { hashed_string( "In" ) };
+            count._inputs       = { hashed_string( "In" ) };
             count._floatStateCount = 1;
             count._intStateCount   = 1;
             count._pStep           = &stepCount;
@@ -96,8 +96,8 @@ namespace
 
             GimmickNodeType delay;
             delay._name       = hashed_string( "Delay" );
-            delay._listInput  = { hashed_string( "In" ) };
-            delay._listOutput = { hashed_string( "Out" ) };
+            delay._inputs  = { hashed_string( "In" ) };
+            delay._outputs = { hashed_string( "Out" ) };
             delay._pStep      = &stepDelay;
             delay._pCommit    = &commitDelay;
             SW_REQUIRE_TRUE( registry.registerType( delay ) );
@@ -115,7 +115,7 @@ namespace
             label._name         = hashed_string( "Label" );
             label._defaultText  = "door";
             label._type         = GimmickParamType::Text;
-            ranged._listParam   = { amount, move, label };
+            ranged._paramList   = { amount, move, label };
             ranged._pInitialize = &initRanged;
             ranged._pStep       = &stepNothing;
             SW_REQUIRE_TRUE( registry.registerType( ranged ) );
@@ -201,20 +201,20 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
     rig._circuit.setTriggerValue( rig._trigger, 1.0f );
     rig._circuit.step(); // s · g 가 켜진다
     rig._circuit.step(); // 바뀐 것 없음
-    vector<GimmickOutputTransition> listTransition;
-    rig._circuit.collectRecentTransitions( listTransition );
-    SW_REQUIRE_TRUE( listTransition.size() >= 2 );
-    SW_EXPECT_EQUAL( 0u, listTransition[0]._stepIndex );
-    SW_EXPECT_EQUAL( 0u, listTransition[0]._beforeBits );
-    SW_EXPECT_EQUAL( 1u, listTransition[0]._afterBits );
+    vector<GimmickOutputTransition> transitions;
+    rig._circuit.collectRecentTransitions( transitions );
+    SW_REQUIRE_TRUE( transitions.size() >= 2 );
+    SW_EXPECT_EQUAL( 0u, transitions[0]._stepIndex );
+    SW_EXPECT_EQUAL( 0u, transitions[0]._beforeBits );
+    SW_EXPECT_EQUAL( 1u, transitions[0]._afterBits );
 
     for ( uint32 index = 0; index < Gimmick::kTransitionCapacity * 2; ++index )
     {
         rig._circuit.setTriggerValue( rig._trigger, ( index % 2 ) == 0 ? 0.0f : 1.0f );
         rig._circuit.step();
     }
-    rig._circuit.collectRecentTransitions( listTransition );
-    SW_EXPECT_EQUAL( size_t( Gimmick::kTransitionCapacity ), listTransition.size() );
+    rig._circuit.collectRecentTransitions( transitions );
+    SW_EXPECT_EQUAL( size_t( Gimmick::kTransitionCapacity ), transitions.size() );
 }
 
 // 정의 순서가 평가 순서가 아니다.
@@ -250,22 +250,22 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
     const int32   a = circuit.findNode( hashed_string( "a" ) ).value();
     const int32   b = circuit.findNode( hashed_string( "b" ) ).value();
-    vector<int32> listPort( static_cast<size_t>( circuit.getNodeCount() ), constant::invalid_index::kInt32 );
-    listPort[static_cast<size_t>( a )] = circuit.resolveOutput( a, hashed_string( "Out" ) ).value();
-    listPort[static_cast<size_t>( b )] = circuit.resolveOutput( b, hashed_string( "Out" ) ).value();
+    vector<int32> ports( static_cast<size_t>( circuit.getNodeCount() ), constant::invalid_index::kInt32 );
+    ports[static_cast<size_t>( a )] = circuit.resolveOutput( a, hashed_string( "Out" ) ).value();
+    ports[static_cast<size_t>( b )] = circuit.resolveOutput( b, hashed_string( "Out" ) ).value();
 
-    vector<int32> listRaised;
-    const float32 arrA[] = { 0.0f, 1.0f, 1.0f };
-    const float32 arrB[] = { 1.0f, 1.0f, 0.0f };
+    vector<int32> raisedList;
+    const float32 valuesA[] = { 0.0f, 1.0f, 1.0f };
+    const float32 valuesB[] = { 1.0f, 1.0f, 0.0f };
     for ( size_t stepIndex = 0; stepIndex < 3; ++stepIndex )
     {
-        circuit.setTriggerValue( a, arrA[stepIndex] );
-        circuit.setTriggerValue( b, arrB[stepIndex] );
+        circuit.setTriggerValue( a, valuesA[stepIndex] );
+        circuit.setTriggerValue( b, valuesB[stepIndex] );
         circuit.step();
-        circuit.appendRaisedOutputs( listPort, listRaised );
+        circuit.appendRaisedOutputs( ports, raisedList );
     }
-    const vector<int32> listExpected = { b, MathUtil::min( a, b ), MathUtil::max( a, b ), a };
-    SW_EXPECT_TRUE( listRaised == listExpected );
+    const vector<int32> expectedList = { b, MathUtil::min( a, b ), MathUtil::max( a, b ), a };
+    SW_EXPECT_TRUE( raisedList == expectedList );
 }
 
 SW_TEST_CASE( GimmickTest, InvertedWireFlipsTheSignal )
@@ -385,11 +385,11 @@ SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
 // 에셋 매개변수는 정체성 참조를 지금 경로로 푼다. 틀린 참조 · 색인에 없는 참조 · 다른 종류의 에셋이면 회로를 만들지 않고, 글 칸으로는 읽히지 않는다.
 SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
 {
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexLayer{
         "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e3" ), "game/x/prefabs/barrel.prefab.xml" }, AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e4" ), "game/x/sounds/bang.ogg" } }
     } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
     GimmickNodeRegistry          registry;
     GimmickNodeRegistry::registerBuiltinTypes( registry );
     // 노드 하나짜리 회로를 만들어 매개변수 @p pParam 이 가리키는 에셋을 돌려준다. 거절되면 비어 있다.
@@ -427,16 +427,16 @@ SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
     GimmickParamInfo paramInfo;
     paramInfo._name = hashed_string( "model" );
     paramInfo._type = GimmickParamType::Asset;
-    type._listParam = { paramInfo };
+    type._paramList = { paramInfo };
     SW_EXPECT_FALSE( registry.registerType( type ) );
 
     paramInfo._type       = GimmickParamType::Text;
     paramInfo._pAssetType = &PrefabAssetType::kAssetType;
-    type._listParam       = { paramInfo };
+    type._paramList       = { paramInfo };
     SW_EXPECT_FALSE( registry.registerType( type ) );
 
     paramInfo._type = GimmickParamType::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
-    type._listParam = { paramInfo };
+    type._paramList = { paramInfo };
     SW_EXPECT_TRUE( registry.registerType( type ) );
 }
 
@@ -471,17 +471,17 @@ SW_TEST_CASE( GimmickTest, DelayBreaksTheLoopAndHoldsAStep )
     SW_REQUIRE_TRUE( rig._def.addWire( "d.Out", "g.B", true ) ); // 지연된 자기 부정 — 켰다 껐다 한다
     rig.build();
     rig._circuit.setTriggerValue( rig._trigger, 1.0f );
-    vector<uint8> listGate;
+    vector<uint8> gates;
     for ( int32 index = 0; index < 6; ++index )
     {
         rig._circuit.step();
-        listGate.push_back( rig._circuit.getOutput( rig._gate, 0 ) ? 1 : 0 );
+        gates.push_back( rig._circuit.getOutput( rig._gate, 0 ) ? 1 : 0 );
     }
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( listGate[0] ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( gates[0] ) );
     int32 transitionCount = 0;
-    for ( size_t index = 1; index < listGate.size(); ++index )
+    for ( size_t index = 1; index < gates.size(); ++index )
     {
-        transitionCount += listGate[index] != listGate[index - 1] ? 1 : 0;
+        transitionCount += gates[index] != gates[index - 1] ? 1 : 0;
     }
     SW_EXPECT_TRUE( transitionCount >= 2 );
 }
@@ -697,7 +697,7 @@ SW_TEST_CASE( GimmickTest, DuplicateSavedIDIsAMismatch )
     rig.build();
     GimmickState saved;
     rig._circuit.saveState( saved );
-    saved._listNode.push_back( saved._listNode[0] );
+    saved._nodes.push_back( saved._nodes[0] );
     const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
     SW_EXPECT_FALSE( result._changedNode.has_value() );
@@ -731,7 +731,7 @@ SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
     GimmickNodeDef node;
     node.setParam( hashed_string( "A" ), "1" );
     node.setParam( hashed_string( "A" ), "2" );
-    SW_EXPECT_EQUAL( size_t{ 1 }, node._listParam.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, node._paramList.size() );
     SW_EXPECT_TRUE( *node.findParam( hashed_string( "A" ) ) == "2" );
     SW_EXPECT_TRUE( node.findParam( hashed_string( "B" ) ) == nullptr );
 }
@@ -826,10 +826,10 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
     GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
-    for ( GimmickNodeState& node : saved._listNode )
+    for ( GimmickNodeState& node : saved._nodes )
     {
         if ( node._id == hashed_string( "order" ).getHash() )
-            node._listIntState[0] = 40;
+            node._intStates[0] = 40;
     }
     const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
@@ -844,10 +844,10 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
     GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
-    for ( GimmickNodeState& node : saved._listNode )
+    for ( GimmickNodeState& node : saved._nodes )
     {
         if ( node._id == hashed_string( "a" ).getHash() )
-            node._listIntState[1] = MathUtil::kMaxInt32;
+            node._intStates[1] = MathUtil::kMaxInt32;
     }
     const GimmickStateLoad result = rig._circuit.loadState( saved, GimmickStateMatch::NodeSetChanged );
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Mismatch );
@@ -864,17 +864,17 @@ SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );
     SW_REQUIRE_TRUE( collected.has_value() );
     SW_EXPECT_TRUE( context.getIssues().empty() );
-    const vector<GimmickFlagBinding>& listBinding = *collected;
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listBinding.size() );
-    SW_EXPECT_TRUE( listBinding[0]._flag == opened );
+    const vector<GimmickFlagBinding>& bindings = *collected;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, bindings.size() );
+    SW_EXPECT_TRUE( bindings[0]._flag == opened );
     GameFlags flags;
-    SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
+    SW_EXPECT_FALSE( bindings[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
     (void)rig.press( "go" );
-    SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) );
+    SW_EXPECT_TRUE( bindings[0].apply( rig._circuit, flags ) );
     SW_EXPECT_TRUE( flags.hasFlag( opened ) );
-    SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) );
+    SW_EXPECT_FALSE( bindings[0].apply( rig._circuit, flags ) );
     rig._circuit.resetToInitial();
-    SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
+    SW_EXPECT_TRUE( bindings[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
     SW_EXPECT_FALSE( flags.hasFlag( opened ) );
 }
 
@@ -1054,8 +1054,8 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     record.pulse();
     GimmickStateSnapshot snapshot;
     snapshot.collect( record._manager );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._listEntry.size() );
-    SW_EXPECT_FALSE( snapshot._listEntry[0]._checkpoint.isEmpty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._entryList.size() );
+    SW_EXPECT_FALSE( snapshot._entryList[0]._checkpoint.isEmpty() );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( snapshot.write( bytes ) );
 

@@ -23,7 +23,7 @@ namespace sw
         static constexpr utf8 kStrikeDamage[] = "meleeDamage";
         static constexpr utf8 kKickDamage[]   = "kickDamage";
 
-        static constexpr const utf8* kArrName[] = { kStrikeDamage, kKickDamage };
+        static constexpr const utf8* kNames[] = { kStrikeDamage, kKickDamage };
     };
 
     /**

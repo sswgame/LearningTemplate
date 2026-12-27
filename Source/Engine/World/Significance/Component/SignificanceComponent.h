@@ -41,7 +41,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<SignificanceTier> _listTier; ///< 중요한 단계부터. 마지막 단계는 거리 · 수 제한 없이 나머지를 받는다
+        vector<SignificanceTier> _tiers; ///< 중요한 단계부터. 마지막 단계는 거리 · 수 제한 없이 나머지를 받는다
         PROPERTY( Min = 0.0, Units = m, Tooltip = "How far past a boundary a score must move before its tier changes" )
         float32 _hysteresis{ 2.0f };
 

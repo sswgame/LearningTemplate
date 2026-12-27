@@ -22,9 +22,9 @@ namespace
         static string formatText( const utf8* pFormat, const uint32* pArgument, uint32 capacity )
         {
             const ShaderMessageText message{ 1u, "a.hlsl", pFormat };
-            utf8                    arrText[128];
-            message.format( pArgument, arrText, capacity );
-            return string{ arrText };
+            utf8                    textArray[128];
+            message.format( pArgument, textArray, capacity );
+            return string{ textArray };
         }
 
         static bool isRejected( string_view text )
@@ -44,11 +44,11 @@ SW_TEST_CASE( ShaderMessageTextTest, MarkersBecomeNumbers )
     const string_view text = "#line 1 \"C:\\\\shaders\\\\gpu\\\\cull.hlsl\"\nvoid f() { write( SW_GPU_TEXT_ID( 3, \"slot %u\" ), 1u ); }\n"
                              "  #line 7 \"shaders/mesh/morph.hlsl\"\r\nvoid g() { write( SW_GPU_TEXT_ID(1,\"slot %u\") ); }\n";
     string                                    resolved;
-    const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( text, resolved );
-    SW_REQUIRE_TRUE( listText.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listText->size() );
-    const ShaderMessageText& first  = ( *listText )[0];
-    const ShaderMessageText& second = ( *listText )[1];
+    const expected<vector<ShaderMessageText>> textList = ShaderMessageText::resolveAll( text, resolved );
+    SW_REQUIRE_TRUE( textList.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, textList->size() );
+    const ShaderMessageText& first  = ( *textList )[0];
+    const ShaderMessageText& second = ( *textList )[1];
     SW_EXPECT_EQUAL( string( "cull.hlsl" ), first._source );
     SW_EXPECT_EQUAL( string( "morph.hlsl" ), second._source );
     SW_EXPECT_EQUAL( string( "slot %u" ), first._format );
@@ -69,12 +69,12 @@ SW_TEST_CASE( ShaderMessageTextTest, MarkersBecomeNumbers )
 SW_TEST_CASE( ShaderMessageTextTest, SameTextSharesOneNumber )
 {
     string                                    resolved;
-    const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( "SW_GPU_TEXT_ID( 1, \"a\" ) SW_GPU_TEXT_ID( 1, \"a\" ) SW_GPU_TEXT_ID( 2, \"a\" )", resolved );
-    SW_REQUIRE_TRUE( listText.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listText->size() );
-    SW_EXPECT_TRUE( ShaderMessageText::getSeverity( ( *listText )[1]._id ) == LogLevel::Warning );
+    const expected<vector<ShaderMessageText>> textList = ShaderMessageText::resolveAll( "SW_GPU_TEXT_ID( 1, \"a\" ) SW_GPU_TEXT_ID( 1, \"a\" ) SW_GPU_TEXT_ID( 2, \"a\" )", resolved );
+    SW_REQUIRE_TRUE( textList.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, textList->size() );
+    SW_EXPECT_TRUE( ShaderMessageText::getSeverity( ( *textList )[1]._id ) == LogLevel::Warning );
     constexpr uint32 kHashMask = ( 1u << SW_GPU_MESSAGE_SEVERITY_SHIFT ) - 1u;
-    SW_EXPECT_EQUAL( ( *listText )[0]._id & kHashMask, ( *listText )[1]._id & kHashMask );
+    SW_EXPECT_EQUAL( ( *textList )[0]._id & kHashMask, ( *textList )[1]._id & kHashMask );
 }
 
 /** @brief [ShaderMessageTextTest] 표지가 없는 글은 그대로이고, 문자열 안의 표지와 이름이 더 긴 낱말은 표지가 아니다 */
@@ -82,9 +82,9 @@ SW_TEST_CASE( ShaderMessageTextTest, TextWithoutMarkersIsUntouched )
 {
     const string_view                         text = "[patchconstantfunc( \"SW_GPU_TEXT_ID( 1, x )\" )]\nfloat SW_GPU_TEXT_IDX( float SW_GPU_TEXT ) { return 1.0f; }";
     string                                    resolved;
-    const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( text, resolved );
-    SW_REQUIRE_TRUE( listText.has_value() );
-    SW_EXPECT_TRUE( listText->empty() );
+    const expected<vector<ShaderMessageText>> textList = ShaderMessageText::resolveAll( text, resolved );
+    SW_REQUIRE_TRUE( textList.has_value() );
+    SW_EXPECT_TRUE( textList->empty() );
     SW_EXPECT_EQUAL( string( text ), resolved );
 }
 
@@ -107,11 +107,11 @@ SW_TEST_CASE( ShaderMessageTextTest, MalformedTextIsRejected )
 SW_TEST_CASE( ShaderMessageTextTest, FormatReadsArgumentsInOrder )
 {
     using Util = ShaderMessageTextTestUtil;
-    const uint32 arrArgument[SW_GPU_MESSAGE_ARG_COUNT]{ 7u, static_cast<uint32>( -3 ), BitUtil::floatToBits( 0.5f ), 0xABu };
-    utf8         arrExpected[128];
-    formatTruncated( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab 100%", 0.5f ); // 실수 표기는 로그와 같은 것이다
-    SW_EXPECT_EQUAL( string( arrExpected ), Util::formatText( "u %u i %d f %f h %x 100%%", arrArgument, 128 ) );
-    SW_EXPECT_EQUAL( string( "u 7 i" ), Util::formatText( "u %u i %d f %f h %x", arrArgument, 6 ) );
+    const uint32 arguments[SW_GPU_MESSAGE_ARG_COUNT]{ 7u, static_cast<uint32>( -3 ), BitUtil::floatToBits( 0.5f ), 0xABu };
+    utf8         expectedArray[128];
+    formatTruncated( expectedArray, sizeof( expectedArray ), "u 7 i -3 f %# h 0xab 100%", 0.5f ); // 실수 표기는 로그와 같은 것이다
+    SW_EXPECT_EQUAL( string( expectedArray ), Util::formatText( "u %u i %d f %f h %x 100%%", arguments, 128 ) );
+    SW_EXPECT_EQUAL( string( "u 7 i" ), Util::formatText( "u %u i %d f %f h %x", arguments, 6 ) );
 }
 
 /** @brief [ShaderMessageTextTest] DDC 에 적은 글을 번호로 되찾는다. 꼴이 다른 바이트는 빈 값이다 */

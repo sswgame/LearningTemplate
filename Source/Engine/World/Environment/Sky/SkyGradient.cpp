@@ -68,11 +68,11 @@ namespace sw
             }
 
             /** @brief 행 우선 표의 클램프 쌍선형 읽기입니다(텍셀 가운데가 (i + 0.5) / 크기 — GPU 엔진 텍스처 샘플러와 같다). */
-            static float3 sampleBilinear( const vector<float3>& listTexel, uint32 width, uint32 height, float32 u, float32 v )
+            static float3 sampleBilinear( const vector<float3>& texels, uint32 width, uint32 height, float32 u, float32 v )
             {
                 return ImageSample::sampleBilinearClamped( width, height, u * static_cast<float32>( width ) - 0.5f, v * static_cast<float32>( height ) - 0.5f,
                                                            [&]( uint32 column, uint32 row ) -> const float3&
-                { return listTexel[static_cast<size_t>( row ) * width + column]; } );
+                { return texels[static_cast<size_t>( row ) * width + column]; } );
             }
 
             /**
@@ -168,7 +168,7 @@ namespace sw
         tables._planetRadiusKm                          = _planetRadiusKm;
         tables._atmosphereHeightKm                      = _atmosphereHeightKm;
         tables._groundAlbedo                            = groundAlbedo;
-        tables._listTransmittance.resize( static_cast<size_t>( SkyAtmosphereTables::kTransmittanceWidth ) * SkyAtmosphereTables::kTransmittanceHeight );
+        tables._transmittances.resize( static_cast<size_t>( SkyAtmosphereTables::kTransmittanceWidth ) * SkyAtmosphereTables::kTransmittanceHeight );
         for ( uint32 row = 0; row < SkyAtmosphereTables::kTransmittanceHeight; ++row )
         {
             for ( uint32 column = 0; column < SkyAtmosphereTables::kTransmittanceWidth; ++column )
@@ -176,20 +176,20 @@ namespace sw
                 const shadermath::SkyRay ray =
                     Internal::AtmosphereMath::computeTransmittanceRay( _planetRadiusKm, topRadius, ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceWidth ),
                                                                        ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( SkyAtmosphereTables::kTransmittanceHeight ) );
-                tables._listTransmittance[static_cast<size_t>( row ) * SkyAtmosphereTables::kTransmittanceWidth + column] = Internal::integrateTransmittance( *this, ray._radius, ray._cosZenith );
+                tables._transmittances[static_cast<size_t>( row ) * SkyAtmosphereTables::kTransmittanceWidth + column] = Internal::integrateTransmittance( *this, ray._radius, ray._cosZenith );
             }
         }
         // 다중 산란은 위에서 구운 전달률을 읽는다(GPU 패스 차례와 같다).
         const uint32  size      = SkyAtmosphereTables::kMultiScatteringSize;
         const float32 sizeFloat = static_cast<float32>( size );
-        tables._listMultiScattering.resize( static_cast<size_t>( size ) * size );
+        tables._multiScatteringList.resize( static_cast<size_t>( size ) * size );
         for ( uint32 row = 0; row < size; ++row )
         {
             for ( uint32 column = 0; column < size; ++column )
             {
                 const float32 cosSunZenith                                              = MathUtil::saturate( Internal::AtmosphereMath::fromSubUV( ( static_cast<float32>( column ) + 0.5f ) / sizeFloat, sizeFloat ) ) * 2.0f - 1.0f;
                 const float32 height                                                    = MathUtil::saturate( Internal::AtmosphereMath::fromSubUV( ( static_cast<float32>( row ) + 0.5f ) / sizeFloat, sizeFloat ) ) * _atmosphereHeightKm;
-                tables._listMultiScattering[static_cast<size_t>( row ) * size + column] = Internal::integrateMultiScattering( *this, tables, groundAlbedo, height, cosSunZenith );
+                tables._multiScatteringList[static_cast<size_t>( row ) * size + column] = Internal::integrateMultiScattering( *this, tables, groundAlbedo, height, cosSunZenith );
             }
         }
         return pTables;
@@ -258,7 +258,7 @@ namespace sw
         if ( Internal::AtmosphereMath::hitsGround( radiusKm, cosZenith, _planetRadiusKm ) )
             return float3{};
         const shadermath::SkyTransmittanceCoord coord = Internal::AtmosphereMath::computeTransmittanceCoord( _planetRadiusKm, _planetRadiusKm + _atmosphereHeightKm, radiusKm, cosZenith );
-        return Internal::sampleBilinear( _listTransmittance, kTransmittanceWidth, kTransmittanceHeight, coord._u, coord._v );
+        return Internal::sampleBilinear( _transmittances, kTransmittanceWidth, kTransmittanceHeight, coord._u, coord._v );
     }
 
     float3 SkyAtmosphereTables::sampleMultiScattering( float32 heightKm, float32 cosSunZenith ) const
@@ -267,7 +267,7 @@ namespace sw
         const float32 sizeFloat = static_cast<float32>( kMultiScatteringSize );
         const float32 u         = Internal::AtmosphereMath::toSubUV( MathUtil::saturate( cosSunZenith * 0.5f + 0.5f ), sizeFloat );
         const float32 v         = Internal::AtmosphereMath::toSubUV( MathUtil::saturate( heightKm / _atmosphereHeightKm ), sizeFloat );
-        return Internal::sampleBilinear( _listMultiScattering, kMultiScatteringSize, kMultiScatteringSize, u, v );
+        return Internal::sampleBilinear( _multiScatteringList, kMultiScatteringSize, kMultiScatteringSize, u, v );
     }
 
     void SkyClouds::applyQuality( const SkyCloudSettings& config )
@@ -385,7 +385,7 @@ namespace sw
         bool                 bHdri       = _hdriTexture == other._hdriTexture && _hdriRotation == other._hdriRotation && _hdriRadianceMap == other._hdriRadianceMap;
         for ( uint32 index = 0; index < SH9Color::kCoefficientCount; ++index )
         {
-            bHdri = bHdri && _hdriAmbient._arrCoefficient[index] == other._hdriAmbient._arrCoefficient[index];
+            bHdri = bHdri && _hdriAmbient._coefficients[index] == other._hdriAmbient._coefficients[index];
         }
         return bSky && bAtmosphere && bSun && bHdri;
     }

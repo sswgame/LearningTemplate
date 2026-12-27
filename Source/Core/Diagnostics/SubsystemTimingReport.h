@@ -20,6 +20,6 @@ namespace sw
         /** @brief @p collection 이 기동 · 종료 시간을 재게 합니다. 배포본은 아무것도 하지 않습니다(`getInitTimings` · `getShutdownTimings` 가 빈다). */
         static void enableTiming( SubsystemCollection& collection );
         /** @brief 시간 목록을 오래 걸린 순으로 `이름=ms` 로 잇습니다(1 ms 미만은 뺀다 — 시동 · 종료 요약 줄). */
-        [[nodiscard]] static string describe( vector<SubsystemCollection::SubsystemTiming> listTiming );
+        [[nodiscard]] static string describe( vector<SubsystemCollection::SubsystemTiming> timings );
     };
 } // namespace sw

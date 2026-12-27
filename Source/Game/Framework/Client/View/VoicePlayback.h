@@ -39,7 +39,7 @@ namespace sw
         struct Stream
         {
             unique_ptr<VoiceChatDecoder> _decoder{};
-            vector<float32>              _listSample{};
+            vector<float32>              _samples{};
             MonotonicNanoseconds         _lastPush{};
             float32                      _gain{ 0.0f };
             uint32                       _nextSlot{ 0 };
@@ -49,7 +49,7 @@ namespace sw
         void play( Stream& stream );
 
     private:
-        vector<Stream>        _listStream;
-        vector<hashed_string> _listClipPath; ///< 캐시에 넣은 조각(`release` 가 지운다)
+        vector<Stream>        _streams;
+        vector<hashed_string> _clipPaths; ///< 캐시에 넣은 조각(`release` 가 지운다)
     };
 } // namespace sw

@@ -16,7 +16,7 @@
 namespace sw
 {
     ItemStackList::ItemStackList()
-        : _listStack{}
+        : _stacks{}
     {
     }
 
@@ -36,17 +36,17 @@ namespace sw
 
     void ItemStackList::serializeState( StateIO& io )
     {
-        vector<hashed_string> listItem;
-        getItemIDs( listItem );
-        VectorUtil::sort( listItem, HashedStringLexicalLess{} );
-        uint32 itemCount = static_cast<uint32>( listItem.size() );
+        vector<hashed_string> items;
+        getItemIDs( items );
+        VectorUtil::sort( items, HashedStringLexicalLess{} );
+        uint32 itemCount = static_cast<uint32>( items.size() );
         io.count( sizeof( uint32 ) + sizeof( int32 ), itemCount );
         if ( io.isOk() == false )
             return;
         ItemStackList restored;
         for ( uint32 index = 0; index < itemCount; ++index )
         {
-            hashed_string itemID = io.isWriting() ? listItem[index] : hashed_string{};
+            hashed_string itemID = io.isWriting() ? items[index] : hashed_string{};
             int32         amount = io.isWriting() ? getItemCount( itemID ) : 0;
             io.value( itemID );
             io.value( amount );
@@ -59,7 +59,7 @@ namespace sw
             restored.addItem( itemID, amount );
         }
         if ( io.isReading() )
-            _listStack = std::move( restored._listStack );
+            _stacks = std::move( restored._stacks );
     }
 
     bool ItemStackList::addItem( const hashed_string& itemID, int32 count )
@@ -78,7 +78,7 @@ namespace sw
             pStack->_count += count;
             return true;
         }
-        _listStack.push_back( ItemStack{ itemID, count } );
+        _stacks.push_back( ItemStack{ itemID, count } );
         return true;
     }
 
@@ -90,7 +90,7 @@ namespace sw
             return false;
         pStack->_count -= count;
         if ( pStack->_count == 0 )
-            VectorUtil::removeAt( _listStack, static_cast<size_t>( pStack - _listStack.data() ) );
+            VectorUtil::removeAt( _stacks, static_cast<size_t>( pStack - _stacks.data() ) );
         return true;
     }
 
@@ -106,14 +106,14 @@ namespace sw
 
     int32 ItemStackList::getItemCount( const hashed_string& itemID ) const
     {
-        const ItemStack* pStack = VectorUtil::findBy<&ItemStack::_itemID>( _listStack, itemID );
+        const ItemStack* pStack = VectorUtil::findBy<&ItemStack::_itemID>( _stacks, itemID );
         return pStack != nullptr ? pStack->_count : 0;
     }
 
     int32 ItemStackList::getTotalCount() const
     {
         int64 total = 0; // 칸마다는 int32 안이어도 합은 넘칠 수 있다
-        for ( const ItemStack& stack : _listStack )
+        for ( const ItemStack& stack : _stacks )
         {
             total += stack._count;
         }
@@ -122,10 +122,10 @@ namespace sw
 
     bool ItemStackList::hasSameItems( const ItemStackList& other ) const
     {
-        if ( _listStack.size() != other._listStack.size() )
+        if ( _stacks.size() != other._stacks.size() )
             return false;
         // 같은 아이템은 한 원소로 합쳐 있으니 수가 같고 이쪽 원소가 모두 맞으면 같다.
-        for ( const ItemStack& stack : _listStack )
+        for ( const ItemStack& stack : _stacks )
         {
             if ( other.getItemCount( stack._itemID ) != stack._count )
                 return false;
@@ -133,18 +133,18 @@ namespace sw
         return true;
     }
 
-    void ItemStackList::getItemIDs( vector<hashed_string>& outListItem ) const
+    void ItemStackList::getItemIDs( vector<hashed_string>& outItems ) const
     {
-        outListItem.clear();
-        outListItem.reserve( _listStack.size() );
-        for ( const ItemStack& stack : _listStack )
+        outItems.clear();
+        outItems.reserve( _stacks.size() );
+        for ( const ItemStack& stack : _stacks )
         {
-            outListItem.push_back( stack._itemID );
+            outItems.push_back( stack._itemID );
         }
     }
 
     ItemStack* ItemStackList::findStack( const hashed_string& itemID )
     {
-        return VectorUtil::findBy<&ItemStack::_itemID>( _listStack, itemID );
+        return VectorUtil::findBy<&ItemStack::_itemID>( _stacks, itemID );
     }
 } // namespace sw

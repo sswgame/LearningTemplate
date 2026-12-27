@@ -75,16 +75,16 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<string> _listPlatform{}; ///< 이 대상을 쓰는 빌드 플랫폼(`build::kPlatformName` — Windows · Linux · Android · Web). 플랫폼 하나는 대상 하나에만 든다
+        vector<string> _platforms{}; ///< 이 대상을 쓰는 빌드 플랫폼(`build::kPlatformName` — Windows · Linux · Android · Web). 플랫폼 하나는 대상 하나에만 든다
         PROPERTY()
-        vector<string> _listFamily{}; ///< `TextureFormatSettings::_mapFamily` 의 키. 순서가 우선순위라 배열이다
+        vector<string> _families{}; ///< `TextureFormatSettings::_familyMap` 의 키. 순서가 우선순위라 배열이다
     };
 
     /**
      * @struct TextureFormatSettings
      * @brief 텍스처 형식 쿠킹 표입니다. Godot 의 플랫폼별 압축 형식 파일 · 언리얼 `TextureFormatPriority` 자리입니다(기억에 의존한 비교).
      * @details 대상 · 묶음은 이름 → 객체 표다. 플랫폼 덮어쓰기(`Config/Platform/<플랫폼>/EngineConfig.json`)는 객체만 키 단위로 합치고 배열은 통째로 바꾸므로,
-     *          배열이면 칸 하나를 바꾸려 해도 플랫폼 판이 목록 전체를 베껴야 한다. 옛 배열 꼴(`_listTarget` · `_listFamily`)은 모르는 키로 거절된다.
+     *          배열이면 칸 하나를 바꾸려 해도 플랫폼 판이 목록 전체를 베껴야 한다. 옛 배열 꼴(`_targets` · `_families`)은 모르는 키로 거절된다.
      */
     REFLECT()
     struct SW_API TextureFormatSettings
@@ -92,9 +92,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        map<string, TextureFormatTargetSettings> _mapTarget{}; ///< 키는 대상 이름. 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`resolveCookFamilies`)
+        map<string, TextureFormatTargetSettings> _targetMap{}; ///< 키는 대상 이름. 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`resolveCookFamilies`)
         PROPERTY()
-        map<string, TextureFormatFamilySettings> _mapFamily{}; ///< 키는 묶음 이름(대상의 `_listFamily` 가 가리킨다)
+        map<string, TextureFormatFamilySettings> _familyMap{}; ///< 키는 묶음 이름(대상의 `_families` 가 가리킨다)
     };
 
     /**
@@ -238,7 +238,7 @@ namespace sw
 
         /** @brief 크기 설정(`gv_subtitleSize` — 작게 · 보통 · 크게 순)마다 문서 글 크기에 곱하는 배율입니다. 칸 수는 형식이 정한다(선택지 셋). 범위 밖 설정은 가까운 끝 값이다. */
         PROPERTY( Min = 0.01 )
-        float32 _arrSizeScale[kSizeSettingCount]{};
+        float32 _sizeScales[kSizeSettingCount]{};
     };
 
     /**
@@ -484,7 +484,7 @@ namespace sw
         float32 _chebyshevExponent{};
     };
 
-    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetSettings::_mapBudget` 의 값, 키가 태그 이름). 모르는 태그 · 대소문자만 다른 같은 태그 · 0 이하 크기는 `MemoryBudgetSettings::validate` 가 거절한다. */
+    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetSettings::_budgetMap` 의 값, 키가 태그 이름). 모르는 태그 · 대소문자만 다른 같은 태그 · 0 이하 크기는 `MemoryBudgetSettings::validate` 가 거절한다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
     {
@@ -497,7 +497,7 @@ namespace sw
     /**
      * @struct MemoryBudgetSettings
      * @brief 메모리 태그 예산 표입니다(`MemoryBudgetMonitor` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
-     * @details 표인 까닭은 플랫폼 덮어쓰기가 태그 하나의 예산만 바꾸게 하려는 것이다(배열은 통째로 바뀐다). 옛 배열 꼴(`_listBudget`)은 모르는 키로 거절된다.
+     * @details 표인 까닭은 플랫폼 덮어쓰기가 태그 하나의 예산만 바꾸게 하려는 것이다(배열은 통째로 바뀐다). 옛 배열 꼴(`_budgets`)은 모르는 키로 거절된다.
      */
     REFLECT()
     struct SW_API MemoryBudgetSettings
@@ -505,7 +505,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive) -> budget. Tags without a line have no budget (no warning)" )
-        map<string, MemoryBudgetEntry> _mapBudget;
+        map<string, MemoryBudgetEntry> _budgetMap;
 
         /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. */
         void validate( ValidationContext& context ) const;
@@ -661,15 +661,15 @@ namespace sw
 
         /**
          * @brief 렌더 파이프라인 계열입니다. 기본 파일(`_defaultRenderPipeline`)과 기능 변형(깊이 프리패스 · DBuffer 데칼)을 담는다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
-         * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
+         * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_requiredRenderFeatures`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
          *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
          */
         PROPERTY( Required )
-        vector<DataPath> _listRenderPipeline;
+        vector<DataPath> _renderPipelines;
 
         /**
-         * @brief 요구 기능이 없을 때 그리는 파일입니다. `_listRenderPipeline` 안의 하나여야 한다(아니면 엔진 설정 읽기 오류 `RenderSettings.DefaultPipelineNotInFamily`).
+         * @brief 요구 기능이 없을 때 그리는 파일입니다. `_renderPipelines` 안의 하나여야 한다(아니면 엔진 설정 읽기 오류 `RenderSettings.DefaultPipelineNotInFamily`).
          * @details 목록 차례로 기본을 정하면 JSON 에 역할이 보이지 않는다. 유니티 URP Asset 의 Default Renderer 칸 자리다. 계열을 덮는 층은 이 칸도 함께 적는다.
          */
         PROPERTY( Required )
@@ -739,12 +739,12 @@ namespace sw
             if ( _autoExposureHistogramLogMax <= _autoExposureHistogramLogMin )
                 context.addError( "RenderSettings.AutoExposureHistogramOrder", "_render auto exposure histogram log max %# must be above min %#", _autoExposureHistogramLogMax, _autoExposureHistogramLogMin );
             const string_view defaultPath = _defaultRenderPipeline.isSet() ? string_view( _defaultRenderPipeline.get() ) : string_view{};
-            for ( const DataPath& path : _listRenderPipeline )
+            for ( const DataPath& path : _renderPipelines )
             {
                 if ( defaultPath.empty() == false && path == defaultPath )
                     return;
             }
-            context.addError( "RenderSettings.DefaultPipelineNotInFamily", "_render._defaultRenderPipeline '%#' is not in _render._listRenderPipeline", defaultPath );
+            context.addError( "RenderSettings.DefaultPipelineNotInFamily", "_render._defaultRenderPipeline '%#' is not in _render._renderPipelines", defaultPath );
         }
 
         /**
@@ -967,7 +967,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        vector<string> _listAssetSearchPriority; ///< 에셋 검색 우선순위(앞이 먼저)
+        vector<string> _assetSearchPriorities; ///< 에셋 검색 우선순위(앞이 먼저)
     };
 
     /**

@@ -24,7 +24,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _registrySerial.fetch_add( 1, std::memory_order_relaxed );
-        for ( CutClaim& claim : _listCutClaim )
+        for ( CutClaim& claim : _cutClaims )
         {
             if ( claim._pCamera == pCamera )
                 claim._pCamera = nullptr;
@@ -40,13 +40,13 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _mutex };
                 issuedID = ++_lastCutClaimID;
-                _listCutClaim.push_back( CutClaim{ issuedID, pCamera } );
+                _cutClaims.push_back( CutClaim{ issuedID, pCamera } );
             }
             inoutClaim = _cutSubscriptions.issue( issuedID );
             return;
         }
         ScopedLock<mutex> lock{ _mutex };
-        for ( CutClaim& claim : _listCutClaim )
+        for ( CutClaim& claim : _cutClaims )
         {
             if ( claim._id == id )
                 claim._pCamera = pCamera;
@@ -56,16 +56,16 @@ namespace sw
     void CameraRegistry::releaseCutClaim( uint64 id )
     {
         ScopedLock<mutex> lock{ _mutex };
-        (void)VectorUtil::removeIf( _listCutClaim, [id]( const CutClaim& claim )
+        (void)VectorUtil::removeIf( _cutClaims, [id]( const CutClaim& claim )
         { return claim._id == id; } ); // 지운 수는 늘 하나다
     }
 
     CameraComponent* CameraRegistry::getCutCamera() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( size_t index = _listCutClaim.size(); index > 0; --index )
+        for ( size_t index = _cutClaims.size(); index > 0; --index )
         {
-            CameraComponent* const pCamera = _listCutClaim[index - 1]._pCamera;
+            CameraComponent* const pCamera = _cutClaims[index - 1]._pCamera;
             if ( isUsableCamera( pCamera ) )
                 return pCamera;
         }

@@ -35,10 +35,10 @@ namespace sw::editor
         return ( bUnderConfig || bUnderContent ) && StringUtil::endsWith( relativePath, ".json" );
     }
 
-    void ProjectSettingsEntry::collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outListEntry )
+    void ProjectSettingsEntry::collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outEntries )
     {
-        outListEntry.clear();
-        configManager.forEachFileSource( [projectRoot, &outListEntry]( const hashed_string& typeName, string_view resolvedPath )
+        outEntries.clear();
+        configManager.forEachFileSource( [projectRoot, &outEntries]( const hashed_string& typeName, string_view resolvedPath )
         {
             string relativePath;
             if ( FileUtil::makeRelativePath( projectRoot, FileUtil::toDiskPath( resolvedPath ), relativePath ) == false )
@@ -55,31 +55,31 @@ namespace sw::editor
                 entry._gameName = PathUtil::removeExtension( PathUtil::getFileNamePart( relativePath ) );
             entry._relativePath = std::move( relativePath );
             entry._absolutePath = FileUtil::toDiskPath( PathUtil::normalizeSeparators( resolvedPath ) );
-            outListEntry.push_back( std::move( entry ) );
+            outEntries.push_back( std::move( entry ) );
         } );
-        VectorUtil::sort( outListEntry, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
+        VectorUtil::sort( outEntries, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
         { return lhs._page < rhs._page; } );
     }
 
-    bool ProjectSettingsEntry::collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& listTyped, vector<ProjectSettingsEntry>& outListTable )
+    bool ProjectSettingsEntry::collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& typedList, vector<ProjectSettingsEntry>& outTables )
     {
-        outListTable.clear();
+        outTables.clear();
         const DiskPath   configFolder = projectRoot.join( kTableFolder );
-        vector<DiskPath> listPath;
-        if ( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) == false )
+        vector<DiskPath> paths;
+        if ( FileUtil::collectFiles( configFolder, ".json", paths, ScanDepth::Recursive ) == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.TableFolderUnreadable", "Project settings: %# could not be listed - the table pages are missing", configFolder.str() );
             return false;
         }
-        unordered_set<string> uniqueTypedPath; // 이 OS 의 경로 비교 규칙으로 접은 글(`DiskPath::isSamePath` 와 같은 판정)
-        for ( const ProjectSettingsEntry& typed : listTyped )
+        unordered_set<string> typedPathSet; // 이 OS 의 경로 비교 규칙으로 접은 글(`DiskPath::isSamePath` 와 같은 판정)
+        for ( const ProjectSettingsEntry& typed : typedList )
         {
-            uniqueTypedPath.insert( PathUtil::makeComparableDiskPath( typed._absolutePath.str() ).str() );
+            typedPathSet.insert( PathUtil::makeComparableDiskPath( typed._absolutePath.str() ).str() );
         }
-        for ( const DiskPath& absolutePath : listPath )
+        for ( const DiskPath& absolutePath : paths )
         {
             // 반사 형식 페이지가 있는 파일은 그 페이지가 고친다(형식 검사 · 기본값 차이 쓰기) — 같은 파일을 두 페이지가 들지 않는다.
-            if ( uniqueTypedPath.count( PathUtil::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
+            if ( typedPathSet.count( PathUtil::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
                 continue;
             string relativePath;
             if ( FileUtil::makeRelativePath( projectRoot, absolutePath, relativePath ) == false )
@@ -90,9 +90,9 @@ namespace sw::editor
             // 목록 이름은 `Config/` 아래 경로에서 `.json` 을 뗀 것이다(`Verify/ScenarioChains`) — 줄기 이름만이면 `Game/Hub` 와 `Server/Hub` 가 겹친다.
             entry._page = entry._relativePath.substr( string_view( kTableFolder ).size() + 1 );
             entry._page.resize( entry._page.size() - string_view( ".json" ).size() );
-            outListTable.push_back( std::move( entry ) );
+            outTables.push_back( std::move( entry ) );
         }
-        VectorUtil::sort( outListTable, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
+        VectorUtil::sort( outTables, []( const ProjectSettingsEntry& lhs, const ProjectSettingsEntry& rhs )
         { return lhs._page < rhs._page; } );
         return true;
     }
@@ -119,16 +119,16 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _entry._absolutePath.c_str() );
     }
 
-    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outbApplied )
+    bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& bOutApplied )
     {
-        outbApplied       = false;
+        bOutApplied       = false;
         const bool bSaved = _entry.isTable() ? _tableDocument.saveDocument( writer ) : _document.saveDocument( writer );
         if ( bSaved == false )
             return false;
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outbApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
+        bOutApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -177,9 +177,9 @@ namespace sw::editor
         return _entry.isTable() ? _tableDocument.countLeaves() : _document.countNonDefaultKeys();
     }
 
-    bool ProjectSettingsPage::hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& listPage )
+    bool ProjectSettingsPage::hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& pages )
     {
-        for ( const unique_ptr<ProjectSettingsPage>& pPage : listPage )
+        for ( const unique_ptr<ProjectSettingsPage>& pPage : pages )
         {
             if ( pPage->isUnsaved() )
                 return true;
@@ -187,9 +187,9 @@ namespace sw::editor
         return false;
     }
 
-    void ProjectSettingsPage::collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outListPage )
+    void ProjectSettingsPage::collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outPages )
     {
-        outListPage.clear();
+        outPages.clear();
         const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
 
         // 활성 팩의 `<Engine>` 요소(창 제목 · 렌더 파이프라인 · 스키마 · UI 규칙) — 게임의 엔진 설정은 프리셋이 아니라 팩 *.gamesettings.xml 에 있다.
@@ -213,7 +213,7 @@ namespace sw::editor
             pPackPage->_entry._relativePath           = PathUtil::normalizeSeparators( packRelativePath );
             pPackPage->_entry._absolutePath           = *packFilePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
-            outListPage.push_back( std::move( pPackPage ) );
+            outPages.push_back( std::move( pPackPage ) );
         }
 
         const ConfigSubsystem* const pConfigManager = editor::findSubsystem<ConfigSubsystem>();
@@ -222,20 +222,20 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigSubsystem - there is nothing to list" );
             return;
         }
-        vector<ProjectSettingsEntry> listEntry;
-        ProjectSettingsEntry::collectLoaded( *pConfigManager, ProcessRoots::get()._project, listEntry );
-        vector<ProjectSettingsEntry> listTable;
-        (void)ProjectSettingsEntry::collectTables( ProcessRoots::get()._project, listEntry, listTable ); // 못 훑으면 오류를 남겼다 — 형식 페이지는 그대로 보인다
-        for ( ProjectSettingsEntry& table : listTable )
+        vector<ProjectSettingsEntry> entries;
+        ProjectSettingsEntry::collectLoaded( *pConfigManager, ProcessRoots::get()._project, entries );
+        vector<ProjectSettingsEntry> tables;
+        (void)ProjectSettingsEntry::collectTables( ProcessRoots::get()._project, entries, tables ); // 못 훑으면 오류를 남겼다 — 형식 페이지는 그대로 보인다
+        for ( ProjectSettingsEntry& table : tables )
         {
-            listEntry.push_back( std::move( table ) );
+            entries.push_back( std::move( table ) );
         }
-        for ( ProjectSettingsEntry& entry : listEntry )
+        for ( ProjectSettingsEntry& entry : entries )
         {
             unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPage->_entry                         = std::move( entry );
             pPage->_bTypeFound                    = pPage->_entry.isTable() || registry.findType( hashed_string( pPage->_entry._typeName.c_str() ) ) != nullptr;
-            outListPage.push_back( std::move( pPage ) );
+            outPages.push_back( std::move( pPage ) );
         }
     }
 } // namespace sw::editor

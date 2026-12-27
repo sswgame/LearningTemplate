@@ -68,7 +68,7 @@ namespace sw
         : _config{}
         , _pDirectory{ nullptr }
         , _rateWindow{}
-        , _uniqueSetWindowCall{}
+        , _windowCallSet{}
     {
     }
 
@@ -82,13 +82,13 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( config, "UserContentService (usercontent kit)" ) == false )
             return false;
         const bool bWindowsValid = config.getUploadLimit().isValid() && config.getReportLimit().isValid();
-        if ( config._listType.empty() || bWindowsValid == false )
+        if ( config._types.empty() || bWindowsValid == false )
         {
-            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_listType)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
+            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_types)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
                              config._uploadSpan.toMilliseconds(), config._reportSpan.toMilliseconds() );
             return false;
         }
-        for ( const string& type : config._listType )
+        for ( const string& type : config._types )
         {
             const bool bTypeValid = type.size() <= static_cast<size_t>( UserContentProtocol::kMaxTypeSize ) && ServiceKeySegment::tryMake( type ).has_value();
             if ( bTypeValid == false )
@@ -97,9 +97,9 @@ namespace sw
                 return false;
             }
         }
-        if ( VectorUtil::contains( config._listHiddenAuthorSanction, ServiceSanctionType::Count ) )
+        if ( VectorUtil::contains( config._hiddenAuthorSanctions, ServiceSanctionType::Count ) )
         {
-            SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _listHiddenAuthorSanction 의 Count 는 제재 종류가 아니다" );
+            SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _hiddenAuthorSanctions 의 Count 는 제재 종류가 아니다" );
             return false;
         }
         _store.linkStore( &store );
@@ -118,9 +118,9 @@ namespace sw
     {
         // 창 셈의 답은 라우터의 `poll` 만 가져오므로 기다리지 않는다. 창을 떼면 그 답은 오지 않으니 기다리던 호출을 여기서 끝낸다.
         _rateWindow.shutdown();
-        const unordered_set<uint64> uniqueSetWaiting = std::move( _uniqueSetWindowCall );
-        _uniqueSetWindowCall.clear();
-        for ( const uint64 callID : uniqueSetWaiting )
+        const unordered_set<uint64> waitingSet = std::move( _windowCallSet );
+        _windowCallSet.clear();
+        for ( const uint64 callID : waitingSet )
         {
             (void)failCall( callID, OnlineError::kUnavailable );
         }
@@ -140,7 +140,7 @@ namespace sw
     {
         if ( request._bytes.empty() )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( VectorUtil::contains( _config._listType, request._type ) == false )
+        if ( VectorUtil::contains( _config._types, request._type ) == false )
             return UserContentResult::UnknownType;
         if ( request._bytes.size() > static_cast<size_t>( _config._maxContentBytes ) )
             return UserContentResult::TooLarge;
@@ -205,7 +205,7 @@ namespace sw
         input._keyHigh              = context._idempotencyKey.getHigh();
         input._keyLow               = context._idempotencyKey.getLow();
         input._maxContentPerAccount = _config._maxContentPerAccount;
-        input._listHiddenAuthor     = _config._listHiddenAuthorSanction;
+        input._hiddenAuthors        = _config._hiddenAuthorSanctions;
         if constexpr ( kIsUpload )
         {
             // 종류 · 크기는 저장소와 올리기 창을 쓰기 전에 가른다
@@ -226,11 +226,11 @@ namespace sw
             input._uniqueID                   = SecureRandom::nextUint64();
             const SharedWindowLimit limit     = kIsUpload ? _config.getUploadLimit() : _config.getReportLimit();
             const string            windowKey = kIsUpload ? UserContentUploadWindowKey{ context._accountID }.str() : UserContentReportWindowKey{ context._accountID }.str();
-            _uniqueSetWindowCall.insert( call._callID );
+            _windowCallSet.insert( call._callID );
             // 요청은 사본으로 쥔다(답이 올 때 본문은 이미 없다). 참조를 그대로 잡으면 const 사본이 되어 저장 일로 옮기지 못한다
             _rateWindow.record( windowKey, limit, [this, call, input, request = typename TMethod::Request( request )]( const SharedWindowDecision& decision ) mutable
             {
-                _uniqueSetWindowCall.erase( call._callID );
+                _windowCallSet.erase( call._callID );
                 if ( decision.isAllowed() )
                 {
                     submitCall<TMethod>( call, input, std::move( request ) );

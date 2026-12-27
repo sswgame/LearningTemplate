@@ -103,20 +103,20 @@ namespace sw
         [[nodiscard]] bool applyWindowMode( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyResolution( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyVSync( const UserSettingApplyParams& context );
-        void               collectLanguages( vector<UserSettingOption>& outListOption ) const;
-        void               collectResolutions( vector<UserSettingOption>& outListOption );
+        void               collectLanguages( vector<UserSettingOption>& outOptionList ) const;
+        void               collectResolutions( vector<UserSettingOption>& outOptionList );
 
         static bool isWindowModeName( string_view value );
         static bool isResolutionText( string_view value );
 
     private:
         UserSettingsTargets    _targets;
-        vector<InputMap*>      _listBindingInputMap; ///< 게임 맵 말고 키 바인딩 설정이 고칠 수 있는 맵(런타임 UI 맵 등)
+        vector<InputMap*>      _bindingInputMaps; ///< 게임 맵 말고 키 바인딩 설정이 고칠 수 있는 맵(런타임 UI 맵 등)
         DisplaySettingsRequest _displayRequest;
-        vector<int2>           _listDisplayResolution; ///< 주 모니터의 해상도(`collectResolutions` 가 모니터가 바뀔 때만 읽는다)
-        uint32                 _resolutionGeneration;  ///< `_listDisplayResolution` 을 읽은 때의 `GenericWindow::getMonitorGeneration`
+        vector<int2>           _displayResolutions;   ///< 주 모니터의 해상도(`collectResolutions` 가 모니터가 바뀔 때만 읽는다)
+        uint32                 _resolutionGeneration; ///< `_displayResolutions` 을 읽은 때의 `GenericWindow::getMonitorGeneration`
         uint8                  _bDisplayDirty     : 1;
         uint8                  _bResolutionProbed : 1;
-        vector<Subscription>   _listRegistration; ///< 레지스트리에 올린 핸들러 · 공급자의 구독(`initialize` ~ `shutdown`)
+        vector<Subscription>   _registrations; ///< 레지스트리에 올린 핸들러 · 공급자의 구독(`initialize` ~ `shutdown`)
     };
 } // namespace sw

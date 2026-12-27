@@ -29,17 +29,17 @@ namespace sw
                              config::kFileRuntimeRenderQuality );
             return false;
         }
-        const optional<vector<string>> listTierName = RenderQualityOverride::readTierNames( tiersJSON, config::kFileRuntimeRenderQuality );
-        if ( listTierName.has_value() == false )
+        const optional<vector<string>> tierNames = RenderQualityOverride::readTierNames( tiersJSON, config::kFileRuntimeRenderQuality );
+        if ( tierNames.has_value() == false )
             return false;
-        vector<pair<string, string>> listLayer{
+        vector<pair<string, string>> layers{
             { string( config::kFileRuntimeEngineConfig ), baseJSON }
         }; // (출처 글, 합친 JSON)
         const AbsolutePath   platformRoot = projectRoot.join( config::kDirRuntimePlatformConfig );
-        vector<AbsolutePath> listPlatformFolder;
-        if ( FileUtil::isFolder( platformRoot ) && FileUtil::collectFolders( platformRoot, listPlatformFolder, ScanDepth::TopOnly ) == false )
+        vector<AbsolutePath> platformFolders;
+        if ( FileUtil::isFolder( platformRoot ) && FileUtil::collectFolders( platformRoot, platformFolders, ScanDepth::TopOnly ) == false )
             return false;
-        for ( const AbsolutePath& folder : listPlatformFolder )
+        for ( const AbsolutePath& folder : platformFolders )
         {
             const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathUtil::getFileNamePart( folder.str() ) );
             string       overrideJSON;
@@ -49,13 +49,13 @@ namespace sw
             if ( FileUtil::readTextFile( projectRoot.join( overridePath ), overrideJSON ).has_value() == false ||
                  PlatformConfigOverride::apply( baseJSON, overrideJSON, overridePath.c_str(), composedJSON ) == false )
                 return false;
-            listLayer.emplace_back( overridePath, std::move( composedJSON ) );
+            layers.emplace_back( overridePath, std::move( composedJSON ) );
         }
-        vector<string> listTier{ string() }; // 빈 이름 = 단계 없음
-        listTier.insert( listTier.end(), listTierName->begin(), listTierName->end() );
-        for ( const pair<string, string>& layer : listLayer )
+        vector<string> tiers{ string() }; // 빈 이름 = 단계 없음
+        tiers.insert( tiers.end(), tierNames->begin(), tierNames->end() );
+        for ( const pair<string, string>& layer : layers )
         {
-            for ( const string& tierName : listTier )
+            for ( const string& tierName : tiers )
             {
                 string composedJSON = layer.second;
                 if ( tierName.empty() == false && RenderQualityOverride::apply( layer.second, tiersJSON, tierName, layer.first.c_str(), composedJSON ) == false )
@@ -74,22 +74,22 @@ namespace sw
         return true;
     }
 
-    void ShippedRenderLayer::collectPipelinePaths( const vector<ShippedRenderLayer>& listLayer, vector<string>& outListPath )
+    void ShippedRenderLayer::collectPipelinePaths( const vector<ShippedRenderLayer>& layers, vector<string>& outPaths )
     {
-        for ( const ShippedRenderLayer& layer : listLayer )
+        for ( const ShippedRenderLayer& layer : layers )
         {
-            for ( const DataPath& path : layer._render._listRenderPipeline )
+            for ( const DataPath& path : layer._render._renderPipelines )
             {
-                VectorUtil::addUnique( outListPath, path.get() );
+                VectorUtil::addUnique( outPaths, path.get() );
             }
         }
     }
 
-    void ShippedRenderLayer::collectShaderLODCaps( const vector<ShippedRenderLayer>& listLayer, vector<uint32>& outListCap )
+    void ShippedRenderLayer::collectShaderLODCaps( const vector<ShippedRenderLayer>& layers, vector<uint32>& outCaps )
     {
-        for ( const ShippedRenderLayer& layer : listLayer )
+        for ( const ShippedRenderLayer& layer : layers )
         {
-            VectorUtil::addUnique( outListCap, layer._render._maxShaderLOD );
+            VectorUtil::addUnique( outCaps, layer._render._maxShaderLOD );
         }
     }
 } // namespace sw

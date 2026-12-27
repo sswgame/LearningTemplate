@@ -33,7 +33,7 @@ namespace sw
         {
             for ( uint32 column = firstColumn; column <= endColumn; ++column )
             {
-                maxTileDepth = MathUtil::max( maxTileDepth, snapshot._listTileDepth[static_cast<size_t>( row ) * snapshot._columns + column] );
+                maxTileDepth = MathUtil::max( maxTileDepth, snapshot._tileDepths[static_cast<size_t>( row ) * snapshot._columns + column] );
             }
         }
         return rect->_minDepth > maxTileDepth;

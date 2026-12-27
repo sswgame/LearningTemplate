@@ -188,8 +188,8 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _reload{ Duration::fromSeconds( 1 ) };
 
-        vector<BeastHuntMoveDef>      _listMove{};
-        vector<BeastHuntSharpnessDef> _listSharpness{};
+        vector<BeastHuntMoveDef>      _moveList{};
+        vector<BeastHuntSharpnessDef> _sharpnesses{};
 
         bool isRanged() const { return _magazine > 0; }
     };
@@ -258,7 +258,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
 
-        vector<BeastHuntSetBonusDef> _listBonus{};
+        vector<BeastHuntSetBonusDef> _bonuses{};
     };
 
     /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
@@ -282,7 +282,7 @@ namespace sw
         PROPERTY()
         string _name{};
 
-        vector<hashed_string> _listArmor{};
+        vector<hashed_string> _armors{};
     };
 
     /**
@@ -437,10 +437,10 @@ namespace sw
         StrikeRules                  _strike{};
         AwakeningRules               _rage{};
         BeastHuntRivalDef            _rival{}; ///< `_id` 가 비면 영역 다툼이 없다
-        vector<BeastHuntAttackDef>   _listAttack{};
+        vector<BeastHuntAttackDef>   _attacks{};
         BeastHuntHeavyDef            _heavy{};
-        vector<BeastHuntWeaknessDef> _listWeakness{};
-        vector<BeastHuntWaypointDef> _listWaypoint{}; ///< 비면 처음부터 사냥꾼을 안다
+        vector<BeastHuntWeaknessDef> _weaknesses{};
+        vector<BeastHuntWaypointDef> _waypoints{}; ///< 비면 처음부터 사냥꾼을 안다
     };
 
     /** @brief 사냥터의 물웅덩이 하나입니다(`<Water id x z radius table/>`). 잠수하면 괴물이 못 보고, 바닥의 것을 한 번 건집니다. */
@@ -538,12 +538,12 @@ namespace sw
         friend class XMLCatalog<BeastHuntCatalog>;
 
     public:
-        static constexpr const utf8* kDataType         = "beasthunt";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kDataType        = "beasthunt";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".beasthunt.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         BeastHuntCatalog();
 
@@ -598,7 +598,7 @@ namespace sw
         GameCatalog<BeastHuntWaterDef>   _catalogWater;
         GameCatalog<BeastHuntMonsterDef> _catalogMonster;
         GameCatalog<BeastHuntSetDef>     _catalogSet;
-        vector<BeastHuntPartyDef>        _listParty;
+        vector<BeastHuntPartyDef>        _parties;
         GameCatalog<BeastHuntSeasonDef>  _catalogSeason;
         ItemStackList                    _starterPantry;
     };

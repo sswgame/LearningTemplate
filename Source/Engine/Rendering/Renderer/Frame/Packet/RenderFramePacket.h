@@ -41,31 +41,31 @@ namespace sw
     struct RenderFramePacketDeltas
     {
         /// @brief 지난 패킷 뒤 바뀐 글리프 아틀라스 구간입니다(`GlyphAtlas::takeUploads` 한 번이 묶음 하나 — 이어 붙여도 묶음 번호 순서가 남는다).
-        vector<GlyphAtlasUpload> _listAtlasUpload;
+        vector<GlyphAtlasUpload> _atlasUploads;
         /// @brief 업로드를 낸 아틀라스입니다. 렌더러 거울이 묶음을 놓쳤을 때 `GlyphAtlas::requestFullUpload`(원자 표시) 하나만 부른다 — 다른 멤버는 렌더 스레드에서 읽지 않는다.
         GlyphAtlas* _pAtlasSource{ nullptr };
         /**
          * @brief 지난 패킷 뒤에 사라진 미리보기 씬의 키입니다. 렌더 스레드가 그 씬의 렌더러를 내린다(`OffscreenSceneRenderers::retire`).
          * @details 렌더러의 수명은 씬의 수명이다 — 창을 가리거나 닫아 이번 프레임에 그리지 않을 뿐인 씬의 렌더러(파이프라인 · 그래프 · 트랜지언트)는 남긴다(언리얼 `FScene`).
          */
-        vector<SceneKey> _listRetiredSceneKey;
+        vector<SceneKey> _retiredSceneKeys;
 
         /** @brief @p inoutSource 의 칸을 모두 뒤에 이어 붙이고 @p inoutSource 를 비웁니다(저장소는 남긴다). */
         void appendFrom( RenderFramePacketDeltas& inoutSource )
         {
-            _listAtlasUpload.insert( _listAtlasUpload.end(), std::make_move_iterator( inoutSource._listAtlasUpload.begin() ),
-                                     std::make_move_iterator( inoutSource._listAtlasUpload.end() ) );
+            _atlasUploads.insert( _atlasUploads.end(), std::make_move_iterator( inoutSource._atlasUploads.begin() ),
+                                  std::make_move_iterator( inoutSource._atlasUploads.end() ) );
             if ( inoutSource._pAtlasSource != nullptr )
                 _pAtlasSource = inoutSource._pAtlasSource;
-            _listRetiredSceneKey.insert( _listRetiredSceneKey.end(), inoutSource._listRetiredSceneKey.begin(), inoutSource._listRetiredSceneKey.end() );
+            _retiredSceneKeys.insert( _retiredSceneKeys.end(), inoutSource._retiredSceneKeys.begin(), inoutSource._retiredSceneKeys.end() );
             inoutSource.clear();
         }
         /** @brief 비웁니다(용량은 남깁니다). */
         void clear()
         {
-            _listAtlasUpload.clear();
+            _atlasUploads.clear();
             _pAtlasSource = nullptr;
-            _listRetiredSceneKey.clear();
+            _retiredSceneKeys.clear();
         }
     };
     // 칸을 더하면 이 합도 바꾼다 — 그 전에 `appendFrom` · `clear` 에 그 칸을 더했는지 본다(빠뜨리면 그리지 않은 패킷에서 차분이 사라진다).
@@ -101,20 +101,20 @@ namespace sw
          *          위의 `_light*` 셋은 키라이트 하나로, 그림자 행렬과 앰비언트가 거기서 나옵니다.
          *          라이트 목록이 비어도 키라이트 하나로 그리는 폴백 경로이기도 합니다.
          */
-        vector<GPULight> _listLight{};
+        vector<GPULight> _lights{};
         /**
-         * @brief 라이트 프로브 볼륨들의 SH9 원소 · 반사 프로브 텍셀입니다(`LightProbeElementBuilder`). 볼륨 원소는 `_listLight` 에 있고 이 묶음의 첫 프로브를 가리킵니다.
+         * @brief 라이트 프로브 볼륨들의 SH9 원소 · 반사 프로브 텍셀입니다(`LightProbeElementBuilder`). 볼륨 원소는 `_lights` 에 있고 이 묶음의 첫 프로브를 가리킵니다.
          * @details 불변 공유 값이다 — 내용이 그대로면 프레임마다 같은 포인터라 렌더 스레드가 다시 올리지 않는다. 없으면 nullptr 입니다.
          */
         shared_ptr<const vector<float4>> _pLightProbe{};
-        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`GPULightBuffer::collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
-        vector<GPULightCookie> _listLightCookie{};
-        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`GPULightBuffer::collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
-        vector<RealtimeProbeRequest> _listRealtimeProbe{};
+        /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`GPULightBuffer::collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_lights` 원소의 `_extra.w` 에 적습니다. */
+        vector<GPULightCookie> _lightCookies{};
+        /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`GPULightBuffer::collectSceneLights`). 볼륨 원소는 `_lights` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
+        vector<RealtimeProbeRequest> _realtimeProbes{};
         /** @brief 렌즈 플레어를 단 빛들입니다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드가 주 시점에 투영해 스프라이트로 펼친다. */
-        vector<LensFlareRequest> _listLensFlare{};
+        vector<LensFlareRequest> _lensFlares{};
         /** @brief 씬의 데칼(`DecalComponent`)입니다 — 그리는 차례(`_sortOrder`, 같으면 등록 순서)로 정렬해 싣는다(`RenderPacketSceneCollector::collectLights`). */
-        vector<DecalDrawData> _listDecal{};
+        vector<DecalDrawData> _decals{};
         /** @brief 씬의 하늘(`SkyComponent`)입니다. `_bHasSky` 가 0 이면 값이 없고 스카이 패스가 그리지 않는다(배경은 SceneColor 클리어 색). */
         SkyGradient _sky{};
         /**
@@ -125,15 +125,15 @@ namespace sw
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
         FogSettings _fog{};
         /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLights`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
-        vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
+        vector<LocalFogVolumeDrawData> _localFogVolumes{};
         /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
-        vector<SmokeHoleDrawData> _listSmokeHole{};
+        vector<SmokeHoleDrawData> _smokeHoles{};
         /** @brief 씬의 가닥 머리카락(`StrandHairComponent`)입니다. 컴퓨트가 시뮬레이션하고 주 시점의 불투명 뒤에 그린다(`StrandHairRenderer`). */
-        vector<StrandHairDrawData> _listStrandHair{};
+        vector<StrandHairDrawData> _strandHairs{};
         /** @brief 물 수면 가까이에 있는 항적 원천(`WaterWakeComponent`)입니다. 렌더러가 잔물결 층을 컴퓨트로 풀어 물 셰이더가 읽는다(`WaterRippleRenderer`). */
-        vector<WaterWakeDrawData> _listWaterWake{};
+        vector<WaterWakeDrawData> _waterWakes{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
-        vector<GPULight> _listMaskVolume{};
+        vector<GPULight> _maskVolumes{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform{};
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
@@ -143,7 +143,7 @@ namespace sw
         /** @brief 이 프레임의 환경이 든 씬의 정체성입니다(`SceneEnvironmentSubsystem::getIdentity`). 바뀌면 렌더러가 지난 씬에서 쌓은 월드 공간 상태(`WaterRippleRenderer`)를 버린다. */
         IdentityToken _environmentIdentity{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
-        vector<RenderViewRequest> _listView{};
+        vector<RenderViewRequest> _viewList{};
         /**
          * @brief 화면 2D(UI, 월드 글자) 그리기 목록입니다. 렌더 스레드가 위젯을 볼 수 없으므로 이것만 넘어갑니다. 글리프 아틀라스 업로드는 차분이라 `_deltas` 에 있다.
          * @details 렌더러가 자기 것과 바꿔치기로 받습니다(`FrameRenderer::executePacket`). 저장소가 돌아 다음 프레임에 다시 쓰입니다.
@@ -158,7 +158,7 @@ namespace sw
          * @details 저장소는 남깁니다. 링을 돌며 다시 채우므로 미리보기 패킷의 스냅샷과 라이트 목록이 프레임마다 새로 할당되지 않습니다.
          *          렌더 스레드는 씬 키(`_sceneKey`)마다 따로 둔 렌더러로 그립니다(`OffscreenSceneRenderers`). 미리보기 패킷 안의 이 목록은 항상 비어 있습니다.
          */
-        vector<unique_ptr<RenderFramePacket>> _listScenePreview{};
+        vector<unique_ptr<RenderFramePacket>> _scenePreviews{};
         uint32                                _scenePreviewCount{ 0 };
         /** @brief 일회성 차분 · 알림입니다. 렌더 스레드가 받는 즉시 통째로 옮긴다(`RenderFramePacketDeltas`). 미리보기 패킷의 것은 늘 비어 있다. */
         RenderFramePacketDeltas _deltas{};
@@ -225,25 +225,25 @@ namespace sw
             _shadow.clear();
             _lightDirIntensity = float4{};
             _lightColorAmbient = float4{};
-            _listLight.clear();
+            _lights.clear();
             _pLightProbe.reset();
-            _listLightCookie.clear();
-            _listRealtimeProbe.clear();
-            _listLensFlare.clear();
-            _listDecal.clear();
+            _lightCookies.clear();
+            _realtimeProbes.clear();
+            _lensFlares.clear();
+            _decals.clear();
             _sky      = SkyGradient{};
             _skyLight = SkyLightConstants{};
             _fog      = FogSettings{};
-            _listLocalFogVolume.clear();
-            _listSmokeHole.clear();
-            _listStrandHair.clear();
-            _listWaterWake.clear();
-            _listMaskVolume.clear();
+            _localFogVolumes.clear();
+            _smokeHoles.clear();
+            _strandHairs.clear();
+            _waterWakes.clear();
+            _maskVolumes.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};
             _environmentIdentity.reset();
-            _listView.clear();
+            _viewList.clear();
             _canvas.clear();
             _mainView          = RenderViewSettings{};
             _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)

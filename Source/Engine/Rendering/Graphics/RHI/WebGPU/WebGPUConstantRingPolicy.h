@@ -38,12 +38,12 @@ namespace sw
          * @details 이번 프레임에 쓴 링은 `_retireSerial` 이 이번 프레임이라 고르지 않는다.
          */
         template <typename TRingList>
-        static uint32 findReusableRing( const TRingList& listRing, uint64 completedSerial, uint64 minCapacity )
+        static uint32 findReusableRing( const TRingList& rings, uint64 completedSerial, uint64 minCapacity )
         {
-            const uint32 count = static_cast<uint32>( listRing.size() );
+            const uint32 count = static_cast<uint32>( rings.size() );
             for ( uint32 ringIndex = 0; ringIndex < count; ++ringIndex )
             {
-                if ( listRing[ringIndex]._retireSerial <= completedSerial && listRing[ringIndex]._capacity >= minCapacity )
+                if ( rings[ringIndex]._retireSerial <= completedSerial && rings[ringIndex]._capacity >= minCapacity )
                     return ringIndex;
             }
             return count;

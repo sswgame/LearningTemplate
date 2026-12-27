@@ -102,21 +102,21 @@ SW_TEST_CASE( HoldingCellTest, ReleaseLetsOnlyOneOutAndCapacityRefuses )
 
     CustodyState        custody{ lawCatalog };
     const hashed_string keep{ "keep" };
-    vector<GameObject*> listCaptive;
+    vector<GameObject*> captives;
     for ( const utf8* pName : { "A", "B", "C", "D", "E" } )
     {
-        listCaptive.push_back( makeBody( manager, pName, float3{ 5.0f, 0.0f, 0.0f } ) );
-        SW_REQUIRE_NOT_NULL( listCaptive.back() );
+        captives.push_back( makeBody( manager, pName, float3{ 5.0f, 0.0f, 0.0f } ) );
+        SW_REQUIRE_NOT_NULL( captives.back() );
     }
     for ( size_t index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( pCell->capture( custody, *listCaptive[index], keep ) );
+        SW_EXPECT_TRUE( pCell->capture( custody, *captives[index], keep ) );
     }
-    SW_EXPECT_FALSE( pCell->capture( custody, *listCaptive[4], keep ) ); // 정원 4
-    SW_EXPECT_TRUE( custody.findStage( listCaptive[4]->getObjectID() ) == CustodyPhase::Free );
+    SW_EXPECT_FALSE( pCell->capture( custody, *captives[4], keep ) ); // 정원 4
+    SW_EXPECT_TRUE( custody.findStage( captives[4]->getObjectID() ) == CustodyPhase::Free );
 
-    SW_EXPECT_TRUE( pCell->release( *listCaptive[0] ) );
-    SW_EXPECT_FALSE( pCell->release( *listCaptive[0] ) );
+    SW_EXPECT_TRUE( pCell->release( *captives[0] ) );
+    SW_EXPECT_FALSE( pCell->release( *captives[0] ) );
     SW_EXPECT_EQUAL( 3, pCell->getCaptiveCount() );
     SW_EXPECT_EQUAL( 3, pCell->open() );
 }

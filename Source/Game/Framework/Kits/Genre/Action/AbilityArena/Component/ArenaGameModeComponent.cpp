@@ -117,14 +117,14 @@ namespace sw
 
     ArenaGameModeComponent::ArenaGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
-        , _listUnit{}
-        , _listUnitView{}
-        , _listProjectilePayload{}
-        , _listRestoredUnit{}
+        , _unitList{}
+        , _unitViews{}
+        , _projectilePayloads{}
+        , _restoredUnits{}
         , _playerObject{}
         , _autoPlay{}
         , _linkTracker{}
-        , _listPendingLinkAttack{}
+        , _pendingLinkAttacks{}
         , _damageSubscription{}
         , _bUnitsRequested{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
@@ -150,7 +150,7 @@ namespace sw
             return false;
         }
         bool bSetsKnown = true;
-        for ( const CatalogKey<AbilitySetDef>& setID : _arrAbilitySet )
+        for ( const CatalogKey<AbilitySetDef>& setID : _abilitySets )
         {
             if ( pCatalog->findAbilitySet( setID.key() ) != nullptr )
                 continue;
@@ -180,11 +180,11 @@ namespace sw
         // 웨이브 · 처치 수 · 탄 · 대기 유닛 · 초점 · 사격 수 · 유닛 번호 · 스폰 요청 깃발 · 다시 등장 시계는 상태 칸이다(`GameModeComponent::serializeState` 가 싣는다).
         // 여기는 리플렉션 밖 값인 짐(이펙트 정의 ↔ id)과 유닛 기록(파생 오브젝트)이다.
         io.header( Internal::kStateFormat );
-        for ( const SpawnRequest& request : _listPendingUnit )
+        for ( const SpawnRequest& request : _pendingUnits )
         {
             io.validate( request._type < ArenaUnitType::Count ); // 열거자 검사는 표식 `Count` 를 지나보낸다
         }
-        io.list( _listProjectilePayload, Internal::kMinCargoBytes, [&io]( ProjectilePayload& cargo )
+        io.list( _projectilePayloads, Internal::kMinCargoBytes, [&io]( ProjectilePayload& cargo )
         {
             io.value( cargo._projectileID );
             io.value( cargo._shooterUnitID );
@@ -193,24 +193,24 @@ namespace sw
         } );
         // 연계는 유닛 번호로 가리켜 다시 세운 유닛에도 이어진다.
         io.value( _linkTracker );
-        io.list( _listPendingLinkAttack, Internal::kMinLinkStrikeBytes, [&io]( PendingLinkAttack& strike )
+        io.list( _pendingLinkAttacks, Internal::kMinLinkStrikeBytes, [&io]( PendingLinkAttack& strike )
         {
             io.value( strike._targetUnitID );
             io.value( strike._attackerUnitID );
         } );
 
         // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 상태 코덱이 짝 열쇠(유닛 번호)로 싣는다(`ComponentStateCodec::captureObject`).
-        vector<RestoredUnit> listUnit;
+        vector<RestoredUnit> units;
         if ( io.isWriting() && _bStateRestored == SW_TRUE )
         {
-            listUnit = _listRestoredUnit; // 읽고 아직 세우기 전이다 — 읽은 그대로가 상태다
+            units = _restoredUnits; // 읽고 아직 세우기 전이다 — 읽은 그대로가 상태다
         }
         else if ( io.isWriting() )
         {
             const GameObjectManager* pManager = findManager();
-            for ( const ArenaUnit& unit : _listUnit )
+            for ( const ArenaUnit& unit : _unitList )
             {
-                RestoredUnit& saved        = listUnit.emplace_back();
+                RestoredUnit& saved        = units.emplace_back();
                 saved._unitID              = unit._unitID;
                 saved._type                = unit._type;
                 saved._memberID            = unit._memberID;
@@ -219,11 +219,11 @@ namespace sw
                 const MeshComponent* pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;
                 if ( pMesh != nullptr && pManager != nullptr )
                     saved._position = pManager->getWorldOrigin().toAbsolute( pMesh->getLocalPosition() );
-                if ( const ArenaUnitSnapshot* pView = VectorUtil::findBy<&ArenaUnitSnapshot::_object>( _listUnitView, unit._object ) )
+                if ( const ArenaUnitSnapshot* pView = VectorUtil::findBy<&ArenaUnitSnapshot::_object>( _unitViews, unit._object ) )
                     saved._view = *pView;
             }
         }
-        io.list( listUnit, Internal::kMinRestoredUnitBytes, [this, &io]( RestoredUnit& unit )
+        io.list( units, Internal::kMinRestoredUnitBytes, [this, &io]( RestoredUnit& unit )
         {
             io.value( unit._unitID );
             io.enumValue( unit._type, ArenaUnitType::Pet );
@@ -245,8 +245,8 @@ namespace sw
         io.end();
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _listRestoredUnit = std::move( listUnit );
-        _bStateRestored   = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
+        _restoredUnits  = std::move( units );
+        _bStateRestored = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
     }
 
     void ArenaGameModeComponent::updateGame( GameSeconds frameTime )
@@ -276,7 +276,7 @@ namespace sw
     {
         // 빙의는 틱이 끝난 뒤에 한다. 자동 플레이 스위치와 플레이어 폰을 쥔 조종자가 어긋나면 플러시를 잡는다.
         const GameObjectManager* const pManager = findManager();
-        return _listPendingUnit.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAIDriving() ) );
+        return _pendingUnits.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAIDriving() ) );
     }
 
     bool ArenaGameModeComponent::isAIDriving() const
@@ -287,18 +287,18 @@ namespace sw
 
     void ArenaGameModeComponent::onViewsDespawned()
     {
-        _listUnit.clear();
-        _listUnitView.clear();
+        _unitList.clear();
+        _unitViews.clear();
         _playerObject = GameObjectHandle{};
         _autoPlay.reset();
         if ( _bStateRestored == SW_TRUE )
             return; // 읽은 판(탄 · 짐 · 대기 · 시계 · 연계)은 그대로 두고 다음 플러시가 유닛을 다시 세운다
         // 읽지 않고 걷었다(플레이 끝) — 판을 비우고 다음 틱이 플레이어와 현재 웨이브를 다시 요청한다.
         _linkTracker.clear();
-        _listPendingLinkAttack.clear();
+        _pendingLinkAttacks.clear();
         _projectiles.clear();
-        _listProjectilePayload.clear();
-        _listPendingUnit.clear();
+        _projectilePayloads.clear();
+        _pendingUnits.clear();
         _playerRespawn.reset();
         _bUnitsRequested = SW_FALSE;
     }
@@ -308,7 +308,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const ArenaUnitSnapshot* ArenaGameModeComponent::findUnitView( GameObjectHandle object ) const
     {
-        return VectorUtil::findBy<&ArenaUnitSnapshot::_object>( _listUnitView, object );
+        return VectorUtil::findBy<&ArenaUnitSnapshot::_object>( _unitViews, object );
     }
 
     const ArenaUnitSnapshot* ArenaGameModeComponent::findNearestHostileView( GameObjectHandle from, float32 maxRange ) const
@@ -317,7 +317,7 @@ namespace sw
         if ( pFrom == nullptr )
             return nullptr;
         NearestTracker<const ArenaUnitSnapshot*, NearestTie::Last> nearest( maxRange ); // 같은 거리면 목록에서 나중 쪽
-        for ( const ArenaUnitSnapshot& candidate : _listUnitView )
+        for ( const ArenaUnitSnapshot& candidate : _unitViews )
         {
             const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || TeamAttitudeInfo::isHostileTeam( pFrom->_team, candidate._team ) == false;
             if ( bNotHostileTarget )
@@ -444,7 +444,7 @@ namespace sw
         request._type     = type;
         request._position = position;
         request._level    = level;
-        _listPendingUnit.push_back( request );
+        _pendingUnits.push_back( request );
     }
 
     void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
@@ -458,15 +458,15 @@ namespace sw
         {
             _bStateRestored = SW_FALSE;
             // 기록 차례로 세운다 — 유닛 · 보기 목록의 차례가 저장한 때와 같아야 다음 틱이 같다.
-            for ( const RestoredUnit& restored : _listRestoredUnit )
+            for ( const RestoredUnit& restored : _restoredUnits )
             {
                 spawnRestoredUnit( manager, restored );
             }
-            _listRestoredUnit.clear();
+            _restoredUnits.clear();
             // 짐의 건 쪽은 쏜 유닛의 다시 세운 몸이다(쓰러져 걷힌 유닛이면 빈 핸들 — 저장 전에도 찾지 못했다).
-            for ( ProjectilePayload& cargo : _listProjectilePayload )
+            for ( ProjectilePayload& cargo : _projectilePayloads )
             {
-                const ArenaUnit* const pShooter = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, cargo._shooterUnitID );
+                const ArenaUnit* const pShooter = VectorUtil::findBy<&ArenaUnit::_unitID>( _unitList, cargo._shooterUnitID );
                 const GameObjectHandle shooter  = pShooter != nullptr ? pShooter->_object : GameObjectHandle{};
                 for ( AbilityEffectSpec* pEffect : { &cargo._damageEffect, &cargo._extraEffect } )
                 {
@@ -478,11 +478,11 @@ namespace sw
             if ( hasRestoredDerivedState( SpawnedChildKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnType, 0 ) ) )
                 (void)_autoPlay.ensureController( manager, spawnAutoBattle );
         }
-        for ( const SpawnRequest& request : _listPendingUnit )
+        for ( const SpawnRequest& request : _pendingUnits )
         {
             (void)spawnUnit( manager, request ); // 하나가 실패해도 나머지는 스폰한다. 실패한 플레이어는 다시 등장할 시간이 지나면 다시 스폰한다.
         }
-        _listPendingUnit.clear();
+        _pendingUnits.clear();
         PawnComponent* const pPawn = findOn<PawnComponent>( _playerObject );
         if ( _autoPlay.isStale( manager, pPawn, isAIDriving() ) )
             (void)_autoPlay.sync( manager, *pPawn, isAIDriving(), spawnAutoBattle );
@@ -497,13 +497,13 @@ namespace sw
         request._position   = restored._position;
         request._memberID   = restored._memberID;
         request._unitID     = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세운 뒤 매니저가 같은 열쇠로 입힌다
-        const bool bSpawned = spawnUnit( manager, request ) && _listUnit.empty() == false && _listUnit.back()._unitID == restored._unitID;
+        const bool bSpawned = spawnUnit( manager, request ) && _unitList.empty() == false && _unitList.back()._unitID == restored._unitID;
         if ( bSpawned == false )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
             return;
         }
-        ArenaUnit& unit = _listUnit.back();
+        ArenaUnit& unit = _unitList.back();
         unit._death     = restored._death; // 모델 회전은 몸 상태(바라보는 쪽)를 입힐 때 몸이 맞춘다. 여기서는 아직 스폰 때의 중앙 쪽이다
         if ( restored._view.has_value() == false )
             return;
@@ -511,7 +511,7 @@ namespace sw
         view._object           = unit._object;
         view._unitID           = unit._unitID;
         view._type             = unit._type;
-        _listUnitView.push_back( view );
+        _unitViews.push_back( view );
         if ( unit._type == ArenaUnitType::Player && _playerObject.isValid() == false )
             _playerObject = unit._object;
     }
@@ -537,7 +537,7 @@ namespace sw
         const bool    bPlayer    = request._type == ArenaUnitType::Player;
         const bool    bEnemy     = isArenaEnemyType( request._type );
         const string& prefabPath = findUnitPrefabPath( request._type, request._memberID );
-        const utf8*   pName      = kArrArenaUnitObjectName[static_cast<size_t>( request._type )];
+        const utf8*   pName      = kArenaUnitObjectNames[static_cast<size_t>( request._type )];
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const SpawnedChildKey   orderKey            = SpawnedChildKey::make( ArenaGameModeComponentInternal::kUnitSpawnType, unitID );
@@ -557,7 +557,7 @@ namespace sw
 
         // 카탈로그는 이 컴포넌트가 정하지 않는다. 게임 서비스(`AbilityCatalog`)를 쓴다. 포인터를 박아 두면 모듈이 다시 로드된 뒤 옛 카탈로그를 가리킨다.
         // 적의 체력 · 공격력 · 이동 속도는 세트가 적지 않는다 — 몬스터 표의 행이 정한다(수치의 정본이 하나다). 플레이어는 몬스터가 아니라 세트가 다 정한다.
-        const hashed_string& setID    = _arrAbilitySet[request._type].key();
+        const hashed_string& setID    = _abilitySets[request._type].key();
         const bool           bGranted = bEnemy ? giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._type == ArenaUnitType::Caster ? _casterMonster : _gruntMonster )
                                                : pAbilitySystem->giveAbilitySet( setID );
         if ( bGranted == false )
@@ -597,7 +597,7 @@ namespace sw
         unit._memberID = request._memberID;
         if ( bPlayer == false )
             unit._controller = spawnUnitController( manager, request._type, request._memberID, unitID, *pPawn );
-        _listUnit.push_back( unit );
+        _unitList.push_back( unit );
         return true;
     }
 
@@ -673,7 +673,7 @@ namespace sw
         {
             ++memberIndex;
             const PartyMemberDef* pDef = member._bActive ? pParty->findDefinition( member._id ) : nullptr;
-            const bool            bOut = VectorUtil::containsBy<&ArenaUnit::_memberID>( _listUnit, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, member._id );
+            const bool            bOut = VectorUtil::containsBy<&ArenaUnit::_memberID>( _unitList, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _pendingUnits, member._id );
             if ( pDef == nullptr || bOut )
                 continue;
             SpawnRequest request;
@@ -681,7 +681,7 @@ namespace sw
             const float32 offset = ArenaGameModeComponentInternal::kMemberSpawnSpacing;
             request._position    = pPlayer->_position._value + float3{ offset * static_cast<float32>( memberIndex ), 0.0f, -offset };
             request._memberID    = member._id;
-            _listPendingUnit.push_back( request );
+            _pendingUnits.push_back( request );
         }
     }
 
@@ -719,30 +719,30 @@ namespace sw
         cargo._extraEffect   = request._extraEffect;
         cargo._projectileID  = _projectiles.spawn( projectile );
         cargo._shooterUnitID = request._shooterUnitID;
-        _listProjectilePayload.push_back( cargo );
+        _projectilePayloads.push_back( cargo );
         if ( request._team == kPlayerTeam )
             ++_playerShotCount;
     }
 
     const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID, uint32& inoutIndexHint ) const
     {
-        const vector<ProjectileState>& listProjectile = _projectiles.getProjectiles();
-        const size_t                   count          = listProjectile.size();
-        const size_t                   upper          = static_cast<size_t>( inoutIndexHint ) + 1 < count ? static_cast<size_t>( inoutIndexHint ) + 1 : count;
+        const vector<ProjectileState>& projectiles = _projectiles.getProjectiles();
+        const size_t                   count       = projectiles.size();
+        const size_t                   upper       = static_cast<size_t>( inoutIndexHint ) + 1 < count ? static_cast<size_t>( inoutIndexHint ) + 1 : count;
         for ( size_t index = upper; index > 0; --index )
         {
-            if ( listProjectile[index - 1]._id == projectileID )
+            if ( projectiles[index - 1]._id == projectileID )
             {
                 inoutIndexHint = static_cast<uint32>( index - 1 );
-                return &listProjectile[index - 1];
+                return &projectiles[index - 1];
             }
         }
         for ( size_t index = upper; index < count; ++index )
         {
-            if ( listProjectile[index]._id == projectileID )
+            if ( projectiles[index]._id == projectileID )
             {
                 inoutIndexHint = static_cast<uint32>( index );
-                return &listProjectile[index];
+                return &projectiles[index];
             }
         }
         return nullptr;
@@ -750,14 +750,14 @@ namespace sw
 
     void ArenaGameModeComponent::stepProjectiles( float32 deltaTime )
     {
-        const ArenaProjectileQuery query( _listUnitView, _unitRadius, _arenaHalfSize + 2.0f );
+        const ArenaProjectileQuery query( _unitViews, _unitRadius, _arenaHalfSize + 2.0f );
         GameObjectManager*         pManager = findMutableManager();
         for ( const ProjectileEvent& event : _projectiles.step( deltaTime, query ) )
         {
             const uint32             projectileID = event._projectile._id;
             const bool               bUnitHit     = event._type == ProjectileEvent::Type::Hit && event._hit._type == ProjectileHitType::Target && pManager != nullptr;
             const ArenaUnitSnapshot* pVictim      = bUnitHit ? query.findView( event._hit._other ) : nullptr;
-            const ProjectilePayload* pCargo       = pVictim != nullptr ? VectorUtil::findBy<&ProjectilePayload::_projectileID>( _listProjectilePayload, projectileID ) : nullptr;
+            const ProjectilePayload* pCargo       = pVictim != nullptr ? VectorUtil::findBy<&ProjectilePayload::_projectileID>( _projectilePayloads, projectileID ) : nullptr;
             if ( pCargo != nullptr )
                 ArenaGameModeComponentInternal::applyPayload( *pManager, pVictim->_object, pCargo->_damageEffect, pCargo->_extraEffect, event );
             if ( event._projectile._bAlive == SW_FALSE )
@@ -767,9 +767,9 @@ namespace sw
 
     void ArenaGameModeComponent::removePayload( uint32 projectileID )
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&ProjectilePayload::_projectileID>( _listProjectilePayload, projectileID );
+        const optional<size_t> index = VectorUtil::findIndexBy<&ProjectilePayload::_projectileID>( _projectilePayloads, projectileID );
         if ( index.has_value() )
-            VectorUtil::removeAtSwap( _listProjectilePayload, *index );
+            VectorUtil::removeAtSwap( _projectilePayloads, *index );
     }
 
     // ------------------------------------------------------------------------------
@@ -783,16 +783,16 @@ namespace sw
         uint32 aliveEnemyCount    = 0;
         bool   bAnyEnemyLingering = false;
         // 정리한 유닛은 표시했다가 한 번에 뺀다(순서는 그대로 뒤에서부터 돈다). 정리가 없는 프레임(거의 전부)은 표시 목록을 만들지 않는다.
-        vector<uint8> listRetired;
+        vector<uint8> retiredList;
         const auto    markRetired = [&]( size_t unitIndex )
         {
-            if ( listRetired.empty() )
-                listRetired.assign( _listUnit.size(), 0 );
-            listRetired[unitIndex] = 1;
+            if ( retiredList.empty() )
+                retiredList.assign( _unitList.size(), 0 );
+            retiredList[unitIndex] = 1;
         };
-        for ( size_t unitIndex = _listUnit.size(); unitIndex > 0; --unitIndex )
+        for ( size_t unitIndex = _unitList.size(); unitIndex > 0; --unitIndex )
         {
-            ArenaUnit&              unit           = _listUnit[unitIndex - 1];
+            ArenaUnit&              unit           = _unitList[unitIndex - 1];
             GameObject*             pObject        = pManager->resolveGameObject( unit._object );
             AbilitySystemComponent* pAbilitySystem = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
             const bool              bDismissed     = unit._memberID.empty() == false && isMemberOut( unit._memberID ) == false;
@@ -839,9 +839,9 @@ namespace sw
             if ( isArenaEnemyType( unit._type ) )
                 ++aliveEnemyCount;
         }
-        if ( listRetired.empty() == false )
-            (void)VectorUtil::removeMarked( _listUnit, listRetired );
-        const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
+        if ( retiredList.empty() == false )
+            (void)VectorUtil::removeMarked( _unitList, retiredList );
+        const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _pendingUnits.empty();
         if ( bWaveCleared )
             requestWave( true );
     }
@@ -866,26 +866,26 @@ namespace sw
         const bool bIgnored = _bApplyingLink == SW_TRUE || _linkEffect.empty() || event._bKilled == SW_TRUE;
         if ( bIgnored )
             return;
-        const ArenaUnit* const pAttacker  = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._instigator );
-        const ArenaUnit* const pTarget    = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._target );
+        const ArenaUnit* const pAttacker  = VectorUtil::findBy<&ArenaUnit::_object>( _unitList, event._instigator );
+        const ArenaUnit* const pTarget    = VectorUtil::findBy<&ArenaUnit::_object>( _unitList, event._target );
         const bool             bBothUnits = pAttacker != nullptr && pTarget != nullptr;
         if ( bBothUnits == false || isArenaEnemyType( pTarget->_type ) == false )
             return;
         const bool bPartySide = pAttacker->_type == ArenaUnitType::Player || pAttacker->_type == ArenaUnitType::Companion;
         if ( bPartySide && _linkTracker.record( pTarget->_unitID, pAttacker->_unitID ) )
-            _listPendingLinkAttack.push_back( PendingLinkAttack{ pTarget->_unitID, pAttacker->_unitID } );
+            _pendingLinkAttacks.push_back( PendingLinkAttack{ pTarget->_unitID, pAttacker->_unitID } );
     }
 
     void ArenaGameModeComponent::applyLinkStrikes( float32 deltaTime )
     {
         _linkTracker.advance( deltaTime, _linkWindow.toSecondsFloat32() );
         GameObjectManager* const pManager = findMutableManager();
-        if ( pManager == nullptr || _listPendingLinkAttack.empty() )
+        if ( pManager == nullptr || _pendingLinkAttacks.empty() )
             return;
-        for ( const PendingLinkAttack& strike : _listPendingLinkAttack )
+        for ( const PendingLinkAttack& strike : _pendingLinkAttacks )
         {
-            const ArenaUnit* const        pAttackerUnit   = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._attackerUnitID );
-            const ArenaUnit* const        pTargetUnit     = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._targetUnitID );
+            const ArenaUnit* const        pAttackerUnit   = VectorUtil::findBy<&ArenaUnit::_unitID>( _unitList, strike._attackerUnitID );
+            const ArenaUnit* const        pTargetUnit     = VectorUtil::findBy<&ArenaUnit::_unitID>( _unitList, strike._targetUnitID );
             GameObject* const             pAttacker       = pAttackerUnit != nullptr ? pManager->resolveGameObject( pAttackerUnit->_object ) : nullptr;
             GameObject* const             pTarget         = pTargetUnit != nullptr ? pManager->resolveGameObject( pTargetUnit->_object ) : nullptr;
             AbilitySystemComponent* const pAttackerSystem = pAttacker != nullptr ? pAttacker->getComponent<AbilitySystemComponent>() : nullptr;
@@ -902,14 +902,14 @@ namespace sw
             _bApplyingLink = SW_FALSE;
             ++_linkCount;
         }
-        _listPendingLinkAttack.clear();
+        _pendingLinkAttacks.clear();
     }
 
     void ArenaGameModeComponent::grantCompanionExperience( GameObjectManager& manager )
     {
         if ( _companionKillExperience <= 0 )
             return;
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const ArenaUnit& unit : _unitList )
         {
             if ( unit._type != ArenaUnitType::Companion || unit._death.has_value() )
                 continue;
@@ -924,7 +924,7 @@ namespace sw
     {
         // 이번 프레임의 스냅샷이다. 유닛과 투사체가 뒤 그룹에서 읽으며 틱 전 위치다(틱 안의 쓰기는 틱이 끝난 뒤에 보인다). 이번 프레임 위치가 필요한 쪽은
         // 트랜스폼을 읽는다. 조종자의 판단은 다음 틱 전에(`tryGetUnitPosition`), 카메라는 물리 뒤 단계에서 읽는다.
-        _listUnitView.clear();
+        _unitViews.clear();
         _playerObject               = GameObjectHandle{};
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
@@ -935,7 +935,7 @@ namespace sw
         static constexpr HashedNameLiteral kEnemyTeamTag{ "Team.Enemy" };
         const TagID                        playerTeamTag = TagRegistry::requireNative( kPlayerTeamTag ); // 유닛마다 이름으로 찾지 않는다
         const TagID                        enemyTeamTag  = TagRegistry::requireNative( kEnemyTeamTag );
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const ArenaUnit& unit : _unitList )
         {
             GameObject*                   pObject        = pManager->resolveGameObject( unit._object );
             const MeshComponent*          pMesh          = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -952,7 +952,7 @@ namespace sw
                 view._team = kPlayerTeam;
             else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( enemyTeamTag ) )
                 view._team = kEnemyTeam;
-            _listUnitView.push_back( view );
+            _unitViews.push_back( view );
             if ( unit._type == ArenaUnitType::Player && bFocusSet == false )
             {
                 _playerFocus  = pMesh->getWorldPosition();
@@ -964,7 +964,7 @@ namespace sw
 
     void ArenaGameModeComponent::updatePlayerRespawn( float32 deltaTime )
     {
-        const bool bPlayerPresent = hasPendingUnit( ArenaUnitType::Player ) || VectorUtil::containsBy<&ArenaUnit::_type>( _listUnit, ArenaUnitType::Player );
+        const bool bPlayerPresent = hasPendingUnit( ArenaUnitType::Player ) || VectorUtil::containsBy<&ArenaUnit::_type>( _unitList, ArenaUnitType::Player );
         if ( bPlayerPresent )
         {
             _playerRespawn.reset();
@@ -985,7 +985,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const ArenaUnit& unit : _unitList )
         {
             const GameObject*             pObject        = unit._type == ArenaUnitType::Player ? pManager->resolveGameObject( unit._object ) : nullptr;
             const AbilitySystemComponent* pAbilitySystem = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
@@ -998,12 +998,12 @@ namespace sw
             const int32 health = static_cast<int32>( *healthValue );
             const int32 mana   = static_cast<int32>( *manaValue );
             SW_LOG_INFO_ID( "ArenaGameMode.WaveKillsPlayerHP", "[Arena] wave %# · kills %# · player HP %# · MP %# · units %# · projectiles %#", _wave, _killCount, health, mana,
-                            static_cast<uint32>( _listUnit.size() ), static_cast<uint32>( _projectiles.getProjectiles().size() ) );
+                            static_cast<uint32>( _unitList.size() ), static_cast<uint32>( _projectiles.getProjectiles().size() ) );
         }
     }
 
     bool ArenaGameModeComponent::hasPendingUnit( ArenaUnitType type ) const
     {
-        return VectorUtil::containsBy<&SpawnRequest::_type>( _listPendingUnit, type );
+        return VectorUtil::containsBy<&SpawnRequest::_type>( _pendingUnits, type );
     }
 } // namespace sw

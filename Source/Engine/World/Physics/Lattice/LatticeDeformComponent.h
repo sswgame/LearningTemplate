@@ -44,10 +44,10 @@ namespace sw
         void applyHit( const float3& sourcePosition );
         /** @brief 누름 곡선을 처음부터 다시 틉니다. 키가 없으면 아무것도 하지 않습니다. */
         void playSquash();
-        /** @brief 용수철 · 곡선을 @p deltaSeconds 만큼 보냅니다. @p listAcceleration 은 제어점마다의 바깥 가속(상자 비율/s²)이며 비면 0 입니다. */
-        void step( float32 deltaSeconds, const vector<float3>& listAcceleration );
+        /** @brief 용수철 · 곡선을 @p deltaSeconds 만큼 보냅니다. @p accelerations 은 제어점마다의 바깥 가속(상자 비율/s²)이며 비면 0 입니다. */
+        void step( float32 deltaSeconds, const vector<float3>& accelerations );
         /** @brief 지금 제어점(정규 좌표) — 항등 격자 + 용수철 변위 + 곡선 누름입니다. */
-        void rebuildControlPoints( vector<float3>& outListPoint ) const;
+        void rebuildControlPoints( vector<float3>& outPoints ) const;
         /** @brief 해상도에 맞춰 변위 · 속도를 0 으로 둡니다. */
         void resetLattice();
         /** @brief 지금 가장 크게 움직인 제어점의 용수철 변위(상자 비율)입니다. */
@@ -60,7 +60,7 @@ namespace sw
         /** @brief 월드 벡터를 메시 로컬을 거쳐 상자 비율로 바꿉니다(회전 · 비균등 배율 반영, 두께 0 인 축은 0). */
         static float3 toBoxRatio( const float3& worldVector, const float4x4& world, const float3& boxSize );
         /** @brief 걸 변형 프로그램을 만듭니다(상자 @p box 는 메시 로컬). */
-        static void rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram );
+        static void rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points, vector<float4>& outPrograms );
 
     private:
         int32 getCountX() const;
@@ -71,7 +71,7 @@ namespace sw
         /** @brief 원본 메시의 CPU 정점을 복사해 GPU 변형용 메시로 바꿔 끼웁니다. 아직 읽는 중이거나 받지 않는 메시면 false 입니다. */
         [[nodiscard]] bool attachMesh( MeshComponent& meshComponent );
         /** @brief 힘장에서 제어점마다의 가속을 구합니다. 미는 힘이 하나도 없으면 false 입니다(목록은 비었거나 모두 0). */
-        [[nodiscard]] bool collectAcceleration( vector<float3>& outListAcceleration ) const;
+        [[nodiscard]] bool collectAcceleration( vector<float3>& outAccelerations ) const;
         /** @brief 지금 제어점으로 프로그램을 다시 겁니다(틱 뒤 게임 스레드). */
         void uploadProgram();
 
@@ -110,11 +110,11 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Tooltip = "Largest control point offset seen so far" )
         float32 _peakOffset{ 0.0f };
         PROPERTY( Transient )
-        vector<float3> _listOffset;
+        vector<float3> _offsets;
         PROPERTY( Transient )
-        vector<float3> _listVelocity;
+        vector<float3> _velocities;
         PROPERTY( Transient )
-        vector<float3> _listAcceleration; ///< 이번 틱의 제어점 가속(할당을 틱마다 다시 쓴다)
+        vector<float3> _accelerations; ///< 이번 틱의 제어점 가속(할당을 틱마다 다시 쓴다)
         PROPERTY( Transient )
         shared_ptr<Mesh> _sourceMesh;
         PROPERTY( Transient )

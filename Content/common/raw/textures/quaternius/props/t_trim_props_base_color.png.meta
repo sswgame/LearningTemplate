@@ -1,9 +1,9 @@
 <AssetMeta _guid="68850f86e650a35e887bb56d42fed281" _source="t_trim_props_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="4e28744d7231d715d4c2c8cf4dc3d8e4" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

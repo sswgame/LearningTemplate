@@ -57,9 +57,9 @@ namespace sw
                 return *this;
             }
 
-            CharT*       data() noexcept { return isHeap() ? _heap._pData : _arrSmall; }
-            const CharT* data() const noexcept { return isHeap() ? _heap._pData : _arrSmall; }
-            size_t       size() const noexcept { return isHeap() ? _heap._size : kSmallCapacity - static_cast<size_t>( _arrSmall[kSmallCapacity] ); }
+            CharT*       data() noexcept { return isHeap() ? _heap._pData : _smallArray; }
+            const CharT* data() const noexcept { return isHeap() ? _heap._pData : _smallArray; }
+            size_t       size() const noexcept { return isHeap() ? _heap._size : kSmallCapacity - static_cast<size_t>( _smallArray[kSmallCapacity] ); }
             size_t       capacity() const noexcept { return isHeap() ? ( _heap._capacityAndFlag & ~kHeapFlag ) : kSmallCapacity; }
             /** @brief 널 문자 한 칸 · 힙 표식 한 비트를 뺀 가장 긴 글자 수입니다. */
             static constexpr size_t max_size() noexcept { return ( kHeapFlag - 1 ) / sizeof( CharT ) - 1; }
@@ -113,7 +113,7 @@ namespace sw
                     CharT* const pOld        = _heap._pData;
                     const size_t oldCapacity = capacity();
                     setEmpty();
-                    copyChars( _arrSmall, pOld, size );
+                    copyChars( _smallArray, pOld, size );
                     setSize( size );
                     deallocate( pOld, oldCapacity );
                 }
@@ -167,10 +167,10 @@ namespace sw
 
             void swap( StringStorage& other ) noexcept
             {
-                CharT arrTemp[kSmallCount];
-                Memory::copy( arrTemp, _arrSmall, sizeof( Heap ) );
-                Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
-                Memory::copy( other._arrSmall, arrTemp, sizeof( Heap ) );
+                CharT temps[kSmallCount];
+                Memory::copy( temps, _smallArray, sizeof( Heap ) );
+                Memory::copy( _smallArray, other._smallArray, sizeof( Heap ) );
+                Memory::copy( other._smallArray, temps, sizeof( Heap ) );
             }
 
         private:
@@ -189,14 +189,14 @@ namespace sw
             static constexpr size_t kRoundMask     = sizeof( CharT ) < 16 ? 16 / sizeof( CharT ) - 1 : 0;      ///< 널 문자까지 16 바이트 단위로 잡는다(할당자 최소 정렬)
 
             // 짧은 글이면 남은 칸 수가 마지막 글자 칸(최대 23)이라 맨 위 비트가 늘 0 이다. 객체의 바이트를 보는 것이라 어느 칸이 살아 있어도 된다.
-            bool isHeap() const noexcept { return static_cast<int8>( reinterpret_cast<const uint8*>( &_arrSmall )[sizeof( Heap ) - 1] ) < 0; }
+            bool isHeap() const noexcept { return static_cast<int8>( reinterpret_cast<const uint8*>( &_smallArray )[sizeof( Heap ) - 1] ) < 0; }
 
             /** @brief 빈 짧은 글로 둡니다(버퍼를 놓지 않는다). */
             void setEmpty() noexcept
             {
-                _heap                     = Heap{ nullptr, 0, 0 }; // 칸을 통째로 옮기므로(take · swap) 안 쓰는 글자도 정해 둔다
-                _arrSmall[0]              = CharT();
-                _arrSmall[kSmallCapacity] = static_cast<CharT>( kSmallCapacity );
+                _heap                       = Heap{ nullptr, 0, 0 }; // 칸을 통째로 옮기므로(take · swap) 안 쓰는 글자도 정해 둔다
+                _smallArray[0]              = CharT();
+                _smallArray[kSmallCapacity] = static_cast<CharT>( kSmallCapacity );
             }
 
             /** @brief 글자 수를 적고 널 문자를 둡니다. @p count 는 용량 이하다. */
@@ -208,8 +208,8 @@ namespace sw
                     _heap._pData[count] = CharT();
                     return;
                 }
-                _arrSmall[kSmallCapacity] = static_cast<CharT>( kSmallCapacity - count );
-                _arrSmall[count]          = CharT(); // 꽉 찼으면 남은 칸 수(0)와 같은 칸이다
+                _smallArray[kSmallCapacity] = static_cast<CharT>( kSmallCapacity - count );
+                _smallArray[count]          = CharT(); // 꽉 찼으면 남은 칸 수(0)와 같은 칸이다
             }
 
             void setHeap( CharT* pData, size_t count, size_t capacity ) noexcept
@@ -243,7 +243,7 @@ namespace sw
             /** @brief @p other 의 칸을 통째로 가져오고 빈 글로 둡니다. 이 객체의 버퍼는 미리 놓았거나 없다. */
             void take( StringStorage& other ) noexcept
             {
-                Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
+                Memory::copy( _smallArray, other._smallArray, sizeof( Heap ) );
                 other.setEmpty();
             }
 
@@ -260,7 +260,7 @@ namespace sw
             union
             {
                 Heap  _heap;
-                CharT _arrSmall[kSmallCount]; ///< 마지막 칸은 남은 칸 수(꽉 차면 널 문자)
+                CharT _smallArray[kSmallCount]; ///< 마지막 칸은 남은 칸 수(꽉 차면 널 문자)
             };
         };
     } // namespace internal

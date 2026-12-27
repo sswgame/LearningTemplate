@@ -47,7 +47,7 @@ namespace sw
         SecretValueSample _inner{};
 
         PROPERTY()
-        vector<SecretValueSample> _listInner{};
+        vector<SecretValueSample> _innerList{};
     };
 
     /** @brief 이름 · 강제 변환 샘플의 열거형입니다. */
@@ -125,7 +125,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<string> _listText;
+        vector<string> _texts;
 
         PROPERTY()
         SerializerSamplePart _part;
@@ -176,7 +176,7 @@ namespace sw
         float3 _offset{};
 
         PROPERTY( Min = 0 )
-        vector<UnixMilliseconds> _listOpenAt;
+        vector<UnixMilliseconds> _openAtList;
     };
 
     /** @brief 길이 상한(`MaxCount`)이 있는 글 · 목록 칸 샘플입니다(`ValueSerializerTest.MaxCountRejectsLongerValuesOnRead`). */
@@ -189,9 +189,9 @@ namespace sw
         string _name;
 
         PROPERTY( MaxCount = 2 )
-        vector<int32> _listValue;
+        vector<int32> _valueList;
 
         PROPERTY()
-        vector<int32> _listFree;
+        vector<int32> _freeList;
     };
 } // namespace sw

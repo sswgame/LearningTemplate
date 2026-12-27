@@ -94,10 +94,10 @@ namespace sw::editor
                 subject._pPopupID  = "CompCtx";
                 subject._type      = EditorCommandTargetType::Component;
                 subject._hoveredID = componentID;
-                vector<uint64> listSelectedID;
+                vector<uint64> selectedIDs;
                 if ( selectedComponentID != 0 )
-                    listSelectedID.push_back( selectedComponentID );
-                subject._pListSelectedID = &listSelectedID;
+                    selectedIDs.push_back( selectedComponentID );
+                subject._pSelectedIDs = &selectedIDs;
                 (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
             }
 
@@ -105,14 +105,14 @@ namespace sw::editor
              * @brief 오브젝트 행의 맥락 메뉴입니다. 항목은 명령 등록부의 오브젝트 메뉴(`EditorGameObjectCommands.cpp` 와 아래 계층 창 항목)이고, 대상은 선택 전체다(R3).
              * @details 선택 밖 행에서 열면 그 행만 고른다(R2). 열기 · 대상 · 빈 팝업 규칙은 `EditorInputGUI::drawContextMenu` 한 곳이 정한다.
              */
-            static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& listSelectedObjectID )
+            static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& selectedObjectIDs )
             {
                 EditorContextMenuSubject subject{};
-                subject._pPopupID        = "GOCtx";
-                subject._type            = EditorCommandTargetType::GameObject;
-                subject._hoveredID       = objectID;
-                subject._pListSelectedID = &listSelectedObjectID;
-                subject._selectOnly      = &HierarchyCommands::selectOnlyObject;
+                subject._pPopupID     = "GOCtx";
+                subject._type         = EditorCommandTargetType::GameObject;
+                subject._hoveredID    = objectID;
+                subject._pSelectedIDs = &selectedObjectIDs;
+                subject._selectOnly   = &HierarchyCommands::selectOnlyObject;
                 (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
             }
 
@@ -138,12 +138,12 @@ namespace sw::editor
                     return;
                 HierarchySelectSameMenu menu{};
                 HierarchyViewModel::collectSelectSameMenu( objectID, menu );
-                for ( uint32 itemIndex = 0; itemIndex < menu._listItem.size(); ++itemIndex )
+                for ( uint32 itemIndex = 0; itemIndex < menu._itemList.size(); ++itemIndex )
                 {
                     if ( itemIndex == menu._typeCount )
                         ImGui::Separator(); // 종류와 태그 사이
-                    if ( EditorWidgets::drawMenuItem( { menu._listItem[itemIndex]._label.c_str() } ) )
-                        HierarchyViewModel::selectAllWith( menu._listItem[itemIndex] );
+                    if ( EditorWidgets::drawMenuItem( { menu._itemList[itemIndex]._label.c_str() } ) )
+                        HierarchyViewModel::selectAllWith( menu._itemList[itemIndex] );
                 }
             }
 
@@ -189,8 +189,8 @@ namespace sw::editor
     HierarchyPanel::HierarchyPanel()
         : _viewModel{}
         , _state{}
-        , _listOpenNode{}
-        , _listTypeFilterName{}
+        , _openNodes{}
+        , _typeFilterNames{}
         , _lastDrawnRootID{ 0 }
         , _filterBuffer{}
         , _renameBuffer{}
@@ -268,7 +268,7 @@ namespace sw::editor
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
             if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
             {
-                _viewModel.collectTypeFilterNames( _listTypeFilterName ); // 여는 때 한 번 — 씬 전체를 훑는다
+                _viewModel.collectTypeFilterNames( _typeFilterNames ); // 여는 때 한 번 — 씬 전체를 훑는다
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
             }
             EditorAutomationTags::record( "hierarchy.typeFilter" );
@@ -278,7 +278,7 @@ namespace sw::editor
                     _filterBuffer.clear();
                 EditorAutomationTags::record( "hierarchy.typeFilter.all" );
                 ImGui::Separator();
-                for ( const string& typeName : _listTypeFilterName )
+                for ( const string& typeName : _typeFilterNames )
                 {
                     // 잘린 `t:` 거르개는 다른 종류를 거르거나 아무것도 못 찾는다 — 넘치면 거르개를 비우고 알린다
                     if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) && formatInto( _filterBuffer, "t:%#", typeName ).isTruncated() )
@@ -308,7 +308,7 @@ namespace sw::editor
             EditorWidgets::dummy( EditorSize{ EditorWidth::inherit(), EditorHeight::measured( pendingHeight - rowSpacing ) } ); // Dummy 도 줄 간격을 더한다
             pendingHeight = 0.0f;
         };
-        for ( const HierarchyRowEntry& entry : _state._listEntry )
+        for ( const HierarchyRowEntry& entry : _state._entryList )
         {
             if ( entry.isSkippedRun() )
             {
@@ -316,11 +316,11 @@ namespace sw::editor
                 continue;
             }
             // 이번 프레임에 접은 행의 자식은 아직 목록에 있지만 그 깊이가 열려 있지 않다 — 다음 gather 에서 빠진다.
-            if ( entry._depth > _listOpenNode.size() )
+            if ( entry._depth > _openNodes.size() )
                 continue;
-            while ( _listOpenNode.size() > entry._depth )
+            while ( _openNodes.size() > entry._depth )
             {
-                _listOpenNode.pop_back();
+                _openNodes.pop_back();
             }
 
             const float32 rowHeight = entry._type == HierarchyRowType::Object ? stride._object : stride._component;
@@ -334,7 +334,7 @@ namespace sw::editor
                 pendingHeight += rowHeight;
                 // 화면 밖의 펼친 행(보이는 행의 조상) — 그리지 않고 깊이만 연다. 트리 노드가 열릴 때 넣는 id 와 같다(라벨의 id).
                 if ( bOpenEntry )
-                    _listOpenNode.push_back( EditorWidgets::pushHiddenTreeNode( entry._label.c_str() ) );
+                    _openNodes.push_back( EditorWidgets::pushHiddenTreeNode( entry._label.c_str() ) );
                 continue;
             }
 
@@ -343,7 +343,7 @@ namespace sw::editor
             {
                 ScopedEditorTreeNode node = drawObjectRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
-                    _listOpenNode.push_back( std::move( node ) );
+                    _openNodes.push_back( std::move( node ) );
                 if ( entry._depth == 0 )
                 {
                     ++drawnRootCount;
@@ -354,7 +354,7 @@ namespace sw::editor
             {
                 ScopedEditorTreeNode node = drawSceneComponentRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
-                    _listOpenNode.push_back( std::move( node ) );
+                    _openNodes.push_back( std::move( node ) );
             }
             else
             {
@@ -362,9 +362,9 @@ namespace sw::editor
             }
         }
         flushPending();
-        while ( _listOpenNode.empty() == false )
+        while ( _openNodes.empty() == false )
         {
-            _listOpenNode.pop_back();
+            _openNodes.pop_back();
         }
         _drawnRootCount  = drawnRootCount;
         _lastDrawnRootID = lastDrawnRootID;
@@ -426,7 +426,7 @@ namespace sw::editor
             if ( EditorInputGUI::wasItemClickedWithoutDrag() )
                 _viewModel.clickRow( entry._id, SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() ) );
             drawInlineRename( entry );
-            HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
+            HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._selectedObjectIDs );
             HierarchyPanelInternal::drawRowDragDrop( _viewModel, entry );
         }
         return ScopedEditorTreeNode( std::move( node ) );
@@ -490,9 +490,9 @@ namespace sw::editor
         handleHierarchyShortcuts();
         // 빈 곳 메뉴 — 같은 오브젝트 메뉴를 선택 그대로 연다(R2: 빈 곳은 선택을 바꾸지 않는다, R3: 대상은 선택 전체). 만들기 · 붙여 넣기는 선택이 없어도 켜진다.
         EditorContextMenuSubject subject{};
-        subject._pPopupID        = "HierarchyEmptyCtx";
-        subject._type            = EditorCommandTargetType::GameObject;
-        subject._pListSelectedID = &_state._listSelectedObjectID;
+        subject._pPopupID     = "HierarchyEmptyCtx";
+        subject._type         = EditorCommandTargetType::GameObject;
+        subject._pSelectedIDs = &_state._selectedObjectIDs;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 

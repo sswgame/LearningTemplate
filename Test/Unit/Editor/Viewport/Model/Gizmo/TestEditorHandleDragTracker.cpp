@@ -19,58 +19,58 @@ namespace
     using TestDragTracker = sw::editor::EditorHandleDragTracker<TestDragHandle>;
     using sw::editor::EditorDragCommandType;
 
-    bool isType( const sw::vector<TestDragCommand>& listCommand, size_t index, EditorDragCommandType type )
+    bool isType( const sw::vector<TestDragCommand>& commands, size_t index, EditorDragCommandType type )
     {
-        return index < listCommand.size() && listCommand[index]._type == type;
+        return index < commands.size() && commands[index]._type == type;
     }
 } // namespace
 
 SW_TEST_CASE( EditorHandleDragTrackerTest, PressDragReleaseIsCaptureDragCommittedEnd )
 {
     TestDragTracker             tracker;
-    sw::vector<TestDragCommand> listCommand;
+    sw::vector<TestDragCommand> commands;
     TestDragHandle              handle{};
     handle._index = 2;
-    tracker.press( sw::GameObjectHandle::make( 7, 0 ), handle, listCommand );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::Capture ) );
+    tracker.press( sw::GameObjectHandle::make( 7, 0 ), handle, commands );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isType( commands, 0, EditorDragCommandType::Capture ) );
     SW_EXPECT_TRUE( tracker.isDragging() );
 
-    listCommand.clear();
+    commands.clear();
     const sw::Ray ray{};
-    SW_EXPECT_TRUE( tracker.step( true, true, &ray, listCommand ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::Drag ) );
-    SW_EXPECT_EQUAL( uint32{ 2 }, listCommand[0]._handle._index );
-    SW_EXPECT_EQUAL( uint64{ 7 }, listCommand[0]._object.objectID() );
+    SW_EXPECT_TRUE( tracker.step( true, true, &ray, commands ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isType( commands, 0, EditorDragCommandType::Drag ) );
+    SW_EXPECT_EQUAL( uint32{ 2 }, commands[0]._handle._index );
+    SW_EXPECT_EQUAL( uint64{ 7 }, commands[0]._object.objectID() );
 
-    listCommand.clear();
-    SW_EXPECT_FALSE( tracker.step( true, false, &ray, listCommand ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::End ) );
-    SW_EXPECT_TRUE( listCommand[0]._bCommit );
+    commands.clear();
+    SW_EXPECT_FALSE( tracker.step( true, false, &ray, commands ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isType( commands, 0, EditorDragCommandType::End ) );
+    SW_EXPECT_TRUE( commands[0]._bCommit );
     SW_EXPECT_FALSE( tracker.isDragging() );
 }
 
 SW_TEST_CASE( EditorHandleDragTrackerTest, LostTargetEndsWithoutCommit )
 {
     TestDragTracker             tracker;
-    sw::vector<TestDragCommand> listCommand;
-    tracker.press( sw::GameObjectHandle::make( 3, 0 ), TestDragHandle{}, listCommand );
-    listCommand.clear();
-    SW_EXPECT_FALSE( tracker.step( false, true, nullptr, listCommand ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::End ) );
-    SW_EXPECT_FALSE( listCommand[0]._bCommit );
+    sw::vector<TestDragCommand> commands;
+    tracker.press( sw::GameObjectHandle::make( 3, 0 ), TestDragHandle{}, commands );
+    commands.clear();
+    SW_EXPECT_FALSE( tracker.step( false, true, nullptr, commands ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, commands.size() );
+    SW_EXPECT_TRUE( isType( commands, 0, EditorDragCommandType::End ) );
+    SW_EXPECT_FALSE( commands[0]._bCommit );
 }
 
 SW_TEST_CASE( EditorHandleDragTrackerTest, IdleStepSendsNothing )
 {
     TestDragTracker             tracker;
-    sw::vector<TestDragCommand> listCommand;
-    SW_EXPECT_TRUE( tracker.step( true, true, nullptr, listCommand ) );
-    SW_EXPECT_FALSE( tracker.step( false, false, nullptr, listCommand ) );
-    SW_EXPECT_TRUE( listCommand.empty() );
+    sw::vector<TestDragCommand> commands;
+    SW_EXPECT_TRUE( tracker.step( true, true, nullptr, commands ) );
+    SW_EXPECT_FALSE( tracker.step( false, false, nullptr, commands ) );
+    SW_EXPECT_TRUE( commands.empty() );
 }
 
 SW_TEST_FILE_END()

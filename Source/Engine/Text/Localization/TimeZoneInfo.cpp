@@ -72,12 +72,12 @@ namespace sw
 
     void TimeZoneTable::validate( ValidationContext& context ) const
     {
-        for ( size_t index = 0; index < _listZone.size(); ++index )
+        for ( size_t index = 0; index < _zones.size(); ++index )
         {
-            const string& name = _listZone[index]._name;
+            const string& name = _zones[index]._name;
             if ( name.empty() )
                 context.addError( "TimeZoneTable.EmptyName", "[Localization] Time zone #%# has an empty name", index );
-            else if ( findZone( name ) != &_listZone[index] )
+            else if ( findZone( name ) != &_zones[index] )
                 context.addError( "TimeZoneTable.DuplicateName", "[Localization] Time zone '%#' is listed twice", name.c_str() );
         }
         if ( findZone( "UTC" ) == nullptr )
@@ -86,7 +86,7 @@ namespace sw
 
     const TimeZoneInfo* TimeZoneTable::findZone( string_view zoneName ) const
     {
-        return VectorUtil::findBy<&TimeZoneInfo::_name>( _listZone, zoneName );
+        return VectorUtil::findBy<&TimeZoneInfo::_name>( _zones, zoneName );
     }
 
     int32 TimeZoneInfo::computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone )

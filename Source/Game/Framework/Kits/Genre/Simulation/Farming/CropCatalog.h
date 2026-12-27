@@ -32,7 +32,7 @@ namespace sw
     /**
      * @brief 작물 한 종입니다.
      * @details 물을 준 날에만 하루씩 자란다. `_growthDays` 번 자라면 거둘 수 있고, `_regrowDays` 가 0 이 아니면 거둔 뒤에도 남아 그만큼 다시 자란다
-     *          (토마토, 옥수수). 자라는 계절(`_listSeason`, 시계의 계절 이름) 밖으로 계절이 바뀌면 시든다.
+     *          (토마토, 옥수수). 자라는 계절(`_seasons`, 시계의 계절 이름) 밖으로 계절이 바뀌면 시든다.
      */
     REFLECT()
     struct CropDef
@@ -61,10 +61,10 @@ namespace sw
         SRGBColor _color{ 0.3f, 0.7f, 0.3f, 1.0f }; ///< 다 자란 작물의 색(`color="r,g,b,a"`). 적지 않으면 초록이다
 
         PROPERTY( Name = "seasons", Required )
-        vector<hashed_string> _listSeason{}; ///< 자라는 계절이다(`seasons`). 시계의 계절 이름이며 `WorldClockRules::_listSeason` 과 같다
+        vector<hashed_string> _seasons{}; ///< 자라는 계절이다(`seasons`). 시계의 계절 이름이며 `WorldClockRules::_seasons` 과 같다
 
         /** @brief @p season 에 자라면 true 를 반환합니다. */
-        bool canGrowIn( const hashed_string& season ) const { return VectorUtil::contains( _listSeason, season ); }
+        bool canGrowIn( const hashed_string& season ) const { return VectorUtil::contains( _seasons, season ); }
     };
 
     /**
@@ -93,7 +93,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "seasons" )
-        vector<hashed_string> _listKnownSeason{}; ///< 작물이 적을 수 있는 계절. 비면 검사하지 않는다
+        vector<hashed_string> _knownSeasons{}; ///< 작물이 적을 수 있는 계절. 비면 검사하지 않는다
         PROPERTY( Required )
         hashed_string _currency{}; ///< 가격이 매겨진 통화
     };
@@ -150,11 +150,11 @@ namespace sw
 
     private:
         GameCatalog<CropDef>                 _catalog;         ///< 읽은 순서이며 가게 진열 순서이다
-        unordered_map<hashed_string, uint32> _mapSeedIndex;    ///< 씨앗 아이템에서 index 로 가는 맵
-        unordered_map<hashed_string, uint32> _mapProduceIndex; ///< 수확물 아이템에서 index 로 가는 맵
-        vector<hashed_string>                _listKnownSeason; ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
+        unordered_map<hashed_string, uint32> _seedIndexMap;    ///< 씨앗 아이템에서 index 로 가는 맵
+        unordered_map<hashed_string, uint32> _produceIndexMap; ///< 수확물 아이템에서 index 로 가는 맵
+        vector<hashed_string>                _knownSeasons;    ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
         hashed_string                        _currency;        ///< 루트 `currency`(`getCurrency`)
-        vector<CropQualityTier>              _listQualityTier; ///< `<HarvestQuality>` 줄. 비면 수확 품질 규칙이 꺼진다
+        vector<CropQualityTier>              _qualityTiers;    ///< `<HarvestQuality>` 줄. 비면 수확 품질 규칙이 꺼진다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CropCatalog>::acquire` 로 한 벌을 받습니다. */

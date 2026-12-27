@@ -31,13 +31,13 @@ namespace sw
             static constexpr const utf8* kNotDressedReply = "the appearance is not dressed yet - wait for Appearance.Idle before editing";
 
             /** @brief `appearance.save <object> <file>` — 지금 모습을 공유 코드(플레이어 프리셋 저장소의 형식)로 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
-            static DevCommandResult runSave( const vector<string>& listArgument )
+            static DevCommandResult runSave( const vector<string>& arguments )
             {
-                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[1] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                           path       = *readPath;
-                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
+                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( arguments[0] );
                 if ( appearance.has_value() == false )
                     return DevCommandFailure::make( appearance.error() );
                 CharacterAppearanceComponent* const pAppearance = *appearance;
@@ -54,13 +54,13 @@ namespace sw
             }
 
             /** @brief `appearance.load <object> <file>` — 공유 코드를 읽어 게임 선택으로 입힌다(저장한 프리셋 불러오기). */
-            static DevCommandResult runLoad( const vector<string>& listArgument )
+            static DevCommandResult runLoad( const vector<string>& arguments )
             {
-                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1] );
+                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[1] );
                 if ( readPath.has_value() == false )
                     return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&                           path       = *readPath;
-                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( listArgument[0] );
+                const expected<CharacterAppearanceComponent*> appearance = AutomationTarget::findComponentInActiveScene<CharacterAppearanceComponent>( arguments[0] );
                 if ( appearance.has_value() == false )
                     return DevCommandFailure::make( appearance.error() );
                 CharacterAppearanceComponent* const pAppearance = *appearance;

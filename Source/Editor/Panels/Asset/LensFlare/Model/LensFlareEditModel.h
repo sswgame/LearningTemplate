@@ -28,7 +28,7 @@ namespace sw::editor
 
     /**
      * @class LensFlareEditModel
-     * @brief 파일 머리말 참고. 원소 번호는 `LensFlareAsset::_listElement` 의 번호이자 문서 순서다.
+     * @brief 파일 머리말 참고. 원소 번호는 `LensFlareAsset::_elements` 의 번호이자 문서 순서다.
      */
     class SW_EDITOR_API LensFlareEditModel final : public CatalogRuntimeEditModel<LensFlareAsset>
     {
@@ -41,7 +41,7 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 플레어입니다. 읽지 못한 문서면 원소가 없다. */
         const LensFlareAsset& getFlare() const { return _runtime; }
         /** @brief 원소마다의 문서 원소 번호입니다. */
-        const vector<int32>& getFlareElements() const { return _listFlareElement; }
+        const vector<int32>& getFlareElements() const { return _flareElements; }
         /** @brief 원소 @p index 의 모양 이름(문서에 적힌 글)입니다. */
         string getShapeText( uint32 index ) const;
 
@@ -55,7 +55,7 @@ namespace sw::editor
          * @param aspect 화면의 가로 / 세로입니다.
          * @details 빛이 화면 밖이거나 가장자리에서 다 꺼졌으면 비어 있다. 아니면 원소마다 하나다.
          */
-        void collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outListSprite ) const;
+        void collectSprites( const float2& light, float32 aspect, vector<LensFlarePreviewSprite>& outSprites ) const;
 
     private:
         /** @brief 텍스처와 모양은 함께 고친다 — Image 원소만 텍스처를 적을 수 있어(`LensFlareAsset::validate`) 한 칸만 고치면 로더가 거절한다. */
@@ -63,7 +63,7 @@ namespace sw::editor
         void               rebuildRows() override;
 
     private:
-        vector<int32>                            _listFlareElement; ///< 문서의 원소 번호(문서 순서)
-        vector<shared_ptr<const LensFlareAsset>> _listSoloFlare;    ///< 원소 하나만 든 사본. `computeSprites` 가 Image 를 뒤로 모아도 원소와 짝이 맞는다
+        vector<int32>                            _flareElements; ///< 문서의 원소 번호(문서 순서)
+        vector<shared_ptr<const LensFlareAsset>> _soloFlares;    ///< 원소 하나만 든 사본. `computeSprites` 가 Image 를 뒤로 모아도 원소와 짝이 맞는다
     };
 } // namespace sw::editor

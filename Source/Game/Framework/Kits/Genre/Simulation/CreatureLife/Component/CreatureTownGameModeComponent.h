@@ -53,7 +53,7 @@ namespace sw
      * @class CreatureTownGameModeComponent
      * @brief 마을 한 판입니다. 같은 오브젝트에서 월드 상태를 여는 디렉터 뒤에 붙어 그 디렉터가 이번 틱에 번 돈을 봅니다.
      * @details 시가 넘어가면 방문을 굴리고, 날이 넘어가면 하루를 넘긴다. 마을에 사는 생물은 카탈로그에 적힌 부탁(`<Species requests>`)을 받을 수 있게 되는 대로 한다.
-     *          플레이어 지갑이 `_upgradePrice` 를 낼 수 있고 `_upgradeHabitat` 서식지가 아직 없으면 마을 업그레이드(`_listUpgradeObject`)을 산다.
+     *          플레이어 지갑이 `_upgradePrice` 를 낼 수 있고 `_upgradeHabitat` 서식지가 아직 없으면 마을 업그레이드(`_upgradeObjects`)을 산다.
      *          상태는 마을 하나(구간 'CTWN')이고 부탁 일지 · 호감도(공유 평판의 세력 `creature.<종>`) · 지갑은 플레이어 상태에 있다. 시작 배치는 공유 일지에 서식지 수를 알리므로
      *          새 판일 때만 놓는다.
      */
@@ -110,7 +110,7 @@ namespace sw
         /** @brief 마을을 만들고 공유 상태(일지 · 평판 · 시계)를 빌립니다(시작과 복원이 같은 설정으로 만든다). 크기가 범위 밖이면 마을이 오류를 남기고 nullopt 입니다. */
         [[nodiscard]] optional<CreatureTown> makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const;
         /** @brief 배치 목록을 셀에 놓습니다. 놓지 못한 줄마다 오류를 남기고 false 입니다(데이터 오류). */
-        [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& listPlacement );
+        [[nodiscard]] bool placeObjects( const vector<CreatureTownPlacement>& placements );
         /** @brief 마을에 사는 생물이 카탈로그의 부탁 가운데 아직 받지 않은 것을 합니다. */
         void startOfferedRequests( const QuestLog& questLog );
         /** @brief 지갑이 낼 수 있고 업그레이드 서식지가 없으면 마을 업그레이드를 삽니다. 셀이 모두 오브젝트를 받고 하나라도 바뀔 때만 치릅니다. */
@@ -134,15 +134,15 @@ namespace sw
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )
         hashed_string _fixedWeatherID{};
         PROPERTY( Category = "Layout", DisplayName = "Start Objects", Tooltip = "Objects a fresh town starts with" )
-        vector<CreatureTownPlacement> _listStartObject{};
+        vector<CreatureTownPlacement> _startObjects{};
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Habitat", Tooltip = "Habitat the town buys once the player can pay for it (empty: no upgrade)" )
         CatalogKey<HabitatDef> _upgradeHabitat{};
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Price", Tooltip = "Price of the upgrade in the currency of the player wallet", Min = 0 )
         int32 _upgradePrice{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Objects", Tooltip = "Objects that form the upgrade habitat" )
-        vector<CreatureTownPlacement> _listUpgradeObject{};
+        vector<CreatureTownPlacement> _upgradeObjects{};
         PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventType Sounds", Tooltip = "Sound event per CreatureTownEventType; an empty value is silent (every key must be written)" )
-        EnumArray<CreatureTownEventType, hashed_string> _arrEventSound;
+        EnumArray<CreatureTownEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<ItemCatalog>          _pItemCatalog;       ///< 플레이어 가방이 묶는 게임의 아이템 카탈로그(허브 데이터 `items`)
         BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`acquireRequired`)
@@ -151,6 +151,6 @@ namespace sw
         PROPERTY( CustomState )
         optional<CreatureTown> _town; ///< 열린 판이면 값이 있다. 읽을 때는 같은 카탈로그 · 크기로 `makeTown` 한 새 마을에 읽어 성공하면 바꾼다
         PROPERTY( Transient )
-        vector<CreatureTownEvent> _listTownEvent; ///< `reportTownEvents` 의 임시 목록(용량만 넘긴다)
+        vector<CreatureTownEvent> _townEvents; ///< `reportTownEvents` 의 임시 목록(용량만 넘긴다)
     };
 } // namespace sw

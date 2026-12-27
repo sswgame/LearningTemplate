@@ -207,7 +207,7 @@ namespace sw
         };
 
         mutable mutex                                                                    _mutex;
-        deque<ScreenshotRequest> _listPending                                            SW_GUARDED_BY( _mutex );      ///< 받은 차례의 요청 줄
+        deque<ScreenshotRequest> _pendingList                                            SW_GUARDED_BY( _mutex );      ///< 받은 차례의 요청 줄
         KeyedRingBuffer<TicketResult, MonotonicRingKey, kResultHistoryCount> _ringResult SW_GUARDED_BY( _mutex );      ///< 표마다의 결과(표가 키다. 한 바퀴 뒤의 표가 덮으면 `find` 가 비어 있다)
         PacketScreenshotRequest _pendingPacket                                           SW_GUARDED_BY( _mutex );      ///< 경로가 비었으면 맡긴 것이 없다
         uint32 _lastTicket                                                               SW_GUARDED_BY( _mutex ){ 0 }; ///< 마지막으로 내준 표

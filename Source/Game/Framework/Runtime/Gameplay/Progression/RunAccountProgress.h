@@ -32,7 +32,7 @@ namespace sw
         int32         _deathCount{ 0 };
         int32         _heatCleared{ 0 }; ///< 이긴 판의 가장 높은 열기
 
-        vector<hashed_string> _listRescued{}; ///< 판에서 구한 NPC(시설을 연다). 아는 NPC 인지는 규칙을 가진 키트가 본다
+        vector<hashed_string> _rescuedList{}; ///< 판에서 구한 NPC(시설을 연다). 아는 NPC 인지는 규칙을 가진 키트가 본다
 
         static constexpr StateFormatDesc kStateFormat{ "RNAC" };
 

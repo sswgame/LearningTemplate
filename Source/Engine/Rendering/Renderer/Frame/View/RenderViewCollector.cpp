@@ -204,14 +204,14 @@ namespace sw
 
     RenderViewCollectResult RenderViewCollector::collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj,
                                                                     const float3& mainPosition, uint32 outputWidth, uint32 outputHeight, float32 autoScale, float64 now, uint32 maxExtraViewCount, const RenderViewBudget& budget,
-                                                                    RenderViewScheduler& scheduler, const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outListView )
+                                                                    RenderViewScheduler& scheduler, const OcclusionTileSnapshot* pMainOcclusion, vector<RenderViewRequest>& outViews )
     {
-        outListView.clear();
+        outViews.clear();
         // 후보는 자리 수(@p maxExtraViewCount)와 무관하게 모두 모은다 — 자리는 스케줄러가 보이는 것 · 늦은 것 먼저 준다(등록 순서로 자르지 않는다).
-        vector<RenderViewScheduler::Candidate>& listCandidate    = scheduler._listScratchCandidate;
-        vector<const CameraRenderOutput*>&      listCameraOutput = scheduler._listScratchCameraOutput;
-        listCandidate.clear();
-        listCameraOutput.clear();
+        vector<RenderViewScheduler::Candidate>& candidates    = scheduler._scratchCandidates;
+        vector<const CameraRenderOutput*>&      cameraOutputs = scheduler._scratchCameraOutputs;
+        candidates.clear();
+        cameraOutputs.clear();
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
             const bool bNotExtraViewCamera = pCamera == pMainCamera || CameraRegistry::isUsableCamera( pCamera ) == false || pCamera->getRole() == CameraRole::Viewport;
@@ -250,73 +250,73 @@ namespace sw
             RenderViewCollectorInternal::fillCameraView( request, *pCamera, aspect );
             pCamera->setDrawnAspect( aspect ); // 게임 쪽이 같은 비로 투영하게 적는다(대기 뷰 LOD)
 
-            RenderViewScheduler::Candidate& candidate = listCandidate.emplace_back();
+            RenderViewScheduler::Candidate& candidate = candidates.emplace_back();
             candidate._viewID                         = request._viewID;
             candidate._updateRate                     = MathUtil::max( 0.0f, output._updateRate );
             candidate._pixelCount                     = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
                                                         FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
             candidate._bBudgeted                      = request._outputType == RenderViewOutputType::RenderTexture ? SW_TRUE : SW_FALSE;
-            listCameraOutput.push_back( &output );
-            outListView.push_back( std::move( request ) );
+            cameraOutputs.push_back( &output );
+            outViews.push_back( std::move( request ) );
         }
-        const uint32 candidateCount = static_cast<uint32>( listCandidate.size() );
+        const uint32 candidateCount = static_cast<uint32>( candidates.size() );
 
         // 보임은 사람이 보는 화면 전부에서 측정한다. 주 시점과 화면 사각형 뷰 모두(분할 화면의 다른 칸에 모니터가 보일 수 있다). 자리 수로 자르지 않는다 —
         // 자리는 스케줄러가 이 보임을 보고 나눠 주므로, 자르면 넘친 칸에만 보이는 모니터가 자리를 못 얻는다(언리얼 뷰 패밀리도 모든 뷰를 본다).
         // 렌더 텍스처 뷰 너머로 보이는 모니터는 세지 않는다.
         // 보임을 재는 후보가 없으면(모니터 없는 카메라만) 화면 목록을 짓지 않는다 — 프레임마다 힙을 잡지 않게 한다.
-        vector<LODView> listVisibilityView;
-        const bool      bAnyVisibilityObject = ContainerUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
+        vector<LODView> visibilityViews;
+        const bool      bAnyVisibilityObject = ContainerUtil::containsIf( cameraOutputs, []( const CameraRenderOutput* pOutput )
         { return pOutput->_visibilityObject.isValid(); } );
         if ( bAnyVisibilityObject )
         {
-            listVisibilityView.reserve( outListView.size() + 1 );
-            listVisibilityView.push_back( LODView::make( mainViewProj, mainPosition ) );
-            for ( const RenderViewRequest& request : outListView )
+            visibilityViews.reserve( outViews.size() + 1 );
+            visibilityViews.push_back( LODView::make( mainViewProj, mainPosition ) );
+            for ( const RenderViewRequest& request : outViews )
             {
                 if ( request._outputType == RenderViewOutputType::ScreenRect )
-                    listVisibilityView.push_back( LODView::make( request._viewProj, request._position ) );
+                    visibilityViews.push_back( LODView::make( request._viewProj, request._position ) );
             }
         }
-        const uint32 visibilityViewCount = static_cast<uint32>( listVisibilityView.size() );
+        const uint32 visibilityViewCount = static_cast<uint32>( visibilityViews.size() );
         uint32       hiddenViewCount     = 0;
         for ( uint32 index = 0; index < candidateCount; ++index )
         {
-            const CameraRenderOutput& output = *listCameraOutput[index];
+            const CameraRenderOutput& output = *cameraOutputs[index];
             if ( output._visibilityObject.isValid() == false )
                 continue;
-            const float32 screenSize       = RenderViewCollectorInternal::computeVisibleScreenSize( manager, output._visibilityObject, listVisibilityView.data(), visibilityViewCount, pMainOcclusion );
-            const bool    bVisible         = screenSize > 0.0f && screenSize >= output._minScreenSize;
-            listCandidate[index]._bVisible = bVisible ? SW_TRUE : SW_FALSE;
+            const float32 screenSize    = RenderViewCollectorInternal::computeVisibleScreenSize( manager, output._visibilityObject, visibilityViews.data(), visibilityViewCount, pMainOcclusion );
+            const bool    bVisible      = screenSize > 0.0f && screenSize >= output._minScreenSize;
+            candidates[index]._bVisible = bVisible ? SW_TRUE : SW_FALSE;
             hiddenViewCount += bVisible ? 0u : 1u;
         }
 
-        vector<uint8>& listListed = scheduler._listScratchListed;
-        vector<uint8>& listRender = scheduler._listScratchRender;
-        listListed.assign( candidateCount, SW_FALSE );
-        listRender.assign( candidateCount, SW_FALSE );
+        vector<uint8>& listedList = scheduler._scratchListedList;
+        vector<uint8>& renders    = scheduler._scratchRenders;
+        listedList.assign( candidateCount, SW_FALSE );
+        renders.assign( candidateCount, SW_FALSE );
         RenderViewCollectResult result;
-        result._drawnCount = scheduler.schedule( now, listCandidate.data(), candidateCount, maxExtraViewCount, budget, listListed.data(), listRender.data() );
+        result._drawnCount = scheduler.schedule( now, candidates.data(), candidateCount, maxExtraViewCount, budget, listedList.data(), renders.data() );
         // 자리를 얻지 못한 뷰는 목록에서 뺀다(렌더러는 자리 수만큼만 뷰 자원을 둔다). 남은 순서는 등록 순서 그대로다.
         result._hiddenCount = hiddenViewCount;
         uint32 keptCount    = 0;
         for ( uint32 index = 0; index < candidateCount; ++index )
         {
-            if ( listListed[index] == SW_FALSE )
+            if ( listedList[index] == SW_FALSE )
             {
                 ++result._overflowCount;
                 continue;
             }
             if ( keptCount != index )
-                outListView[keptCount] = std::move( outListView[index] );
-            outListView[keptCount]._bRender = listRender[index];
+                outViews[keptCount] = std::move( outViews[index] );
+            outViews[keptCount]._bRender = renders[index];
             ++keptCount;
         }
-        outListView.resize( keptCount );
+        outViews.resize( keptCount );
         return result;
     }
 
-    void RenderViewCollector::appendViewportView( CameraComponent& camera, const ViewportTarget& target, RenderViewMode viewMode, uint32 maxExtraViewCount, vector<RenderViewRequest>& inoutListView )
+    void RenderViewCollector::appendViewportView( CameraComponent& camera, const ViewportTarget& target, RenderViewMode viewMode, uint32 maxExtraViewCount, vector<RenderViewRequest>& inoutViews )
     {
         if ( target.isValid() == false )
             return;
@@ -332,9 +332,9 @@ namespace sw
         request._outputHeight         = target._height;
         request._bRender              = SW_TRUE;
         RenderViewCollectorInternal::fillCameraView( request, camera, static_cast<float32>( target._width ) / static_cast<float32>( target._height ) );
-        if ( inoutListView.size() >= maxExtraViewCount )
-            inoutListView.back() = std::move( request );
+        if ( inoutViews.size() >= maxExtraViewCount )
+            inoutViews.back() = std::move( request );
         else
-            inoutListView.push_back( std::move( request ) );
+            inoutViews.push_back( std::move( request ) );
     }
 } // namespace sw

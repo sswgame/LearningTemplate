@@ -22,25 +22,25 @@ namespace sw
         /** @brief 칸 하나를 바뀐 칸으로 적습니다(같은 칸은 한 번). */
         void mark( uint32 slot );
         /** @brief 올리지 않은 바뀐 칸 수입니다. */
-        uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _slots.size() ); }
         /** @brief 다음 업로드가 전체를 올려야 하면 true 입니다(처음 · 버퍼를 새로 만들었다). */
         bool isFullUploadPending() const { return _bFullUploadPending != SW_FALSE; }
         /** @brief 다음 업로드가 전체를 올리게 합니다(버퍼를 새로 만들어 GPU 내용을 모른다). */
         void markFullUpload() { _bFullUploadPending = SW_TRUE; }
         /**
-         * @brief 바뀐 칸을 이어진 구간으로 모아 @p outListRun 에 담습니다(칸 오름차순).
+         * @brief 바뀐 칸을 이어진 구간으로 모아 @p outRuns 에 담습니다(칸 오름차순).
          * @return 전체를 올려야 하면(`isFullUploadPending`) false — 부르는 쪽이 전체를 올린다. 구간이 많아 전체가 싼지는 업로드가 바이트로 정한다
          *         (`RHIStructuredBuffer::uploadDirtyRegions`).
          */
-        [[nodiscard]] bool collectRuns( vector<GPUInstanceDirtyRange>& outListRun );
+        [[nodiscard]] bool collectRuns( vector<GPUInstanceDirtyRange>& outRuns );
         /** @brief 올렸다고 기록합니다(바뀐 칸 · 전체 표시를 비운다). */
         void clear();
         /** @brief 칸을 모두 버립니다. 다음 업로드는 전체다. */
         void reset();
 
     private:
-        vector<uint32> _listSlot; ///< 올리지 않은 바뀐 칸(같은 칸은 한 번 — `_listFlag`)
-        vector<uint8>  _listFlag; ///< 칸마다 `_listSlot` 에 들었는지
+        vector<uint32> _slots;    ///< 올리지 않은 바뀐 칸(같은 칸은 한 번 — `_flagList`)
+        vector<uint8>  _flagList; ///< 칸마다 `_slots` 에 들었는지
         uint8          _bFullUploadPending{ SW_TRUE };
     };
 } // namespace sw

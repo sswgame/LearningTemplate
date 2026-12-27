@@ -31,8 +31,8 @@ namespace
     /** @brief 가짜 서버가 낼 답입니다. 메서드마다 그 응답 형식으로 옮겨 보낸다(`FakeEconomyService::respond`). */
     struct EconomyTestReply
     {
-        vector<LedgerBalance> _listBalance{};
-        vector<LedgerItem>    _listItem{};
+        vector<LedgerBalance> _balances{};
+        vector<LedgerItem>    _itemList{};
         float32               _maxWearPerReport{ 0.0f };
         EconomyResult         _result{ EconomyResult::Ok };
         uint16                _wearErrorCode{ OnlineError::kOk }; ///< kOk 가 아니면 마모 보고가 이 공통 오류로 끝난다
@@ -42,10 +42,10 @@ namespace
     class FakeEconomyService final : public IOnlineServerService
     {
     public:
-        vector<EconomyRedeemRequest>   _listRedeem{};
-        vector<EconomyWorkshopRequest> _listWear{};
-        vector<NetIdempotencyKey>      _listKey{};
-        vector<uint16>                 _listMethod{};
+        vector<EconomyRedeemRequest>   _redeems{};
+        vector<EconomyWorkshopRequest> _wears{};
+        vector<NetIdempotencyKey>      _keys{};
+        vector<uint16>                 _methods{};
         EconomyTestReply               _reply{};
 
         const OnlineProtocolEntry& getProtocol() const override { return EconomyProtocol::kOnlineEntry; }
@@ -57,15 +57,15 @@ namespace
 
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
-            _listMethod.push_back( context._method );
+            _methods.push_back( context._method );
             // 지갑 읽기는 키가 없고, 결제 흐름이 지급 뒤에 스스로 보낸다 — 키 목록은 바꾸는 요청만
             if ( context._method != EconomyMethod::GetWallet::kID )
-                _listKey.push_back( context._idempotencyKey );
+                _keys.push_back( context._idempotencyKey );
             if ( context._method == EconomyMethod::RedeemReceipt::kID )
             {
                 EconomyRedeemRequest request;
                 SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
-                _listRedeem.push_back( request );
+                _redeems.push_back( request );
             }
             if ( context._method == EconomyMethod::UseWorkshop::kID )
                 respondWear( host, context, body );
@@ -79,7 +79,7 @@ namespace
         {
             EconomyWorkshopRequest request;
             SW_EXPECT_TRUE( EconomyProtocol::MessageTypes::read( body, request ) == LayoutReadResult::Ok );
-            _listWear.push_back( request );
+            _wears.push_back( request );
             if ( _reply._wearErrorCode != OnlineError::kOk )
             {
                 (void)host.respondError( context._token, _reply._wearErrorCode );
@@ -87,7 +87,7 @@ namespace
             }
             EconomyWorkshopReply reply;
             reply._result = _reply._result;
-            for ( LedgerItem& item : _reply._listItem )
+            for ( LedgerItem& item : _reply._itemList )
             {
                 const bool bWorn = item._assetID == request._assetID && reply._result == EconomyResult::Ok;
                 if ( bWorn == false )
@@ -104,29 +104,29 @@ namespace
             if ( context._method == EconomyMethod::GetWallet::kID )
             {
                 EconomyWalletReply reply;
-                reply._listBalance      = _reply._listBalance;
-                reply._listItem         = _reply._listItem;
+                reply._balances      = _reply._balances;
+                reply._itemList         = _reply._itemList;
                 reply._maxWearPerReport = _reply._maxWearPerReport;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
             else if ( context._method == EconomyMethod::Purchase::kID )
             {
                 EconomyPurchaseReply reply;
-                reply._listBalance = _reply._listBalance;
+                reply._balances = _reply._balances;
                 reply._result      = _reply._result;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
             else if ( context._method == EconomyMethod::RedeemReceipt::kID )
             {
                 EconomyRedeemReply reply;
-                reply._listBalance = _reply._listBalance;
+                reply._balances = _reply._balances;
                 reply._result      = _reply._result;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
             else if ( context._method == EconomyMethod::WithdrawPurchase::kID )
             {
                 EconomyWithdrawReply reply;
-                reply._listBalance = _reply._listBalance;
+                reply._balances = _reply._balances;
                 reply._result      = _reply._result;
                 (void)host.respondReply<EconomyProtocol::MessageTypes>( context._token, reply );
             }
@@ -170,12 +170,12 @@ namespace
     /** @brief 경제 클라이언트의 답을 받습니다. */
     struct EconomyReplyRecorder
     {
-        vector<EconomyRecordedReply> _listReply{};
+        vector<EconomyRecordedReply> _replies{};
 
         template <typename TReply>
         void onReply( const OnlineResult<TReply>& reply )
         {
-            EconomyRecordedReply& recorded = _listReply.emplace_back();
+            EconomyRecordedReply& recorded = _replies.emplace_back();
             recorded._idempotencyKey       = reply._idempotencyKey;
             recorded._requestID            = reply._requestID;
             recorded._errorCode            = reply._errorCode;
@@ -194,27 +194,27 @@ namespace
     class FakeBillingBridge final : public IStoreBillingBridge
     {
     public:
-        vector<StoreBillingRequest> _listRequest{};
-        vector<StoreBillingResult>  _listResult{};
-        vector<string>              _listFinished{};
+        vector<StoreBillingRequest> _requests{};
+        vector<StoreBillingResult>  _results{};
+        vector<string>              _finishedList{};
         uint8                       _bAvailable{ SW_TRUE };
 
         const utf8* getStoreName() const override { return "google"; }
         bool        beginPurchase( const StoreBillingRequest& request ) override
         {
-            _listRequest.push_back( request );
+            _requests.push_back( request );
             return _bAvailable == SW_TRUE;
         }
-        void pollResults( vector<StoreBillingResult>& outListResult ) override
+        void pollResults( vector<StoreBillingResult>& outResults ) override
         {
-            outListResult.insert( outListResult.end(), _listResult.begin(), _listResult.end() );
-            _listResult.clear();
+            outResults.insert( outResults.end(), _results.begin(), _results.end() );
+            _results.clear();
         }
-        void finishPurchase( string_view receiptPayload ) override { _listFinished.emplace_back( receiptPayload ); }
+        void finishPurchase( string_view receiptPayload ) override { _finishedList.emplace_back( receiptPayload ); }
 
         void pushPurchased( string_view payload )
         {
-            StoreBillingResult& result = _listResult.emplace_back();
+            StoreBillingResult& result = _results.emplace_back();
             result._status             = StoreBillingStatus::Purchased;
             result._receiptPayload     = string( payload );
         }
@@ -225,7 +225,7 @@ namespace
     {
         EconomyClientFixture        _client{};
         FakeBillingBridge           _bridge{};
-        vector<StorePurchaseReport> _listReport{};
+        vector<StorePurchaseReport> _reportList{};
         OfferCatalog                _offers{};
         StorePurchaseFlow           _flow;
 
@@ -236,7 +236,7 @@ namespace
                 R"(<OfferCatalog><Offer id="gem100" payAmount="1200"><Product store="google" id="gem100"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
         }
 
-        void onReport( const StorePurchaseReport& report ) { _listReport.push_back( report ); }
+        void onReport( const StorePurchaseReport& report ) { _reportList.push_back( report ); }
 
         void poll()
         {
@@ -261,8 +261,8 @@ namespace
             core._assetID           = LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" );
             core._state._durability = 40.0f;
             EconomyTestReply& reply = _client._service._reply;
-            reply._listBalance.push_back( LedgerBalance{ core._assetID, 1 } );
-            reply._listItem.push_back( core );
+            reply._balances.push_back( LedgerBalance{ core._assetID, 1 } );
+            reply._itemList.push_back( core );
             reply._maxWearPerReport = 10.0f;
             (void)_client._economy.call<EconomyMethod::GetWallet>( OnlineReplyDelegate<EconomyMethod::GetWallet>{} );
             _client.poll();
@@ -284,18 +284,18 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
 {
     EconomyClientFixture rig;
     EconomyReplyRecorder recorder;
-    rig._service._reply._listBalance = {
+    rig._service._reply._balances = {
         LedgerBalance{LedgerAssetID::parseOrEmpty( "cur.gold" ), 10},
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gem" ),  5}
     };
     (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._listReply.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
     SW_EXPECT_EQUAL( int64( 10 ), rig._economy.getBalance( "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 5 ), rig._economy.getBalance( "cur.gem" ) );
     const uint32 revision = rig._economy.getRevision();
 
-    rig._service._reply._listBalance = {
+    rig._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 3 }
     };
     EconomyPurchaseRequest purchase;
@@ -306,7 +306,7 @@ SW_TEST_CASE( EconomyClientTest, RepliesUpdateTheCache )
     SW_EXPECT_EQUAL( int64( 5 ), rig._economy.getBalance( "cur.gem" ) ); // 답에 없는 자산은 그대로다
     SW_EXPECT_NOT_EQUAL( revision, rig._economy.getRevision() );
 
-    rig._service._reply._listBalance = {
+    rig._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     };
     (void)rig._economy.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
@@ -320,15 +320,15 @@ SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
     EconomyClientFixture rig;
     EconomyReplyRecorder recorder;
     rig._service._reply._result      = EconomyResult::LimitReached;
-    rig._service._reply._listBalance = {
+    rig._service._reply._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 99 }
     };
     EconomyPurchaseRequest purchase;
     purchase._offerID = "offer";
     (void)rig._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._listReply.size() );
-    SW_EXPECT_TRUE( recorder._listReply[0]._result == EconomyResult::LimitReached );
+    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
+    SW_EXPECT_TRUE( recorder._replies[0]._result == EconomyResult::LimitReached );
     SW_EXPECT_EQUAL( int64( 0 ), rig._economy.getBalance( "cur.gold" ) );
 }
 
@@ -342,22 +342,22 @@ SW_TEST_CASE( EconomyClientTest, IdempotencyKeyIsKeptForRetries )
     redeem._payload   = "p|t";
     (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._listReply.size() );
-    const NetIdempotencyKey first = recorder._listReply[0]._idempotencyKey;
+    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
+    const NetIdempotencyKey first = recorder._replies[0]._idempotencyKey;
     SW_EXPECT_TRUE( first.isValid() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._listKey.size() );
-    SW_EXPECT_TRUE( rig._service._listKey[0] == first );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._service._keys.size() );
+    SW_EXPECT_TRUE( rig._service._keys[0] == first );
 
     (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), first );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), recorder._listReply.size() );
-    SW_EXPECT_TRUE( recorder._listReply[1]._idempotencyKey == first );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._listKey.size() ); // 다른 키를 보냈다면 서비스가 다시 불렸다
+    SW_REQUIRE_EQUAL( size_t( 2 ), recorder._replies.size() );
+    SW_EXPECT_TRUE( recorder._replies[1]._idempotencyKey == first );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._service._keys.size() ); // 다른 키를 보냈다면 서비스가 다시 불렸다
 
     (void)rig._economy.call<EconomyMethod::RedeemReceipt>( redeem, recorder.makeDelegate<EconomyMethod::RedeemReceipt>(), NetIdempotencyKey{} );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._service._listKey.size() );
-    SW_EXPECT_FALSE( rig._service._listKey[1] == first );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._service._keys.size() );
+    SW_EXPECT_FALSE( rig._service._keys[1] == first );
 }
 
 /** @brief [EconomyClientTest] 연결 전 요청은 보내지 않고 요청 함수 안에서 공통 범주 `kUnavailable` 로 끝난다 */
@@ -366,9 +366,9 @@ SW_TEST_CASE( EconomyClientTest, RequestBeforeInitializeFailsAtOnce )
     EconomyClient        client;
     EconomyReplyRecorder recorder;
     const uint64         requestID = client.call<EconomyMethod::GetWallet>( recorder.makeDelegate<EconomyMethod::GetWallet>() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._listReply.size() );
-    SW_EXPECT_EQUAL( requestID, recorder._listReply[0]._requestID );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._listReply[0]._errorCode );
+    SW_REQUIRE_EQUAL( size_t( 1 ), recorder._replies.size() );
+    SW_EXPECT_EQUAL( requestID, recorder._replies[0]._requestID );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, recorder._replies[0]._errorCode );
 }
 
 /** @brief [EconomyClientTest] 잔액 변경 알림은 캐시를 덮고, 다른 알림은 무시한다. 캐시는 지갑으로 비친다 */
@@ -381,7 +381,7 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
                           EconomyBalanceUpdate::Snapshot );
 
     EconomyBalanceChanged changed;
-    changed._listBalance = {
+    changed._balances = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -5 }
     };
     BitWriter writer;
@@ -444,15 +444,15 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
     const LedgerAssetID asset = LedgerAssetID::parseOrEmpty( "item.core-00000000000000ab" );
     LedgerItemState     state;
     state._enhanceLevel = 3;
-    const vector<LedgerBalance> listOwned{
+    const vector<LedgerBalance> ownedList{
         LedgerBalance{ asset, 1 }
     };
-    const vector<LedgerItem> listItem{
+    const vector<LedgerItem> items{
         LedgerItem{ asset, state }
     };
 
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( ownedList, items, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( ownedList, items, true, bag, &equipment ) );
     SW_EXPECT_EQUAL( 1, bag.countEmptySlots() ); // 두 번 맞춰도 칸 하나다
     SW_EXPECT_EQUAL( 0, bag.getItemCount( core ) );
     SW_EXPECT_FALSE( bag.consumeItem( core, 1 ) ); // 로컬에서 써 없애면 다음 반영이 되살린다(복제)
@@ -463,10 +463,10 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
     SW_EXPECT_TRUE( ItemWorkshop::findTarget( bag, equipment, hashed_string{}, *held ) == nullptr );
 
     SW_REQUIRE_TRUE( equipment.equipFromInventory( bag, *held, hashed_string{} ) == EquipResult::Ok );
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( ownedList, items, true, bag, &equipment ) );
     SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() ); // 낀 개체를 가방에 또 넣지 않는다
 
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, listItem, true, bag, &equipment ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, items, true, bag, &equipment ) );
     SW_EXPECT_TRUE( equipment.findEquipped( hashed_string( "Head" ) ) == nullptr );
     SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() );
 }
@@ -479,21 +479,21 @@ SW_TEST_CASE( EconomyClientStateTest, BagWithoutEquipmentSkipsUnknownDefinitions
     Inventory                   bag{ catalog, 4 };
     const LedgerAssetID         known   = LedgerAssetID::parseOrEmpty( "item.core-0000000000000001" );
     const LedgerAssetID         unknown = LedgerAssetID::parseOrEmpty( "item.helm-0000000000000002" );
-    const vector<LedgerBalance> listOwned{
+    const vector<LedgerBalance> ownedList{
         LedgerBalance{ unknown, 1 },
         LedgerBalance{ known, 1 }
     };
-    const vector<LedgerItem> listItem{
+    const vector<LedgerItem> items{
         LedgerItem{ unknown, {} },
         LedgerItem{ known, {} }
     };
-    SW_EXPECT_EQUAL( 1, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, nullptr ) );
+    SW_EXPECT_EQUAL( 1, EconomyBalanceSyncUtil::applyItemsToInventory( ownedList, items, true, bag, nullptr ) );
     SW_EXPECT_EQUAL( 3, bag.countEmptySlots() );
     const optional<int32> held = bag.findFirstSlot( hashed_string( "core" ) );
     SW_REQUIRE_TRUE( held.has_value() );
     SW_EXPECT_NEAR( 0.0f, bag.getSlot( *held )._durability, 1.0e-6f ); // 서버가 다 닳았다고 적은 장비를 새것으로 채우지 않는다
 
-    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, listItem, true, bag, nullptr ) );
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, items, true, bag, nullptr ) );
     SW_EXPECT_EQUAL( 4, bag.countEmptySlots() );
 }
 
@@ -510,7 +510,7 @@ SW_TEST_CASE( EconomyClientTest, WearReportRetriesWithTheSameKey )
     SW_EXPECT_TRUE( economy.flushWear() );
     SW_EXPECT_FALSE( economy.flushWear() ); // 응답을 기다린다
     rig._client.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), service._listWear.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), service._wears.size() );
     economy.reportWear( WearReportFixture::kInstanceID, 2.0f );
     SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
 
@@ -518,12 +518,12 @@ SW_TEST_CASE( EconomyClientTest, WearReportRetriesWithTheSameKey )
     SW_EXPECT_TRUE( economy.flushWear() );
     rig._client.poll();
     rig._client.poll(); // 남은 것은 응답을 받은 뒤 이어 나간다
-    SW_REQUIRE_EQUAL( size_t( 3 ), service._listWear.size() );
-    SW_EXPECT_NEAR( 3.0f, service._listWear[1]._wear, 1.0e-4f );
-    SW_EXPECT_NEAR( 2.0f, service._listWear[2]._wear, 1.0e-4f );
-    SW_REQUIRE_EQUAL( size_t( 3 ), service._listKey.size() );
-    SW_EXPECT_TRUE( service._listKey[0] == service._listKey[1] );
-    SW_EXPECT_FALSE( service._listKey[1] == service._listKey[2] );
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._wears.size() );
+    SW_EXPECT_NEAR( 3.0f, service._wears[1]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, service._wears[2]._wear, 1.0e-4f );
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._keys.size() );
+    SW_EXPECT_TRUE( service._keys[0] == service._keys[1] );
+    SW_EXPECT_FALSE( service._keys[1] == service._keys[2] );
     SW_EXPECT_NEAR( 35.0f, rig.readShownDurability(), 1.0e-4f );
     SW_EXPECT_FALSE( economy.flushWear() );
 }
@@ -543,10 +543,10 @@ SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
     {
         rig._client.poll();
     }
-    SW_REQUIRE_EQUAL( size_t( 3 ), service._listWear.size() );
-    SW_EXPECT_NEAR( 10.0f, service._listWear[0]._wear, 1.0e-4f );
-    SW_EXPECT_NEAR( 10.0f, service._listWear[1]._wear, 1.0e-4f );
-    SW_EXPECT_NEAR( 5.0f, service._listWear[2]._wear, 1.0e-4f );
+    SW_REQUIRE_EQUAL( size_t( 3 ), service._wears.size() );
+    SW_EXPECT_NEAR( 10.0f, service._wears[0]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 10.0f, service._wears[1]._wear, 1.0e-4f );
+    SW_EXPECT_NEAR( 5.0f, service._wears[2]._wear, 1.0e-4f );
     SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
 
     service._reply._result = EconomyResult::LimitReached;
@@ -554,7 +554,7 @@ SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
     SW_EXPECT_TRUE( economy.flushWear() );
     rig._client.poll();
     rig._client.poll();
-    SW_EXPECT_EQUAL( size_t( 4 ), service._listWear.size() ); // 남은 4 도 버린다
+    SW_EXPECT_EQUAL( size_t( 4 ), service._wears.size() ); // 남은 4 도 버린다
     SW_EXPECT_FALSE( economy.flushWear() );
     SW_EXPECT_NEAR( 15.0f, rig.readShownDurability(), 1.0e-4f );
 }
@@ -578,10 +578,10 @@ SW_TEST_CASE( StorePurchaseFlowTest, OneOpenPurchaseAtATime )
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem999" ) );
     SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) );
-    rig._bridge._listResult.emplace_back()._status = StoreBillingStatus::Cancelled;
+    rig._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled;
     rig.poll();
     SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._bridge._listRequest.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._bridge._requests.size() );
 }
 
 /** @brief [StorePurchaseFlowTest] 구매 요청에 그 계정의 토큰이 실린다 — UUID 모양(애플)이고 64 자 이하(구글)다. 로그인 전 · 빈 상품은 스토어를 열지 않는다 */
@@ -590,16 +590,16 @@ SW_TEST_CASE( StorePurchaseFlowTest, BeginCarriesTheBuyerToken )
     SW_EXPECT_LOG( "StorePurchaseFlow.CannotBegin" );
     PurchaseFlowFixture rig;
     SW_EXPECT_TRUE( rig._flow.begin( kAccount, "gem100" ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._listRequest.size() );
-    SW_EXPECT_EQUAL( string( "gem100" ), rig._bridge._listRequest[0]._productID );
-    SW_EXPECT_EQUAL( string( "01234567-89ab-4000-8000-00000000cdef" ), rig._bridge._listRequest[0]._buyerToken );
-    SW_EXPECT_EQUAL( ReceiptBuyerToken::make( kAccount ), rig._bridge._listRequest[0]._buyerToken );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._requests.size() );
+    SW_EXPECT_EQUAL( string( "gem100" ), rig._bridge._requests[0]._productID );
+    SW_EXPECT_EQUAL( string( "01234567-89ab-4000-8000-00000000cdef" ), rig._bridge._requests[0]._buyerToken );
+    SW_EXPECT_EQUAL( ReceiptBuyerToken::make( kAccount ), rig._bridge._requests[0]._buyerToken );
 
     SW_EXPECT_FALSE( rig._flow.begin( 0, "gem100" ) );
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._listRequest.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._requests.size() );
 
-    rig._bridge._listResult.emplace_back()._status = StoreBillingStatus::Cancelled; // 앞 결제를 끝낸다
+    rig._bridge._results.emplace_back()._status = StoreBillingStatus::Cancelled; // 앞 결제를 끝낸다
     rig.poll();
     rig._bridge._bAvailable = SW_FALSE;
     SW_EXPECT_FALSE( rig._flow.begin( kAccount, "gem100" ) ); // 스토어를 쓸 수 없다
@@ -611,14 +611,14 @@ SW_TEST_CASE( StorePurchaseFlowTest, PurchasedIsRedeemedThenFinished )
     PurchaseFlowFixture rig;
     rig._bridge.pushPurchased( "gem100|TOKEN" );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._client._service._listRedeem.size() );
-    SW_EXPECT_EQUAL( string( "google" ), rig._client._service._listRedeem[0]._storeName );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._client._service._listRedeem[0]._payload );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listReport.size() );
-    SW_EXPECT_TRUE( rig._listReport[0]._result == EconomyResult::Ok );
-    SW_EXPECT_TRUE( rig._listReport[0]._bRetryable == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._listFinished[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._client._service._redeems.size() );
+    SW_EXPECT_EQUAL( string( "google" ), rig._client._service._redeems[0]._storeName );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._client._service._redeems[0]._payload );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
+    SW_EXPECT_TRUE( rig._reportList[0]._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._finishedList[0] );
 }
 
 /** @brief [StorePurchaseFlowTest] 스토어에 닿지 못한 서버 답은 거래를 마치지 않고 다시 낼 수 있다. 다시 내면 같은 멱등 키이고, 지급되면 마친다 */
@@ -628,21 +628,21 @@ SW_TEST_CASE( StorePurchaseFlowTest, PendingRedeemRetriesWithTheSameKey )
     rig._client._service._reply._result = EconomyResult::ReceiptPending;
     rig._bridge.pushPurchased( "gem100|TOKEN" );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listReport.size() );
-    SW_EXPECT_TRUE( rig._listReport[0]._bRetryable == SW_TRUE );
-    SW_EXPECT_TRUE( rig._bridge._listFinished.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
+    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_TRUE );
+    SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
 
     rig._client._service._reply._result = EconomyResult::Ok;
-    const StorePurchaseReport pending   = rig._listReport[0];
+    const StorePurchaseReport pending   = rig._reportList[0];
     rig._flow.retryRedeem( pending );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 2 ), rig._client._service._listKey.size() );
-    SW_EXPECT_TRUE( rig._client._service._listKey[0] == rig._client._service._listKey[1] );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._client._service._keys.size() );
+    SW_EXPECT_TRUE( rig._client._service._keys[0] == rig._client._service._keys[1] );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
 
-    rig._flow.retryRedeem( rig._listReport[1] ); // 끝난 결과는 다시 내지 않는다
+    rig._flow.retryRedeem( rig._reportList[1] ); // 끝난 결과는 다시 내지 않는다
     rig.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._client._service._listKey.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._client._service._keys.size() );
 }
 
 /** @brief [StorePurchaseFlowTest] 거절된 영수증은 마치지 않는다 — 다음 기동에 스토어가 다시 내 맞는 계정이 받을 수 있다. 토큰이 빠졌으면 원인을 로그로 말한다. 환불된 거래는 마친다 */
@@ -655,14 +655,14 @@ SW_TEST_CASE( StorePurchaseFlowTest, RefusedPurchaseStaysOpen )
         rig._client._service._reply._result = result;
         rig._bridge.pushPurchased( "gem100|TOKEN" );
         rig.poll();
-        SW_EXPECT_TRUE( rig._bridge._listFinished.empty() );
-        SW_EXPECT_TRUE( rig._listReport.back()._result == result );
-        SW_EXPECT_TRUE( rig._listReport.back()._bRetryable == SW_FALSE );
+        SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
+        SW_EXPECT_TRUE( rig._reportList.back()._result == result );
+        SW_EXPECT_TRUE( rig._reportList.back()._bRetryable == SW_FALSE );
     }
     rig._client._service._reply._result = EconomyResult::ReceiptRefunded;
     rig._bridge.pushPurchased( "gem100|TOKEN" );
     rig.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
 }
 
 /**
@@ -675,11 +675,11 @@ SW_TEST_CASE( StorePurchaseFlowTest, AlreadyRedeemedPurchaseIsFinished )
     rig._client._service._reply._result = EconomyResult::AlreadyRedeemed;
     rig._bridge.pushPurchased( "gem100|TOKEN" );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listReport.size() );
-    SW_EXPECT_TRUE( rig._listReport[0]._result == EconomyResult::AlreadyRedeemed );
-    SW_EXPECT_TRUE( rig._listReport[0]._bRetryable == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._listFinished.size() );
-    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._listFinished[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._reportList.size() );
+    SW_EXPECT_TRUE( rig._reportList[0]._result == EconomyResult::AlreadyRedeemed );
+    SW_EXPECT_TRUE( rig._reportList[0]._bRetryable == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._bridge._finishedList.size() );
+    SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), rig._bridge._finishedList[0] );
 }
 
 /** @brief [StorePurchaseFlowTest] 취소 · 실패 · 보류는 서버에 내지 않고 그대로 알린다 */
@@ -688,17 +688,17 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
     PurchaseFlowFixture rig;
     for ( StoreBillingStatus status : { StoreBillingStatus::Cancelled, StoreBillingStatus::Failed, StoreBillingStatus::Pending } )
     {
-        StoreBillingResult& result = rig._bridge._listResult.emplace_back();
+        StoreBillingResult& result = rig._bridge._results.emplace_back();
         result._status             = status;
         result._failureText        = "text";
     }
     rig.poll();
-    SW_EXPECT_TRUE( rig._client._service._listMethod.empty() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), rig._listReport.size() );
-    SW_EXPECT_TRUE( rig._listReport[0]._billing == StoreBillingStatus::Cancelled );
-    SW_EXPECT_EQUAL( string( "text" ), rig._listReport[1]._failureText );
-    SW_EXPECT_TRUE( rig._listReport[2]._billing == StoreBillingStatus::Pending );
-    SW_EXPECT_TRUE( rig._bridge._listFinished.empty() );
+    SW_EXPECT_TRUE( rig._client._service._methods.empty() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), rig._reportList.size() );
+    SW_EXPECT_TRUE( rig._reportList[0]._billing == StoreBillingStatus::Cancelled );
+    SW_EXPECT_EQUAL( string( "text" ), rig._reportList[1]._failureText );
+    SW_EXPECT_TRUE( rig._reportList[2]._billing == StoreBillingStatus::Pending );
+    SW_EXPECT_TRUE( rig._bridge._finishedList.empty() );
 }
 
 /**

@@ -17,7 +17,7 @@ using namespace sw;
 // ------------------------------------------------------------------------------
 // 1) LinearAllocatorTest — 정렬 계약 · reset 재사용 · clear · 동시 할당
 //
-// `EventDispatcherSubsystem` 가 프레임마다 이 할당기 둘을 reset 한다(`_arrFrameAllocator[2]`). 그래서
+// `EventDispatcherSubsystem` 가 프레임마다 이 할당기 둘을 reset 한다(`_frameAllocators[2]`). 그래서
 // "reset 이 무엇을 되돌려 주는가" 가 곧 프레임당 메모리 증가량이다.
 // ------------------------------------------------------------------------------
 
@@ -35,8 +35,8 @@ SW_TEST_CASE( LinearAllocatorTest, AllocateHonorsAlignmentAndRejectsZeroSize )
     SW_REQUIRE_NOT_NULL( pDefaultAligned );
     SW_EXPECT_EQUAL( uintptr_t( 0 ), reinterpret_cast<uintptr_t>( pDefaultAligned ) % alignof( std::max_align_t ) );
 
-    constexpr size_t kArrAlignment[] = { 16, 32, 64, 128 };
-    for ( size_t alignment : kArrAlignment )
+    constexpr size_t kAlignments[] = { 16, 32, 64, 128 };
+    for ( size_t alignment : kAlignments )
     {
         // 앞에 1바이트를 끼워 넣어 다음 할당이 반드시 정렬 패딩을 밟게 한다.
         SW_EXPECT_NOT_NULL( allocator.allocate( 1, 1 ) );
@@ -139,16 +139,16 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
     constexpr size_t kChunkSize      = 64;
 
     LinearAllocator     allocator{ 1024 };
-    vector<thread> listWorker;
+    vector<thread> workers;
     sw::mutex           collectMutex;
-    vector<Chunk>       listAll;
+    vector<Chunk>       allList;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &collectMutex, &listAll, threadIndex]()
+        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &collectMutex, &allList, threadIndex]()
         {
             const uint8   pattern = static_cast<uint8>( threadIndex + 1 );
-            vector<Chunk> listLocal;
+            vector<Chunk> localList;
             for ( uint32 index = 0; index < kChunkPerThread; ++index )
             {
                 uint8* pChunk = static_cast<uint8*>( allocator.allocate( kChunkSize, 16 ) );
@@ -159,43 +159,43 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
                 {
                     pChunk[byteIndex] = pattern;
                 }
-                listLocal.push_back( Chunk{ pChunk, pattern } );
+                localList.push_back( Chunk{ pChunk, pattern } );
             }
 
             ScopedLock<sw::mutex> lock{ collectMutex };
-            for ( const Chunk& chunk : listLocal )
+            for ( const Chunk& chunk : localList )
             {
-                listAll.push_back( chunk );
+                allList.push_back( chunk );
             }
         } );
     }
-    for ( thread& worker : listWorker )
+    for ( thread& worker : workers )
     {
         worker.join();
     }
 
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kChunkPerThread ), listAll.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kChunkPerThread ), allList.size() );
 
     // 1) 같은 주소를 두 번 내줬으면 두 소유자가 같은 메모리를 쓴다.
-    vector<uint8*> listAddress;
-    listAddress.reserve( listAll.size() );
-    for ( const Chunk& chunk : listAll )
+    vector<uint8*> addresses;
+    addresses.reserve( allList.size() );
+    for ( const Chunk& chunk : allList )
     {
-        listAddress.push_back( chunk._pData );
+        addresses.push_back( chunk._pData );
     }
 
-    VectorUtil::sort( listAddress );
+    VectorUtil::sort( addresses );
     uint32 duplicateCount = 0;
-    for ( size_t index = 1; index < listAddress.size(); ++index )
+    for ( size_t index = 1; index < addresses.size(); ++index )
     {
-        if ( listAddress[index] == listAddress[index - 1] )
+        if ( addresses[index] == addresses[index - 1] )
             ++duplicateCount;
     }
     SW_EXPECT_TRUE_MSG( duplicateCount == 0, "할당기가 같은 주소를 두 번 내줬다" );
 
     // 2) 주소가 달라도 범위가 겹칠 수 있다 — 쓴 값이 그대로면 겹치지 않은 것이다.
     uint32 corruptedCount = 0;
-    for ( const Chunk& chunk : listAll )
+    for ( const Chunk& chunk : allList )
     {
         for ( size_t byteIndex = 0; byteIndex < kChunkSize; ++byteIndex )
         {

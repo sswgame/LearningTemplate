@@ -31,7 +31,7 @@ struct TrafficVehicleTestUtil
         pLane->addComponent<SplineComponent>()->setControlPoints( vector<float3>{ from, to }, SplineType::Linear, false );
         TrafficLaneComponent* pRule = pLane->addComponent<TrafficLaneComponent>();
         if ( pNext != nullptr )
-            test::ReflectedFieldRead::edit<vector<GameObjectHandle>>( *pRule, "_listNext" ).push_back( pNext->getHandle() );
+            test::ReflectedFieldRead::edit<vector<GameObjectHandle>>( *pRule, "_nextList" ).push_back( pNext->getHandle() );
         return pLane;
     }
 
@@ -140,9 +140,9 @@ SW_TEST_CASE( TrafficVehicleTest, LaneSpotsAreFoundAroundAndAhead )
     manager.beginPlay();
 
     const float3                    center{ 20.0f, 0.0f, 2.0f };
-    const vector<const GameObject*> listLane = TrafficLaneSpot::collectLanes( manager, center, 40.0f );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listLane.size() );
-    SW_EXPECT_TRUE( listLane[0] == pRoad ); // 가까운 순서
+    const vector<const GameObject*> lanes = TrafficLaneSpot::collectLanes( manager, center, 40.0f );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, lanes.size() );
+    SW_EXPECT_TRUE( lanes[0] == pRoad ); // 가까운 순서
     DeterministicRandom32 random{ 5 };
     for ( int32 index = 0; index < 20; ++index )
     {

@@ -47,8 +47,8 @@ SW_TEST_CASE( SocialLinkRulesTest, RequestWritesBothRowsAndNotifies )
 /** @brief [SocialLinkRulesTest] 받은 신청이 있는 쪽이 신청하면(서로 신청) 바로 친구가 되고, 수락과 같은 결정이다 */
 SW_TEST_CASE( SocialLinkRulesTest, MutualRequestBecomesFriendsLikeAccept )
 {
-    const SocialLinkDecision arrListDecision[] = { decide( Op::Request, State::Incoming, State::Outgoing ), decide( Op::Accept, State::Incoming, State::Outgoing ) };
-    for ( const SocialLinkDecision& decision : arrListDecision )
+    const SocialLinkDecision decisionLists[] = { decide( Op::Request, State::Incoming, State::Outgoing ), decide( Op::Accept, State::Incoming, State::Outgoing ) };
+    for ( const SocialLinkDecision& decision : decisionLists )
     {
         SW_EXPECT_TRUE( decision._result == SocialResult::Ok );
         SW_EXPECT_TRUE( decision._newSelfState == State::Friend && decision._newOtherState == State::Friend );
@@ -86,18 +86,18 @@ SW_TEST_CASE( SocialLinkRulesTest, LimitsStopTheWrite )
     SocialCounts fullBlocked;
     fullBlocked._blockedCount = policy._maxBlocked;
 
-    const SocialLinkDecision arrListDecision[] = {
+    const SocialLinkDecision decisionLists[] = {
         decide( Op::Request, State::None, State::None, fullOutgoing, {} ),
         decide( Op::Request, State::None, State::None, {}, fullIncoming ),
         decide( Op::Accept, State::Incoming, State::Outgoing, fullFriends, {} ),
         decide( Op::Accept, State::Incoming, State::Outgoing, {}, fullFriends ),
         decide( Op::Block, State::None, State::None, fullBlocked, {} ),
     };
-    const SocialResult arrListExpected[] = { SocialResult::PendingLimit, SocialResult::PendingLimit, SocialResult::FriendLimit, SocialResult::FriendLimit, SocialResult::BlockLimit };
-    for ( size_t index = 0; index < SW_COUNT_OF( arrListDecision ); ++index )
+    const SocialResult expectedResults[] = { SocialResult::PendingLimit, SocialResult::PendingLimit, SocialResult::FriendLimit, SocialResult::FriendLimit, SocialResult::BlockLimit };
+    for ( size_t index = 0; index < SW_COUNT_OF( decisionLists ); ++index )
     {
-        SW_EXPECT_TRUE( arrListDecision[index]._result == arrListExpected[index] );
-        SW_EXPECT_TRUE( arrListDecision[index]._bWrite == SW_FALSE );
+        SW_EXPECT_TRUE( decisionLists[index]._result == expectedResults[index] );
+        SW_EXPECT_TRUE( decisionLists[index]._bWrite == SW_FALSE );
     }
 }
 

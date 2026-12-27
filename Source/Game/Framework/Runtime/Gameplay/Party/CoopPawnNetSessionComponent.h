@@ -41,7 +41,7 @@ namespace sw
         static constexpr float32         kMaxPosition = 100000.0f;                    ///< 이보다 먼 자리는 거절한다(m)
         static constexpr uint32          kNoSeat      = CoopGroupComponent::kMaxSeat; ///< 받는 연결이 앉은 협동 자리가 없다
 
-        vector<CoopPawnNetBody> _listBody{}; ///< 협동 자리 차례
+        vector<CoopPawnNetBody> _bodyList{}; ///< 협동 자리 차례
         uint32                  _serverTick{ 0 };
         uint32                  _inputAck{ 0 };      ///< 받는 자리의 폰에 이미 든 마지막 입력 차례(`SeatInput::_sequence`)
         uint32                  _ownSeat{ kNoSeat }; ///< 받는 연결의 협동 자리
@@ -49,7 +49,7 @@ namespace sw
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.list( _listBody, []( StateIO& entry, CoopPawnNetBody& body )
+            io.list( _bodyList, []( StateIO& entry, CoopPawnNetBody& body )
             {
                 entry.value( body._position._x );
                 entry.value( body._position._y );
@@ -66,7 +66,7 @@ namespace sw
             io.value( _serverTick );
             io.value( _inputAck );
             io.value( _ownSeat );
-            io.validate( _listBody.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
+            io.validate( _bodyList.size() <= CoopGroupComponent::kMaxSeat && _ownSeat <= kNoSeat );
             io.end();
         }
     };
@@ -82,13 +82,13 @@ namespace sw
         static constexpr uint32          kMaxPickups = 256; ///< 8 바이트씩이라 레코드 하나(`kMaxRecordBytes`)에 든다
         static_assert( kMaxPickups * sizeof( uint64 ) < SeatSessionMessage::kMaxRecordBytes, "the pickup record must fit in one seat record" );
 
-        vector<uint64> _listAliveID{};
+        vector<uint64> _aliveIDs{};
 
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.list( _listAliveID );
-            io.validate( _listAliveID.size() <= kMaxPickups );
+            io.list( _aliveIDs );
+            io.validate( _aliveIDs.size() <= kMaxPickups );
             io.end();
         }
     };
@@ -172,7 +172,7 @@ namespace sw
             uint8  _bHidden{ SW_FALSE }; ///< 클라이언트: 이 컴포넌트가 껐다(씬이 처음부터 꺼 둔 픽업은 돌아와도 켜지 않는다)
         };
 
-        /** @brief 첫 갱신에 이 월드의 씬 픽업을 한 번 적어 둡니다. 떨군 픽업은 칸(`_listDropped`)으로 따로 복제합니다. */
+        /** @brief 첫 갱신에 이 월드의 씬 픽업을 한 번 적어 둡니다. 떨군 픽업은 칸(`_droppedList`)으로 따로 복제합니다. */
         void capturePickups( GameObjectManager& manager );
         /** @brief 적어 둔 픽업 @p pickup 이 아직 있으면 그 오브젝트, 사라졌으면 nullptr 입니다. */
         static GameObject* findPickup( GameObjectManager& manager, const ScenePickup& pickup );
@@ -193,15 +193,15 @@ namespace sw
         PROPERTY( Transient )
         SeatPawnReplicationClient _replicationClient{};
         PROPERTY( Transient )
-        vector<uint32> _listCoopSeat{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
+        vector<uint32> _coopSeats{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
         PROPERTY( Transient )
-        vector<uint64> _listBodyID{}; ///< 클라이언트: 협동 자리 → 몸 오브젝트 번호(0 은 없음)
+        vector<uint64> _bodyIDs{}; ///< 클라이언트: 협동 자리 → 몸 오브젝트 번호(0 은 없음)
         PROPERTY( Transient, ReadOnly )
         uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
         PROPERTY( Transient )
-        vector<ScenePickup> _listPickup{};
+        vector<ScenePickup> _pickups{};
         PROPERTY( Transient )
-        vector<DroppedSlot> _listDropped{}; ///< 칸 번호 = 레코드 번호 - `CoopDroppedPickupNetState::kFirstRecordKey`
+        vector<DroppedSlot> _droppedList{}; ///< 칸 번호 = 레코드 번호 - `CoopDroppedPickupNetState::kFirstRecordKey`
         PROPERTY( Transient )
         uint8 _bPickupCaptured{ SW_FALSE };
         PROPERTY( Transient )

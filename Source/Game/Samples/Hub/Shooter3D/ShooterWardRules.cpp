@@ -7,20 +7,20 @@
 
 namespace sw
 {
-    bool ShooterHackPuzzle::start( const vector<int32>& listTarget, Duration limit )
+    bool ShooterHackPuzzle::start( const vector<int32>& targets, Duration limit )
     {
-        if ( listTarget.empty() || limit <= Duration::zero() )
+        if ( targets.empty() || limit <= Duration::zero() )
             return false;
-        for ( const int32 target : listTarget )
+        for ( const int32 target : targets )
         {
             if ( target < 0 || kPositionCount <= target )
                 return false;
         }
-        _listTarget = listTarget;
-        _listDial.clear();
-        for ( size_t index = 0; index < listTarget.size(); ++index )
+        _targets = targets;
+        _dials.clear();
+        for ( size_t index = 0; index < targets.size(); ++index )
         {
-            _listDial.push_back( 0 );
+            _dials.push_back( 0 );
         }
         _timeLeft.start( limit );
         _selected = 0;
@@ -32,9 +32,9 @@ namespace sw
     {
         if ( _state != ShooterHackState::Running )
             return;
-        int32& dial = _listDial[static_cast<size_t>( _selected )];
+        int32& dial = _dials[static_cast<size_t>( _selected )];
         dial        = ( dial + 1 ) % kPositionCount;
-        if ( _listDial == _listTarget )
+        if ( _dials == _targets )
             _state = ShooterHackState::Solved;
     }
 

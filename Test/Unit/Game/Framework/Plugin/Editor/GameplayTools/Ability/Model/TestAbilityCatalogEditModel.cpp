@@ -43,10 +43,10 @@ namespace
     {
         static optional<int32> findReference( const AbilityCatalogEditModel& model, string_view label, string_view targetID )
         {
-            const vector<AbilityCatalogReference>& listReference = model.getReferences();
-            for ( int32 index = 0; index < static_cast<int32>( listReference.size() ); ++index )
+            const vector<AbilityCatalogReference>& references = model.getReferences();
+            for ( int32 index = 0; index < static_cast<int32>( references.size() ); ++index )
             {
-                const AbilityCatalogReference& reference = listReference[static_cast<size_t>( index )];
+                const AbilityCatalogReference& reference = references[static_cast<size_t>( index )];
                 if ( string_view( reference._label ) == label && string_view( reference._targetID ) == targetID )
                     return index;
             }
@@ -67,26 +67,26 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( model.getEntries().size() ) );
     const int32 bolt = model.findEntry( AbilityEntryType::Ability, "GA_Bolt" ).value();
 
-    vector<int32> listFrom;
-    model.collectReferencesFrom( bolt, listFrom );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFrom.size() ) ); // cost · cooldown · param damageEffect(arena_bolt 는 이펙트가 아니다)
+    vector<int32> fromList;
+    model.collectReferencesFrom( bolt, fromList );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( fromList.size() ) ); // cost · cooldown · param damageEffect(arena_bolt 는 이펙트가 아니다)
     const optional<int32> param = Util::findReference( model, "param damageEffect", "GE_Damage" );
     SW_REQUIRE_TRUE( param.has_value() );
     SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *param )]._bRequired == SW_FALSE );
 
     // GA_Free 의 cost="" 는 "없음" 을 적은 것이다.
-    model.collectReferencesFrom( model.findEntry( AbilityEntryType::Ability, "GA_Free" ).value(), listFrom );
-    SW_EXPECT_TRUE( listFrom.empty() );
+    model.collectReferencesFrom( model.findEntry( AbilityEntryType::Ability, "GA_Free" ).value(), fromList );
+    SW_EXPECT_TRUE( fromList.empty() );
 
     const optional<int32> cue = Util::findReference( model, "cue", "AbilityCue.Hit.Fire" );
     SW_REQUIRE_TRUE( cue.has_value() );
     SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryType::Presentation, "AbilityCue.Hit" ) );
 
     // 쓰이는 곳: GE_Cost 는 GA_Bolt 하나가 쓴다.
-    vector<int32> listTo;
-    model.collectReferencesTo( model.findEntry( AbilityEntryType::Effect, "GE_Cost" ).value(), listTo );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTo.size() ) );
-    SW_EXPECT_EQUAL( bolt, model.getReferences()[static_cast<size_t>( listTo[0] )]._from );
+    vector<int32> toList;
+    model.collectReferencesTo( model.findEntry( AbilityEntryType::Effect, "GE_Cost" ).value(), toList );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( toList.size() ) );
+    SW_EXPECT_EQUAL( bolt, model.getReferences()[static_cast<size_t>( toList[0] )]._from );
 }
 
 // 풀리지 않은 필수 참조는 그 항목의 문제로 보이고, 참조를 바꾸면 사라진다. 원문의 주석은 남는다.
@@ -133,9 +133,9 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
 
     const int32 player = model.findEntry( AbilityEntryType::AbilitySet, "Player" ).value();
     SW_REQUIRE_TRUE( model.addSetMember( player, AbilityEntryType::Ability, "GA_Free" ) );
-    vector<int32> listFrom;
-    model.collectReferencesFrom( model.findEntry( AbilityEntryType::AbilitySet, "Player" ).value(), listFrom );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFrom.size() ) );
+    vector<int32> fromList;
+    model.collectReferencesFrom( model.findEntry( AbilityEntryType::AbilitySet, "Player" ).value(), fromList );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( fromList.size() ) );
 }
 
 // 같은 종류의 id 가 둘이면 찾기는 처음 것이고 둘째만 문제다.

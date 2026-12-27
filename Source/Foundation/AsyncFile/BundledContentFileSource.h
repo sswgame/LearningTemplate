@@ -28,7 +28,7 @@ namespace sw
         /** @brief 구간 읽기용으로 엽니다. 없거나 묶음 안에서 압축돼 바로 읽을 수 없으면 `isValid() == false` 입니다(압축은 구현이 오류로 알린다). */
         [[nodiscard]] virtual AsyncFileHandle open( string_view bundledName ) const = 0;
         /** @brief 폴더 @p bundledFolder 바로 아래 파일의 이름(폴더 이름을 뺀 것)을 모읍니다. 하위 폴더는 들지 않는다. 읽지 못하면 false 입니다. */
-        [[nodiscard]] virtual bool collectFileNames( string_view bundledFolder, vector<string>& outListFileName ) const = 0;
+        [[nodiscard]] virtual bool collectFileNames( string_view bundledFolder, vector<string>& outFileNames ) const = 0;
     };
 
     /**
@@ -54,7 +54,7 @@ namespace sw
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
         bool            isFolder( const DiskPath& path ) const override;
-        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
+        bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 

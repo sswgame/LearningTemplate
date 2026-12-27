@@ -52,7 +52,7 @@ namespace sw
         , _catalogWater{}
         , _catalogMonster{}
         , _catalogSet{}
-        , _listParty{}
+        , _parties{}
         , _catalogSeason{}
         , _starterPantry{}
     {
@@ -60,7 +60,7 @@ namespace sw
 
     optional<float32> BeastHuntCatalog::findHealthScale( int32 members ) const
     {
-        const BeastHuntPartyDef* const pParty = VectorUtil::findBy<&BeastHuntPartyDef::_members>( _listParty, members );
+        const BeastHuntPartyDef* const pParty = VectorUtil::findBy<&BeastHuntPartyDef::_members>( _parties, members );
         if ( pParty == nullptr )
             return nullopt;
         return pParty->_healthScale;
@@ -73,8 +73,8 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                          = XMLCatalogElement<BeastHuntCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<BeastHuntCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&BeastHuntCatalog::loadWeapon>( "Weapon" ),
             Element::of<&BeastHuntCatalog::loadArmor>( "Armor" ),
             Element::of<&BeastHuntCatalog::loadSkill>( "Skill" ),
@@ -89,7 +89,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadSeason>( "Season" ),
             Element::of<&BeastHuntCatalog::loadPantry>( "Pantry" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         for ( int32 members = 1; members <= _rules._maxAllies + 1; ++members )
         {
             if ( findHealthScale( members ).has_value() == false )
@@ -107,7 +107,7 @@ namespace sw
             {
                 maxPieces = MathUtil::max( maxPieces, countSetPieces( loadout, set._id ) );
             }
-            CountTierUtil::forEachProblem( set._listBonus, maxPieces, [&]( const BeastHuntSetBonusDef& bonus, const utf8* pReason )
+            CountTierUtil::forEachProblem( set._bonuses, maxPieces, [&]( const BeastHuntSetBonusDef& bonus, const utf8* pReason )
             {
                 context.addError( "BeastHunt.SetBonusTier", "<Set id=\"%#\"> 의 <Bonus count=\"%#\">(벌 하나에 많아야 %# 벌): %#", set._id.c_str(), bonus._count, maxPieces, pReason );
                 bSetsValid = false;
@@ -118,22 +118,22 @@ namespace sw
 
     int32 BeastHuntCatalog::countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const
     {
-        return ContainerUtil::countIf( loadout._listArmor, [&]( const hashed_string& armorID )
+        return ContainerUtil::countIf( loadout._armors, [&]( const hashed_string& armorID )
         { return _catalogArmor.find( armorID )->_set == setID; } ); // 벌의 방어구는 읽을 때 있는 것만 받는다(`loadLoadout`)
     }
 
     bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntWeaponDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._listMove ) && bValid;
-        bValid             = GameDataXML::readChildrenInto( node, "Sharpness", context, def._listSharpness ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._moveList ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Sharpness", context, def._sharpnesses ) && bValid;
         bool bCombo        = false;
-        for ( const BeastHuntMoveDef& move : def._listMove )
+        for ( const BeastHuntMoveDef& move : def._moveList )
         {
             bCombo = bCombo || move._type == BeastHuntMoveType::Combo;
         }
         // 근접은 예리도, 원거리는 탄창이 있어야 한다
-        const bool bAmmoValid = def.isRanged() || def._listSharpness.empty() == false;
+        const bool bAmmoValid = def.isRanged() || def._sharpnesses.empty() == false;
         if ( bCombo == false || bAmmoValid == false )
         {
             context.addError( "BeastHunt.WeaponIncomplete", "<Weapon id=\"%#\"> needs a ground <Move> and either <Sharpness> or a magazine", def._id.c_str() );
@@ -158,7 +158,7 @@ namespace sw
     bool BeastHuntCatalog::loadSet( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntSetDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Bonus", def._listBonus, [&]( const XMLNode& bonusNode )
+        bValid             = GameDataXML::readChildrenInto( node, "Bonus", def._bonuses, [&]( const XMLNode& bonusNode )
         {
             PropertyReadResult<BeastHuntSetBonusDef> read = XMLFields::readProperties<BeastHuntSetBonusDef>( bonusNode, context );
             read._bValid                                  = BeastHuntCatalogInternal::readPoints( bonusNode, _catalogSkill, read._value._points, context ) && read._bValid;
@@ -180,7 +180,7 @@ namespace sw
                 context.addError( "BeastHunt.UnknownArmor", "<Loadout id=\"%#\"> wears unknown armor '%#' (write <Armor> first)", def._id.c_str(), armorID.c_str() );
                 bValid = false;
             }
-            def._listArmor.push_back( armorID );
+            def._armors.push_back( armorID );
         }
         return bValid && GameDataXML::addUnique( def, context, _catalogLoadout );
     }
@@ -219,7 +219,7 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntPartyDef>( node, context );
         if ( bValid )
-            _listParty.push_back( def );
+            _parties.push_back( def );
         return bValid;
     }
 
@@ -232,8 +232,8 @@ namespace sw
     bool BeastHuntCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntBoardDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Piece", context, def._listPiece ) && bValid;
-        bValid             = GameDataXML::readChildrenInto( node, "Place", context, def._listPlacement ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Piece", context, def._pieces ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Place", context, def._placements ) && bValid;
         if ( bValid == false )
             return false;
         const utf8* const pProblem = def._size > 0 ? def.findProblem() : "size is missing";
@@ -273,8 +273,8 @@ namespace sw
         const XMLNode rivalNode = node.findChild( "Rival" );
         if ( rivalNode )
             bValid = XMLFields::overlayProperties( rivalNode, def._rival, context ) && bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Attack", context, def._listAttack ) && bValid;
-        if ( def._listAttack.empty() )
+        bValid = GameDataXML::readChildrenInto( node, "Attack", context, def._attacks ) && bValid;
+        if ( def._attacks.empty() )
         {
             context.addError( "BeastHunt.MonsterWithoutAttack", "<Monster id=\"%#\"> needs at least one <Attack>", def._id.c_str() );
             bValid = false;
@@ -284,7 +284,7 @@ namespace sw
         {
             bValid         = XMLFields::overlayProperties( heavyNode, def._heavy, context ) && bValid;
             bool bSevering = false;
-            for ( const BodyPartDef& part : def._strike._listPart )
+            for ( const BodyPartDef& part : def._strike._parts )
             {
                 bSevering = bSevering || ( part._name == def._heavy._part && part._severHealth > 0.0f );
             }
@@ -294,8 +294,8 @@ namespace sw
                 bValid = false;
             }
         }
-        bValid = GameDataXML::readChildrenInto( node, "Weakness", context, def._listWeakness ) && bValid;
-        for ( const BeastHuntWeaknessDef& weakness : def._listWeakness )
+        bValid = GameDataXML::readChildrenInto( node, "Weakness", context, def._weaknesses ) && bValid;
+        for ( const BeastHuntWeaknessDef& weakness : def._weaknesses )
         {
             if ( _catalogElement.find( weakness._element ) == nullptr )
             {
@@ -303,8 +303,8 @@ namespace sw
                 bValid = false;
             }
         }
-        bValid = GameDataXML::readChildrenInto( node, "Waypoint", context, def._listWaypoint ) && bValid;
-        if ( def._listWaypoint.empty() == false && def._sightRange <= 0.0f )
+        bValid = GameDataXML::readChildrenInto( node, "Waypoint", context, def._waypoints ) && bValid;
+        if ( def._waypoints.empty() == false && def._sightRange <= 0.0f )
         {
             context.addError( "BeastHunt.PatrolWithoutSight", "<Monster id=\"%#\"> patrols but has no sightRange", def._id.c_str() );
             bValid = false;

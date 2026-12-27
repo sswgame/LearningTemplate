@@ -51,7 +51,7 @@ namespace sw
         struct OnlineServiceHostInternal
         {
             /// 전송 누계 칸마다 지표 하나다. 칸을 더하면 줄이 모자라 컴파일이 멈춘다 — 세기만 하고 내보내지 않는 칸이 생기지 않는다.
-            static constexpr auto kArrStreamStatMetric = EnumArray<StreamTransportStat, StreamStatMetric>::makeKeyed( {
+            static constexpr auto kStreamStatMetrics = EnumArray<StreamTransportStat, StreamStatMetric>::makeKeyed( {
                 {          StreamTransportStat::AcceptedCount,                                                         { "service_stream_accepted_total", "Service stream connections accepted" }},
                 {         StreamTransportStat::ConnectedCount,                                             { "service_stream_connected_total", "Service stream connections this process opened" }},
                 {            StreamTransportStat::ClosedCount,                                                             { "service_stream_closed_total", "Service stream connections closed" }},
@@ -105,16 +105,16 @@ namespace sw
         static constexpr uint32 kMaxListener    = 2;
 
         ListenerTransport( IStreamTransport* pPlayerTransport, IStreamTransport* pAdminTransport )
-            : _arrHandler{}
-            , _arrTransport{ pPlayerTransport, pAdminTransport }
+            : _handlers{}
+            , _transports{ pPlayerTransport, pAdminTransport }
             , _pHandler{ nullptr }
             , _listenerCount{ pAdminTransport != nullptr ? kMaxListener : 1 }
         {
             SW_ASSERT( pPlayerTransport != nullptr );
             for ( uint32 listener = 0; listener < kMaxListener; ++listener )
             {
-                _arrHandler[listener]._pOwner   = this;
-                _arrHandler[listener]._listener = listener;
+                _handlers[listener]._pOwner   = this;
+                _handlers[listener]._listener = listener;
             }
         }
 
@@ -122,15 +122,15 @@ namespace sw
         bool isAdminConnection( StreamConnectionHandle handle ) const { return handle.index() % _listenerCount == kAdminListener; }
 
         /** @brief GM 리슨에서 받기 시작합니다. GM 전송이 없으면 false 입니다. */
-        [[nodiscard]] bool listenAdmin( const NetAddress& bindAddress ) { return hasAdminListener() && _arrTransport[kAdminListener]->listen( bindAddress ); }
-        uint16             getAdminListenPort() const { return hasAdminListener() ? _arrTransport[kAdminListener]->getListenPort() : 0; }
+        [[nodiscard]] bool listenAdmin( const NetAddress& bindAddress ) { return hasAdminListener() && _transports[kAdminListener]->listen( bindAddress ); }
+        uint16             getAdminListenPort() const { return hasAdminListener() ? _transports[kAdminListener]->getListenPort() : 0; }
 
         bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override
         {
             _pHandler = pHandler;
             for ( uint32 listener = 0; listener < _listenerCount; ++listener )
             {
-                if ( _arrTransport[listener]->initialize( &_arrHandler[listener], settings ) == false )
+                if ( _transports[listener]->initialize( &_handlers[listener], settings ) == false )
                     return false; // 이미 띄운 전송은 호스트의 정리(`shutdown`)가 내린다
             }
             return true;
@@ -140,15 +140,15 @@ namespace sw
         {
             for ( uint32 listener = _listenerCount; listener > 0; --listener )
             {
-                _arrTransport[listener - 1]->shutdown();
+                _transports[listener - 1]->shutdown();
             }
         }
 
         /** @brief 플레이어 리슨에서 받기 시작합니다. GM 리슨은 `listenAdmin` 입니다. */
-        bool   listen( const NetAddress& bindAddress ) override { return _arrTransport[kPlayerListener]->listen( bindAddress ); }
-        uint16 getListenPort() const override { return _arrTransport[kPlayerListener]->getListenPort(); }
+        bool   listen( const NetAddress& bindAddress ) override { return _transports[kPlayerListener]->listen( bindAddress ); }
+        uint16 getListenPort() const override { return _transports[kPlayerListener]->getListenPort(); }
 
-        StreamConnectionHandle connect( const NetAddress& remote ) override { return makeOuterHandle( kPlayerListener, _arrTransport[kPlayerListener]->connect( remote ) ); }
+        StreamConnectionHandle connect( const NetAddress& remote ) override { return makeOuterHandle( kPlayerListener, _transports[kPlayerListener]->connect( remote ) ); }
 
         StreamSendResult send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
@@ -171,7 +171,7 @@ namespace sw
             int32 completionCount = 0;
             for ( uint32 listener = 0; listener < _listenerCount; ++listener )
             {
-                completionCount += _arrTransport[listener]->pollIO( timeoutMilli );
+                completionCount += _transports[listener]->pollIO( timeoutMilli );
             }
             return completionCount;
         }
@@ -186,7 +186,7 @@ namespace sw
             StreamTransportStats total;
             for ( uint32 listener = 0; listener < _listenerCount; ++listener )
             {
-                total += _arrTransport[listener]->getStats();
+                total += _transports[listener]->getStats();
             }
             return total;
         }
@@ -221,11 +221,11 @@ namespace sw
 
         StreamConnectionHandle makeInnerHandle( StreamConnectionHandle outer ) const { return StreamConnectionHandle::make( outer.index() / _listenerCount, outer.generation() ); }
 
-        IStreamTransport& getTransport( StreamConnectionHandle outer ) const { return *_arrTransport[outer.index() % _listenerCount]; }
+        IStreamTransport& getTransport( StreamConnectionHandle outer ) const { return *_transports[outer.index() % _listenerCount]; }
 
     private:
-        ChildHandler      _arrHandler[kMaxListener];
-        IStreamTransport* _arrTransport[kMaxListener];
+        ChildHandler      _handlers[kMaxListener];
+        IStreamTransport* _transports[kMaxListener];
         IStreamHandler*   _pHandler;
         uint32            _listenerCount;
     };
@@ -236,12 +236,12 @@ namespace sw
         , _requestServer{}
         , _cacheRouter{}
         , _requestWindow{}
-        , _listService{}
-        , _listBusSubscription{}
-        , _listBusScratch{}
+        , _services{}
+        , _busSubscriptions{}
+        , _busScratchList{}
         , _responseBytes{}
-        , _mapConnection{}
-        , _mapAccountToConnection{}
+        , _connectionMap{}
+        , _accountToConnection{}
         , _streamMetrics{}
         , _pServerBus{}
         , _listenerTransport{}
@@ -292,7 +292,7 @@ namespace sw
             releaseTransportSide();
             return unexpected( Error{ ErrorType::AlreadyExists, "online service host methods are already registered" } );
         }
-        for ( IOnlineServerService* pService : _listService )
+        for ( IOnlineServerService* pService : _services )
         {
             expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() );
             if ( exposure.has_value() == false )
@@ -327,15 +327,15 @@ namespace sw
         {
             if ( reason == StreamCloseReason::None )
                 continue; // 닫힘 사유가 아니다
-            const vector<MetricLabel> listLabel{
+            const vector<MetricLabel> labels{
                 MetricLabel{ "reason", getEnumName( reason ) }
             };
-            _streamMetrics._arrDisconnectCounter[reason] = registry.registerCounter( "service_stream_disconnects_total", "Service stream connections closed, by reason", listLabel );
+            _streamMetrics._disconnectCounters[reason] = registry.registerCounter( "service_stream_disconnects_total", "Service stream connections closed, by reason", labels );
         }
         for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
         {
-            const StreamStatMetric& metric            = OnlineServiceHostInternal::kArrStreamStatMetric[stat];
-            _streamMetrics._arrTransportCounter[stat] = registry.registerCounter( metric._pName, metric._pHelp );
+            const StreamStatMetric& metric          = OnlineServiceHostInternal::kStreamStatMetrics[stat];
+            _streamMetrics._transportCounters[stat] = registry.registerCounter( metric._pName, metric._pHelp );
         }
         _streamMetrics._pOpenGauge = registry.registerGauge( "service_stream_open_connections", "Service stream connections open at the transport (handshakes in progress included)" );
     }
@@ -347,9 +347,9 @@ namespace sw
         const StreamTransportStats stats = _listenerTransport->getStats();
         for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
         {
-            MetricCounter* const pCounter = _streamMetrics._arrTransportCounter[stat];
+            MetricCounter* const pCounter = _streamMetrics._transportCounters[stat];
             if ( pCounter != nullptr )
-                pCounter->add( stats._arrTotal[stat] - _streamMetrics._reported._arrTotal[stat] );
+                pCounter->add( stats._totals[stat] - _streamMetrics._reported._totals[stat] );
         }
         _streamMetrics._pOpenGauge->set( static_cast<float64>( stats._openCount ) );
         _streamMetrics._reported = stats;
@@ -363,23 +363,23 @@ namespace sw
         _requestWindow.shutdown(); // 셈을 기다리던 요청은 답 없이 버린다. 연결이 곧 닫힌다
         _cacheRouter.shutdown();   // 기다리던 캐시 요청은 Unavailable 로 한 번씩 — 서비스를 내리기 전
         // 서비스가 가진 호스트 포인터 · 구독을 여기서 분리하게 한다 — 서비스 객체는 호스트보다 늦게 종료돼도 된다(사라진 호스트를 부르지 않는다).
-        for ( size_t index = _listService.size(); index > 0; --index )
+        for ( size_t index = _services.size(); index > 0; --index )
         {
-            _listService[index - 1]->onHostShutdown( *this );
+            _services[index - 1]->onHostShutdown( *this );
         }
         // 서비스가 풀지 않은 구독은 무효로 만들고 버스 구독을 닫는다(같은 주제의 항목이 여럿이어도 버스에는 한 번 구독했다).
         _subscriptions.detachAll();
-        vector<string> listOpenTopic;
-        for ( const BusSubscription& subscription : _listBusSubscription )
+        vector<string> openTopics;
+        for ( const BusSubscription& subscription : _busSubscriptions )
         {
-            listOpenTopic.push_back( subscription._topic );
+            openTopics.push_back( subscription._topic );
         }
-        VectorUtil::sortUnique( listOpenTopic );
-        for ( const string& topic : listOpenTopic )
+        VectorUtil::sortUnique( openTopics );
+        for ( const string& topic : openTopics )
         {
             _settings._pServerBusTransport->unsubscribe( topic );
         }
-        _listBusSubscription.clear();
+        _busSubscriptions.clear();
         releaseTransportSide();
     }
 
@@ -390,15 +390,15 @@ namespace sw
             // 전송을 내리며 닫는 연결은 poll 이 더 돌지 않아 `onEndpointClosed` 로 오지 않는다. 여기서 종료 사유로 세고, 마지막 누계와 열린 연결 수(0)를 올린다.
             const int32 openCount = _listenerTransport->getStats()._openCount;
             _listenerTransport->shutdown();
-            MetricCounter* const pShutdownCounter = _streamMetrics._arrDisconnectCounter[StreamCloseReason::Shutdown];
+            MetricCounter* const pShutdownCounter = _streamMetrics._disconnectCounters[StreamCloseReason::Shutdown];
             if ( pShutdownCounter != nullptr )
                 pShutdownCounter->add( static_cast<uint64>( openCount ) );
             recordStreamMetrics();
         }
         _requestServer.shutdown();
         _endpoint.shutdown();
-        _mapConnection.clear();
-        _mapAccountToConnection.clear();
+        _connectionMap.clear();
+        _accountToConnection.clear();
         _streamMetrics = StreamMetrics{}; // 시리즈는 레지스트리 것이다 — 다시 띄우면 `initialize` 가 전송의 누계에 맞춰 이어 센다
         _listenerTransport.reset();       // 엔드포인트가 내려간 뒤 — 엔드포인트는 이 묶음을 전송으로 들고 있었다
     }
@@ -431,7 +431,7 @@ namespace sw
             if ( registerMethodRange( range ) == false )
                 return false;
         }
-        _listService.push_back( pService );
+        _services.push_back( pService );
         return true;
     }
 
@@ -463,9 +463,9 @@ namespace sw
         (void)_cacheRouter.poll();
         if ( _settings._pServerBusTransport != nullptr )
         {
-            _listBusScratch.clear();
-            (void)_settings._pServerBusTransport->pollMessages( _listBusScratch );
-            for ( const ServerBusMessage& message : _listBusScratch )
+            _busScratchList.clear();
+            (void)_settings._pServerBusTransport->pollMessages( _busScratchList );
+            for ( const ServerBusMessage& message : _busScratchList )
             {
                 dispatchServerBusMessage( *_pServerBus, message ); // 전송이 있으면 `initialize` 가 앞을 만들었다
             }
@@ -477,7 +477,7 @@ namespace sw
                 (void)_settings._pServiceStore->drain( Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) );
             (void)_settings._pServiceStore->pollCompletions(); // 끝난 저장 일의 complete 가 맡긴 서비스를 부른다 — 서비스 틱보다 먼저
         }
-        for ( IOnlineServerService* pService : _listService )
+        for ( IOnlineServerService* pService : _services )
         {
             pService->onServiceTick( *this, now );
         }
@@ -503,22 +503,22 @@ namespace sw
     {
         if ( accountID == kInvalidAccountID )
             return AccountLinkResult::InvalidAccount;
-        const auto connectionIt = _mapConnection.find( connection.getPacked() );
-        if ( connectionIt == _mapConnection.end() )
+        const auto connectionIt = _connectionMap.find( connection.getPacked() );
+        if ( connectionIt == _connectionMap.end() )
             return AccountLinkResult::ConnectionGone;
         if ( connectionIt->second._accountID != kInvalidAccountID && connectionIt->second._accountID != accountID )
             return AccountLinkResult::ConnectionHasOtherAccount; // 한 연결에 계정 하나
-        const auto boundIt = _mapAccountToConnection.find( accountID );
-        if ( boundIt != _mapAccountToConnection.end() && boundIt->second != connection )
+        const auto boundIt = _accountToConnection.find( accountID );
+        if ( boundIt != _accountToConnection.end() && boundIt->second != connection )
             return AccountLinkResult::AccountLinkedElsewhere;
-        const bool bNewlyBound          = boundIt == _mapAccountToConnection.end();
+        const bool bNewlyBound          = boundIt == _accountToConnection.end();
         connectionIt->second._accountID = accountID;
         if ( bNewlyBound )
-            _mapAccountToConnection.emplace( accountID, connection );
+            _accountToConnection.emplace( accountID, connection );
         _requestServer.setPrincipal( connection, accountID ); // 멱등 범위 = 계정(재접속한 재시도도 잡힌다)
         if ( bNewlyBound )
         {
-            for ( IOnlineServerService* pService : _listService )
+            for ( IOnlineServerService* pService : _services )
             {
                 pService->onAccountJoined( *this, accountID );
             }
@@ -528,13 +528,13 @@ namespace sw
 
     void OnlineServiceHost::unlinkAccount( AccountID accountID )
     {
-        const auto boundIt = _mapAccountToConnection.find( accountID );
-        if ( boundIt == _mapAccountToConnection.end() )
+        const auto boundIt = _accountToConnection.find( accountID );
+        if ( boundIt == _accountToConnection.end() )
             return;
         const StreamConnectionHandle connection = boundIt->second;
-        _mapAccountToConnection.erase( boundIt );
-        const auto connectionIt = _mapConnection.find( connection.getPacked() );
-        if ( connectionIt != _mapConnection.end() )
+        _accountToConnection.erase( boundIt );
+        const auto connectionIt = _connectionMap.find( connection.getPacked() );
+        if ( connectionIt != _connectionMap.end() )
             connectionIt->second._accountID = kInvalidAccountID;
         _endpoint.close( connection, StreamCloseMode::Graceful );
         notifyAccountLeft( accountID );
@@ -542,8 +542,8 @@ namespace sw
 
     bool OnlineServiceHost::tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const
     {
-        const auto boundIt = _mapAccountToConnection.find( accountID );
-        if ( boundIt == _mapAccountToConnection.end() )
+        const auto boundIt = _accountToConnection.find( accountID );
+        if ( boundIt == _accountToConnection.end() )
             return false;
         outConnection = boundIt->second;
         return true;
@@ -572,7 +572,7 @@ namespace sw
     int32 OnlineServiceHost::sendPushToAll( uint16 type, const BitWriter& body )
     {
         int32 sentCount = 0;
-        for ( const auto& [accountID, connection] : _mapAccountToConnection )
+        for ( const auto& [accountID, connection] : _accountToConnection )
         {
             sentCount += sendPushToConnection( connection, type, body ) ? 1 : 0;
         }
@@ -593,7 +593,7 @@ namespace sw
             return Subscription{};
         }
         bool bTopicOpen = false;
-        for ( const BusSubscription& subscription : _listBusSubscription )
+        for ( const BusSubscription& subscription : _busSubscriptions )
         {
             if ( subscription._topic == topic && subscription._pService == pService )
             {
@@ -606,33 +606,33 @@ namespace sw
         if ( bTopicOpen == false )
             _settings._pServerBusTransport->subscribe( topic );
         const uint64 subscriptionID = _busSubscriptionIDAllocator.allocate();
-        _listBusSubscription.push_back( BusSubscription{ string( topic ), pService, subscriptionID } );
+        _busSubscriptions.push_back( BusSubscription{ string( topic ), pService, subscriptionID } );
         return _subscriptions.issue( subscriptionID );
     }
 
-    void OnlineServiceHost::applyServerBusTopicChanges( const vector<ServerBusTopicChange>& listChange, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutMapSubscription )
+    void OnlineServiceHost::applyServerBusTopicChanges( const vector<ServerBusTopicChange>& changes, IOnlineServerService* pService, unordered_map<string, Subscription>& inoutSubscriptionMap )
     {
-        for ( const ServerBusTopicChange& change : listChange )
+        for ( const ServerBusTopicChange& change : changes )
         {
             if ( change._bSubscribe == SW_FALSE )
             {
-                inoutMapSubscription.erase( change._topic ); // 구독이 사라지며 끊는다
+                inoutSubscriptionMap.erase( change._topic ); // 구독이 사라지며 끊는다
                 continue;
             }
-            const bool bNewSubscribe = getServerBus() != nullptr && ContainerUtil::contains( inoutMapSubscription, change._topic ) == false; // 서버가 한 대면 들을 버스가 없다
+            const bool bNewSubscribe = getServerBus() != nullptr && ContainerUtil::contains( inoutSubscriptionMap, change._topic ) == false; // 서버가 한 대면 들을 버스가 없다
             if ( bNewSubscribe )
-                inoutMapSubscription.emplace( change._topic, subscribeServerBus( change._topic, pService ) );
+                inoutSubscriptionMap.emplace( change._topic, subscribeServerBus( change._topic, pService ) );
         }
     }
 
     void OnlineServiceHost::releaseSubscription( uint64 id )
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&BusSubscription::_subscriptionID>( _listBusSubscription, id );
+        const optional<size_t> index = VectorUtil::findIndexBy<&BusSubscription::_subscriptionID>( _busSubscriptions, id );
         if ( index.has_value() == false )
             return;
-        const string topic = _listBusSubscription[*index]._topic;
-        VectorUtil::removeAt( _listBusSubscription, static_cast<size_t>( *index ) );
-        const bool bTopicStillOpen = ContainerUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
+        const string topic = _busSubscriptions[*index]._topic;
+        VectorUtil::removeAt( _busSubscriptions, static_cast<size_t>( *index ) );
+        const bool bTopicStillOpen = ContainerUtil::containsIf( _busSubscriptions, [&topic]( const BusSubscription& subscription )
         { return subscription._topic == topic; } );
         if ( bTopicStillOpen == false )
             _settings._pServerBusTransport->unsubscribe( topic );
@@ -650,7 +650,7 @@ namespace sw
 
     void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin /*origin*/ )
     {
-        ConnectionState& connection = _mapConnection[handle.getPacked()];
+        ConnectionState& connection = _connectionMap[handle.getPacked()];
         connection                  = ConnectionState{};
         connection._remoteKey       = remote.makeLimitKey();
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
@@ -666,33 +666,33 @@ namespace sw
     void OnlineServiceHost::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
         // 엔드포인트가 정한 마지막 사유다(프로토콜 오류 · 보낼 줄 넘침은 전송이 아는 사유보다 앞선다). 열린 적 없는 연결(핸드셰이크 시한)도 한 번 온다.
-        MetricCounter* const pDisconnectCounter = reason < StreamCloseReason::Count ? _streamMetrics._arrDisconnectCounter[reason] : nullptr;
+        MetricCounter* const pDisconnectCounter = reason < StreamCloseReason::Count ? _streamMetrics._disconnectCounters[reason] : nullptr;
         if ( pDisconnectCounter != nullptr )
             pDisconnectCounter->add();
         _requestServer.onConnectionClosed( handle );
-        for ( IOnlineServerService* pService : _listService )
+        for ( IOnlineServerService* pService : _services )
         {
             pService->onConnectionClosed( *this, handle );
         }
-        const auto connectionIt = _mapConnection.find( handle.getPacked() );
-        if ( connectionIt == _mapConnection.end() )
+        const auto connectionIt = _connectionMap.find( handle.getPacked() );
+        if ( connectionIt == _connectionMap.end() )
             return;
         const AccountID accountID = connectionIt->second._accountID;
-        _mapConnection.erase( connectionIt );
+        _connectionMap.erase( connectionIt );
         if ( accountID == kInvalidAccountID )
             return;
-        const auto boundIt = _mapAccountToConnection.find( accountID );
-        if ( boundIt != _mapAccountToConnection.end() && boundIt->second == handle )
+        const auto boundIt = _accountToConnection.find( accountID );
+        if ( boundIt != _accountToConnection.end() && boundIt->second == handle )
         {
-            _mapAccountToConnection.erase( boundIt );
+            _accountToConnection.erase( boundIt );
             notifyAccountLeft( accountID );
         }
     }
 
     void OnlineServiceHost::onNetRequest( NetRequestServer& /*server*/, const NetRequestContext& context )
     {
-        const auto connectionIt = _mapConnection.find( context._token._handle.getPacked() );
-        if ( connectionIt == _mapConnection.end() )
+        const auto connectionIt = _connectionMap.find( context._token._handle.getPacked() );
+        if ( connectionIt == _connectionMap.end() )
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
         const uint16     method     = context._token._method;
@@ -733,8 +733,8 @@ namespace sw
     void OnlineServiceHost::dispatchRequest( const WaitingRequest& waiting, const SharedWindowDecision& windowReply )
     {
         const NetRequestContext& context      = waiting._context;
-        const auto               connectionIt = _mapConnection.find( context._token._handle.getPacked() );
-        if ( connectionIt == _mapConnection.end() )
+        const auto               connectionIt = _connectionMap.find( context._token._handle.getPacked() );
+        if ( connectionIt == _connectionMap.end() )
             return; // 셈을 기다리는 사이 닫힌 연결
         ConnectionState& connection = connectionIt->second;
         const uint16     method     = context._token._method;
@@ -813,7 +813,7 @@ namespace sw
     IOnlineServerService* OnlineServiceHost::findService( uint16 method ) const
     {
         const uint16 range = OnlineMethodRange::getRangeBase( method );
-        return VectorUtil::findBy<&IOnlineServerService::getMethodRange>( _listService, range );
+        return VectorUtil::findBy<&IOnlineServerService::getMethodRange>( _services, range );
     }
 
     bool OnlineServiceHost::sendPushToConnection( StreamConnectionHandle connection, uint16 type, const BitWriter& body )
@@ -827,13 +827,13 @@ namespace sw
     void OnlineServiceHost::dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         // 서비스가 메시지를 받는 동안 구독을 바꿀 수 있다 — 대상 목록을 먼저 뽑는다.
-        vector<IOnlineServerService*> listTarget;
-        for ( const BusSubscription& subscription : _listBusSubscription )
+        vector<IOnlineServerService*> targets;
+        for ( const BusSubscription& subscription : _busSubscriptions )
         {
             if ( subscription._topic == message.getTopic() )
-                listTarget.push_back( subscription._pService );
+                targets.push_back( subscription._pService );
         }
-        for ( IOnlineServerService* pService : listTarget )
+        for ( IOnlineServerService* pService : targets )
         {
             pService->onServerBusMessage( *this, bus, message );
         }
@@ -841,7 +841,7 @@ namespace sw
 
     void OnlineServiceHost::notifyAccountLeft( AccountID accountID )
     {
-        for ( IOnlineServerService* pService : _listService )
+        for ( IOnlineServerService* pService : _services )
         {
             pService->onAccountLeft( *this, accountID );
         }

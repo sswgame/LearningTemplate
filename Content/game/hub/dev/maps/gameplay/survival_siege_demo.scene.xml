@@ -7,326 +7,326 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="60,60,-60" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=0: 문 — 충돌체가 있어 부서지기 전에는 물기 시선도 막는다 -->
 		<node id="3" name="DoorVictim">
 			<GameObject _schemaVersion="0" _name="DoorVictim" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="DoorZombie">
 			<GameObject _schemaVersion="0" _name="DoorZombie" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014001" _moveSpeed="2" _biteAction="bitten" _barrierDamage="10" _attackCooldownDuration="0.5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Door">
 			<GameObject _schemaVersion="0" _name="Door" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="0,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<BarricadeComponent _localID="8802144070180014002" _maxHealth="30" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=60: 벽타기 — 벽 2.2 m, 손은 1 m, 하나가 쌓는 높이 0.7 m. 둘이 몰려야 넘는다 -->
 		<node id="6" name="WallVictim">
 			<GameObject _schemaVersion="0" _name="WallVictim" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2.2,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<BarricadeComponent _localID="8802144070180014003" _maxHealth="10000" _height="2.2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="8" name="ClimberA">
 			<GameObject _schemaVersion="0" _name="ClimberA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,6" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014004" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="9" name="ClimberB">
 			<GameObject _schemaVersion="0" _name="ClimberB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,9" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014005" _moveSpeed="2" _biteAction="bitten" _barrierDamage="1" _climbReach="1" _pileStep="0.7" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=120: 탱커 — 체력이 많고 한 번에 바리케이드를 부순다 -->
 		<node id="10" name="TankVictim">
 			<GameObject _schemaVersion="0" _name="TankVictim" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="11" name="TankBarrier">
 			<GameObject _schemaVersion="0" _name="TankBarrier" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,1.5,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<BarricadeComponent _localID="8802144070180014006" _maxHealth="100" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="12" name="Tank">
 			<GameObject _schemaVersion="0" _name="Tank" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,2.2,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014007" _moveSpeed="1.5" _maxHealth="600" _biteAction="bitten" _barrierDamage="100" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=180: 침 뱉는 종류 — 다가오지 않고 산성 웅덩이를 깐다 -->
 		<node id="13" name="SpitVictim">
 			<GameObject _schemaVersion="0" _name="SpitVictim" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="14" name="Spitter">
 			<GameObject _schemaVersion="0" _name="Spitter" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1.8,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014008" _moveSpeed="1.5" _spitRange="12" _poolRadius="2" _poolDuration="3" _poolAction="acid" _poolEffect="guid:33fcdf06a30b4593ad8c78e306cdc568" _attackCooldownDuration="5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=240: 빛 — 꺼진 등. 켜면(상호작용) 아무것도 못 느낀 감염체가 온다 -->
 		<node id="15" name="Lamp">
 			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.2,1.2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<GimmickTriggerComponent _localID="5906677949702648734" />
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,1.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="2" _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668">
-						<_listNode>
+						<_nodes>
 							<GimmickNodeDesc _id="switch" _type="Interaction" _params="" />
 							<GimmickNodeDesc _id="light" _type="Light" _params="startOn=0; intensity=1" />
-						</_listNode>
-						<_listNodeTarget>
+						</_nodes>
+						<_nodeTargets>
 							<item>0</item>
 							<item>0</item>
-						</_listNodeTarget>
-						<_listWire>
+						</_nodeTargets>
+						<_wires>
 							<GimmickWireDesc _from="switch.OnUsed" _to="light.Toggle" _bInvert="false" />
-						</_listWire>
+						</_wires>
 					</GimmickComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="16" name="LightSeeker">
 			<GameObject _schemaVersion="0" _name="LightSeeker" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014009" _moveSpeed="2" _lightRange="15" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=300: 소음 — 살금살금 움직이면 눈먼 감염체가 모르고, 뛰면 듣고 온다 -->
 		<node id="17" name="Runner">
 			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="false" />
 					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="18" name="BlindListener">
 			<GameObject _schemaVersion="0" _name="BlindListener" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,10" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InfectedComponent _localID="8802144070180014010" _moveSpeed="2">
 						<_senses _sightRange="0" _loseSightRange="0" _sightHalfAngle="60" _peripheralRange="0" _hearingScale="1" _memoryDuration="3" />
 					</InfectedComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- x=360: 감염 · 치료 · 변이 — 오염된 바늘로 물림을 걸고, 구급함을 쓴 쪽만 사람으로 남는다 -->
 		<node id="19" name="DirtyNeedle">
 			<GameObject _schemaVersion="0" _name="DirtyNeedle" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019001" _action="bitten" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="20" name="MedicineCabinet">
 			<GameObject _schemaVersion="0" _name="MedicineCabinet" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,-25" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,1.2,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019002" _action="antibiotic" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="21" name="Turner">
 			<GameObject _schemaVersion="0" _name="Turner" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.6,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
 					<InfectedComponent _localID="8802144070180019003" _turnNeed="infection" _moveSpeed="2" _biteAction="bitten" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="22" name="Cured">
 			<GameObject _schemaVersion="0" _name="Cured" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="0.1" />
 					<InfectedComponent _localID="8802144070180019004" _turnNeed="infection" _biteAction="bitten" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="23" name="Rotter">
 			<GameObject _schemaVersion="0" _name="Rotter" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="420,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:8d5a84b9050b8cadf1d06d0d49363c85" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonWarrior" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<SkeletalDismembermentComponent _localID="12034596935017574515" _severedSurfaceChannel="Blood" _regionTablePath="guid:9fb8f706daaf99963cf9c891924fce5a">
-						<_listSeverableRegion>
+						<_severableRegions>
 							<item>Head</item>
 							<item>Leg_L</item>
-						</_listSeverableRegion>
+						</_severableRegions>
 					</SkeletalDismembermentComponent>
 					<InfectedComponent _localID="8802144070180019005" _legHealth="40" _legRegion="Leg_L" _deathRegion="Head" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="24" name="Builder">
 			<GameObject _schemaVersion="0" _name="Builder" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="480,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="25" name="WoodPile">
 			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="480,0,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="2" _bPickUpOnTouch="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="26" name="Site">
 			<GameObject _schemaVersion="0" _name="Site" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="12574257654564749349" _localPosition="480,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.5,1,0.1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="3,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<BarricadeComponent _localID="8802144070180014011" _bStartsAsSite="1" _material="wood_log" _materialCount="2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="27" name="RescueGround">
 			<GameObject _schemaVersion="0" _name="RescueGround" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="540,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.5,15" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="28" name="Stranded">
 			<GameObject _schemaVersion="0" _name="Stranded" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="540,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="guid:e7a3c9d15b6f4820913e4a7c2d8b06f1" _autoPossess="AI" _bLockMouse="false">
-						<_listButton />
-						<_listAnalog />
+						<_buttons />
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<RescueComponent _localID="8802144070180014012" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="29" name="Guard">
 			<GameObject _schemaVersion="0" _name="Guard" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="544,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<InfectedComponent _localID="8802144070180019006" _moveSpeed="0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="30" name="Rescuer">
 			<GameObject _schemaVersion="0" _name="Rescuer" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="540,0,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

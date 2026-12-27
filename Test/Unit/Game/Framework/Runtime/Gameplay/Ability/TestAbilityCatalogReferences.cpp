@@ -119,12 +119,12 @@ SW_TEST_CASE( AbilityCatalogTest, UnwrittenAttributeRangeEndStaysEmpty )
                                                    "AbilityCatalogTest" ) );
     const AbilitySetDef* const pSet = catalog.findAbilitySet( "AS_Range" );
     SW_REQUIRE_NOT_NULL( pSet );
-    SW_REQUIRE_TRUE( pSet->_listAttributeSet.size() == 1 );
-    const vector<AbilitySetAttributeEntry>& listAttribute = pSet->_listAttributeSet[0]._listAttribute;
-    SW_REQUIRE_TRUE( listAttribute.size() == 2 );
-    SW_EXPECT_TRUE( listAttribute[0]._minValue.has_value() );
-    SW_EXPECT_FALSE( listAttribute[0]._maxValue.has_value() );
-    SW_EXPECT_FALSE( listAttribute[1]._minValue.has_value() || listAttribute[1]._maxValue.has_value() );
+    SW_REQUIRE_TRUE( pSet->_attributeSets.size() == 1 );
+    const vector<AbilitySetAttributeEntry>& attributes = pSet->_attributeSets[0]._attributes;
+    SW_REQUIRE_TRUE( attributes.size() == 2 );
+    SW_EXPECT_TRUE( attributes[0]._minValue.has_value() );
+    SW_EXPECT_FALSE( attributes[0]._maxValue.has_value() );
+    SW_EXPECT_FALSE( attributes[1]._minValue.has_value() || attributes[1]._maxValue.has_value() );
 }
 
 /** @brief [AbilityCatalogTest] 모디파이어 · 실행 계산이 깨진 이펙트는 그 부분만 빼고 남지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다 */
@@ -165,9 +165,9 @@ SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
     inverted._maxValue  = 0.0f;
     AbilitySetDef codeSet;
     codeSet._id = "AS_CodeInverted";
-    codeSet._listAttributeSet.push_back( AbilitySetAttributeSetEntry{} );
-    codeSet._listAttributeSet.back()._className = "Generic";
-    codeSet._listAttributeSet.back()._listAttribute.push_back( inverted );
+    codeSet._attributeSets.push_back( AbilitySetAttributeSetEntry{} );
+    codeSet._attributeSets.back()._className = "Generic";
+    codeSet._attributeSets.back()._attributes.push_back( inverted );
     const expected<int32> added = catalog.addAbilitySet( codeSet ); // 코드로 더하는 길도 같은 규칙이다
     SW_REQUIRE_FALSE( added.has_value() );
     SW_EXPECT_TRUE( added.error().type() == ErrorType::InvalidArgument );

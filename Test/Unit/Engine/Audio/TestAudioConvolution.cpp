@@ -19,25 +19,25 @@ SW_TEST_CASE( AudioConvolutionTest, FFTRoundTripsAndTransformsAnImpulse )
     SW_EXPECT_FALSE( fft.initialize( 48 ) ); // 2 의 거듭제곱이 아니다
     SW_REQUIRE_TRUE( fft.initialize( 64 ) );
 
-    sw::AudioComplex arrData[64]{};
-    sw::AudioComplex arrOriginal[64]{};
+    sw::AudioComplex dataArray[64]{};
+    sw::AudioComplex originalArray[64]{};
     for ( uint32 index = 0; index < 64; ++index )
     {
-        arrData[index]._real = sw::MathUtil::sin( static_cast<float32>( index ) * 0.37f ) + 0.25f * static_cast<float32>( index % 5 );
-        arrOriginal[index]   = arrData[index];
+        dataArray[index]._real = sw::MathUtil::sin( static_cast<float32>( index ) * 0.37f ) + 0.25f * static_cast<float32>( index % 5 );
+        originalArray[index]   = dataArray[index];
     }
-    fft.forward( arrData );
-    fft.inverse( arrData );
+    fft.forward( dataArray );
+    fft.inverse( dataArray );
     for ( uint32 index = 0; index < 64; ++index )
     {
-        SW_EXPECT_NEAR( arrOriginal[index]._real, arrData[index]._real, 1e-4f );
-        SW_EXPECT_NEAR( 0.0f, arrData[index]._imaginary, 1e-4f );
+        SW_EXPECT_NEAR( originalArray[index]._real, dataArray[index]._real, 1e-4f );
+        SW_EXPECT_NEAR( 0.0f, dataArray[index]._imaginary, 1e-4f );
     }
 
-    sw::AudioComplex arrImpulse[64]{};
-    arrImpulse[0]._real = 1.0f;
-    fft.forward( arrImpulse );
-    for ( const sw::AudioComplex& bin : arrImpulse )
+    sw::AudioComplex impulses[64]{};
+    impulses[0]._real = 1.0f;
+    fft.forward( impulses );
+    for ( const sw::AudioComplex& bin : impulses )
     {
         SW_EXPECT_NEAR( 1.0f, bin._real, 1e-5f );
         SW_EXPECT_NEAR( 0.0f, bin._imaginary, 1e-5f );

@@ -50,17 +50,17 @@ namespace sw::editor
         static constexpr float32 kPickColumns = 18.0f;
 
         /**
-         * @brief 이름 목록 @p listName 에서 하나를 고르는 콤보입니다. 고르면 @p outPicked 에 넣고 true 입니다. 폭은 부르는 쪽이 앞서 정합니다.
+         * @brief 이름 목록 @p names 에서 하나를 고르는 콤보입니다. 고르면 @p outPicked 에 넣고 true 입니다. 폭은 부르는 쪽이 앞서 정합니다.
          * @details 표식은 콤보가 `<pMarkPrefix>.<pMarkName>`, 항목이 `<pMarkPrefix>.<pMarkName>.<이름>` 이다(시나리오가 콤보를 열고 항목을 누른다).
          */
-        static bool drawNameCombo( const utf8* pID, const utf8* pMarkPrefix, const utf8* pMarkName, const utf8* pEmptyPreview, const vector<string>& listName, const string& current, string& outPicked )
+        static bool drawNameCombo( const utf8* pID, const utf8* pMarkPrefix, const utf8* pMarkName, const utf8* pEmptyPreview, const vector<string>& names, const string& current, string& outPicked )
         {
             const ScopedEditorMenu combo = EditorWidgets::beginCombo( pID, current.empty() ? pEmptyPreview : current.c_str() );
             EditorAutomationTags::recordFormat( "%#.%#", pMarkPrefix, pMarkName );
             if ( combo.isOpen() == false )
                 return false;
             bool bPicked = false;
-            for ( const string& name : listName )
+            for ( const string& name : names )
             {
                 const bool bSelected = name == current;
                 if ( EditorWidgets::drawSelectable( { name.c_str(), bSelected } ) )
@@ -83,7 +83,7 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Rig Debug"; }
 
         /** @brief 지난 그리기가 보인 노드 줄 수입니다(감시 값 `Editor.RigDebugRowCount` — 플레이 밖에서 창이 묶어 본 리그도 센다). */
-        uint32 getShownNodeCount() const { return static_cast<uint32>( _viewState._listNode.size() ); }
+        uint32 getShownNodeCount() const { return static_cast<uint32>( _viewState._nodes.size() ); }
         /** @brief 고른 노드가 쓰는 첫 본의 번호입니다(감시 값 `Editor.RigDebugSelectedNodeBone`). 고른 노드가 없거나 그 노드가 본을 쓰지 않으면 false 입니다. */
         [[nodiscard]] bool tryGetSelectedNodeBone( uint32& outBone ) const;
 
@@ -134,10 +134,10 @@ namespace sw::editor
 
     bool RigDebugPanel::tryGetSelectedNodeBone( uint32& outBone ) const
     {
-        const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._listNode.size();
-        if ( bNoNode || _viewState._listNode[*_viewState._selectedNode]._listBone.empty() )
+        const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._nodes.size();
+        if ( bNoNode || _viewState._nodes[*_viewState._selectedNode]._boneList.empty() )
             return false;
-        outBone = _viewState._listNode[*_viewState._selectedNode]._listBone[0];
+        outBone = _viewState._nodes[*_viewState._selectedNode]._boneList[0];
         return true;
     }
 
@@ -146,9 +146,9 @@ namespace sw::editor
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
+        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._nodes.size() ); ++nodeIndex )
         {
-            const RigDebugNodeRow& node = _viewState._listNode[nodeIndex];
+            const RigDebugNodeRow& node = _viewState._nodes[nodeIndex];
             const ScopedEditorID   idScope( static_cast<int32>( nodeIndex ) );
             ImGui::TableNextRow();
 
@@ -202,13 +202,13 @@ namespace sw::editor
         // 더하기 줄 — 종류와 본을 고르면 그 종류의 필수 칸을 고른 본(과 조상) · 대상으로 채운 노드를 리그 파일 끝에 더한다.
         // 콤보의 빈 칸 글이 이름표다(종류 · 본 · 대상). 틀이 없는 종류(키트 노드 · Jiggle)는 목록에 없다 — 리그 파일에 손으로 적는다.
         EditorChrome::setNextItemWidthColumns( kPickColumns );
-        (void)drawNameCombo( "##rigAddType", "rigdebug", "addType", SW_LOCTEXT( "EditorRigDebug", "PickNodeType", "Node type" ), _viewState._listNodeType, _addType, _addType );
+        (void)drawNameCombo( "##rigAddType", "rigdebug", "addType", SW_LOCTEXT( "EditorRigDebug", "PickNodeType", "Node type" ), _viewState._nodeTypes, _addType, _addType );
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kPickColumns ) );
         EditorChrome::setNextItemWidthColumns( kPickColumns );
-        (void)drawNameCombo( "##rigAddBone", "rigdebug", "addBone", SW_LOCTEXT( "EditorRigDebug", "PickBone", "Bone" ), _viewState._listBoneName, _addBone, _addBone );
+        (void)drawNameCombo( "##rigAddBone", "rigdebug", "addBone", SW_LOCTEXT( "EditorRigDebug", "PickBone", "Bone" ), _viewState._boneNames, _addBone, _addBone );
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kPickColumns ) );
         EditorChrome::setNextItemWidthColumns( kPickColumns );
-        (void)drawNameCombo( "##rigAddTarget", "rigdebug", "addTarget", SW_LOCTEXT( "EditorRigDebug", "PickTarget", "Target" ), _viewState._listTargetName, _addTarget, _addTarget );
+        (void)drawNameCombo( "##rigAddTarget", "rigdebug", "addTarget", SW_LOCTEXT( "EditorRigDebug", "PickTarget", "Target" ), _viewState._targetNames, _addTarget, _addTarget );
         {
             const bool       bPicked   = _addType.empty() == false && _addBone.empty() == false;
             EditorButtonDesc addButton = EditorButtonDesc::labeled(
@@ -222,25 +222,25 @@ namespace sw::editor
             EditorAutomationTags::record( "rigdebug.addNode" );
         }
 
-        const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._listNode.size();
+        const bool bNoNode = _viewState._selectedNode.has_value() == false || *_viewState._selectedNode >= _viewState._nodes.size();
         if ( bNoNode )
         {
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "SelectNodeToEdit", "Select a node row to pick its bone, edit its fields or remove it" ) );
             return;
         }
         const uint32           nodeIndex = *_viewState._selectedNode;
-        const RigDebugNodeRow& node      = _viewState._listNode[nodeIndex];
+        const RigDebugNodeRow& node      = _viewState._nodes[nodeIndex];
         ImGui::Text( "%s (%s)", node._name.c_str(), node._typeName.c_str() );
         {
             EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "RemoveNode", "Remove node" ),
                                                                        SW_LOCTEXT( "EditorRigDebug", "RemoveNodeTip", "Remove the selected node from the rig file (one undo step)" ) );
-            if ( _viewState._listNode.size() < 2 )
+            if ( _viewState._nodes.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorRigDebug", "RemoveNodeNeedsTwo", "A rig keeps at least one node" );
             if ( EditorWidgets::drawInlineButton( removeButton ) )
                 _viewModel.removeNode( nodeIndex );
             EditorAutomationTags::record( "rigdebug.removeNode" );
         }
-        if ( _viewState._listAttribute.empty() )
+        if ( _viewState._attributes.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "NodeHasNoFields", "This node has no fields in this rig file (a variant inherits it from its base rig)" ) );
             return;
@@ -249,9 +249,9 @@ namespace sw::editor
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_node_fields", { { "Field" }, { "Value" } }, tableFlags );
         if ( table.isOpen() == false )
             return;
-        for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( _viewState._listAttribute.size() ); ++fieldIndex )
+        for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( _viewState._attributes.size() ); ++fieldIndex )
         {
-            const RigDebugAttributeRow& field = _viewState._listAttribute[fieldIndex];
+            const RigDebugAttributeRow& field = _viewState._attributes[fieldIndex];
             const ScopedEditorID        idScope( static_cast<int32>( fieldIndex ) );
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -266,9 +266,9 @@ namespace sw::editor
             }
             else
             {
-                const vector<string>& listName = field._editor == RigDebugAttributeEditor::BoneCombo ? _viewState._listBoneName : _viewState._listTargetName;
+                const vector<string>& names = field._editor == RigDebugAttributeEditor::BoneCombo ? _viewState._boneNames : _viewState._targetNames;
                 EditorWidth::fill().applyToNextItem();
-                bEdited = drawNameCombo( "##value", "rigdebug.field", field._key.c_str(), "", listName, field._value, _pickedValue );
+                bEdited = drawNameCombo( "##value", "rigdebug.field", field._key.c_str(), "", names, field._value, _pickedValue );
             }
             if ( bEdited )
                 _viewModel.setNodeAttribute( nodeIndex, field._key, _pickedValue );
@@ -278,14 +278,14 @@ namespace sw::editor
     void RigDebugPanel::drawTargetTable( int32 tableFlags )
     {
         // 대상 — 자기 유닛 대상(본 · 소켓)을 고르면 뷰포트에 기즈모가 뜬다(시각화 "Rig Target"). 끌기를 놓으면 그 대상의 오프셋을 리그 파일에 되써 넣는다.
-        const uint32 targetCount = static_cast<uint32>( _viewState._listTarget.size() );
+        const uint32 targetCount = static_cast<uint32>( _viewState._targets.size() );
         if ( targetCount > 0 )
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
             {
                 for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
                 {
-                    const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
+                    const RigDebugTargetRow& target = _viewState._targets[targetIndex];
                     const ScopedEditorID     idScope( static_cast<int32>( targetIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();

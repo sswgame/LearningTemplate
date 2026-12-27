@@ -35,7 +35,7 @@ namespace
             MaterialEnumEntry entry{};
             entry._name  = pName;
             entry._value = value;
-            prop._listEnumEntry.push_back( entry );
+            prop._enumEntries.push_back( entry );
         }
 
         static ShaderVariableInfo makeMember( const utf8* pName, ShaderScalarType scalar, uint32 offset, uint32 size, uint8 columns = 1, uint8 rows = 1 )
@@ -85,13 +85,13 @@ namespace
             ShaderBufferInfo element{};
             element._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
             element._totalSize = 32;
-            element._listVariable.push_back( makeMember( "_tint", ShaderScalarType::Float, 0, 16, 4 ) );
-            element._listVariable.push_back( makeMember( "_albedoMap", albedoScalar, 16, 4 ) );
-            element._listVariable.push_back( makeMember( "_pointFilter", ShaderScalarType::Uint, 20, 4 ) );
-            element._listVariable.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "0" ).c_str(), ShaderScalarType::Uint, 24, 4 ) );
-            element._listVariable.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "1" ).c_str(), ShaderScalarType::Uint, 28, 4 ) );
+            element._variables.push_back( makeMember( "_tint", ShaderScalarType::Float, 0, 16, 4 ) );
+            element._variables.push_back( makeMember( "_albedoMap", albedoScalar, 16, 4 ) );
+            element._variables.push_back( makeMember( "_pointFilter", ShaderScalarType::Uint, 20, 4 ) );
+            element._variables.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "0" ).c_str(), ShaderScalarType::Uint, 24, 4 ) );
+            element._variables.push_back( makeMember( string( shaderslot::kMaterialPaddingFieldPrefix ).append( "1" ).c_str(), ShaderScalarType::Uint, 28, 4 ) );
             ShaderReflectionData reflection;
-            reflection._listStructuredElement.push_back( element );
+            reflection._structuredElements.push_back( element );
             return reflection;
         }
 
@@ -296,15 +296,15 @@ SW_TEST_CASE( MaterialPackingTest, MaterialWithoutPropertiesIsALayoutError )
  */
 SW_TEST_CASE( MaterialPackingTest, ParseBoolTokenReadsKnownWords )
 {
-    const utf8* const arrTrueToken[]  = { "true", "1", "yes", "on", "TRUE", " On " };
-    const utf8* const arrFalseToken[] = { "false", "0", "no", "off", "Off", " no " };
-    for ( const utf8* pToken : arrTrueToken )
+    const utf8* const trueTokens[]  = { "true", "1", "yes", "on", "TRUE", " On " };
+    const utf8* const falseTokens[] = { "false", "0", "no", "off", "Off", " no " };
+    for ( const utf8* pToken : trueTokens )
     {
         bool bValue{ false };
         SW_EXPECT_TRUE( MaterialPacking::parseBoolToken( pToken, "_test", "Material.BooleanValueUnreadable", bValue ) );
         SW_EXPECT_TRUE( bValue );
     }
-    for ( const utf8* pToken : arrFalseToken )
+    for ( const utf8* pToken : falseTokens )
     {
         bool bValue{ true };
         SW_EXPECT_TRUE( MaterialPacking::parseBoolToken( pToken, "_test", "Material.BooleanValueUnreadable", bValue ) );
@@ -318,8 +318,8 @@ SW_TEST_CASE( MaterialPackingTest, ParseBoolTokenReadsKnownWords )
 SW_TEST_CASE( MaterialPackingTest, ParseBoolTokenRejectsOtherText )
 {
     SW_EXPECT_LOG( "Material.BooleanValueUnreadable" );
-    const utf8* const arrBadToken[] = { "ture", "2", "", "   " };
-    for ( const utf8* pToken : arrBadToken )
+    const utf8* const badTokens[] = { "ture", "2", "", "   " };
+    for ( const utf8* pToken : badTokens )
     {
         bool bTrueValue{ true };
         SW_EXPECT_FALSE( MaterialPacking::parseBoolToken( pToken, "_test", "Material.BooleanValueUnreadable", bTrueValue ) );
@@ -358,10 +358,10 @@ SW_TEST_CASE( MaterialPackingTest, PackGrowsBufferAndFillsLayout )
 SW_TEST_CASE( MaterialPackingTest, PackFloatsMatchesPackedText )
 {
     using Util                              = MaterialPackingTestUtil;
-    const MaterialPropertyType arrType[]   = { MaterialPropertyType::Float, MaterialPropertyType::Float2, MaterialPropertyType::Float3, MaterialPropertyType::Float4, MaterialPropertyType::Color, MaterialPropertyType::Range };
-    const float32              arrValue[4]  = { 0.1f, -1.17549435e-38f, 16777216.0f, 3.14159274f };
-    const float32              arrScalar[1] = { 0.30000001f };
-    for ( const MaterialPropertyType type : arrType )
+    const MaterialPropertyType types[]   = { MaterialPropertyType::Float, MaterialPropertyType::Float2, MaterialPropertyType::Float3, MaterialPropertyType::Float4, MaterialPropertyType::Color, MaterialPropertyType::Range };
+    const float32              values[4]  = { 0.1f, -1.17549435e-38f, 16777216.0f, 3.14159274f };
+    const float32              scalars[1] = { 0.30000001f };
+    for ( const MaterialPropertyType type : types )
     {
         MaterialProperty prop = Util::makeProperty( type, "" );
         prop._offset          = 8;
@@ -370,7 +370,7 @@ SW_TEST_CASE( MaterialPackingTest, PackFloatsMatchesPackedText )
 
         const bool     bVectorShape = type != MaterialPropertyType::Float && type != MaterialPropertyType::Range;
         const uint32   count        = bVectorShape ? 4u : 1u;
-        const float32* pValue       = bVectorShape ? arrValue : arrScalar;
+        const float32* pValue       = bVectorShape ? values : scalars;
 
         vector<uint8> direct( 64, 0xCD );
         vector<uint8> textBuffer( 64, 0xCD );
@@ -383,8 +383,8 @@ SW_TEST_CASE( MaterialPackingTest, PackFloatsMatchesPackedText )
     MaterialProperty color = Util::makeProperty( MaterialPropertyType::Color, "" );
     vector<uint8>    direct( 16, 0xCD );
     vector<uint8>    textBuffer( 16, 0xCD );
-    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( color, arrScalar, 1, direct ) );
-    SW_REQUIRE_TRUE( MaterialPacking::packValueIntoBuffer( color, MaterialPacking::formatFloats( arrScalar, 1 ), textBuffer ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( color, scalars, 1, direct ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packValueIntoBuffer( color, MaterialPacking::formatFloats( scalars, 1 ), textBuffer ) );
     SW_EXPECT_EQUAL( 0, Memory::compare( direct.data(), textBuffer.data(), direct.size() ) );
     SW_EXPECT_NEAR( 1.0f, Util::readFloat( direct, 12 ), 1e-6f );
 
@@ -475,13 +475,13 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDefaultsAlphaToOne )
 SW_TEST_CASE( MaterialPackingTest, PackColorDecodesSRGB )
 {
     using Util                = MaterialPackingTestUtil;
-    const float32 arrValue[4] = { 0.5f, 1.0f, 0.0f, 0.5f };
+    const float32 values[4] = { 0.5f, 1.0f, 0.0f, 0.5f };
 
     MaterialProperty srgb = Util::makeProperty( MaterialPropertyType::Color, "0.5 1 0 0.5" );
     vector<uint8>    textBuffer;
     vector<uint8>    floatBuffer;
     SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( srgb, textBuffer ) );
-    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( srgb, arrValue, 4, floatBuffer ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( srgb, values, 4, floatBuffer ) );
     for ( const vector<uint8>* pBuffer : { &textBuffer, &floatBuffer } )
     {
         SW_EXPECT_NEAR( 0.2140411f, Util::readFloat( *pBuffer, 0 ), 1e-6f );
@@ -500,7 +500,7 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDecodesSRGB )
     MaterialProperty data = Util::makeProperty( MaterialPropertyType::Color, "0.5 0.5 0.5 1" );
     data._bSRGB           = SW_FALSE;
     vector<uint8> dataBuffer;
-    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( data, arrValue, 4, dataBuffer ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packFloatsIntoBuffer( data, values, 4, dataBuffer ) );
     SW_EXPECT_NEAR( 0.5f, Util::readFloat( dataBuffer, 0 ), 1e-6f );
 }
 
@@ -510,11 +510,11 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDecodesSRGB )
 SW_TEST_CASE( MaterialPackingTest, PackLinearColorSkipsSRGBDecode )
 {
     using Util                 = MaterialPackingTestUtil;
-    const float32 arrLinear[4] = { 0.5f, 2.5f, 0.0f, 0.75f };
+    const float32 linearArray[4] = { 0.5f, 2.5f, 0.0f, 0.75f };
 
     MaterialProperty srgb = Util::makeProperty( MaterialPropertyType::Color, "1 1 1 1" );
     vector<uint8>    buffer;
-    SW_REQUIRE_TRUE( MaterialPacking::packLinearColorIntoBuffer( srgb, arrLinear, buffer ) );
+    SW_REQUIRE_TRUE( MaterialPacking::packLinearColorIntoBuffer( srgb, linearArray, buffer ) );
     SW_EXPECT_NEAR( 0.5f, Util::readFloat( buffer, 0 ), 1e-6f );
     SW_EXPECT_NEAR( 2.5f, Util::readFloat( buffer, 4 ), 1e-6f );
     SW_EXPECT_NEAR( 0.75f, Util::readFloat( buffer, 12 ), 1e-6f );
@@ -522,7 +522,7 @@ SW_TEST_CASE( MaterialPackingTest, PackLinearColorSkipsSRGBDecode )
     MaterialProperty floatProp = Util::makeProperty( MaterialPropertyType::Float4, "0 0 0 0" );
     vector<uint8>    floatBuffer;
     SW_EXPECT_LOG( "Material.LinearColorNotColor" );
-    SW_EXPECT_FALSE( MaterialPacking::packLinearColorIntoBuffer( floatProp, arrLinear, floatBuffer ) );
+    SW_EXPECT_FALSE( MaterialPacking::packLinearColorIntoBuffer( floatProp, linearArray, floatBuffer ) );
 }
 
 /**
@@ -765,7 +765,7 @@ SW_TEST_CASE( MaterialPackingTest, PackChannelMaskReadsLettersAndNumbers )
         const utf8* _pValue;
         uint32      _mask;
     };
-    const Row arrRow[] = {
+    const Row rowArray[] = {
         {    "", 0xFu},
         {  "RG", 0x3u},
         {   "a", 0x8u},
@@ -776,7 +776,7 @@ SW_TEST_CASE( MaterialPackingTest, PackChannelMaskReadsLettersAndNumbers )
         {  "15", 0xFu},
     };
     vector<uint8> buffer( 4, 0 );
-    for ( const Row& row : arrRow )
+    for ( const Row& row : rowArray )
     {
         MaterialProperty prop = Util::makeProperty( MaterialPropertyType::ChannelMask, row._pValue );
         SW_REQUIRE_TRUE( MaterialPacking::packPropertyIntoBuffer( prop, buffer ) );
@@ -800,9 +800,9 @@ SW_TEST_CASE( MaterialPackingTest, PackChannelMaskRejectsUnreadableText )
 {
     using Util = MaterialPackingTestUtil;
     SW_EXPECT_LOG( "Material.ChannelMaskUnreadable" );
-    const utf8* const arrBadValue[] = { "RX", "XYZ", "16", "R G" };
+    const utf8* const badValues[] = { "RX", "XYZ", "16", "R G" };
     vector<uint8>     buffer( 4, Util::kUntouchedByte );
-    for ( const utf8* pValue : arrBadValue )
+    for ( const utf8* pValue : badValues )
     {
         MaterialProperty prop = Util::makeProperty( MaterialPropertyType::ChannelMask, pValue );
         SW_EXPECT_FALSE( MaterialPacking::packPropertyIntoBuffer( prop, buffer ) );

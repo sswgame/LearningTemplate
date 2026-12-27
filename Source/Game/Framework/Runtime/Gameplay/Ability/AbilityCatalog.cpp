@@ -64,11 +64,11 @@ namespace sw
                         context.addError( "AbilityCatalog.EffectGrantAbilityWithoutId", "effect '%#' has a <GrantAbility> without an id - skipped", pID );
                         return false;
                     }
-                    outDef._listGrantedAbility.push_back( grant._id );
+                    outDef._grantedAbilities.push_back( grant._id );
                 }
                 // 즉시 이펙트는 걸려 있지 않으므로 줄 동안이 없다 — 적은 것을 조용히 버리지 않고 오류로 둔다.
                 const bool bInstantWithLasting = outDef._durationPolicy == EffectDurationPolicy::Instant &&
-                                                 ( outDef._listGrantedAbility.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 );
+                                                 ( outDef._grantedAbilities.empty() == false || outDef._ongoingRequiredTags.getTagCount() > 0 );
                 if ( bInstantWithLasting )
                 {
                     context.addError( "AbilityCatalog.EffectInstantButGrantAbility", "effect '%#' is Instant but has <GrantAbility> or <OngoingRequiredTag> - skipped", pID );
@@ -98,13 +98,13 @@ namespace sw
                 outModifier._backingAttribute             = params._backing; // 아래에서 AttributeBased 일 때 필수로 확인한다
                 outModifier._setByCallerName              = params._name;    // 아래에서 SetByCaller 일 때 필수로 확인한다
                 outModifier._bFromSource                  = StringUtil::equals( params._from, "Target" ) ? SW_FALSE : SW_TRUE;
-                if ( params._listTableValue.size() > kMaxLevelTableCount )
+                if ( params._tableValues.size() > kMaxLevelTableCount )
                 {
                     context.addError( "AbilityCatalog.EffectModifierInvalidTable", "이펙트 '%#' 의 '%#' 모디파이어 table 이 %# 칸이라 상한 %# 을 넘는다 - 이펙트를 건너뛴다", pEffectID, outModifier._attribute.c_str(),
-                                      static_cast<uint32>( params._listTableValue.size() ), kMaxLevelTableCount );
+                                      static_cast<uint32>( params._tableValues.size() ), kMaxLevelTableCount );
                     return false;
                 }
-                outModifier._scalableMagnitude._listValue = std::move( params._listTableValue );
+                outModifier._scalableMagnitude._valueList = std::move( params._tableValues );
 
                 // 빠진 칸 · 모르는 값은 그 모디파이어만 빼고 이펙트를 남기지 않는다 — 피해 이펙트가 조용히 아무것도 하지 않게 된다.
                 const bool bUnknownFrom = params._from.empty() == false && StringUtil::equals( params._from, "Target" ) == false && StringUtil::equals( params._from, "Source" ) == false;
@@ -211,7 +211,7 @@ namespace sw
         , _abilities{}
         , _abilitySets{}
         , _cues{}
-        , _mapExecutionFactory{}
+        , _executionFactoryMap{}
     {
         registerExecutionClass( "Damage", &AbilityCatalogInternal::createDamageExecution );
     }
@@ -222,7 +222,7 @@ namespace sw
     {
         if ( className.empty() || factory == nullptr )
             return;
-        _mapExecutionFactory.insert_or_assign( className, factory );
+        _executionFactoryMap.insert_or_assign( className, factory );
     }
 
     expected<shared_ptr<const AbilityEffectDef>> AbilityCatalog::addEffect( const AbilityEffectDef& def )
@@ -275,9 +275,9 @@ namespace sw
     expected<int32> AbilityCatalog::addAbilitySet( const AbilitySetDef& def )
     {
         // shortcut: 선언을 빼지 않아 지운 세트의 이름도 표에 남는다(카탈로그를 다시 읽어도 그대로), 모드 팩이 세션 중에 붙었다 떨어지게 되면 이름마다 선언한 세트 수를 세어 뺀다.
-        for ( const AbilitySetAttributeSetEntry& attributeSet : def._listAttributeSet )
+        for ( const AbilitySetAttributeSetEntry& attributeSet : def._attributeSets )
         {
-            for ( const AbilitySetAttributeEntry& entry : attributeSet._listAttribute )
+            for ( const AbilitySetAttributeEntry& entry : attributeSet._attributes )
             {
                 // 코드로 더한 세트도 글로 읽은 세트와 같이 뒤바뀐 범위를 받지 않는다 — 받으면 줄 때 setAttributeRange 의 단언에 걸린다.
                 const bool bRangeInverted = entry._minValue.has_value() && entry._maxValue.has_value() && ( *entry._minValue <= *entry._maxValue ) == false;
@@ -294,14 +294,14 @@ namespace sw
     XMLElementReadResult AbilityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 어빌리티가 비용 이펙트와 쿨다운 이펙트를 참조하므로, 파일 안의 순서와 상관없이 이펙트를 먼저 모두 읽는다.
-        using Element                          = XMLCatalogElement<AbilityCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<AbilityCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&AbilityCatalog::loadEffect>( "AbilityEffect" ),
             Element::of<&AbilityCatalog::loadAbility>( "Ability" ),
             Element::of<&AbilityCatalog::loadAbilitySet>( "AbilitySet" ),
             Element::of<&AbilityCatalog::loadCue>( "AbilityCue" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
     }
 
     bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )
@@ -378,7 +378,7 @@ namespace sw
             AbilityEffectModifier modifier;
             if ( AbilityCatalogInternal::readModifier( modifierNode, pID, context, modifier ) == false )
                 return false;
-            outDef._listModifier.push_back( modifier );
+            outDef._modifiers.push_back( modifier );
         }
 
         for ( const XMLNode executionNode : node.children( "Execution" ) )
@@ -392,8 +392,8 @@ namespace sw
                 context.addError( "AbilityCatalog.EffectExecutionWithoutClass", "effect '%#' has an <Execution> without a class - skipped", pID );
                 return false;
             }
-            const auto factoryIter = _mapExecutionFactory.find( className );
-            if ( factoryIter == _mapExecutionFactory.end() )
+            const auto factoryIter = _executionFactoryMap.find( className );
+            if ( factoryIter == _executionFactoryMap.end() )
             {
                 // 실행 클래스는 카탈로그가 만들 때 모두 올린다(`registerExecutionClass`) — 모르는 이름은 적은 사람의 실수다.
                 context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, className.c_str() );
@@ -405,7 +405,7 @@ namespace sw
                 context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, className.c_str() );
                 return false;
             }
-            outDef._listExecution.push_back( std::move( pExecution ) );
+            outDef._executions.push_back( std::move( pExecution ) );
         }
 
         return AbilityCatalogInternal::readEffectTagsAndGrants( node, pID, context, outDef );
@@ -500,13 +500,13 @@ namespace sw
             }
             if ( param._text.has_value() )
             {
-                outDef._mapNameParameter.insert_or_assign( param._name, *param._text );
+                outDef._nameParameterMap.insert_or_assign( param._name, *param._text );
                 continue;
             }
             // 글이 아닌 매개변수는 값을 반드시 적는다 — 빠진 값을 0 으로 두지 않는다.
             if ( param._value.has_value() )
             {
-                outDef._mapParameter.insert_or_assign( param._name, *param._value );
+                outDef._parameterMap.insert_or_assign( param._name, *param._value );
                 continue;
             }
             context.addError( "AbilityCatalog.AbilityParamNeedsValue", "ability '%#' <Param name=\"%#\"> needs text or value", pID, param._name.c_str() );
@@ -556,9 +556,9 @@ namespace sw
                                       *attributeEntry._maxValue );
                     return false;
                 }
-                setEntry._listAttribute.push_back( attributeEntry );
+                setEntry._attributes.push_back( attributeEntry );
             }
-            outDef._listAttributeSet.push_back( std::move( setEntry ) );
+            outDef._attributeSets.push_back( std::move( setEntry ) );
         }
 
         for ( const XMLNode abilityNode : node.children( "Ability" ) )
@@ -569,7 +569,7 @@ namespace sw
                 context.addError( "AbilityCatalog.AbilitySetGrantsAbility", "ability set '%#' has an <Ability> with invalid fields - skipped", pID );
                 return false;
             }
-            outDef._listAbility.push_back( abilityEntry );
+            outDef._abilityList.push_back( abilityEntry );
         }
 
         for ( const XMLNode effectNode : node.children( "Effect" ) )
@@ -580,7 +580,7 @@ namespace sw
                 context.addError( "AbilityCatalog.AbilitySetAppliesEffect", "ability set '%#' has an <Effect> with invalid fields - skipped", pID );
                 return false;
             }
-            outDef._listEffect.push_back( effectEntry );
+            outDef._effectList.push_back( effectEntry );
         }
 
         AbilityCatalogInternal::readTagChildren( node, "Tag", outDef._looseTags, context );

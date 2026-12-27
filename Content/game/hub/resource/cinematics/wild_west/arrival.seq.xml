@@ -9,14 +9,14 @@
                _cameraBlendIn="0"
                _cameraBlendOut="0"
                _cameraPrerollFrames="10">
-	<_listBinding>
+	<_bindingList>
 		<SequenceBinding _id="1" _name="ArrivalCutA" />
 		<SequenceBinding _id="2" _name="ArrivalCutB" />
-	</_listBinding>
-	<_listItem>
+	</_bindingList>
+	<_itemList>
 		<SequenceTrackItem _name="Rider" _binding="1" _start="10" _end="44" _type="CameraCut" />
 		<SequenceTrackItem _name="Town" _binding="2" _start="45" _end="80" _type="CameraCut" />
 		<SequenceTrackItem _name="Welcome" _binding="0" _start="12" _end="80" _type="Subtitle" _text="Welcome to Dry Gulch." />
-	</_listItem>
-	<_listTrack />
+	</_itemList>
+	<_tracks />
 </SequenceAsset>

@@ -53,23 +53,23 @@ namespace sw::editor
         /**
          * @brief 선택한 오브젝트들을 되돌리기 한 단계로 지웁니다. 선택한 조상이 있는 오브젝트는 그 조상과 함께 지워지므로 건너뜁니다. 지운 수를 반환합니다.
          */
-        static uint32 destroyObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& listObject );
+        static uint32 destroyObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& objects );
         /**
          * @brief 계층 창이 그릴 루트 오브젝트를 표시 순서(형제 번호, 같으면 오브젝트 id 오름차순)로 모읍니다. 먼저 출력 목록을 비우며, 지우는 중인 오브젝트는 뺍니다.
          * @details 스토어의 순서는 삭제에 따라 바뀌므로(swap-remove) 쓰지 않는다. 씬은 파일 순서로 id 를 매기므로 번호가 모두 0 인 씬은 처음 연 순서와 같고,
          *          되돌린 오브젝트는 원래 id 와 번호로 돌아와 제 위치에 선다. 번호를 고치는 동작은 `EditorSiblingOrder` 에 있다.
          */
-        static void collectRootsInOrder( GameObjectManager& manager, vector<GameObject*>& outListRoot );
-        /** @brief 선택한 오브젝트들을 되돌리기 한 단계로 복제하고 새 오브젝트를 @p outListCreated 에 담습니다. 먼저 출력 목록을 비웁니다. */
-        static void duplicateObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& listObject, vector<GameObject*>& outListCreated );
+        static void collectRootsInOrder( GameObjectManager& manager, vector<GameObject*>& outRoots );
+        /** @brief 선택한 오브젝트들을 되돌리기 한 단계로 복제하고 새 오브젝트를 @p outCreatedList 에 담습니다. 먼저 출력 목록을 비웁니다. */
+        static void duplicateObjects( EditorTransaction& transaction, GameObjectManager* pManager, const vector<GameObject*>& objects, vector<GameObject*>& outCreatedList );
         /**
          * @brief 오브젝트를 에디터 클립보드에 서브트리째 복사합니다. 선택한 것 안의 자손은 한 번만 복사하며, 복사한 루트 수를 반환합니다.
          * @details 클립보드는 상태 바이트이므로 씬을 바꿔도 남는다. 다른 씬에 붙여 넣을 수 있다(유니티와 언리얼의 Ctrl+C/V).
          *          버퍼는 Engine 의 `ObjectClipboardSubsystem` 라 에디터 모듈을 핫 리로드해도 비워지지 않는다.
          */
-        static uint32 copyObjects( const vector<GameObject*>& listObject );
+        static uint32 copyObjects( const vector<GameObject*>& objects );
         /** @brief 클립보드의 오브젝트를 @p pManager 의 루트로 붙여 넣습니다. 되돌리기 항목은 하나이며, 붙여 넣은 루트를 선택합니다. */
-        static void pasteObjects( EditorTransaction& transaction, GameObjectManager* pManager, vector<GameObject*>& outListCreated );
+        static void pasteObjects( EditorTransaction& transaction, GameObjectManager* pManager, vector<GameObject*>& outCreatedList );
         /** @brief 붙여 넣을 오브젝트가 있으면 true 입니다. */
         static bool hasCopiedObjects();
         /** @brief 이름을 바꾸고 Undo 에 기록합니다. 씬을 바꾸므로 부른 쪽이 연 거래 구간 안에서만 부른다(이름 칸 확정 — `scene.object.rename` 명령은 칸만 연다). */
@@ -100,11 +100,11 @@ namespace sw::editor
          * @brief @p pComponentType(또는 그 파생) 컴포넌트를 가진 오브젝트를 모읍니다. 삭제 표시가 된 오브젝트는 뺍니다. 순서는 매니저의 순서입니다.
          * @details "같은 종류 모두 선택" 의 판정이다(유니티의 Select All of Type). 파생 타입을 포함하는 규칙은 `forEachComponentOfType` 과 같다.
          */
-        static void collectObjectsWithComponent( GameObjectManager& manager, const TypeInfo* pComponentType, vector<GameObject*>& outListObject );
+        static void collectObjectsWithComponent( GameObjectManager& manager, const TypeInfo* pComponentType, vector<GameObject*>& outObjects );
         /** @brief 태그(@p tag 와 그 하위 계층)를 가진 오브젝트를 모읍니다. 예를 들어 `Enemy` 는 `Enemy.Boss` 도 포함합니다. */
-        static void collectObjectsWithTag( GameObjectManager& manager, TagID tag, vector<GameObject*>& outListObject );
+        static void collectObjectsWithTag( GameObjectManager& manager, TagID tag, vector<GameObject*>& outObjects );
         /** @brief 모은 오브젝트로 선택을 바꿉니다. 선택한 수를 반환합니다. 0 이면 선택을 비웁니다(바꾸기 선택). */
-        static uint32 selectObjects( const vector<GameObject*>& listObject );
+        static uint32 selectObjects( const vector<GameObject*>& objects );
         /** @brief pNewParent 가 pChild 의 자손이면 true 입니다. */
         static bool wouldCreateParentCycle( GameObject* pChild, GameObject* pNewParent );
         /** @brief 로컬 트랜스폼을 적용합니다. */

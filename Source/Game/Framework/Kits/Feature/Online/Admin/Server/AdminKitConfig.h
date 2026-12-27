@@ -1,6 +1,6 @@
 /**
  * @file AdminKitConfig.h
- * @brief GM 키트의 서버 설정입니다(`_mapKit` 의 `admin` 객체).
+ * @brief GM 키트의 서버 설정입니다(`_kitMap` 의 `admin` 객체).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -29,7 +29,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        vector<AdminSeedEntry> _listSeedAdmin{};
+        vector<AdminSeedEntry> _seedAdmins{};
         /** @brief Support 가 걸 수 있는 채팅 금지의 최대 일수입니다(감사 O-16). */
         PROPERTY( Required, Min = 1, Max = 3650 )
         int32 _supportMaxSanctionDays{ 0 };

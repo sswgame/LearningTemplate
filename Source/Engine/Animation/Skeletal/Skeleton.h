@@ -145,13 +145,13 @@ namespace sw
         PROPERTY( Required, Tooltip = "The base skeleton (a variant may base on a variant)" )
         AssetRef<Skeleton> _base;
         PROPERTY( Tooltip = "Bones appended after the base bones; base bone numbers stay, so its meshes and clips keep working" )
-        vector<SkeletonAddedBone> _listAddedBone{};
+        vector<SkeletonAddedBone> _addedBones{};
         PROPERTY( Tooltip = "Reference pose and proportion changes of base bones" )
-        vector<SkeletonBoneOverride> _listBoneOverride{};
+        vector<SkeletonBoneOverride> _boneOverrides{};
         PROPERTY( Tooltip = "Sockets added to the base" )
-        vector<SkeletonSocket> _listSocket{};
+        vector<SkeletonSocket> _sockets{};
         PROPERTY( Tooltip = "Meshes the import found under bones of this model (read only, the base for socket files)" )
-        vector<SkeletonAttachment> _listAttachment{};
+        vector<SkeletonAttachment> _attachments{};
         PROPERTY( Tooltip = "Pelvis bone; required when an override uses ScaleByPelvisHeight" )
         hashed_string _pelvisBone{};
         PROPERTY( Tooltip = "This skeleton is a part of another one; clip tracks and leader bones it lacks are not errors" )
@@ -196,9 +196,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Clip rules per bone" )
-        vector<SkeletonClipRule> _listClipRule{};
+        vector<SkeletonClipRule> _clipRules{};
         PROPERTY( Tooltip = "Bases, nearest first" )
-        vector<string> _listBasePath{};
+        vector<string> _basePaths{};
         PROPERTY( Tooltip = "First bone a variant appended" )
         uint32 _firstAddedBone{ constant::invalid_index::kUint32 };
         PROPERTY( Tooltip = "Pelvis height ratio to the top skeleton" )
@@ -210,7 +210,7 @@ namespace sw
     /**
      * @class Skeleton
      * @brief 본 배열입니다(부모가 자식보다 앞에 옵니다). 런타임 포즈 계산(`Pose`)과 스킨 팔레트가 이것을 읽습니다.
-     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument`). 키는 PROPERTY 이름(`_listBone`, `_listAttachment`)이 기준이고
+     * @details 파일은 리플렉션 구조체로 읽고 쓴다(`ConfigSubsystem::readConfigXMLDocument`). 키는 PROPERTY 이름(`_boneList`, `_attachments`)이 기준이고
      *          모두 필수다(`PROPERTY( Required )`) — 빠진 키 · 모르는 키 · 읽지 못한 값은 오류다. 벡터 · 쿼터니언은 쉼표로 이은 숫자 글이다.
      *          변형은 차이만 적은 파일이고(`SkeletonVariant`) 읽으면 합쳐져 이 클래스 하나로 보인다. 쓰는 쪽은 변형인지 모른다.
      *          `_parentIndex` 는 본 배열의 인덱스(루트 -1)이고 자기보다 앞이어야 한다. 역 바인드는 스켈레톤이 아니라 메시의 값이다(`MeshSkinBinding`). 읽은 뒤 부모 순서와 부착 본 이름을 따로 본다.
@@ -226,11 +226,11 @@ namespace sw
         /** @brief 스켈레톤 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".skeleton.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `Skeleton.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "Skeleton", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Skeleton", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         Skeleton();
 
@@ -240,7 +240,7 @@ namespace sw
          */
         [[nodiscard]] expected<int32> addBone( const hashed_string& name, int32 parentIndex, const BoneTransform& referencePose );
         /** @brief 레퍼런스 포즈를 바인드로 삼은 메시의 역 바인드를 본마다 구합니다(코드가 지은 메시와 테스트용 — 임포트한 메시는 원본의 값을 싣는다). */
-        void computeReferenceInverseBinds( vector<float4x4>& outListInverseBind ) const;
+        void computeReferenceInverseBinds( vector<float4x4>& outInverseBinds ) const;
         /**
          * @brief 앞 @p boneCount 개 본의 배치(이름 · 부모 번호) 지문입니다. 프로세스와 무관하게 같은 값이라 메시 파일에 실립니다(`MeshSkinBinding::_layoutHash`). 범위 밖이면 0 입니다.
          * @details 기준 포즈는 섞지 않는다 — 비율만 다른 스켈레톤은 같은 메시 · 클립을 쓴다. 뒤에 본을 더해도 앞의 지문은 그대로라 변형이 부모의 메시를 받는다.
@@ -251,23 +251,23 @@ namespace sw
         /** @brief 이름으로 본 인덱스를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findBoneIndex( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
-        uint32 getBoneCount() const { return static_cast<uint32>( _listBone.size() ); }
+        uint32 getBoneCount() const { return static_cast<uint32>( _boneList.size() ); }
         /** @brief 본 하나입니다(범위는 부르는 쪽이 지킵니다). */
-        const SkeletonBone& getBone( uint32 boneIndex ) const { return _listBone[boneIndex]; }
+        const SkeletonBone& getBone( uint32 boneIndex ) const { return _boneList[boneIndex]; }
         /** @brief @p ancestorIndex 가 @p boneIndex 의 부모 사슬에 있으면 true 입니다(자기는 조상이 아니다). 범위는 부르는 쪽이 지킵니다. */
         bool hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const;
         /** @brief 본마다 부모 인덱스입니다(`Pose::computeModelSpace` 의 입력). */
-        const vector<int32>& getParentIndices() const { return _listParentIndex; }
+        const vector<int32>& getParentIndices() const { return _parentIndices; }
         /** @brief 레퍼런스 포즈의 본마다 모델 공간 행렬입니다. 레퍼런스 포즈가 바뀔 때만 다시 쌓으므로 매 프레임 쓰는 쪽(미러 · 보폭)이 포즈를 다시 만들지 않는다. */
-        const vector<float4x4>& getReferenceModel() const { return _listReferenceModel; }
+        const vector<float4x4>& getReferenceModel() const { return _referenceModels; }
         /** @brief 부착 메시 하나를 표에 더합니다(임포터 · 읽기). 부모 본이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addAttachment( const SkeletonAttachment& attachment, string_view sourceLabel );
         /** @brief 임포트가 적은 본 부착 메시 표입니다. */
-        const vector<SkeletonAttachment>& getAttachments() const { return _listAttachment; }
+        const vector<SkeletonAttachment>& getAttachments() const { return _attachments; }
         /** @brief 이름의 소켓입니다. 없으면 nullptr 입니다. */
         const SkeletonSocket* findSocket( const hashed_string& name ) const;
         /** @brief 이 스켈레톤이 정한 소켓 전부입니다(본 LOD 가 부모 본을 핵심 본으로 지킨다). */
-        const vector<SkeletonSocket>& getSockets() const { return _listSocket; }
+        const vector<SkeletonSocket>& getSockets() const { return _sockets; }
         /** @brief 다른 스켈레톤의 일부인 부품(복장 · 소품)이면 true 입니다 — 클립 트랙과 리더 본 중 이 스켈레톤에 없는 것은 오류가 아닙니다. */
         bool isPartial() const { return _bPartial == SW_TRUE; }
         /** @brief 부품으로 선언합니다(임포트 규칙 `_bPartialSkeleton`, 코드가 지은 스켈레톤). */
@@ -280,11 +280,11 @@ namespace sw
         /** @brief 변형이 뒤에 붙인 본이면 true 입니다 — 부모에 없으므로 리더 · 클립에 없어도 됩니다. */
         bool isAddedBone( uint32 boneIndex ) const { return boneIndex >= _firstAddedBone; }
         /** @brief 변형이 고친 본이 있어 클립 트랙에 규칙을 걸어야 하면 true 입니다. */
-        bool hasClipRules() const { return _listClipRule.empty() == false; }
+        bool hasClipRules() const { return _clipRules.empty() == false; }
         /** @brief 클립이 준 본 변환에 변형의 재생 규칙을 겁니다(`SkeletonBoneOverride`). 규칙이 없는 본은 그대로입니다. */
         BoneTransform applyClipRule( uint32 boneIndex, const BoneTransform& sampled ) const;
         /** @brief 변형이면 가까운 부모부터의 경로입니다. 옆 파일(본 LOD)을 변형 곁에 두지 않으면 부모 것을 씁니다. */
-        const vector<string>& getBasePaths() const { return _listBasePath; }
+        const vector<string>& getBasePaths() const { return _basePaths; }
         /** @brief 모두 비웁니다. */
         void clear();
 
@@ -324,7 +324,7 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_listParentIndex` 도 여기서 채웁니다. */
+        /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_parentIndices` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );
         /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부르고, 지면 부른 쪽이 그 값을 버립니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
@@ -332,28 +332,28 @@ namespace sw
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );
         /** @brief 본 고치기 하나를 기준 포즈와 클립 규칙에 겁니다. 모르는 본이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
-        /** @brief `_listReferenceModel` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */
+        /** @brief `_referenceModels` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */
         void rebuildReferenceModel();
 
     private:
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )
-        vector<SkeletonBone> _listBone{};
-        /** @brief 본마다 부모 인덱스입니다. `_listBone` 에서 다시 만들므로 파일에 적지 않습니다. */
-        vector<int32> _listParentIndex;
+        vector<SkeletonBone> _boneList{};
+        /** @brief 본마다 부모 인덱스입니다. `_boneList` 에서 다시 만들므로 파일에 적지 않습니다. */
+        vector<int32> _parentIndices;
         /** @brief 레퍼런스 포즈의 모델 공간입니다(`getReferenceModel`). `addBone` 이 쌓고 본 고치기 뒤 `rebuildReferenceModel` 이 다시 쌓습니다. */
-        vector<float4x4> _listReferenceModel;
+        vector<float4x4> _referenceModels;
         /** @brief n 번째 칸이 앞 n + 1 개 본의 배치 지문입니다(`getHierarchyHash`). `addBone` 이 채웁니다. */
-        vector<uint64> _listHierarchyHash;
+        vector<uint64> _hierarchyHashes;
         PROPERTY( Required, Tooltip = "Meshes the import found under bones (read only, the base for socket files)" )
-        vector<SkeletonAttachment> _listAttachment{};
+        vector<SkeletonAttachment> _attachments{};
         PROPERTY( Tooltip = "Sockets this skeleton defines" )
-        vector<SkeletonSocket> _listSocket{};
+        vector<SkeletonSocket> _sockets{};
         PROPERTY( SkipIfEmpty, Tooltip = "What stacking variants produced; only a flattened variant has it (read into the fields below)" )
-        vector<SkeletonVariantState> _listVariantState{};
+        vector<SkeletonVariantState> _variantStates{};
         /** @brief 변형의 클립 재생 규칙입니다(본 번호 순). 변형이 본을 고치지 않았으면 비어 있고, 파일에는 차이로 적습니다. */
-        vector<SkeletonClipRule> _listClipRule;
+        vector<SkeletonClipRule> _clipRules;
         /** @brief 변형의 부모 경로입니다(`getBasePaths`). */
-        vector<string> _listBasePath;
+        vector<string> _basePaths;
         /** @brief 내용 토큰입니다(`getContentID`). 내용을 바꾸는 함수가 새로 받습니다. */
         IdentityToken _contentID;
         /** @brief 변형이 붙인 첫 본의 번호입니다(`isAddedBone`). 붙인 본이 없으면 어느 번호보다 큽니다. */

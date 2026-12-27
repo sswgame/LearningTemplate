@@ -53,7 +53,7 @@ namespace sw
         }
         for ( const RecipeDef& recipe : recipes.getAll() )
         {
-            if ( recipe._listTagInput.empty() )
+            if ( recipe._tagInputs.empty() )
                 continue;
             // 판의 가방은 수만 담아 태그 · 품질을 모른다. 넘기면 그 재료 없이 만들어진다
             SW_LOG_ERROR_ID( "AreaSurvival.TagInputUnsupported", "[AreaSurvival] 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", recipe._id.c_str() );
@@ -67,24 +67,24 @@ namespace sw
         _seed     = seed;
         _random   = DeterministicRandom32( seed );
 
-        const SurvivalRulesDef&        rules    = catalog.getRules();
-        const vector<SurvivalAreaDef>& listArea = catalog.getAreas().getAll();
-        _listTeamRank.assign( static_cast<size_t>( rules._teamCount ), 0 );
+        const SurvivalRulesDef&        rules = catalog.getRules();
+        const vector<SurvivalAreaDef>& areas = catalog.getAreas().getAll();
+        _teamRanks.assign( static_cast<size_t>( rules._teamCount ), 0 );
         for ( int32 index = 0; index < rules._teamCount * rules._teamSize; ++index )
         {
             Survivor survivor;
             survivor._team               = index / rules._teamSize;
-            const SurvivalAreaDef& start = listArea[static_cast<size_t>( survivor._team ) % listArea.size()];
+            const SurvivalAreaDef& start = areas[static_cast<size_t>( survivor._team ) % areas.size()];
             survivor._position           = float2{ start._x + static_cast<float32>( index % rules._teamSize ), start._y };
             survivor._destination        = survivor._position;
             survivor._maxHealth          = rules._health;
             survivor._health             = rules._health;
             survivor._restrictedLeft     = rules._restrictedGrace;
-            _listSurvivor.push_back( survivor );
+            _survivors.push_back( survivor );
         }
-        for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
+        for ( int32 area = 0; area < static_cast<int32>( areas.size() ); ++area )
         {
-            const SurvivalAreaDef& def    = listArea[static_cast<size_t>( area )];
+            const SurvivalAreaDef& def    = areas[static_cast<size_t>( area )];
             const float32          spread = def._radius * Internal::kAreaFill;
             for ( int32 count = 0; count < def._chestCount; ++count )
             {
@@ -92,7 +92,7 @@ namespace sw
                 chest._area        = area;
                 chest._position._x = def._x + _random.nextRange( -spread, spread );
                 chest._position._y = def._y + _random.nextRange( -spread, spread );
-                _listChest.push_back( chest );
+                _chests.push_back( chest );
             }
         }
         for ( const SurvivalWildlifeDef& def : catalog.getWildlife().getAll() )
@@ -102,28 +102,28 @@ namespace sw
             wild._position    = Internal::computeCenter( *catalog.getAreas().find( def._area ) );
             wild._health      = def._appear > Duration::zero() ? 0.0f : def._health;
             wild._respawnLeft = def._appear;
-            _listWild.push_back( wild );
+            _wildList.push_back( wild );
         }
         return true;
     }
 
-    bool AreaSurvivalMatch::replay( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed, const vector<SurvivalCommand>& listCommand,
+    bool AreaSurvivalMatch::replay( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed, const vector<SurvivalCommand>& commands,
                                     uint32 stepCount )
     {
-        return initialize( catalog, recipes, loot, seed ) && ReplayUtil::run( *this, listCommand, stepCount );
+        return initialize( catalog, recipes, loot, seed ) && ReplayUtil::run( *this, commands, stepCount );
     }
 
     bool AreaSurvivalMatch::submit( const SurvivalCommand& command )
     {
         if ( apply( command ) == false )
             return false;
-        ReplayUtil::record( _listLog, command, _stepCount );
+        ReplayUtil::record( _logs, command, _stepCount );
         return true;
     }
 
     Survivor* AreaSurvivalMatch::findLiving( int32 survivor )
     {
-        Survivor* pSurvivor = _bEnded ? nullptr : VectorUtil::findAt( _listSurvivor, survivor );
+        Survivor* pSurvivor = _bEnded ? nullptr : VectorUtil::findAt( _survivors, survivor );
         return pSurvivor != nullptr && pSurvivor->isAlive() ? pSurvivor : nullptr;
     }
 
@@ -156,10 +156,10 @@ namespace sw
 
     bool AreaSurvivalMatch::apply( const SurvivalCommand& command )
     {
-        const bool bSurvivor = 0 <= command._survivor && command._survivor < static_cast<int32>( _listSurvivor.size() );
+        const bool bSurvivor = 0 <= command._survivor && command._survivor < static_cast<int32>( _survivors.size() );
         if ( bSurvivor == false || _bEnded )
             return false;
-        Survivor& survivor = _listSurvivor[static_cast<size_t>( command._survivor )];
+        Survivor& survivor = _survivors[static_cast<size_t>( command._survivor )];
         if ( command._type == SurvivalCommandType::SetBot )
         {
             survivor._bBot = command._value != 0;
@@ -180,10 +180,10 @@ namespace sw
             }
             case SurvivalCommandType::Attack:
             {
-                const bool bTarget = 0 <= command._value && command._value < static_cast<int32>( _listSurvivor.size() );
+                const bool bTarget = 0 <= command._value && command._value < static_cast<int32>( _survivors.size() );
                 if ( bTarget == false )
                     return false;
-                const Survivor& target = _listSurvivor[static_cast<size_t>( command._value )];
+                const Survivor& target = _survivors[static_cast<size_t>( command._value )];
                 if ( target.isAlive() == false || target._team == survivor._team )
                     return false;
                 survivor._target     = command._value;
@@ -193,8 +193,8 @@ namespace sw
             }
             case SurvivalCommandType::Hunt:
             {
-                const bool bWild = 0 <= command._value && command._value < static_cast<int32>( _listWild.size() );
-                if ( bWild == false || _listWild[static_cast<size_t>( command._value )].isAlive() == false )
+                const bool bWild = 0 <= command._value && command._value < static_cast<int32>( _wildList.size() );
+                if ( bWild == false || _wildList[static_cast<size_t>( command._value )].isAlive() == false )
                     return false;
                 survivor._wildTarget = command._value;
                 survivor._target     = kNoSurvivalIndex;
@@ -203,10 +203,10 @@ namespace sw
             }
             case SurvivalCommandType::Open:
             {
-                const bool bChest = 0 <= command._value && command._value < static_cast<int32>( _listChest.size() );
+                const bool bChest = 0 <= command._value && command._value < static_cast<int32>( _chests.size() );
                 if ( bChest == false )
                     return false;
-                SurvivalChest& chest = _listChest[static_cast<size_t>( command._value )];
+                SurvivalChest& chest = _chests[static_cast<size_t>( command._value )];
                 if ( chest._bOpened || float2::getDistance( survivor._position, chest._position ) > kReach )
                     return false;
                 chest._bOpened = true;
@@ -306,10 +306,10 @@ namespace sw
 
     int32 AreaSurvivalMatch::findArea( const float2& position ) const
     {
-        const vector<SurvivalAreaDef>& listArea = _pCatalog->getAreas().getAll();
-        for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
+        const vector<SurvivalAreaDef>& areas = _pCatalog->getAreas().getAll();
+        for ( int32 area = 0; area < static_cast<int32>( areas.size() ); ++area )
         {
-            const SurvivalAreaDef& def = listArea[static_cast<size_t>( area )];
+            const SurvivalAreaDef& def = areas[static_cast<size_t>( area )];
             if ( float2::getDistance( position, Internal::computeCenter( def ) ) <= def._radius )
                 return area;
         }
@@ -332,7 +332,7 @@ namespace sw
 
     float32 AreaSurvivalMatch::computeAttack( int32 survivor ) const
     {
-        const Survivor&         self    = _listSurvivor[static_cast<size_t>( survivor )];
+        const Survivor&         self    = _survivors[static_cast<size_t>( survivor )];
         const SurvivalRulesDef& rules   = _pCatalog->getRules();
         const SurvivalGearDef*  pWeapon = self._weapon.empty() ? nullptr : _pCatalog->getGear().find( self._weapon );
         const float32           base    = rules._attack + ( pWeapon != nullptr ? pWeapon->_attack : 0.0f );
@@ -349,14 +349,14 @@ namespace sw
 
     int32 AreaSurvivalMatch::getTeamRank( int32 team ) const
     {
-        const bool bTeam = 0 <= team && team < static_cast<int32>( _listTeamRank.size() );
-        return bTeam ? _listTeamRank[static_cast<size_t>( team )] : 0;
+        const bool bTeam = 0 <= team && team < static_cast<int32>( _teamRanks.size() );
+        return bTeam ? _teamRanks[static_cast<size_t>( team )] : 0;
     }
 
     int32 AreaSurvivalMatch::countLiving() const
     {
         int32 count = 0;
-        for ( const Survivor& survivor : _listSurvivor )
+        for ( const Survivor& survivor : _survivors )
         {
             count += survivor.isAlive() ? 1 : 0;
         }
@@ -365,26 +365,26 @@ namespace sw
 
     void AreaSurvivalMatch::eliminate( int32 survivor )
     {
-        Survivor& self   = _listSurvivor[static_cast<size_t>( survivor )];
+        Survivor& self   = _survivors[static_cast<size_t>( survivor )];
         self._health     = 0.0f;
         self._bMoving    = false;
         self._target     = kNoSurvivalIndex;
         self._wildTarget = kNoSurvivalIndex;
-        for ( const Survivor& mate : _listSurvivor )
+        for ( const Survivor& mate : _survivors )
         {
             if ( mate._team == self._team && mate.isAlive() )
                 return;
         }
         // 남은(순위 없는) 팀 수가 이번에 탈락한 팀의 순위다. 한 팀만 남으면 그 팀이 1 위다.
         int32 unranked = 0;
-        for ( const int32 rank : _listTeamRank )
+        for ( const int32 rank : _teamRanks )
         {
             unranked += rank == 0 ? 1 : 0;
         }
-        _listTeamRank[static_cast<size_t>( self._team )] = unranked;
+        _teamRanks[static_cast<size_t>( self._team )] = unranked;
         if ( unranked > 2 )
             return;
-        for ( int32& rank : _listTeamRank )
+        for ( int32& rank : _teamRanks )
         {
             if ( rank == 0 )
                 rank = 1;
@@ -394,7 +394,7 @@ namespace sw
 
     void AreaSurvivalMatch::hitSurvivor( int32 target, float32 amount )
     {
-        Survivor& self = _listSurvivor[static_cast<size_t>( target )];
+        Survivor& self = _survivors[static_cast<size_t>( target )];
         if ( self.isAlive() == false || amount <= 0.0f )
             return;
         if ( DepletionUtil::take( self._health, amount )._bDepleted == SW_TRUE )
@@ -403,8 +403,8 @@ namespace sw
 
     void AreaSurvivalMatch::hitWildlife( int32 attacker, int32 target )
     {
-        Survivor&         self       = _listSurvivor[static_cast<size_t>( attacker )];
-        SurvivalWildlife& wild       = _listWild[static_cast<size_t>( target )];
+        Survivor&         self       = _survivors[static_cast<size_t>( attacker )];
+        SurvivalWildlife& wild       = _wildList[static_cast<size_t>( target )];
         int32&            experience = self._experience[static_cast<int32>( findWeaponType( self ) )];
         wild._target                 = attacker;
         const bool bDepleted         = DepletionUtil::take( wild._health, computeAttack( attacker ) )._bDepleted == SW_TRUE;
@@ -425,7 +425,7 @@ namespace sw
 
     void AreaSurvivalMatch::stepSurvivor( int32 index )
     {
-        Survivor& self = _listSurvivor[static_cast<size_t>( index )];
+        Survivor& self = _survivors[static_cast<size_t>( index )];
         if ( self.isAlive() == false )
             return;
         self._attackCooldown = Internal::updateCountdown( self._attackCooldown );
@@ -451,8 +451,8 @@ namespace sw
         const bool bHunting = self._wildTarget != kNoSurvivalIndex;
         if ( bHunting == false && self._target == kNoSurvivalIndex )
             return;
-        const SurvivalWildlife* pWild  = bHunting ? &_listWild[static_cast<size_t>( self._wildTarget )] : nullptr;
-        const Survivor*         pEnemy = bHunting ? nullptr : &_listSurvivor[static_cast<size_t>( self._target )];
+        const SurvivalWildlife* pWild  = bHunting ? &_wildList[static_cast<size_t>( self._wildTarget )] : nullptr;
+        const Survivor*         pEnemy = bHunting ? nullptr : &_survivors[static_cast<size_t>( self._target )];
         const bool              bAlive = bHunting ? pWild->isAlive() : pEnemy->isAlive();
         if ( bAlive == false )
         {
@@ -480,7 +480,7 @@ namespace sw
 
     void AreaSurvivalMatch::stepWild( int32 index )
     {
-        SurvivalWildlife& wild = _listWild[static_cast<size_t>( index )];
+        SurvivalWildlife& wild = _wildList[static_cast<size_t>( index )];
         if ( wild.isAlive() == false )
         {
             wild._respawnLeft = Internal::updateCountdown( wild._respawnLeft );
@@ -491,7 +491,7 @@ namespace sw
         wild._attackCooldown = Internal::updateCountdown( wild._attackCooldown );
         if ( wild._target == kNoSurvivalIndex )
             return;
-        const Survivor& target   = _listSurvivor[static_cast<size_t>( wild._target )];
+        const Survivor& target   = _survivors[static_cast<size_t>( wild._target )];
         const bool      bInRange = float2::getDistance( target._position, wild._position ) <= wild._pDef->_range;
         if ( target.isAlive() == false || bInRange == false )
         {
@@ -508,7 +508,7 @@ namespace sw
 
     void AreaSurvivalMatch::stepBot( int32 index )
     {
-        const Survivor& self = _listSurvivor[static_cast<size_t>( index )];
+        const Survivor& self = _survivors[static_cast<size_t>( index )];
         // 봇의 명령은 판 안에서 나므로 기록하지 않는다(다시 흘리면 같은 명령이 난다).
         const auto command = [this, index]( SurvivalCommandType type, int32 value, const float2& point, const hashed_string& id )
         {
@@ -537,44 +537,44 @@ namespace sw
             (void)command( SurvivalCommandType::Equip, 0, float2{}, gear._id );
         }
 
-        const vector<SurvivalAreaDef>& listArea = _pCatalog->getAreas().getAll();
+        const vector<SurvivalAreaDef>& areas    = _pCatalog->getAreas().getAll();
         int32                          safeArea = kNoSurvivalIndex;
         float32                        safeDistance{ 0.0f };
-        for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
+        for ( int32 area = 0; area < static_cast<int32>( areas.size() ); ++area )
         {
-            const float32 distance = float2::getDistance( self._position, Internal::computeCenter( listArea[static_cast<size_t>( area )] ) );
+            const float32 distance = float2::getDistance( self._position, Internal::computeCenter( areas[static_cast<size_t>( area )] ) );
             const bool    bCloser  = safeArea == kNoSurvivalIndex || distance < safeDistance;
             if ( isAreaRestricted( area ) || bCloser == false )
                 continue;
             safeArea     = area;
             safeDistance = distance;
         }
-        const float2 refuge = safeArea != kNoSurvivalIndex ? Internal::computeCenter( listArea[static_cast<size_t>( safeArea )] ) : self._position;
+        const float2 refuge = safeArea != kNoSurvivalIndex ? Internal::computeCenter( areas[static_cast<size_t>( safeArea )] ) : self._position;
         if ( isRestricted( self._position ) && safeArea != kNoSurvivalIndex )
         {
             (void)command( SurvivalCommandType::Move, 0, refuge, hashed_string{} );
             return;
         }
 
-        for ( int32 other = 0; other < static_cast<int32>( _listSurvivor.size() ); ++other )
+        for ( int32 other = 0; other < static_cast<int32>( _survivors.size() ); ++other )
         {
-            const bool bNear = float2::getDistance( self._position, _listSurvivor[static_cast<size_t>( other )]._position ) <= Internal::kBotSight;
+            const bool bNear = float2::getDistance( self._position, _survivors[static_cast<size_t>( other )]._position ) <= Internal::kBotSight;
             if ( bNear && command( SurvivalCommandType::Attack, other, float2{}, hashed_string{} ) )
                 return;
         }
         const bool bArmed = self._weapon.empty() == false;
-        for ( int32 wild = 0; wild < static_cast<int32>( _listWild.size() ) && bArmed; ++wild )
+        for ( int32 wild = 0; wild < static_cast<int32>( _wildList.size() ) && bArmed; ++wild )
         {
-            const bool bNear = float2::getDistance( self._position, _listWild[static_cast<size_t>( wild )]._position ) <= Internal::kBotSight;
+            const bool bNear = float2::getDistance( self._position, _wildList[static_cast<size_t>( wild )]._position ) <= Internal::kBotSight;
             if ( bNear && command( SurvivalCommandType::Hunt, wild, float2{}, hashed_string{} ) )
                 return;
         }
 
         int32   chest = kNoSurvivalIndex;
         float32 best{ 0.0f };
-        for ( int32 other = 0; other < static_cast<int32>( _listChest.size() ); ++other )
+        for ( int32 other = 0; other < static_cast<int32>( _chests.size() ); ++other )
         {
-            const SurvivalChest& candidate = _listChest[static_cast<size_t>( other )];
+            const SurvivalChest& candidate = _chests[static_cast<size_t>( other )];
             const float32        distance  = float2::getDistance( self._position, candidate._position );
             const bool           bCloser   = chest == kNoSurvivalIndex || distance < best;
             const bool           bSkipped  = candidate._bOpened || isAreaRestricted( candidate._area );
@@ -586,7 +586,7 @@ namespace sw
         if ( chest != kNoSurvivalIndex )
         {
             if ( command( SurvivalCommandType::Open, chest, float2{}, hashed_string{} ) == false )
-                (void)command( SurvivalCommandType::Move, 0, _listChest[static_cast<size_t>( chest )]._position, hashed_string{} );
+                (void)command( SurvivalCommandType::Move, 0, _chests[static_cast<size_t>( chest )]._position, hashed_string{} );
             return;
         }
         if ( command( SurvivalCommandType::Gather, 0, float2{}, hashed_string{} ) == false )
@@ -598,11 +598,11 @@ namespace sw
         if ( _pCatalog == nullptr || _bEnded )
             return;
         ++_stepCount;
-        for ( int32 index = 0; index < static_cast<int32>( _listWild.size() ) && _bEnded == false; ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _wildList.size() ) && _bEnded == false; ++index )
         {
             stepWild( index );
         }
-        for ( int32 index = 0; index < static_cast<int32>( _listSurvivor.size() ) && _bEnded == false; ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _survivors.size() ) && _bEnded == false; ++index )
         {
             stepSurvivor( index );
         }
@@ -612,15 +612,15 @@ namespace sw
     {
         Hasher hasher;
         hasher.add( _stepCount ).add( _bEnded );
-        for ( const Survivor& survivor : _listSurvivor )
+        for ( const Survivor& survivor : _survivors )
         {
             hasher.add( survivor._position._x ).add( survivor._position._y ).add( survivor._health ).add( survivor._bag.getTotalCount() );
         }
-        for ( const SurvivalWildlife& wild : _listWild )
+        for ( const SurvivalWildlife& wild : _wildList )
         {
             hasher.add( wild._health );
         }
-        for ( const SurvivalChest& chest : _listChest )
+        for ( const SurvivalChest& chest : _chests )
         {
             hasher.add( chest._bOpened );
         }

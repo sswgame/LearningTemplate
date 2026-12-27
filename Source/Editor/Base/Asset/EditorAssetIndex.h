@@ -61,7 +61,7 @@ namespace sw::editor
     struct EditorAssetContent
     {
         optional<AssetGUID>     _guid;     ///< 곁 `.meta` 의 정체성(없을 수 있다)
-        vector<EditorAssetLink> _listLink; ///< 나가는 참조(텍스트 에셋만)
+        vector<EditorAssetLink> _linkList; ///< 나가는 참조(텍스트 에셋만)
     };
 
     /** @brief 파일 하나의 줄입니다. */
@@ -69,16 +69,16 @@ namespace sw::editor
     {
         string                  _displayPath; ///< 디스크 표기의 에셋 id(대소문자 그대로) — 목록 · 제목에 쓴다. 열쇠는 소문자 id 다
         FileStat                _fileStat{};  ///< 크기 · 쓰기 시각 — 같으면 파일을 열지 않는다
-        vector<EditorAssetLink> _listLink;    ///< 나가는 참조(텍스트 에셋만)
+        vector<EditorAssetLink> _linkList;    ///< 나가는 참조(텍스트 에셋만)
     };
 
     /** @brief 색인의 상태 전체입니다. 워커가 전체 스캔으로 짓고 UI 스레드가 `EditorAssetIndex::assign` 으로 넣는다. */
     struct EditorAssetIndexData
     {
-        unordered_map<string, EditorAssetEntry>  _mapEntry;              ///< 키: 소문자 에셋 id
-        unordered_map<string, vector<string>>    _mapReferrer;           ///< 참조 대상 열쇠(`EditorAssetLink::_target`) → 그것을 적은 파일 id(겹치지 않는다) — 역방향 표
-        unordered_map<string, AssetGUID>         _mapPathToGUID;         ///< 정체성이 있는 파일(곁 `.meta` 가 있는 것)
-        unordered_map<AssetGUID, vector<string>> _mapGUIDToPath;         ///< 그 정체성을 적은 파일들(들어온 순서, 맨 앞이 주인) — 복사본이 같은 GUID 를 든 동안에도 원본 줄을 잃지 않는다
+        unordered_map<string, EditorAssetEntry>  _entryMap;              ///< 키: 소문자 에셋 id
+        unordered_map<string, vector<string>>    _referrerMap;           ///< 참조 대상 열쇠(`EditorAssetLink::_target`) → 그것을 적은 파일 id(겹치지 않는다) — 역방향 표
+        unordered_map<string, AssetGUID>         _pathToGUID;            ///< 정체성이 있는 파일(곁 `.meta` 가 있는 것)
+        unordered_map<AssetGUID, vector<string>> _guidToPath;            ///< 그 정체성을 적은 파일들(들어온 순서, 맨 앞이 주인) — 복사본이 같은 GUID 를 든 동안에도 원본 줄을 잃지 않는다
         Duration                                 _scanTime{};            ///< 전체 스캔에 걸린 시간(로그용)
         uint32                                   _scannedFileCount{ 0 }; ///< 읽은 텍스트 에셋 수
     };
@@ -143,29 +143,29 @@ namespace sw::editor
          *          @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않는다. 작업 도메인(실행마다 새 사본)의 파일은 캐시에 두지 않는다.
          */
         static void scan( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, EditorAssetIndexData& outData, TaskSubsystem* pTaskManager, const StopToken& stopToken = {}, AssetScanCache* pCache = nullptr );
-        /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_listDomain`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
+        /** @brief 훑기 캐시에 두는 값(`EditorAssetContent`)의 판입니다. 참조 뽑기(`extractLinks` · `_domains`) · 텍스트 에셋 판정 · 정체성 읽기 규칙을 바꾸면 올린다. */
         static constexpr uint32 kScanPayloadVersion = 3;
         /** @brief 스캔한 결과로 색인을 바꿉니다. 이후 `isReady` 가 true 입니다. */
         void assign( EditorAssetIndexData&& data );
         /**
-         * @brief 바뀐 파일 · 폴더 @p listChangedID(에셋 id)만 고칩니다 — 있으면 다시 읽고(크기 · 시각이 같으면 열지 않는다), 없으면 그 줄(폴더면 그 아래 줄)을 뺍니다.
+         * @brief 바뀐 파일 · 폴더 @p changedIDs(에셋 id)만 고칩니다 — 있으면 다시 읽고(크기 · 시각이 같으면 열지 않는다), 없으면 그 줄(폴더면 그 아래 줄)을 뺍니다.
          * @details 옮기기 · 이름 바꾸기는 옛 id 와 새 id 둘을 넘긴다. GUID 참조는 정체성이 따라가므로 참조자를 다시 읽지 않는다.
          *          작업 도메인 id(`scratch/…`)는 @p contentRoot 가 아니라 실행 뿌리 아래에서 읽는다(`AssetPaths::getScratchFolderPath`).
          */
-        void applyChanges( const AbsolutePath& contentRoot, const vector<string>& listChangedID );
+        void applyChanges( const AbsolutePath& contentRoot, const vector<string>& changedIDs );
         /** @brief `applyChanges` 의 앞 절반(UI 스레드)입니다 — 바뀐 id 마다 색인이 아는 도장을 실은 요청을 짓습니다. 디스크를 보지 않는다. */
-        void makeChangeRequests( const vector<string>& listChangedID, vector<EditorAssetIndexChangeRequest>& outListRequest ) const;
-        /** @brief `applyChanges` 의 가운데(아무 스레드)입니다 — 요청마다 디스크를 읽어 바뀐 줄을 @p outListChange 에 더합니다. 도장이 같은 파일은 열지 않는다. */
-        static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange );
+        void makeChangeRequests( const vector<string>& changedIDs, vector<EditorAssetIndexChangeRequest>& outRequests ) const;
+        /** @brief `applyChanges` 의 가운데(아무 스레드)입니다 — 요청마다 디스크를 읽어 바뀐 줄을 @p outChanges 에 더합니다. 도장이 같은 파일은 열지 않는다. */
+        static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& requests, vector<EditorAssetIndexChange>& outChanges );
         /** @brief `applyChanges` 의 뒤 절반(UI 스레드)입니다 — 읽은 줄을 넣고 사라진 줄을 뺍니다. 디스크를 보지 않는다. */
-        void applyReadChanges( vector<EditorAssetIndexChange> listChange );
+        void applyReadChanges( vector<EditorAssetIndexChange> changes );
         /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
         void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
 
         /** @brief @p targetPath 를 적은 참조를 모읍니다(경로로 적은 것과 GUID 로 적은 것 모두). 먼저 출력 목록을 비우며, 참조자 · 줄 순서입니다. 없는 파일이면 비어 있습니다. */
-        void findReferrers( string_view targetPath, vector<EditorAssetReference>& outListReference ) const;
+        void findReferrers( string_view targetPath, vector<EditorAssetReference>& outReferences ) const;
         /** @brief @p referrerPath 가 적은 참조 중 지금 있는 대상을 모읍니다(GUID 참조는 지금 경로로 푼다). 먼저 출력 목록을 비우며, 줄 순서입니다. */
-        void findDependencies( string_view referrerPath, vector<EditorAssetReference>& outListReference ) const;
+        void findDependencies( string_view referrerPath, vector<EditorAssetReference>& outReferences ) const;
         /** @brief @p targetPath 를 적은 서로 다른 파일 수입니다. */
         uint32 countReferrerFiles( string_view targetPath ) const;
         /**
@@ -177,7 +177,7 @@ namespace sw::editor
          * @brief 아는 파일의 에셋 id 를 디스크 표기(`EditorAssetEntry::_displayPath`)로 모두 모읍니다(선택 팝업 · Open · Quick Open 의 목록). 먼저 출력 목록을 비우며, 정렬합니다.
          * @details 종류로 거르기는 부르는 쪽이 한다 — 종류 등록(`EditorAssetTypeRegistry`)은 이 색인보다 위 층이다. 디스크를 걷지 않는다.
          */
-        void collectDisplayPaths( vector<string>& outListPath ) const;
+        void collectDisplayPaths( vector<string>& outPaths ) const;
 
         /** @brief 트리의 파일로 아는 에셋 id 이면 그 줄, 아니면 nullptr 입니다. */
         [[nodiscard]] const EditorAssetEntry* find( string_view assetID ) const;
@@ -188,7 +188,7 @@ namespace sw::editor
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
         /** @brief 아는 파일 수입니다. */
-        size_t getFileCount() const { return _data._mapEntry.size(); }
+        size_t getFileCount() const { return _data._entryMap.size(); }
         /** @brief 한 번이라도 결과를 넣었으면 true 입니다. */
         bool isReady() const { return _bReady == SW_TRUE; }
         /** @brief 마지막 전체 스캔이 읽은 텍스트 에셋 수입니다. */
@@ -196,20 +196,20 @@ namespace sw::editor
 
         /** @brief 참조를 훑는 텍스트 에셋이면 true 입니다. 확장자로 정한다(자동화 시나리오 · 리다이렉트 표는 참조자가 아니다). */
         static bool isTextAsset( string_view path );
-        /** @brief 텍스트 하나에서 참조를 뽑아 @p outListLink 에 더합니다(비우지 않는다). 대상이 있는지는 보지 않는다. @p listMountedDomain 은 프로젝트 도메인(`AssetReferenceFields::getDomains`) 밖의 붙인 디스크 도메인 이름이다. */
-        static void extractLinks( string_view text, vector<EditorAssetLink>& outListLink, const vector<string>& listMountedDomain = {} );
+        /** @brief 텍스트 하나에서 참조를 뽑아 @p outLinks 에 더합니다(비우지 않는다). 대상이 있는지는 보지 않는다. @p mountedDomains 은 프로젝트 도메인(`AssetReferenceFields::getDomains`) 밖의 붙인 디스크 도메인 이름이다. */
+        static void extractLinks( string_view text, vector<EditorAssetLink>& outLinks, const vector<string>& mountedDomains = {} );
         /**
          * @brief 파일의 글에서 줄의 내용을 뽑습니다. @p pText 는 텍스트 에셋의 글, @p pMetaText 는 원본 곁 `.meta` 의 글이고, 없으면 nullptr 입니다. 아무 스레드에서나 부른다.
          * @details 정체성은 곁의 `.meta` 에서 읽는다(`.meta` 는 목록의 파일이 아니다 — `EditorContentScan::isListedFile`).
          */
-        static EditorAssetContent makeContent( const string* pText, const string* pMetaText, const vector<string>& listMountedDomain = {} );
+        static EditorAssetContent makeContent( const string* pText, const string* pMetaText, const vector<string>& mountedDomains = {} );
 
         /**
-         * @brief @p changedID 가 바뀌었을 때(이 색인은 바뀐 파일을 이미 다시 읽은 것이어야 한다, `applyChanges`) 다시 읽을 참조자들을 의존 순서로 @p outListOrder 에 담습니다(@p changedID 자신은 넣지 않는다). 먼저 출력 목록을 비운다.
+         * @brief @p changedID 가 바뀌었을 때(이 색인은 바뀐 파일을 이미 다시 읽은 것이어야 한다, `applyChanges`) 다시 읽을 참조자들을 의존 순서로 @p outOrders 에 담습니다(@p changedID 자신은 넣지 않는다). 먼저 출력 목록을 비운다.
          * @param pfnInlinesReferences 참조자가 연쇄 대상인지 정하는 표의 칸입니다.
-         * @return 순서를 정했으면 true 입니다. 참조자 사이에 순환이 있으면 오류를 남기고 false 이며 @p outListOrder 는 비어 있다(아무것도 다시 읽지 않는다).
+         * @return 순서를 정했으면 true 입니다. 참조자 사이에 순환이 있으면 오류를 남기고 false 이며 @p outOrders 는 비어 있다(아무것도 다시 읽지 않는다).
          */
-        [[nodiscard]] bool planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outListOrder ) const;
+        [[nodiscard]] bool planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outOrders ) const;
 
     private:
         /** @brief 파일 @p assetID 의 줄과 그 줄이 만든 역방향 표 · GUID 줄을 뺍니다. */
@@ -217,7 +217,7 @@ namespace sw::editor
         /** @brief 파일 @p displayPath(디스크 표기)의 줄을 넣습니다(있던 줄은 먼저 뺀다). */
         static void insertEntry( EditorAssetIndexData& inoutData, string_view displayPath, const FileStat& fileStat, EditorAssetContent&& content );
         /** @brief 파일 @p displayPath 를 디스크에서 읽어 바뀐 줄을 더합니다. @p pKnown 의 도장 · 표기와 같으면 열지 않는다(nullptr 이면 늘 읽는다). 없으면 사라진 줄이다. */
-        static void readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outListChange );
+        static void readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outChanges );
 
     private:
         EditorAssetIndexData   _data;
@@ -246,7 +246,7 @@ namespace sw::editor
     struct EditorAssetIndexChangeInput
     {
         AbsolutePath                          _contentRoot;
-        vector<EditorAssetIndexChangeRequest> _listRequest;
+        vector<EditorAssetIndexChangeRequest> _requests;
 
         /** @brief 워커 본문: `EditorAssetIndex::readChanges` 입니다. 종료 신호를 보지 않고 늘 싣는다. */
         static optional<vector<EditorAssetIndexChange>> read( const EditorAssetIndexChangeInput& input, const StopToken& stopToken );

@@ -29,12 +29,12 @@ SW_TEST_CASE( NavMeshObstacleScaleTest, RotatedObstacleKeepsExactExtents )
     SW_REQUIRE_NOT_NULL( pObstacle );
     pObstacle->setHalfExtents( float3{ 0.5f, 0.75f, 0.25f } );
     pRoot->setLocalScale( float3{ 2.0f, 2.0f, 2.0f } );
-    const float3 arrRotation[] = {
+    const float3 rotations[] = {
         float3{ 0.3f,  0.7f, 1.1f},
         float3{-2.0f,  0.4f, 2.9f},
         float3{ 1.3f, -0.9f, 0.2f}
     };
-    for ( const float3& euler : arrRotation )
+    for ( const float3& euler : rotations )
     {
         pRoot->setLocalRotation( euler );
         NavCacheObstacleDesc desc{};

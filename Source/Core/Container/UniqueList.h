@@ -67,16 +67,16 @@ namespace sw
         }
 
         /**
-         * @brief 원소 묶음 @p listValue 를 차례로 넣거나 뺍니다. @p shouldRemove( bPresent ) 가 true 인 원소는 빼고, 아니면 없을 때 넣는다.
+         * @brief 원소 묶음 @p values 를 차례로 넣거나 뺍니다. @p shouldRemove( bPresent ) 가 true 인 원소는 빼고, 아니면 없을 때 넣는다.
          * @details 뺀 원소는 집합에서 바로 지우고 목록은 끝에 한 번만 접는다(빼기마다 목록을 훑으면 제곱이다). 같은 묶음에서 뺐다가 다시 넣으면 원래 칸을 살린다.
          *          에디터 선택의 바꾸기 · 더하기 · 토글 · 빼기가 이 한 함수를 쓴다(@p shouldRemove 가 모드를 판정한다).
          */
         template <typename TShouldRemove>
-        void apply( const vector<T>& listValue, TShouldRemove&& shouldRemove )
+        void apply( const vector<T>& values, TShouldRemove&& shouldRemove )
         {
             static_assert( kKeyIsElement, "a UniqueList with a separate key takes add( value, key )" );
-            unordered_set<T> uniqueRemoved;
-            for ( const T& value : listValue )
+            unordered_set<T> removedSet;
+            for ( const T& value : values )
             {
                 const bool bPresent = contains( value );
                 if ( shouldRemove( bPresent ) )
@@ -84,29 +84,29 @@ namespace sw
                     if ( bPresent )
                     {
                         _unique.erase( value );
-                        uniqueRemoved.insert( value );
+                        removedSet.insert( value );
                     }
                 }
                 else if ( bPresent == false )
                 {
                     _unique.insert( value );
-                    if ( uniqueRemoved.erase( value ) == 0 )
+                    if ( removedSet.erase( value ) == 0 )
                         _list.push_back( value );
                 }
             }
-            if ( uniqueRemoved.empty() == false )
+            if ( removedSet.empty() == false )
             {
-                (void)VectorUtil::removeIf( _list, [&uniqueRemoved]( const T& value )
-                { return uniqueRemoved.find( value ) != uniqueRemoved.end(); } );
+                (void)VectorUtil::removeIf( _list, [&removedSet]( const T& value )
+                { return removedSet.find( value ) != removedSet.end(); } );
             }
         }
 
         /** @brief 목록을 넘기고 비웁니다(집합도 비운다). */
         vector<T> takeAll()
         {
-            vector<T> listTaken = std::move( _list );
+            vector<T> takenList = std::move( _list );
             clear();
-            return listTaken;
+            return takenList;
         }
 
         void clear()

@@ -226,15 +226,15 @@ namespace sw
         /** @brief 큐에 요청이 들어왔거나 멈춘다 — `waitPop`(스레드 풀 IO 스레드)만 기다린다. 요청별 완료 대기는 요청의 `_doneSignal` 이다. */
         mutable condition_variable _queueCv;
         /** @brief 끝나지 않은 요청 수가 0 이 됐다 — `waitIdle` 만 기다린다. 0 이 될 때만 알린다. */
-        mutable condition_variable                                                 _idleCv;
-        array<deque<shared_ptr<AsyncReadRequest>>, PriorityInfo::kCount> _arrQueue SW_GUARDED_BY( _mutex );
-        OnceInit<Delegate<void()>>                                                 _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
-        TaskSubsystem* const                                                       _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
-        const uint32                                                               _maxInFlightCount; ///< 생성자에서 정한다
-        uint32 _inFlightCount                                                      SW_GUARDED_BY( _mutex );
-        uint32 _outstandingCount                                                   SW_GUARDED_BY( _mutex );
-        bool _bStopping                                                            SW_GUARDED_BY( _mutex );
-        AsyncIOStatus _stopStatus                                                  SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
+        mutable condition_variable                                               _idleCv;
+        array<deque<shared_ptr<AsyncReadRequest>>, PriorityInfo::kCount> _queues SW_GUARDED_BY( _mutex );
+        OnceInit<Delegate<void()>>                                               _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
+        TaskSubsystem* const                                                     _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
+        const uint32                                                             _maxInFlightCount; ///< 생성자에서 정한다
+        uint32 _inFlightCount                                                    SW_GUARDED_BY( _mutex );
+        uint32 _outstandingCount                                                 SW_GUARDED_BY( _mutex );
+        bool _bStopping                                                          SW_GUARDED_BY( _mutex );
+        AsyncIOStatus _stopStatus                                                SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
         TaskGroupHandle _deliveryStage;
     };
@@ -251,14 +251,14 @@ namespace sw
     public:
         explicit AsyncReadOperationList( AsyncFileIOQueue& queue )
             : _pQueue{ &queue }
-            , _listOperation{}
+            , _operations{}
         {
         }
 
         /** @brief 남은 연산은 OS 가 아직 쥐고 있을 수 있어 지우지 않고 새게 둔다(`abandonAll` 과 같은 규칙, 해제된 메모리에 OS 가 쓰는 것보다 낫다). */
         ~AsyncReadOperationList()
         {
-            for ( unique_ptr<TOperation>& pOperation : _listOperation )
+            for ( unique_ptr<TOperation>& pOperation : _operations )
             {
                 (void)pOperation.release();
             }
@@ -272,22 +272,22 @@ namespace sw
         {
             unique_ptr<TOperation> pOperation = make_unique<TOperation>();
             pOperation->_pRequest             = std::move( pRequest );
-            pOperation->_listIndex            = _listOperation.size();
-            _listOperation.push_back( std::move( pOperation ) );
-            return _listOperation.back().get();
+            pOperation->_listIndex            = _operations.size();
+            _operations.push_back( std::move( pOperation ) );
+            return _operations.back().get();
         }
 
         /** @brief 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */
         void finish( TOperation* pOperation, AsyncIOStatus status )
         {
             const size_t           index  = pOperation->_listIndex;
-            unique_ptr<TOperation> pOwned = std::move( _listOperation[index] );
-            if ( index + 1 != _listOperation.size() )
+            unique_ptr<TOperation> pOwned = std::move( _operations[index] );
+            if ( index + 1 != _operations.size() )
             {
-                _listOperation[index]             = std::move( _listOperation.back() );
-                _listOperation[index]->_listIndex = index;
+                _operations[index]             = std::move( _operations.back() );
+                _operations[index]->_listIndex = index;
             }
-            _listOperation.pop_back();
+            _operations.pop_back();
             const shared_ptr<AsyncReadRequest> pRequest = std::move( pOwned->_pRequest );
             pOwned.reset();
             _pQueue->finish( pRequest, status );
@@ -300,23 +300,23 @@ namespace sw
          */
         void abandonAll()
         {
-            for ( unique_ptr<TOperation>& pOperation : _listOperation )
+            for ( unique_ptr<TOperation>& pOperation : _operations )
             {
                 const shared_ptr<AsyncReadRequest> pRequest = std::move( pOperation->_pRequest );
                 pOperation->_abandonedBytes                 = std::move( pRequest->_result._bytes );
                 _pQueue->finish( pRequest, AsyncIOStatus::ReadFailed );
                 (void)pOperation.release(); // OS 가 아직 쓸 수 있어 일부러 새게 둔다(위 설명)
             }
-            _listOperation.clear();
+            _operations.clear();
         }
 
-        bool        empty() const { return _listOperation.empty(); }
-        size_t      size() const { return _listOperation.size(); }
-        TOperation* operator[]( size_t index ) const { return _listOperation[index].get(); }
-        TOperation* back() const { return _listOperation.back().get(); }
+        bool        empty() const { return _operations.empty(); }
+        size_t      size() const { return _operations.size(); }
+        TOperation* operator[]( size_t index ) const { return _operations[index].get(); }
+        TOperation* back() const { return _operations.back().get(); }
 
     private:
         AsyncFileIOQueue*              _pQueue;
-        vector<unique_ptr<TOperation>> _listOperation;
+        vector<unique_ptr<TOperation>> _operations;
     };
 } // namespace sw

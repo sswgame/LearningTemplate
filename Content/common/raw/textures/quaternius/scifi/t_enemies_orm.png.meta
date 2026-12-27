@@ -1,9 +1,9 @@
 <AssetMeta _guid="35e137322aa365d3d6f6d05706acee55" _source="t_enemies_orm.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_enemies_normal.png&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="f17574d9c22d04ba80b606684afc81da" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

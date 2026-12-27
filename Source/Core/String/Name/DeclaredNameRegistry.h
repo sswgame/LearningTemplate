@@ -59,7 +59,7 @@ namespace sw
             const uint64             id = hashName( fullName );
             const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
             UniqueLock<shared_mutex> lock{ pTable->_mutex };
-            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID, payload } );
+            const auto [it, bInserted] = pTable->_entryMap.try_emplace( id, Entry{ internedName.c_str(), parentID, payload } );
             // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
             if ( bInserted == false && string_view( it->second._pName ) != fullName )
             {
@@ -112,14 +112,14 @@ namespace sw
         }
 
         /**
-         * @brief @p listName 가운데 id 가 @p ancestorID 이거나 그 자손인 이름이 있으면 true 입니다. 표 잠금은 한 번만 잡는다.
+         * @brief @p names 가운데 id 가 @p ancestorID 이거나 그 자손인 이름이 있으면 true 입니다. 표 잠금은 한 번만 잡는다.
          * @details 이름마다 `hasAncestor` 를 부르면 목록 길이만큼 잠금을 잡는다(태그 집합의 계층 판정이 매 틱 그렇게 돌았다).
          */
-        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TName>& listName, uint64 ancestorID )
+        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TName>& names, uint64 ancestorID )
         {
             if ( ancestorID == 0 )
                 return false;
-            for ( const TName& name : listName )
+            for ( const TName& name : names )
             {
                 if ( name.getID() == ancestorID )
                     return true;
@@ -128,7 +128,7 @@ namespace sw
             if ( pTable == nullptr )
                 return false;
             ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            for ( const TName& name : listName )
+            for ( const TName& name : names )
             {
                 if ( hasAncestorLocked( *pTable, name.getID(), ancestorID ) )
                     return true;
@@ -157,25 +157,25 @@ namespace sw
             if ( pTable == nullptr )
                 return 0;
             ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            return pTable->_mapEntry.size();
+            return pTable->_entryMap.size();
         }
 
-        /** @brief 선언된 이름을 이름순(대소문자 무시)으로 @p outListName 에 채웁니다(먼저 비운다). */
-        static void collectAll( vector<TName>& outListName )
+        /** @brief 선언된 이름을 이름순(대소문자 무시)으로 @p outNames 에 채웁니다(먼저 비운다). */
+        static void collectAll( vector<TName>& outNames )
         {
-            outListName.clear();
+            outNames.clear();
             const Table* pTable = findTable();
             if ( pTable == nullptr )
                 return;
             {
                 ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-                outListName.reserve( pTable->_mapEntry.size() );
-                for ( const auto& [id, entry] : pTable->_mapEntry )
+                outNames.reserve( pTable->_entryMap.size() );
+                for ( const auto& [id, entry] : pTable->_entryMap )
                 {
-                    outListName.push_back( DeclaredNameAccess::make<TName>( id, entry._pName ) );
+                    outNames.push_back( DeclaredNameAccess::make<TName>( id, entry._pName ) );
                 }
             }
-            VectorUtil::sort( outListName, []( const TName& lhs, const TName& rhs )
+            VectorUtil::sort( outNames, []( const TName& lhs, const TName& rhs )
             { return StringUtil::compare( lhs.getString(), rhs.getString(), TextCase::IgnoreCase ) < 0; } );
         }
 
@@ -186,15 +186,15 @@ namespace sw
             if ( name.isValid() && pTable != nullptr )
             {
                 UniqueLock<shared_mutex> lock{ pTable->_mutex };
-                const auto               it = pTable->_mapEntry.find( name.getID() );
-                if ( it != pTable->_mapEntry.end() )
+                const auto               it = pTable->_entryMap.find( name.getID() );
+                if ( it != pTable->_entryMap.end() )
                 {
-                    for ( const auto& [id, entry] : pTable->_mapEntry )
+                    for ( const auto& [id, entry] : pTable->_entryMap )
                     {
                         if ( entry._parentID == name.getID() )
                             return unexpected( Error{ ErrorType::InvalidArgument, "the name still has declared children (remove them first)", name.getString() } );
                     }
-                    pTable->_mapEntry.erase( it );
+                    pTable->_entryMap.erase( it );
                     HashedStringPool::clearNativeNames( kDomainKey ); // 뺀 이름을 든 칸이 남지 않게 한다(드문 길이라 칸을 모두 비운다)
                     return {};
                 }
@@ -246,8 +246,8 @@ namespace sw
         /** @brief 잠금을 든 채로 @p id 의 줄을 찾습니다. */
         static const Entry* findLocked( const Table& table, uint64 id ) SW_REQUIRES_SHARED_LOCK( table._mutex )
         {
-            const auto it = table._mapEntry.find( id );
-            return it != table._mapEntry.end() ? &it->second : nullptr;
+            const auto it = table._entryMap.find( id );
+            return it != table._entryMap.end() ? &it->second : nullptr;
         }
     };
 } // namespace sw

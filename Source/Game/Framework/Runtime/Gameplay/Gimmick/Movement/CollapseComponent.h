@@ -93,7 +93,7 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "Collapse.Escaped", Tooltip = "Runners that reached the escape distance" )
         int32 _escapedCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObject*> _listFound;
+        vector<GameObject*> _foundList;
         PROPERTY( Transient )
         uint32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )

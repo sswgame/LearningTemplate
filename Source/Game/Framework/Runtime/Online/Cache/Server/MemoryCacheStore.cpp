@@ -47,9 +47,9 @@ namespace sw
 
             static SecretBytes makeIntegerText( int64 value )
             {
-                utf8                       arrBuffer[constant::buffer::kMax32];
-                const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                return SecretBytes( arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) );
+                utf8                       buffers[constant::buffer::kMax32];
+                const std::to_chars_result result = std::to_chars( buffers, buffers + constant::buffer::kMax32, value );
+                return SecretBytes( buffers, static_cast<size_t>( result.ptr - buffers ) );
             }
 
             /** @brief 넘침 없이 더할 수 있으면 true 입니다. */
@@ -67,8 +67,8 @@ namespace sw
     MemoryCacheDatabase::MemoryCacheDatabase( const IClock& clock )
         : _clock{ clock }
         , _mutex{}
-        , _mapValue{}
-        , _mapScoreSet{}
+        , _valueMap{}
+        , _scoreSetMap{}
         , _sweepThreshold{ kMinSweepThreshold }
         , _messageBroker{}
     {
@@ -80,7 +80,7 @@ namespace sw
         reply._operation = request._operation;
         ScopedLock<mutex>           lock{ _mutex };
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
-        if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
+        if ( _valueMap.size() + _scoreSetMap.size() >= _sweepThreshold )
             removeExpired( now );
         // 키의 종류(값 · 정렬 집합 · 채널)는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 셋째 칸이다 — 그 종류의 `execute<종류>` 가 연산을 맡는다.
         switch ( request._operation )
@@ -96,12 +96,12 @@ namespace sw
 
     MemoryCacheDatabase::ValueEntry* MemoryCacheDatabase::findValue( const string& key, MonotonicMilliseconds now )
     {
-        const auto valueIt = _mapValue.find( key );
-        if ( valueIt == _mapValue.end() )
+        const auto valueIt = _valueMap.find( key );
+        if ( valueIt == _valueMap.end() )
             return nullptr;
         if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt, now ) )
         {
-            _mapValue.erase( valueIt );
+            _valueMap.erase( valueIt );
             return nullptr;
         }
         return &valueIt->second;
@@ -109,13 +109,13 @@ namespace sw
 
     MemoryCacheDatabase::ScoreSetEntry* MemoryCacheDatabase::findScoreSet( const string& key, MonotonicMilliseconds now )
     {
-        const auto setIt = _mapScoreSet.find( key );
-        if ( setIt == _mapScoreSet.end() )
+        const auto setIt = _scoreSetMap.find( key );
+        if ( setIt == _scoreSetMap.end() )
             return nullptr;
-        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._mapMemberToScore.empty();
+        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._memberToScore.empty();
         if ( bGone )
         {
-            _mapScoreSet.erase( setIt );
+            _scoreSetMap.erase( setIt );
             return nullptr;
         }
         return &setIt->second;
@@ -123,11 +123,11 @@ namespace sw
 
     void MemoryCacheDatabase::removeExpired( MonotonicMilliseconds now )
     {
-        ContainerUtil::removeIf( _mapValue, [now]( const auto& entry )
+        ContainerUtil::removeIf( _valueMap, [now]( const auto& entry )
         { return MemoryCacheStoreInternal::isExpired( entry.second._expiresAt, now ); } );
-        ContainerUtil::removeIf( _mapScoreSet, [now]( const auto& entry )
-        { return MemoryCacheStoreInternal::isExpired( entry.second._expiresAt, now ) || entry.second._mapMemberToScore.empty(); } );
-        const size_t doubledCount = ( _mapValue.size() + _mapScoreSet.size() ) * 2;
+        ContainerUtil::removeIf( _scoreSetMap, [now]( const auto& entry )
+        { return MemoryCacheStoreInternal::isExpired( entry.second._expiresAt, now ) || entry.second._memberToScore.empty(); } );
+        const size_t doubledCount = ( _valueMap.size() + _scoreSetMap.size() ) * 2;
         _sweepThreshold           = doubledCount > kMinSweepThreshold ? doubledCount : kMinSweepThreshold;
     }
 
@@ -157,8 +157,8 @@ namespace sw
                     outReply._result = ServiceStoreResult::Conflict;
                     break;
                 }
-                _mapScoreSet.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
-                ValueEntry& entry = _mapValue[request._key];
+                _scoreSetMap.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
+                ValueEntry& entry = _valueMap[request._key];
                 entry._bytes      = request._value;
                 entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttl, now );
                 break;
@@ -167,8 +167,8 @@ namespace sw
             {
                 const bool bHadValue = pValue != nullptr;
                 const bool bHadSet   = findScoreSet( request._key, now ) != nullptr;
-                _mapValue.erase( request._key );
-                _mapScoreSet.erase( request._key );
+                _valueMap.erase( request._key );
+                _scoreSetMap.erase( request._key );
                 if ( bHadValue == false && bHadSet == false )
                     outReply._result = ServiceStoreResult::NotFound;
                 break;
@@ -191,7 +191,7 @@ namespace sw
                     outReply._result = ServiceStoreResult::Conflict;
                     break;
                 }
-                _mapValue.erase( request._key );
+                _valueMap.erase( request._key );
                 break;
             }
             case CacheOperation::Increment:
@@ -215,7 +215,7 @@ namespace sw
                 }
                 if ( pValue == nullptr )
                 {
-                    ValueEntry& entry = _mapValue[request._key];
+                    ValueEntry& entry = _valueMap[request._key];
                     entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttl, now ); // 새 창만 만료를 건다
                     pValue            = &entry;
                 }
@@ -255,8 +255,8 @@ namespace sw
                 }
                 if ( request._ttl <= Duration::zero() ) // RESP `PEXPIRE 0` 과 같이 바로 지운다
                 {
-                    _mapValue.erase( request._key );
-                    _mapScoreSet.erase( request._key );
+                    _valueMap.erase( request._key );
+                    _scoreSetMap.erase( request._key );
                     break;
                 }
                 const MonotonicMilliseconds expiresAt = now + request._ttl;
@@ -286,7 +286,7 @@ namespace sw
         {
             case CacheOperation::ScoreSet:
             {
-                _mapScoreSet[request._key]._mapMemberToScore[request._member] = request._score;
+                _scoreSetMap[request._key]._memberToScore[request._member] = request._score;
                 break;
             }
             case CacheOperation::ScoreAdd:
@@ -294,8 +294,8 @@ namespace sw
                 int64 current = 0;
                 if ( pScoreSet != nullptr )
                 {
-                    const auto memberIt = pScoreSet->_mapMemberToScore.find( request._member );
-                    if ( memberIt != pScoreSet->_mapMemberToScore.end() )
+                    const auto memberIt = pScoreSet->_memberToScore.find( request._member );
+                    if ( memberIt != pScoreSet->_memberToScore.end() )
                         current = memberIt->second;
                 }
                 const int64 next = current + request._score; // 둘 다 ±2^53 안이라 넘치지 않는다
@@ -304,14 +304,14 @@ namespace sw
                     outReply._result = ServiceStoreResult::Invalid;
                     break;
                 }
-                _mapScoreSet[request._key]._mapMemberToScore[request._member] = next;
-                outReply._integer                                             = next;
-                outReply._score                                               = next;
+                _scoreSetMap[request._key]._memberToScore[request._member] = next;
+                outReply._integer                                          = next;
+                outReply._score                                            = next;
                 break;
             }
             case CacheOperation::ScoreRemove:
             {
-                const bool bRemoved = pScoreSet != nullptr && pScoreSet->_mapMemberToScore.erase( request._member ) > 0;
+                const bool bRemoved = pScoreSet != nullptr && pScoreSet->_memberToScore.erase( request._member ) > 0;
                 if ( bRemoved == false )
                     outReply._result = ServiceStoreResult::NotFound;
                 break;
@@ -321,11 +321,11 @@ namespace sw
                 outReply._result = ServiceStoreResult::NotFound;
                 if ( pScoreSet == nullptr )
                     break;
-                const auto targetIt = pScoreSet->_mapMemberToScore.find( request._member );
-                if ( targetIt == pScoreSet->_mapMemberToScore.end() )
+                const auto targetIt = pScoreSet->_memberToScore.find( request._member );
+                if ( targetIt == pScoreSet->_memberToScore.end() )
                     break;
                 // 순위는 `isRankedBefore` 순서에서 앞서는 멤버 수다 — 집합을 복사해 정렬하지 않고 한 번 훑어 센다
-                const int64 rank  = ContainerUtil::countIf( pScoreSet->_mapMemberToScore, [&targetIt]( const MemoryCacheStoreInternal::ScoreItem& item )
+                const int64 rank  = ContainerUtil::countIf( pScoreSet->_memberToScore, [&targetIt]( const MemoryCacheStoreInternal::ScoreItem& item )
                 { return MemoryCacheStoreInternal::isRankedBefore( item, *targetIt ); } );
                 outReply._result  = ServiceStoreResult::Ok;
                 outReply._integer = rank;
@@ -336,28 +336,28 @@ namespace sw
             {
                 if ( pScoreSet == nullptr )
                     break;
-                const map<string, int64>& mapMemberToScore = pScoreSet->_mapMemberToScore;
-                const size_t              beginIndex       = MathUtil::min( static_cast<size_t>( request._offset ), mapMemberToScore.size() );
-                const size_t              endIndex         = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), mapMemberToScore.size() );
+                const map<string, int64>& memberToScore = pScoreSet->_memberToScore;
+                const size_t              beginIndex    = MathUtil::min( static_cast<size_t>( request._offset ), memberToScore.size() );
+                const size_t              endIndex      = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), memberToScore.size() );
                 if ( beginIndex == endIndex )
                     break;
                 // 리더보드 상위 N 읽기가 잦아 집합을 다 정렬 · 복사하지 않는다: 포인터만 모아 앞 endIndex 개만 부분 정렬하고 쪽만 복사한다
-                vector<const MemoryCacheStoreInternal::ScoreItem*> listItem;
-                listItem.reserve( mapMemberToScore.size() );
-                for ( const auto& item : mapMemberToScore )
+                vector<const MemoryCacheStoreInternal::ScoreItem*> items;
+                items.reserve( memberToScore.size() );
+                for ( const auto& item : memberToScore )
                 {
-                    listItem.push_back( &item );
+                    items.push_back( &item );
                 }
                 // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order): 포인터 값이 아니라 가리키는 항목을 견준다(`isRankedBefore`)
-                std::partial_sort( listItem.begin(), listItem.begin() + static_cast<ptrdiff_t>( endIndex ), listItem.end(),
+                std::partial_sort( items.begin(), items.begin() + static_cast<ptrdiff_t>( endIndex ), items.end(),
                                    []( const MemoryCacheStoreInternal::ScoreItem* pLhs, const MemoryCacheStoreInternal::ScoreItem* pRhs )
                 { return MemoryCacheStoreInternal::isRankedBefore( *pLhs, *pRhs ); } );
-                outReply._listMember.reserve( endIndex - beginIndex );
+                outReply._members.reserve( endIndex - beginIndex );
                 for ( size_t index = beginIndex; index < endIndex; ++index )
                 {
-                    CacheScoredMember& scored = outReply._listMember.emplace_back();
-                    scored._member            = listItem[index]->first;
-                    scored._score             = listItem[index]->second;
+                    CacheScoredMember& scored = outReply._members.emplace_back();
+                    scored._member            = items[index]->first;
+                    scored._score             = items[index]->second;
                 }
                 break;
             }
@@ -409,9 +409,9 @@ namespace sw
         return requestID;
     }
 
-    int32 MemoryCacheStore::pollReplies( vector<CacheReply>& outListReply )
+    int32 MemoryCacheStore::pollReplies( vector<CacheReply>& outReplies )
     {
-        return static_cast<int32>( _replyBuffer.takeAll( outListReply ) );
+        return static_cast<int32>( _replyBuffer.takeAll( outReplies ) );
     }
 
     void MemoryCacheStore::subscribe( string_view channel )
@@ -426,11 +426,11 @@ namespace sw
             _pDatabase->unsubscribe( _subscriberID, channel );
     }
 
-    int32 MemoryCacheStore::pollMessages( vector<CacheMessage>& outListMessage )
+    int32 MemoryCacheStore::pollMessages( vector<CacheMessage>& outMessages )
     {
         if ( _bShutdown == SW_TRUE )
             return 0;
-        return _pDatabase->takeMessages( _subscriberID, outListMessage );
+        return _pDatabase->takeMessages( _subscriberID, outMessages );
     }
 
     void MemoryCacheStore::shutdown()

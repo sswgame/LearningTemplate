@@ -337,8 +337,8 @@ namespace sw
             pFollowed->_takeLatest                                = SW_DELEGATE_LAMBDA( Delegate<shared_ptr<const void>()>, [pAsset]()
             { return shared_ptr<const void>( pAsset->snapshot() ); } );
             pFollowed->_pBound                                    = asset.snapshot();
-            pFollowed->_listHeld.push_back( pFollowed->_pBound );
-            _listFollowedAsset.push_back( pFollowed );
+            pFollowed->_heldList.push_back( pFollowed->_pBound );
+            _followedAssets.push_back( pFollowed );
             return BoundAssetRef<TAsset>( std::move( pFollowed ) );
         }
         /** @brief 받은 에셋이 다시 읽혔으면 `BoundAssetRef` 를 새 판으로 옮기고 상태를 왕복시켜 규칙 객체를 다시 묶습니다(게임 스레드, 규칙 틱 앞). 묶지 못하면 앞 판으로 되돌린다. */
@@ -386,11 +386,11 @@ namespace sw
         Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수까지 남은 시간(`consumeAutoPlayStep`). 판을 열 때마다 한 간격으로 다시 건다
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listSpawned;
+        vector<GameObjectHandle> _spawnedList;
         PROPERTY( Transient )
-        vector<PrefabPool> _listPool; ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다
+        vector<PrefabPool> _pools; ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_spawnedList` 밖이라 `despawnViews` 가 풀째 지운다
         PROPERTY( Transient )
-        vector<shared_ptr<BoundAsset>> _listFollowedAsset; ///< 이 판을 열며 받은 에셋(`followAsset`)
+        vector<shared_ptr<BoundAsset>> _followedAssets; ///< 이 판을 열며 받은 에셋(`followAsset`)
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 복원 바이트
         PROPERTY( Transient )

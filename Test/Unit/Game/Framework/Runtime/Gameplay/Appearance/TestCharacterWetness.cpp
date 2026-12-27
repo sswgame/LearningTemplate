@@ -173,16 +173,16 @@ SW_TEST_CASE( CharacterWetnessTest, FlushTriggerExpiresAndTagRaisesFlush )
 /** @brief [CharacterWetnessTest] 탄착의 살 · 옷 가름은 머티리얼이 한다 — 옷 부품에 딸린 팔 살은 살이고, 스타킹 · 눈은 살이 아니다 */
 SW_TEST_CASE( CharacterWetnessTest, SkinIsClassifiedByMaterial )
 {
-    static constexpr const utf8* kArrSkin[]    = { "common/materials/appearance/ubc_male_skin.material", "common/materials/appearance/ubc_regular_female_skin.material" };
-    static constexpr const utf8* kArrNotSkin[] = { "common/materials/appearance/ubc_peasant.material", "engine/materials/library/substance/stocking/fishnet_over_skin.material",
+    static constexpr const utf8* kSkins[]    = { "common/materials/appearance/ubc_male_skin.material", "common/materials/appearance/ubc_regular_female_skin.material" };
+    static constexpr const utf8* kNotSkins[] = { "common/materials/appearance/ubc_peasant.material", "engine/materials/library/substance/stocking/fishnet_over_skin.material",
                                                    "engine/materials/library/substance/eye/eye_human_brown.material" };
-    for ( const utf8* pPath : kArrSkin )
+    for ( const utf8* pPath : kSkins )
     {
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );
         SW_EXPECT_TRUE_MSG( CharacterAppearanceComponent::isSkinMaterial( *material ), pPath );
     }
-    for ( const utf8* pPath : kArrNotSkin )
+    for ( const utf8* pPath : kNotSkins )
     {
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );

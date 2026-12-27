@@ -1,9 +1,9 @@
 <!-- 배틀로얄 미니게임의 바닥 무더기 모습 — BattleRoyaleViewComponent 가 풀에서 꺼내 무더기 자리에 둔다. -->
 <Prefab formatVersion="0" name="BattleRoyaleItem">
 	<GameObject _schemaVersion="0" _name="BattleRoyaleItem" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachComponent="None" _meshID="guid:537b2953458d70e980c63210084d2d04" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _bVisible="true" />
 			<PoolableComponent _localID="5210987134600000005" _componentName="PoolableComponent" _bActive="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

@@ -54,7 +54,7 @@ namespace sw::editor
                     // 씬마다 모든 오브젝트를 모아 정렬하는 일은 콤보를 연 프레임에만 한다 — 열린 동안 프레임마다 하지 않는다.
                     if ( ImGui::IsWindowAppearing() )
                         GameObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
-                    for ( const GameObjectReferenceScene& scene : _choices._listScene )
+                    for ( const GameObjectReferenceScene& scene : _choices._scenes )
                     {
                         const uint64 gameObjectID = drawSceneChoices( scene );
                         if ( gameObjectID != 0 )
@@ -100,12 +100,12 @@ namespace sw::editor
                 }
                 uint64 pickedObjectID{ 0 };
                 ImGui::SeparatorText( scene._title.c_str() );
-                EditorVirtualList virtualList( static_cast<int32>( scene._listChoice.size() ) ); // 보이는 줄만 그린다(씬 오브젝트 수천 개)
+                EditorVirtualList virtualList( static_cast<int32>( scene._choiceList.size() ) ); // 보이는 줄만 그린다(씬 오브젝트 수천 개)
                 while ( virtualList.step() )
                 {
                     for ( int32 choiceIndex = virtualList.getBegin(); choiceIndex < virtualList.getEnd(); ++choiceIndex )
                     {
-                        const GameObjectReferenceChoice& choice = scene._listChoice[static_cast<size_t>( choiceIndex )];
+                        const GameObjectReferenceChoice& choice = scene._choiceList[static_cast<size_t>( choiceIndex )];
                         {
                             const ScopedEditorID idScope( choice._objectID );
                             const bool           bCurrent = choice._objectID == scene._currentObjectID;

@@ -36,7 +36,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _winner{ -1 }; ///< 우승자 번호(-1 없음)
         PROPERTY( RuntimeState )
-        vector<int32>                  _listScore{};
+        vector<int32>                  _scoreList{};
         int32                          _handValue; ///< 손 본문이 멤버에 바로 읽는 값 — 음수는 읽은 뒤 거절한다
         string                         _viewPath;
         BoundAssetRef<RuleViewCatalog> _pViews;
@@ -86,7 +86,7 @@ namespace sw
             {
                 _winner = 1;
                 _bBonus = SW_TRUE;
-                _listScore.push_back( 10 );
+                _scoreList.push_back( 10 );
             }
             return true;
         }

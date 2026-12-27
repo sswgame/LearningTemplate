@@ -23,14 +23,14 @@ namespace
     struct GPUMessageTestUtil
     {
         /** @brief 링 사본에서 순번 @p sequence 의 칸에 기록 하나를 셰이더처럼 적습니다(gpu_message.hlsli `GPUMessage::write`). */
-        static void writeRecord( vector<uint32>& listWord, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 argument0 )
+        static void writeRecord( vector<uint32>& wordList, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 argument0 )
         {
             const uint32 base                            = GPUMessageRingRead::kRecordBase + ( sequence % SW_GPU_MESSAGE_RING_CAPACITY ) * SW_GPU_MESSAGE_RECORD_UINTS;
-            listWord[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
-            listWord[base + SW_GPU_MESSAGE_RECORD_X]        = x;
-            listWord[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
-            listWord[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
-            listWord[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
+            wordList[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
+            wordList[base + SW_GPU_MESSAGE_RECORD_X]        = x;
+            wordList[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
+            wordList[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
+            wordList[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
         }
     };
 } // namespace
@@ -48,23 +48,23 @@ SW_TEST_CASE( GPUMessageTest, RingReadsNewRecordsInOrder )
     const GPUMessageRingRead first = GPUMessageRingRead::read( words.data(), static_cast<uint32>( words.size() ), 0u );
     SW_EXPECT_EQUAL( 3u, first._counter );
     SW_EXPECT_EQUAL( 1u, first._dropped );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( first._listRecord.size() ) );
-    SW_EXPECT_EQUAL( 1000u, first._listRecord[0]._id );
-    SW_EXPECT_TRUE( first._listRecord[0].isPixel() );
-    SW_EXPECT_EQUAL( 20u, first._listRecord[0]._y );
-    SW_EXPECT_EQUAL( 5u, first._listRecord[1]._id );
-    SW_EXPECT_FALSE( first._listRecord[1].isPixel() );
-    SW_EXPECT_EQUAL( 37u, first._listRecord[1]._x );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( first._records.size() ) );
+    SW_EXPECT_EQUAL( 1000u, first._records[0]._id );
+    SW_EXPECT_TRUE( first._records[0].isPixel() );
+    SW_EXPECT_EQUAL( 20u, first._records[0]._y );
+    SW_EXPECT_EQUAL( 5u, first._records[1]._id );
+    SW_EXPECT_FALSE( first._records[1].isPixel() );
+    SW_EXPECT_EQUAL( 37u, first._records[1]._x );
 
     // 같은 카운터를 다시 읽으면 새 기록이 없다.
     const GPUMessageRingRead again = GPUMessageRingRead::read( words.data(), static_cast<uint32>( words.size() ), first._counter );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( again._listRecord.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( again._records.size() ) );
     SW_EXPECT_EQUAL( 0u, again._dropped );
 
     // 사본이 링보다 작으면 아무것도 꺼내지 않고 카운터를 그대로 둔다.
     const GPUMessageRingRead small = GPUMessageRingRead::read( words.data(), 8u, 0u );
     SW_EXPECT_EQUAL( 0u, small._counter );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( small._listRecord.size() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( small._records.size() ) );
 }
 
 /**
@@ -79,21 +79,21 @@ SW_TEST_CASE( GPUMessageTest, RecordNamesTheStageItCameFrom )
         uint32      _y;
         const utf8* _pWhere;
     };
-    const Row arrRow[] = {
+    const Row rows[] = {
         {                      3u,                         4u,     "pixel 3,4"},
         {                      7u,    SW_GPU_MESSAGE_Y_VERTEX,      "vertex 7"},
         {                      0u, SW_GPU_MESSAGE_Y_PRIMITIVE,   "primitive 0"},
         {                     37u,    SW_GPU_MESSAGE_NO_COORD,     "thread 37"},
         {SW_GPU_MESSAGE_NO_COORD,    SW_GPU_MESSAGE_NO_COORD,     "no thread"},
     };
-    for ( const Row& row : arrRow )
+    for ( const Row& row : rows )
     {
         GPUMessageRecord record;
         record._x = row._x;
         record._y = row._y;
-        utf8 arrWhere[constant::buffer::kMax64];
-        record.formatLocation( arrWhere, sizeof( arrWhere ) );
-        SW_EXPECT_EQUAL( string( row._pWhere ), string( arrWhere ) );
+        utf8 whereArray[constant::buffer::kMax64];
+        record.formatLocation( whereArray, sizeof( whereArray ) );
+        SW_EXPECT_EQUAL( string( row._pWhere ), string( whereArray ) );
     }
 }
 
@@ -113,8 +113,8 @@ SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
 
     const GPUMessageRingRead ring = GPUMessageRingRead::read( words.data(), static_cast<uint32>( words.size() ), processed );
     SW_EXPECT_EQUAL( 20u, ring._dropped );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ), static_cast<uint32>( ring._listRecord.size() ) );
-    SW_EXPECT_EQUAL( 20u, ring._listRecord[0]._arrArgument[0] ); // 가장 오래된 살아남은 기록
+    SW_EXPECT_EQUAL( static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ), static_cast<uint32>( ring._records.size() ) );
+    SW_EXPECT_EQUAL( 20u, ring._records[0]._arguments[0] ); // 가장 오래된 살아남은 기록
 }
 
 /**

@@ -65,7 +65,7 @@ namespace sw
         , _bRotateWithView{ SW_FALSE }
         , _followTarget{}
         , _possessionSubscription{}
-        , _listDotMarker{}
+        , _dotMarkers{}
     {
     }
 
@@ -195,11 +195,11 @@ namespace sw
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();
             Widget*    pDot    = bNewDot ? Internal::addDot( *pPanel ) : pPanel->getChild( usedCount );
-            if ( usedCount >= _listDotMarker.size() )
-                _listDotMarker.resize( usedCount + 1u );
-            if ( bNewDot || _listDotMarker[usedCount] != pMarker->getComponentID() )
+            if ( usedCount >= _dotMarkers.size() )
+                _dotMarkers.resize( usedCount + 1u );
+            if ( bNewDot || _dotMarkers[usedCount] != pMarker->getComponentID() )
             {
-                _listDotMarker[usedCount] = pMarker->getComponentID();
+                _dotMarkers[usedCount] = pMarker->getComponentID();
                 Internal::styleDot( *pDot, *pMarker );
             }
             Internal::placeDot( *pDot, float2{ placement._offset._x * size._x * 0.5f, placement._offset._y * size._y * 0.5f } );

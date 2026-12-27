@@ -55,7 +55,7 @@ namespace sw::editor
                 float32     _maxX;
                 float32     _maxY;
             };
-            static constexpr auto kArrAnchorPreset = EnumArray<UIPreviewAnchorPreset, AnchorPresetRow>::makeKeyed( {
+            static constexpr auto kAnchorPresets = EnumArray<UIPreviewAnchorPreset, AnchorPresetRow>::makeKeyed( {
                 {          UIPreviewAnchorPreset::TopLeft,           { "topleft", 0.0f, 0.0f, 0.0f, 0.0f }},
                 {        UIPreviewAnchorPreset::TopCenter,         { "topcenter", 0.5f, 0.0f, 0.5f, 0.0f }},
                 {         UIPreviewAnchorPreset::TopRight,          { "topright", 1.0f, 0.0f, 1.0f, 0.0f }},
@@ -73,7 +73,7 @@ namespace sw::editor
             /** @brief 프리셋 @p preset 의 테이블 줄입니다. 범위 밖이면 첫 줄(좌상)입니다. */
             static const AnchorPresetRow& getAnchorPresetRow( UIPreviewAnchorPreset preset )
             {
-                return kArrAnchorPreset[preset < UIPreviewAnchorPreset::Count ? preset : static_cast<UIPreviewAnchorPreset>( 0 )];
+                return kAnchorPresets[preset < UIPreviewAnchorPreset::Count ? preset : static_cast<UIPreviewAnchorPreset>( 0 )];
             }
         };
     } // namespace
@@ -93,7 +93,7 @@ namespace sw::editor
 
     UIPreviewPointerPlan UIPreviewPointerTracker::step( const UIPreviewPointerInput& input )
     {
-        static constexpr MouseButton kArrButton[UIPreviewPointerInput::kButtonCount] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
+        static constexpr MouseButton kButtons[UIPreviewPointerInput::kButtonCount] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
 
         UIPreviewPointerPlan plan{};
         const bool           bWasCaptured = _pressedMask != 0;
@@ -110,7 +110,7 @@ namespace sw::editor
                 UIPointerEvent move = event;
                 move._type          = UIPointerEventType::Move;
                 move._delta         = delta;
-                plan._listEvent.push_back( move );
+                plan._events.push_back( move );
                 plan._bMoved  = true;
                 _lastPosition = input._position;
             }
@@ -123,7 +123,7 @@ namespace sw::editor
                 UIPointerEvent wheel = event;
                 wheel._type          = UIPointerEventType::Wheel;
                 wheel._wheel         = input._wheel;
-                plan._listEvent.push_back( wheel );
+                plan._events.push_back( wheel );
                 plan._bMutates = true;
             }
         }
@@ -137,18 +137,18 @@ namespace sw::editor
         for ( uint32 buttonIndex = 0; buttonIndex < UIPreviewPointerInput::kButtonCount; ++buttonIndex )
         {
             const uint8 buttonBit = static_cast<uint8>( 1u << buttonIndex );
-            event._button         = kArrButton[buttonIndex];
-            if ( input._bHovered && input._arrPressed[buttonIndex] )
+            event._button         = kButtons[buttonIndex];
+            if ( input._bHovered && input._pressedArray[buttonIndex] )
             {
                 event._type = UIPointerEventType::Down;
-                plan._listEvent.push_back( event );
+                plan._events.push_back( event );
                 _pressedMask   = static_cast<uint8>( _pressedMask | buttonBit );
                 plan._bMutates = true;
             }
-            if ( input._arrReleased[buttonIndex] && ( _pressedMask & buttonBit ) != 0 )
+            if ( input._releasedArray[buttonIndex] && ( _pressedMask & buttonBit ) != 0 )
             {
                 event._type = UIPointerEventType::Up;
-                plan._listEvent.push_back( event );
+                plan._events.push_back( event );
                 _pressedMask   = static_cast<uint8>( _pressedMask & ~buttonBit );
                 plan._bMutates = true;
             }
@@ -202,12 +202,12 @@ namespace sw::editor
         return UIRect{ rect._left * scaleX, rect._top * scaleY, rect._right * scaleX, rect._bottom * scaleY };
     }
 
-    void UIPreviewLogic::collectWidgetRows( const WidgetTree& tree, vector<UIPreviewWidgetRow>& outListRow )
+    void UIPreviewLogic::collectWidgetRows( const WidgetTree& tree, vector<UIPreviewWidgetRow>& outRows )
     {
-        outListRow.clear();
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        for ( const Widget* pWidget : listWidget )
+        outRows.clear();
+        vector<Widget*> widgets;
+        tree.collectWidgetsInDocumentOrder( widgets );
+        for ( const Widget* pWidget : widgets )
         {
             UIPreviewWidgetRow row{};
             row._widget = pWidget->getID();
@@ -222,31 +222,31 @@ namespace sw::editor
                 row._label += " #";
                 row._label += pWidget->getName().c_str();
             }
-            outListRow.push_back( std::move( row ) );
+            outRows.push_back( std::move( row ) );
         }
     }
 
-    void UIPreviewLogic::filterWidgetRows( const vector<UIPreviewWidgetRow>& listRow, const EditorListFilter& filter, vector<uint32>& outListOrdinal )
+    void UIPreviewLogic::filterWidgetRows( const vector<UIPreviewWidgetRow>& rows, const EditorListFilter& filter, vector<uint32>& outOrdinals )
     {
         // 아래에서 위로 걷는다 — 지금 남긴 줄보다 얕은 첫 줄이 곧 그 부모다.
-        vector<uint8>           listKeep( listRow.size(), uint8{ 0 } );
+        vector<uint8>           keeps( rows.size(), uint8{ 0 } );
         static constexpr uint32 kNoDepth      = 0xFFFFFFFFu;
         uint32                  ancestorDepth = kNoDepth;
-        for ( size_t index = listRow.size(); index > 0; --index )
+        for ( size_t index = rows.size(); index > 0; --index )
         {
-            const UIPreviewWidgetRow& row       = listRow[index - 1];
+            const UIPreviewWidgetRow& row       = rows[index - 1];
             const bool                bAncestor = ancestorDepth != kNoDepth && row._depth < ancestorDepth;
             if ( bAncestor || filter.matches( row._label ) )
             {
-                listKeep[index - 1] = 1;
-                ancestorDepth       = row._depth;
+                keeps[index - 1] = 1;
+                ancestorDepth    = row._depth;
             }
         }
-        outListOrdinal.clear();
-        for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( listRow.size() ); ++ordinal )
+        outOrdinals.clear();
+        for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( rows.size() ); ++ordinal )
         {
-            if ( listKeep[ordinal] != 0 )
-                outListOrdinal.push_back( ordinal );
+            if ( keeps[ordinal] != 0 )
+                outOrdinals.push_back( ordinal );
         }
     }
 
@@ -260,15 +260,15 @@ namespace sw::editor
         return bVisible;
     }
 
-    void UIPreviewLogic::collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outListBounds )
+    void UIPreviewLogic::collectVisibleBounds( const WidgetTree& tree, vector<UIRect>& outBoundsList )
     {
-        outListBounds.clear();
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        for ( const Widget* pWidget : listWidget )
+        outBoundsList.clear();
+        vector<Widget*> widgets;
+        tree.collectWidgetsInDocumentOrder( widgets );
+        for ( const Widget* pWidget : widgets )
         {
             if ( isVisibleInTree( *pWidget ) )
-                outListBounds.push_back( pWidget->getGeometry().computeScreenBounds() );
+                outBoundsList.push_back( pWidget->getGeometry().computeScreenBounds() );
         }
     }
 
@@ -284,11 +284,11 @@ namespace sw::editor
 
     WidgetID UIPreviewLogic::findWidgetAt( const WidgetTree& tree, const float2& point )
     {
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        for ( size_t index = listWidget.size(); index > 0; --index )
+        vector<Widget*> widgets;
+        tree.collectWidgetsInDocumentOrder( widgets );
+        for ( size_t index = widgets.size(); index > 0; --index )
         {
-            const Widget* pWidget = listWidget[index - 1];
+            const Widget* pWidget = widgets[index - 1];
             if ( isVisibleInTree( *pWidget ) == false )
                 continue;
             const UIRect bounds             = pWidget->getGeometry().computeScreenBounds();
@@ -311,37 +311,37 @@ namespace sw::editor
         return code == UIPreviewLogicInternal::kPseudoAccented || code == UIPreviewLogicInternal::kPseudoMirrored;
     }
 
-    void UIPreviewLogic::makeLanguageChoices( const vector<string>& listAvailable, vector<string>& outListCode )
+    void UIPreviewLogic::makeLanguageChoices( const vector<string>& availableList, vector<string>& outCodes )
     {
-        outListCode.clear();
-        outListCode.push_back( string( kGameLanguage ) );
-        vector<string> listReal;
-        for ( const string& code : listAvailable )
+        outCodes.clear();
+        outCodes.push_back( string( kGameLanguage ) );
+        vector<string> realList;
+        for ( const string& code : availableList )
         {
             if ( isPseudoLanguage( code ) == false && code.empty() == false )
-                listReal.push_back( code );
+                realList.push_back( code );
         }
-        VectorUtil::sortUnique( listReal );
-        for ( const string& code : listReal )
+        VectorUtil::sortUnique( realList );
+        for ( const string& code : realList )
         {
-            outListCode.push_back( code );
+            outCodes.push_back( code );
         }
-        outListCode.push_back( string( UIPreviewLogicInternal::kPseudoAccented ) );
-        outListCode.push_back( string( UIPreviewLogicInternal::kPseudoMirrored ) );
+        outCodes.push_back( string( UIPreviewLogicInternal::kPseudoAccented ) );
+        outCodes.push_back( string( UIPreviewLogicInternal::kPseudoMirrored ) );
     }
 
     optional<uint32> UIPreviewLogic::findWidgetOrdinal( const WidgetTree& tree, const WidgetID& id )
     {
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        return findWidgetOrdinal( listWidget, id );
+        vector<Widget*> widgets;
+        tree.collectWidgetsInDocumentOrder( widgets );
+        return findWidgetOrdinal( widgets, id );
     }
 
-    optional<uint32> UIPreviewLogic::findWidgetOrdinal( const vector<Widget*>& listWidget, const WidgetID& id )
+    optional<uint32> UIPreviewLogic::findWidgetOrdinal( const vector<Widget*>& widgets, const WidgetID& id )
     {
-        for ( size_t index = 0; index < listWidget.size(); ++index )
+        for ( size_t index = 0; index < widgets.size(); ++index )
         {
-            if ( listWidget[index]->getID() == id )
+            if ( widgets[index]->getID() == id )
                 return static_cast<uint32>( index );
         }
         return nullopt;
@@ -349,9 +349,9 @@ namespace sw::editor
 
     WidgetID UIPreviewLogic::findWidgetByOrdinal( const WidgetTree& tree, uint32 ordinal )
     {
-        vector<Widget*> listWidget;
-        tree.collectWidgetsInDocumentOrder( listWidget );
-        return ordinal < listWidget.size() ? listWidget[ordinal]->getID() : kInvalidWidgetID;
+        vector<Widget*> widgets;
+        tree.collectWidgetsInDocumentOrder( widgets );
+        return ordinal < widgets.size() ? widgets[ordinal]->getID() : kInvalidWidgetID;
     }
 
     const PropertyInfo* UIPreviewLogic::findWidgetProperty( const Widget& widget, const hashed_string& name )
@@ -379,15 +379,15 @@ namespace sw::editor
         return pWidget != nullptr ? pWidget->asPanel() : nullptr;
     }
 
-    void UIPreviewLogic::collectPaletteTypes( const TypeRegistry& registry, vector<const TypeInfo*>& outListType )
+    void UIPreviewLogic::collectPaletteTypes( const TypeRegistry& registry, vector<const TypeInfo*>& outTypes )
     {
-        outListType.clear();
+        outTypes.clear();
         for ( const TypeInfo* pType : registry.getDerivedTypes<Widget>() )
         {
             if ( pType != nullptr && pType->canConstruct() )
-                outListType.push_back( pType );
+                outTypes.push_back( pType );
         }
-        VectorUtil::sort( outListType, []( const TypeInfo* pLeft, const TypeInfo* pRight )
+        VectorUtil::sort( outTypes, []( const TypeInfo* pLeft, const TypeInfo* pRight )
         { return string_view{ pLeft->_name.c_str() } < string_view{ pRight->_name.c_str() }; } );
     }
 
@@ -565,13 +565,13 @@ namespace sw::editor
             return false;
         outFromIndex              = *fromIndex;
         const bool      bVertical = box.getOrientation() == UIOrientation::Vertical;
-        vector<float32> listCenter;
+        vector<float32> centers;
         for ( uint32 childIndex = 0; childIndex < box.getChildCount(); ++childIndex )
         {
             const float2 childCenter = box.getChild( childIndex )->getGeometry().computeScreenBounds().getCenter();
-            listCenter.push_back( bVertical ? childCenter._y : childCenter._x );
+            centers.push_back( bVertical ? childCenter._y : childCenter._x );
         }
-        outToIndex = findReorderIndex( outFromIndex, findBoxInsertIndex( listCenter, bVertical ? point._y : point._x ) );
+        outToIndex = findReorderIndex( outFromIndex, findBoxInsertIndex( centers, bVertical ? point._y : point._x ) );
         return outToIndex != outFromIndex;
     }
 
@@ -611,7 +611,7 @@ namespace sw::editor
         const expected<shared_ptr<const UIDocumentAsset>> document = documents.acquireDocument( documentPath, screen.getAssetTagOverride() );
         if ( document.has_value() == false )
             return unexpected( Error{ ErrorType::NotFound, "the document could not be loaded", document.error() } );
-        return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
+        return UIDocumentWriter::write( screen.getDesc(), ( *document )->_styleSheets, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
     }
 
     UIPreviewAnchorValues UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset preset )
@@ -651,12 +651,12 @@ namespace sw::editor
         return bChanged;
     }
 
-    uint32 UIPreviewLogic::findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point )
+    uint32 UIPreviewLogic::findBoxInsertIndex( const vector<float32>& childCenters, float32 point )
     {
         // 방향은 배치 결과에서 읽는다 — 오른쪽에서 왼쪽(RTL 거울)이나 자식 크기보다 큰 음수 간격이면 번호가 커질수록 가운데가 작아진다.
-        const bool bDescending = listChildCenter.size() >= 2 && listChildCenter.back() < listChildCenter.front();
+        const bool bDescending = childCenters.size() >= 2 && childCenters.back() < childCenters.front();
         uint32     index{ 0 };
-        for ( const float32 center : listChildCenter )
+        for ( const float32 center : childCenters )
         {
             if ( bDescending ? center > point : center < point )
                 ++index;
@@ -669,9 +669,9 @@ namespace sw::editor
         return insertIndex > fromIndex ? insertIndex - 1 : insertIndex;
     }
 
-    uint32 UIPreviewLogic::findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point )
+    uint32 UIPreviewLogic::findGridTrack( const vector<float32>& trackStarts, float32 trackEnd, float32 point )
     {
-        const uint32 count = static_cast<uint32>( listTrackStart.size() );
+        const uint32 count = static_cast<uint32>( trackStarts.size() );
         if ( count == 0 )
             return 0;
         if ( point >= trackEnd )
@@ -679,21 +679,21 @@ namespace sw::editor
         uint32 track{ 0 };
         for ( uint32 trackIndex = 0; trackIndex < count; ++trackIndex )
         {
-            if ( listTrackStart[trackIndex] <= point )
+            if ( trackStarts[trackIndex] <= point )
                 track = trackIndex;
         }
         return track;
     }
 
-    void UIPreviewLogic::makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd )
+    void UIPreviewLogic::makeGridTrackStarts( const vector<float32>& trackSizes, float32 spacing, vector<float32>& outTrackStarts, float32& outTrackEnd )
     {
-        outListTrackStart.clear();
+        outTrackStarts.clear();
         outTrackEnd = 0.0f;
-        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( listTrackSize.size() ); ++trackIndex )
+        for ( uint32 trackIndex = 0; trackIndex < static_cast<uint32>( trackSizes.size() ); ++trackIndex )
         {
             const float32 start = trackIndex == 0 ? 0.0f : outTrackEnd + spacing;
-            outListTrackStart.push_back( start );
-            outTrackEnd = start + listTrackSize[trackIndex];
+            outTrackStarts.push_back( start );
+            outTrackEnd = start + trackSizes[trackIndex];
         }
     }
 
@@ -705,12 +705,12 @@ namespace sw::editor
         // 격자는 RTL 이면 늘 거울로 놓는다(`shouldMirrorChildrenInRightToLeft` 를 바꾸지 않는다) — 배치는 거울 전 좌표로 줄을 정한다(`PanelWidget::arrangeChild`).
         if ( grid.isRightToLeft() )
             local._x = grid.getGeometry()._size._x - local._x;
-        vector<float32> listStart;
+        vector<float32> starts;
         float32         trackEnd{ 0.0f };
-        makeGridTrackStarts( grid.getArrangedRowSizes(), grid.getCellSpacing()._y, listStart, trackEnd );
-        outRow = findGridTrack( listStart, trackEnd, local._y );
-        makeGridTrackStarts( grid.getArrangedColumnSizes(), grid.getCellSpacing()._x, listStart, trackEnd );
-        outColumn = findGridTrack( listStart, trackEnd, local._x );
+        makeGridTrackStarts( grid.getArrangedRowSizes(), grid.getCellSpacing()._y, starts, trackEnd );
+        outRow = findGridTrack( starts, trackEnd, local._y );
+        makeGridTrackStarts( grid.getArrangedColumnSizes(), grid.getCellSpacing()._x, starts, trackEnd );
+        outColumn = findGridTrack( starts, trackEnd, local._x );
         return true;
     }
 

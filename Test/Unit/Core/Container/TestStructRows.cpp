@@ -50,21 +50,21 @@ namespace
 SW_TEST_CASE( StructRowsTest, MembersAreRowsInDeclarationOrder )
 {
     const StructRowsPalette                palette{};
-    const sw::span<const StructRowsTone>   listTone = PaletteRows::view( palette );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listTone.size() );
-    SW_EXPECT_EQUAL( sw::string_view( "Sky" ), sw::string_view( listTone[0]._pName ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Ember" ), sw::string_view( listTone[1]._pName ) );
-    SW_EXPECT_EQUAL( 0xFF0000u, listTone[1]._rgb );
-    SW_EXPECT_EQUAL( sw::string_view( "Water" ), sw::string_view( listTone[2]._pName ) );
-    SW_EXPECT_TRUE( &listTone[2] == &palette._water ); // 사본이 아니라 그 멤버다
+    const sw::span<const StructRowsTone>   tones = PaletteRows::view( palette );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, tones.size() );
+    SW_EXPECT_EQUAL( sw::string_view( "Sky" ), sw::string_view( tones[0]._pName ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Ember" ), sw::string_view( tones[1]._pName ) );
+    SW_EXPECT_EQUAL( 0xFF0000u, tones[1]._rgb );
+    SW_EXPECT_EQUAL( sw::string_view( "Water" ), sw::string_view( tones[2]._pName ) );
+    SW_EXPECT_TRUE( &tones[2] == &palette._water ); // 사본이 아니라 그 멤버다
 
     SW_EXPECT_EQUAL( size_t{ 0 }, PaletteRows::getIndex( palette, &StructRowsPalette::_sky ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, PaletteRows::getIndex( palette, &StructRowsPalette::_ember ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, PaletteRows::getIndex( palette, &StructRowsPalette::_water ) );
 
     const StructRowsLabels labels{};
-    const sw::span<const utf8* const> listLabel = sw::StructRows<StructRowsLabels, const utf8*>::view( labels );
-    SW_EXPECT_EQUAL( sw::string_view( "second" ), sw::string_view( listLabel[1] ) );
+    const sw::span<const utf8* const> labels = sw::StructRows<StructRowsLabels, const utf8*>::view( labels );
+    SW_EXPECT_EQUAL( sw::string_view( "second" ), sw::string_view( labels[1] ) );
 }
 
 SW_TEST_FILE_END()

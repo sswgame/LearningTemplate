@@ -46,7 +46,7 @@ namespace sw::editor
         /** @brief 한 프레임을 진행합니다 — 프레임 시간을 적고, 레지스트리가 바뀌었으면 목록을 다시 짓고, 4 Hz 마다 섹션 본문을 다시 부른다(메인 스레드). */
         void update( float32 deltaSeconds );
 
-        const vector<SectionSlot>& getSlots() const { return _listSlot; }
+        const vector<SectionSlot>& getSlots() const { return _slots; }
         /** @brief 프로파일러가 꺼져 건너뛴 섹션 수입니다. */
         uint32 getSkippedProfilerSectionCount() const { return _skippedProfilerSectionCount; }
 
@@ -57,7 +57,7 @@ namespace sw::editor
         void followSelection();
 
     private:
-        vector<SectionSlot> _listSlot;
+        vector<SectionSlot> _slots;
         uint64              _registryRevision;
         Duration            _refreshTimer;
         uint32              _skippedProfilerSectionCount;

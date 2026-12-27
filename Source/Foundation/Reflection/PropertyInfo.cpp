@@ -93,7 +93,7 @@ namespace sw
         , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
-        , _listAlias{}
+        , _aliases{}
         , _metadata{}
         , _pValueBindings{}
         , _pNestedLevels{}
@@ -221,14 +221,14 @@ namespace sw
         return 0;
     }
 
-    uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outArrComponent )[kMaxRangeComponentCount] ) const
+    uint8 PropertyInfo::readRangeComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64 ( &outComponents )[kMaxRangeComponentCount] ) const
     {
         const uint8 count = pValue != nullptr ? getRangeComponentCount( builtinIndex ) : uint8{ 0 };
         if ( count == 0 )
             return 0;
         if ( isNumber( builtinIndex ) )
         {
-            if ( readNumber( builtinIndex, pValue, outArrComponent[0] ) == false )
+            if ( readNumber( builtinIndex, pValue, outComponents[0] ) == false )
                 return 0;
             return 1;
         }
@@ -237,14 +237,14 @@ namespace sw
             case ReflectBuiltinLayout::Ticks:
             {
                 // ticks 줄은 int64 틱 수 하나인 표준 배치 형식이다(`ReflectedValue.cpp` 가 컴파일 때 본다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없다.
-                outArrComponent[0] = static_cast<float64>( *static_cast<const int64*>( pValue ) );
+                outComponents[0] = static_cast<float64>( *static_cast<const int64*>( pValue ) );
                 return 1;
             }
             case ReflectBuiltinLayout::Float32:
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    outArrComponent[index] = static_cast<float64>( static_cast<const float32*>( pValue )[index] ); // f32 는 빈틈 없는 float32 성분이다
+                    outComponents[index] = static_cast<float64>( static_cast<const float32*>( pValue )[index] ); // f32 는 빈틈 없는 float32 성분이다
                 }
                 return count;
             }
@@ -252,7 +252,7 @@ namespace sw
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    outArrComponent[index] = static_cast<float64>( static_cast<const int32*>( pValue )[index] );
+                    outComponents[index] = static_cast<float64>( static_cast<const int32*>( pValue )[index] );
                 }
                 return count;
             }
@@ -450,10 +450,10 @@ namespace sw
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
         _bExternalKey = binding._bExternalKey != SW_FALSE ? SW_TRUE : SW_FALSE;
-        _listAlias.reserve( binding._aliasCount );
+        _aliases.reserve( binding._aliasCount );
         for ( uint32 aliasIndex = 0; aliasIndex < binding._aliasCount; ++aliasIndex )
         {
-            _listAlias.push_back( hashed_string( binding._ppAlias[aliasIndex] ) );
+            _aliases.push_back( hashed_string( binding._ppAlias[aliasIndex] ) );
         }
         // 파서가 측정한 바이트를 박지 않는다. 파서는 Debug 정의를 모르고 측정한다(`resolveBitField` 설명).
         // 못 찾은 칸을 "읽기 false · 쓰기 무시" 로 두면 세이브 · 씬 저장이 그 칸을 빼고 성공하므로 멈춘다(`TypeRegistry` 의 Min/Max 검사와 같은 규칙).

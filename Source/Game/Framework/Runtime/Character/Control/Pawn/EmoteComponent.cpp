@@ -16,7 +16,7 @@ namespace sw
 {
     EmoteComponent::EmoteComponent( GameObject& owner )
         : Component{ owner }
-        , _listButtonIndex{}
+        , _buttonIndices{}
     {
     }
 
@@ -30,11 +30,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Emote.NoPawnOrAnimator", "Emotes of '%#' need a PawnComponent and a SkeletalAnimatorComponent on the same object", getOwnerName().c_str() );
             return;
         }
-        _listButtonIndex.clear();
-        for ( const EmoteDef& emote : _listEmote )
+        _buttonIndices.clear();
+        for ( const EmoteDef& emote : _emotes )
         {
-            _listButtonIndex.push_back( pPawn->findButton( emote._button ) );
-            if ( _listButtonIndex.back().has_value() == false || emote._state.empty() )
+            _buttonIndices.push_back( pPawn->findButton( emote._button ) );
+            if ( _buttonIndices.back().has_value() == false || emote._state.empty() )
                 SW_LOG_ERROR_ID( "Emote.BadEntry", "Emote '%#' of '%#' names the button '%#' the pawn does not have, or no state", emote._state.c_str(), owner.getName().c_str(), emote._button.c_str() );
             if ( emote._loopMode == LoopMode::PingPong )
                 SW_LOG_ERROR_ID( "Emote.PingPong", "Emote '%#' of '%#' cannot ping-pong; use Once or Loop", emote._state.c_str(), owner.getName().c_str() );
@@ -66,11 +66,11 @@ namespace sw
         }
         if ( bStill == false )
             return;
-        for ( size_t index = 0; index < _listButtonIndex.size(); ++index )
+        for ( size_t index = 0; index < _buttonIndices.size(); ++index )
         {
-            if ( intent.wasTriggered( _listButtonIndex[index] ) == false )
+            if ( intent.wasTriggered( _buttonIndices[index] ) == false )
                 continue;
-            const EmoteDef& emote = _listEmote[index];
+            const EmoteDef& emote = _emotes[index];
             if ( _activeState.empty() )
                 _resumeState = pAnimator->getCurrentStateName();
             if ( pAnimator->play( emote._state, emote._loopMode ) ) // 없는 동작이면 애니메이터가 오류를 남긴다

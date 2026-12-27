@@ -47,9 +47,9 @@ namespace sw
         _writer.valueUint( item._milliseconds );
         _writer.key( AutomationReportKey::kFailures );
         _writer.beginArray();
-        if ( item._pListFailure != nullptr )
+        if ( item._pFailures != nullptr )
         {
-            for ( const string& failure : *item._pListFailure )
+            for ( const string& failure : *item._pFailures )
             {
                 _writer.valueString( failure );
             }

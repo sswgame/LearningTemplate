@@ -34,9 +34,9 @@ namespace sw
                 object.setRenderHidden( bHidden );
                 object.forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
                 { pMesh->markRenderStateDirty(); } );
-                vector<GameObject*> listChild;
-                object.getChildren( listChild );
-                for ( GameObject* pChild : listChild )
+                vector<GameObject*> children;
+                object.getChildren( children );
+                for ( GameObject* pChild : children )
                 {
                     setHidden( *pChild, bHidden );
                 }
@@ -46,7 +46,7 @@ namespace sw
 
     VisionConeComponent::VisionConeComponent( GameObject& owner )
         : Component{ owner }
-        , _listScratch{}
+        , _scratchList{}
     {
         setCanEverTick( false );
     }
@@ -79,7 +79,7 @@ namespace sw
         const float3 eye     = pEye->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pEye->getWorldMatrix() );
         int32        hidden  = 0;
-        manager.forEachActiveRegistered<InfectedComponent>( _listScratch, [this, &eye, &forward, &hidden]( InfectedComponent& threat )
+        manager.forEachActiveRegistered<InfectedComponent>( _scratchList, [this, &eye, &forward, &hidden]( InfectedComponent& threat )
         {
             const SceneComponent* const pRoot = threat.getOwner().getPrimarySceneComponent();
             if ( pRoot == nullptr )

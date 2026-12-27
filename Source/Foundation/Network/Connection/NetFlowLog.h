@@ -48,6 +48,6 @@ namespace sw
         static void record( uint64 id, uint8 type, NetFlowDirection direction );
 
         /** @brief [@p beginNanos, @p endNanos] 안의 사건을 시각 순으로 담습니다. 복사하는 동안 덮인 칸은 버립니다. */
-        static void collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outListFlow );
+        static void collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outFlows );
     };
 } // namespace sw

@@ -43,8 +43,8 @@ namespace sw::editor
 
     struct EditorTimelineState
     {
-        vector<EditorTimelineKey>     _listRowKey;     ///< `drawTracks` 가 행마다 채우는 키(프레임 사이에 저장 공간을 다시 쓴다)
-        vector<EditorTimelineSection> _listRowSection; ///< 위와 같은 구간
+        vector<EditorTimelineKey>     _rowKeys;     ///< `drawTracks` 가 행마다 채우는 키(프레임 사이에 저장 공간을 다시 쓴다)
+        vector<EditorTimelineSection> _rowSections; ///< 위와 같은 구간
         float64                       _selectionBegin;
         float64                       _selectionEnd;
         float64                       _selectionAnchor;        ///< Shift+끌기를 시작한 시각
@@ -59,8 +59,8 @@ namespace sw::editor
         [[maybe_unused]] uint8        _reserved           : 5;
 
         EditorTimelineState()
-            : _listRowKey{}
-            , _listRowSection{}
+            : _rowKeys{}
+            , _rowSections{}
             , _selectionBegin{ 0.0 }
             , _selectionEnd{ 0.0 }
             , _selectionAnchor{ 0.0 }

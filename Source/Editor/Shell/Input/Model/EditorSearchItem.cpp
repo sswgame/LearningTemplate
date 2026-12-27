@@ -40,7 +40,7 @@ namespace sw::editor
         return false;
     }
 
-    void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutListItem )
+    void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutItems )
     {
         for ( const EditorCommandDesc& desc : editor::getSubsystem<EditorCommandSubsystem>().getCommands() )
         {
@@ -52,11 +52,11 @@ namespace sw::editor
             item._title    = desc._label;
             item._detail   = desc._detail;
             item._key      = desc._id;
-            inoutListItem.push_back( std::move( item ) );
+            inoutItems.push_back( std::move( item ) );
         }
     }
 
-    void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutListItem )
+    void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutItems )
     {
         for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
@@ -68,17 +68,17 @@ namespace sw::editor
             item._title  = titleBuilder.toString();
             item._detail = "Editor Panel";
             item._key    = panel._id;
-            inoutListItem.push_back( std::move( item ) );
+            inoutItems.push_back( std::move( item ) );
         }
     }
 
-    void EditorSearchItem::appendGameObjects( vector<EditorSearchItem>& inoutListItem )
+    void EditorSearchItem::appendGameObjects( vector<EditorSearchItem>& inoutItems )
     {
         GameObjectManager* pObjects = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pObjects == nullptr )
             return;
         // `getAllGameObjects` 는 씬 전체를 목록에 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
-        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
+        pObjects->forEachGameObject( DevSceneIterationAccess::getKey(), [&inoutItems]( GameObject* pObject )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::GameObject;
@@ -96,7 +96,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> facetBuilder;
                     facetBuilder.appendFormat( "type:%#", pType->_name.c_str() );
-                    item._listFacet.push_back( facetBuilder.toString() );
+                    item._facets.push_back( facetBuilder.toString() );
                 }
             }
             for ( const TagID& tag : pObject->getTags().getTags() )
@@ -106,11 +106,11 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> facetBuilder;
                     facetBuilder.appendFormat( "tag:%#", pTagName );
-                    item._listFacet.push_back( facetBuilder.toString() );
+                    item._facets.push_back( facetBuilder.toString() );
                 }
             }
-            item._listFacet.push_back( pObject->isActiveInHierarchy() ? "is:active" : "is:inactive" );
-            inoutListItem.push_back( std::move( item ) );
+            item._facets.push_back( pObject->isActiveInHierarchy() ? "is:active" : "is:inactive" );
+            inoutItems.push_back( std::move( item ) );
         } );
     }
 
@@ -123,7 +123,7 @@ namespace sw::editor
             const bool   bKeyValueWord = colon != string_view::npos && colon > 0 && colon + 1 < word.size();
             if ( bKeyValueWord )
             {
-                query._listFacet.emplace_back( StringUtil::toLower( word.substr( 0, colon ) ), string( word.substr( colon + 1 ) ) );
+                query._facets.emplace_back( StringUtil::toLower( word.substr( 0, colon ) ), string( word.substr( colon + 1 ) ) );
             }
             else
             {
@@ -137,10 +137,10 @@ namespace sw::editor
 
     bool EditorSearchQuery::matchesFacets( const EditorSearchItem& item ) const
     {
-        for ( const auto& [field, value] : _listFacet )
+        for ( const auto& [field, value] : _facets )
         {
             bool bMatched = false;
-            for ( const string& facet : item._listFacet )
+            for ( const string& facet : item._facets )
             {
                 // 항목 × 칸마다 돈다(에셋 수천) — 소문자 사본을 만들지 않고 대소문자를 무시해 견준다.
                 const size_t colon = facet.find( ':' );
@@ -162,9 +162,9 @@ namespace sw::editor
         return true;
     }
 
-    void EditorSearchItem::appendAssets( const vector<EditorAssetIndexEntry>& listEntry, vector<EditorSearchItem>& inoutListItem )
+    void EditorSearchItem::appendAssets( const vector<EditorAssetIndexEntry>& entries, vector<EditorSearchItem>& inoutItems )
     {
-        for ( const EditorAssetIndexEntry& entry : listEntry )
+        for ( const EditorAssetIndexEntry& entry : entries )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Asset;
@@ -176,21 +176,21 @@ namespace sw::editor
             // `type:` 칸은 에셋 종류다(유니티 검색의 `t:AnimationClip`) — 같은 이름 조각을 든 다른 종류(짝 애니메이션 데이터)를 거른다.
             StringBuilder<constant::buffer::kMax256> facetBuilder;
             facetBuilder.appendFormat( "type:%#", entry._category );
-            item._listFacet.push_back( facetBuilder.toString() );
-            inoutListItem.push_back( std::move( item ) );
+            item._facets.push_back( facetBuilder.toString() );
+            inoutItems.push_back( std::move( item ) );
         }
     }
 
-    void EditorSearchItem::filter( std::initializer_list<const vector<EditorSearchItem>*> listSource, string_view pattern, vector<const EditorSearchItem*>& outListFiltered )
+    void EditorSearchItem::filter( std::initializer_list<const vector<EditorSearchItem>*> sources, string_view pattern, vector<const EditorSearchItem*>& outFilteredList )
     {
-        outListFiltered.clear();
-        vector<const EditorSearchItem*> listScattered;
+        outFilteredList.clear();
+        vector<const EditorSearchItem*> scatteredList;
         // 칸 필터(`type:` · `tag:` · `is:`)를 먼저 걸고, 남은 글로 기존 규칙(이어진 일치 먼저, 흩어진 일치 뒤)을 건다.
         const EditorSearchQuery query = EditorSearchQuery::parse( pattern );
         const string_view       text  = query._text;
-        for ( const vector<EditorSearchItem>* pListItem : listSource )
+        for ( const vector<EditorSearchItem>* pItems : sources )
         {
-            for ( const EditorSearchItem& item : *pListItem )
+            for ( const EditorSearchItem& item : *pItems )
             {
                 if ( query.matchesFacets( item ) == false )
                     continue;
@@ -198,15 +198,15 @@ namespace sw::editor
                                        StringUtil::contains( item._detail, text, TextCase::IgnoreCase );
                 if ( bContains )
                 {
-                    outListFiltered.push_back( &item );
+                    outFilteredList.push_back( &item );
                     continue;
                 }
                 const bool bScattered = matchesSubsequence( item._title, text ) || matchesSubsequence( item._category, text ) || matchesSubsequence( item._detail, text );
                 if ( bScattered )
-                    listScattered.push_back( &item );
+                    scatteredList.push_back( &item );
             }
         }
-        outListFiltered.insert( outListFiltered.end(), listScattered.begin(), listScattered.end() );
+        outFilteredList.insert( outFilteredList.end(), scatteredList.begin(), scatteredList.end() );
     }
 
     void EditorSearchItem::execute( const EditorSearchItem& item )

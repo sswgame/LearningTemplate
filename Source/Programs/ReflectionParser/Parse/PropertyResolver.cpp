@@ -26,7 +26,7 @@ namespace sw
             /** @brief 한 범위의 자식에서 이름 조각(`A::B::kX`)을 차례로 따라가 변수 선언을 찾는 상태입니다(`constantSearchVisitor`). */
             struct ConstantSearch
             {
-                const vector<string_view>* _pListPart;
+                const vector<string_view>* _pParts;
                 size_t                     _partIndex;
                 CXCursor                   _found;
                 bool                       _bFound;
@@ -86,12 +86,12 @@ namespace sw
 
             static CXChildVisitResult constantSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
-                ConstantSearch*            pSearch  = static_cast<ConstantSearch*>( data );
-                const vector<string_view>& listPart = *pSearch->_pListPart;
-                if ( CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), listPart[pSearch->_partIndex] ) == false )
+                ConstantSearch*            pSearch = static_cast<ConstantSearch*>( data );
+                const vector<string_view>& parts   = *pSearch->_pParts;
+                if ( CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), parts[pSearch->_partIndex] ) == false )
                     return CXChildVisit_Continue;
                 const CXCursorKind cursorKind = clang_getCursorKind( cursor );
-                if ( pSearch->_partIndex + 1 == listPart.size() )
+                if ( pSearch->_partIndex + 1 == parts.size() )
                 {
                     if ( cursorKind != CXCursor_VarDecl )
                         return CXChildVisit_Continue;
@@ -105,7 +105,7 @@ namespace sw
                 // 타입은 정의 안을 본다(앞선 선언에는 자식이 없다). 네임스페이스는 블록마다 따로 열리므로 이 블록을 보고, 다른 블록은 바깥 순회가 만난다.
                 const CXCursor definition = clang_getCursorDefinition( cursor );
                 const CXCursor scope      = ( cursorKind == CXCursor_Namespace || clang_Cursor_isNull( definition ) != 0 ) ? cursor : definition;
-                ConstantSearch inner{ pSearch->_pListPart, pSearch->_partIndex + 1, clang_getNullCursor(), false };
+                ConstantSearch inner{ pSearch->_pParts, pSearch->_partIndex + 1, clang_getNullCursor(), false };
                 clang_visitChildren( scope, constantSearchVisitor, &inner );
                 if ( inner._bFound == false )
                     return CXChildVisit_Continue;
@@ -114,10 +114,10 @@ namespace sw
                 return CXChildVisit_Break;
             }
 
-            /** @brief @p scope 의 자식에서 @p listPart 를 따라간 변수 선언을 찾습니다. 없으면 null 커서입니다. */
-            static CXCursor findConstantIn( const CXCursor scope, const vector<string_view>& listPart )
+            /** @brief @p scope 의 자식에서 @p parts 를 따라간 변수 선언을 찾습니다. 없으면 null 커서입니다. */
+            static CXCursor findConstantIn( const CXCursor scope, const vector<string_view>& parts )
             {
-                ConstantSearch search{ &listPart, 0, clang_getNullCursor(), false };
+                ConstantSearch search{ &parts, 0, clang_getNullCursor(), false };
                 clang_visitChildren( scope, constantSearchVisitor, &search );
                 return search._found;
             }
@@ -130,34 +130,34 @@ namespace sw
              */
             static CXCursor findNamedConstant( const CXCursor memberCursor, const string_view name )
             {
-                const vector<string_view> listPart = TypeSpelling::splitScopes( name );
+                const vector<string_view> parts = TypeSpelling::splitScopes( name );
 
                 // 바깥 범위 사슬: 타입은 안쪽부터, 네임스페이스 이름은 바깥부터 모은다.
-                vector<CXCursor> listRecord;
-                vector<string>   listNamespace;
+                vector<CXCursor> records;
+                vector<string>   namespaces;
                 CXCursor         scope = clang_getCursorSemanticParent( memberCursor );
                 while ( clang_Cursor_isNull( scope ) == 0 && clang_getCursorKind( scope ) != CXCursor_TranslationUnit )
                 {
                     if ( clang_getCursorKind( scope ) == CXCursor_Namespace )
-                        listNamespace.insert( listNamespace.begin(), CursorReader::getCursorSpelling( scope ) );
+                        namespaces.insert( namespaces.begin(), CursorReader::getCursorSpelling( scope ) );
                     else
-                        listRecord.push_back( scope );
+                        records.push_back( scope );
                     scope = clang_getCursorSemanticParent( scope );
                 }
 
                 CXCursor found = clang_getNullCursor();
-                for ( const CXCursor record : listRecord )
+                for ( const CXCursor record : records )
                 {
-                    found = findConstantIn( record, listPart );
+                    found = findConstantIn( record, parts );
                     if ( clang_Cursor_isNull( found ) == 0 )
                         break;
                 }
                 const CXCursor translationUnit = clang_getTranslationUnitCursor( clang_Cursor_getTranslationUnit( memberCursor ) );
-                for ( size_t depth = listNamespace.size() + 1; clang_Cursor_isNull( found ) != 0 && depth > 0; --depth )
+                for ( size_t depth = namespaces.size() + 1; clang_Cursor_isNull( found ) != 0 && depth > 0; --depth )
                 {
-                    vector<string_view> listPath( listNamespace.begin(), listNamespace.begin() + static_cast<ptrdiff_t>( depth - 1 ) );
-                    listPath.insert( listPath.end(), listPart.begin(), listPart.end() );
-                    found = findConstantIn( translationUnit, listPath );
+                    vector<string_view> paths( namespaces.begin(), namespaces.begin() + static_cast<ptrdiff_t>( depth - 1 ) );
+                    paths.insert( paths.end(), parts.begin(), parts.end() );
+                    found = findConstantIn( translationUnit, paths );
                 }
                 return found;
             }
@@ -207,11 +207,11 @@ namespace sw
                     bool             _bMax;
                     string_view      _label;
                 };
-                const Side arrListSide[] = {
+                const Side sides[] = {
                     {&prop._minRangeExpr, false, "Min"},
                     {&prop._maxRangeExpr,  true, "Max"}
                 };
-                for ( const Side& side : arrListSide )
+                for ( const Side& side : sides )
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
@@ -240,8 +240,8 @@ namespace sw
                                                     "PROPERTY() '%#': %# constant '%#' must be an integer or floating-point constant", owner, side._label, name );
                             return false;
                         }
-                        utf8 arrNumber[constant::buffer::kMax64];
-                        resolved.append( arrNumber, StringUtil::formatNumber( arrNumber, constant::buffer::kMax64, bNegative ? -*value : *value ) );
+                        utf8 numbers[constant::buffer::kMax64];
+                        resolved.append( numbers, StringUtil::formatNumber( numbers, constant::buffer::kMax64, bNegative ? -*value : *value ) );
                         bChanged = true;
                     }
                     if ( bChanged == false )
@@ -330,25 +330,25 @@ namespace sw
             {
                 // 인자는 clang 형식에서만 읽는다 — 형식 철자를 쪼개 읽던 폴백은 인자를 못 얻은 자리를 조용히 다른 길로 넘겼다.
                 const uint32 requiredCount      = node._containerCategory == ContainerCategory::Map ? 2u : 1u;
-                const int32  numClangArgs       = clang_Type_getNumTemplateArguments( type );
-                CXType       arrArgumentType[2] = {};
-                bool         bArgsValid         = numClangArgs >= static_cast<int32>( requiredCount );
+                const int32  clangArgumentCount = clang_Type_getNumTemplateArguments( type );
+                CXType       argumentTypes[2]   = {};
+                bool         bArgsValid         = clangArgumentCount >= static_cast<int32>( requiredCount );
                 for ( uint32 index = 0; bArgsValid && index < requiredCount; ++index )
                 {
-                    arrArgumentType[index] = clang_Type_getTemplateArgumentAsType( type, index );
-                    bArgsValid             = arrArgumentType[index].kind != CXType_Invalid;
+                    argumentTypes[index] = clang_Type_getTemplateArgumentAsType( type, index );
+                    bArgsValid           = argumentTypes[index].kind != CXType_Invalid;
                 }
                 if ( bArgsValid == false )
                 {
                     SW_LOG_ERROR_ID( "PropertyResolver.ERRORContainerArguments", "ERROR: container type '%#' (%#) needs %# type argument(s) the parser can read - %# has %#.",
-                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), toString( node._containerCategory ), requiredCount, node._containerType, numClangArgs );
+                                     CursorReader::takeString( clang_getTypeSpelling( type ) ), toString( node._containerCategory ), requiredCount, node._containerType, clangArgumentCount );
                     node._bInvalid = SW_TRUE;
                     return;
                 }
 
-                const CXType elementType = arrArgumentType[requiredCount - 1];
+                const CXType elementType = argumentTypes[requiredCount - 1];
                 if ( node._containerCategory == ContainerCategory::Map )
-                    node._keyTypeName = resolveTemplateArgumentName( arrArgumentType[0], session );
+                    node._keyTypeName = resolveTemplateArgumentName( argumentTypes[0], session );
                 node._elementTypeName = resolveTemplateArgumentName( elementType, session );
                 node._elementIdentity = CursorReader::getTypeIdentity( elementType );
                 node._elementNested   = makeNestedContainer( elementType, session );
@@ -492,7 +492,7 @@ namespace sw
 
     bool PropertyResolver::resolveComponentHandleParameters( ParsedFunctionInfo& method, bool bComponentOwner, const string& owner, const string& site )
     {
-        for ( ParsedParameterInfo& parameter : method._listParameter )
+        for ( ParsedParameterInfo& parameter : method._parameterList )
         {
             if ( parameter._bHoldsTypedHandle == false )
                 continue;
@@ -537,7 +537,7 @@ namespace sw
         if ( bContainer == false || argumentCount <= 0 )
             return bChanged;
 
-        vector<string> listArgumentSpelling;
+        vector<string> argumentSpellings;
         bool           bArgumentChanged = false;
         for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
@@ -547,12 +547,12 @@ namespace sw
             string argumentSpelling;
             if ( tryResolveAliasSpelling( argumentType, session, argumentSpelling ) )
                 bArgumentChanged = true;
-            listArgumentSpelling.push_back( argumentSpelling );
+            argumentSpellings.push_back( argumentSpelling );
         }
         if ( bArgumentChanged == false )
             return bChanged;
 
-        outSpelling = TypeSpelling::joinTemplate( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ), listArgumentSpelling );
+        outSpelling = TypeSpelling::joinTemplate( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ), argumentSpellings );
         return true;
     }
 

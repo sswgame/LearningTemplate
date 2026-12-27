@@ -85,16 +85,16 @@ namespace sw::editor
              */
             const FloatCurve* readCurve( const PropertyValueRow& row, ImGuiID rowKey )
             {
-                const auto itFound = _mapCurve.find( rowKey );
-                if ( itFound != _mapCurve.end() && itFound->second._text == row._valueText )
+                const auto itFound = _curveMap.find( rowKey );
+                if ( itFound != _curveMap.end() && itFound->second._text == row._valueText )
                     return &itFound->second._curve;
                 FloatCurve curve{};
                 if ( ValueSerializer::parseTextValue( MutableValueAddress{ &curve }, row._typeName, row._valueText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
                     return nullptr;
                 // shortcut: 한도를 넘으면 통째로 비운다(지금 보이는 행은 한 번씩 다시 읽는다). 곡선 행이 수백 개인 타입이 나오면 오래 안 그린 행부터 뺀다.
-                if ( _mapCurve.size() >= kMaxCachedRowCount )
-                    _mapCurve.clear();
-                CurveCache& cache = _mapCurve[rowKey];
+                if ( _curveMap.size() >= kMaxCachedRowCount )
+                    _curveMap.clear();
+                CurveCache& cache = _curveMap[rowKey];
                 cache._curve      = std::move( curve );
                 cache._text       = row._valueText;
                 return &cache._curve;
@@ -110,7 +110,7 @@ namespace sw::editor
             static constexpr size_t kMaxCachedRowCount = 256;
 
             EditorCurveEditorState             _state{};
-            unordered_map<ImGuiID, CurveCache> _mapCurve{}; ///< 미리보기 위젯 id → 그 행이 읽은 곡선
+            unordered_map<ImGuiID, CurveCache> _curveMap{}; ///< 미리보기 위젯 id → 그 행이 읽은 곡선
             ImGuiID                            _openPopupID{ 0 };
         };
     } // namespace

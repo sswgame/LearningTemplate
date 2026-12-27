@@ -37,12 +37,12 @@ namespace sw
 
     XMLElementReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<StatCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<StatCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&StatCatalog::loadStat>( "Stat" ),
             Element::of<&StatCatalog::loadAchievement>( "Achievement" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool StatCatalog::loadStat( const XMLNode& node, ValidationContext& context )
@@ -62,11 +62,11 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<AchievementDef>( node, context );
         if ( bDefRead == false )
             return false;
-        const utf8* const arrChild[] = { "Condition" };
-        const bool        bKnown     = node.reportUnknownChildren( arrChild, context );
-        if ( GameDataXML::readChildrenInto( node, "Condition", context, def._listCondition ) == false || bKnown == false )
+        const utf8* const children[] = { "Condition" };
+        const bool        bKnown     = node.reportUnknownChildren( children, context );
+        if ( GameDataXML::readChildrenInto( node, "Condition", context, def._conditions ) == false || bKnown == false )
             return false;
-        if ( def._listCondition.empty() )
+        if ( def._conditions.empty() )
         {
             context.addError( "PlayerStats.AchievementNoCondition", "업적 '%#' 에 <Condition> 이 없습니다", def._id.c_str() );
             return false;
@@ -81,7 +81,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     PlayerStats::PlayerStats( const StatCatalog& catalog )
         : _catalog{ catalog }
-        , _mapValue{}
+        , _valueMap{}
         , _changedMulticast{}
     {
     }
@@ -125,8 +125,8 @@ namespace sw
 
     const float64* PlayerStats::findValue( const hashed_string& id ) const
     {
-        const auto mapIter = _mapValue.find( id );
-        return mapIter != _mapValue.end() ? &mapIter->second : nullptr;
+        const auto mapIter = _valueMap.find( id );
+        return mapIter != _valueMap.end() ? &mapIter->second : nullptr;
     }
 
     int64 PlayerStats::toCount( float64 value )
@@ -142,7 +142,7 @@ namespace sw
 
     void PlayerStats::reset()
     {
-        _mapValue.clear();
+        _valueMap.clear();
     }
 
     Subscription PlayerStats::registerChangeListener( const ChangeDelegate& listener )
@@ -176,15 +176,15 @@ namespace sw
         }
         if ( def._maxValue > 0.0 )
             newValue = MathUtil::min( newValue, def._maxValue );
-        const auto    mapIter  = _mapValue.find( def._id );
-        const bool    bHad     = mapIter != _mapValue.end();
+        const auto    mapIter  = _valueMap.find( def._id );
+        const bool    bHad     = mapIter != _valueMap.end();
         const float64 oldValue = bHad ? mapIter->second : 0.0;
         if ( bHad && oldValue == newValue )
             return false;
         if ( bHad )
             mapIter->second = newValue;
         else
-            _mapValue.emplace( def._id, newValue );
+            _valueMap.emplace( def._id, newValue );
         StatChange change{};
         change._id       = def._id;
         change._oldValue = oldValue;
@@ -224,7 +224,7 @@ namespace sw
             }
             return;
         }
-        unordered_map<hashed_string, float64> mapValue;
+        unordered_map<hashed_string, float64> valueMap;
         for ( uint32 index = 0; index < statCount; ++index )
         {
             hashed_string id;
@@ -238,9 +238,9 @@ namespace sw
                 SW_LOG_WARNING_ID( "PlayerStats.SavedStatNoDefinition", "Saved stat '%#' has no definition any more - dropped", id.c_str() );
                 continue;
             }
-            mapValue[id] = value;
+            valueMap[id] = value;
         }
-        _mapValue = std::move( mapValue );
+        _valueMap = std::move( valueMap );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<StatCatalog>::acquire`). */

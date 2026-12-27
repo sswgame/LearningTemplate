@@ -39,10 +39,10 @@ namespace sw::editor
         if ( mods.empty() )
             return true;
         // 낱말 가르기는 키 묶음(`splitKeyChord`)과 같은 길이다. 이름 → 비트만 여기서 한다(이 파일은 ImGui 키를 모른다).
-        vector<string_view> listToken;
-        if ( splitKeyChord( mods, listToken ) == false )
+        vector<string_view> tokens;
+        if ( splitKeyChord( mods, tokens ) == false )
             return false;
-        for ( const string_view token : listToken )
+        for ( const string_view token : tokens )
         {
             if ( StringUtil::equals( token, "ctrl" ) )
                 outMask |= EditorModifierBit::kCtrl;
@@ -56,9 +56,9 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorScenarioStepValidation::splitKeyChord( string_view chord, vector<string_view>& outListToken )
+    bool EditorScenarioStepValidation::splitKeyChord( string_view chord, vector<string_view>& outTokens )
     {
-        outListToken.clear();
+        outTokens.clear();
         size_t begin = 0;
         while ( begin <= chord.size() )
         {
@@ -67,12 +67,12 @@ namespace sw::editor
             const string_view token = chord.substr( begin, end - begin );
             if ( token.empty() )
                 return false;
-            outListToken.push_back( token );
+            outTokens.push_back( token );
             if ( plus == string_view::npos )
                 break;
             begin = plus + 1;
         }
-        return outListToken.empty() == false;
+        return outTokens.empty() == false;
     }
 
     expected<void> EditorScenarioStepValidation::validateClick( const AutomationStep& step )
@@ -121,8 +121,8 @@ namespace sw::editor
         if ( read.has_value() == false )
             return unexpected( read.error() );
         const EditorKeyParams& params = *read;
-        vector<string_view>    listToken;
-        if ( splitKeyChord( params._key, listToken ) == false )
+        vector<string_view>    tokens;
+        if ( splitKeyChord( params._key, tokens ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "key must be names joined with '+' (e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
         return {};
     }

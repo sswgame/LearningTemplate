@@ -206,9 +206,9 @@ namespace sw
             _voicePlayback.push( block );
         }
         _voicePlayback.update();
-        vector<vector<uint8>> listPacket;
-        _voiceCapture.update( getOwner().getManager(), director.isAcceptingInput(), listPacket );
-        for ( const vector<uint8>& packet : listPacket )
+        vector<vector<uint8>> packets;
+        _voiceCapture.update( getOwner().getManager(), director.isAcceptingInput(), packets );
+        for ( const vector<uint8>& packet : packets )
         {
             pSession->submitVoice( packet );
         }
@@ -231,9 +231,9 @@ namespace sw
     void ScavengerViewComponent::updateTerminal( const ScavengerGameModeComponent& director, float32 axis, bool bBuy, ScavengerCommand& outCommand )
     {
         const ShopDef* const pTerminal = director.findTerminal();
-        if ( pTerminal == nullptr || pTerminal->_listStock.empty() )
+        if ( pTerminal == nullptr || pTerminal->_stocks.empty() )
             return;
-        const uint32 stockCount = static_cast<uint32>( pTerminal->_listStock.size() );
+        const uint32 stockCount = static_cast<uint32>( pTerminal->_stocks.size() );
         const uint32 moonCount  = static_cast<uint32>( ContainerUtil::countIf( director.getMoons(), []( const ScavengerMoonDef& moon )
         { return moon._bCompany == false; } ) );
         const uint32 entryCount = stockCount + moonCount;
@@ -245,7 +245,7 @@ namespace sw
         if ( const ScavengerMoonDef* const pMoon = findTerminalMoon( director, stockCount, _terminalIndex ) )
             outCommand._routeMoonID = pMoon->_id;
         else
-            outCommand._buyItemID = pTerminal->_listStock[_terminalIndex]._itemID.key();
+            outCommand._buyItemID = pTerminal->_stocks[_terminalIndex]._itemID.key();
     }
 
     void ScavengerViewComponent::submitInput( const GameModeInput& input, ScavengerGameModeComponent& director )
@@ -339,15 +339,15 @@ namespace sw
         if ( bFirstPerson )
         {
             // 1인칭 방의 벽 — 이어진 곳이 없는 쪽에만 세운다(문 표식이 이어진 쪽을 보인다).
-            const float3  center     = director.computeAreaPosition( pViewCrew->_areaID )._value;
-            const float32 half       = kWallWidth * 0.5f;
-            const float2  arrSide[4] = {
+            const float3  center   = director.computeAreaPosition( pViewCrew->_areaID )._value;
+            const float32 half     = kWallWidth * 0.5f;
+            const float2  sides[4] = {
                 float2{ 0.0f,  1.0f},
                 float2{ 1.0f,  0.0f},
                 float2{ 0.0f, -1.0f},
                 float2{-1.0f,  0.0f}
             };
-            for ( const float2& side : arrSide )
+            for ( const float2& side : sides )
             {
                 if ( director.findNeighborToward( _viewCrew, side ).empty() == false )
                     continue;
@@ -403,7 +403,7 @@ namespace sw
         PostProcessBlendable entry;
         entry._materialPath = _dotFilter;
         entry._location     = PostProcessBlendableLocation::BeforeTonemap;
-        filter._listBlendable.push_back( entry );
+        filter._blendableList.push_back( entry );
         pRig->setPostProcessOverlay( getHandle(), filter, bFirstPerson ? 0.0f : 1.0f );
     }
 
@@ -421,8 +421,8 @@ namespace sw
         outViewModel.setScrapPercent( director.computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
         outViewModel.setThreatPercent( director.computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
         const ShopDef* const pTerminal = director.findTerminal();
-        const uint32         stock     = pTerminal != nullptr ? static_cast<uint32>( pTerminal->_listStock.size() ) : 0;
-        const hashed_string  itemID    = _terminalIndex < stock ? pTerminal->_listStock[_terminalIndex]._itemID.key() : hashed_string{};
+        const uint32         stock     = pTerminal != nullptr ? static_cast<uint32>( pTerminal->_stocks.size() ) : 0;
+        const hashed_string  itemID    = _terminalIndex < stock ? pTerminal->_stocks[_terminalIndex]._itemID.key() : hashed_string{};
         const ItemDef* const pItem     = director.findItem( itemID );
         if ( const ScavengerMoonDef* const pMoon = findTerminalMoon( director, stock, _terminalIndex ) )
             outViewModel.setTerminalItem( string_view( pMoon->_name ), director.computeRouteCost( *pMoon ) );

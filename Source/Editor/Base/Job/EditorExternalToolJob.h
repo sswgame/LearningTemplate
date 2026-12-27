@@ -27,8 +27,8 @@ namespace sw::editor
     /** @brief 외부 도구 한 번의 결과입니다(표준 에러는 표준 출력에 합쳐져 들어옵니다). */
     struct EditorExternalToolResult
     {
-        vector<string>  _listLine;
-        optional<int32> _exitCode{}; ///< 띄우고 거뒀을 때만 종료 코드다. 띄우지 못했으면(`_bLaunched`) · 기다리지 못했으면(까닭은 `_listLine` 끝 줄) 없다
+        vector<string>  _lines;
+        optional<int32> _exitCode{}; ///< 띄우고 거뒀을 때만 종료 코드다. 띄우지 못했으면(`_bLaunched`) · 기다리지 못했으면(까닭은 `_lines` 끝 줄) 없다
         bool            _bLaunched{ false };
     };
 
@@ -38,8 +38,8 @@ namespace sw::editor
      */
     struct EditorExternalToolLiveOutput
     {
-        mutable mutex            _mutex{};
-        vector<string> _listLine SW_GUARDED_BY( _mutex ){};
+        mutable mutex         _mutex{};
+        vector<string> _lines SW_GUARDED_BY( _mutex ){};
     };
 
     /**
@@ -67,13 +67,13 @@ namespace sw::editor
         /** @brief 도는 자식이 있으면 끝내고 스레드를 기다립니다. */
         void cancelAndWait();
         /**
-         * @brief 도는 도구가 지난 호출 뒤에 낸 줄을 @p inoutListLine 뒤에 붙입니다(언리얼 `FMonitoredProcess::OnOutput` 처럼 도는 동안 보인다). 끝난 결과(`take`)는 모든 줄을 다시 싣는다.
+         * @brief 도는 도구가 지난 호출 뒤에 낸 줄을 @p inoutLines 뒤에 붙입니다(언리얼 `FMonitoredProcess::OnOutput` 처럼 도는 동안 보인다). 끝난 결과(`take`)는 모든 줄을 다시 싣는다.
          * @details 도구가 줄을 내는 스레드와 이 프레임 사이의 짧은 잠금만 쓴다 — 도구를 기다리지 않는다.
          */
-        void takeLines( vector<string>& inoutListLine );
+        void takeLines( vector<string>& inoutLines );
 
         /**
-         * @brief 저장소 스크립트 명령 @p commandName(`py -3 -m Scripts <명령>` 의 명령)을 띄우는 명령입니다. 명령 인자는 돌려받은 `_listArgument` 뒤에 덧붙인다.
+         * @brief 저장소 스크립트 명령 @p commandName(`py -3 -m Scripts <명령>` 의 명령)을 띄우는 명령입니다. 명령 인자는 돌려받은 `_arguments` 뒤에 덧붙인다.
          * @details 작업 폴더는 저장소 루트여야 한다(`request` 의 두 번째 인자). 파일 경로로 부르지 않는다 — 스크립트 폴더 안의 같은 이름 파일(`Scripts/packaging/build_package.py`)이 패키지 이름을 가려 가져오기가 깨진다.
          *          실행기는 저장소 스크립트가 쓰는 것과 같다(Windows 는 런처 `py -3`, 그 밖은 `python3`).
          */

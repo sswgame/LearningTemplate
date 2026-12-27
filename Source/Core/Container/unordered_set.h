@@ -80,7 +80,7 @@ namespace sw
         iterator end() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, this->_listDenseData.size() );
+            return iterator( this, this->_denseDataList.size() );
         }
 
         const_iterator cbegin() const noexcept
@@ -92,7 +92,7 @@ namespace sw
         const_iterator cend() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, this->_listDenseData.size() );
+            return const_iterator( this, this->_denseDataList.size() );
         }
 
         iterator find( const Key& key ) const
@@ -149,7 +149,7 @@ namespace sw
             SW_SCOPED_RACE_WRITE();
             this->reserveForInsert();
             // 키를 알려면 일단 만들어야 한다 — 밀집 배열 끝에 만든 뒤, 키가 이미 있으면 뗀다(`linkAppendedNode`).
-            this->_listDenseData.push_back( { Key( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );
+            this->_denseDataList.push_back( { Key( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );
             const pair<uint32, bool> slot = this->linkAppendedNode();
             return { iterator( this, slot.first ), slot.second };
         }

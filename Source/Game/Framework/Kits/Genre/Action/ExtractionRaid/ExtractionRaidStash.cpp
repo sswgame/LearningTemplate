@@ -74,13 +74,13 @@ namespace sw
         int32       supplied = 0;
         while ( missing > 0 )
         {
-            vector<InventorySlot> listPiece( 1 ); // 겹침 수를 넘지 않는 조각 하나씩 넣는다
-            listPiece[0]._itemID = itemID;
-            listPiece[0]._count  = MathUtil::min( missing, maxStack );
-            if ( _vault.receive( listPiece ) != StorageResult::Ok )
+            vector<InventorySlot> pieces( 1 ); // 겹침 수를 넘지 않는 조각 하나씩 넣는다
+            pieces[0]._itemID = itemID;
+            pieces[0]._count  = MathUtil::min( missing, maxStack );
+            if ( _vault.receive( pieces ) != StorageResult::Ok )
                 break; // 보관함이 찼다 — 든 것이 보급보다 먼저다
-            missing -= listPiece[0]._count;
-            supplied += listPiece[0]._count;
+            missing -= pieces[0]._count;
+            supplied += pieces[0]._count;
         }
         return supplied;
     }
@@ -110,13 +110,13 @@ namespace sw
             settlement.record( _bag.getCatalog(), itemID, count, bExtracted && _vault.deposit( _bag, slot, count ) == StorageResult::Ok );
         }
         // 낀 장비도 출격에 건 것이다. 가방 다음에 개체 상태째 보관함으로 가고, 자리가 없거나 돌아오지 못했으면 잃는다.
-        vector<InventorySlot> listPiece( 1 );
+        vector<InventorySlot> pieces( 1 );
         for ( const EquipmentSlot& worn : _equipment.getSlots() )
         {
             if ( worn._item.isEmpty() )
                 continue;
-            listPiece[0] = worn._item;
-            settlement.record( _bag.getCatalog(), worn._item._itemID, worn._item._count, bExtracted && _vault.receive( listPiece ) == StorageResult::Ok );
+            pieces[0] = worn._item;
+            settlement.record( _bag.getCatalog(), worn._item._itemID, worn._item._count, bExtracted && _vault.receive( pieces ) == StorageResult::Ok );
         }
         _equipment.restoreWorn( vector<EquipmentSlot>{}, _bag ); // 빈 차림으로 바꾼다(가방으로 가는 것은 없다)
         _bag.clear();
@@ -179,13 +179,13 @@ namespace sw
     {
         io.value( _vault );
         io.value( _bag );
-        vector<EquipmentSlot> listWorn;
-        _equipment.serializeWorn( io, listWorn );
+        vector<EquipmentSlot> wornList;
+        _equipment.serializeWorn( io, wornList );
         bool bLocked = _bLocked == SW_TRUE;
         io.value( bLocked );
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _equipment.restoreWorn( listWorn, _bag ); // 끝까지 읽은 뒤 한 번에 낀다. 지금 칸에 낄 수 없는 것은 가방으로 간다
+        _equipment.restoreWorn( wornList, _bag ); // 끝까지 읽은 뒤 한 번에 낀다. 지금 칸에 낄 수 없는 것은 가방으로 간다
         _bLocked = bLocked ? SW_TRUE : SW_FALSE;
     }
 } // namespace sw

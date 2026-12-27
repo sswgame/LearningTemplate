@@ -67,7 +67,7 @@ namespace sw
                 campaign._senderName          = "loadbot";
                 campaign._start               = startMs - kCampaignLead;
                 campaign._end                 = startMs + kCampaignLifetime;
-                LedgerAssetAmount& attachment = campaign._listAttachment.emplace_back();
+                LedgerAssetAmount& attachment = campaign._attachments.emplace_back();
                 attachment._assetID           = LedgerAssetID::parseOrEmpty( kCampaignAsset );
                 attachment._amount            = kCampaignAmount;
                 ServiceStoreResult result     = ServiceStoreResult::Unavailable;
@@ -221,11 +221,11 @@ namespace sw
         serverStats._commitCount           = commitStats._commitCount.load( std::memory_order_relaxed );
         serverStats._conflictCount         = commitStats._conflictCount.load( std::memory_order_relaxed );
         serverStats._bBalanced             = report.isBalanced() ? SW_TRUE : SW_FALSE;
-        serverStats._assetCount            = static_cast<int32>( report._listAsset.size() );
+        serverStats._assetCount            = static_cast<int32>( report._assets.size() );
         serverStats._journalCount          = report._journalCount;
         serverStats._negativeEscrowCount   = report._negativeEscrowCount;
         serverStats._unreadableRecordCount = report._unreadableRecordCount;
-        for ( const LedgerAssetAudit& asset : report._listAsset )
+        for ( const LedgerAssetAudit& asset : report._assets )
         {
             serverStats._mismatchedAssetCount += asset.isBalanced() ? 0 : 1;
         }

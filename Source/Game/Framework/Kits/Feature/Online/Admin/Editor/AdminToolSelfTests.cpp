@@ -19,7 +19,7 @@ namespace sw::editor
         {
             static int64 findGold( const AdminReply& lookup )
             {
-                for ( const LedgerBalance& balance : lookup._listBalance )
+                for ( const LedgerBalance& balance : lookup._balances )
                 {
                     if ( balance._assetID.getText() == "cur.gold" )
                         return balance._amount;
@@ -52,7 +52,7 @@ namespace sw::editor
                 context.expect( session.getLastResult().hasError( OnlineError::kInsufficientFunds ), "a revoke above the balance must be rejected" );
 
                 session.requestSanction( playerID, ServiceSanctionType::ChatMute, 600, "gm.notice", "selftest" );
-                context.expect( session.getLastResult() == AdminResult::Ok && session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] != UnixMilliseconds{}, "a chat mute should be set" );
+                context.expect( session.getLastResult() == AdminResult::Ok && session.getLookup()._sanction._untilArray[ServiceSanctionType::ChatMute] != UnixMilliseconds{}, "a chat mute should be set" );
 
                 session.requestAudit( "" );
                 context.expect( session.getAuditRows().size() == 2, "the grant and the sanction should be in the audit log" );

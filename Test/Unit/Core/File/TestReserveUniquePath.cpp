@@ -41,33 +41,33 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
     constexpr int32        kThreadCount = 8;
     constexpr int32        kCallCount   = 20;
     const AbsolutePath     base         = test::makeScratchPath( "race" );
-    vector<vector<string>> listPerThread( kThreadCount ); // 스레드마다 제 칸에만 쓴다
+    vector<vector<string>> perThreadList( kThreadCount ); // 스레드마다 제 칸에만 쓴다
     {
-        vector<thread> listThread;
+        vector<thread> threads;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&base, &listPerThread, threadIndex]
+            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&base, &perThreadList, threadIndex]
             {
                 for ( int32 call = 0; call < kCallCount; ++call )
                 {
-                    listPerThread[threadIndex].push_back( FileUtil::reserveUniquePath( base, ".txt", FileEntryType::File ).str() );
+                    perThreadList[threadIndex].push_back( FileUtil::reserveUniquePath( base, ".txt", FileEntryType::File ).str() );
                 }
             } );
         }
     }
-    vector<string> listName;
-    for ( const vector<string>& listOfThread : listPerThread )
+    vector<string> names;
+    for ( const vector<string>& ofThreadList : perThreadList )
     {
-        listName.insert( listName.end(), listOfThread.begin(), listOfThread.end() );
+        names.insert( names.end(), ofThreadList.begin(), ofThreadList.end() );
     }
-    SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kCallCount ), listName.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kThreadCount * kCallCount ), names.size() );
     bool bAllDistinct = true;
-    for ( size_t index = 0; index < listName.size(); ++index )
+    for ( size_t index = 0; index < names.size(); ++index )
     {
-        bAllDistinct = bAllDistinct && listName[index].empty() == false;
-        for ( size_t other = index + 1; other < listName.size(); ++other )
+        bAllDistinct = bAllDistinct && names[index].empty() == false;
+        for ( size_t other = index + 1; other < names.size(); ++other )
         {
-            bAllDistinct = bAllDistinct && listName[index] != listName[other];
+            bAllDistinct = bAllDistinct && names[index] != names[other];
         }
     }
     SW_EXPECT_TRUE( bAllDistinct );

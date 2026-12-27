@@ -42,7 +42,7 @@ namespace sw
         static uint64 makeKey( RHIDescriptorIndex index, bool bUAV ) { return ( static_cast<uint64>( index ) << 1u ) | ( bUAV ? 1u : 0u ); }
 
     private:
-        unordered_map<uint64, Binding> _mapBinding SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, Binding> _bindingMap SW_GUARDED_BY( _mutex );
         mutable mutex                              _mutex;
         atomic<uint8>                              _bEnabled{ SW_FALSE };
     };

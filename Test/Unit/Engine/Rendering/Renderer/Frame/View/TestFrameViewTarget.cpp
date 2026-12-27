@@ -19,7 +19,7 @@ using namespace sw;
 SW_TEST_CASE( FrameViewTargetTest, SkippedFrameResetsHistory )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TAAColor" );
     FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
     view.beginViewHistory();
     SW_EXPECT_TRUE( view._bHistoryReset == SW_TRUE ); // 처음 그린다
@@ -47,7 +47,7 @@ SW_TEST_CASE( FrameViewTargetTest, IntermittentViewIsNotWaitedFor )
 {
     FrameViewTarget view;
     view._bRenderThisFrame                                 = SW_TRUE;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TAAColor" );
     FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
     view.beginViewHistory();
     taaHistory.markWritten();
@@ -74,7 +74,7 @@ SW_TEST_CASE( FrameViewTargetTest, IntermittentViewIsNotWaitedFor )
 SW_TEST_CASE( FrameViewTargetTest, SkyCloudHistoryResetsWhenCloudsDidNotRun )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "SkyCloudColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "SkyCloudColor" );
     FrameViewHistory& cloudHistory                         = *view.findAttachmentHistory( hashed_string( "SkyCloudColor" ) );
     view.beginViewHistory();
     SW_EXPECT_TRUE( cloudHistory.isReset() ); // 처음 그린다
@@ -109,8 +109,8 @@ SW_TEST_CASE( FrameViewTargetTest, LateViewCloudSampleFollowsTheRendererPhase )
     const hashed_string cloud( "SkyCloudColor" );
     FrameViewTarget     mainView;
     FrameViewTarget     extraView;
-    mainView._listAttachmentHistory.emplace_back()._attachment  = cloud;
-    extraView._listAttachmentHistory.emplace_back()._attachment = cloud;
+    mainView._attachmentHistories.emplace_back()._attachment  = cloud;
+    extraView._attachmentHistories.emplace_back()._attachment = cloud;
     extraView._bRenderThisFrame                                 = SW_TRUE;
     uint32 readyFrame                                           = 0;
     for ( uint32 frame = 0; frame < 64u && readyFrame == 0; ++frame )
@@ -180,7 +180,7 @@ SW_TEST_CASE( FrameViewTargetTest, KeptHistoryAlternatesAndSurvivesIdleFrames )
 SW_TEST_CASE( FrameViewTargetTest, CutResetsHistory )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TrailColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TrailColor" );
     FrameViewHistory& trailHistory                         = *view.findAttachmentHistory( hashed_string( "TrailColor" ) );
     view.beginViewHistory();
     trailHistory.markWritten();
@@ -202,7 +202,7 @@ SW_TEST_CASE( FrameViewTargetTest, CutResetsHistory )
 SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TAAColor" );
     FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
     view.beginViewHistory();
     taaHistory.markWritten();
@@ -226,7 +226,7 @@ SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
 SW_TEST_CASE( FrameViewTargetTest, FreshViewTargetStartsWithoutHistory )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TrailColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TrailColor" );
     view.beginViewHistory();
     SW_EXPECT_TRUE( view._bHistoryReset == SW_TRUE );
     SW_EXPECT_TRUE( view.findAttachmentHistory( hashed_string( "TrailColor" ) )->isReset() );
@@ -268,8 +268,8 @@ SW_TEST_CASE( FrameViewTargetTest, HistoryWithoutTextureIsNotReadable )
 SW_TEST_CASE( FrameViewTargetTest, AttachmentHistoriesAreFoundByName )
 {
     FrameViewTarget view;
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
-    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "UserTrail" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "TAAColor" );
+    view._attachmentHistories.emplace_back()._attachment = hashed_string( "UserTrail" );
     SW_EXPECT_TRUE( view.findAttachmentHistory( hashed_string( "SceneColor" ) ) == nullptr );
     SW_EXPECT_FALSE( view.hasWrittenAttachmentHistory() );
     view.findAttachmentHistory( hashed_string( "UserTrail" ) )->markWritten();

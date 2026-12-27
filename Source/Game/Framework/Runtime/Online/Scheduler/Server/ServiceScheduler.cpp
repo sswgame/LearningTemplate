@@ -130,7 +130,7 @@ namespace sw
     }
 
     ServiceScheduler::ServiceScheduler()
-        : _listJob{}
+        : _jobs{}
         , _serverID{ 0 }
         , _lastUpdateMs{ 0 }
         , _runTTL{}
@@ -147,12 +147,12 @@ namespace sw
     {
         _store.linkStore( &store );
         _serverID = serverID;
-        _listJob.clear();
+        _jobs.clear();
     }
 
     void ServiceScheduler::shutdown()
     {
-        _listJob.clear();
+        _jobs.clear();
         _store.linkStore( nullptr );
     }
 
@@ -182,7 +182,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ServiceScheduler.WindowOutlivesRunRecord", "Scheduled job '%#' has a window longer than the run record TTL (%# ms) - raise _scheduleRunTTL", definition._jobID, _runTTL.toMilliseconds() );
             return false;
         }
-        Job& job        = _listJob.emplace_back();
+        Job& job        = _jobs.emplace_back();
         job._definition = definition;
         job._function   = function;
         return true;
@@ -193,9 +193,9 @@ namespace sw
         if ( _store.hasStore() == false )
             return;
         _lastUpdateMs = now;
-        for ( size_t jobIndex = 0; jobIndex < _listJob.size(); ++jobIndex )
+        for ( size_t jobIndex = 0; jobIndex < _jobs.size(); ++jobIndex )
         {
-            Job& job = _listJob[jobIndex];
+            Job& job = _jobs[jobIndex];
             if ( job._bClaimPending == SW_TRUE )
                 continue;
             const optional<UnixMilliseconds> latest = computeLatestOccurrence( job._definition, now );
@@ -299,9 +299,9 @@ namespace sw
 
     void ServiceScheduler::onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult serviceResult, uint64 runToken, UnixMilliseconds retryAt )
     {
-        if ( jobIndex >= _listJob.size() )
+        if ( jobIndex >= _jobs.size() )
             return; // 종료한 뒤에 회수한 일
-        Job& job           = _listJob[jobIndex];
+        Job& job           = _jobs[jobIndex];
         job._bClaimPending = SW_FALSE;
         if ( serviceResult != ClaimResult::Retry )
             job._retryBackoff.reset();

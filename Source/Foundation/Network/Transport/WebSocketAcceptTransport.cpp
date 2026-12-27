@@ -15,7 +15,7 @@ namespace sw
         , _pHandler{ nullptr }
         , _maxQueuedSendBytes{ StreamLimit::kDefaultMaxQueuedSendBytes }
         , _mutex{}
-        , _mapConnection{}
+        , _connectionMap{}
     {
     }
 
@@ -37,7 +37,7 @@ namespace sw
     shared_ptr<WebSocketAcceptTransport::Connection> WebSocketAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _mapConnection.find( handle );
+        return _connectionMap.find( handle );
     }
 
     StreamSendResult WebSocketAcceptTransport::send( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -90,9 +90,9 @@ namespace sw
             if ( connection->_mode == ConnectionMode::WebSocket )
             {
                 // 닫는 까닭 코드를 앞에 둔 Close 프레임(RFC 6455 5.5.1) — 브라우저의 close 이벤트가 깨끗한 닫힘(wasClean)으로 본다
-                uint8 arrCode[sizeof( uint16 )]{};
-                ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeNormal );
-                (void)sendFrameLocked( handle, *connection, WebSocketFrameType::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                uint8 codes[sizeof( uint16 )]{};
+                ByteOrderCodec::writeUint16<ByteOrder::Big>( codes, WebSocketProtocol::kCloseCodeNormal );
+                (void)sendFrameLocked( handle, *connection, WebSocketFrameType::Close, codes, static_cast<int32>( sizeof( codes ) ) );
             }
         }
         _pInner->close( handle, mode );
@@ -115,7 +115,7 @@ namespace sw
             shared_ptr<Connection> connection = make_shared<Connection>();
             connection->_pingBucket.initialize( kPingBurst, kPingRefillInterval, MonotonicClock::now() );
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection.insert( handle, std::move( connection ) );
+            _connectionMap.insert( handle, std::move( connection ) );
         }
         _pHandler->onStreamOpened( handle, remote, origin );
     }
@@ -124,7 +124,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            (void)_mapConnection.take( handle );
+            (void)_connectionMap.take( handle );
         }
         _pHandler->onStreamClosed( handle, reason );
     }
@@ -287,9 +287,9 @@ namespace sw
                 }
                 case WebSocketFrameType::Text: // 이 관은 이진만 쓴다 — 텍스트는 프로토콜 오류다
                 {
-                    uint8 arrCode[sizeof( uint16 )]{};
-                    ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeProtocol );
-                    replyCloseAndClose( handle, connection, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                    uint8 codes[sizeof( uint16 )]{};
+                    ByteOrderCodec::writeUint16<ByteOrder::Big>( codes, WebSocketProtocol::kCloseCodeProtocol );
+                    replyCloseAndClose( handle, connection, codes, static_cast<int32>( sizeof( codes ) ) );
                     return;
                 }
             }

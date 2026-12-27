@@ -30,12 +30,12 @@ namespace sw
             static constexpr int32 kMaskTextSize = 11; ///< 세 칸씩 세 묶음과 사이 공백 둘
 
             /** @brief 패턴 글자 아홉 칸 중 이웃 여덟의 자리입니다(가운데 다섯째는 보지 않는다). */
-            static constexpr uint32 kArrCellOfNeighbor[8] = { 0, 1, 2, 3, 5, 6, 7, 8 };
+            static constexpr uint32 kCellsOfNeighbor[8] = { 0, 1, 2, 3, 5, 6, 7, 8 };
 
             /** @brief 아홉 글자 패턴(공백은 건너뜀)을 이웃 여덟 셀의 조건으로 읽습니다. 가운데(다섯째) 글자는 보지 않습니다. */
-            [[nodiscard]] static bool parsePattern( string_view text, TileNeighborRule ( &outArrNeighbor )[8] )
+            [[nodiscard]] static bool parsePattern( string_view text, TileNeighborRule ( &outNeighbors )[8] )
             {
-                TileNeighborRule arrCell[9]{};
+                TileNeighborRule cells[9]{};
                 uint32           count = 0;
                 for ( const utf8 character : text )
                 {
@@ -48,17 +48,17 @@ namespace sw
                     {
                         case '.':
                         {
-                            arrCell[count] = TileNeighborRule::Any;
+                            cells[count] = TileNeighborRule::Any;
                             break;
                         }
                         case 'o':
                         {
-                            arrCell[count] = TileNeighborRule::Same;
+                            cells[count] = TileNeighborRule::Same;
                             break;
                         }
                         case 'x':
                         {
-                            arrCell[count] = TileNeighborRule::Other;
+                            cells[count] = TileNeighborRule::Other;
                             break;
                         }
                         default:
@@ -72,41 +72,41 @@ namespace sw
                     return false;
                 for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
                 {
-                    outArrNeighbor[neighbor] = arrCell[kArrCellOfNeighbor[neighbor]];
+                    outNeighbors[neighbor] = cells[kCellsOfNeighbor[neighbor]];
                 }
                 return true;
             }
 
             /** @brief 이웃 여덟 조건을 세 줄 아홉 글자 패턴(`".x. xoo .o."`)으로 씁니다. 가운데는 '.' 입니다. */
-            static string makePattern( const TileNeighborRule ( &arrNeighbor )[8] )
+            static string makePattern( const TileNeighborRule ( &neighbors )[8] )
             {
-                utf8 arrCell[9];
-                arrCell[4] = '.';
+                utf8 cells[9];
+                cells[4] = '.';
                 for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
                 {
-                    arrCell[kArrCellOfNeighbor[neighbor]] = TileRule::getPatternCharacter( arrNeighbor[neighbor] );
+                    cells[kCellsOfNeighbor[neighbor]] = TileRule::getPatternCharacter( neighbors[neighbor] );
                 }
-                const utf8 arrText[kMaskTextSize] = { arrCell[0], arrCell[1], arrCell[2], ' ', arrCell[3], arrCell[4], arrCell[5], ' ', arrCell[6], arrCell[7], arrCell[8] };
-                return string( arrText, kMaskTextSize );
+                const utf8 texts[kMaskTextSize] = { cells[0], cells[1], cells[2], ' ', cells[3], cells[4], cells[5], ' ', cells[6], cells[7], cells[8] };
+                return string( texts, kMaskTextSize );
             }
 
             /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`makeVisual` 의 짝). */
             static void writeVisual( const XMLNode& node, const TileVisual& visual )
             {
                 const TileVisualParams shape{};
-                if ( visual._listFrameCell.size() == 1 )
+                if ( visual._frameCells.size() == 1 )
                 {
-                    node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._cell ).c_str(), visual._listFrameCell[0] );
+                    node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._cell ).c_str(), visual._frameCells[0] );
                     return;
                 }
                 StringBuilder<constant::buffer::kMax256> frames;
-                for ( const int32 cell : visual._listFrameCell )
+                for ( const int32 cell : visual._frameCells )
                 {
                     if ( frames.size() != 0 )
                         frames.append( ' ' );
                     frames.appendFormat( "%#", cell );
                 }
-                XMLFields::writeFieldText( node, shape, shape._listFrameCell, frames.view() );
+                XMLFields::writeFieldText( node, shape, shape._frameCells, frames.view() );
                 node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), visual._framesPerSecond );
             }
 
@@ -120,21 +120,21 @@ namespace sw
             /** @brief 모습 하나의 규칙 위반을 적습니다(셀 없음 · 아틀라스 밖 셀 · fps 없는 애니메이션). */
             static void validateVisual( const TileSetContent& content, const TileVisual& visual, int32 brushIndex, optional<int32> ruleIndex, ValidationContext& context )
             {
-                const string_view                        brushName = content._listBrush[static_cast<size_t>( brushIndex )]._name.view();
+                const string_view                        brushName = content._brushes[static_cast<size_t>( brushIndex )]._name.view();
                 StringBuilder<constant::buffer::kMax256> ownerBuilder;
                 if ( ruleIndex.has_value() == false )
                     ownerBuilder.appendFormat( "brush '%#'", brushName );
                 else
                     ownerBuilder.appendFormat( "rule %# of '%#'", *ruleIndex, brushName );
                 const string_view owner = ownerBuilder.view();
-                if ( visual._listFrameCell.empty() )
+                if ( visual._frameCells.empty() )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%# has no cell", owner );
                     addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
                 }
                 const int32 cellCount = content.getCellCount();
-                for ( const int32 cell : visual._listFrameCell )
+                for ( const int32 cell : visual._frameCells )
                 {
                     if ( cell < 0 || cell >= cellCount )
                     {
@@ -143,7 +143,7 @@ namespace sw
                         addIssue( context, brushIndex, ruleIndex, textBuilder.view() );
                     }
                 }
-                if ( visual._listFrameCell.size() > 1 && visual._framesPerSecond <= 0.0f )
+                if ( visual._frameCells.size() > 1 && visual._framesPerSecond <= 0.0f )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%# has frames but no positive fps", owner );
@@ -161,16 +161,16 @@ namespace sw
             [[nodiscard]] static optional<TileVisual> makeVisual( const TileVisualParams& params, const utf8* pElementName, ValidationContext& context )
             {
                 TileVisual visual{};
-                if ( params._listFrameCell.empty() == false )
+                if ( params._frameCells.empty() == false )
                 {
-                    visual._listFrameCell = params._listFrameCell;
+                    visual._frameCells = params._frameCells;
                     if ( params._fps.has_value() )
                         visual._framesPerSecond = *params._fps;
                     return visual;
                 }
                 if ( params._cell.has_value() )
                 {
-                    visual._listFrameCell.push_back( *params._cell );
+                    visual._frameCells.push_back( *params._cell );
                     return visual;
                 }
                 context.addError( "TileSet.Invalid", "<%#> needs cell=\"n\" or frames=\"a b c\"", pElementName );
@@ -184,7 +184,7 @@ namespace sw
                 if ( bRulePropertiesRead == false )
                     return false;
                 TileRule rule{};
-                if ( parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
+                if ( parsePattern( ruleProperties._pattern, rule._neighbors ) == false )
                 {
                     context.addError( "TileSet.Invalid", "rule pattern '%#' of '%#' must be nine of . o x", ruleProperties._pattern.c_str(), inoutBrush._name.view() );
                     return false;
@@ -193,7 +193,7 @@ namespace sw
                 if ( visual.has_value() == false )
                     return false;
                 rule._visual = *visual;
-                inoutBrush._listRule.push_back( rule );
+                inoutBrush._ruleList.push_back( rule );
                 return true;
             }
 
@@ -223,12 +223,12 @@ namespace sw
 
                 if ( bRuleTile == false )
                     return node.reportUnknownChildren( nullptr, 0, context ); // `<Tile>` 은 자식이 없다
-                using Row                      = XMLElementRow<TileBrush>;
-                static constexpr Row kArrRow[] = { Row::of<&readRule>( "Rule" ) };
-                if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow, source ).isClean() == false )
+                using Row                    = XMLElementRow<TileBrush>;
+                static constexpr Row kRows[] = { Row::of<&readRule>( "Rule" ) };
+                if ( XMLElementReadResult::readChildren( brush, node, context, kRows, source ).isClean() == false )
                     return false;
                 // 규칙 없는 규칙 타일은 형식 오류다 — 내용(`TileSetContent`)에는 "규칙 타일" 표시가 따로 없어 규칙이 비면 그냥 타일이 된다.
-                if ( brush._listRule.empty() )
+                if ( brush._ruleList.empty() )
                 {
                     context.addError( "TileSet.Invalid", "rule tile '%#' has no <Rule>", name );
                     return false;
@@ -250,7 +250,7 @@ namespace sw
                 TileBrush brush{};
                 if ( parseBrush( node, bRuleTile, reader._source, context, brush ) == false )
                     return false;
-                reader._content._listBrush.push_back( std::move( brush ) );
+                reader._content._brushes.push_back( std::move( brush ) );
                 return true;
             }
         };
@@ -272,29 +272,29 @@ namespace sw
 
     optional<int32> TileVisual::computeCellAt( Duration elapsed ) const
     {
-        if ( _listFrameCell.empty() )
+        if ( _frameCells.empty() )
             return nullopt;
         if ( isAnimated() == false )
-            return _listFrameCell[0];
+            return _frameCells[0];
         // 읽기가 fps 를 상한 안으로 거르지만 코드로 채운 모습도 지나므로 여기서도 자른다. int64 나노초 끝 × 120 도 uint64 안이다.
         const float64 framesPerSecond = MathUtil::min( static_cast<float64>( _framesPerSecond ), static_cast<float64>( kMaxFramesPerSecond ) );
         const float64 frame           = MathUtil::floor( MathUtil::max( elapsed.toSeconds(), 0.0 ) * framesPerSecond );
-        const uint64  index           = static_cast<uint64>( frame ) % static_cast<uint64>( _listFrameCell.size() );
-        return _listFrameCell[static_cast<size_t>( index )];
+        const uint64  index           = static_cast<uint64>( frame ) % static_cast<uint64>( _frameCells.size() );
+        return _frameCells[static_cast<size_t>( index )];
     }
 
     optional<uint32> TileSetContent::findBrush( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&TileBrush::_name, uint32>( _listBrush, name );
+        return VectorUtil::findIndexBy<&TileBrush::_name, uint32>( _brushes, name );
     }
 
     string TileSetContent::makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex )
     {
         StringBuilder<constant::buffer::kMax64> builder;
         if ( brushIndex.has_value() )
-            builder.appendFormat( "_listBrush[%#]", *brushIndex );
+            builder.appendFormat( "_brushes[%#]", *brushIndex );
         if ( brushIndex.has_value() && ruleIndex.has_value() )
-            builder.appendFormat( "._listRule[%#]", *ruleIndex );
+            builder.appendFormat( "._ruleList[%#]", *ruleIndex );
         return builder.toString();
     }
 
@@ -313,9 +313,9 @@ namespace sw
             textBuilder.appendFormat( "tileSize %# must be positive", _tileSize );
             Internal::addIssue( context, nullopt, nullopt, textBuilder.view() );
         }
-        for ( size_t brushIndex = 0; brushIndex < _listBrush.size(); ++brushIndex )
+        for ( size_t brushIndex = 0; brushIndex < _brushes.size(); ++brushIndex )
         {
-            const TileBrush& brush = _listBrush[brushIndex];
+            const TileBrush& brush = _brushes[brushIndex];
             const int32      index = static_cast<int32>( brushIndex );
             if ( brush._name.empty() )
             {
@@ -336,9 +336,9 @@ namespace sw
                 Internal::addIssue( context, index, nullopt, textBuilder.view() );
             }
             Internal::validateVisual( *this, brush._defaultVisual, index, nullopt, context );
-            for ( size_t ruleIndex = 0; ruleIndex < brush._listRule.size(); ++ruleIndex )
+            for ( size_t ruleIndex = 0; ruleIndex < brush._ruleList.size(); ++ruleIndex )
             {
-                Internal::validateVisual( *this, brush._listRule[ruleIndex]._visual, index, static_cast<int32>( ruleIndex ), context );
+                Internal::validateVisual( *this, brush._ruleList[ruleIndex]._visual, index, static_cast<int32>( ruleIndex ), context );
             }
         }
     }
@@ -361,7 +361,7 @@ namespace sw
         rootParams._rows     = _rowCount;
         rootParams._tileSize = _tileSize;
         XMLFields::writeProperties( root, rootParams );
-        for ( const TileBrush& brush : _listBrush )
+        for ( const TileBrush& brush : _brushes )
         {
             // 규칙 타일인지는 규칙이 있는지다(`TileBrush::isRuleTile`) — 규칙이 하나도 없는 규칙 타일은 `validate` 가 내지 못하므로 그냥 타일로 쓴다.
             const XMLNode   node = root.appendChild( brush.isRuleTile() ? "RuleTile" : "Tile" );
@@ -372,11 +372,11 @@ namespace sw
             brushParams._outside = brush._bOutsideIsSame == SW_TRUE ? "same" : "";
             XMLFields::writeProperties( node, brushParams );
             Internal::writeVisual( node, brush._defaultVisual );
-            for ( const TileRule& rule : brush._listRule )
+            for ( const TileRule& rule : brush._ruleList )
             {
                 const XMLNode  ruleNode = node.appendChild( "Rule" );
                 TileRuleParams ruleParams;
-                ruleParams._pattern = Internal::makePattern( rule._arrNeighbor );
+                ruleParams._pattern = Internal::makePattern( rule._neighbors );
                 XMLFields::writeProperties( ruleNode, ruleParams );
                 Internal::writeVisual( ruleNode, rule._visual );
             }
@@ -457,14 +457,14 @@ namespace sw
         loaded._rowCount        = rootParams._rows;
         loaded._tileSize        = rootParams._tileSize;
 
-        using Reader                   = TileSetAssetInternal::ContentReader;
-        using Row                      = XMLElementRow<Reader>;
-        static constexpr Row kArrRow[] = {
+        using Reader                 = TileSetAssetInternal::ContentReader;
+        using Row                    = XMLElementRow<Reader>;
+        static constexpr Row kRows[] = {
             Row::of<&TileSetAssetInternal::readBrush<false>>( "Tile" ),
             Row::of<&TileSetAssetInternal::readBrush<true>>( "RuleTile" ),
         };
         Reader reader{ loaded, XMLSourceText::make( doc ) };
-        if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )
+        if ( XMLElementReadResult::readChildren( reader, root, context, kRows, reader._source ).isClean() == false )
         {
             (void)context.report();
             return false;
@@ -478,35 +478,35 @@ namespace sw
         return TileGridUtil::computeCellUVRect( cell, content._columnCount, content._rowCount );
     }
 
-    const TileVisual* TileSetAsset::resolveVisual( const vector<uint16>& listBrushIndex, int32 width, int32 height, int32 x, int32 y ) const
+    const TileVisual* TileSetAsset::resolveVisual( const vector<uint16>& brushIndices, int32 width, int32 height, int32 x, int32 y ) const
     {
-        const vector<TileBrush>& listBrush = _content._listBrush;
+        const vector<TileBrush>& brushes = _content._brushes;
         const GridTopology       grid( width, height );
         const optional<size_t>   cellIndex = grid.findOffset( x, y );
-        if ( cellIndex.has_value() == false || listBrushIndex.size() < static_cast<size_t>( grid.getCellCount() ) )
+        if ( cellIndex.has_value() == false || brushIndices.size() < static_cast<size_t>( grid.getCellCount() ) )
             return nullptr;
-        const uint16 brushValue = listBrushIndex[*cellIndex];
-        if ( brushValue == 0 || brushValue > listBrush.size() )
+        const uint16 brushValue = brushIndices[*cellIndex];
+        if ( brushValue == 0 || brushValue > brushes.size() )
             return nullptr;
-        const TileBrush& brush = listBrush[brushValue - 1u];
+        const TileBrush& brush = brushes[brushValue - 1u];
         if ( brush.isRuleTile() == false )
             return &brush._defaultVisual;
 
         // 이웃마다 "같은 브러시인가"를 한 번 측정하고, 규칙을 앞에서부터 맞춘다(첫 규칙이 이긴다. 유니티 RuleTile 과 같다).
-        bool arrSame[8]{};
+        bool sameArray[8]{};
         for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
         {
             const optional<size_t> neighborIndex = grid.findOffset( x + kNeighborOffset[neighbor][0], y + kNeighborOffset[neighbor][1] );
-            arrSame[neighbor]                    = neighborIndex.has_value() ? listBrushIndex[*neighborIndex] == brushValue : brush._bOutsideIsSame != SW_FALSE;
+            sameArray[neighbor]                  = neighborIndex.has_value() ? brushIndices[*neighborIndex] == brushValue : brush._bOutsideIsSame != SW_FALSE;
         }
-        for ( const TileRule& rule : brush._listRule )
+        for ( const TileRule& rule : brush._ruleList )
         {
             bool bMatch = true;
             for ( uint32 neighbor = 0; neighbor < 8 && bMatch; ++neighbor )
             {
-                const TileNeighborRule condition    = rule._arrNeighbor[neighbor];
-                const bool             bSameBroken  = condition == TileNeighborRule::Same && arrSame[neighbor] == false;
-                const bool             bOtherBroken = condition == TileNeighborRule::Other && arrSame[neighbor];
+                const TileNeighborRule condition    = rule._neighbors[neighbor];
+                const bool             bSameBroken  = condition == TileNeighborRule::Same && sameArray[neighbor] == false;
+                const bool             bOtherBroken = condition == TileNeighborRule::Other && sameArray[neighbor];
                 bMatch                              = bSameBroken == false && bOtherBroken == false;
             }
             if ( bMatch )

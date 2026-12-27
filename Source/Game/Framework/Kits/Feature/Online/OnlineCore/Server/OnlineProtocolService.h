@@ -78,7 +78,7 @@ namespace sw
         uint64 open( OnlineServiceHost& host, const NetRequestToken& token, int32 methodIndex )
         {
             const uint64 callID = _callIDAllocator.allocate();
-            _mapCall.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
+            _callMap.emplace( callID, Call{ token, &host, callID, now(), methodIndex } );
             return callID;
         }
 
@@ -125,32 +125,32 @@ namespace sw
         /** @brief 종료 때 남은 호출을 응답 없이 버립니다. 남은 것이 있으면 오류(`ServiceServerCallTable.AbandonedCalls`)를 남깁니다. */
         void abandonAll()
         {
-            if ( _mapCall.empty() )
+            if ( _callMap.empty() )
                 return;
-            reportAbandoned( _mapCall.size() );
-            _mapCall.clear();
+            reportAbandoned( _callMap.size() );
+            _callMap.clear();
         }
 
         /** @brief 종료 때 남은 호출을 응답 없이 조용히 버립니다. 닫히는 연결의 답은 호스트도 버리는 조립이 씁니다. */
-        void clear() { _mapCall.clear(); }
+        void clear() { _callMap.clear(); }
 
         /** @brief @p callID 가 아직 응답을 기다리면 true 입니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] bool isOpen( uint64 callID ) const { return _mapCall.find( callID ) != _mapCall.end(); }
+        [[nodiscard]] bool isOpen( uint64 callID ) const { return _callMap.find( callID ) != _callMap.end(); }
 
         /** @brief 아직 응답을 기다리는 @p callID 의 메서드 번호(0부터, 열거자 순서)입니다. 없으면 비어 있고 로그를 남기지 않습니다. */
         [[nodiscard]] optional<int32> findMethodIndex( uint64 callID ) const
         {
-            const auto found = _mapCall.find( callID );
-            if ( found == _mapCall.end() )
+            const auto found = _callMap.find( callID );
+            if ( found == _callMap.end() )
                 return nullopt;
             return found->second._methodIndex;
         }
 
         /** @brief 기다리는 호출 수를 지표 `service_store_pending` 에 씁니다. 서비스가 틱마다 부릅니다. */
-        void publishPendingCount() { _metrics.setPendingCallCount( static_cast<int32>( _mapCall.size() ) ); }
+        void publishPendingCount() { _metrics.setPendingCallCount( static_cast<int32>( _callMap.size() ) ); }
 
-        int32 getCount() const { return static_cast<int32>( _mapCall.size() ); }
-        bool  isEmpty() const { return _mapCall.empty(); }
+        int32 getCount() const { return static_cast<int32>( _callMap.size() ); }
+        bool  isEmpty() const { return _callMap.empty(); }
         /** @brief 기다리는 호출이 상한 @p maxPendingCount 를 넘었으면 true 입니다. 방금 연 호출도 셉니다. */
         [[nodiscard]] bool isOverLimit( int32 maxPendingCount ) const { return getCount() > maxPendingCount; }
 
@@ -166,14 +166,14 @@ namespace sw
 
         [[nodiscard]] bool take( uint64 callID, Call& outCall )
         {
-            const auto callIt = _mapCall.find( callID );
-            if ( callIt == _mapCall.end() )
+            const auto callIt = _callMap.find( callID );
+            if ( callIt == _callMap.end() )
             {
                 warnUnknownCall( callID );
                 return false;
             }
             outCall = callIt->second;
-            _mapCall.erase( callIt );
+            _callMap.erase( callIt );
             return true;
         }
 
@@ -184,7 +184,7 @@ namespace sw
         ServiceMetrics              _metrics;
         string                      _serviceName;
         IDAllocator<uint64>         _callIDAllocator;
-        unordered_map<uint64, Call> _mapCall;
+        unordered_map<uint64, Call> _callMap;
     };
 
     /** @brief 서비스 @p TService 에 `fillReply( TReply&, TCompletion& )` 가 있는지입니다. 클래스 밖에 두어 파생이 완성된 뒤(호출 자리)에 평가된다. */
@@ -326,15 +326,15 @@ namespace sw
         }
 
         /**
-         * @brief 로직이 쌓은 완료를 @p inoutListScratch 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
+         * @brief 로직이 쌓은 완료를 @p inoutScratchList 로 꺼내 호출마다 `completeByMethod` 로 끝냅니다. 완료는 요청 태그(`_requestTag`)와 `_result` 를 가져야 하고, 로직은 `takeCompletions( vector<TCompletion>& )` 를 냅니다.
          * @details 요청 태그가 0 이거나 연결이 그사이 닫혔으면 버립니다(`completeByMethod` 가 조용히 false). 목록은 틱 사이에 용량을 쓰도록 호출하는 쪽이 든다.
          */
         template <typename TLogic, typename TCompletion>
-        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutListScratch )
+        void completeAllByMethod( TLogic& logic, vector<TCompletion>& inoutScratchList )
         {
-            inoutListScratch.clear();
-            logic.takeCompletions( inoutListScratch );
-            for ( TCompletion& completion : inoutListScratch )
+            inoutScratchList.clear();
+            logic.takeCompletions( inoutScratchList );
+            for ( TCompletion& completion : inoutScratchList )
             {
                 (void)completeByMethod( completion._requestTag, completion );
             }
@@ -376,25 +376,25 @@ namespace sw
 
         /**
          * @brief 첫 서비스 틱에 호스트를 붙입니다. 이미 붙었으면 아무 일도 없이 false 입니다.
-         * @details 서버가 여럿이면(버스가 있으면) @p listTopic 의 버스 주제를 듣는다. 구독은 호스트가 내려갈 때(`onHostShutdown`) 또는 `detachHost` 가 푼다.
+         * @details 서버가 여럿이면(버스가 있으면) @p topics 의 버스 주제를 듣는다. 구독은 호스트가 내려갈 때(`onHostShutdown`) 또는 `detachHost` 가 푼다.
          */
-        bool attachHostOnce( OnlineServiceHost& host, std::initializer_list<string_view> listTopic = {} )
+        bool attachHostOnce( OnlineServiceHost& host, std::initializer_list<string_view> topics = {} )
         {
             if ( _pAttachedHost != nullptr )
                 return false;
             _pAttachedHost = &host;
             if ( host.getServerBus() == nullptr )
                 return true; // 서버가 한 대면 들을 버스가 없다
-            for ( const string_view topic : listTopic )
+            for ( const string_view topic : topics )
             {
-                _listBusSubscription.push_back( host.subscribeServerBus( topic, this ) );
+                _busSubscriptions.push_back( host.subscribeServerBus( topic, this ) );
             }
             return true;
         }
         /** @brief 붙은 호스트를 놓고 버스 구독을 풉니다. 파생의 `shutdown` 이 부르고, 호스트가 내려갈 때 기본 `onHostShutdown` 이 부릅니다. */
         void detachHost()
         {
-            _listBusSubscription.clear();
+            _busSubscriptions.clear();
             _pAttachedHost = nullptr;
         }
         /** @brief `attachHostOnce` 로 붙은 호스트입니다. 붙기 전과 놓은 뒤는 null 입니다. */
@@ -513,7 +513,7 @@ namespace sw
 
     private:
         OnlineServiceHost*   _pAttachedHost{ nullptr }; ///< `attachHostOnce` 가 잇고 `detachHost` 가 놓는다
-        vector<Subscription> _listBusSubscription{};    ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
+        vector<Subscription> _busSubscriptions{};       ///< `attachHostOnce` 가 건 버스 구독. 호스트가 내려가면 푼다
         uint8                _bReady{ SW_FALSE };
     };
 } // namespace sw

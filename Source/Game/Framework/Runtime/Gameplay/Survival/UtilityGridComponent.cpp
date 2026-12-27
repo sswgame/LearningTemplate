@@ -58,10 +58,10 @@ namespace sw
 
     int32 UtilityGridComponent::isOn( const hashed_string& id ) const
     {
-        for ( size_t index = 0; index < _listUtility.size(); ++index )
+        for ( size_t index = 0; index < _utilities.size(); ++index )
         {
-            if ( _listUtility[index]._id == id )
-                return getDay() < computeShutoffDay( _seed, static_cast<uint32>( index ), _listUtility[index] ) ? 1 : 0;
+            if ( _utilities[index]._id == id )
+                return getDay() < computeShutoffDay( _seed, static_cast<uint32>( index ), _utilities[index] ) ? 1 : 0;
         }
         return 0;
     }
@@ -78,11 +78,11 @@ namespace sw
             return;
         _appliedDay = day;
         _bApplied   = SW_TRUE;
-        for ( const UtilityDef& utility : _listUtility )
+        for ( const UtilityDef& utility : _utilities )
         {
             if ( isOn( utility._id ) != 0 )
                 continue;
-            for ( const hashed_string& targetName : utility._listTarget )
+            for ( const hashed_string& targetName : utility._targets )
             {
                 GameObject* const pTarget = manager.findGameObjectByName( targetName );
                 if ( pTarget == nullptr )

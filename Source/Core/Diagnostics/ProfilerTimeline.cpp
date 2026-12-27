@@ -64,8 +64,8 @@ namespace sw
     {
         RingBuffer<ProfilerTimelineEvent, kEventCapacity, RingThreading::SeqlockSingleWriter> _ring;
 #if !defined( SW_SHIPPING )
-        vector<ProfilerTimelineEvent> _listLong;           ///< 긴 캡처의 사건(쓰는 스레드만 덧붙인다 — 읽기는 캡처를 멈춘 뒤)
-        uint32                        _longEpoch{ 0 };     ///< `_listLong` 이 속한 캡처 번호
+        vector<ProfilerTimelineEvent> _longList;           ///< 긴 캡처의 사건(쓰는 스레드만 덧붙인다 — 읽기는 캡처를 멈춘 뒤)
+        uint32                        _longEpoch{ 0 };     ///< `_longList` 이 속한 캡처 번호
         atomic<bool>                  _bLongBusy{ false }; ///< 덧붙이는 중 — 멈추는 쪽이 끝나기를 기다린다
 #endif
         string     _name;        ///< OS 스레드 이름 또는 "Thread <번호>"(만들 때 한 번 정한다)
@@ -143,10 +143,10 @@ namespace sw
         ThreadBuffer* pBuffer = _threadTable.getOrCreate( index, [&]( ThreadBuffer& buffer )
         {
             buffer._ownerThread = currentThread;
-            utf8 arrName[constant::buffer::kMax64]{};
-            if ( ThreadName::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
+            utf8 names[constant::buffer::kMax64]{};
+            if ( ThreadName::tryGetCurrentThreadName( names, constant::buffer::kMax64 ) )
             {
-                buffer._name = arrName;
+                buffer._name = names;
             }
             else
             {
@@ -201,14 +201,14 @@ namespace sw
         pBuffer->_ring.push( event );
 
 #if !defined( SW_SHIPPING )
-        appendLongCapture( _longLimit, _bLongTruncated, pBuffer->_bLongBusy, pBuffer->_listLong, event, [this, pBuffer]( const uint32 limit )
+        appendLongCapture( _longLimit, _bLongTruncated, pBuffer->_bLongBusy, pBuffer->_longList, event, [this, pBuffer]( const uint32 limit )
         {
             const uint32 epoch = _longEpoch.load( std::memory_order_relaxed );
             if ( pBuffer->_longEpoch == epoch )
                 return;
-            pBuffer->_listLong.clear();
+            pBuffer->_longList.clear();
             pBuffer->_longEpoch = epoch;
-            pBuffer->_listLong.reserve( MathUtil::min<uint32>( limit, kLongCaptureReserveLimit ) );
+            pBuffer->_longList.reserve( MathUtil::min<uint32>( limit, kLongCaptureReserveLimit ) );
         } );
 #endif
     }
@@ -220,7 +220,7 @@ namespace sw
         _frameBeginRing.push( nanos );
 
 #if !defined( SW_SHIPPING )
-        appendLongCapture( _longLimit, _bLongTruncated, _bLongFrameBusy, _listLongFrameBegin, nanos, []( uint32 ) {} );
+        appendLongCapture( _longLimit, _bLongTruncated, _bLongFrameBusy, _longFrameBegins, nanos, []( uint32 ) {} );
 #endif
     }
 
@@ -228,7 +228,7 @@ namespace sw
     void ProfilerTimeline::beginLongCapture( uint32 maxEventsPerThread )
     {
         endLongCapture(); // 진행 중이던 것을 먼저 닫아 쓰는 쪽이 모두 멈춘 뒤에 비운다
-        _listLongFrameBegin.clear();
+        _longFrameBegins.clear();
         _bLongTruncated.store( false, std::memory_order_relaxed );
         _bLongPreviousRecording.store( isRecording(), std::memory_order_relaxed );
         _longEpoch.fetch_add( 1, std::memory_order_relaxed );
@@ -257,37 +257,37 @@ namespace sw
         setRecording( _bLongPreviousRecording.load( std::memory_order_relaxed ) );
     }
 
-    bool ProfilerTimeline::collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
-                                               bool& outbTruncated ) const
+    bool ProfilerTimeline::collectLongCapture( vector<ProfilerTimelineThread>& outThreads, vector<uint64>& outFrameBegins,
+                                               bool& bOutTruncated ) const
     {
-        outListThread.clear();
-        outListFrameBegin        = _listLongFrameBegin;
-        outbTruncated            = _bLongTruncated.load( std::memory_order_relaxed );
+        outThreads.clear();
+        outFrameBegins           = _longFrameBegins;
+        bOutTruncated            = _bLongTruncated.load( std::memory_order_relaxed );
         const uint32 epoch       = _longEpoch.load( std::memory_order_relaxed );
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
             const ThreadBuffer* pBuffer           = _threadTable.find( threadIndex );
-            const bool          bSkipThreadBuffer = pBuffer == nullptr || pBuffer->_longEpoch != epoch || pBuffer->_listLong.empty();
+            const bool          bSkipThreadBuffer = pBuffer == nullptr || pBuffer->_longEpoch != epoch || pBuffer->_longList.empty();
             if ( bSkipThreadBuffer )
                 continue;
             ProfilerTimelineThread thread;
-            thread._name      = pBuffer->_name;
-            thread._listEvent = pBuffer->_listLong;
-            VectorUtil::sort<SortStability::Stable>( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
-            outListThread.push_back( std::move( thread ) );
+            thread._name   = pBuffer->_name;
+            thread._events = pBuffer->_longList;
+            VectorUtil::sort<SortStability::Stable>( thread._events, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
+            outThreads.push_back( std::move( thread ) );
         }
-        return outListThread.empty() == false;
+        return outThreads.empty() == false;
     }
 #endif
 
-    bool ProfilerTimeline::collectRecentFrames( uint32 frameCount, vector<ProfilerTimelineThread>& outListThread, uint64& outBeginNanos,
+    bool ProfilerTimeline::collectRecentFrames( uint32 frameCount, vector<ProfilerTimelineThread>& outThreads, uint64& outBeginNanos,
                                                 uint64& outEndNanos ) const
     {
-        outListThread.clear();
+        outThreads.clear();
         if ( tryGetRecentSpan( frameCount, outBeginNanos, outEndNanos ) == false )
             return false;
-        collectSpan( outBeginNanos, outEndNanos, outListThread );
+        collectSpan( outBeginNanos, outEndNanos, outThreads );
         return true;
     }
 
@@ -297,22 +297,22 @@ namespace sw
         outEndNanos   = 0;
 
         // 구간 = 끝난 프레임 N 개. 마지막 프레임 시작(지금 도는 프레임)이 끝이고, 그 N 개 앞의 시작이 처음이다.
-        uint64 arrFrameBegin[kFrameCapacity]{};
+        uint64 frameBegins[kFrameCapacity]{};
         uint32 frameBeginCount = 0;
         _frameBeginRing.forEach( [&]( const uint64 nanos )
-        { arrFrameBegin[frameBeginCount++] = nanos; } );
+        { frameBegins[frameBeginCount++] = nanos; } );
         if ( frameBeginCount < 2 )
             return false;
         const uint32 span      = MathUtil::clamp<uint32>( frameCount, 1, frameBeginCount - 1 );
         const uint32 lastIndex = frameBeginCount - 1;
-        outEndNanos            = arrFrameBegin[lastIndex];
-        outBeginNanos          = arrFrameBegin[lastIndex - span];
+        outEndNanos            = frameBegins[lastIndex];
+        outBeginNanos          = frameBegins[lastIndex - span];
         return true;
     }
 
-    void ProfilerTimeline::collectSpan( uint64 beginNanos, uint64 endNanos, vector<ProfilerTimelineThread>& outListThread ) const
+    void ProfilerTimeline::collectSpan( uint64 beginNanos, uint64 endNanos, vector<ProfilerTimelineThread>& outThreads ) const
     {
-        outListThread.clear();
+        outThreads.clear();
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
@@ -324,22 +324,22 @@ namespace sw
             pBuffer->_ring.forEach( [&]( const ProfilerTimelineEvent& event )
             {
                 if ( event._beginNanos < endNanos && event._endNanos > beginNanos )
-                    thread._listEvent.push_back( event );
+                    thread._events.push_back( event );
             } );
-            if ( thread._listEvent.empty() )
+            if ( thread._events.empty() )
                 continue;
-            VectorUtil::sort<SortStability::Stable>( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
-            outListThread.push_back( std::move( thread ) );
+            VectorUtil::sort<SortStability::Stable>( thread._events, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
+            outThreads.push_back( std::move( thread ) );
         }
     }
 
-    void ProfilerTimeline::collectFrameBegins( uint64 beginNanos, uint64 endNanos, vector<uint64>& outListFrameBegin ) const
+    void ProfilerTimeline::collectFrameBegins( uint64 beginNanos, uint64 endNanos, vector<uint64>& outFrameBegins ) const
     {
-        outListFrameBegin.clear();
+        outFrameBegins.clear();
         _frameBeginRing.forEach( [&]( const uint64 nanos )
         {
             if ( beginNanos <= nanos && nanos <= endNanos )
-                outListFrameBegin.push_back( nanos );
+                outFrameBegins.push_back( nanos );
         } );
     }
 

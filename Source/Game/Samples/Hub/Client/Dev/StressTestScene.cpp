@@ -75,8 +75,8 @@ namespace sw
          * @note 큐브가 첫 번째여야 합니다. `-gv_stressTestMeshShapes=1`(기본값)일 때 큐브만 그려야
          *       기존 측정과 스크린샷을 비교할 수 있습니다.
          */
-        constexpr string_view kArrBenchShape[] = { MeshAssetFormat::kBuiltinCube, MeshAssetFormat::kBuiltinSphere, MeshAssetFormat::kBuiltinCylinder, MeshAssetFormat::kBuiltinCapsule,
-                                                   MeshAssetFormat::kBuiltinCone };
+        constexpr string_view kBenchShapes[] = { MeshAssetFormat::kBuiltinCube, MeshAssetFormat::kBuiltinSphere, MeshAssetFormat::kBuiltinCylinder, MeshAssetFormat::kBuiltinCapsule,
+                                                 MeshAssetFormat::kBuiltinCone };
 
         struct StressTestSceneInternal
         {
@@ -108,13 +108,13 @@ namespace sw
             /** @brief 맞춤이 옮기는 카메라들입니다. 캡처 카메라(`spawnBenchViews`)는 자기 자리와 출력이 있어 뺀다(카메라를 옮기는 곳은 맞춤 한 곳이다). */
             static vector<CameraComponent*> collectFramedCameras( GameObjectManager& objects )
             {
-                vector<CameraComponent*> listCamera;
+                vector<CameraComponent*> cameras;
                 for ( CameraComponent* pCamera : objects.getCameraRegistry().getAll() )
                 {
                     if ( pCamera != nullptr && pCamera->getRole() != CameraRole::Capture )
-                        listCamera.push_back( pCamera );
+                        cameras.push_back( pCamera );
                 }
-                return listCamera;
+                return cameras;
             }
 
             /** @brief @p value 의 백분위 자리(100 으로 나눈 나머지)가 @p percent 아래인지입니다 — 번호의 그 비율만 고른다. */
@@ -138,34 +138,34 @@ namespace sw
              */
             static shared_ptr<Mesh> createCapeSkinnedCopy( const Mesh& source, const Skeleton& skeleton )
             {
-                const vector<float4x4>&   listModel  = skeleton.getReferenceModel();
-                const uint32              boneCount  = skeleton.getBoneCount();
-                const vector<MeshVertex>& listVertex = source.getCPUView().getVertices();
-                vector<MeshSkinVertex>    listSkin( listVertex.size() );
-                for ( size_t index = 0; index < listVertex.size() && boneCount >= 2; ++index )
+                const vector<float4x4>&   models    = skeleton.getReferenceModel();
+                const uint32              boneCount = skeleton.getBoneCount();
+                const vector<MeshVertex>& vertices  = source.getCPUView().getVertices();
+                vector<MeshSkinVertex>    skins( vertices.size() );
+                for ( size_t index = 0; index < vertices.size() && boneCount >= 2; ++index )
                 {
-                    const float32 y     = listVertex[index]._arrPosition[1];
+                    const float32 y     = vertices[index]._positionArray[1];
                     uint32        lower = 0;
-                    while ( lower + 2 < boneCount && y < listModel[lower + 1].getTranslation()._y )
+                    while ( lower + 2 < boneCount && y < models[lower + 1].getTranslation()._y )
                     {
                         ++lower;
                     }
-                    const float32   top      = listModel[lower].getTranslation()._y;
-                    const float32   bottom   = listModel[lower + 1].getTranslation()._y;
+                    const float32   top      = models[lower].getTranslation()._y;
+                    const float32   bottom   = models[lower + 1].getTranslation()._y;
                     const float32   fraction = MathUtil::saturate( ( top - y ) / MathUtil::max( top - bottom, MathUtil::kLooseEpsilon ) );
-                    MeshSkinVertex& skin     = listSkin[index];
-                    skin._arrJoint[0]        = static_cast<uint16>( lower );
-                    skin._arrJoint[1]        = static_cast<uint16>( lower + 1 );
-                    skin._arrWeight[0]       = 1.0f - fraction;
-                    skin._arrWeight[1]       = fraction;
+                    MeshSkinVertex& skin     = skins[index];
+                    skin._jointArray[0]      = static_cast<uint16>( lower );
+                    skin._jointArray[1]      = static_cast<uint16>( lower + 1 );
+                    skin._weights[0]         = 1.0f - fraction;
+                    skin._weights[1]         = fraction;
                 }
                 shared_ptr<Mesh> copy = Mesh::create( MeshCPUAccess::Keep );
-                (void)copy->setGeometryWithTangents( vector<MeshVertex>( listVertex ), vector<uint32>( source.getIndices() ) ); // 원본에서 이미 검사한 정점 · 인덱스다
+                (void)copy->setGeometryWithTangents( vector<MeshVertex>( vertices ), vector<uint32>( source.getIndices() ) ); // 원본에서 이미 검사한 정점 · 인덱스다
                 // 정점이 스켈레톤 레퍼런스 포즈 자리에 있다 — 그 포즈가 이 메시의 바인드다.
                 MeshSkinBinding skinBinding{};
-                skeleton.computeReferenceInverseBinds( skinBinding._listInverseBind );
+                skeleton.computeReferenceInverseBinds( skinBinding._inverseBinds );
                 skinBinding._layoutHash = skeleton.getHierarchyHash( boneCount );
-                return copy->setSkin( std::move( listSkin ), std::move( skinBinding ) ) ? copy : nullptr; // 지면 setSkin 이 까닭을 남겼다
+                return copy->setSkin( std::move( skins ), std::move( skinBinding ) ) ? copy : nullptr; // 지면 setSkin 이 까닭을 남겼다
             }
 
             /** @brief 오브젝트에 유닛(스켈레탈 메시)을 붙이고 메시 id 와 머티리얼(KayKit 아틀라스)을 풉니다. */
@@ -305,7 +305,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialInstances, 0, "벤치 큐브마다 MaterialInstance 부여 (배치를 큐브 수만큼 가른다)" );
 
     /**
-     * @brief `-gv_stressTestMaterialTextures=1`: 큐브마다 준 머티리얼 인스턴스(`-gv_stressTestMaterialInstances=1`)가 색 대신 알베도 맵만 바꿉니다(설정 `_listBenchTexture` 를 돌려 쓴다).
+     * @brief `-gv_stressTestMaterialTextures=1`: 큐브마다 준 머티리얼 인스턴스(`-gv_stressTestMaterialInstances=1`)가 색 대신 알베도 맵만 바꿉니다(설정 `_benchTextures` 를 돌려 쓴다).
      * @details 셰이더 · 파라미터 값이 같고 텍스처만 다른 머티리얼의 병합 측정 장면(bindless 계획 S2)이다. 네이티브 bindless(DX12 · Vulkan)는 이런 배치를 멀티 드로우 하나로 묶고,
      *          에뮬(DX11 · GL · WebGPU)은 텍스처 칸이 달라 따로 그린다 — `RT.Draw.indirectCalls` 로 견준다.
      */
@@ -370,10 +370,10 @@ namespace sw
      * @note 기본값이 1 인 이유는 기존 측정과 스크린샷을 그대로 유지하기 위해서입니다. 도형을 섞으면 이미지가
      *       달라지므로 큐브만 쓴 측정값과 직접 비교할 수 없습니다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMeshShapes, 1, "벤치가 섞어 쓸 도형 수 (1=큐브만 · 최대 5: 큐브·구·실린더·캡슐·원뿔)", 1, static_cast<int32>( SW_COUNT_OF( kArrBenchShape ) ) );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMeshShapes, 1, "벤치가 섞어 쓸 도형 수 (1=큐브만 · 최대 5: 큐브·구·실린더·캡슐·원뿔)", 1, static_cast<int32>( SW_COUNT_OF( kBenchShapes ) ) );
 
     /**
-     * @brief `-gv_stressTestScanProps=1`: 메시 벤치가 원시 도형 대신 스캔 소품(설정 `_listScanProp` — Poly Haven, 수천 ~ 6 만 삼각형 · 2k PBR 텍스처)을 그립니다.
+     * @brief `-gv_stressTestScanProps=1`: 메시 벤치가 원시 도형 대신 스캔 소품(설정 `_scanProps` — Poly Haven, 수천 ~ 6 만 삼각형 · 2k PBR 텍스처)을 그립니다.
      * @details 원시 도형은 삼각형이 수십 개에 텍스처가 없어 실제 게임의 정점 · 텍스처 대역폭 · 노멀맵 셰이딩 부하를 재지 못한다. 종류 수 = 소품 수이고
      *          (`-gv_stressTestMeshVariants` · `-gv_stressTestMeshShapes` 는 무시), 종류마다 자기 머티리얼이라 배치도 소품 수다.
      * @note 기본값 0 은 원시 도형 측정 · 스크린샷을 그대로 둔다. GPU 모프는 원시 도형에만 건다.
@@ -492,19 +492,19 @@ namespace sw
 
     StressTestScene::StressTestScene()
         : _settings{}
-        , _listBenchMesh{}
-        , _listInstanceBatch{}
+        , _benchMeshes{}
+        , _instanceBatches{}
         , _instanceCubeCount{ 0 }
-        , _listMeshVariant{}
+        , _meshVariants{}
         , _churnCursor{ 0 }
-        , _listTransformWrite{}
+        , _transformWrites{}
         , _keyLight{}
-        , _listBenchExtra{}
-        , _listCharacter{}
+        , _benchExtraList{}
+        , _characterList{}
         , _characterChurnCursor{ 0 }
         , _prefabField{}
         , _glassMaterial{ nullptr }
-        , _listChurnInstance{}
+        , _churnInstances{}
         , _churnRandom{}
         , _churnFrame{ 0 }
         , _appearanceChurnFrame{ 0 }
@@ -513,9 +513,9 @@ namespace sw
         , _probeFrame{ 0 }
         , _bRefreshedCameras{ SW_FALSE }
         , _reserved{ 0 }
-        , _listRigBody{}
-        , _listRagdoll{}
-        , _listSpeakingFace{}
+        , _rigBodies{}
+        , _ragdolls{}
+        , _speakingFaces{}
         , _ragdollHalfExtent{ 0.0f }
         , _ragdollFrame{ 0 }
         , _rigLookTarget{}
@@ -563,7 +563,7 @@ namespace sw
         if ( pObjects != nullptr )
         {
             // 핸들이 해석되면 그 소유 오브젝트를 지운다. 이미 없으면(씬이 바뀌었으면) 할 일이 없다.
-            for ( const TComponentHandle<MeshComponent>& handle : _listBenchMesh )
+            for ( const TComponentHandle<MeshComponent>& handle : _benchMeshes )
             {
                 if ( Component* pComp = pObjects->resolveComponent( handle ) )
                 {
@@ -578,7 +578,7 @@ namespace sw
             }
 
             // 흩뿌린 라이트와 바닥도 벤치가 만든 오브젝트이므로 같이 정리합니다.
-            for ( const ComponentHandle& handle : _listBenchExtra )
+            for ( const ComponentHandle& handle : _benchExtraList )
             {
                 if ( Component* pComp = pObjects->resolveComponent( handle ) )
                 {
@@ -586,7 +586,7 @@ namespace sw
                     ++removedCount;
                 }
             }
-            for ( BenchCharacter& character : _listCharacter )
+            for ( BenchCharacter& character : _characterList )
             {
                 removedCount += destroyCharacter( *pObjects, character );
             }
@@ -596,21 +596,21 @@ namespace sw
         // 만든 수와 정리한 수가 같아야 합니다. 리로드와 백엔드 교체는 despawn 과 spawn 을 한 쌍으로
         // 실행하는데, 정리되지 않은 오브젝트는 그때마다 한 벌씩 쌓여서 다음 측정을 오염시킵니다.
         SW_LOG_INFO_ID( "StressTestScene.CleanedUpObjectsCubes", "[Bench] Cleaned up %# objects (cubes %#, characters %#, others %#).",
-                        removedCount, static_cast<uint32>( _listBenchMesh.size() ), static_cast<uint32>( _listCharacter.size() ),
-                        static_cast<uint32>( _listBenchExtra.size() ) );
-        _listBenchMesh.clear();
-        _listInstanceBatch.clear(); // 소멸자가 레지스트리에서 빠진다
+                        removedCount, static_cast<uint32>( _benchMeshes.size() ), static_cast<uint32>( _characterList.size() ),
+                        static_cast<uint32>( _benchExtraList.size() ) );
+        _benchMeshes.clear();
+        _instanceBatches.clear(); // 소멸자가 레지스트리에서 빠진다
         _instanceCubeCount = 0;
-        _listBenchExtra.clear();
-        _listCharacter.clear();
+        _benchExtraList.clear();
+        _characterList.clear();
         _churnCursor          = 0; // 다시 세운 목록이 짧으면 남은 번호가 목록 밖을 가리킨다
         _characterChurnCursor = 0;
-        _listRigBody.clear();
-        _listRagdoll.clear(); // 리로드 길은 같은 객체에 다시 spawn 한다 — 남기면 죽은 핸들이 쌓여 총수 · 위상이 밀린다
-        _listSpeakingFace.clear();
+        _rigBodies.clear();
+        _ragdolls.clear(); // 리로드 길은 같은 객체에 다시 spawn 한다 — 남기면 죽은 핸들이 쌓여 총수 · 위상이 밀린다
+        _speakingFaces.clear();
         _ragdollFrame  = 0;
         _rigLookTarget = {};
-        _listChurnInstance.clear();
+        _churnInstances.clear();
         // 정리한 뒤에는 맞출 장면이 없습니다. 격자 모드로 되돌리고 입력도 지금 값으로 맞춰 두어 update 가 헛맞춤을 하지 않게 합니다.
         _framingMode = FramingMode::Grid;
         _framedInput = captureFramingInput( pScene );
@@ -642,11 +642,11 @@ namespace sw
     {
         // 같은 기하를 여러 객체로 만들면 배치만 갈립니다. 도형을 섞으면 배치마다 정점 수가 달라져서
         // 간접 인자, 정점 버퍼 바인딩, 바운드 반경이 전부 다른 값을 씁니다.
-        _listMeshVariant.clear();
-        _listMeshVariant.reserve( variantCount );
+        _meshVariants.clear();
+        _meshVariants.reserve( variantCount );
         for ( uint32 variantIndex = 0; variantIndex < variantCount; ++variantIndex )
         {
-            const string_view shapeID = kArrBenchShape[variantIndex % shapeCount];
+            const string_view shapeID = kBenchShapes[variantIndex % shapeCount];
             shared_ptr<Mesh>  variant = PrimitiveMeshBuilder::createPrimitive( shapeID, PrimitiveVertexColor::Diagnostic );
             if ( variant == nullptr )
             {
@@ -656,30 +656,30 @@ namespace sw
             // GPU 모프는 옵트인입니다. 유니티의 vertexBufferTarget 옵트인에 해당합니다. 켠 메시만 풀에 들어갑니다.
             if ( gv_stressTestMeshMorph != 0 )
                 variant->setGPUMorphEnabled( true );
-            _listMeshVariant.push_back( MeshVariant{ std::move( variant ), string{} } );
+            _meshVariants.push_back( MeshVariant{ std::move( variant ), string{} } );
         }
         return true;
     }
 
     bool StressTestScene::createScanPropVariants()
     {
-        _listMeshVariant.clear();
-        if ( _settings._listScanProp.empty() )
+        _meshVariants.clear();
+        if ( _settings._scanProps.empty() )
         {
-            SW_LOG_ERROR_ID( "StressTestScene.GvStressTestScanPropsButBench", "[Bench] -gv_stressTestScanProps=1 but the bench settings list no scan props (_listScanProp)." );
+            SW_LOG_ERROR_ID( "StressTestScene.GvStressTestScanPropsButBench", "[Bench] -gv_stressTestScanProps=1 but the bench settings list no scan props (_scanProps)." );
             return false;
         }
-        for ( const StressTestScanProp& prop : _settings._listScanProp )
+        for ( const StressTestScanProp& prop : _settings._scanProps )
         {
             // 머티리얼은 컴포넌트가 경로로 캐시에서 확보해야 GPU 자원이 만들어진다(`MaterialCache::requestInitialize`) — 직접 읽은 Material 은 그려지지 않는다.
             MeshVariant variant{ MeshCache::acquire( prop._mesh, MeshCPUAccess::ReleaseAfterUpload ), prop._material.path() };
             if ( variant._mesh == nullptr || AssetIO::hasAsset( prop._material.getAssetID() ) == false )
             {
                 SW_LOG_ERROR_ID( "StressTestScene.FailedReadScanProp", "[Bench] Failed to read scan prop %# (material %#) - run App --import-models.", prop._mesh.c_str(), prop._material.c_str() );
-                _listMeshVariant.clear();
+                _meshVariants.clear();
                 return false;
             }
-            _listMeshVariant.push_back( std::move( variant ) );
+            _meshVariants.push_back( std::move( variant ) );
         }
         return true;
     }
@@ -711,7 +711,7 @@ namespace sw
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
             instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
-            _listChurnInstance.push_back( instance );
+            _churnInstances.push_back( instance );
             outList[slot] = std::move( instance );
         }
     }
@@ -720,25 +720,25 @@ namespace sw
     {
         // 씬 컴포넌트 없이 메시 종류마다 배치 하나를 만듭니다. 큐브 i 는 배치 i % 종류수 의 항목 i / 종류수 입니다. 격자와 시드는 컴포넌트
         // 경로와 같으므로 이미지가 같아야 합니다(픽셀 비교로 검증합니다). 큐브별 머티리얼 인스턴스와 투명 비율은 이 모드에 없습니다.
-        _listInstanceBatch.clear();
-        _listInstanceBatch.reserve( meshVariantCount );
+        _instanceBatches.clear();
+        _instanceBatches.reserve( meshVariantCount );
         for ( uint32 variantIndex = 0; variantIndex < meshVariantCount; ++variantIndex )
         {
             const uint32 entryCount = ( meshCount - variantIndex + meshVariantCount - 1 ) / meshVariantCount;
-            _listInstanceBatch.push_back( sw::make_shared<MeshInstanceBatch>( _listMeshVariant[variantIndex]._mesh, pSceneMaterial, nullptr, entryCount, ProcessorType::CPU ) );
+            _instanceBatches.push_back( sw::make_shared<MeshInstanceBatch>( _meshVariants[variantIndex]._mesh, pSceneMaterial, nullptr, entryCount, ProcessorType::CPU ) );
         }
         for ( uint32 index = 0; index < meshCount; ++index )
         {
             const uint32       col = index % side;
             const uint32       row = index / side;
             const float3       position{ origin + static_cast<float32>( col ) * _settings._cubeSpacing, 0.0f, origin + static_cast<float32>( row ) * _settings._cubeSpacing };
-            MeshInstanceBatch& batch = *_listInstanceBatch[index % meshVariantCount];
+            MeshInstanceBatch& batch = *_instanceBatches[index % meshVariantCount];
             const uint32       entry = index / meshVariantCount;
             batch.setWorld( entry, float4x4::makeTrs( position, float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } ) );
             if ( gv_stressTestAnimate != 0 )
                 batch.setSpinSeed( entry, index + 1u );
         }
-        for ( const shared_ptr<MeshInstanceBatch>& batch : _listInstanceBatch )
+        for ( const shared_ptr<MeshInstanceBatch>& batch : _instanceBatches )
         {
             pObjects->getPrimitiveRegistry().addInstanceBatch( batch.get() );
         }
@@ -746,11 +746,11 @@ namespace sw
     }
 
     void StressTestScene::spawnCubeGrid( GameObjectManager* pObjects, Material* pSceneMaterial, uint32 meshCount, uint32 side, float32 origin, uint32 transparentPercent,
-                                         const vector<shared_ptr<MaterialInstance>>& listTransparentMaterial )
+                                         const vector<shared_ptr<MaterialInstance>>& transparentMaterials )
     {
         // 큐브별 머티리얼 인스턴스는 배치를 가르는 부하이므로 기본 측정에서는 꺼 둡니다(`gv_stressTestMaterialInstances`).
         const bool bPerCubeMaterial = ( gv_stressTestMaterialInstances != 0 );
-        const bool bHasTransparent  = listTransparentMaterial.empty() == false && listTransparentMaterial[0] != nullptr;
+        const bool bHasTransparent  = transparentMaterials.empty() == false && transparentMaterials[0] != nullptr;
         for ( uint32 index = 0; index < meshCount; ++index )
         {
             MeshComponent* pMesh = spawnCube( pObjects, pSceneMaterial, index, side, origin );
@@ -758,7 +758,7 @@ namespace sw
                 continue;
             if ( gv_stressTestMaterialChurnKeyword > 0 )
                 pMesh->setMaterialPath( _settings._permutationMaterial.path() ); // 흔들 런타임 스위치를 선언한 머티리얼
-            _listBenchMesh.push_back( TComponentHandle<MeshComponent>{ pMesh } );
+            _benchMeshes.push_back( TComponentHandle<MeshComponent>{ pMesh } );
 
             // 큐브마다 자기 머티리얼 인스턴스를 줍니다. 색이 달라지는 것도 목적이지만, 배치 키가
             // 인스턴스 포인터를 포함하므로 배치가 1개에서 N개로 갈라집니다. 그래야 배치와 드로우 경로가
@@ -767,13 +767,13 @@ namespace sw
             Material* pCubeMaterial = pMesh->getMaterial(); // 원시 도형은 씬 기본, 스캔 소품은 자기 머티리얼(spawnCube)
             if ( bPerCubeMaterial && pCubeMaterial != nullptr )
             {
-                shared_ptr<MaterialInstance>       instance    = MaterialInstance::create( pCubeMaterial );
-                const vector<AssetRef<Texture2D>>& listTexture = _settings._listBenchTexture;
-                if ( gv_stressTestMaterialTextures != 0 && listTexture.empty() == false )
-                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), listTexture[index % listTexture.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
+                shared_ptr<MaterialInstance>       instance = MaterialInstance::create( pCubeMaterial );
+                const vector<AssetRef<Texture2D>>& textures = _settings._benchTextures;
+                if ( gv_stressTestMaterialTextures != 0 && textures.empty() == false )
+                    instance->setTextureParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), textures[index % textures.size()].path() ); // 씬 기본 머티리얼의 알베도 맵
                 else
                     instance->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), makeBenchColor( index ).toLinear() );
-                _listChurnInstance.push_back( instance );
+                _churnInstances.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }
             // 일부를 투명으로 만듭니다. 블렌드 모드가 배치를 가르고, 컬링이 압축한 순서를 instance_sort 가
@@ -782,7 +782,7 @@ namespace sw
             {
                 // 블렌드 모드는 머티리얼이 정하므로 메시에는 따로 설정하지 않습니다.
                 pMesh->setMaterial( _glassMaterial.get() );
-                pMesh->setMaterialInstance( listTransparentMaterial[index % listTransparentMaterial.size()] );
+                pMesh->setMaterialInstance( transparentMaterials[index % transparentMaterials.size()] );
             }
         }
     }
@@ -830,7 +830,7 @@ namespace sw
             }
             if ( createScanPropVariants() == false )
                 return;
-            meshVariantCount = MathUtil::min( static_cast<uint32>( _listMeshVariant.size() ), meshCount );
+            meshVariantCount = MathUtil::min( static_cast<uint32>( _meshVariants.size() ), meshCount );
         }
         else if ( createMeshVariants( meshVariantCount, shapeCount ) == false )
         {
@@ -842,15 +842,15 @@ namespace sw
         const uint32  side   = static_cast<uint32>( MathUtil::sqrt( static_cast<float32>( meshCount ) ) ) + 1;
         const float32 origin = -0.5f * static_cast<float32>( side - 1 ) * _settings._cubeSpacing;
 
-        _listBenchMesh.clear();
-        _listBenchMesh.reserve( meshCount );
-        _listBenchExtra.clear();
+        _benchMeshes.clear();
+        _benchMeshes.reserve( meshCount );
+        _benchExtraList.clear();
 
         const uint32 transparentPercent =
             static_cast<uint32>( static_cast<int32>( gv_stressTestTransparent ) );
-        vector<shared_ptr<MaterialInstance>> listTransparentMaterial;
+        vector<shared_ptr<MaterialInstance>> transparentMaterials;
         if ( transparentPercent > 0 )
-            createTransparentMaterials( listTransparentMaterial );
+            createTransparentMaterials( transparentMaterials );
 
         if ( gv_stressTestInstanced != 0 )
         {
@@ -863,7 +863,7 @@ namespace sw
             for ( uint32 index = 0; index < churnCubeCount; ++index )
             {
                 if ( MeshComponent* pMesh = spawnCube( pObjects, pSceneMaterial, index, side, origin ) )
-                    _listBenchMesh.push_back( TComponentHandle<MeshComponent>{ pMesh } );
+                    _benchMeshes.push_back( TComponentHandle<MeshComponent>{ pMesh } );
             }
             finishGrid( pScene, side );
             SW_LOG_INFO_ID( "StressTestScene.SceneCreatedCubesInstanced", "[Bench] In scene '%#', created %# cubes in %# instanced batches (%#x%# grid, no GameObject).",
@@ -871,13 +871,13 @@ namespace sw
             return;
         }
 
-        spawnCubeGrid( pObjects, pSceneMaterial, meshCount, side, origin, transparentPercent, listTransparentMaterial );
+        spawnCubeGrid( pObjects, pSceneMaterial, meshCount, side, origin, transparentPercent, transparentMaterials );
         finishGrid( pScene, side );
 
         SW_LOG_INFO_ID( "StressTestScene.MeshVariantsBatchCount", "[Bench] %# mesh variants (= batch count), %# shapes. Change them with -gv_stressTestMeshVariants and -gv_stressTestMeshShapes.",
                         meshVariantCount, shapeCount );
         SW_LOG_INFO_ID( "StressTestScene.SceneCreatedCubesX", "[Bench] In scene '%#', created %# cubes in a %#x%# grid.",
-                        pScene->getName(), static_cast<uint32>( _listBenchMesh.size() ), side, side );
+                        pScene->getName(), static_cast<uint32>( _benchMeshes.size() ), side, side );
     }
 
     void StressTestScene::spawnCharacters( uint32 characterCount )
@@ -895,11 +895,11 @@ namespace sw
             SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoAssets", "[Bench] Character prefab '%#' cannot be spawned - there is no asset manager", prefabPath );
             return;
         }
-        _listCharacter.reserve( characterCount );
+        _characterList.reserve( characterCount );
         for ( uint32 index = 0; index < characterCount; ++index )
         {
-            _listCharacter.emplace_back();
-            if ( spawnCharacter( *pObjects, index, _listCharacter.back() ) == false )
+            _characterList.emplace_back();
+            if ( spawnCharacter( *pObjects, index, _characterList.back() ) == false )
                 return;
         }
 
@@ -958,15 +958,15 @@ namespace sw
             pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStagger.toSecondsFloat32() );
         }
         outCharacter._body = pMesh->getHandle();
-        spawnCharacterParts( objects, index, pMesh, outCharacter._listPart );
+        spawnCharacterParts( objects, index, pMesh, outCharacter._parts );
         return true;
     }
 
     uint32 StressTestScene::destroyCharacter( GameObjectManager& objects, BenchCharacter& inoutCharacter )
     {
         uint32 removedCount = 0;
-        inoutCharacter._listPart.push_back( inoutCharacter._body ); // 부품을 먼저 지운다 — 리더 포즈 · 리그 대상인 몸이 마지막이다
-        for ( const ComponentHandle& handle : inoutCharacter._listPart )
+        inoutCharacter._parts.push_back( inoutCharacter._body ); // 부품을 먼저 지운다 — 리더 포즈 · 리그 대상인 몸이 마지막이다
+        for ( const ComponentHandle& handle : inoutCharacter._parts )
         {
             Component* pComponent = objects.resolveComponent( handle );
             if ( pComponent == nullptr )
@@ -1019,7 +1019,7 @@ namespace sw
         return true;
     }
 
-    void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outListPart ) const
+    void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outParts ) const
     {
         const uint32 followerCount    = static_cast<uint32>( static_cast<int32>( gv_stressTestCharacterFollowers ) );
         const bool   bWeapon          = gv_stressTestCharacterWeapon != 0;
@@ -1037,7 +1037,7 @@ namespace sw
                 continue;
             pFollower->setSkeletonPath( _settings._knightSkeleton );
             pFollower->setLeaderPose( pBody );
-            outListPart.push_back( pFollower->getHandle() );
+            outParts.push_back( pFollower->getHandle() );
             pDeepest = pFollower;
         }
         if ( bWeapon == false )
@@ -1052,7 +1052,7 @@ namespace sw
         pWeaponUnit->setSkeleton( createSingleBoneSkeleton() ); // 리그는 데이터 스켈레톤을 받은 유닛에만 묶인다
         pWeaponRig->setRigPath( _settings._rigWeaponRig );
         pWeaponRig->linkUnit( "Body", pDeepest );
-        outListPart.push_back( pWeaponUnit->getHandle() );
+        outParts.push_back( pWeaponUnit->getHandle() );
     }
 
     void StressTestScene::spawnCombat()
@@ -1060,14 +1060,14 @@ namespace sw
         Scene* const pScene = ensureBenchScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        vector<GameObjectHandle> listObject;
-        StressTestCombatComponent::spawnScene( *pScene, _settings, listObject );
-        for ( const GameObjectHandle& handle : listObject )
+        vector<GameObjectHandle> objectList;
+        StressTestCombatComponent::spawnScene( *pScene, _settings, objectList );
+        for ( const GameObjectHandle& handle : objectList )
         {
             GameObject* pObject = pScene->getObjectManager()->resolveGameObject( handle );
             Component*  pFirst  = ( pObject != nullptr && pObject->getComponents().empty() == false ) ? pObject->getComponents().front() : nullptr;
             if ( pFirst != nullptr )
-                _listBenchExtra.push_back( pFirst->getHandle() );
+                _benchExtraList.push_back( pFirst->getHandle() );
         }
         spawnLight( pScene, _settings._combatHalfExtent );
         applyFraming( pScene, FramingMode::Combat );
@@ -1099,7 +1099,7 @@ namespace sw
                 pBody->setBodyType( PhysicsBodyType::Static );
                 pBody->setLayer( hashed_string( "Static" ) );
                 pBody->setMaterial( hashed_string( "Stone" ) );
-                _listBenchExtra.push_back( pBody->getHandle() );
+                _benchExtraList.push_back( pBody->getHandle() );
             }
         }
 
@@ -1112,8 +1112,8 @@ namespace sw
             GameObject*  pEnemy = StressTestCombatComponent::spawnEnemy( *pObjects, _settings, hashed_string( nameBuilder.c_str(), nameBuilder.size() ), position );
             if ( RagdollComponent* pRagdoll = pEnemy != nullptr ? pEnemy->getComponent<RagdollComponent>() : nullptr )
             {
-                _listRagdoll.push_back( TComponentHandle<RagdollComponent>{ pRagdoll } );
-                _listBenchExtra.push_back( pRagdoll->getHandle() );
+                _ragdolls.push_back( TComponentHandle<RagdollComponent>{ pRagdoll } );
+                _benchExtraList.push_back( pRagdoll->getHandle() );
             }
         }
 
@@ -1126,7 +1126,7 @@ namespace sw
 
     void StressTestScene::updateRagdollChurn( GameObjectManager* pObjects )
     {
-        if ( _listRagdoll.empty() )
+        if ( _ragdolls.empty() )
             return;
         const uint32 period = static_cast<uint32>( static_cast<int32>( gv_stressTestRagdollPeriod ) );
         const uint32 frame  = _ragdollFrame++;
@@ -1134,18 +1134,18 @@ namespace sw
         {
             // 상태가 실제로 오가는지 본다(기상이 계속 실패하면 모두 래그돌에 머문다).
             uint32 ragdollCount = 0;
-            for ( const TComponentHandle<RagdollComponent>& handle : _listRagdoll )
+            for ( const TComponentHandle<RagdollComponent>& handle : _ragdolls )
             {
                 const RagdollComponent* pRagdoll = pObjects->resolveComponent( handle );
                 ragdollCount += ( pRagdoll != nullptr && pRagdoll->getState() == RagdollState::Ragdoll ) ? 1u : 0u;
             }
-            SW_LOG_INFO_ID( "StressTestScene.FrameFallen", "[Bench] frame %# fallen %#/%#", frame + 1u, ragdollCount, static_cast<uint32>( _listRagdoll.size() ) );
+            SW_LOG_INFO_ID( "StressTestScene.FrameFallen", "[Bench] frame %# fallen %#/%#", frame + 1u, ragdollCount, static_cast<uint32>( _ragdolls.size() ) );
         }
-        for ( size_t index = 0; index < _listRagdoll.size(); ++index )
+        for ( size_t index = 0; index < _ragdolls.size(); ++index )
         {
             if ( ( frame + static_cast<uint32>( index ) ) % period != 0u )
                 continue;
-            RagdollComponent* pRagdoll = pObjects->resolveComponent( _listRagdoll[index] );
+            RagdollComponent* pRagdoll = pObjects->resolveComponent( _ragdolls[index] );
             if ( pRagdoll == nullptr )
                 continue;
             // 서 있으면 쓰러뜨리고, 쓰러져 있으면 일으킨다(물리 자세를 읽기 전이라 실패하면 다음 주기에 다시). 일어나는 중이면 끝날 때까지 둔다.
@@ -1198,8 +1198,8 @@ namespace sw
             if ( bTalkClip )
                 (void)pFace->setExpressionWeight( hashed_string( _settings._faceExpression.c_str() ), _settings._faceExpressionWeight );
             else if ( pFace->speak( _settings._faceVoice.getAssetID() ) )
-                _listSpeakingFace.push_back( TComponentHandle<FacialAnimationComponent>{ pFace } );
-            _listBenchExtra.push_back( pMesh->getHandle() );
+                _speakingFaces.push_back( TComponentHandle<FacialAnimationComponent>{ pFace } );
+            _benchExtraList.push_back( pMesh->getHandle() );
         }
 
         spawnLight( pScene, _settings._faceLightHalfExtent );
@@ -1209,7 +1209,7 @@ namespace sw
 
     void StressTestScene::updateFaces( GameObjectManager* pObjects )
     {
-        for ( const TComponentHandle<FacialAnimationComponent>& handle : _listSpeakingFace )
+        for ( const TComponentHandle<FacialAnimationComponent>& handle : _speakingFaces )
         {
             FacialAnimationComponent* pFace = pObjects->resolveComponent( handle );
             if ( pFace != nullptr && pFace->isSpeaking() == false )
@@ -1259,7 +1259,7 @@ namespace sw
 
     MeshComponent* StressTestScene::spawnCube( GameObjectManager* pObjects, Material* pSceneMaterial, uint32 index, uint32 side, float32 origin )
     {
-        if ( pObjects == nullptr || _listMeshVariant.empty() )
+        if ( pObjects == nullptr || _meshVariants.empty() )
             return nullptr;
 
         StringBuilder<constant::buffer::kMax64> nameBuilder;
@@ -1274,7 +1274,7 @@ namespace sw
 
         const uint32       col     = index % side;
         const uint32       row     = index / side;
-        const MeshVariant& variant = _listMeshVariant[index % static_cast<uint32>( _listMeshVariant.size() )];
+        const MeshVariant& variant = _meshVariants[index % static_cast<uint32>( _meshVariants.size() )];
         pMesh->setMesh( variant._mesh );
         // 기본 머티리얼은 씬 로드 경로(bindSceneMeshDefaults)에서만 붙습니다.
         // createScene 으로 직접 만든 씬은 그 단계를 거치지 않으므로 여기서 붙여 줍니다.
@@ -1333,16 +1333,16 @@ namespace sw
             return;
 
         _prefabField.churn( *pObjects, churnCount );
-        const uint32 characterCount = static_cast<uint32>( _listCharacter.size() );
+        const uint32 characterCount = static_cast<uint32>( _characterList.size() );
         for ( uint32 step = 0; step < MathUtil::min( churnCount, characterCount ); ++step )
         {
-            BenchCharacter& character = _listCharacter[_characterChurnCursor];
+            BenchCharacter& character = _characterList[_characterChurnCursor];
             (void)destroyCharacter( *pObjects, character );
             (void)spawnCharacter( *pObjects, _characterChurnCursor, character ); // 지면 까닭을 남겼다 — 그 로그가 시나리오를 떨어뜨린다
             _characterChurnCursor = ( _characterChurnCursor + 1 ) % characterCount;
         }
 
-        const uint32 cubeCount = static_cast<uint32>( _listBenchMesh.size() );
+        const uint32 cubeCount = static_cast<uint32>( _benchMeshes.size() );
         if ( cubeCount == 0 )
             return;
         const uint32  side   = MathUtil::max( _benchGridSide, 1u );
@@ -1353,10 +1353,10 @@ namespace sw
             _churnCursor       = ( _churnCursor + 1 ) % cubeCount;
             // 지우고 같은 위치에 새로 만듭니다. 이름도 같습니다(총알처럼 같은 이름으로 반복해서 만드는 패턴입니다). 죽은 오브젝트는 아직 지연 파괴 목록에
             // 있지만, 이름은 비어 있는 것으로 봅니다.
-            if ( Component* pOld = pObjects->resolveComponent( _listBenchMesh[index] ) )
+            if ( Component* pOld = pObjects->resolveComponent( _benchMeshes[index] ) )
                 pObjects->destroyGameObject( &pOld->getOwner() );
-            MeshComponent* pMesh  = spawnCube( pObjects, pScene->getMaterial(), index, side, origin );
-            _listBenchMesh[index] = TComponentHandle<MeshComponent>{ pMesh };
+            MeshComponent* pMesh = spawnCube( pObjects, pScene->getMaterial(), index, side, origin );
+            _benchMeshes[index]  = TComponentHandle<MeshComponent>{ pMesh };
         }
     }
 
@@ -1371,9 +1371,9 @@ namespace sw
         if ( ( _appearanceChurnFrame % every ) != 0 )
             return;
         const uint64 round = _appearanceChurnFrame / every;
-        for ( size_t index = 0; index < _listCharacter.size(); ++index )
+        for ( size_t index = 0; index < _characterList.size(); ++index )
         {
-            Component*                    pComponent  = pObjects->resolveComponent( _listCharacter[index]._body );
+            Component*                    pComponent  = pObjects->resolveComponent( _characterList[index]._body );
             CharacterAppearanceComponent* pAppearance = pComponent != nullptr ? pComponent->getOwner().getComponent<CharacterAppearanceComponent>() : nullptr;
             if ( pAppearance == nullptr )
                 continue; // 외형 없는 프리팹
@@ -1491,7 +1491,7 @@ namespace sw
                 pSpot->setInnerConeAngle( _settings._spotInnerConeAngle.radians() );
                 pSpot->setLocalPosition( position );
                 pSpot->setLocalLightDirection( float3::Down );
-                _listBenchExtra.push_back( pSpot->getHandle() );
+                _benchExtraList.push_back( pSpot->getHandle() );
                 continue;
             }
 
@@ -1502,7 +1502,7 @@ namespace sw
             pPoint->setIntensity( _settings._pointLightIntensity );
             pPoint->setRadius( radius );
             pPoint->setLocalPosition( position );
-            _listBenchExtra.push_back( pPoint->getHandle() );
+            _benchExtraList.push_back( pPoint->getHandle() );
         }
 
         SW_LOG_INFO_ID( "StressTestScene.ScatteredLightsRadiusHalf", "[Bench] Scattered %# lights (radius %#, half are spot lights). Change the radius with -gv_stressTestLightRadius.",
@@ -1531,7 +1531,7 @@ namespace sw
         // 평면의 면은 로컬 y = 0 입니다. 큐브 아랫면(-0.5)보다 조금 더 아래로 내립니다.
         pMesh->setLocalPosition( float3{ 0.0f, _settings._groundHeight, 0.0f } );
         pMesh->setVisible( true );
-        _listBenchExtra.push_back( pMesh->getHandle() );
+        _benchExtraList.push_back( pMesh->getHandle() );
 
         SW_LOG_INFO_ID( "StressTestScene.LaidFloorPlaneSide", "[Bench] Laid the floor plane (side %#).", static_cast<int32>( size ) );
     }
@@ -1567,7 +1567,7 @@ namespace sw
             pCamera->setFarPlane( MathUtil::max( pCamera->getFarPlane(), halfExtent * _settings._viewFarRatio ) );
             pCamera->lookAt( float3{ 0.0f, 0.0f, 0.0f } );
             pCamera->setRenderOutput( output );
-            _listBenchExtra.push_back( pCamera->getHandle() );
+            _benchExtraList.push_back( pCamera->getHandle() );
         }
         SW_LOG_INFO_ID( "StressTestScene.PlacedCaptureCamerasRender", "[Bench] Placed %# capture cameras (render texture %#^2) around the grid.", viewCount, _settings._viewTextureSize );
     }
@@ -1660,7 +1660,7 @@ namespace sw
             }
             case FramingMode::Rig:
             {
-                input.rigCount = static_cast<uint32>( _listRigBody.size() );
+                input.rigCount = static_cast<uint32>( _rigBodies.size() );
                 input.rigView  = gv_stressTestRigView;
                 break;
             }
@@ -1752,15 +1752,15 @@ namespace sw
         // 쓰기를 모아서 배치로 넘깁니다(유니티의 IJobParallelForTransform 에 해당합니다). 주의: 큐브마다 핸들로 대상을 찾고
         // 세터 둘을 부르면 세터 하나에 약 24ns, 8000개면 프레임당 약 380µs 가 들어 게임 스레드에서 가장 큰 항목이 됩니다.
         // 배치는 핸들 해석, 필드 쓰기, 더티 표시를 워커에 나눠 맡기고 세대를 한 번만 올립니다.
-        const uint32  count       = _listInstanceBatch.empty() ? static_cast<uint32>( _listBenchMesh.size() ) : _instanceCubeCount;
+        const uint32  count       = _instanceBatches.empty() ? static_cast<uint32>( _benchMeshes.size() ) : _instanceCubeCount;
         const uint32  side        = MathUtil::max( _benchGridSide, 1u );
         const float32 origin      = -0.5f * static_cast<float32>( side - 1 ) * _settings._cubeSpacing;
         const uint32  movePercent = static_cast<uint32>( static_cast<int32>( gv_stressTestMovePercent ) );
-        if ( _listInstanceBatch.empty() == false )
+        if ( _instanceBatches.empty() == false )
         {
             // 인스턴스 배치에는 씬 컴포넌트도 배치 쓰기도 없습니다. 월드 행렬을 항목에 바로 적습니다(언리얼의 ISM 에 해당합니다). 회전은
             // 컴포넌트 경로와 같이 GPU 가 시드로 만듭니다.
-            const uint32 variantCount = static_cast<uint32>( _listInstanceBatch.size() );
+            const uint32 variantCount = static_cast<uint32>( _instanceBatches.size() );
             for ( uint32 index = 0; index < count; ++index )
             {
                 if ( StressTestSceneInternal::isWithinPercent( index, movePercent ) == false )
@@ -1772,7 +1772,7 @@ namespace sw
                                         wave * _settings._waveHeight,
                                         origin + static_cast<float32>( row ) * _settings._cubeSpacing };
                 const float32 scale = _settings._waveScaleMin + _settings._waveScaleRange * MathUtil::abs( wave );
-                _listInstanceBatch[index % variantCount]->setWorld(
+                _instanceBatches[index % variantCount]->setWorld(
                     index / variantCount, float4x4::makeTrs( position, float3{ 0.0f, 0.0f, 0.0f }, float3{ scale, scale, scale } ) );
             }
             return;
@@ -1780,8 +1780,8 @@ namespace sw
         // 틱 무버가 있으면 큐브가 틱 안에서 스스로 위치를 씁니다. 여기서 또 쓰면 두 번 쓰게 됩니다.
         if ( gv_stressTestTickMovers > 0 )
             return;
-        _listTransformWrite.clear();
-        _listTransformWrite.reserve( count );
+        _transformWrites.clear();
+        _transformWrites.reserve( count );
         for ( uint32 index = 0; index < count; ++index )
         {
             // 일부만 움직이는 씬입니다. 나머지는 쓰기 목록에 아예 넣지 않습니다(실제 게임에서 움직이지 않는 물체가 그렇습니다).
@@ -1793,9 +1793,9 @@ namespace sw
             const float32 wave  = MathUtil::sin( _benchElapsed + phase );
 
             // 격자 위치는 생성할 때와 같은 식으로 계산합니다. 핸들로 대상을 찾아 읽지 않습니다(그 읽기가 배치 쓰기 비용의 3분의 1 정도입니다).
-            _listTransformWrite.emplace_back();
-            SceneTransformWrite& write = _listTransformWrite.back();
-            write._handle              = _listBenchMesh[index].untyped();
+            _transformWrites.emplace_back();
+            SceneTransformWrite& write = _transformWrites.back();
+            write._handle              = _benchMeshes[index].untyped();
             const uint32 row           = index / side;
             write.setValue( SceneTransformPage::kLocalPosition, float3{ origin + static_cast<float32>( index % side ) * _settings._cubeSpacing,
                                                                         wave * _settings._waveHeight,
@@ -1809,19 +1809,19 @@ namespace sw
             const float32 scale = _settings._waveScaleMin + _settings._waveScaleRange * MathUtil::abs( wave );
             write.setValue( SceneTransformPage::kLocalScale, float3{ scale, scale, scale } );
         }
-        pObjects->applyTransformBatch( _listTransformWrite.data(), static_cast<uint32>( _listTransformWrite.size() ) );
+        pObjects->applyTransformBatch( _transformWrites.data(), static_cast<uint32>( _transformWrites.size() ) );
     }
 
     void StressTestScene::releaseChurnInstance( const MaterialInstance* pInstance )
     {
         if ( pInstance == nullptr )
             return;
-        for ( size_t slot = 0; slot < _listChurnInstance.size(); ++slot )
+        for ( size_t slot = 0; slot < _churnInstances.size(); ++slot )
         {
-            if ( _listChurnInstance[slot].get() != pInstance )
+            if ( _churnInstances[slot].get() != pInstance )
                 continue;
             // swap-and-pop 으로 지웁니다. 무작위로 고르는 목록이라 순서는 의미가 없습니다.
-            VectorUtil::removeAtSwap( _listChurnInstance, slot );
+            VectorUtil::removeAtSwap( _churnInstances, slot );
             return;
         }
     }
@@ -1856,28 +1856,28 @@ namespace sw
         if ( ( valueChurn | addChurn | keywordEvery | swapChurn ) == 0u )
             return;
 
-        const uint32 cubeCount = static_cast<uint32>( _listBenchMesh.size() );
+        const uint32 cubeCount = static_cast<uint32>( _benchMeshes.size() );
         if ( pObjects == nullptr || cubeCount == 0 )
             return;
 
         ++_churnFrame;
 
         // 1) 값만 흔듭니다. 배치 구성은 그대로이고 머티리얼 바이트만 바뀝니다.
-        for ( uint32 step = 0; step < valueChurn && _listChurnInstance.empty() == false; ++step )
+        for ( uint32 step = 0; step < valueChurn && _churnInstances.empty() == false; ++step )
         {
-            churnInstanceValue( _listChurnInstance[_churnRandom.nextUint() % _listChurnInstance.size()].get() );
+            churnInstanceValue( _churnInstances[_churnRandom.nextUint() % _churnInstances.size()].get() );
         }
 
         // 2) 집합을 흔듭니다. 붙이면 배치가 갈리고 원소가 늘어나며, 제거하면 회수와 재사용이 실행됩니다.
         for ( uint32 step = 0; step < addChurn; ++step )
         {
-            MeshComponent* pMesh = pObjects->resolveComponent( _listBenchMesh[_churnRandom.nextUint() % cubeCount] );
+            MeshComponent* pMesh = pObjects->resolveComponent( _benchMeshes[_churnRandom.nextUint() % cubeCount] );
             if ( pMesh == nullptr )
                 continue;
 
             // 목록이 상한에 닿으면 제거하는 쪽으로 기웁니다. 상한이 없으면 큐브 수만큼 늘어나 이 스위치가
             // 사실상 -gv_stressTestMaterialInstances 와 같아지고, "붙였다 뗐다" 를 측정하지 못합니다.
-            const bool bDrop = ( _listChurnInstance.size() >= kChurnInstanceCap ) || ( ( _churnRandom.nextUint() & 3u ) == 0u );
+            const bool bDrop = ( _churnInstances.size() >= kChurnInstanceCap ) || ( ( _churnRandom.nextUint() & 3u ) == 0u );
             if ( bDrop )
             {
                 const shared_ptr<MaterialInstance> dropped = pMesh->getMaterialInstance();
@@ -1897,40 +1897,40 @@ namespace sw
             // 모드가 뒤집혀 이미지가 달라지고, 스트레스 테스트가 아니라 버그가 됩니다.
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( pParent );
             churnInstanceValue( instance.get() );
-            _listChurnInstance.push_back( instance );
+            _churnInstances.push_back( instance );
             pMesh->setMaterialInstance( std::move( instance ) );
         }
 
         // 3) 교체합니다. 이미 있는 다른 인스턴스(같은 부모)로 바꾼다 — 새 키가 아니라 큐브가 드는 배치만 바뀐다.
-        for ( uint32 step = 0; step < swapChurn && _listChurnInstance.empty() == false; ++step )
+        for ( uint32 step = 0; step < swapChurn && _churnInstances.empty() == false; ++step )
         {
-            MeshComponent* pMesh = pObjects->resolveComponent( _listBenchMesh[_churnRandom.nextUint() % cubeCount] );
+            MeshComponent* pMesh = pObjects->resolveComponent( _benchMeshes[_churnRandom.nextUint() % cubeCount] );
             if ( pMesh == nullptr || pMesh->getMaterialInstance() == nullptr )
                 continue;
-            const shared_ptr<MaterialInstance>& target      = _listChurnInstance[_churnRandom.nextUint() % _listChurnInstance.size()];
+            const shared_ptr<MaterialInstance>& target      = _churnInstances[_churnRandom.nextUint() % _churnInstances.size()];
             const bool                          bSameParent = target != nullptr && target != pMesh->getMaterialInstance() && target->getParent() == pMesh->getMaterial();
             if ( bSameParent )
                 pMesh->setMaterialInstance( target );
         }
 
         // 4) 퍼뮤테이션을 흔듭니다. 셰이더가 다시 컴파일되므로 주기를 길게 줍니다.
-        const bool bShouldChurnKeywords = keywordEvery > 0 && ( _churnFrame % keywordEvery ) == 0 && _listChurnInstance.empty() == false;
+        const bool bShouldChurnKeywords = keywordEvery > 0 && ( _churnFrame % keywordEvery ) == 0 && _churnInstances.empty() == false;
         if ( bShouldChurnKeywords )
         {
-            MaterialInstance* pInstance = _listChurnInstance[_churnRandom.nextUint() % _listChurnInstance.size()].get();
+            MaterialInstance* pInstance = _churnInstances[_churnRandom.nextUint() % _churnInstances.size()].get();
             const Material*   pParent   = pInstance != nullptr ? pInstance->getParent() : nullptr;
             if ( pParent != nullptr )
             {
                 // 부모가 선언한 런타임 스위치만 흔든다 — 인스턴스는 그것만 받는다(그 밖의 퍼뮤테이션은 쿠킹하지 않은 조합이라 배포에서 대체 해시로 그린다).
-                vector<const MaterialStaticSwitch*> listRuntimeSwitch;
-                for ( const MaterialStaticSwitch& entry : pParent->getPermutations()._listStaticSwitch )
+                vector<const MaterialStaticSwitch*> runtimeSwitches;
+                for ( const MaterialStaticSwitch& entry : pParent->getPermutations()._staticSwitches )
                 {
                     if ( entry._bShaderFeature == SW_FALSE )
-                        listRuntimeSwitch.push_back( &entry );
+                        runtimeSwitches.push_back( &entry );
                 }
-                if ( listRuntimeSwitch.empty() == false )
+                if ( runtimeSwitches.empty() == false )
                 {
-                    const hashed_string switchName( listRuntimeSwitch[_churnRandom.nextUint() % listRuntimeSwitch.size()]->_name.c_str() );
+                    const hashed_string switchName( runtimeSwitches[_churnRandom.nextUint() % runtimeSwitches.size()]->_name.c_str() );
                     const bool          bEnable   = ( _churnRandom.nextUint() & 1u ) != 0u;
                     const bool          bAccepted = bEnable ? pInstance->enableKeyword( switchName ) : pInstance->disableKeyword( switchName );
                     SW_ASSERT( bAccepted ); // 부모가 선언한 것만 골랐다
@@ -1956,7 +1956,7 @@ namespace sw
             pBody->setBodyType( PhysicsBodyType::Static );
             pBody->setLocalPosition( slopeCenter );
             pBody->setLocalRotation( slopeRotation );
-            _listBenchExtra.push_back( pBody->getHandle() );
+            _benchExtraList.push_back( pBody->getHandle() );
         }
         MeshComponent* pVisual = pSlope->addComponent<MeshComponent>();
         if ( pVisual != nullptr )
@@ -1985,7 +1985,7 @@ namespace sw
         pBall->setLocalPosition( _settings._rigLookTargetStart );
         pBall->setVisible( true );
         _rigLookTarget = TComponentHandle<MeshComponent>{ pBall };
-        _listBenchExtra.push_back( pBall->getHandle() );
+        _benchExtraList.push_back( pBall->getHandle() );
     }
 
     shared_ptr<const Skeleton> StressTestScene::createSingleBoneSkeleton()
@@ -2017,7 +2017,7 @@ namespace sw
             pWeaponRig->linkUnit( "Body", pBody );
             pWeaponRig->setRigEnabled( bRig );
         }
-        _listBenchExtra.push_back( pWeaponUnit->getHandle() );
+        _benchExtraList.push_back( pWeaponUnit->getHandle() );
         return pWeaponUnit;
     }
 
@@ -2040,7 +2040,7 @@ namespace sw
             pCapeRig->linkUnit( "Body", pBody );
             pCapeRig->setRigEnabled( bRig );
         }
-        _listBenchExtra.push_back( pCapeUnit->getHandle() );
+        _benchExtraList.push_back( pCapeUnit->getHandle() );
     }
 
     void StressTestScene::spawnRigKnight( GameObjectManager& objects, uint32 index, float32 origin, bool bRig, const shared_ptr<SocketSet>& weaponSockets )
@@ -2061,8 +2061,8 @@ namespace sw
         pBody->setLocalRotation( float3{ 0.0f, MathUtil::kPi, 0.0f } );
         pAnimator->setAnimationSetPath( _settings._knightClips.c_str() );
         pAnimator->setInitialState( _settings._rigAimState.c_str() );
-        _listRigBody.push_back( TComponentHandle<SkeletalMeshComponent>{ pBody } );
-        _listBenchExtra.push_back( pBody->getHandle() );
+        _rigBodies.push_back( TComponentHandle<SkeletalMeshComponent>{ pBody } );
+        _benchExtraList.push_back( pBody->getHandle() );
 
         SkeletalMeshComponent* pWeaponUnit = spawnRigWeapon( objects, pKnight, pBody, bRig );
         spawnRigCape( objects, pKnight, pBody, bRig );
@@ -2112,15 +2112,15 @@ namespace sw
     {
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        const uint32  count    = static_cast<uint32>( _listRigBody.size() );
+        const uint32  count    = static_cast<uint32>( _rigBodies.size() );
         const float32 halfSpan = 0.5f * static_cast<float32>( count ) * _settings._rigSpacing;
         for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
             if ( count <= 1 )
             {
                 // 한 명 — 상반신 · 다리가 함께 들어오게 비스듬히 가까이(손잡이 · 시선 · 망토 · 발이 한 화면).
-                const float3 arrEye[] = { _settings._rigViewFrontLeft, _settings._rigViewFront, _settings._rigViewRightSide, _settings._rigViewBackRight };
-                pCamera->setLocalPosition( arrEye[static_cast<int32>( gv_stressTestRigView )] );
+                const float3 eyes[] = { _settings._rigViewFrontLeft, _settings._rigViewFront, _settings._rigViewRightSide, _settings._rigViewBackRight };
+                pCamera->setLocalPosition( eyes[static_cast<int32>( gv_stressTestRigView )] );
                 pCamera->lookAt( _settings._rigViewFocus );
                 continue;
             }
@@ -2132,13 +2132,13 @@ namespace sw
 
     void StressTestScene::updateRigCharacters( GameObjectManager* pObjects )
     {
-        if ( _listRigBody.empty() || pObjects == nullptr )
+        if ( _rigBodies.empty() || pObjects == nullptr )
             return;
 
         // 거리 LOD 기준점 = 첫 카메라(스프링 본의 lod_distance).
-        const ComponentRegistry::View<CameraComponent> listCamera = pObjects->getCameraRegistry().getAll();
-        if ( listCamera.empty() == false )
-            pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( listCamera[0]->getCameraPosition() );
+        const ComponentRegistry::View<CameraComponent> cameras = pObjects->getCameraRegistry().getAll();
+        if ( cameras.empty() == false )
+            pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( cameras[0]->getCameraPosition() );
 
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
         const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStill.toSecondsFloat32();
@@ -2149,7 +2149,7 @@ namespace sw
         }
         // 몸을 좌우로 틀어 망토가 관성으로 흔들리게 한다(스프링 본은 월드 공간 입자라 몸이 돌면 뒤처진다).
         const float32 yaw = MathUtil::kPi + ( ( gv_stressTestAnimate != 0 ) ? _settings._rigSwayAngle.radians() * MathUtil::sin( time * _settings._rigSwayRate ) : 0.0f );
-        for ( const TComponentHandle<SkeletalMeshComponent> handle : _listRigBody )
+        for ( const TComponentHandle<SkeletalMeshComponent> handle : _rigBodies )
         {
             if ( SkeletalMeshComponent* pBody = pObjects->resolveComponent( handle ) )
                 pBody->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
@@ -2236,7 +2236,7 @@ namespace sw
                 StressTestSceneInternal::setFixedSize( *text, _settings._hangulTextWidth, 0.0f ); // 높이는 줄 바꿈한 글이 정한다
                 pText->setSpace( WidgetSpace::Screen );
                 pText->setContent( std::move( text ) );
-                _listBenchExtra.push_back( pText->getHandle() );
+                _benchExtraList.push_back( pText->getHandle() );
                 SW_LOG_INFO_ID( "StressTestScene.ProbeFrameHangulSyllables", "[Bench] probe frame %#: %# Hangul syllables on screen", _probeFrame, static_cast<int32>( gv_stressTestUiHangulGlyphs ) );
             }
         }

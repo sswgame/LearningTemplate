@@ -33,8 +33,8 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( settings, "WorldClock" ) == false )
             return false;
         _settings = settings;
-        if ( _settings._listSeason.empty() )
-            _settings._listSeason.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
+        if ( _settings._seasons.empty() )
+            _settings._seasons.push_back( hashed_string( WorldClockRules::kNoSeasonName ) );
         _eventBuffer.clear();
         _timeScale = 1.0f;
         _bPaused   = SW_FALSE;
@@ -97,20 +97,20 @@ namespace sw
     {
         if ( validateInitialized( "read the season" ) == false )
             return 0;
-        return ( _day / _settings._daysPerSeason ) % static_cast<int32>( _settings._listSeason.size() );
+        return ( _day / _settings._daysPerSeason ) % static_cast<int32>( _settings._seasons.size() );
     }
 
     hashed_string WorldClock::getSeasonName() const
     {
         const size_t seasonIndex = static_cast<size_t>( getSeasonIndex() );
-        return seasonIndex < _settings._listSeason.size() ? _settings._listSeason[seasonIndex] : hashed_string{}; // 설정 전이면 위가 오류를 남겼다
+        return seasonIndex < _settings._seasons.size() ? _settings._seasons[seasonIndex] : hashed_string{}; // 설정 전이면 위가 오류를 남겼다
     }
 
     int32 WorldClock::getYear() const
     {
         if ( validateInitialized( "read the year" ) == false )
             return 1;
-        return _day / ( _settings._daysPerSeason * static_cast<int32>( _settings._listSeason.size() ) ) + 1;
+        return _day / ( _settings._daysPerSeason * static_cast<int32>( _settings._seasons.size() ) ) + 1;
     }
 
     DayPhase WorldClock::computePhaseAt( const WorldClockRules& settings, float32 hour )
@@ -220,9 +220,9 @@ namespace sw
         }
     }
 
-    void WorldClock::pollEvents( vector<WorldClockEvent>& outListEvent )
+    void WorldClock::pollEvents( vector<WorldClockEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void WorldClock::serializeState( StateIO& io )

@@ -91,9 +91,9 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
     const string            common{ "common" };
 
     // 도메인을 비운 읽기의 승자는 검색 순서에서 앞선 도메인이다.
-    const vector<string>& listPriority = paths.getSearchPriority();
-    const optional<size_t> gameRank     = VectorUtil::findIndex( listPriority, string( "game" ) );
-    const optional<size_t> commonRank   = VectorUtil::findIndex( listPriority, common );
+    const vector<string>& priorities = paths.getSearchPriority();
+    const optional<size_t> gameRank     = VectorUtil::findIndex( priorities, string( "game" ) );
+    const optional<size_t> commonRank   = VectorUtil::findIndex( priorities, common );
     SW_REQUIRE_TRUE( gameRank.has_value() && commonRank.has_value() );
     const string winner = *gameRank < *commonRank ? game : common;
     const string loser  = winner == game ? common : game;

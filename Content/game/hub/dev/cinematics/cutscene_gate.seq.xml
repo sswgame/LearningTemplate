@@ -8,11 +8,11 @@
                _cameraBlendIn="0"
                _cameraBlendOut="0"
                _cameraPrerollFrames="10">
-	<_listBinding>
+	<_bindingList>
 		<SequenceBinding _id="1" _name="GateCut" />
-	</_listBinding>
-	<_listItem>
+	</_bindingList>
+	<_itemList>
 		<SequenceTrackItem _name="Gate" _binding="1" _start="10" _end="290" _type="CameraCut" />
-	</_listItem>
-	<_listTrack />
+	</_itemList>
+	<_tracks />
 </SequenceAsset>

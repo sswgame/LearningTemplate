@@ -29,7 +29,7 @@ namespace sw
 
     private:
         Delegate<shared_ptr<const void>()> _takeLatest{}; ///< 지금 최신 판
-        vector<shared_ptr<const void>>     _listHeld{};   ///< 연 판부터 최신 판까지(뒤가 가장 나중에 본 판) — 규칙 객체가 날 포인터로 빌린다
+        vector<shared_ptr<const void>>     _heldList{};   ///< 연 판부터 최신 판까지(뒤가 가장 나중에 본 판) — 규칙 객체가 날 포인터로 빌린다
         shared_ptr<const void>             _pBound{};     ///< 규칙 객체가 묶인 판
     };
 

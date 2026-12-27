@@ -39,7 +39,7 @@ namespace
         snapshot._depthWidth        = 64.0f;
         snapshot._depthHeight       = 32.0f;
         snapshot._serial            = 7;
-        snapshot._listTileDepth     = { nearDepth, nearDepth, 1.0f, 1.0f, nearDepth, nearDepth, 1.0f, 1.0f };
+        snapshot._tileDepths     = { nearDepth, nearDepth, 1.0f, 1.0f, nearDepth, nearDepth, 1.0f, 1.0f };
         return snapshot;
     }
 } // namespace
@@ -58,11 +58,11 @@ SW_TEST_CASE( OcclusionDebugStatsTest, CountsSpheresBehindTheSameRuleAsCulling )
 {
     // 가까운 벽(깊이 0)이 왼쪽 절반을 덮는다 — 왼쪽의 작은 구만 가려진다(같은 식: OcclusionTileSnapshot::isSphereOccluded).
     const OcclusionTileSnapshot snapshot = makeHalfCoveredSnapshot( 0.0f );
-    const float4                arrSphere[]{
+    const float4                spheres[]{
         float4{-10.0f, 0.0f, 40.0f, 0.5f},
         float4{ 10.0f, 0.0f, 40.0f, 0.5f}
     };
-    const uint32 occluded = OcclusionTileStats::countOccludedSpheres( snapshot, vector_reference<const float4>( arrSphere, 2 ) );
+    const uint32 occluded = OcclusionTileStats::countOccludedSpheres( snapshot, vector_reference<const float4>( spheres, 2 ) );
     SW_EXPECT_EQUAL( 1u, occluded ); // 왼쪽(화면 u 약 0.16 — 0 열)만
     SW_EXPECT_TRUE( OcclusionTileSnapshot::isSphereOccluded( snapshot, float3{ -10.0f, 0.0f, 40.0f }, 0.5f ) );
 }

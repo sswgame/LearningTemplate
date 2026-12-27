@@ -43,7 +43,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Needs.NoCatalog", "'%#' 의 NeedsComponent 에 욕구 표가 없다", getOwnerName().c_str() );
             return;
         }
-        if ( _needs._listValue.empty() )
+        if ( _needs._valueList.empty() )
             _needs.reset( *pCatalog );
         else if ( _needs.isMatching( *pCatalog ) == false )
             SW_LOG_ERROR_ID( "Needs.StateMismatch", "'%#' 의 저장된 욕구 값이 표와 맞지 않는다", getOwnerName().c_str() );
@@ -67,7 +67,7 @@ namespace sw
         NeedInput input{};
         input._name  = name;
         input._value = value;
-        VectorUtil::upsertBy<&NeedInput::_name>( _listEnvironment, input );
+        VectorUtil::upsertBy<&NeedInput::_name>( _environments, input );
     }
 
     bool NeedsComponent::applyAction( const hashed_string& actionID, float32 age )
@@ -91,7 +91,7 @@ namespace sw
         if ( bIdle || isDecayOn( getOwner() ) == false )
             return;
         NeedEnvironment environment{};
-        environment._listInput = _listEnvironment;
+        environment._inputs = _environments;
         _needs.advance( *pCatalog, seconds / _secondsPerUnit, environment );
         // shortcut: 행동은 고른 순간 끝난다. 걸리는 시간 · 이동이 필요하면 행동을 AI(BehaviorTree)에 넘긴다.
         if ( _bAutonomy == SW_TRUE && _needs.getLowestRatio( *pCatalog ) < _autonomyThreshold )
@@ -138,7 +138,7 @@ namespace sw
         if ( pCatalog == nullptr )
             return; // 까닭은 `onBeginPlay` 가 알린다
         NeedEnvironment environment{};
-        environment._listInput = _listEnvironment;
+        environment._inputs = _environments;
         _needs.advance( *pCatalog, away.count() / _secondsPerUnit, environment );
     }
 
@@ -153,7 +153,7 @@ namespace sw
             _pCheckedEffects = pEffects; // 걸지 못하는 이펙트는 표를 처음 만났을 때 한 번 알린다
             for ( const NeedDef& need : catalog.getNeeds() )
             {
-                for ( const NeedLevelDef& stage : need._listStage )
+                for ( const NeedLevelDef& stage : need._stageList )
                 {
                     const shared_ptr<const AbilityEffectDef> pDef      = stage._effect.empty() ? nullptr : pEffects->findEffect( stage._effect );
                     const bool                               bUnusable = stage._effect.empty() == false && ( pDef == nullptr || pDef->_durationPolicy != EffectDurationPolicy::Infinite );
@@ -162,21 +162,21 @@ namespace sw
                 }
             }
         }
-        vector<hashed_string> listWanted;
+        vector<hashed_string> wantedList;
         for ( const NeedDef& need : catalog.getNeeds() )
         {
             const NeedLevelDef* pStage = _needs.findStage( catalog, need._id );
             if ( pStage != nullptr && pStage->_effect.empty() == false )
-                listWanted.push_back( pStage->_effect );
+                wantedList.push_back( pStage->_effect );
         }
         for ( const NeedDef& need : catalog.getNeeds() )
         {
-            for ( const NeedLevelDef& stage : need._listStage )
+            for ( const NeedLevelDef& stage : need._stageList )
             {
                 if ( stage._effect.empty() )
                     continue;
                 const ActiveEffectHandle handle  = pAbility->findActiveEffectByID( stage._effect );
-                const bool               bWanted = VectorUtil::contains( listWanted, stage._effect );
+                const bool               bWanted = VectorUtil::contains( wantedList, stage._effect );
                 if ( bWanted && handle.isValid() == false )
                 {
                     const shared_ptr<const AbilityEffectDef> pDef = pEffects->findEffect( stage._effect );

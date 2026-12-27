@@ -65,11 +65,11 @@ namespace sw
         /** @brief `_bRequireNonce` 면 티켓의 가운데 칸(nonce)을 꺼냅니다. 쪼개기는 안쪽 OIDC 와 같다(`OIDCLoginProvider::splitTicket`). */
         bool   tryGetServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
-        int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
+        int32  pollVerifications( vector<PlatformLoginVerification>& outVerifications ) override;
         void   update( UnixMilliseconds now ) override;
         bool   supportsRevocation() const override { return true; }
         uint64 submitRevocation( string_view linkSecret, UnixMilliseconds now ) override;
-        int32  pollRevocations( vector<PlatformLoginRevocation>& outListRevocation ) override;
+        int32  pollRevocations( vector<PlatformLoginRevocation>& outRevocations ) override;
 
         /** @brief 지금 쓸 client secret(JWT)을 반환합니다. 서명하지 못하면 빈 값입니다. 테스트가 봅니다. @p now 는 `iat` · `exp` 의 유닉스 시각입니다. */
         SecretText makeClientSecret( UnixMilliseconds now );
@@ -80,7 +80,7 @@ namespace sw
         void   submitExchange( PlatformLoginVerification verified, const SecretText& code );
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
-        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm );
+        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& forms );
         /** @brief 교환 · 철회 · client secret 이 쓰는 client id 입니다(`clientIDs` 의 첫 값). 설정 검사(`isValidSettings`)가 빈 목록을 막는다. */
         const string& getClientID() const;
 
@@ -94,7 +94,7 @@ namespace sw
         PendingRequestTable<uint64, PlatformLoginVerification> _innerVerifications; ///< 안쪽 OIDC 확인을 기다리는 티켓(안쪽 번호 → 인가 코드)이다
         EventBuffer<PlatformLoginVerification>                 _verificationBuffer;
         EventBuffer<PlatformLoginRevocation>                   _revocationBuffer;
-        vector<PlatformLoginVerification>                      _listInnerScratch;
+        vector<PlatformLoginVerification>                      _innerScratchList;
         PendingRequestTable<uint64, HTTPClientResponse>        _exchangeTable; ///< 애플 서버의 답을 기다리는 교환 · 철회 요청이다
         INetSecurityProvider*                                  _pSecurity;
         HTTPClient*                                            _pAppleHTTPClient;

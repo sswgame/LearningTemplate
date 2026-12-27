@@ -45,9 +45,9 @@ namespace sw
 
     CacheAccountPresence::CacheAccountPresence()
         : _lookupTable{}
-        , _mapAccountToIdentity{}
-        , _listDeferredLookup{}
-        , _listRefreshPending{}
+        , _accountToIdentity{}
+        , _deferredLookups{}
+        , _refreshPendingList{}
         , _settings{}
         , _pHost{ nullptr }
         , _pRelayLog{ nullptr }
@@ -67,7 +67,7 @@ namespace sw
         _pRelayLog  = &relayLog;
         _replyOwner = pHost->getCacheRouter().createReplySubscription();
         _serverID   = pHost->getServerBus()->getServerID();
-        for ( const auto& [accountID, identity] : _mapAccountToIdentity )
+        for ( const auto& [accountID, identity] : _accountToIdentity )
         {
             writeAccountEntries( identity, false );
         }
@@ -76,7 +76,7 @@ namespace sw
     void CacheAccountPresence::shutdown()
     {
         detach();
-        _mapAccountToIdentity.clear();
+        _accountToIdentity.clear();
     }
 
     void CacheAccountPresence::detach()
@@ -84,8 +84,8 @@ namespace sw
         _replyOwner.reset(); // 라우터에 맡긴 요청의 답이 이 객체를 부르지 않게 한다
         _pHost = nullptr;
         _lookupTable.discardAll();
-        _listDeferredLookup.clear();
-        _listRefreshPending.clear();
+        _deferredLookups.clear();
+        _refreshPendingList.clear();
     }
 
     void CacheAccountPresence::releaseSubscription( uint64 ownerID )
@@ -95,26 +95,26 @@ namespace sw
 
     void CacheAccountPresence::recordOnline( const AccountIdentity& identity )
     {
-        const auto identityIt          = _mapAccountToIdentity.find( identity._accountID );
-        const bool bDisplayNameChanged = identityIt != _mapAccountToIdentity.end() && identityIt->second._displayName != identity._displayName && _pHost != nullptr;
+        const auto identityIt          = _accountToIdentity.find( identity._accountID );
+        const bool bDisplayNameChanged = identityIt != _accountToIdentity.end() && identityIt->second._displayName != identity._displayName && _pHost != nullptr;
         if ( bDisplayNameChanged )
         {
             // 표시 이름이 바뀌었으면(연동) 이전 이름의 기록을 지운다. 내 것일 때만 지운다.
             const AccountIdentity& previous = identityIt->second;
             _pHost->getCacheRouter().submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( previous._displayName ) }.view(), makeNameValue( previous ) ) );
         }
-        _mapAccountToIdentity[identity._accountID] = identity;
+        _accountToIdentity[identity._accountID] = identity;
         if ( _pHost != nullptr )
             writeAccountEntries( identity, false );
     }
 
     void CacheAccountPresence::recordOffline( AccountID accountID )
     {
-        const auto identityIt = _mapAccountToIdentity.find( accountID );
-        if ( identityIt == _mapAccountToIdentity.end() )
+        const auto identityIt = _accountToIdentity.find( accountID );
+        if ( identityIt == _accountToIdentity.end() )
             return;
         const AccountIdentity identity = std::move( identityIt->second );
-        _mapAccountToIdentity.erase( identityIt );
+        _accountToIdentity.erase( identityIt );
         if ( _pHost == nullptr )
             return;
         // 내 것일 때만 지운다. 같은 계정이 다른 서버에 새로 접속했으면 그쪽 기록이 남는다.
@@ -131,20 +131,20 @@ namespace sw
         if ( ServicePeriodicJob::isPeriodDue( now, _nextRefresh, _settings._refreshInterval ) )
         {
             _nextRefresh = now + _settings._refreshInterval;
-            _listRefreshPending.clear();
-            _listRefreshPending.reserve( _mapAccountToIdentity.size() );
-            for ( const auto& [accountID, identity] : _mapAccountToIdentity )
+            _refreshPendingList.clear();
+            _refreshPendingList.reserve( _accountToIdentity.size() );
+            for ( const auto& [accountID, identity] : _accountToIdentity )
             {
-                _listRefreshPending.push_back( accountID );
+                _refreshPendingList.push_back( accountID );
             }
         }
         size_t budget = CacheAccountPresenceInternal::kRefreshBatchSize;
-        while ( budget > 0 && _listRefreshPending.empty() == false )
+        while ( budget > 0 && _refreshPendingList.empty() == false )
         {
-            const AccountID accountID = _listRefreshPending.back();
-            _listRefreshPending.pop_back();
-            const auto identityIt = _mapAccountToIdentity.find( accountID ); // 줄 선 뒤에 떠난 계정은 건너뛴다
-            if ( identityIt == _mapAccountToIdentity.end() )
+            const AccountID accountID = _refreshPendingList.back();
+            _refreshPendingList.pop_back();
+            const auto identityIt = _accountToIdentity.find( accountID ); // 줄 선 뒤에 떠난 계정은 건너뛴다
+            if ( identityIt == _accountToIdentity.end() )
                 continue;
             writeAccountEntries( identityIt->second, true );
             --budget;
@@ -196,7 +196,7 @@ namespace sw
             return 0;
         if ( _pHost == nullptr )
         {
-            _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, ReadResult::Invalid } ); // 캐시에 붙지 않아 접속 여부를 모른다
+            _deferredLookups.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, ReadResult::Invalid } ); // 캐시에 붙지 않아 접속 여부를 모른다
             return lookupID;
         }
         submitCache( CacheRequest::makeGet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( displayName ) }.view() ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
@@ -213,7 +213,7 @@ namespace sw
         {
             // 없는 계정은 접속해 있지 않다. 캐시에 붙지 않았으면 접속 여부를 모른다
             const ReadResult read = accountID == kInvalidAccountID ? ReadResult::Missing : ReadResult::Invalid;
-            _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, read } );
+            _deferredLookups.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, read } );
             return lookupID;
         }
         submitCache( CacheRequest::makeGet( PresenceAccountKey{ accountID }.view() ), [this, lookupID, accountID]( const CacheReply& reply )
@@ -306,9 +306,9 @@ namespace sw
     void CacheAccountPresence::deliverDeferred()
     {
         // 델리게이트 안에서 다시 찾기를 맡길 수 있다. 그래서 지금 목록을 분리한 뒤 답한다.
-        const vector<AccountPresenceResult> listLookup = std::move( _listDeferredLookup );
-        _listDeferredLookup.clear();
-        for ( const AccountPresenceResult& result : listLookup )
+        const vector<AccountPresenceResult> lookups = std::move( _deferredLookups );
+        _deferredLookups.clear();
+        for ( const AccountPresenceResult& result : lookups )
         {
             (void)_lookupTable.answer( result._requestID, result ); // 모르는 번호는 주인이 몫을 놓은 찾기다
         }
@@ -333,8 +333,8 @@ namespace sw
         const bool bMissingOrMoved = reply._result == ServiceStoreResult::NotFound || reply._result == ServiceStoreResult::Conflict;
         if ( bMissingOrMoved == false || _pHost == nullptr )
             return nullptr; // Ok 이므로 시한을 늘린 것이다
-        const auto identityIt = _mapAccountToIdentity.find( accountID );
-        return identityIt != _mapAccountToIdentity.end() ? &identityIt->second : nullptr;
+        const auto identityIt = _accountToIdentity.find( accountID );
+        return identityIt != _accountToIdentity.end() ? &identityIt->second : nullptr;
     }
 
     CacheValue CacheAccountPresence::makeServerValue() const

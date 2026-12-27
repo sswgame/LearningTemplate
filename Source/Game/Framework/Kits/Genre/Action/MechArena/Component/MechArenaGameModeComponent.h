@@ -51,7 +51,7 @@ namespace sw
         float3 _position{ 0.0f, 0.0f, 0.0f };
     };
 
-    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listAIState`) 원소로 실린다. */
+    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_aiStates`) 원소로 실린다. */
     REFLECT()
     struct MechArenaAIState
     {
@@ -125,7 +125,7 @@ namespace sw
         FUNCTION( Watch = "MechArena.DevelopPoints", Tooltip = "Unspent development points of the hangar" )
         int32 getUnlockPoints() const { return _hangar.getPoints(); }
         FUNCTION( Watch = "MechArena.SortieCount", Tooltip = "Mechs of the player deck that sortie in this match (owned ones)" )
-        int32 getSortieCount() const { return static_cast<int32>( _listSortie.size() ); }
+        int32 getSortieCount() const { return static_cast<int32>( _sorties.size() ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
         const LiveryDef* findPlayerLivery() const;
         FUNCTION( Watch = "MechArena.Livery", Tooltip = "Livery id painted on the player's current mech ('(none)' when unpainted)" )
@@ -178,9 +178,9 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Move Data", Tooltip = "Move catalog of the melee weapon slots (required)" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Player", DisplayName = "Player Deck", Tooltip = "Mech ids (catalog) the player can fly, the first one launches" )
-        vector<CatalogKey<MechDef>> _listPlayerMech{};
+        vector<CatalogKey<MechDef>> _playerMeches{};
         PROPERTY( Category = "Player", DisplayName = "Player Skills", Tooltip = "Skill ids (catalog) the player equips" )
-        vector<CatalogKey<MechSkillDef>> _listPlayerSkill{};
+        vector<CatalogKey<MechSkillDef>> _playerSkills{};
         PROPERTY( Category = "Hangar", DisplayName = "Development Tree File", Tooltip = "Skill tree catalog whose skill ids are mech ids; empty = the whole deck is owned" )
         AssetRef<SkillTreeCatalog> _hangarTreePath;
         PROPERTY( Category = "Hangar", DisplayName = "Development Tree", Tooltip = "Tree id inside the development tree file" )
@@ -192,9 +192,9 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
         float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Teams", DisplayName = "Allies", Tooltip = "Mech and spawn of each computer pilot on the player's team" )
-        vector<MechArenaPilotPlacement> _listAllyPlacement{};
+        vector<MechArenaPilotPlacement> _allyPlacements{};
         PROPERTY( Category = "Teams", DisplayName = "Enemies", Tooltip = "Mech and spawn of each enemy pilot" )
-        vector<MechArenaPilotPlacement> _listEnemyPlacement{};
+        vector<MechArenaPilotPlacement> _enemyPlacements{};
         PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05, Units = s )
         Duration _botThink{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
@@ -208,7 +208,7 @@ namespace sw
         PROPERTY( Category = "Computer", DisplayName = "Special Chance", Tooltip = "Chance to use the special weapon at a decision", Min = 0.0, Max = 1.0 )
         float32 _botSpecialChance{ 0.3f };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventType Sounds", Tooltip = "Sound event per MechArenaEventType; an empty value is silent (every key must be written)" )
-        EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
+        EnumArray<MechArenaEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<MechCatalog>         _pMechs;
         BoundAssetRef<WeaponCatalog>       _pWeapons;
@@ -218,7 +218,7 @@ namespace sw
         PROPERTY( Transient )
         MechHangar _hangar; ///< 판 상태가 아니라 플랫폼 클라우드 저장에 남는 소유
         PROPERTY( Transient )
-        vector<hashed_string> _listSortie; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
+        vector<hashed_string> _sorties; ///< 판을 열 때 정한 출격 덱. 판 상태는 덱을 기체 id 로 따로 싣는다
         PROPERTY( CustomState )
         optional<MechArenaSimulation> _simulation; ///< 열린 판만 있다. 읽을 때는 같은 설정 · 카탈로그로 다시 연 판에 읽는다(`optionalValue`)
         PROPERTY( RuntimeState )
@@ -226,9 +226,9 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        vector<MechArenaAIState> _listAIState{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
+        vector<MechArenaAIState> _aiStates{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
         PROPERTY( Transient )
-        vector<MechArenaEvent> _listEvent;
+        vector<MechArenaEvent> _events;
         PROPERTY( RuntimeState )
         MechInput _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
 

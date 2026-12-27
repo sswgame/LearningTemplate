@@ -34,7 +34,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "types", Required )
-        map<TextureType, TextureTypeRule> _mapType{};
+        map<TextureType, TextureTypeRule> _typeMap{};
     };
 
     namespace
@@ -51,7 +51,7 @@ namespace sw::editor
             uint32              _srgbDXGIFormat;
             TextureFormatUsage  _usage;
         };
-        constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
+        constexpr TextureImportFormatEntry kTextureImportFormatEntries[] = {
             {              TextureImportFormat::BC1, 71, 72,  TextureFormatUsage::Color},
             {              TextureImportFormat::BC3, 77, 78,  TextureFormatUsage::Color},
             {              TextureImportFormat::BC4, 80, 80,   TextureFormatUsage::Mask},
@@ -76,9 +76,9 @@ namespace sw::editor
         /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
         [[nodiscard]] const TextureImportFormatEntry& findFormatEntryInternal( TextureImportFormat format )
         {
-            const TextureImportFormatEntry* pEntry = VectorUtil::findBy<&TextureImportFormatEntry::_format>( kArrTextureImportFormatEntry, format );
+            const TextureImportFormatEntry* pEntry = VectorUtil::findBy<&TextureImportFormatEntry::_format>( kTextureImportFormatEntries, format );
             SW_ASSERT( pEntry != nullptr ); // 표는 열거자를 모두 담는다
-            return pEntry != nullptr ? *pEntry : kArrTextureImportFormatEntry[0];
+            return pEntry != nullptr ? *pEntry : kTextureImportFormatEntries[0];
         }
 
         /** @brief 고를 수 있는 쓰임 이름을 쉼표로 이은 글입니다(오류 글에 싣는다). */
@@ -88,7 +88,7 @@ namespace sw::editor
             const EnumInfo* const pTypeInfo = EnumNameCache::findEnumInfo<TextureType>();
             if ( pTypeInfo == nullptr )
                 return text;
-            StringUtil::appendJoined( text, pTypeInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+            StringUtil::appendJoined( text, pTypeInfo->_enumerators, ", ", []( const EnumeratorInfo& enumerator )
             { return enumerator._name.c_str(); } );
             return text;
         }
@@ -115,7 +115,7 @@ namespace sw::editor
     }
 
     TextureImportConfig::TextureImportConfig()
-        : _listTypeRule{}
+        : _typeRules{}
     {
     }
 
@@ -145,13 +145,13 @@ namespace sw::editor
         const EnumInfo* const pTypeInfo = EnumNameCache::findEnumInfo<TextureType>();
         SW_ASSERT( pTypeInfo != nullptr ); // `types` 의 키를 이 열거로 읽었다
         // 빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다.
-        const size_t typeCount = pTypeInfo->_listEnumerator.size();
-        _listTypeRule.reserve( typeCount );
+        const size_t typeCount = pTypeInfo->_enumerators.size();
+        _typeRules.reserve( typeCount );
         for ( size_t index = 0; index < typeCount; ++index )
         {
             const TextureType type  = static_cast<TextureType>( index );
-            const auto        found = file._mapType.find( type );
-            if ( found == file._mapType.end() )
+            const auto        found = file._typeMap.find( type );
+            if ( found == file._typeMap.end() )
             {
                 SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( type ) );
                 return false;
@@ -167,7 +167,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#", srgbError );
                 return false;
             }
-            _listTypeRule.push_back( std::move( rule ) );
+            _typeRules.push_back( std::move( rule ) );
         }
         SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigTypes", "TextureImportConfig 를 읽었습니다: 쓰임 %# 개.", typeCount );
         return true;
@@ -198,18 +198,18 @@ namespace sw::editor
     const TextureImportRule& TextureImportConfig::getTypeRule( TextureType type ) const
     {
         const size_t index = static_cast<size_t>( type );
-        SW_ASSERT( index < _listTypeRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readText`)
-        return _listTypeRule[index];
+        SW_ASSERT( index < _typeRules.size() ); // 읽은 설정은 모든 쓰임을 든다(`readText`)
+        return _typeRules[index];
     }
 
-    TextureImportRuleMatch TextureImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const
+    TextureImportRuleMatch TextureImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const
     {
         TextureImportRuleMatch                   match{};
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "TextureImportConfig override of '%#'", relativePath );
         const string_view    label = labelBuilder.view();
         JSONDocument         doc;
-        const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, doc );
+        const expected<void> built = AssetImportPathFilter::makeOverrideObject( overrides, doc );
         if ( built.has_value() == false )
         {
             match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
@@ -218,7 +218,7 @@ namespace sw::editor
         // 쓰임은 서술이 선언한다. 없거나 모르는 이름이면 파일 이름으로 짐작하지 않고 고를 쓰임을 적어 멈춘다.
         const JSONValue             typeValue = doc.getRoot().get( kTypeKey );
         const optional<TextureType> type      = typeValue.isString() ? tryParseEnum<TextureType>( typeValue.asString() ) : nullopt;
-        if ( type.has_value() == false || static_cast<size_t>( *type ) >= _listTypeRule.size() )
+        if ( type.has_value() == false || static_cast<size_t>( *type ) >= _typeRules.size() )
         {
             StringBuilder<>::appendFormatTo( match._error, "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kTypeKey, makeTypeListInternal() );
             return match;

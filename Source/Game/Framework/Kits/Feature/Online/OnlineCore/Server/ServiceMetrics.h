@@ -51,20 +51,20 @@ namespace sw
         template <typename TEnum>
         static vector<string> makeLabelNames()
         {
-            vector<string> listName;
+            vector<string> names;
             for ( const TEnum value : EnumRange<TEnum>{} )
             {
-                listName.push_back( StringUtil::toSnakeCase( getEnumName( value ), false ) );
+                names.push_back( StringUtil::toSnakeCase( getEnumName( value ), false ) );
             }
-            return listName;
+            return names;
         }
 
-        /** @brief @p listResultName 뒤에 공통 범주 라벨을 더해 등록합니다. */
-        void initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, vector<string> listResultName );
+        /** @brief @p resultNames 뒤에 공통 범주 라벨을 더해 등록합니다. */
+        void initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& methodNames, vector<string> resultNames );
 
     private:
-        vector<MetricCounter*>   _listRequestCounter; ///< 메서드 × 결과
-        vector<MetricHistogram*> _listLatency;        ///< 메서드
+        vector<MetricCounter*>   _requestCounters; ///< 메서드 × 결과
+        vector<MetricHistogram*> _latencies;       ///< 메서드
         MetricGauge*             _pPending;
         MetricGauge*             _pPendingPeak;
         int32                    _pendingPeakCount;

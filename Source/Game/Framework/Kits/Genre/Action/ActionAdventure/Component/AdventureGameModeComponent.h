@@ -374,7 +374,7 @@ namespace sw
         PROPERTY( Required, Category = "World", DisplayName = "Villager Schedule", Tooltip = "Daily schedule of the villagers (*.schedules.xml), driven by the relic clock" )
         AssetRef<ScheduleCatalog> _villagerSchedulePath;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventType Sounds", Tooltip = "Sound event per HealthEventType; an empty value is silent (every key must be written)" )
-        EnumArray<HealthEventType, hashed_string> _arrEventSound;
+        EnumArray<HealthEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
         hashed_string _coinSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )
@@ -430,15 +430,15 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _pendingCheckpoint; ///< 체크포인트(야영지)
         PROPERTY( Transient )
-        vector<QuestEvent> _listQuestEvent; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
+        vector<QuestEvent> _questEvents; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( Transient )
-        vector<AdventureElementEvent> _listElementEvent;
+        vector<AdventureElementEvent> _elementEvents;
         PROPERTY( Transient )
-        vector<AdventureDungeonEvent> _listDungeonEvent;
+        vector<AdventureDungeonEvent> _dungeonEvents;
         PROPERTY( Transient )
-        vector<WalletEvent> _listWalletEvent;
+        vector<WalletEvent> _walletEvents;
         PROPERTY( Transient )
-        vector<HealthEvent> _listHealthEvent;
+        vector<HealthEvent> _healthEvents;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )

@@ -101,7 +101,7 @@ namespace sw::editor
 
                 // 행은 살아 있는 바이트가 큰 태그부터다(`ProfilerViewModel::gatherMemory`).
                 const uint64 liveBytes = state._liveBytes;
-                for ( const ProfilerMemoryTagRow& row : state._listTag )
+                for ( const ProfilerMemoryTagRow& row : state._tagList )
                 {
                     const MemoryTag           tag   = row._tag;
                     const MemoryProfileStats& stats = row._stats;
@@ -152,7 +152,7 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
                 uint32 displayCount = 0;
-                for ( const LeakSpanEntry& entry : inoutReport._listEntry )
+                for ( const LeakSpanEntry& entry : inoutReport._entryList )
                 {
                     if ( displayCount++ >= LeakSpanReport::kDefaultMaxPrintedEntry )
                         break;
@@ -173,8 +173,8 @@ namespace sw::editor
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
             static void drawTopCallStacks( ProfilerMemoryViewState& inoutState )
             {
-                const vector<CallStackAllocationStats>& listTopStack = inoutState._listTopStack;
-                if ( listTopStack.empty() )
+                const vector<CallStackAllocationStats>& topStacks = inoutState._topStacks;
+                if ( topStacks.empty() )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
                     return;
@@ -186,7 +186,7 @@ namespace sw::editor
 
                 constexpr uint32 kMaxShownCallStack = 100;
                 uint32           displayCount       = 0;
-                for ( const CallStackAllocationStats& info : listTopStack )
+                for ( const CallStackAllocationStats& info : topStacks )
                 {
                     if ( displayCount++ >= kMaxShownCallStack )
                         break;
@@ -211,7 +211,7 @@ namespace sw::editor
                     if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str() } ) )
                     {
                         // 심볼 변환은 전역 잠금을 잡는다 — 표를 새로 뜰 때까지 글을 다시 쓴다.
-                        string& stackText = inoutState._mapStackText[info._stack._hash];
+                        string& stackText = inoutState._stackTextMap[info._stack._hash];
                         if ( stackText.empty() )
                             stackText = CallStackCapture::symbolize( info._stack );
                         ImGui::TextUnformatted( stackText.c_str() );
@@ -234,8 +234,8 @@ namespace sw::editor
         , _performance{}
         , _viewModel{}
         , _sceneState{}
-        , _arrScratchSeries{}
-        , _arrFilter{}
+        , _scratchSeriesArray{}
+        , _filters{}
         , _memoryState{}
         , _leakReport{}
     {
@@ -378,7 +378,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Frames" ) );
         const ScopedEditorID idScope( bTimeline ? "timelineFrames" : "callTreeFrames" );
-        for ( const uint32 frameChoice : ProfilerTimelineViewModel::kArrFrameChoice )
+        for ( const uint32 frameChoice : ProfilerTimelineViewModel::kFrameChoices )
         {
             fixed_string<constant::buffer::kMax16> label;
             formatstring( label, "%#", frameChoice );
@@ -419,13 +419,13 @@ namespace sw::editor
         drawTimelineToolbar();
 
         _timeline.collect();
-        const vector<ProfilerTimelineThread>& listDraw = _timeline.getDrawThreads();
-        if ( listDraw.empty() )
+        const vector<ProfilerTimelineThread>& draws = _timeline.getDrawThreads();
+        if ( draws.empty() )
         {
             ImGui::TextDisabled( "%s", bRecording ? "Waiting for frames..." : "Press Record to capture the last frames per thread, or Load Trace." );
             return;
         }
-        drawTimelineCanvas( listDraw );
+        drawTimelineCanvas( draws );
     }
 
     bool ProfilerPanel::openTraceInTimeline( EditorPanelCollectionSubsystem& panelManager, const AbsolutePath& path )
@@ -470,27 +470,27 @@ namespace sw::editor
         struct ProfilerThreadTracks final : IEditorTimelineTrackSource
         {
             const ProfilerTimelineViewModel&      _timeline;
-            const vector<ProfilerTimelineThread>& _listThread;
+            const vector<ProfilerTimelineThread>& _threads;
             float32                               _laneLines;    ///< 겹 하나의 높이(글자 줄)
             const ProfilerTimelineRect*           _pHoveredRect; ///< 마우스 아래 구간(없으면 nullptr)
 
-            ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, float32 laneLines )
+            ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& threads, float32 laneLines )
                 : _timeline{ timeline }
-                , _listThread{ listThread }
+                , _threads{ threads }
                 , _laneLines{ laneLines }
                 , _pHoveredRect{ nullptr }
             {
             }
 
-            int32   getRowCount() const override { return static_cast<int32>( _listThread.size() ); }
+            int32   getRowCount() const override { return static_cast<int32>( _threads.size() ); }
             float32 getRowHeightLines( int32 row ) const override { return static_cast<float32>( _timeline.getLaneCounts()[static_cast<size_t>( row )] ) * _laneLines; }
-            void    drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _listThread[static_cast<size_t>( row )]._name.c_str() ); }
-            void    collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& /*outListSection*/ ) override {}
+            void    drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _threads[static_cast<size_t>( row )]._name.c_str() ); }
+            void    collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outKeys*/, vector<EditorTimelineSection>& /*outSections*/ ) override {}
             void    onRowPressed( int32 /*row*/, const EditorTimelinePress& /*press*/ ) override {}
 
             void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
             {
-                const vector<ProfilerTimelineRect>& listRect   = _timeline.getRects();
+                const vector<ProfilerTimelineRect>& rects      = _timeline.getRects();
                 const uint32                        thread     = static_cast<uint32>( row );
                 const float32                       laneHeight = ( area._bottom - area._top ) / static_cast<float32>( _timeline.getLaneCounts()[static_cast<size_t>( row )] );
                 const float32                       inset      = ProfilerPanelInternal::kTimelineLabelInset.toScreen();
@@ -498,11 +498,11 @@ namespace sw::editor
                 const ImVec2                        mouse      = ImGui::GetMousePos();
                 ImDrawList*                         pDrawList  = ImGui::GetWindowDrawList();
                 // 배치는 스레드 순서로 채운다
-                auto it = VectorUtil::lowerBoundBy<&ProfilerTimelineRect::_threadIndex>( listRect, thread );
-                for ( ; it != listRect.end() && it->_threadIndex == thread; ++it )
+                auto it = VectorUtil::lowerBoundBy<&ProfilerTimelineRect::_threadIndex>( rects, thread );
+                for ( ; it != rects.end() && it->_threadIndex == thread; ++it )
                 {
                     const ProfilerTimelineRect&  rect  = *it;
-                    const ProfilerTimelineEvent& event = _listThread[rect._threadIndex]._listEvent[rect._eventIndex];
+                    const ProfilerTimelineEvent& event = _threads[rect._threadIndex]._events[rect._eventIndex];
                     const ImVec2                 minPoint{ area._left + rect._x0, area._top + static_cast<float32>( rect._depth ) * laneHeight };
                     const ImVec2                 maxPoint{ area._left + rect._x1, minPoint.y + laneHeight - 1.0f };
                     const utf8*                  pName     = _timeline.findSlotName( event._slot );
@@ -531,21 +531,21 @@ namespace sw::editor
         };
     } // namespace
 
-    void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& listThread, const ProfilerTimelineRect& hoveredRect )
+    void ProfilerPanel::drawTimelineTooltip( const vector<ProfilerTimelineThread>& threads, const ProfilerTimelineRect& hoveredRect )
     {
-        const ProfilerTimelineEvent& event   = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
+        const ProfilerTimelineEvent& event   = threads[hoveredRect._threadIndex]._events[hoveredRect._eventIndex];
         const utf8*                  pName   = _timeline.findSlotName( event._slot );
         const ScopedEditorPopup      tooltip = EditorInputGUI::beginTooltip();
         if ( tooltip.isOpen() == false )
             return;
         ImGui::TextUnformatted( pName != nullptr ? pName : "?" );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Depth", TextArgumentList().addDecimal( "endNanos", static_cast<float64>( static_cast<float64>( event.getDurationNanoseconds() ) / constant::time::kNanosecondsPerMicrosecond ), 1 ).addInteger( "depth", static_cast<int64>( event._depth ) ) ).c_str() );
-        ImGui::TextDisabled( "%s", listThread[hoveredRect._threadIndex]._name.c_str() );
+        ImGui::TextDisabled( "%s", threads[hoveredRect._threadIndex]._name.c_str() );
         // 같은 구간(같은 스레드, 같은 슬롯)의 횟수, 합계, 최대를 구한다. 어느 구간이 늘었는지 한눈에 볼 수 있다.
         uint32  sameCount{ 0 };
         float64 sameTotalUs{ 0.0 };
         float64 sameMaxUs{ 0.0 };
-        for ( const ProfilerTimelineEvent& other : listThread[hoveredRect._threadIndex]._listEvent )
+        for ( const ProfilerTimelineEvent& other : threads[hoveredRect._threadIndex]._events )
         {
             if ( other._slot != event._slot )
                 continue;
@@ -557,7 +557,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SameScopeHereX", TextArgumentList().addInteger( "sameCount", static_cast<int64>( sameCount ) ).addDecimal( "sameTotalUs", static_cast<float64>( sameTotalUs ), 1 ).addDecimal( "sameMaxUs", static_cast<float64>( sameMaxUs ), 1 ) ).c_str() );
     }
 
-    void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread )
+    void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& threads )
     {
         EditorTimeline timeline;
         timeline._pID            = "##profilerTimeline";
@@ -573,10 +573,10 @@ namespace sw::editor
         _timeline.layout( trackWidth );
 
         const float32              lineHeight = ImGui::GetTextLineHeight();
-        ProfilerThreadTracks       tracks{ _timeline, listThread, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
+        ProfilerThreadTracks       tracks{ _timeline, threads, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
         if ( tracks._pHoveredRect != nullptr )
-            drawTimelineTooltip( listThread, *tracks._pHoveredRect );
+            drawTimelineTooltip( threads, *tracks._pHoveredRect );
         if ( result._zoomFactor != 1.0f )
             _timeline.zoom( result._zoomAnchor * trackWidth, trackWidth, result._zoomFactor );
         if ( result._scrollDelta != 0.0 && span > 0.0 )
@@ -588,9 +588,9 @@ namespace sw::editor
         float32 maxMicro{ static_cast<float32>( constant::time::kMicrosecondsPerMillisecond ) };
         for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            if ( _capture.getHistory().copySeries( kArrFrameSeriesName[series], _arrScratchSeries[series] ) == false )
+            if ( _capture.getHistory().copySeries( kFrameSeriesNames[series], _scratchSeriesArray[series] ) == false )
                 continue;
-            for ( const float32 value : _arrScratchSeries[series] )
+            for ( const float32 value : _scratchSeriesArray[series] )
             {
                 maxMicro = MathUtil::max( maxMicro, value );
             }
@@ -598,35 +598,35 @@ namespace sw::editor
         const float32 maxMs = maxMicro / constant::time::kMicrosecondsPerMillisecond;
         for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
-            const utf8*      pSeriesName = kArrFrameSeriesName[series];
-            vector<float32>& listSeries  = _arrScratchSeries[series];
-            if ( listSeries.empty() )
+            const utf8*      pSeriesName = kFrameSeriesNames[series];
+            vector<float32>& seriesList  = _scratchSeriesArray[series];
+            if ( seriesList.empty() )
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoSamples", TextArgumentList().addText( "seriesName", pSeriesName ) ).c_str() );
                 continue;
             }
-            for ( float32& value : listSeries )
+            for ( float32& value : seriesList )
             {
                 value /= static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
             }
             fixed_string<constant::buffer::kMax64> overlay;
             formatTruncated( overlay, "%# %# ms", pSeriesName,
-                             Fmt( static_cast<float64>( listSeries.back() ), Format().precision( 2 ) ) );
+                             Fmt( static_cast<float64>( seriesList.back() ), Format().precision( 2 ) ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             StringBuilder<constant::buffer::kMax64> plotID; // 이름이 곧 ImGui id 라 자르지 않는다
             plotID.append( "##" );
             plotID.append( pSeriesName );
             EditorWidth::fill().applyToNextItem();
-            EditorWidgets::plotLines( plotID.c_str(), listSeries.data(), static_cast<int32>( listSeries.size() ), 0, overlay.c_str(), 0.0f,
+            EditorWidgets::plotLines( plotID.c_str(), seriesList.data(), static_cast<int32>( seriesList.size() ), 0, overlay.c_str(), 0.0f,
                                       maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, ProfilerPanelInternal::kScopePlotLines ) ) ) );
             // 그래프의 한 프레임을 누르면 테이블의 "Last" 가 그 프레임 값이 된다. 유니티 Profiler 의 프레임 선택과 같다. 선택한 프레임에는 세로줄을 그린다.
             const ImVec2  plotMin    = ImGui::GetItemRectMin();
             const ImVec2  plotMax    = ImGui::GetItemRectMax();
-            const float32 frameWidth = ( plotMax.x - plotMin.x ) / static_cast<float32>( listSeries.size() );
+            const float32 frameWidth = ( plotMax.x - plotMin.x ) / static_cast<float32>( seriesList.size() );
             if ( EditorInputGUI::wasItemClicked() && frameWidth > 0.0f )
             {
                 const int32 clicked   = static_cast<int32>( ( EditorInputGUI::getPointerState()._position._x - plotMin.x ) / frameWidth );
-                const int32 lastIndex = static_cast<int32>( listSeries.size() ) - 1;
+                const int32 lastIndex = static_cast<int32>( seriesList.size() ) - 1;
                 _capture.selectFrameOffset( static_cast<uint32>( lastIndex - MathUtil::clamp( clicked, 0, lastIndex ) ) );
             }
             EditorAutomationTags::recordFormat( "profiler.graph.%#", pSeriesName );
@@ -647,7 +647,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawScopeTable( ProfilerScopeType type )
     {
-        EditorWidgets::drawSearchField( "##profilerScopeFilter", _arrFilter, constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FilterScopesHint" ) );
+        EditorWidgets::drawSearchField( "##profilerScopeFilter", _filters, constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FilterScopesHint" ) );
         const bool            bCounter = type == ProfilerScopeType::Counter;
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
@@ -683,18 +683,18 @@ namespace sw::editor
                               pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
-        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( type, _arrFilter );
-        EditorVirtualList               list( static_cast<int32>( listRow.size() ) ); // 스코프 수만큼 줄이 늘어도 보이는 줄만 그린다
+        const vector<ProfilerScopeRow>& rows = _capture.syncRows( type, _filters );
+        EditorVirtualList               list( static_cast<int32>( rows.size() ) ); // 스코프 수만큼 줄이 늘어도 보이는 줄만 그린다
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const ProfilerScopeRow& row = listRow[static_cast<size_t>( rowIndex )];
+                const ProfilerScopeRow& row = rows[static_cast<size_t>( rowIndex )];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( row._name.c_str() );
-                const float64 arrValue[] = { row._last, row._average, row._p50, row._p99, row._max };
-                for ( const float64 value : arrValue )
+                const float64 values[] = { row._last, row._average, row._p50, row._p99, row._max };
+                for ( const float64 value : values )
                 {
                     ImGui::TableNextColumn();
                     if ( value < 0.0 )
@@ -708,7 +708,7 @@ namespace sw::editor
                 ImGui::Text( "%u", row._sampleCount );
             }
         }
-        if ( listRow.empty() )
+        if ( rows.empty() )
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -723,14 +723,14 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "AverageAvgMinMax", TextArgumentList().addDecimal( "averageFPS", static_cast<float64>( stats._averageFPS ), 1 ).addDecimal( "averageMs", static_cast<float64>( stats._averageMs ), 2 ).addDecimal( "minMs", static_cast<float64>( stats._minMs ), 2 ).addDecimal( "maxMs", static_cast<float64>( stats._maxMs ), 2 ) ).c_str() );
 
         EditorWidth::fill().applyToNextItem();
-        // ImGui 는 이어진 배열을 받으므로 링을 오래된 것부터 한 줄로 펴서 그린다(위 `_arrScratchSeries` 와 같다).
-        float32 arrFrameTime[ProfilerPerformanceViewModel::kHistoryCount];
+        // ImGui 는 이어진 배열을 받으므로 링을 오래된 것부터 한 줄로 펴서 그린다(위 `_scratchSeriesArray` 와 같다).
+        float32 frameTimes[ProfilerPerformanceViewModel::kHistoryCount];
         uint32  frameTimeCount{ 0 };
         for ( const float32 value : _performance.getHistory() )
         {
-            arrFrameTime[frameTimeCount++] = value;
+            frameTimes[frameTimeCount++] = value;
         }
-        EditorWidgets::plotLines( "##frameTime", arrFrameTime, static_cast<int32>( frameTimeCount ), 0,
+        EditorWidgets::plotLines( "##frameTime", frameTimes, static_cast<int32>( frameTimeCount ), 0,
                                   "Frame Time (ms)", 0.0f, ProfilerPanelInternal::kFrameGraphMaxMilliseconds, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, ProfilerPanelInternal::kFrameGraphLines ) ) ) );
 
         ImGui::Separator();
@@ -743,7 +743,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ScanAssets" ) } ) )
                 _performance.requestCatalogScan();
 
-            for ( const EditorAssetTypeCount& row : _performance.getTypeCounts()._listTypeCount )
+            for ( const EditorAssetTypeCount& row : _performance.getTypeCounts()._typeCounts )
             {
                 ImGui::BulletText( "%s: %zu", row._pLabel, row._count );
             }
@@ -770,13 +770,13 @@ namespace sw::editor
                 ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "TotalGameObjectsRoots", TextArgumentList().addInteger( "objectCount", static_cast<int64>( stats._objectCount ) ).addInteger( "rootCount", static_cast<int64>( stats._rootCount ) ) ).c_str() );
                 ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "TotalAttachedComponents", TextArgumentList().addInteger( "componentCount", static_cast<int64>( stats._componentCount ) ) ).c_str() );
 
-                if ( stats._listRow.empty() )
+                if ( stats._rows.empty() )
                 {
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "NoComponents" ) );
                 }
                 else if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "CompDistributionTable", { { "Component Type" }, { "Active Instances" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
                 {
-                    for ( const ProfilerComponentRow& row : stats._listRow )
+                    for ( const ProfilerComponentRow& row : stats._rows )
                     {
                         ImGui::TableNextRow();
                         ImGui::TableNextColumn();
@@ -815,7 +815,7 @@ namespace sw::editor
                                                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
             {
                 // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다. 크기 모름은 바이트 합에 넣지 않고 따로 센다.
-                for ( const ProfilerGPUMemoryRow& row : _gpuMemoryState._listRow )
+                for ( const ProfilerGPUMemoryRow& row : _gpuMemoryState._rows )
                 {
                     const RHIMemoryType       type  = row._type;
                     const RHIMemoryTypeStats& stats = row._stats;
@@ -927,18 +927,18 @@ namespace sw::editor
                                                                          EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        const vector<ProfilerCallNode>& listNode       = callTree.getNodes();
-        const vector<string>&           listThreadName = callTree.getThreadNames();
-        uint32                          shownThread    = ProfilerCallNode::kNoParent;
+        const vector<ProfilerCallNode>& nodes       = callTree.getNodes();
+        const vector<string>&           threadNames = callTree.getThreadNames();
+        uint32                          shownThread = ProfilerCallNode::kNoParent;
         for ( const uint32 root : callTree.getRoots() )
         {
-            const uint32 threadIndex = listNode[root]._threadIndex;
-            if ( threadIndex != shownThread && threadIndex < listThreadName.size() )
+            const uint32 threadIndex = nodes[root]._threadIndex;
+            if ( threadIndex != shownThread && threadIndex < threadNames.size() )
             {
                 shownThread = threadIndex;
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", listThreadName[threadIndex].c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", threadNames[threadIndex].c_str() );
             }
             drawCallTreeNode( root );
         }
@@ -947,8 +947,8 @@ namespace sw::editor
     void ProfilerPanel::drawCallTreeNode( uint32 nodeIndex )
     {
         const ProfilerCallTreeVisibleRange& callTree = _timeline.getCallTree();
-        const vector<ProfilerCallNode>&     listNode = callTree.getNodes();
-        const ProfilerCallNode&             node     = listNode[nodeIndex];
+        const vector<ProfilerCallNode>&     nodes    = callTree.getNodes();
+        const ProfilerCallNode&             node     = nodes[nodeIndex];
         if ( node._callCount == 0 ) // 창을 벗어난 프레임에서만 불린 경로 — 노드는 남지만 보이지 않는다
             return;
         const utf8* pName = _timeline.findSlotName( node._slot ); // 호출 트리는 살아 있는 녹화의 슬롯만 든다
@@ -973,7 +973,7 @@ namespace sw::editor
             ImGui::Text( "%u", node._callCount );
             if ( treeNode.isOpen() && bLeaf == false )
             {
-                for ( uint32 child = node._firstChild; child != ProfilerCallNode::kNoParent; child = listNode[child]._nextSibling )
+                for ( uint32 child = node._firstChild; child != ProfilerCallNode::kNoParent; child = nodes[child]._nextSibling )
                 {
                     drawCallTreeNode( child );
                 }

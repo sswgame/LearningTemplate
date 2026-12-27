@@ -22,7 +22,7 @@ namespace
     ModelImportUtil::ImportMesh makeQuad()
     {
         ModelImportUtil::ImportMesh mesh;
-        const float3                arrPosition[4] = {
+        const float3                positions[4] = {
             float3{0.0f, 0.0f, 0.0f},
             float3{1.0f, 0.0f, 0.0f},
             float3{1.0f, 0.0f, 1.0f},
@@ -31,20 +31,20 @@ namespace
         for ( uint32 index = 0; index < 4; ++index )
         {
             ModelImportUtil::ImportVertex vertex;
-            vertex._position   = arrPosition[index];
+            vertex._position   = positions[index];
             vertex._normal     = float3::UnitY;
             vertex._bHasNormal = index != 3;
-            mesh._listVertex.push_back( vertex );
+            mesh._vertexList.push_back( vertex );
         }
-        mesh._listIndex = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
-        mesh._listMorphName.push_back( hashed_string( "Lift" ) );
-        mesh._listMorphPosition.push_back( vector<float3>{
+        mesh._indexList = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
+        mesh._morphNames.push_back( hashed_string( "Lift" ) );
+        mesh._morphPositions.push_back( vector<float3>{
             float3{},
             float3{},
             float3{ 0.0f, 1.0f, 0.0f },
             float3{}
         } );
-        mesh._listMorphNormal.push_back( vector<float3>( 4, float3{} ) );
+        mesh._morphNormals.push_back( vector<float3>( 4, float3{} ) );
         return mesh;
     }
 } // namespace
@@ -58,15 +58,15 @@ SW_TEST_CASE( ModelImportGeometryTest, SharesVerticesWithNormalsInFirstUseOrder 
     MeshAssetData                     data;
     ModelImportGeometry::makeMeshDataInOrder( source, 0, data );
     // 삼각형 (0, 2, 1) → 정점 0 · 1 · 2 가 원본 0 · 2 · 1. 삼각형 (0, 3, 2) → 원본 0 · 2 는 나눠 쓰고 원본 3 은 노멀이 없어 새 정점 3 이다.
-    SW_REQUIRE_EQUAL( size_t{ 4 }, data._listVertex.size() );
-    SW_EXPECT_TRUE( data._listIndex == ( vector<uint32>{ 0, 1, 2, 0, 3, 1 } ) );
-    SW_EXPECT_NEAR( 1.0f, data._listVertex[1]._arrPosition[0], 1e-6f ); // 출력 1 = 원본 2 (1, 0, 1)
-    SW_EXPECT_NEAR( 1.0f, data._listVertex[1]._arrPosition[2], 1e-6f );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, data._vertexList.size() );
+    SW_EXPECT_TRUE( data._indexList == ( vector<uint32>{ 0, 1, 2, 0, 3, 1 } ) );
+    SW_EXPECT_NEAR( 1.0f, data._vertexList[1]._positionArray[0], 1e-6f ); // 출력 1 = 원본 2 (1, 0, 1)
+    SW_EXPECT_NEAR( 1.0f, data._vertexList[1]._positionArray[2], 1e-6f );
     // 노멀 없는 정점은 그 삼각형의 면 노멀(+Y — 감김이 위를 본다)을 받는다.
-    SW_EXPECT_NEAR( 1.0f, MathUtil::abs( data._listVertex[3]._arrNormal[1] ), 1e-5f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, data._listMorphTarget.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, data._listMorphTarget[0]._listDelta.size() );
-    SW_EXPECT_EQUAL( 1u, data._listMorphTarget[0]._listDelta[0]._vertexIndex ); // 원본 2 의 출력 정점
+    SW_EXPECT_NEAR( 1.0f, MathUtil::abs( data._vertexList[3]._normalArray[1] ), 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, data._morphTargets.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, data._morphTargets[0]._deltas.size() );
+    SW_EXPECT_EQUAL( 1u, data._morphTargets[0]._deltas[0]._vertexIndex ); // 원본 2 의 출력 정점
 }
 
 /**
@@ -91,13 +91,13 @@ SW_TEST_CASE( ModelImportGeometryTest, URIOutsideTheSourceTreeIsRefused )
  */
 SW_TEST_CASE( ModelImportGeometryTest, UniqueStemsAvoidGeneratedNames )
 {
-    unordered_set<string> uniqueUsedStem;
-    SW_EXPECT_EQUAL( string( "a" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
-    SW_EXPECT_EQUAL( string( "a_1" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
-    SW_EXPECT_EQUAL( string( "a_1_1" ), ModelImportUtil::makeUniqueStem( "a_1", uniqueUsedStem ) );
-    SW_EXPECT_EQUAL( string( "a_2" ), ModelImportUtil::makeUniqueStem( "a", uniqueUsedStem ) );
-    SW_EXPECT_EQUAL( string( "B" ), ModelImportUtil::makeUniqueStem( "B", uniqueUsedStem ) );
-    SW_EXPECT_EQUAL( string( "b_1" ), ModelImportUtil::makeUniqueStem( "b", uniqueUsedStem ) ); // 대소문자만 다르면 Windows 에서 한 파일이다
+    unordered_set<string> usedStemSet;
+    SW_EXPECT_EQUAL( string( "a" ), ModelImportUtil::makeUniqueStem( "a", usedStemSet ) );
+    SW_EXPECT_EQUAL( string( "a_1" ), ModelImportUtil::makeUniqueStem( "a", usedStemSet ) );
+    SW_EXPECT_EQUAL( string( "a_1_1" ), ModelImportUtil::makeUniqueStem( "a_1", usedStemSet ) );
+    SW_EXPECT_EQUAL( string( "a_2" ), ModelImportUtil::makeUniqueStem( "a", usedStemSet ) );
+    SW_EXPECT_EQUAL( string( "B" ), ModelImportUtil::makeUniqueStem( "B", usedStemSet ) );
+    SW_EXPECT_EQUAL( string( "b_1" ), ModelImportUtil::makeUniqueStem( "b", usedStemSet ) ); // 대소문자만 다르면 Windows 에서 한 파일이다
 }
 
 /**
@@ -106,12 +106,12 @@ SW_TEST_CASE( ModelImportGeometryTest, UniqueStemsAvoidGeneratedNames )
  */
 SW_TEST_CASE( ModelImportGeometryTest, MorphNormalDeltaIgnoresUniformScale )
 {
-    const float32 arrScaled[16]{ 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
-    const float3  scaled = ModelImportGeometry::transformNormal( arrScaled, float3{ 0.0f, 0.5f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
+    const float32 scaledArray[16]{ 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    const float3  scaled = ModelImportGeometry::transformNormal( scaledArray, float3{ 0.0f, 0.5f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
     SW_EXPECT_NEAR( 0.5f, scaled._y, 1e-4f );
     // Z 축 90 도 회전: X 가 Y 가 된다.
-    const float32 arrRotated[16]{ 0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
-    const float3  rotated = ModelImportGeometry::transformNormal( arrRotated, float3{ 0.25f, 0.0f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
+    const float32 rotatedArray[16]{ 0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    const float3  rotated = ModelImportGeometry::transformNormal( rotatedArray, float3{ 0.25f, 0.0f, 0.0f }, ModelImportGeometry::NormalVector::Delta );
     SW_EXPECT_NEAR( 0.25f, rotated._y, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, rotated._x, 1e-5f );
 }
@@ -122,14 +122,14 @@ SW_TEST_CASE( ModelImportGeometryTest, MorphNormalDeltaIgnoresUniformScale )
  */
 SW_TEST_CASE( ModelImportGeometryTest, OutOfRangeIndexFailsThePrimitive )
 {
-    uint32            arrIndex[6] = { 0, 1, 2, 0, 1, 0xFFFFFFFFu };
+    uint32            indexArray[6] = { 0, 1, 2, 0, 1, 0xFFFFFFFFu };
     cgltf_buffer      buffer{};
     cgltf_buffer_view view{};
     cgltf_accessor    indices{};
-    buffer.data            = arrIndex;
-    buffer.size            = sizeof( arrIndex );
+    buffer.data            = indexArray;
+    buffer.size            = sizeof( indexArray );
     view.buffer            = &buffer;
-    view.size              = sizeof( arrIndex );
+    view.size              = sizeof( indexArray );
     indices.component_type = cgltf_component_type_r_32u;
     indices.type           = cgltf_type_scalar;
     indices.count          = 3;
@@ -138,18 +138,18 @@ SW_TEST_CASE( ModelImportGeometryTest, OutOfRangeIndexFailsThePrimitive )
     cgltf_primitive primitive{};
     primitive.type    = cgltf_primitive_type_triangles;
     primitive.indices = &indices;
-    const float32 arrWorld[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+    const float32 worlds[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
 
     ModelImportUtil::ImportMesh mesh;
-    mesh._listVertex.resize( 6 );
-    SW_REQUIRE_TRUE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() );
+    mesh._vertexList.resize( 6 );
+    SW_REQUIRE_TRUE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, worlds, 3, 3, mesh ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indexList.size() );
 
-    view.size      = sizeof( arrIndex ) - sizeof( uint32 ) * 3;
-    buffer.data    = &arrIndex[3];
+    view.size      = sizeof( indexArray ) - sizeof( uint32 ) * 3;
+    buffer.data    = &indexArray[3];
     SW_EXPECT_LOG( "ModelImporter.GlTFIndexOutOfRange" );
-    SW_EXPECT_FALSE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, arrWorld, 3, 3, mesh ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._listIndex.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
+    SW_EXPECT_FALSE( ModelImportGeometry::appendPrimitiveTriangles( primitive, nullptr, worlds, 3, 3, mesh ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, mesh._indexList.size() ); // 앞 삼각형만 남고 감긴 삼각형은 더하지 않았다
 }
 
 SW_TEST_FILE_END()

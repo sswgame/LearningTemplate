@@ -42,44 +42,44 @@ namespace sw
         using Map = unordered_map<uint64, vector<string>>;
 
         /** @brief @p objectID 의 레이어를 정합니다. 비었으면 항목을 지웁니다. */
-        void set( uint64 objectID, vector<string> listLayer )
+        void set( uint64 objectID, vector<string> layers )
         {
             ++_revision;
-            if ( listLayer.empty() )
-                _mapLayer.erase( objectID );
+            if ( layers.empty() )
+                _layerMap.erase( objectID );
             else
-                _mapLayer[objectID] = std::move( listLayer );
+                _layerMap[objectID] = std::move( layers );
         }
         void erase( uint64 objectID )
         {
-            if ( _mapLayer.erase( objectID ) != 0 )
+            if ( _layerMap.erase( objectID ) != 0 )
                 ++_revision;
         }
         void clear()
         {
-            if ( _mapLayer.empty() )
+            if ( _layerMap.empty() )
                 return;
-            _mapLayer.clear();
+            _layerMap.clear();
             ++_revision;
         }
         /** @brief 표를 통째로 바꿉니다(되돌리기 · 플레이 복원). */
-        void assign( Map mapLayer )
+        void assign( Map layerMap )
         {
             ++_revision;
-            _mapLayer = std::move( mapLayer );
+            _layerMap = std::move( layerMap );
         }
         const vector<string>* find( uint64 objectID ) const
         {
-            const auto it = _mapLayer.find( objectID );
-            return it != _mapLayer.end() ? &it->second : nullptr;
+            const auto it = _layerMap.find( objectID );
+            return it != _layerMap.end() ? &it->second : nullptr;
         }
-        const Map& get() const { return _mapLayer; }
-        auto       begin() const { return _mapLayer.begin(); }
-        auto       end() const { return _mapLayer.end(); }
+        const Map& get() const { return _layerMap; }
+        auto       begin() const { return _layerMap.begin(); }
+        auto       end() const { return _layerMap.end(); }
         uint64     getRevision() const { return _revision; }
 
     private:
-        Map    _mapLayer{};
+        Map    _layerMap{};
         uint64 _revision{ 1 };
     };
 
@@ -113,12 +113,12 @@ namespace sw
         /** @brief 파일 id 의 오브젝트 id 입니다. 없으면 0 입니다. 그 오브젝트가 살아 있는지는 보지 않습니다. */
         uint64 findObjectID( uint64 fileID ) const;
         /** @brief 오브젝트 id → 파일 id 표입니다(저장이 훑는다). */
-        const ObjectSavedIDMap& getFileIDs() const { return _mapObjectIDToFileID; }
+        const ObjectSavedIDMap& getFileIDs() const { return _objectIDToFileID; }
 
     private:
-        ObjectSavedIDMap             _mapObjectIDToFileID;
-        ObjectSavedIDMap             _mapFileIDToObjectID;
-        unordered_map<uint64, uint8> _mapFileIDMark; ///< 파일 id → 넓은 id · 든 id 표시 비트(Scene.cpp `SceneFileIDMark`). 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
+        ObjectSavedIDMap             _objectIDToFileID;
+        ObjectSavedIDMap             _fileIDToObjectID;
+        unordered_map<uint64, uint8> _fileIDMarkMap; ///< 파일 id → 넓은 id · 든 id 표시 비트(Scene.cpp `SceneFileIDMark`). 집합 둘을 표 하나로 합쳐 헤더가 unordered_set 을 끌지 않는다
         uint64                       _maxUsedFileID{ 0 };
     };
 
@@ -170,26 +170,26 @@ namespace sw
             Failed,     ///< 잇지 못했다(오류를 남겼다) — 부르는 쪽이 지은 오브젝트를 내린다
         };
         /**
-         * @brief 스트리밍 셀 하나(@p listNode)를 씬 오브젝트 단위로 나눠 짓기 시작합니다(`SceneStreamingSubsystem` 이 부릅니다 — 언리얼 레벨 스트리밍의 시간 나눈 AddToWorld).
-         * @details @p listNode 는 짓기가 끝나거나 버려질 때까지 살아 있어야 합니다(배치가 씬 오브젝트를 가리킨다).
+         * @brief 스트리밍 셀 하나(@p nodes)를 씬 오브젝트 단위로 나눠 짓기 시작합니다(`SceneStreamingSubsystem` 이 부릅니다 — 언리얼 레벨 스트리밍의 시간 나눈 AddToWorld).
+         * @details @p nodes 는 짓기가 끝나거나 버려질 때까지 살아 있어야 합니다(배치가 씬 오브젝트를 가리킨다).
          */
-        [[nodiscard]] shared_ptr<CellBuild> beginCellBuild( const vector<SceneDocument::GameObjectNode>& listNode );
+        [[nodiscard]] shared_ptr<CellBuild> beginCellBuild( const vector<SceneDocument::GameObjectNode>& nodes );
         /**
          * @brief 셀을 이어 짓습니다. @p budget 이 다 차면 멈춥니다(무제한이면 끝까지). @p bForceProgress 면 예산이 다 찼어도 씬 오브젝트 하나는 짓습니다(멈추지 않게).
          * @details 남은 동안 지은 오브젝트는 드러나지 않는다(`GameObjectManager::stageGameObjects` — 병합 · 틱 · 시작 · 순회 밖, 등록은 셀이 미뤄 든다). 다 지으면 셀의 씬 오브젝트는 같은 셀이나
          *          늘 올라 있는 씬 오브젝트를 파일 id 로 가리키므로 지금 씬의 그 오브젝트를 배치에 기록해 잇고, 숨긴 것을 드러내 한 번에 등록한다 — 반쯤 지은 셀의 참조가 보이지 않는다(언리얼 레벨 가시성 단계).
-         *          지은 오브젝트 id(씬 오브젝트마다 하나, 부품 제외)를 @p inoutListObjectID 에 더한다 — 실패 · 버림에도 남아 부르는 쪽이 `unloadCell` 로 내린다.
+         *          지은 오브젝트 id(씬 오브젝트마다 하나, 부품 제외)를 @p inoutObjectIDs 에 더한다 — 실패 · 버림에도 남아 부르는 쪽이 `unloadCell` 로 내린다.
          */
-        [[nodiscard]] CellBuildResult continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, bool bForceProgress, vector<uint64>& inoutListObjectID );
+        [[nodiscard]] CellBuildResult continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, bool bForceProgress, vector<uint64>& inoutObjectIDs );
         /** @brief 셀 짓기(`continueCellBuild`)가 지은 오브젝트를 함께 내려가는 것(`collectCellGroup` — 중첩 프리팹 부품 · 붙은 자손)까지 지우고 파일 id · 프리팹 기록을 뺍니다. */
-        void unloadCell( const vector<uint64>& listObjectID );
+        void unloadCell( const vector<uint64>& objectIDs );
         /**
          * @brief 루트 @p root 와 자손을 셀 · 데이터 레이어 묶음 · 하위 레벨에서 빼고 늘 올라 있게 합니다 — 그 단위가 내려가도 남습니다(씬 전환을 넘는 오브젝트, `SceneSubsystem::markPersistent`).
          * @details 유니티 `DontDestroyOnLoad` 가 오브젝트를 원래 씬에서 떼어 내는 자리다. 뺀 뒤에도 파일 id 는 그대로다.
          */
         void releaseFromParts( GameObject& root );
         /**
-         * @brief 오브젝트(@p listObjectID — 셀 짓기가 지은 것 · 셀로 옮겨 온 것)의 지금 상태를 셀 씬 오브젝트로 씁니다(비우고 채웁니다). 스트리밍이 셀을 내리기 전 · 세이브에 실을 때 부르고, 다시 올릴 때 이것으로 짓는다(셀 상태 보존).
+         * @brief 오브젝트(@p objectIDs — 셀 짓기가 지은 것 · 셀로 옮겨 온 것)의 지금 상태를 셀 씬 오브젝트로 씁니다(비우고 채웁니다). 스트리밍이 셀을 내리기 전 · 세이브에 실을 때 부르고, 다시 올릴 때 이것으로 짓는다(셀 상태 보존).
          * @details 함께 내려가는 것(`collectCellGroup`: 중첩 프리팹 부품 · 플레이 중 붙인 자손)도 저마다 씬 오브젝트로 뜨고, 다시 지을 때 부품을 프리팹에서 다시 스폰하지 않는다 — 부품의 런타임 칸 · PROPERTY 밖 상태 · 지운 부품이
          *          그대로 돌아온다(언리얼 레벨 스트리밍은 차일드 액터도 레벨의 액터로 남긴다). 파일 id 가 없던 것은 여기서 받는다.
          *          저장과 같은 길이다(`serializeToDocument` 의 씬 오브젝트 쓰기) — 프리팹 씬 오브젝트는 원형과 다른 것만(`PrefabOverrides` 델타), 그 밖은 전체 상태를 적되 목적은 `SerializePurpose::Snapshot` 이다
@@ -198,19 +198,19 @@ namespace sw
          * @return 모든 오브젝트의 컴포넌트 상태(`ComponentStateCodec::captureObject`)를 떴으면 true 입니다. 못 뜬 오브젝트의 노드는 지우지 않고 `_bStateLost` 로 표시해 둔다 —
          *         내리는 쪽은 그 노드 뒤로 오브젝트를 지우므로 노드까지 빼면 오브젝트가 통째로 사라진다. 세이브에 싣는 쪽은 false 를 받으면 그 몫을 싣지 않는다.
          */
-        [[nodiscard]] bool captureCellNodes( const vector<uint64>& listObjectID, vector<SceneDocument::GameObjectNode>& outListNode );
+        [[nodiscard]] bool captureCellNodes( const vector<uint64>& objectIDs, vector<SceneDocument::GameObjectNode>& outNodes );
         /**
          * @brief 곧 내릴 오브젝트를 뜹니다 — 함께 내려가는 것마다 `GameObjectEvents::_unloading` 을 낸 뒤의 `captureCellNodes` 입니다. 내리는 쪽은 이것으로 뜨고 `unloadCell` 을 부릅니다.
          * @details 세이브에 싣는 뜨기(오브젝트가 남는다)만 `captureCellNodes` 를 바로 부른다. 상태를 못 뜬 오브젝트가 있어도 내림은 막지 않는다(막으면 내리는 쪽이 매 프레임 같은 오브젝트로 다시 시도해 오류만 쏟는다).
          *          그 노드가 `_bStateLost` 로 남아, 들고 있다가 세이브에 실을 때 거절된다(`SceneDocument::writeSavedNodes`).
          */
-        void captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::GameObjectNode>& outListNode );
+        void captureNodesForUnload( const vector<uint64>& objectIDs, vector<SceneDocument::GameObjectNode>& outNodes );
         /** @brief 씬 세계 시계가 흐른 시간입니다 — 상태를 떠 두고 내린 때를 적는다(스트리밍 셀 · 하위 레벨). */
         Duration getWorldTime() const;
         /** @brief 다시 지은 오브젝트에 내려가 있던 시간 @p away 를 넘깁니다(`ITimeCatchUp`). 0 이하면 할 일이 없습니다. */
-        void catchUpObjects( const vector<uint64>& listObjectID, GameSeconds away ) const;
+        void catchUpObjects( const vector<uint64>& objectIDs, GameSeconds away ) const;
         /** @brief 데이터 레이어 묶음의 씬 오브젝트를 이 씬에 더해 짓습니다(`SceneDataLayerSubsystem` 이 부릅니다). 셀과 같은 길이고, 프리팹을 찾지 못한 씬 오브젝트는 보관합니다(저장이 다시 쓴다). 내릴 때는 `unloadCell` 입니다. */
-        [[nodiscard]] bool instantiateLayerNodes( const vector<SceneDocument::GameObjectNode>& listNode, vector<uint64>& outListObjectID );
+        [[nodiscard]] bool instantiateLayerNodes( const vector<SceneDocument::GameObjectNode>& nodes, vector<uint64>& outObjectIDs );
         /**
          * @brief 처음 상태와 상관없이 모든 데이터 레이어를 켜고 @p doc 을 짓습니다(`instantiate`). 쿠커 · 저장의 기준 씬이 씁니다 — 모든 씬 오브젝트를 지어 봐야 상태 · 자리 · 참조를 안다.
          * @details 켜기와 짓기가 한 호출이다. 켜기를 따로 두면 빠뜨린 쿠커가 끈 레이어의 오브젝트를 조용히 빼고 굽는다.
@@ -249,29 +249,29 @@ namespace sw
             uint64 _fileID{ 0 };
         };
         /**
-         * @brief 세이브 복원이 매니저를 비우고 오브젝트를 다시 만든 뒤 부릅니다(`GameStateSnapshot::readEnvelope`). 사라진 오브젝트의 기록(파일 id · 프리팹 · 인스턴스 · 레이어)을 버리고 @p listFileID 의 파일 id 를 다시 붙입니다.
+         * @brief 세이브 복원이 매니저를 비우고 오브젝트를 다시 만든 뒤 부릅니다(`GameStateSnapshot::readEnvelope`). 사라진 오브젝트의 기록(파일 id · 프리팹 · 인스턴스 · 레이어)을 버리고 @p fileIDs 의 파일 id 를 다시 붙입니다.
          * @details 다른 실행의 세이브는 오브젝트가 새 id 를 받는다 — 다시 붙이지 않으면 스트리밍 셀이 늘 올라 있는 오브젝트를 파일 id 로 찾지 못한다(셀의 참조가 빈다).
          */
-        void rebindRestoredFileIDs( const vector<SavedFileID>& listFileID );
+        void rebindRestoredFileIDs( const vector<SavedFileID>& fileIDs );
         /**
          * @brief 오브젝트 @p objectID 에 바깥이 정한 파일 id @p fileID 를 붙입니다(런타임 하위 레벨의 앵커 — `SceneSubLevelSubsystem`, 이름에서 정한 넓은 id).
          * @return id 가 0 이거나 다른 살아 있는 오브젝트가 그 id 를 쓰면 false 입니다(붙이지 않는다). 막 만든(병합 전) 오브젝트에도 붙일 수 있다.
          */
         [[nodiscard]] bool assignFileID( uint64 objectID, uint64 fileID );
         /**
-         * @brief 오브젝트 없이 들게 된 씬 오브젝트 @p listNode 의 파일 id 를 알립니다(짓지 않은 레이어 묶음 · 스트리밍 셀). 새 오브젝트의 파일 id 가 이와 겹치지 않습니다.
+         * @brief 오브젝트 없이 들게 된 씬 오브젝트 @p nodes 의 파일 id 를 알립니다(짓지 않은 레이어 묶음 · 스트리밍 셀). 새 오브젝트의 파일 id 가 이와 겹치지 않습니다.
          * @details 겹치면 그 씬 오브젝트가 오를 때 참조가 엉뚱한 오브젝트에 붙는다. 인스턴스 멤버의 넓은 id 는 세지 않는다(`SceneDocument::computeMaxFileID`).
          *          그 파일 id 들은 오브젝트가 다시 설 때까지 "내려가 있음" 으로 답한다(`isFileIDHeld`).
          */
-        void recordHeldFileIDs( const vector<SceneDocument::GameObjectNode>& listNode );
+        void recordHeldFileIDs( const vector<SceneDocument::GameObjectNode>& nodes );
         /**
-         * @brief 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 파일 id @p listFileID(`StreamingCell::_listFileID`)를 알립니다. 새 파일 id 는 @p maxFileID 보다 크다.
+         * @brief 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 파일 id @p fileIDs(`StreamingCell::_fileIDs`)를 알립니다. 새 파일 id 는 @p maxFileID 보다 크다.
          * @param maxFileID 셀 씬 오브젝트의 가장 큰 파일 id(`SceneDocument::_maxCellFileID`, 인스턴스 멤버의 넓은 id 는 세지 않은 값)
          */
-        void recordHeldFileIDs( const vector<uint64>& listFileID, uint64 maxFileID )
+        void recordHeldFileIDs( const vector<uint64>& fileIDs, uint64 maxFileID )
         {
             _fileIDTable.recordUsed( maxFileID );
-            for ( const uint64 fileID : listFileID )
+            for ( const uint64 fileID : fileIDs )
             {
                 _fileIDTable.recordHeld( fileID );
             }
@@ -281,10 +281,10 @@ namespace sw
         /** @brief 파일 id 의 살아 있는 오브젝트 id 입니다. 이 씬에 없으면(지운 오브젝트 · 내려간 스트리밍 셀) 0 입니다. */
         [[nodiscard]] uint64 findObjectIDByFileID( uint64 fileID ) const;
         /**
-         * @brief 파일 id 의 오브젝트가 이미 살아 있는 노드를 @p inoutListNode 에서 뺍니다. 셀 · 하위 레벨을 다시 지을 때 부릅니다. @p keepFileID(하위 레벨 앵커)는 남깁니다.
+         * @brief 파일 id 의 오브젝트가 이미 살아 있는 노드를 @p inoutNodes 에서 뺍니다. 셀 · 하위 레벨을 다시 지을 때 부릅니다. @p keepFileID(하위 레벨 앵커)는 남깁니다.
          * @details 들고 나간 오브젝트는 같은 파일 id 로 살아 있다. 문서를 다시 읽어 또 지으면 둘이 된다(언리얼 월드 파티션처럼 액터 id 하나에 개체 하나).
          */
-        void removeLiveNodes( vector<SceneDocument::GameObjectNode>& inoutListNode, uint64 keepFileID = 0 ) const;
+        void removeLiveNodes( vector<SceneDocument::GameObjectNode>& inoutNodes, uint64 keepFileID = 0 ) const;
         /** @brief 파일 id 의 씬 오브젝트가 오브젝트 없이 들려 있으면(짓지 않은 레이어 · 내려간 셀 · 짓지 않은 하위 레벨) true 입니다. 지운 오브젝트와 가른다(`GameObjectReference::resolveInScene`). */
         [[nodiscard]] bool isFileIDHeld( uint64 fileID ) const { return _fileIDTable.isHeld( fileID ); }
 
@@ -322,7 +322,7 @@ namespace sw
         /** @brief 씬 오브젝트가 스폰된 프리팹 에셋 경로와 판(`PlacedPrefab::_sourceHash`)을 설정합니다. 경로를 비우면 연결을 끊습니다. */
         void setGameObjectPrefabPath( uint64 objectID, string_view prefabPath, uint64 sourceHash );
         /** @brief 씬 오브젝트의 데이터 레이어를 바꿉니다(에디터). 다음 저장에 적힙니다. 인스턴스 멤버는 바꾸지 않고 false 입니다 — 레이어는 파일의 씬 오브젝트에 붙는다. */
-        [[nodiscard]] bool setGameObjectDataLayers( uint64 objectID, vector<string> listLayer );
+        [[nodiscard]] bool setGameObjectDataLayers( uint64 objectID, vector<string> layers );
 
         /**
          * @brief 월드 원점입니다 — 오브젝트의 자리는 이 원점 기준 로컬이다(절대 = 로컬 + 원점). 처음은 0 이다. 서버 · 세이브 · 쿠킹본 · 셀 격자는 절대 좌표다.
@@ -358,7 +358,7 @@ namespace sw
          * @brief 컴포넌트의 에셋 경로 칸이 가리키는 미리 읽을 에셋을 모읍니다(비우고 채운다, `ScenePreloadList::collect`). 쿠커가 굽는 목록과 같은 모음입니다.
          * @details 쿠킹 목록이 없는 실행(소스 Dev)은 비동기 로드 워커가 지은 씬에서 불러 그 자리를 채운다(`SceneSubsystem::loadSceneAsyncJob`).
          */
-        void collectPreloadAssetPaths( vector<string>& outListPath ) const;
+        void collectPreloadAssetPaths( vector<string>& outPaths ) const;
         /** @brief 만들 때 받은 엔진 서비스 묶음입니다. */
         const SceneEngineSubsystems& getSceneEngineSubsystems() const { return _services; }
         /** @brief 씬 기본 머티리얼입니다(MaterialCache 에서 빌린 포인터, 소유하지 않음). */
@@ -379,25 +379,25 @@ namespace sw
         /** @brief 씬 인스턴스 앵커면 넣은 씬의 에셋 id 입니다(없으면 빈 문자열). */
         string_view getSceneInstancePath( uint64 objectID ) const;
         /** @brief 씬 인스턴스 멤버면 true 입니다. */
-        bool isSceneInstanceMember( uint64 objectID ) const { return _mapInstanceMember.find( objectID ) != _mapInstanceMember.end(); }
+        bool isSceneInstanceMember( uint64 objectID ) const { return _instanceMemberMap.find( objectID ) != _instanceMemberMap.end(); }
         /** @brief 씬 인스턴스 멤버면 자기를 펼친 앵커의 오브젝트 id 입니다. 멤버가 아니거나 앵커가 없으면 0 입니다. */
         [[nodiscard]] uint64 findInstanceAnchorObjectID( uint64 objectID ) const;
         /** @brief 씬 오브젝트가 붙은 데이터 레이어입니다(인스턴스 멤버는 앵커의 것을 더한 것). 없으면 nullptr 입니다. */
         const vector<string>* findGameObjectDataLayers( uint64 objectID ) const;
         /** @brief 데이터 레이어 @p name 에 붙은, 지금 지어진 오브젝트를 모읍니다(비우고 채웁니다). */
-        void collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const;
+        void collectObjectsOnDataLayer( string_view name, vector<uint64>& outObjectIDs ) const;
         /** @brief 데이터 레이어마다 지금 지어진 오브젝트 수를 한 번 훑어 셉니다(비우고 채웁니다). 레이어 수만큼 `collectObjectsOnDataLayer` 를 부르면 레이어 수 × 오브젝트 수가 든다. */
-        void countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const;
+        void countObjectsPerDataLayer( unordered_map<string, uint32>& outCountMap ) const;
         /** @brief 오브젝트 · 레이어 표의 개정 번호입니다(1 부터, 바뀔 때만 오른다). 같으면 `countObjectsPerDataLayer` 의 결과도 같다. */
         uint64 getObjectDataLayerRevision() const { return _objectDataLayerTable.getRevision(); }
         /** @brief 씬 상속의 부모입니다(루트의 `_base`). 없으면 빈 문자열입니다. */
         const string& getBaseScenePath() const { return _baseScenePath; }
         /**
-         * @brief 씬이 조립 기록으로 든 에셋 경로(씬 상속의 부모 · 씬 인스턴스 앵커의 씬 · 씬 오브젝트의 프리팹 · 못 지은 씬 오브젝트의 프리팹 · 씬)를 @p mapOldToNew(옛 id → 새 id)로 바꿉니다. 바꾼 수입니다.
+         * @brief 씬이 조립 기록으로 든 에셋 경로(씬 상속의 부모 · 씬 인스턴스 앵커의 씬 · 씬 오브젝트의 프리팹 · 못 지은 씬 오브젝트의 프리팹 · 씬)를 @p oldToNew(옛 id → 새 id)로 바꿉니다. 바꾼 수입니다.
          * @details 에셋 리다이렉트를 런타임 메모리에 반영하는 일이라 에디터 옮기기와 런타임 핫 리로드가 같이 쓴다(언리얼 CoreRedirects 가 로드된 객체에 적용되는 자리).
          *          오브젝트 상태(컴포넌트 칸)는 부르는 쪽이 리플렉션으로 고친다 — 씬은 오브젝트 상태의 형식을 모른다.
          */
-        uint32 remapAssetPaths( const unordered_map<string, string>& mapOldToNew );
+        uint32 remapAssetPaths( const unordered_map<string, string>& oldToNew );
 
         /** @brief 씬 인스턴스 멤버 하나의 기록입니다. */
         struct InstanceMember
@@ -412,12 +412,12 @@ namespace sw
         {
             SceneSettings                                        _sceneSettings{};
             string                                               _baseScenePath;
-            unordered_map<uint64, string>                        _mapSceneInstancePath;
-            unordered_map<uint64, InstanceMember>                _mapInstanceMember;
-            unordered_map<uint64, vector<string>>                _mapObjectDataLayer;
+            unordered_map<uint64, string>                        _sceneInstancePathMap;
+            unordered_map<uint64, InstanceMember>                _instanceMemberMap;
+            unordered_map<uint64, vector<string>>                _objectDataLayerMap;
             SceneFileIDTable                                     _fileIDTable;
-            vector<SceneDocument::GameObjectNode>                _listUnresolvedGameObject;
-            unordered_map<uint64, SceneDocument::GameObjectNode> _mapStateHeldNode;
+            vector<SceneDocument::GameObjectNode>                _unresolvedGameObjects;
+            unordered_map<uint64, SceneDocument::GameObjectNode> _stateHeldNodeMap;
             SceneDataLayerState                                  _dataLayers;
             SubLevelSnapshot                                     _subLevels;
             double3                                              _worldOrigin{};
@@ -447,13 +447,13 @@ namespace sw
          * @brief 맨 위 앵커의 파일 id 마다 멤버에 덮어쓴 것(`<Part>` 항목)을 모읍니다(비우고 채웁니다).
          * @details 살아 있는 멤버는 내부 씬을 임시로 지어 같은 직렬화기로 쓴 상태와 비교합니다(프리팹 원형 `makeBaseState` 와 같은 까닭 — 손으로 쓴 글과 비교하면 값이 같아도 다르다).
          *          올리지 않은 멤버(끈 레이어 · 프리팹을 못 찾음)는 읽은 값을 그대로 다시 적습니다.
-         * @param mapNestedPart 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
+         * @param nestedPartMap 멤버마다 프리팹 부품에 덮어쓴 것입니다(오브젝트 id). 멤버의 항목 안에 함께 적습니다.
          */
-        void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& mapNestedPart, unordered_map<uint64, vector<PrefabPartOverride>>& outMapAnchorPart );
+        void collectSceneInstanceParts( const unordered_map<uint64, vector<PrefabPartOverride>>& nestedPartMap, unordered_map<uint64, vector<PrefabPartOverride>>& outAnchorPartMap );
         /** @brief 살아 있는 값이 없어 읽은 원문을 그대로 다시 쓸 씬 오브젝트를 모읍니다(비우고 채운다). 짓지 않은 레이어 묶음, 프리팹을 찾지 못한 것, 살아 있는 상태 보관 원문 순서입니다. */
-        void collectDocumentOnlyNodes( vector<const SceneDocument::GameObjectNode*>& outListNode ) const;
+        void collectDocumentOnlyNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const;
         /** @brief 상태를 얹지 못해 원문을 보관한 씬 오브젝트 중 그 파일 id 의 오브젝트가 지금 살아 있는 것을 파일 id 순서로 모읍니다(비우고 채웁니다). */
-        void collectLiveStateHeldNodes( vector<const SceneDocument::GameObjectNode*>& outListNode ) const;
+        void collectLiveStateHeldNodes( vector<const SceneDocument::GameObjectNode*>& outNodes ) const;
         /** @brief `instantiateNodes` 가 짓는 조각의 종류입니다. */
         ENUM()
         enum class NodeBuild : uint8
@@ -464,26 +464,26 @@ namespace sw
         };
         /**
          * @brief 씬 오브젝트 목록을 한 배치로 지어 이 씬에 더합니다(`instantiate` · `instantiateLayerNodes` 의 본문). 문서 · 레이어 묶음 · 펼친 인스턴스가 이 길이고, 셀은 같은 단계(`instantiateGameObjectNode` · `finishNodeBuild`)를 프레임에 나눈다(`continueCellBuild`).
-         * @param pOutListObjectID 주면 지은 오브젝트 id 를 더합니다(씬 오브젝트마다 하나, 중첩 프리팹 부품 제외).
+         * @param pOutObjectIDs 주면 지은 오브젝트 id 를 더합니다(씬 오브젝트마다 하나, 중첩 프리팹 부품 제외).
          */
-        [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::GameObjectNode>& listNode, NodeBuild build, vector<uint64>* pOutListObjectID, const StopToken& stopToken );
+        [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::GameObjectNode>& nodes, NodeBuild build, vector<uint64>* pOutObjectIDs, const StopToken& stopToken );
         /** @brief 짓는 배치 하나의 상태입니다(배치 · 프리팹 원형 · 프리팹 씬 오브젝트). 정의는 Scene.cpp. */
         struct NodeBuildContext;
         /**
-         * @brief @p listObjectID 와 함께 내려가는 오브젝트를 모읍니다(비우고 채웁니다 — 앞이 @p listObjectID, 뒤가 중첩 프리팹 부품과 붙은 자손).
+         * @brief @p objectIDs 와 함께 내려가는 오브젝트를 모읍니다(비우고 채웁니다 — 앞이 @p objectIDs, 뒤가 중첩 프리팹 부품과 붙은 자손).
          * @details 뜨는 쪽(`captureCellNodes`)과 지우는 쪽(`unloadCell`)이 같은 것을 본다 — 뜨지 않고 지우면 그 오브젝트를 잃고, 지우지 않으면 기록이 남는다.
          */
-        void collectCellGroup( const vector<uint64>& listObjectID, vector<uint64>& outListObjectID ) const;
+        void collectCellGroup( const vector<uint64>& objectIDs, vector<uint64>& outObjectIDs ) const;
         /** @brief 배치가 자기에게 없는 파일 id 를 이 씬에 묻게 합니다 — 셀 · 레이어 묶음이 늘 올라 있는 씬 오브젝트를 파일 id 로 가리킨다. 가리킨 것만 찾아 씬 크기와 무관하다. */
         void registerReferenceResolver( NodeBuildContext& context ) const;
         /** @brief 파일 id(0 이면 이름)의 살아 있는 오브젝트입니다. 이름은 파일 id 를 가진 오브젝트만 받습니다(저장된 이름은 파일 안의 것만 뜻한다). 없으면 nullptr 입니다. */
         GameObject* findReferenceTarget( uint64 fileID, const hashed_string& name ) const;
         /** @brief 씬 오브젝트 하나의 오브젝트를 만들고 상태를 배치에 읽습니다(연결은 `finishNodeBuild`). 프리팹을 찾지 못하면 만들지 않습니다. */
-        void instantiateGameObjectNode( const SceneDocument::GameObjectNode& gameObjectNode, NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID );
+        void instantiateGameObjectNode( const SceneDocument::GameObjectNode& gameObjectNode, NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutObjectIDs );
         /** @brief 배치를 잇고(부착 · 핸들), 인스턴스 멤버를 앵커에 붙이고, 중첩 프리팹 부품을 스폰한 뒤 병합합니다. 잇지 못하면 오류를 남기고 false 입니다. */
-        /** @brief 떠 둔 씬 오브젝트(@p listNode)의 PROPERTY 밖 컴포넌트 상태를 다시 지은 오브젝트에 돌려줍니다(등록을 마친 뒤). */
-        void               restoreComponentStates( const vector<SceneDocument::GameObjectNode>& listNode, const NodeBuildContext& context ) const;
-        [[nodiscard]] bool finishNodeBuild( const vector<SceneDocument::GameObjectNode>& listNode, NodeBuildContext& context );
+        /** @brief 떠 둔 씬 오브젝트(@p nodes)의 PROPERTY 밖 컴포넌트 상태를 다시 지은 오브젝트에 돌려줍니다(등록을 마친 뒤). */
+        void               restoreComponentStates( const vector<SceneDocument::GameObjectNode>& nodes, const NodeBuildContext& context ) const;
+        [[nodiscard]] bool finishNodeBuild( const vector<SceneDocument::GameObjectNode>& nodes, NodeBuildContext& context );
 
         /** @brief 컴포넌트 핸들로 카메라를 다시 찾습니다. */
         CameraComponent* resolveCamera( TComponentHandle<CameraComponent> handle ) const;
@@ -500,24 +500,24 @@ namespace sw
         unique_ptr<GameObjectManager> _objectManager;
         Material*                     _pMaterial;
         /** @brief 놓인 인스턴스의 오브젝트 id → 프리팹 기록입니다. */
-        unordered_map<uint64, PlacedPrefab> _mapPrefabSource;
+        unordered_map<uint64, PlacedPrefab> _prefabSourceMap;
         string                              _baseScenePath;        ///< 씬 상속의 부모(문서에서 읽고 저장이 차이로 쓴다)
-        unordered_map<uint64, string>       _mapSceneInstancePath; ///< 앵커 오브젝트 id → 넣은 씬
+        unordered_map<uint64, string>       _sceneInstancePathMap; ///< 앵커 오브젝트 id → 넣은 씬
         /** @brief 멤버 오브젝트 id → 기록입니다. 프리팹 경로표처럼 오브젝트 id 로 들고 있어 되돌리기 · 플레이 복원이 같은 id 로 돌아오면 그대로 맞습니다. */
-        unordered_map<uint64, InstanceMember> _mapInstanceMember;
-        GameObjectDataLayerTable              _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`GameObjectNode::_listDataLayer`)
+        unordered_map<uint64, InstanceMember> _instanceMemberMap;
+        GameObjectDataLayerTable              _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`GameObjectNode::_dataLayerList`)
         /**
          * @brief 런타임 오브젝트 id → 파일 id 입니다. 읽을 때 씬 오브젝트의 id 로 채우고 저장 때 없는 것을 새로 줍니다(`collectSavedIDMap`).
          * @details 새 id 를 주는 함수(저장 · 셀 뜨기 · 참조 만들기)는 const 가 아니다 — 준 id 가 다음 저장 · 참조에 남는 씬 상태라서다.
          */
         SceneFileIDTable                      _fileIDTable;
-        vector<SceneDocument::GameObjectNode> _listUnresolvedGameObject; ///< 프리팹을 찾지 못한 씬 오브젝트(문서 그대로, 저장 때 다시 써 넣는다)
+        vector<SceneDocument::GameObjectNode> _unresolvedGameObjects; ///< 프리팹을 찾지 못한 씬 오브젝트(문서 그대로, 저장 때 다시 써 넣는다)
         /**
          * @brief 상태 · 덮어쓰기를 얹지 못한 씬 오브젝트의 파일 id → 읽은 씬 오브젝트입니다. 오브젝트는 남기되 저장은 오브젝트 대신 이 원문을 쓴다(일부 칸이 빠진 오브젝트를 쓰면 그 칸이 파일에서 사라진다).
          * @details 원문은 씬 파일의 것이라 오브젝트 id 가 아니라 파일 id 로 든다. 레이어를 껐다 켜거나 세이브를 읽어 오브젝트를 다시 만들어도 같은 파일 id 의 오브젝트에 그대로 붙는다.
          *          세이브에는 싣지 않는다(언리얼 · 유니티 세이브도 레벨 에셋의 데이터는 싣지 않고 에셋에서 다시 읽는다).
          */
-        unordered_map<uint64, SceneDocument::GameObjectNode> _mapStateHeldNode;
+        unordered_map<uint64, SceneDocument::GameObjectNode> _stateHeldNodeMap;
         uint8                                                _bRegistrationHeld   : 1; ///< `deferRegistration` 이 쥔 미루기가 남았다(`finishHeldRegistration` 이 놓는다)
         uint8                                                _bBuildAllDataLayers : 1; ///< `instantiateAllDataLayers` — 쿠커의 씬
         TComponentHandle<CameraComponent>                    _activeGameCamera;        ///< 마지막 `resolveActiveGameCamera` 가 고른 카메라(렌더 쪽이 O(1) 로 읽는다)

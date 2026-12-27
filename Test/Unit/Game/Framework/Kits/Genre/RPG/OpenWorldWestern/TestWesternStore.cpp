@@ -46,7 +46,7 @@ namespace
             , _rules{}
         {
             _rules._bagItem           = name( "burlap_sack" );
-            _rules._listStyleCategory = { name( "Hair" ) };
+            _rules._styleCategories = { name( "Hair" ) };
             SW_EXPECT_TRUE( _items.loadFromDetachedText( kItemXML, "WesternStoreTest" ) );
             SW_EXPECT_TRUE( _shops.loadFromDetachedText( kShopXML, "WesternStoreTest" ) );
             _wallet.add( name( "Dollar" ), 20 );

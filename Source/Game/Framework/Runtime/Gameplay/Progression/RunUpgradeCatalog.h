@@ -62,13 +62,13 @@ namespace sw
         PROPERTY()
         hashed_string _replaces{}; ///< 진화가 대신하는 선택지
         PROPERTY( Name = "requires" )
-        vector<SkillRank> _listRequirement{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
+        vector<SkillRank> _requirements{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
         PROPERTY( Name = "excludes" )
-        vector<hashed_string> _listExclude{}; ///< 하나라도 가졌으면 나오지 않는다
+        vector<hashed_string> _excludes{}; ///< 하나라도 가졌으면 나오지 않는다
         PROPERTY( Name = "tags" )
-        vector<hashed_string> _listTag{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
+        vector<hashed_string> _tagList{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
         PROPERTY( Name = "tagBonus" )
-        vector<SkillRank> _listTagBonus{}; ///< `tagBonus="iron:2"` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
+        vector<SkillRank> _tagBonuses{}; ///< `tagBonus="iron:2"` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Name = "maxRank", Min = 1 )
@@ -106,7 +106,7 @@ namespace sw
         hashed_string _tag{};
         PROPERTY( Name = "heldWeight", Min = 0.0 )
         float32                _heldWeight{ 1.0f }; ///< 이 태그를 하나라도 가졌으면 그 태그의 선택지 가중치에 곱한다(1 보다 크면 모으던 태그가 더 자주 나온다)
-        vector<RunTagBonusDef> _listBonus{};
+        vector<RunTagBonusDef> _bonuses{};
     };
 
     /** @brief 죽음 뒤 대사 한 줄(`<Line text="..."/>`)입니다. */
@@ -130,22 +130,22 @@ namespace sw
         friend class XMLCatalog<RunUpgradeCatalog>;
 
     public:
-        static constexpr const utf8* kDataType         = "runupgrades";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kDataType        = "runupgrades";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".runupgrades.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         RunUpgradeCatalog();
 
         /** @brief @p deathCount 번째 죽음(1 부터)의 대사입니다. 대사가 없거나 죽은 적이 없으면 nullptr 입니다. */
         const RunDialogueLine* findDeathDialogue( int32 deathCount ) const;
-        size_t                 getDeathDialogueCount() const { return _listDeathLine.size(); }
+        size_t                 getDeathDialogueCount() const { return _deathLines.size(); }
         /** @brief 태그 개수 효과입니다(적은 순서). */
-        const vector<RunTagSetDef>& getTagSets() const { return _listTagSet; }
-        /** @brief 선택지의 능력치 이름이 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
-        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
+        const vector<RunTagSetDef>& getTagSets() const { return _tagSets; }
+        /** @brief 선택지의 능력치 이름이 모두 판이 읽는 @p names 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> names ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "RunUpgradeCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -157,8 +157,8 @@ namespace sw
         [[nodiscard]] bool validateTags( ValidationContext& context ) const;
 
     private:
-        vector<RunDialogueLine> _listDeathLine;
-        vector<RunTagSetDef>    _listTagSet;
+        vector<RunDialogueLine> _deathLines;
+        vector<RunTagSetDef>    _tagSets;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, RunUpgradeCatalog );
@@ -173,11 +173,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        vector<SkillRank> _listRank{}; ///< 고른 순서
+        vector<SkillRank> _ranks{}; ///< 고른 순서
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listBanished{};
+        vector<hashed_string> _banishedList{};
         PROPERTY( RuntimeState )
-        vector<SkillRank> _listCurse{}; ///< 아직 저주인 선택지와 남은 방 수(`_rank`)
+        vector<SkillRank> _curses{}; ///< 아직 저주인 선택지와 남은 방 수(`_rank`)
 
         int32 getRank( const hashed_string& id ) const;
         /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
@@ -190,10 +190,10 @@ namespace sw
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /**
-         * @brief 가능한 선택지 중 @p typeMask(`1 << RunUpgradeType`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outListID 에 담습니다(다시 뽑기는 다시 부른다).
+         * @brief 가능한 선택지 중 @p typeMask(`1 << RunUpgradeType`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outIDs 에 담습니다(다시 뽑기는 다시 부른다).
          * @details 이미 가진 태그의 선택지는 가중치에 그 `<TagSet heldWeight>` 를 곱한다(태그가 여럿이면 모두 곱한다). @p pPermanent 는 `isAvailable` 의 것이다.
          */
-        void roll( const RunUpgradeCatalog& catalog, uint32 typeMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent = nullptr ) const;
+        void roll( const RunUpgradeCatalog& catalog, uint32 typeMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outIDs, const RunBuild* pPermanent = nullptr ) const;
         /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면(@p pPermanent 는 `isAvailable` 의 것) false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id, const RunBuild* pPermanent = nullptr );
         /** @brief 랭크를 하나 올리고, 이미 최대면 뺍니다(켜고 끄는 난이도 조건). 고를 수 없으면 false 이고 바뀌지 않습니다. */

@@ -126,10 +126,10 @@ SW_TEST_CASE( FindInterfaceTest, GameObjectFindsPortsThroughTheChain )
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_EQUAL( 3u, pFirst->getCount() ); // 컴포넌트 차례로 첫 것
 
-    small_vector<ICountSourceTest*, 4> listSource;
-    pObject->findInterfaces<ICountSourceTest>( listSource );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
-    SW_EXPECT_EQUAL( 7u, listSource[1]->getCount() ); // 파생은 조상의 인터페이스 포트로 찾힌다
+    small_vector<ICountSourceTest*, 4> sources;
+    pObject->findInterfaces<ICountSourceTest>( sources );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, sources.size() );
+    SW_EXPECT_EQUAL( 7u, sources[1]->getCount() ); // 파생은 조상의 인터페이스 포트로 찾힌다
 }
 
 /** @brief [FindInterfaceTest] 씬 레지스트리는 내보낸 인터페이스 칸에 컴포넌트를 저절로 올리고(손 등록 없음), 지우면 내린다 */

@@ -28,20 +28,20 @@ namespace sw
             /** @brief 버스를 고르지 않은 클립의 버스(sfx)를 채웁니다. 언리얼의 기본 사운드 클래스와 같은 설계 기본값이다. */
             static hashed_string resolveBusName( const hashed_string& bus ) { return bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : bus; }
 
-            /** @brief 잠금 안에서 찾은 오류 한 줄을 @p outListError 에 모읍니다 — 로그는 잠금을 놓은 뒤 남긴다(잠금은 잎 잠금, 결정 5-3). */
+            /** @brief 잠금 안에서 찾은 오류 한 줄을 @p outErrors 에 모읍니다 — 로그는 잠금을 놓은 뒤 남긴다(잠금은 잎 잠금, 결정 5-3). */
             template <typename... Args>
-            static void appendError( vector<string>& outListError, string_view format, Args&&... args )
+            static void appendError( vector<string>& outErrors, string_view format, Args&&... args )
             {
-                utf8 arrLine[constant::buffer::kMax512]{};
-                formatTruncated( arrLine, sizeof( arrLine ), format, std::forward<Args>( args )... );
-                outListError.emplace_back( arrLine );
+                utf8 lines[constant::buffer::kMax512]{};
+                formatTruncated( lines, sizeof( lines ), format, std::forward<Args>( args )... );
+                outErrors.emplace_back( lines );
             }
 
             /** @brief @p eventName 을 선언한 라이브러리 항목(이름 · 라이브러리)입니다. 없으면 nullptr 입니다. 부르는 쪽이 라이브러리 잠금을 쥔다. */
             template <typename TLibraryMap>
-            static auto findEventEntry( const TLibraryMap& mapLibrary, const hashed_string& eventName ) -> decltype( &*mapLibrary.begin() )
+            static auto findEventEntry( const TLibraryMap& libraryMap, const hashed_string& eventName ) -> decltype( &*libraryMap.begin() )
             {
-                for ( const auto& entry : mapLibrary )
+                for ( const auto& entry : libraryMap )
                 {
                     if ( entry.second->findEvent( eventName ) != nullptr )
                         return &entry;
@@ -56,29 +56,29 @@ namespace sw
         , _gameThread{}
         , _gameThreadID{}
         , _stagingMutex{}
-        , _listStagedCommand{}
-        , _listPendingCommand{}
+        , _stagedCommands{}
+        , _pendingCommands{}
         , _pCommandQueue{ make_unique<ConcurrentQueue<Command, kCommandQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _pRetireQueue{ make_unique<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _applyingCommand{}
         , _retireOverflowCount{}
-        , _mapGameLibrary{}
+        , _gameLibraryMap{}
         , _pGameMixerDesc{ nullptr }
         , _libraryMutex{}
         , _libraryGeneration{ 1 }
         , _playingIDs{}
         , _pMixer{ nullptr }
         , _voicePool{}
-        , _listInstance{}
+        , _instances{}
         , _blockOutput{}
-        , _listAttenuation{}
+        , _attenuations{}
         , _snapshotMixer{}
         , _musicPlayer{}
-        , _mapLibrary{}
-        , _mapEventState{}
-        , _mapParameter{}
-        , _mapEmitter{}
-        , _arrListener{}
+        , _libraryMap{}
+        , _eventStateMap{}
+        , _parameterMap{}
+        , _emitterMap{}
+        , _listeners{}
         , _random{}
         , _renderedFrameCount{ 0 }
         , _musicFrameCount{ 0 }
@@ -117,8 +117,8 @@ namespace sw
             _pGameMixerDesc = std::move( pGameMixerDesc );
         }
         _voicePool.reset( mixerDesc._maxVoiceCount, mixerDesc._maxStealFadeVoiceCount );
-        _listInstance.clear();
-        _listInstance.resize( mixerDesc._maxVoiceCount );
+        _instances.clear();
+        _instances.resize( mixerDesc._maxVoiceCount );
         _blockOutput.allocate( layout );
         _blockCursor        = AudioBlockView::kBlockFrameCount;
         _renderedFrameCount = 0;
@@ -136,10 +136,10 @@ namespace sw
         // 쌓인 명령과 반납 객체를 버린다 — 오디오 스레드가 멈춘 뒤라(위 역할) 두 큐의 소비자 · 생산자 쪽을 이 스레드가 함께 맡아도 된다.
         {
             ScopedLock<mutex> lock{ _stagingMutex };
-            _listStagedCommand.clear();
+            _stagedCommands.clear();
         }
         _gameThread.assumeHeldByJoinedTask(); // 종료 — 생산자(게임 스레드)가 멈춘 엔진을 내린다
-        _listPendingCommand.clear();
+        _pendingCommands.clear();
         while ( _pCommandQueue->dequeue( _applyingCommand ) )
         {
         }
@@ -149,16 +149,16 @@ namespace sw
         {
         }
         _voicePool.clear();
-        _listInstance.clear();
+        _instances.clear();
         _snapshotMixer.clearSnapshots();
-        _mapLibrary.clear();
-        _mapEventState.clear();
+        _libraryMap.clear();
+        _eventStateMap.clear();
         {
             ScopedLock<mutex> lock{ _libraryMutex };
-            _mapGameLibrary.clear();
+            _gameLibraryMap.clear();
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
         }
-        _mapEmitter.clear();
+        _emitterMap.clear();
         _bGamePaused = false;
         _musicPlayer.reset();
         _pMixer.reset();
@@ -221,15 +221,15 @@ namespace sw
             else
                 AudioVoicePool::free( slot );
         }
-        for ( EventInstance& instance : _listInstance )
+        for ( EventInstance& instance : _instances )
         {
             if ( instance._bInUse && instance._pDesc != nullptr )
                 instance._busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) ); // 새 그래프에 없으면 비어 일시정지에 묶이지 않는다(옛 판정과 같다)
         }
         // 슬롯 수(여분 포함)와 상한을 견주지 않는다 — 여분만큼의 증가가 빠졌다. `growTo` 는 늘 것이 없으면 아무것도 하지 않는다.
         _voicePool.growTo( _pMixer->getDesc()._maxVoiceCount, _pMixer->getDesc()._maxStealFadeVoiceCount );
-        if ( _listInstance.size() < _pMixer->getDesc()._maxVoiceCount )
-            _listInstance.resize( _pMixer->getDesc()._maxVoiceCount );
+        if ( _instances.size() < _pMixer->getDesc()._maxVoiceCount )
+            _instances.resize( _pMixer->getDesc()._maxVoiceCount );
         rebuildAttenuationTable();
         return pPrevious;
     }
@@ -241,13 +241,13 @@ namespace sw
             return false;
 
         // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 클립 요청 · 명령은 잠금을 놓은 뒤에 한다.
-        vector<string>                      listError;
+        vector<string>                      errors;
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
             ScopedLock<mutex> lock{ _libraryMutex };
-            loadEventLibraryLocked( libraryName, library, listError, pLibrary );
+            loadEventLibraryLocked( libraryName, library, errors, pLibrary );
         }
-        for ( const string& error : listError )
+        for ( const string& error : errors )
         {
             SW_LOG_ERROR_ID( "AudioEngine.EventLibraryError", "%#", error.c_str() );
         }
@@ -255,9 +255,9 @@ namespace sw
             return false;
 
         // 뱅크를 로드하듯 클립 디코드를 미리 요청해 둔다. 첫 재생이 디코드를 기다리지 않게 하려는 것이다.
-        for ( const AudioEventDef& event : pLibrary->_listEvent )
+        for ( const AudioEventDef& event : pLibrary->_events )
         {
-            for ( const AudioClipEntry& clip : event._listClip )
+            for ( const AudioClipEntry& clip : event._clips )
             {
                 _clipStore.requestClip( clip._path.getKey() );
             }
@@ -269,51 +269,51 @@ namespace sw
         return true;
     }
 
-    void AudioEngine::loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outListError,
+    void AudioEngine::loadEventLibraryLocked( const hashed_string& libraryName, const AudioEventLibrary& library, vector<string>& outErrors,
                                               shared_ptr<const AudioEventLibrary>& outLibrary )
     {
         using Internal               = AudioEngineInternal;
         const string_view sourceName = libraryName.view();
         bool              bValid     = true;
-        for ( const AudioEventDef& event : library._listEvent )
+        for ( const AudioEventDef& event : library._events )
         {
             if ( _pGameMixerDesc == nullptr || _pGameMixerDesc->findBusIndex( event._bus ).has_value() == false )
             {
-                Internal::appendError( outListError, "%#: event '%#' sends to unknown bus '%#'", sourceName, event._name.c_str(), event._bus.c_str() );
+                Internal::appendError( outErrors, "%#: event '%#' sends to unknown bus '%#'", sourceName, event._name.c_str(), event._bus.c_str() );
                 bValid = false;
             }
             if ( event._attenuation.empty() == false )
             {
                 const bool bInMixer = _pGameMixerDesc != nullptr && _pGameMixerDesc->findAttenuation( event._attenuation ) != nullptr;
                 bool       bFound   = bInMixer || library.findAttenuation( event._attenuation ) != nullptr;
-                for ( const auto& entry : _mapGameLibrary )
+                for ( const auto& entry : _gameLibraryMap )
                 {
                     bFound = bFound || entry.second->findAttenuation( event._attenuation ) != nullptr;
                 }
                 if ( bFound == false )
                 {
-                    Internal::appendError( outListError, "%#: event '%#' uses unknown attenuation '%#'", sourceName, event._name.c_str(), event._attenuation.c_str() );
+                    Internal::appendError( outErrors, "%#: event '%#' uses unknown attenuation '%#'", sourceName, event._name.c_str(), event._attenuation.c_str() );
                     bValid = false;
                 }
             }
         }
-        for ( const auto& entry : _mapGameLibrary )
+        for ( const auto& entry : _gameLibraryMap )
         {
             if ( entry.first == libraryName )
                 continue;
-            for ( const AudioEventDef& event : library._listEvent )
+            for ( const AudioEventDef& event : library._events )
             {
                 if ( entry.second->findEvent( event._name ) != nullptr )
                 {
-                    Internal::appendError( outListError, "%#: event '%#' is already declared by '%#'", sourceName, event._name.c_str(), entry.first.c_str() );
+                    Internal::appendError( outErrors, "%#: event '%#' is already declared by '%#'", sourceName, event._name.c_str(), entry.first.c_str() );
                     bValid = false;
                 }
             }
-            for ( const AudioParameterDef& parameter : library._listParameter )
+            for ( const AudioParameterDef& parameter : library._parameterList )
             {
                 if ( entry.second->findParameter( parameter._name ) != nullptr )
                 {
-                    Internal::appendError( outListError, "%#: parameter '%#' is already declared by '%#'", sourceName, parameter._name.c_str(), entry.first.c_str() );
+                    Internal::appendError( outErrors, "%#: parameter '%#' is already declared by '%#'", sourceName, parameter._name.c_str(), entry.first.c_str() );
                     bValid = false;
                 }
             }
@@ -322,7 +322,7 @@ namespace sw
             return;
 
         outLibrary                   = make_shared<AudioEventLibrary>( library );
-        _mapGameLibrary[libraryName] = outLibrary;
+        _gameLibraryMap[libraryName] = outLibrary;
         _libraryGeneration.fetch_add( 1, std::memory_order_release );
     }
 
@@ -330,7 +330,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _libraryMutex };
-            if ( _mapGameLibrary.erase( libraryName ) == 0 )
+            if ( _gameLibraryMap.erase( libraryName ) == 0 )
                 return;
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
         }
@@ -339,20 +339,20 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
-    void AudioEngine::getBusStatuses( vector<AudioBusStatus>& outListStatus ) const
+    void AudioEngine::getBusStatuses( vector<AudioBusStatus>& outStatuses ) const
     {
-        _published.getBusStatuses( outListStatus );
+        _published.getBusStatuses( outStatuses );
     }
 
-    void AudioEngine::collectEventNames( vector<hashed_string>& outListName ) const
+    void AudioEngine::collectEventNames( vector<hashed_string>& outNames ) const
     {
-        outListName.clear();
+        outNames.clear();
         ScopedLock<mutex> lock{ _libraryMutex };
-        for ( const auto& entry : _mapGameLibrary )
+        for ( const auto& entry : _gameLibraryMap )
         {
-            for ( const AudioEventDef& eventDesc : entry.second->_listEvent )
+            for ( const AudioEventDef& eventDesc : entry.second->_events )
             {
-                outListName.push_back( eventDesc._name );
+                outNames.push_back( eventDesc._name );
             }
         }
     }
@@ -361,7 +361,7 @@ namespace sw
                                      AudioAttenuationDef* pOutAttenuation ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
-        const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+        const auto* const pEntry = AudioEngineInternal::findEventEntry( _gameLibraryMap, eventName );
         if ( pEntry == nullptr )
             return false;
         const AudioEventDef& event = *pEntry->second->findEvent( eventName );
@@ -380,26 +380,26 @@ namespace sw
         return true;
     }
 
-    void AudioEngine::getInstanceStatuses( vector<AudioInstanceStatus>& outListStatus ) const
+    void AudioEngine::getInstanceStatuses( vector<AudioInstanceStatus>& outStatuses ) const
     {
-        _published.getInstanceStatuses( outListStatus );
+        _published.getInstanceStatuses( outStatuses );
     }
 
-    void AudioEngine::takeSubtitleCues( vector<AudioSubtitleCue>& outListCue )
+    void AudioEngine::takeSubtitleCues( vector<AudioSubtitleCue>& outCues )
     {
-        _published.takeSubtitleCues( outListCue );
+        _published.takeSubtitleCues( outCues );
     }
 
     bool AudioEngine::hasEvent( const hashed_string& eventName ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
-        return AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName ) != nullptr;
+        return AudioEngineInternal::findEventEntry( _gameLibraryMap, eventName ) != nullptr;
     }
 
     bool AudioEngine::findEventLibraryName( string_view libraryName, hashed_string& outLibraryName ) const
     {
         ScopedLock<mutex> lock{ _libraryMutex };
-        for ( const auto& entry : _mapGameLibrary )
+        for ( const auto& entry : _gameLibraryMap )
         {
             if ( PathUtil::isSameAssetID( entry.first.view(), libraryName ) )
             {
@@ -424,7 +424,7 @@ namespace sw
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
             ScopedLock<mutex> lock{ _libraryMutex };
-            const auto* const pEntry = AudioEngineInternal::findEventEntry( _mapGameLibrary, eventName );
+            const auto* const pEntry = AudioEngineInternal::findEventEntry( _gameLibraryMap, eventName );
             if ( pEntry != nullptr )
             {
                 pLibrary = pEntry->second;
@@ -436,7 +436,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AudioEngine.UnknownAudioEvent", "Unknown audio event '%#'", eventName.c_str() );
             return SoundPlayingID{};
         }
-        for ( const AudioClipEntry& clip : pEvent->_listClip )
+        for ( const AudioClipEntry& clip : pEvent->_clips )
         {
             _clipStore.requestClip( clip._path.getKey() );
         }
@@ -514,14 +514,14 @@ namespace sw
         // 코드로 만든 설명자도 파일과 같은 검사를 거친다 — 믹서 · 이벤트 라이브러리 입구와 같고, 오디오 스레드는 곡선에 키가 있다고 믿고 읽는다.
         if ( pMusic == nullptr || ValidationContext::validateAndReport( *pMusic, "music" ) == false )
             return SoundPlayingID{};
-        for ( const AudioMusicSegmentDef& segment : pMusic->_listSegment )
+        for ( const AudioMusicSegmentDef& segment : pMusic->_segments )
         {
-            for ( const AudioMusicLayerDef& layer : segment._listLayer )
+            for ( const AudioMusicLayerDef& layer : segment._layers )
             {
                 _clipStore.requestClip( layer._path.getKey() );
             }
         }
-        for ( const AudioMusicTransitionDef& transition : pMusic->_listTransition )
+        for ( const AudioMusicTransitionDef& transition : pMusic->_transitions )
         {
             _clipStore.requestClip( transition._stinger.getKey() );
         }
@@ -704,7 +704,7 @@ namespace sw
                 playingID          = SoundPlayingID{ _playingIDs.allocate() };
                 command._playingID = playingID;
             }
-            _listStagedCommand.push_back( std::move( command ) );
+            _stagedCommands.push_back( std::move( command ) );
         }
         // 게임 스레드는 바로 큐에 넣는다(지연 없음). 워커(병렬 틱)의 요청은 게임 스레드의 다음 요청이나 프레임(`flushCommands`)에 들어간다. 생산자는 늘 하나다.
         if ( isOnGameThread() )
@@ -719,25 +719,25 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _stagingMutex };
-            if ( _listPendingCommand.empty() )
+            if ( _pendingCommands.empty() )
             {
-                _listPendingCommand.swap( _listStagedCommand );
+                _pendingCommands.swap( _stagedCommands );
             }
             else
             {
-                for ( Command& staged : _listStagedCommand )
+                for ( Command& staged : _stagedCommands )
                 {
-                    _listPendingCommand.push_back( std::move( staged ) );
+                    _pendingCommands.push_back( std::move( staged ) );
                 }
-                _listStagedCommand.clear();
+                _stagedCommands.clear();
             }
         }
         size_t pushedCount = 0;
-        while ( pushedCount < _listPendingCommand.size() && _pCommandQueue->tryEnqueue( _listPendingCommand[pushedCount] ) )
+        while ( pushedCount < _pendingCommands.size() && _pCommandQueue->tryEnqueue( _pendingCommands[pushedCount] ) )
         {
             ++pushedCount;
         }
-        _listPendingCommand.erase( _listPendingCommand.begin(), _listPendingCommand.begin() + static_cast<ptrdiff_t>( pushedCount ) );
+        _pendingCommands.erase( _pendingCommands.begin(), _pendingCommands.begin() + static_cast<ptrdiff_t>( pushedCount ) );
     }
 
     void AudioEngine::flushCommands()
@@ -838,11 +838,11 @@ namespace sw
 
     void AudioEngine::applySetEmitterParameter( const Command& command )
     {
-        vector<EmitterParameter>& listParameter = _mapEmitter[command._emitterID]._listParameter;
-        if ( EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( listParameter, command._name ) )
+        vector<EmitterParameter>& parameters = _emitterMap[command._emitterID]._parameterList;
+        if ( EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( parameters, command._name ) )
             pParameter->_value = command._value;
         else
-            listParameter.push_back( EmitterParameter{ command._name, command._value } );
+            parameters.push_back( EmitterParameter{ command._name, command._value } );
     }
 
     // 긴 케이스(클립 재생 · 에미터 파라미터)는 함수로, 스냅샷 · 버스 사용자 상태는 `AudioSnapshotMixer` 로 뺐고, 남은 것은 명령 종류마다 한두 줄인 switch 디스패처라 나누지 않는다.
@@ -885,7 +885,7 @@ namespace sw
                     slot._bPausedRequest = command._bFlag; // 게임 일시정지와는 블록이 합친다(`renderBlock`)
                     slot._voice.setPaused( command._bFlag || isBusHeldByGamePause( slot._busIndex ) );
                 }
-                for ( EventInstance& instance : _listInstance )
+                for ( EventInstance& instance : _instances )
                 {
                     if ( instance._bInUse && instance._playingID == command._playingID )
                         instance._bPaused = command._bFlag;
@@ -935,12 +935,12 @@ namespace sw
             }
             case CommandType::SetListener:
             {
-                _arrListener[command._index] = command._listener;
+                _listeners[command._index] = command._listener;
                 break;
             }
             case CommandType::SetEmitter:
             {
-                EmitterRecord& record       = _mapEmitter[command._emitterID];
+                EmitterRecord& record       = _emitterMap[command._emitterID];
                 record._state._position     = command._position;
                 record._state._velocity     = command._velocity;
                 record._state._playbackRate = command._value;
@@ -950,7 +950,7 @@ namespace sw
             case CommandType::SetEmitterPropagation:
             {
                 // 가림 · 회절은 엔진이 부드럽게 따라가고(`updateEmitters`), 겉보기 위치는 길이 바뀐 블록부터 쓴다.
-                AudioEmitterState& state = _mapEmitter[command._emitterID]._state;
+                AudioEmitterState& state = _emitterMap[command._emitterID]._state;
                 state._occlusionTarget   = command._propagation._occlusion;
                 state._diffractionTarget = command._propagation._diffraction;
                 state._apparentPosition  = command._propagation._apparentPosition;
@@ -965,20 +965,20 @@ namespace sw
             case CommandType::RemoveEmitter:
             {
                 // 바로 지우지 않는다. 그 에미터의 원샷이 끝나기 전에 위치를 잃으면 2D 로 돌아가 크게 들린다.
-                const auto it = _mapEmitter.find( command._emitterID );
-                if ( it != _mapEmitter.end() )
+                const auto it = _emitterMap.find( command._emitterID );
+                if ( it != _emitterMap.end() )
                     it->second._bRemoved = true;
                 break;
             }
             case CommandType::ShiftWorldOrigin:
             {
                 // 지운 에미터(한 번짜리 소리)도 끝날 때까지 자리를 든다 — 씬이 다시 넣어 줄 수 없으므로 여기서 함께 옮긴다.
-                for ( auto& entry : _mapEmitter )
+                for ( auto& entry : _emitterMap )
                 {
                     entry.second._state._position += command._position;
                     entry.second._state._apparentPosition += command._position;
                 }
-                for ( AudioListenerState& listener : _arrListener )
+                for ( AudioListenerState& listener : _listeners )
                 {
                     listener._position += command._position;
                 }
@@ -986,7 +986,7 @@ namespace sw
             }
             case CommandType::SetParameter:
             {
-                ParameterState& parameter = _mapParameter[command._name];
+                ParameterState& parameter = _parameterMap[command._name];
                 parameter._target         = MathUtil::clamp( command._value, parameter._minValue, parameter._maxValue );
                 if ( parameter._seekSpeed <= 0.0f )
                     parameter._value = parameter._target;
@@ -1104,8 +1104,8 @@ namespace sw
             Duration fade = fadeSeconds;
             if ( fade < Duration::zero() )
             {
-                const bool bEvent = slot._instanceIndex.has_value() && _listInstance[*slot._instanceIndex]._pDesc != nullptr;
-                fade              = bEvent ? _listInstance[*slot._instanceIndex]._pDesc->_fadeOut : Duration::zero();
+                const bool bEvent = slot._instanceIndex.has_value() && _instances[*slot._instanceIndex]._pDesc != nullptr;
+                fade              = bEvent ? _instances[*slot._instanceIndex]._pDesc->_fadeOut : Duration::zero();
             }
             const uint32 fadeFrames            = AudioBlockView::secondsToFrames( fade );
             const bool   bStopVoiceImmediately = slot._bWaitingForClip || fadeFrames == 0 || slot._bVirtual || slot._voice.isPaused(); // 멈춘 보이스는 페이드가 흐르지 않는다
@@ -1135,7 +1135,7 @@ namespace sw
         {
             for ( const hashed_string& parameterName : pClip->_pGraph->getParameterNames() )
             {
-                if ( _mapParameter.find( parameterName ) == _mapParameter.end() )
+                if ( _parameterMap.find( parameterName ) == _parameterMap.end() )
                 {
                     SW_LOG_ERROR_ID( "AudioEngine.AudioGraphReadsGame", "Audio graph '%#' reads game parameter '%#', which no loaded event library declares", slot._clipPath.c_str(), parameterName.c_str() );
                     AudioVoicePool::free( slot );
@@ -1184,7 +1184,7 @@ namespace sw
         const float32 smoothing    = _pMixer->getDesc()._occlusion._smoothing.toSecondsFloat32();
         const float32 blockSeconds = AudioBlockView::kBlockSeconds;
         const float32 step         = smoothing <= 0.0f ? 1.0f : 1.0f - MathUtil::pow( MathUtil::kEuler, -blockSeconds / smoothing );
-        for ( auto& entry : _mapEmitter )
+        for ( auto& entry : _emitterMap )
         {
             AudioEmitterState& emitter = entry.second._state;
             emitter._occlusion += ( emitter._occlusionTarget - emitter._occlusion ) * step;
@@ -1204,30 +1204,30 @@ namespace sw
         float32 timeRate = 1.0f;
         if ( slot._emitterID.isValid() )
         {
-            const auto itRate = _mapEmitter.find( slot._emitterID );
-            if ( itRate != _mapEmitter.end() )
+            const auto itRate = _emitterMap.find( slot._emitterID );
+            if ( itRate != _emitterMap.end() )
                 timeRate = itRate->second._state._playbackRate;
         }
 
         const bool bSpatial = slot._attenuationIndex.has_value() && slot._emitterID.isValid();
         if ( bSpatial )
         {
-            const auto it = _mapEmitter.find( slot._emitterID );
-            if ( it != _mapEmitter.end() )
+            const auto it = _emitterMap.find( slot._emitterID );
+            if ( it != _emitterMap.end() )
             {
-                const AudioAttenuationDef& attenuation = _listAttenuation[*slot._attenuationIndex];
+                const AudioAttenuationDef& attenuation = _attenuations[*slot._attenuationIndex];
                 // 리스너가 여럿이면 그래프의 `_listenerMix` 대로 합친다(기본은 가장 크게 들리는 리스너, 언리얼과 Wwise 의 "가장 가까운 리스너").
-                AudioSpatialResult arrResult[kMaxListenerCount];
+                AudioSpatialResult results[kMaxListenerCount];
                 uint32             listenerCount = 0;
-                for ( const AudioListenerState& listener : _arrListener )
+                for ( const AudioListenerState& listener : _listeners )
                 {
                     if ( listener._bActive == false )
                         continue;
-                    arrResult[listenerCount] = AudioSpatializer::compute( listener, it->second._state, attenuation, _pMixer->getDesc()._occlusion );
+                    results[listenerCount] = AudioSpatializer::compute( listener, it->second._state, attenuation, _pMixer->getDesc()._occlusion );
                     ++listenerCount;
                 }
                 const bool               bHaveListener = 0 < listenerCount;
-                const AudioSpatialResult best          = AudioSpatializer::combineListeners( arrResult, listenerCount, _pMixer->getDesc()._listenerMix );
+                const AudioSpatialResult best          = AudioSpatializer::combineListeners( results, listenerCount, _pMixer->getDesc()._listenerMix );
                 if ( bHaveListener )
                 {
                     volume *= best._gain;
@@ -1244,10 +1244,10 @@ namespace sw
         // 이벤트의 파라미터 곡선(RTPC)은 볼륨 dB 와 피치 반음은 더하고, 로우패스는 낮은 쪽을 쓴다.
         if ( slot._instanceIndex.has_value() )
         {
-            const AudioEventDef* pEvent = _listInstance[*slot._instanceIndex]._pDesc;
+            const AudioEventDef* pEvent = _instances[*slot._instanceIndex]._pDesc;
             if ( pEvent != nullptr )
             {
-                for ( const AudioParameterMapping& mapping : pEvent->_listParameterMap )
+                for ( const AudioParameterMapping& mapping : pEvent->_parameterMaps )
                 {
                     const float32 output = *mapping._curve.evaluate( getParameterValue( slot._emitterID, mapping._parameter ) ); // AudioEventLibrary 검사가 빈 곡선을 거절했다
                     switch ( mapping._target )
@@ -1285,10 +1285,10 @@ namespace sw
         const bool bGraphClip = pClip != nullptr && pClip->isGraph();
         if ( bGraphClip )
         {
-            const vector<hashed_string>& listParameterName = pClip->_pGraph->getParameterNames();
-            for ( uint32 inputIndex = 0; inputIndex < listParameterName.size(); ++inputIndex )
+            const vector<hashed_string>& parameterNames = pClip->_pGraph->getParameterNames();
+            for ( uint32 inputIndex = 0; inputIndex < parameterNames.size(); ++inputIndex )
             {
-                slot._voice.setGraphParameter( inputIndex, getParameterValue( slot._emitterID, listParameterName[inputIndex] ) );
+                slot._voice.setGraphParameter( inputIndex, getParameterValue( slot._emitterID, parameterNames[inputIndex] ) );
             }
         }
         // 패닝은 보이스가 가는 버스의 레이아웃으로 한다(두 채널 버스의 3D 소리는 스테레오 팬, 출력이 바이노럴이어도 HRTF 없음).
@@ -1369,7 +1369,7 @@ namespace sw
         _renderedFrameCount += AudioBlockView::kBlockFrameCount;
         if ( _musicPlayer.isPaused() == false )
             _musicFrameCount += AudioBlockView::kBlockFrameCount;
-        for ( EventInstance& instance : _listInstance )
+        for ( EventInstance& instance : _instances )
         {
             if ( instance._bInUse && isInstanceHeld( instance ) == false )
                 instance._elapsedFrameCount += AudioBlockView::kBlockFrameCount;
@@ -1386,7 +1386,7 @@ namespace sw
 
     void AudioEngine::sweepRemovedEmitters()
     {
-        ContainerUtil::removeIf( _mapEmitter, [this]( const auto& entry )
+        ContainerUtil::removeIf( _emitterMap, [this]( const auto& entry )
         {
             if ( entry.second._bRemoved == false )
                 return false;
@@ -1421,12 +1421,12 @@ namespace sw
             stats._maxVoiceCount     = _pMixer->getDesc()._maxVoiceCount;
             stats._maxRealVoiceCount = _pMixer->getDesc()._maxRealVoiceCount;
         }
-        for ( const EventInstance& instance : _listInstance )
+        for ( const EventInstance& instance : _instances )
         {
             stats._instanceCount += instance._bInUse ? 1u : 0u;
         }
 
-        _published.publish( stats, _musicPlayer.makeStatus( _musicFrameCount ), _appliedPlayingID, [this]( vector<SoundPlayingID>& listPlaying ) -> uint32
+        _published.publish( stats, _musicPlayer.makeStatus( _musicFrameCount ), _appliedPlayingID, [this]( vector<SoundPlayingID>& playingList ) -> uint32
         {
             uint32 voiceCount = 0;
             for ( const AudioVoiceSlot& slot : _voicePool )
@@ -1434,11 +1434,11 @@ namespace sw
                 if ( slot._bInUse == false )
                     continue;
                 ++voiceCount;
-                listPlaying.push_back( slot._playingID );
+                playingList.push_back( slot._playingID );
             }
             return voiceCount;
         } );
-        _published.publishBuses( [this]( vector<AudioBusStatus>& listStatus )
+        _published.publishBuses( [this]( vector<AudioBusStatus>& statuses )
         {
             if ( _pMixer == nullptr )
                 return;
@@ -1454,13 +1454,13 @@ namespace sw
                 status._peak        = _pMixer->getBusPeak( busIndex );
                 status._bMuted      = _pMixer->isBusMuted( busIndex );
                 status._bSolo       = _pMixer->isBusSolo( busIndex );
-                listStatus.push_back( status );
+                statuses.push_back( status );
             }
         } );
-        _published.publishInstances( [this]( vector<AudioInstanceStatus>& listStatus )
+        _published.publishInstances( [this]( vector<AudioInstanceStatus>& statuses )
         {
             const float32 sampleRate = static_cast<float32>( AudioBlockView::kSampleRate );
-            for ( const EventInstance& instance : _listInstance )
+            for ( const EventInstance& instance : _instances )
             {
                 if ( instance._bInUse == false || instance._pDesc == nullptr )
                     continue;
@@ -1490,7 +1490,7 @@ namespace sw
                     remaining                = MathUtil::max( remaining, static_cast<float32>( leftFrames / static_cast<float64>( pClip->_sampleRate ) ) / pitch );
                 }
                 status._remainingSeconds = bUnknownEnd ? -1.0f : remaining;
-                listStatus.push_back( status );
+                statuses.push_back( status );
             }
         } );
         _lastPublishNanoseconds = static_cast<uint64>( publishStopwatch.getElapsed().toNanoseconds() );
@@ -1499,26 +1499,26 @@ namespace sw
 
     float32 AudioEngine::getParameterValue( const hashed_string& name ) const
     {
-        const auto it = _mapParameter.find( name );
-        return it == _mapParameter.end() ? 0.0f : it->second._value;
+        const auto it = _parameterMap.find( name );
+        return it == _parameterMap.end() ? 0.0f : it->second._value;
     }
 
     void AudioEngine::applySetLibrary( Command& command )
     {
         // 갈아 내는 옛 라이브러리는 마지막 참조일 수 있다 — 아래 끝에서 명령에 실어 게임 스레드로 돌려보낸다(`retireCommandObjects`).
         shared_ptr<const AudioEventLibrary> pPrevious;
-        const LibraryMap::iterator          found = _mapLibrary.find( command._name );
-        if ( found != _mapLibrary.end() )
+        const LibraryMap::iterator          found = _libraryMap.find( command._name );
+        if ( found != _libraryMap.end() )
         {
             pPrevious = std::move( found->second );
             if ( command._pLibrary == nullptr )
-                _mapLibrary.erase( found );
+                _libraryMap.erase( found );
             else
                 found->second = command._pLibrary;
         }
         else if ( command._pLibrary != nullptr )
         {
-            _mapLibrary.emplace( command._name, command._pLibrary );
+            _libraryMap.emplace( command._name, command._pLibrary );
         }
 
         if ( command._pLibrary != nullptr )
@@ -1530,10 +1530,10 @@ namespace sw
 
     void AudioEngine::applyLibraryParameters( const AudioEventLibrary& library )
     {
-        for ( const AudioParameterDef& desc : library._listParameter )
+        for ( const AudioParameterDef& desc : library._parameterList )
         {
-            const bool      bNew      = _mapParameter.find( desc._name ) == _mapParameter.end();
-            ParameterState& parameter = _mapParameter[desc._name];
+            const bool      bNew      = _parameterMap.find( desc._name ) == _parameterMap.end();
+            ParameterState& parameter = _parameterMap[desc._name];
             parameter._minValue       = desc._minValue;
             parameter._maxValue       = desc._maxValue;
             parameter._seekSpeed      = desc._seekSpeed;
@@ -1555,12 +1555,12 @@ namespace sw
             if ( slot._bInUse )
                 AudioVoicePool::free( slot );
         }
-        for ( EventInstance& instance : _listInstance )
+        for ( EventInstance& instance : _instances )
         {
             instance = EventInstance{};
         }
         // 쿨다운 · 순차 커서 · 무작위 기억도 앞 게임의 것이다 — 라이브러리와 설명자는 둔다.
-        for ( auto& entry : _mapEventState )
+        for ( auto& entry : _eventStateMap )
         {
             EventState fresh{};
             fresh._pLibrary = entry.second._pLibrary;
@@ -1569,8 +1569,8 @@ namespace sw
         }
         _random = DeterministicRandom64{}; // 무작위로 고른 클립이 자막을 정한다 — 앞 게임이 쓴 만큼 밀린 채 시작하지 않는다
         _snapshotMixer.clearSnapshots();
-        _mapParameter.clear();
-        for ( const auto& entry : _mapLibrary )
+        _parameterMap.clear();
+        for ( const auto& entry : _libraryMap )
         {
             applyLibraryParameters( *entry.second );
         }
@@ -1578,16 +1578,16 @@ namespace sw
 
     void AudioEngine::rebuildEventTable()
     {
-        for ( auto& entry : _mapEventState )
+        for ( auto& entry : _eventStateMap )
         {
             entry.second._pDesc = nullptr;
             entry.second._pLibrary.reset();
         }
-        for ( const auto& libraryEntry : _mapLibrary )
+        for ( const auto& libraryEntry : _libraryMap )
         {
-            for ( const AudioEventDef& event : libraryEntry.second->_listEvent )
+            for ( const AudioEventDef& event : libraryEntry.second->_events )
             {
-                EventState& state = _mapEventState[event._name];
+                EventState& state = _eventStateMap[event._name];
                 state._pDesc      = &event;
                 state._pLibrary   = libraryEntry.second;
             }
@@ -1596,12 +1596,12 @@ namespace sw
 
     void AudioEngine::rebuildAttenuationTable()
     {
-        _listAttenuation = _pMixer->getDesc()._listAttenuation;
-        for ( const auto& libraryEntry : _mapLibrary )
+        _attenuations = _pMixer->getDesc()._attenuations;
+        for ( const auto& libraryEntry : _libraryMap )
         {
-            for ( const AudioAttenuationDef& attenuation : libraryEntry.second->_listAttenuation )
+            for ( const AudioAttenuationDef& attenuation : libraryEntry.second->_attenuations )
             {
-                _listAttenuation.push_back( attenuation );
+                _attenuations.push_back( attenuation );
             }
         }
         for ( AudioVoiceSlot& slot : _voicePool )
@@ -1615,17 +1615,17 @@ namespace sw
     {
         if ( name.empty() )
             return nullopt;
-        return VectorUtil::findIndexBy<&AudioAttenuationDef::_name, uint32>( _listAttenuation, name );
+        return VectorUtil::findIndexBy<&AudioAttenuationDef::_name, uint32>( _attenuations, name );
     }
 
     optional<uint32> AudioEngine::allocateInstance()
     {
-        for ( size_t instanceIndex = 0; instanceIndex < _listInstance.size(); ++instanceIndex )
+        for ( size_t instanceIndex = 0; instanceIndex < _instances.size(); ++instanceIndex )
         {
-            if ( _listInstance[instanceIndex]._bInUse == false )
+            if ( _instances[instanceIndex]._bInUse == false )
             {
-                _listInstance[instanceIndex]         = EventInstance{};
-                _listInstance[instanceIndex]._bInUse = true;
+                _instances[instanceIndex]         = EventInstance{};
+                _instances[instanceIndex]._bInUse = true;
                 return static_cast<uint32>( instanceIndex );
             }
         }
@@ -1636,9 +1636,9 @@ namespace sw
     {
         outLiveCount = 0;
         optional<uint32> victimIndex;
-        for ( size_t instanceIndex = 0; instanceIndex < _listInstance.size(); ++instanceIndex )
+        for ( size_t instanceIndex = 0; instanceIndex < _instances.size(); ++instanceIndex )
         {
-            const EventInstance& instance                = _listInstance[instanceIndex];
+            const EventInstance& instance                = _instances[instanceIndex];
             const bool           bNotLiveInstanceOfEvent = instance._bInUse == false || instance._bStopping || instance._pDesc == nullptr || instance._pDesc->_name != event._name;
             if ( bNotLiveInstanceOfEvent )
                 continue;
@@ -1648,7 +1648,7 @@ namespace sw
                 victimIndex = static_cast<uint32>( instanceIndex );
                 continue;
             }
-            const EventInstance& victim  = _listInstance[*victimIndex];
+            const EventInstance& victim  = _instances[*victimIndex];
             bool                 bBetter = false;
             switch ( event._steal )
             {
@@ -1701,7 +1701,7 @@ namespace sw
                     ++_droppedEventCount;
                     return false;
                 }
-                EventInstance& victim = _listInstance[*victimIndex];
+                EventInstance& victim = _instances[*victimIndex];
                 victim._bStopping     = true;
                 stopVoices( victim._playingID, AudioEmitterID{}, event._fadeOut );
             }
@@ -1711,7 +1711,7 @@ namespace sw
 
     void AudioEngine::pickEventClips( EventState& inoutState, const AudioEventDef& event, uint32& outFirstClip, uint32& outPickCount )
     {
-        const uint32 clipCount = static_cast<uint32>( event._listClip.size() );
+        const uint32 clipCount = static_cast<uint32>( event._clips.size() );
         outFirstClip           = 0;
         outPickCount           = 1;
         switch ( event._container )
@@ -1720,16 +1720,16 @@ namespace sw
             {
                 // 가중치로 하나를 고른다. 바로 앞에 낸 것은 뺀다 — 뺄 때 가중치 있는 다른 클립이 남을 때만. 가중치 0 은 뽑지 않는다.
                 float32 total = 0.0f;
-                for ( const AudioClipEntry& clip : event._listClip )
+                for ( const AudioClipEntry& clip : event._clips )
                 {
                     total += clip._weight;
                 }
                 const optional<uint32> last      = inoutState._lastRandomIndex;
-                const bool             bSkipLast = event._bAvoidRepeat && last.has_value() && *last < clipCount && event._listClip[*last]._weight < total;
-                float32                pick      = _random.nextFloat() * ( bSkipLast ? total - event._listClip[*last]._weight : total );
+                const bool             bSkipLast = event._bAvoidRepeat && last.has_value() && *last < clipCount && event._clips[*last]._weight < total;
+                float32                pick      = _random.nextFloat() * ( bSkipLast ? total - event._clips[*last]._weight : total );
                 for ( uint32 clipIndex = 0; clipIndex < clipCount; ++clipIndex )
                 {
-                    const float32 weight   = event._listClip[clipIndex]._weight;
+                    const float32 weight   = event._clips[clipIndex]._weight;
                     const bool    bSkipped = bSkipLast && clipIndex == *last;
                     if ( weight <= 0.0f || bSkipped )
                         continue;
@@ -1758,8 +1758,8 @@ namespace sw
 
     void AudioEngine::applyPostEvent( const Command& command )
     {
-        const auto stateIt = _mapEventState.find( command._name );
-        if ( stateIt == _mapEventState.end() || stateIt->second._pDesc == nullptr )
+        const auto stateIt = _eventStateMap.find( command._name );
+        if ( stateIt == _eventStateMap.end() || stateIt->second._pDesc == nullptr )
             return;
         EventState&            state    = stateIt->second;
         const AudioEventDef&   event    = *state._pDesc;
@@ -1779,7 +1779,7 @@ namespace sw
         state._bPostedOnce   = true;
         state._lastPostFrame = _renderedFrameCount;
 
-        EventInstance& instance = _listInstance[*instanceIndex];
+        EventInstance& instance = _instances[*instanceIndex];
         instance._pLibrary      = state._pLibrary;
         instance._pDesc         = &event;
         instance._busIndex      = busIndex;
@@ -1798,7 +1798,7 @@ namespace sw
         const optional<uint32> attenuationIndex = resolveAttenuationIndex( event._attenuation );
         for ( uint32 pickIndex = 0; pickIndex < pickCount; ++pickIndex )
         {
-            const AudioClipEntry& clip  = event._listClip[firstClip + pickIndex];
+            const AudioClipEntry& clip  = event._clips[firstClip + pickIndex];
             AudioVoiceSlot*       pSlot = _voicePool.allocate( event._priority, computeStealFadeFrames() );
             if ( pSlot == nullptr )
                 break; // 더 낮은 우선순위도 없다 — 버린 수는 게시 상태로 나간다
@@ -1827,7 +1827,7 @@ namespace sw
     void AudioEngine::updateParameters()
     {
         const float32 step = AudioBlockView::kBlockSeconds;
-        for ( auto& entry : _mapParameter )
+        for ( auto& entry : _parameterMap )
         {
             ParameterState& parameter = entry.second;
             if ( parameter._value == parameter._target )
@@ -1845,10 +1845,10 @@ namespace sw
     {
         if ( emitterID.isValid() )
         {
-            const auto emitterIt = _mapEmitter.find( emitterID );
-            if ( emitterIt != _mapEmitter.end() )
+            const auto emitterIt = _emitterMap.find( emitterID );
+            if ( emitterIt != _emitterMap.end() )
             {
-                if ( const EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( emitterIt->second._listParameter, name ) )
+                if ( const EmitterParameter* pParameter = VectorUtil::findBy<&EmitterParameter::_name>( emitterIt->second._parameterList, name ) )
                     return pParameter->_value;
             }
         }
@@ -1857,7 +1857,7 @@ namespace sw
 
     void AudioEngine::updateInstances()
     {
-        for ( EventInstance& instance : _listInstance )
+        for ( EventInstance& instance : _instances )
         {
             instance._audibility = -1.0f;
             instance._distance   = MathUtil::kMaxFloat;
@@ -1866,11 +1866,11 @@ namespace sw
         {
             if ( slot._bInUse == false || slot._instanceIndex.has_value() == false )
                 continue;
-            EventInstance& instance = _listInstance[*slot._instanceIndex];
+            EventInstance& instance = _instances[*slot._instanceIndex];
             instance._audibility    = MathUtil::max( instance._audibility, slot._audibility );
             instance._distance      = MathUtil::min( instance._distance, slot._distance );
         }
-        for ( EventInstance& instance : _listInstance )
+        for ( EventInstance& instance : _instances )
         {
             if ( instance._bInUse && instance._audibility < 0.0f )
                 instance = EventInstance{};

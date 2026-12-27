@@ -33,12 +33,12 @@ namespace sw
         const void*        _pSource{ nullptr }; ///< 레이어를 낸 쪽입니다. 레이어는 저장하지 않는 일시 값이라 주소가 열쇠다
         int32              _order{ 0 };         ///< 작은 것부터 덮는다(같으면 넣은 순서)
         TerrainHeightBlend _blend{ TerrainHeightBlend::Replace };
-        vector<float32>    _listHeight; ///< 샘플마다 레이어 높이(월드 m, 높이장과 같은 N × N 배치)
-        vector<float32>    _listWeight; ///< 샘플마다 마스크(0..1, 같은 배치)
-        TerrainSampleRect  _rect{};     ///< 마스크가 0 이 아닌 샘플을 덮는 사각형. 밖은 읽지 않는다
+        vector<float32>    _heights; ///< 샘플마다 레이어 높이(월드 m, 높이장과 같은 N × N 배치)
+        vector<float32>    _weights; ///< 샘플마다 마스크(0..1, 같은 배치)
+        TerrainSampleRect  _rect{};  ///< 마스크가 0 이 아닌 샘플을 덮는 사각형. 밖은 읽지 않는다
 
-        /** @brief @p inoutListHeight(같은 배치)의 @p rect 와 이 레이어 사각형이 겹치는 샘플에 이 레이어를 덮습니다. 크기가 맞지 않으면 아무것도 하지 않습니다. */
-        void applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const;
+        /** @brief @p inoutHeights(같은 배치)의 @p rect 와 이 레이어 사각형이 겹치는 샘플에 이 레이어를 덮습니다. 크기가 맞지 않으면 아무것도 하지 않습니다. */
+        void applyTo( vector<float32>& inoutHeights, uint32 resolution, const TerrainSampleRect& rect ) const;
     };
 
     /**
@@ -50,9 +50,9 @@ namespace sw
     public:
         TerrainHeightLayerStack();
 
-        const vector<float32>& compose( const vector<float32>& listBase, uint32 resolution, const TerrainSampleRect& rect ) override;
+        const vector<float32>& compose( const vector<float32>& bases, uint32 resolution, const TerrainSampleRect& rect ) override;
         /** @brief 높이 레이어들입니다(덮는 순서). */
-        const vector<TerrainHeightLayer>& getLayers() const { return _listLayer; }
+        const vector<TerrainHeightLayer>& getLayers() const { return _layers; }
 
         /** @brief @p terrain 의 레이어 스택입니다. 레이어가 없으면 nullptr 입니다. */
         static const TerrainHeightLayerStack* find( const TerrainComponent& terrain );
@@ -74,7 +74,7 @@ namespace sw
     private:
         static TerrainHeightLayerStack* findMutable( const TerrainComponent& terrain );
 
-        vector<TerrainHeightLayer> _listLayer;
-        vector<float32>            _listComposedHeight; ///< 합치기 스크래치
+        vector<TerrainHeightLayer> _layers;
+        vector<float32>            _composedHeights; ///< 합치기 스크래치
     };
 } // namespace sw

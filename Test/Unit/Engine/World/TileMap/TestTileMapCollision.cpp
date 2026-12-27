@@ -39,7 +39,7 @@ namespace
                                                    "</TileSet>";
 
         /**
-         * @brief 장면 컴포넌트를 가진 오브젝트 하나에 타일맵을 붙이고 시작한다. @p listWallRow 의 행은 모두 벽으로 칠한다.
+         * @brief 장면 컴포넌트를 가진 오브젝트 하나에 타일맵을 붙이고 시작한다. @p wallRows 의 행은 모두 벽으로 칠한다.
          * @details 요구 검사(`SW_REQUIRE_*`)는 케이스 본문에서만 쓸 수 있어, 준비가 끝났는지는 `_pScene` 으로 알린다(케이스가 확인한다).
          */
         struct Fixture
@@ -50,14 +50,14 @@ namespace
             TileMapComponent* _pTiles{ nullptr };
             IPhysicsScene2D*  _pScene{ nullptr }; ///< 준비가 끝났으면 바디가 든 2D 물리 씬
 
-            Fixture( int32 width, int32 height, const vector<int32>& listWallRow )
+            Fixture( int32 width, int32 height, const vector<int32>& wallRows )
             {
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
                 TileMapData           map;
                 if ( pTileSet->loadFromDetachedText( kTileSetXML, "<test>" ) == false || map.resetTiles( width, height ) == false )
                     return;
                 map._tileSetPath = "<test>";
-                for ( const int32 row : listWallRow )
+                for ( const int32 row : wallRows )
                 {
                     for ( int32 x = 0; x < width; ++x )
                     {
@@ -90,9 +90,9 @@ namespace
                 PhysicsShapeDesc2D probe;
                 probe._type        = PhysicsShapeType2D::Box;
                 probe._halfExtents = float2{ 0.05f, 0.05f };
-                vector<PhysicsBodyHandle> listBody;
-                (void)_pScene->overlapShape( probe, world, 0.0f, PhysicsQueryFilter{}, listBody );
-                return listBody;
+                vector<PhysicsBodyHandle> bodies;
+                (void)_pScene->overlapShape( probe, world, 0.0f, PhysicsQueryFilter{}, bodies );
+                return bodies;
             }
 
             void update( uint32 frameCount )
@@ -104,9 +104,9 @@ namespace
             }
         };
 
-        static bool contains( const vector<PhysicsBodyHandle>& listBody, PhysicsBodyHandle body )
+        static bool contains( const vector<PhysicsBodyHandle>& bodies, PhysicsBodyHandle body )
         {
-            for ( const PhysicsBodyHandle& candidate : listBody )
+            for ( const PhysicsBodyHandle& candidate : bodies )
             {
                 if ( candidate == body )
                     return true;
@@ -207,7 +207,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
-    crateDesc._listShape.push_back( crateShape );
+    crateDesc._shapeList.push_back( crateShape );
     const PhysicsBodyHandle crate = rig._pScene->createBody( crateDesc );
     SW_REQUIRE_TRUE( rig._pScene->isBodyValid( crate ) );
 
@@ -262,7 +262,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     PhysicsShapeDesc2D crateShape;
     crateShape._type        = PhysicsShapeType2D::Box;
     crateShape._halfExtents = float2{ 0.4f, 0.4f };
-    crateDesc._listShape.push_back( crateShape );
+    crateDesc._shapeList.push_back( crateShape );
     const PhysicsBodyHandle crate = rig._pScene->createBody( crateDesc );
     SW_REQUIRE_TRUE( rig._pScene->isBodyValid( crate ) );
     bool bResting = false;
@@ -300,13 +300,13 @@ SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
     using Internal = TestTileMapCollisionInternal;
     Internal::Fixture rig( 3, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
-    vector<uint8> listCost;
-    rig._pTiles->computeNavCosts( listCost );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listCost.size() );
+    vector<uint8> costs;
+    rig._pTiles->computeNavCosts( costs );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, costs.size() );
     for ( size_t index = 0; index < 3; ++index )
     {
-        SW_EXPECT_EQUAL( 255, static_cast<int32>( listCost[index] ) );
-        SW_EXPECT_EQUAL( 10, static_cast<int32>( listCost[index + 3] ) );
+        SW_EXPECT_EQUAL( 255, static_cast<int32>( costs[index] ) );
+        SW_EXPECT_EQUAL( 10, static_cast<int32>( costs[index + 3] ) );
     }
 }
 

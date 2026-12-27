@@ -72,11 +72,11 @@ class PackFilesTest(unittest.TestCase):
 
     def test_shared_cases_match_the_cpp_list(self) -> None:
         document = json.loads((get_project_root() / CASES_PATH).read_text(encoding="utf-8"))
-        self.assertTrue(document["_listCase"])
-        for case in document["_listCase"]:
+        self.assertTrue(document["_cases"])
+        for case in document["_cases"]:
             with self.subTest(case=case["_name"]), tempfile.TemporaryDirectory() as folder:
                 project_root = Path(folder)
-                for manifest in case["_listManifest"]:
+                for manifest in case["_manifests"]:
                     path = make_manifest_path(project_root, GAME_NAME, manifest["_pack"])
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(manifest["_text"], encoding="utf-8")
@@ -85,8 +85,8 @@ class PackFilesTest(unittest.TestCase):
                         read_pack_list_manifests(project_root, GAME_NAME, case["_game"])
                     continue
                 list_pack = read_pack_list_manifests(project_root, GAME_NAME, case["_game"])
-                self.assertEqual([pack for pack, _ in list_pack], case["_listPack"])
-                self.assertEqual([pack for pack, manifest in list_pack if manifest.automation_only], case["_listAutomationOnly"])
+                self.assertEqual([pack for pack, _ in list_pack], case["_packs"])
+                self.assertEqual([pack for pack, manifest in list_pack if manifest.automation_only], case["_automationOnlyList"])
 
 
 # ------------------------------------------------------------------------------

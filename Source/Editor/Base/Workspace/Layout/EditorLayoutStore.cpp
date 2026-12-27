@@ -53,21 +53,21 @@ namespace sw::editor
         return folder.join( name ).appendSuffix( kVisibilitySuffix );
     }
 
-    void EditorLayoutStore::collectNames( const AbsolutePath& folder, vector<string>& outListName )
+    void EditorLayoutStore::collectNames( const AbsolutePath& folder, vector<string>& outNames )
     {
-        outListName.clear();
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::isFolder( folder ) == false || FileUtil::collectFiles( folder, ".ini", listFile, ScanDepth::TopOnly ) == false )
+        outNames.clear();
+        vector<AbsolutePath> files;
+        if ( FileUtil::isFolder( folder ) == false || FileUtil::collectFiles( folder, ".ini", files, ScanDepth::TopOnly ) == false )
             return;
         const string_view suffix{ kImguiSuffix };
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const AbsolutePath& filePath : files )
         {
             const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
             if ( fileName.size() <= suffix.size() || StringUtil::endsWith( fileName, suffix ) == false )
                 continue;
-            outListName.push_back( fileName.substr( 0, fileName.size() - suffix.size() ) );
+            outNames.push_back( fileName.substr( 0, fileName.size() - suffix.size() ) );
         }
-        VectorUtil::sort( outListName );
+        VectorUtil::sort( outNames );
     }
 
     bool EditorLayoutStore::save( const AbsolutePath& folder, string_view name, string_view imguiINIText, const EditorPanelVisibility& panelVisibility )
@@ -79,14 +79,14 @@ namespace sw::editor
 
     bool EditorLayoutStore::load( const AbsolutePath& folder, string_view name, string& outImguiINIText, EditorPanelVisibility& outPanelVisibility )
     {
-        outPanelVisibility._mapOpen.clear();
+        outPanelVisibility._openMap.clear();
         const AbsolutePath imguiPath = makeImguiINIPath( folder, name );
         if ( FileUtil::readOptionalTextFile( imguiPath, outImguiINIText ) != ReadResult::Read )
             return false;
         const AbsolutePath visibilityPath = makeVisibilityPath( folder, name );
         if ( outPanelVisibility.loadFromFile( visibilityPath ) == ReadResult::Invalid )
         {
-            outPanelVisibility._mapOpen.clear();
+            outPanelVisibility._openMap.clear();
             SW_LOG_WARNING_ID( "EditorLayoutStore.LayoutCouldNotRead", "Layout '%#': could not read %# - panel visibility is left as it is", string( name ).c_str(), visibilityPath.c_str() );
         }
         return true;

@@ -32,12 +32,12 @@ namespace sw
 
     ShopResult ShoppingBasket::checkout( ShopManager& shop, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
-        vector<ShopCartLine> listLine;
+        vector<ShopCartLine> lines;
         for ( const ItemStack& stack : _items.getItems() )
         {
-            listLine.push_back( ShopCartLine{ stack._itemID, stack._count } );
+            lines.push_back( ShopCartLine{ stack._itemID, stack._count } );
         }
-        const ShopResult result = shop.buyCart( _shopID, listLine, wallet, inventory, pOutPaid );
+        const ShopResult result = shop.buyCart( _shopID, lines, wallet, inventory, pOutPaid );
         if ( result == ShopResult::Ok )
             _items.clear();
         return result;

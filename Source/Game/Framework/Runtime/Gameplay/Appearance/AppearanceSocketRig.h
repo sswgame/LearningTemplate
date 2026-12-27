@@ -2,7 +2,7 @@
  * @file AppearanceSocketRig.h
  * @brief 해석된 외형의 소켓 이름 공간입니다. 몸과 장비 부품의 소켓 에셋을 한 테이블(`ResolvedSocketTable`)로 합치고, 부품을 붙일 위치를 계산합니다.
  * @details 유닛 0 이 몸(접두어 없음)이고, 그 뒤가 소켓 에셋을 가진 부품이다. 부품의 접두어는 슬롯이나 꾸미기 매개변수 이름이다(`MainHand.Muzzle`). 외형의 소켓 덮어쓰기
- *          (`_listSocketOverride`)는 몸 소켓 위에 외형 레이어로 덮는다. 같은 이름은 다시 만들어도 같은 번호가 나오므로, 무기를 바꾸면 같은 `MainHand.Muzzle` 번호가
+ *          (`_socketOverrides`)는 몸 소켓 위에 외형 레이어로 덮는다. 같은 이름은 다시 만들어도 같은 번호가 나오므로, 무기를 바꾸면 같은 `MainHand.Muzzle` 번호가
  *          새 무기의 총구를 가리킨다. 씬과 컴포넌트를 모르는 값 타입이라 테스트에서 그대로 실행할 수 있다. 외형 컴포넌트가 이 타입을 보관하고 오브젝트에 붙인다.
  */
 #pragma once
@@ -63,7 +63,7 @@ namespace sw
         bool isStale() const;
 
     private:
-        unordered_map<hashed_string, SharedAssetRef<SocketSet>> _mapSocketSet;    ///< 값이 null 이면 읽지 못한 경로이다
+        unordered_map<hashed_string, SharedAssetRef<SocketSet>> _socketSetMap;    ///< 값이 null 이면 읽지 못한 경로이다
         AssetReloadWatch<SocketSet>                             _socketSetReload; ///< 마지막 `clear` 때 공유 캐시의 다시 읽은 횟수
     };
 
@@ -123,9 +123,9 @@ namespace sw
         /** @brief 해석된 소켓 테이블입니다. */
         const ResolvedSocketTable& getTable() const { return _table; }
         /** @brief 몸을 포함한 유닛 수입니다. */
-        uint32 getUnitCount() const { return static_cast<uint32>( _listUnitPart.size() ); }
+        uint32 getUnitCount() const { return static_cast<uint32>( _unitParts.size() ); }
         /** @brief 유닛의 부품 번호입니다. 몸 유닛도 몸 부품 번호이며, 몸 부품이 없거나 유닛이 없으면 비어 있습니다. */
-        optional<uint32> getUnitPart( uint32 unitIndex ) const { return unitIndex < _listUnitPart.size() ? _listUnitPart[unitIndex] : nullopt; }
+        optional<uint32> getUnitPart( uint32 unitIndex ) const { return unitIndex < _unitParts.size() ? _unitParts[unitIndex] : nullopt; }
 
         /** @brief 배치의 로컬 변환입니다. 오프셋과, 도 단위 "피치 요 롤" 회전으로 이루어집니다. */
         static float4x4 makePlacementTransform( const AppearancePlacement& placement );
@@ -138,7 +138,7 @@ namespace sw
 
     private:
         ResolvedSocketTable      _table;
-        CharacterBoneArray       _rigidBones;   ///< 강체 부품 유닛의 본("root" 하나, 단위 변환)
-        vector<optional<uint32>> _listUnitPart; ///< 유닛에서 부품 번호로의 대응(몸 부품이 없는 몸 유닛은 비어 있다)
+        CharacterBoneArray       _rigidBones; ///< 강체 부품 유닛의 본("root" 하나, 단위 변환)
+        vector<optional<uint32>> _unitParts;  ///< 유닛에서 부품 번호로의 대응(몸 부품이 없는 몸 유닛은 비어 있다)
     };
 } // namespace sw

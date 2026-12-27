@@ -87,7 +87,7 @@ namespace sw
         StreamHandlerRelay<WebSocketAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다
         IStreamHandler*                              _pHandler;
         int32                                        _maxQueuedSendBytes;
-        mutable mutex                                _mutex;         ///< `_mapConnection` 만 지킨다(안쪽을 부르는 동안 쥐지 않는다)
-        StreamConnectionMap<Connection>              _mapConnection; ///< 받은 연결만
+        mutable mutex                                _mutex;         ///< `_connectionMap` 만 지킨다(안쪽을 부르는 동안 쥐지 않는다)
+        StreamConnectionMap<Connection>              _connectionMap; ///< 받은 연결만
     };
 } // namespace sw

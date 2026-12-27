@@ -23,27 +23,27 @@ SW_TEST_CASE( PortableObjectFileTest, RoundTripsEntries )
     entry._translation          = "모두 \"저장\"\n끝";
     entry._previousSource       = "Save all";
     entry._translatorComment    = "short label";
-    entry._listExtractedComment = { "toolbar button" };
-    entry._listReference        = { "Source/Editor/A.cpp", "Source/Editor/B.cpp" };
+    entry._extractedComments = { "toolbar button" };
+    entry._references        = { "Source/Editor/A.cpp", "Source/Editor/B.cpp" };
     entry._bFuzzy               = true;
-    original._listEntry.push_back( entry );
+    original._entryList.push_back( entry );
     sw::PortableObjectEntry untranslated;
     untranslated._context = "EdCommon.Open";
     untranslated._source  = "Open";
-    original._listEntry.push_back( untranslated );
+    original._entryList.push_back( untranslated );
 
     sw::PortableObjectFile reread;
     SW_REQUIRE_TRUE( reread.parse( original.toText() ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), reread._listEntry.size() );
-    const sw::PortableObjectEntry& read = reread._listEntry[0];
+    SW_REQUIRE_EQUAL( size_t( 2 ), reread._entryList.size() );
+    const sw::PortableObjectEntry& read = reread._entryList[0];
     SW_EXPECT_EQUAL( entry._context, read._context );
     SW_EXPECT_EQUAL( entry._source, read._source );
     SW_EXPECT_EQUAL( entry._translation, read._translation );
     SW_EXPECT_EQUAL( entry._previousSource, read._previousSource );
     SW_EXPECT_EQUAL( entry._translatorComment, read._translatorComment );
-    SW_EXPECT_TRUE( read._listReference == entry._listReference );
+    SW_EXPECT_TRUE( read._references == entry._references );
     SW_EXPECT_TRUE( read._bFuzzy );
-    SW_EXPECT_TRUE( reread._listEntry[1]._translation.empty() );
+    SW_EXPECT_TRUE( reread._entryList[1]._translation.empty() );
     SW_EXPECT_EQUAL( sw::string( "ko" ), reread._language );
 }
 
@@ -55,9 +55,9 @@ SW_TEST_CASE( PortableObjectFileTest, ReadsContinuationsAndRejectsBrokenLines )
     const utf8*            pWrapped = "msgid \"\"\nmsgstr \"\"\n\"Language: ko\\n\"\n\nmsgctxt \"Key.A\"\nmsgid \"\"\n\"first \"\n\"second\"\nmsgstr \"\"\n\"하나 \"\n\"둘\"\n";
     sw::PortableObjectFile wrapped;
     SW_REQUIRE_TRUE( wrapped.parse( pWrapped ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), wrapped._listEntry.size() );
-    SW_EXPECT_EQUAL( sw::string( "first second" ), wrapped._listEntry[0]._source );
-    SW_EXPECT_EQUAL( sw::string( "하나 둘" ), wrapped._listEntry[0]._translation );
+    SW_REQUIRE_EQUAL( size_t( 1 ), wrapped._entryList.size() );
+    SW_EXPECT_EQUAL( sw::string( "first second" ), wrapped._entryList[0]._source );
+    SW_EXPECT_EQUAL( sw::string( "하나 둘" ), wrapped._entryList[0]._translation );
 
     sw::PortableObjectFile   broken;
     const sw::expected<void> brokenRead = broken.parse( "msgctxt \"Key.A\"\nmsgid \"unterminated\nmsgstr \"x\"\n" );

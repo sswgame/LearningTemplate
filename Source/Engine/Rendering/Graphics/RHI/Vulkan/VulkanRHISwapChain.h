@@ -175,7 +175,7 @@ namespace sw
         /** @brief 마지막 `create` 가 서피스 크기 0(최소화나 종료 중)이라 물러났는지입니다. 오류가 아니라 기다릴 상태입니다. */
         bool isSurfaceEmpty() const { return _bSurfaceEmpty; }
 
-        uint32 getImageCount() const { return static_cast<uint32>( _listImage.size() ); }
+        uint32 getImageCount() const { return static_cast<uint32>( _images.size() ); }
         /** @brief 엔진이 이미지를 미리 돌려 써야 하는 각도입니다(만들 때 서피스의 `currentTransform`, `create`). */
         RHISurfaceTransform getSurfaceTransform() const { return _rotation._transform; }
         /** @brief 실제로 채택된 백버퍼 포맷입니다. 요청과 다를 수 있습니다. */
@@ -210,8 +210,8 @@ namespace sw
     private:
         /** @brief 지금 이미지 포맷의 렌더 패스 둘(CLEAR · LOAD)을 확보합니다. `createFramebuffers` 안에서만 부릅니다. */
         [[nodiscard]] bool ensureRenderPasses( VkDevice device );
-        /** @brief 표면 포맷을 @p outListFormat 에 읽고 거기서 출력 능력(`_displayOutputSupport`)을 정합니다. 표면 질의가 실패하거나 포맷이 없으면 false(능력은 그대로)입니다. */
-        [[nodiscard]] bool readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outListFormat );
+        /** @brief 표면 포맷을 @p outFormats 에 읽고 거기서 출력 능력(`_displayOutputSupport`)을 정합니다. 표면 질의가 실패하거나 포맷이 없으면 false(능력은 그대로)입니다. */
+        [[nodiscard]] bool readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outFormats );
         /** @brief 이미지마다 뷰를 만듭니다. `create` 안에서만 부릅니다. */
         [[nodiscard]] bool createImageViews( VkDevice device );
         /** @brief 프레임버퍼 · 이미지 뷰와 지금 스왑체인을 놓습니다(물려줄 옛 스왑체인은 남긴다). `destroy` · `retireForRecreate` 가 함께 쓴다. */
@@ -225,18 +225,18 @@ namespace sw
         VulkanOwned<VkSwapchainKHR>           _swapChain;
         VulkanOwned<VkSwapchainKHR>           _retiredSwapChain; ///< 다음 `create` 가 `oldSwapchain` 으로 넘기고 파괴할 옛 스왑체인(`retireForRecreate`)
 
-        vector<VkImage>                    _listImage; ///< 스왑체인이 소유한 이미지(핸들만 든다)
-        vector<VulkanOwned<VkImageView>>   _listImageView;
-        vector<VulkanOwned<VkFramebuffer>> _listFramebuffer;
+        vector<VkImage>                    _images; ///< 스왑체인이 소유한 이미지(핸들만 든다)
+        vector<VulkanOwned<VkImageView>>   _imageViews;
+        vector<VulkanOwned<VkFramebuffer>> _framebuffers;
 
         /// @brief 인플라이트 프레임 슬롯으로 셉니다.
-        vector<VulkanOwned<VkSemaphore>> _listImageAvailableSemaphore;
+        vector<VulkanOwned<VkSemaphore>> _imageAvailableSemaphores;
         /// @brief 스왑체인 이미지 인덱스로 셉니다.
-        vector<VulkanOwned<VkSemaphore>> _listRenderFinishedSemaphore;
+        vector<VulkanOwned<VkSemaphore>> _renderFinishedSemaphores;
         /// @brief 이미지 인덱스별로, 그 이미지를 마지막으로 쓴 디바이스 인플라이트 펜스입니다(소유하지 않는 사본).
-        vector<VkFence> _listImageFence;
+        vector<VkFence> _imageFences;
         /// @brief 이미지 인덱스별로, 이 스왑체인에서 한 번이라도 PRESENT_SRC 로 옮겼는지입니다(`takeCurrentImageFirstUse`).
-        vector<uint8> _listImageUsed;
+        vector<uint8> _imageUsedList;
         /// @brief 방금 획득해 이 프레임의 첫 제출이 기다릴 세마포어입니다(`takeAcquireWait`).
         VkSemaphore _acquireWait;
 

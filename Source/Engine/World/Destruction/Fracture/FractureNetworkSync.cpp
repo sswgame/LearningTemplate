@@ -14,21 +14,21 @@ namespace sw
         : _driveMutex{}
         , _listPendingDrive{}
         , _mapPendingDriveSlot{}
-        , _listRecentHash{}
+        , _recentHashes{}
     {
     }
 
     void FractureNetworkSync::recordStateHash( uint32 eventCount, uint64 hash )
     {
         // 받는 쪽 컴포넌트만 처음 기록할 때 슬롯을 잡는다. 권한 쪽이나 파괴를 받지 않는 컴포넌트는 슬롯을 갖지 않는다.
-        if ( _listRecentHash.getCapacity() != static_cast<int32>( kRecentHashCount ) )
-            _listRecentHash.initialize( static_cast<int32>( kRecentHashCount ) );
-        _listRecentHash.claim( eventCount ) = hash;
+        if ( _recentHashes.getCapacity() != static_cast<int32>( kRecentHashCount ) )
+            _recentHashes.initialize( static_cast<int32>( kRecentHashCount ) );
+        _recentHashes.claim( eventCount ) = hash;
     }
 
     bool FractureNetworkSync::findStateHash( uint32 eventCount, uint64& outHash ) const
     {
-        const uint64* pHash = _listRecentHash.find( eventCount );
+        const uint64* pHash = _recentHashes.find( eventCount );
         if ( pHash == nullptr )
             return false;
         outHash = *pHash;
@@ -51,21 +51,21 @@ namespace sw
         return true;
     }
 
-    void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outListTarget )
+    void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outTargets )
     {
-        outListTarget.clear();
+        outTargets.clear();
         ScopedLock<mutex> lock{ _driveMutex };
-        outListTarget.swap( _listPendingDrive ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
+        outTargets.swap( _listPendingDrive ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
         _mapPendingDriveSlot.clear();
     }
 
-    void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes )
+    void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& poses, vector<uint8>& outBytes )
     {
         BitWriter writer;
         kFormat.write( writer );
         writer.writeBlob( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
-        writer.writeVarUint( listPose.size() );
-        for ( const FractureGroupPose& pose : listPose )
+        writer.writeVarUint( poses.size() );
+        for ( const FractureGroupPose& pose : poses )
         {
             writer.writeVarUint( pose._groupID );
             writer.writeBits( pose._bGone == SW_TRUE ? 1u : 0u, 1 );
@@ -80,10 +80,10 @@ namespace sw
         outBytes = writer.releaseBytes();
     }
 
-    ReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose )
+    ReadResult FractureNetworkSync::readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outPoses )
     {
         outStateBytes.clear();
-        outListPose.clear();
+        outPoses.clear();
         if ( bytes.size() > kMaxSnapshotBytes )
             return ReadResult::Invalid;
         BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
@@ -107,7 +107,7 @@ namespace sw
             pose._bGone   = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             if ( reader.hasFailed() == false && pose._groupID <= previousGroupID )
             {
-                outListPose.clear();
+                outPoses.clear();
                 return ReadResult::Invalid;
             }
             previousGroupID = pose._groupID;
@@ -124,15 +124,15 @@ namespace sw
                     break;
                 if ( pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
                 {
-                    outListPose.clear();
+                    outPoses.clear();
                     return ReadResult::Invalid;
                 }
             }
-            outListPose.push_back( pose );
+            outPoses.push_back( pose );
         }
         if ( reader.hasFailed() )
         {
-            outListPose.clear();
+            outPoses.clear();
             return ReadResult::Invalid;
         }
         return ReadResult::Read;

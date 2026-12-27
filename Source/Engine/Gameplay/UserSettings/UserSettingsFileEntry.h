@@ -48,11 +48,11 @@ namespace sw
         [[nodiscard]] static UserSettingsFileReadResult parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema,
                                                                    UserSettingsFileContent& outContent );
         /**
-         * @brief 스키마 주인별 판과 @p listEntry 를 JSON 글로 만듭니다. 불리언 · 숫자 설정은 JSON 불리언 · 숫자로 쓰고(숫자로 읽히지 않으면 글), 나머지는 글로 씁니다.
+         * @brief 스키마 주인별 판과 @p entries 를 JSON 글로 만듭니다. 불리언 · 숫자 설정은 JSON 불리언 · 숫자로 쓰고(숫자로 읽히지 않으면 글), 나머지는 글로 씁니다.
          * @param carried 읽은 파일에서 이 빌드가 모르는 키 · 주인입니다. 원문 그대로 다시 쓴다(다른 구성 · 다른 판의 빌드가 쓴 값을 지우지 않는다).
          * @return 값에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`) — 부르는 쪽은 있던 파일을 덮지 않는다.
          */
-        [[nodiscard]] static expected<string> makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& listEntry,
+        [[nodiscard]] static expected<string> makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsWriteEntry>& entries,
                                                         const UserSettingsFileContent& carried );
     };
 
@@ -87,7 +87,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<UserSettingsFileOwnerVersion> _listOwner;
+        vector<UserSettingsFileOwnerVersion> _owners;
     };
 
     /** @brief `values` 객체입니다. 이름은 설정 id 다. */
@@ -97,7 +97,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<UserSettingsFileValue> _listValue;
+        vector<UserSettingsFileValue> _valueList;
     };
 
     /** @brief 사용자 파일(`usersettings.json`)의 뿌리 스키마입니다. */
@@ -112,14 +112,14 @@ namespace sw
         UserSettingsFileValues _values;
         /** @brief 이 빌드가 모르는 뿌리 칸입니다. 새 빌드가 칸을 더한 파일을 깨진 파일로 치우지 않으려고 받고, 쓰지 않는다. */
         PROPERTY( ExtraAttributes )
-        vector<UserSettingsFileValue> _listUnknown;
+        vector<UserSettingsFileValue> _unknownList;
     };
 
     /** @brief 사용자 파일 하나의 내용입니다. 읽기 결과이자, 다시 쓸 때 원문 그대로 보관할 몫(모르는 키 · 주인)입니다. */
     struct UserSettingsFileContent
     {
-        vector<UserSettingsFileEntry>        _listEntry;
-        vector<UserSettingsFileOwnerVersion> _listForeignOwner; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
+        vector<UserSettingsFileEntry>        _entryList;
+        vector<UserSettingsFileOwnerVersion> _foreignOwners; ///< 이 빌드의 스키마에 없는 주인의 판입니다(예: Shipping 이 읽은 Dev 의 `debughud`).
     };
 
     /**

@@ -1,16 +1,16 @@
 <!-- 시험 머리(definitions/avatar/test_head.facial.xml)의 얼굴 추적 연결 표 — 시나리오 testbed/live_link_face 가 쓴다. -->
 <LiveLinkFaceMapping _layoutPath="guid:fb4d1aa497ad2448288bd7509d0980a1">
-	<_listExpression>
+	<_expressions>
 		<LiveLinkFaceExpression _expression="Surprised">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="JawOpen" _scale="1" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
 		<LiveLinkFaceExpression _expression="Happy">
-			<_listChannel>
+			<_channelList>
 				<LiveLinkFaceChannelWeight _channel="MouthSmileLeft" _scale="0.5" />
 				<LiveLinkFaceChannelWeight _channel="MouthSmileRight" _scale="0.5" />
-			</_listChannel>
+			</_channelList>
 		</LiveLinkFaceExpression>
-	</_listExpression>
+	</_expressions>
 </LiveLinkFaceMapping>

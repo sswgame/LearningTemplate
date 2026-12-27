@@ -23,13 +23,13 @@ namespace sw
      */
     struct VoxelChunkMesh
     {
-        vector<MeshBuildVertex> _listOpaqueVertex{};
-        vector<MeshBuildVertex> _listTranslucentVertex{};
+        vector<MeshBuildVertex> _opaqueVertices{};
+        vector<MeshBuildVertex> _translucentVertices{};
 
         void clear()
         {
-            _listOpaqueVertex.clear();
-            _listTranslucentVertex.clear();
+            _opaqueVertices.clear();
+            _translucentVertices.clear();
         }
     };
 

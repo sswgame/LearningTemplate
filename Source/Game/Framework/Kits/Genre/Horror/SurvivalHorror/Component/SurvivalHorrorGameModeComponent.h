@@ -96,7 +96,7 @@ namespace sw
         FUNCTION( Watch = "SurvivalHorror.Fighting", Tooltip = "1 during a fight" )
         bool isFighting() const { return _encounterSpot >= 0; }
         /** @brief 이미 줍거나 쓰러뜨린 자리이면 true 입니다. */
-        bool isSpotUsed( size_t spot ) const { return spot < _listUsedSpot.size() && _listUsedSpot[spot] == SW_TRUE; }
+        bool isSpotUsed( size_t spot ) const { return spot < _usedSpots.size() && _usedSpots[spot] == SW_TRUE; }
         /** @brief 플레이어의 절대 자리입니다. */
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         /** @brief 지금 지날 수 있는 연결이면 true 입니다(잠긴 문은 false). */
@@ -198,7 +198,7 @@ namespace sw
         PROPERTY( Category = "Fight", DisplayName = "Turn Interval", Min = 0.01, Units = s )
         Duration _turnDuration{ Duration::fromSeconds( 0.5 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "SurvivalHorrorEventType Sounds", Tooltip = "Sound event per SurvivalHorrorEventType; an empty value is silent (every key must be written)" )
-        EnumArray<SurvivalHorrorEventType, hashed_string> _arrEventSound;
+        EnumArray<SurvivalHorrorEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Flashlight Sound" )
         hashed_string _flashlightSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
@@ -231,7 +231,7 @@ namespace sw
         PROPERTY( RuntimeState )
         SurvivalHorrorCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
         PROPERTY( Transient )
-        vector<SurvivalHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
+        vector<SurvivalHorrorEvent> _events; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
@@ -241,7 +241,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _aimStrength{ 0 }; ///< 이 전투에서 탄약이 더한 힘 주사위. 정신력이 낮을수록 조준이 흔들려 줄고(`SurvivalHorrorSession::computeAimSwayScale`), 전투 중 정신력이 변하므로 연 때의 값을 싣는다
         PROPERTY( RuntimeState )
-        vector<uint8> _listUsedSpot{}; ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서, 0 · 1). 수와 값은 손 본문이 본다
+        vector<uint8> _usedSpots{}; ///< 자리마다 줍거나 쓰러뜨렸는지(씬 데이터 순서, 0 · 1). 수와 값은 손 본문이 본다
         PROPERTY( RuntimeState )
         Countdown _turn{};
 

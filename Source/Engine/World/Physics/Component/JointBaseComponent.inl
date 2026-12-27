@@ -61,10 +61,10 @@ namespace sw
     template <typename TBody>
     const TBody* JointBaseComponent::findPulleyLoadBody( uint32 index ) const
     {
-        vector<GameObject*> listChild;
-        getOwner().getChildren( listChild );
+        vector<GameObject*> children;
+        getOwner().getChildren( children );
         uint32 found = 0;
-        for ( const GameObject* pChild : listChild )
+        for ( const GameObject* pChild : children )
         {
             const TBody* pBody = pChild->template getComponent<TBody>();
             if ( pBody == nullptr )

@@ -23,23 +23,23 @@ namespace
     struct DataInheritanceTestUtil
     {
         static constexpr const utf8* kBase = R"(<Doc _name="Base" _speed="1" _color="red">
-            <_listPass>
-                <Pass _name="A" _cull="Back"><_listInput><item>x</item></_listInput></Pass>
-                <Pass _name="B" _cull="Back"><_listInput><item>y</item></_listInput></Pass>
+            <_passList>
+                <Pass _name="A" _cull="Back"><_inputs><item>x</item></_inputs></Pass>
+                <Pass _name="B" _cull="Back"><_inputs><item>y</item></_inputs></Pass>
                 <Pass _name="C" _cull="None" />
-            </_listPass>
+            </_passList>
             <_inner _a="1" _b="2" />
             <_tags><item>t1</item><item>t2</item></_tags>
         </Doc>)";
 
-        /** @brief `_listPass` 는 `_name` 으로 합치고 `_inner` 는 안으로 들어가며 `_tags` 는 통째로 바뀝니다. */
+        /** @brief `_passList` 는 `_name` 으로 합치고 `_inner` 는 안으로 들어가며 `_tags` 는 통째로 바뀝니다. */
         static DataInheritanceSchema makeSchema()
         {
             DataInheritanceSchema schema{ "Doc" };
-            DataInheritanceSchema pass{ "_listPass" };
+            DataInheritanceSchema pass{ "_passList" };
             pass._keyAttribute = "_name";
-            schema._listField.push_back( std::move( pass ) );
-            schema._listField.emplace_back( "_inner" );
+            schema._fieldList.push_back( std::move( pass ) );
+            schema._fieldList.emplace_back( "_inner" );
             return schema;
         }
 
@@ -48,11 +48,11 @@ namespace
             return DataInheritance::flatten( pText, "child", makeSchema(), source, outText );
         }
 
-        /** @brief 합친 문서의 `_listPass` 이름을 쉼표로 잇습니다. */
+        /** @brief 합친 문서의 `_passList` 이름을 쉼표로 잇습니다. */
         static string passOrder( const XMLDocument& doc )
         {
             string order;
-            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_passList" ).children( "Pass" ) )
             {
                 order += order.empty() ? "" : ",";
                 order += pass.getAttributeText( "_name" );
@@ -62,7 +62,7 @@ namespace
 
         static XMLNode findPass( const XMLDocument& doc, string_view name )
         {
-            for ( const XMLNode pass : doc.getRoot().findChild( "_listPass" ).children( "Pass" ) )
+            for ( const XMLNode pass : doc.getRoot().findChild( "_passList" ).children( "Pass" ) )
             {
                 if ( pass.getAttributeText( "_name" ) == name )
                     return pass;
@@ -112,20 +112,20 @@ SW_TEST_CASE( DataInheritanceTest, KeyedListMergesByName )
     test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
-    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass>
+    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList>
         <Pass _name="B" _op="Remove" />
         <Pass _name="A" _cull="Front" />
         <Pass _name="C" _op="Replace" _cull="Front" />
         <Pass _name="D" _cull="None" _before="C" />
         <Pass _name="E" _cull="None" />
-    </_listPass></Doc>)",
+    </_passList></Doc>)",
                                     flat ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flat ) );
     SW_EXPECT_EQUAL( string( "A,D,C,E" ), Util::passOrder( doc ) );
     const XMLNode passA = Util::findPass( doc, "A" );
     SW_EXPECT_EQUAL( string( "Front" ), string( passA.getAttributeText( "_cull" ) ) );
-    SW_EXPECT_TRUE( passA.findChild( "_listInput" ).isValid() ); // 합치기는 적지 않은 칸을 남긴다
+    SW_EXPECT_TRUE( passA.findChild( "_inputs" ).isValid() ); // 합치기는 적지 않은 칸을 남긴다
     SW_EXPECT_FALSE( Util::findPass( doc, "C" ).hasAttribute( DataInheritance::kOpAttribute ) );
     SW_EXPECT_FALSE( Util::findPass( doc, "D" ).hasAttribute( DataInheritance::kBeforeAttribute ) );
 }
@@ -136,16 +136,16 @@ SW_TEST_CASE( DataInheritanceTest, ReplaceDropsParentPropertiesAndMoveKeepsThem 
     test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
-    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass>
+    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList>
         <Pass _name="A" _op="Replace" _cull="None" />
         <Pass _name="B" _after="C" />
-    </_listPass></Doc>)",
+    </_passList></Doc>)",
                                     flat ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flat ) );
     SW_EXPECT_EQUAL( string( "A,C,B" ), Util::passOrder( doc ) );
-    SW_EXPECT_FALSE( Util::findPass( doc, "A" ).findChild( "_listInput" ).isValid() );
-    SW_EXPECT_TRUE( Util::findPass( doc, "B" ).findChild( "_listInput" ).isValid() );
+    SW_EXPECT_FALSE( Util::findPass( doc, "A" ).findChild( "_inputs" ).isValid() );
+    SW_EXPECT_TRUE( Util::findPass( doc, "B" ).findChild( "_inputs" ).isValid() );
 }
 
 /** @brief [DataInheritanceTest] 여러 단의 사슬은 위부터 차례로 합친다 */
@@ -153,9 +153,9 @@ SW_TEST_CASE( DataInheritanceTest, MultiLevelChain )
 {
     test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
-    source.add( "mid.xml", R"(<Doc _base="base.xml" _speed="2" _color="blue"><_listPass><Pass _name="B" _op="Remove" /></_listPass></Doc>)" );
+    source.add( "mid.xml", R"(<Doc _base="base.xml" _speed="2" _color="blue"><_passList><Pass _name="B" _op="Remove" /></_passList></Doc>)" );
     string flat;
-    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="mid.xml" _speed="3"><_listPass><Pass _name="Z" /></_listPass></Doc>)", flat ) );
+    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Doc _base="mid.xml" _speed="3"><_passList><Pass _name="Z" /></_passList></Doc>)", flat ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flat ) );
     SW_EXPECT_EQUAL( string( "3" ), string( doc.getRoot().getAttributeText( "_speed" ) ) );
@@ -218,65 +218,65 @@ SW_TEST_CASE( DataInheritanceTest, BadListEntriesAreErrors )
     string flat;
     {
         SW_EXPECT_LOG( "DataInheritance.OpKeyMissing" );
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass><Pass _name="Q" _op="Remove" /></_listPass></Doc>)", flat ) );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList><Pass _name="Q" _op="Remove" /></_passList></Doc>)", flat ) );
     }
     {
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass><Pass _name="Q" _op="Replace" /></_listPass></Doc>)", flat ) );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList><Pass _name="Q" _op="Replace" /></_passList></Doc>)", flat ) );
     }
     {
         SW_EXPECT_LOG( "DataInheritance.AnchorMissing" );
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass><Pass _name="A" _after="Q" /></_listPass></Doc>)", flat ) );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList><Pass _name="A" _after="Q" /></_passList></Doc>)", flat ) );
     }
     {
         SW_EXPECT_LOG( "DataInheritance.DuplicateKey" );
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass><Pass _name="A" /><Pass _name="A" /></_listPass></Doc>)", flat ) );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList><Pass _name="A" /><Pass _name="A" /></_passList></Doc>)", flat ) );
     }
     {
         // 부모 안의 겹침도 오류다 — 자식이 고친 값은 첫 원소에만 닿고 읽기는 뒤의 것을 쓴다
-        source.add( "twice.xml", R"(<Doc><_listPass><Pass _name="A" _cull="Back" /><Pass _name="A" _cull="None" /></_listPass></Doc>)" );
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="twice.xml"><_listPass><Pass _name="A" _cull="Front" /></_listPass></Doc>)", flat ) );
+        source.add( "twice.xml", R"(<Doc><_passList><Pass _name="A" _cull="Back" /><Pass _name="A" _cull="None" /></_passList></Doc>)" );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="twice.xml"><_passList><Pass _name="A" _cull="Front" /></_passList></Doc>)", flat ) );
     }
     {
         // 저장할 목록이 겹치면 차이를 적지 않는다(결함: 맞출 자리가 목록 끝을 넘어 밖을 읽었다)
         string delta;
-        SW_EXPECT_FALSE( DataInheritance::makeDelta( R"(<Doc><_listPass><Pass _name="A" /><Pass _name="A" /></_listPass></Doc>)", R"(<Doc><_listPass><Pass _name="A" /></_listPass></Doc>)",
+        SW_EXPECT_FALSE( DataInheritance::makeDelta( R"(<Doc><_passList><Pass _name="A" /><Pass _name="A" /></_passList></Doc>)", R"(<Doc><_passList><Pass _name="A" /></_passList></Doc>)",
                                                      Util::makeSchema(), "base.xml", delta ) );
     }
     {
         SW_EXPECT_LOG( "DataInheritance.UnknownOp" );
-        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_listPass><Pass _name="A" _op="Delete" /></_listPass></Doc>)", flat ) );
+        SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml"><_passList><Pass _name="A" _op="Delete" /></_passList></Doc>)", flat ) );
     }
 }
 
 /**
- * @brief [DataInheritanceTest] 정체 속성(`_listIdentityAttribute`)이 다른 같은 열쇠는 고침이 아니라 겹침이라 오류다. `Replace` 로만 바꾸고, 차이 저장은 그 모양으로 적는다
+ * @brief [DataInheritanceTest] 정체 속성(`_identityAttributes`)이 다른 같은 열쇠는 고침이 아니라 겹침이라 오류다. `Replace` 로만 바꾸고, 차이 저장은 그 모양으로 적는다
  * @details 애니메이션 그래프 전이(id 가 숫자)가 이 규칙을 쓴다. 예전에는 자식이 새로 더한 전이가 부모의 같은 id 전이에 조용히 합쳐졌다.
  */
 SW_TEST_CASE( DataInheritanceTest, IdentityChangeUnderSameKeyIsACollision )
 {
     DataInheritanceSchema schema{ "Doc" };
-    DataInheritanceSchema pass{ "_listPass" };
+    DataInheritanceSchema pass{ "_passList" };
     pass._keyAttribute          = "_name";
-    pass._listIdentityAttribute = { "_cull" };
-    schema._listField.push_back( std::move( pass ) );
+    pass._identityAttributes = { "_cull" };
+    schema._fieldList.push_back( std::move( pass ) );
     test::MapDataInheritanceSource source;
     source.add( "base.xml", Util::kBase );
     string flat;
     {
         SW_EXPECT_LOG( "DataInheritance.KeyCollision" );
-        SW_EXPECT_FALSE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_listPass><Pass _name="A" _cull="None" /></_listPass></Doc>)", "child", schema, source, flat ) );
+        SW_EXPECT_FALSE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_passList><Pass _name="A" _cull="None" /></_passList></Doc>)", "child", schema, source, flat ) );
     }
     // 같은 정체에 다른 칸을 고치는 것은 고침이다
-    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_listPass><Pass _name="A" _cull="Back" _extra="1" /></_listPass></Doc>)", "child", schema, source, flat ) );
+    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_passList><Pass _name="A" _cull="Back" _extra="1" /></_passList></Doc>)", "child", schema, source, flat ) );
     // 일부러 바꾸면 Replace 다
-    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_listPass><Pass _name="A" _cull="None" _op="Replace" /></_listPass></Doc>)", "child", schema, source, flat ) );
+    SW_REQUIRE_TRUE( DataInheritance::flatten( R"(<Doc _base="base.xml"><_passList><Pass _name="A" _cull="None" _op="Replace" /></_passList></Doc>)", "child", schema, source, flat ) );
 
     static constexpr const utf8* kFull = R"(<Doc _name="Base" _speed="1" _color="red">
-        <_listPass>
-            <Pass _name="A" _cull="None"><_listInput><item>x</item></_listInput></Pass>
-            <Pass _name="B" _cull="Back"><_listInput><item>y</item></_listInput></Pass>
+        <_passList>
+            <Pass _name="A" _cull="None"><_inputs><item>x</item></_inputs></Pass>
+            <Pass _name="B" _cull="Back"><_inputs><item>y</item></_inputs></Pass>
             <Pass _name="C" _cull="None" />
-        </_listPass>
+        </_passList>
         <_inner _a="1" _b="2" />
         <_tags><item>t1</item><item>t2</item></_tags>
     </Doc>)";
@@ -324,9 +324,9 @@ SW_TEST_CASE( DataInheritanceTest, CarriedDepthLimitIsUsed )
     string flat;
     SW_EXPECT_TRUE( Util::flatten( source, R"(<Doc _base="d1.xml" />)", flat ) );
     SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="d0.xml" />)", flat ) );
-    vector<DataInheritanceLayer> listLayer;
-    SW_EXPECT_TRUE( DataInheritance::collectChain( R"(<Doc _base="d1.xml" />)", "child", source, listLayer ) );
-    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="d0.xml" />)", "child", source, listLayer ) );
+    vector<DataInheritanceLayer> layers;
+    SW_EXPECT_TRUE( DataInheritance::collectChain( R"(<Doc _base="d1.xml" />)", "child", source, layers ) );
+    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="d0.xml" />)", "child", source, layers ) );
 }
 
 /** @brief [DataInheritanceTest] 깊이 상한을 싣지 않은 읽기는 오류다 — 펼치기가 설정을 대신 읽지 않는다 */
@@ -337,8 +337,8 @@ SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
     SW_EXPECT_LOG( "DataInheritance.NoDepthLimit" );
     string flat;
     SW_EXPECT_FALSE( Util::flatten( source, R"(<Doc _base="base.xml" />)", flat ) );
-    vector<DataInheritanceLayer> listLayer;
-    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="base.xml" />)", "child", source, listLayer ) );
+    vector<DataInheritanceLayer> layers;
+    SW_EXPECT_FALSE( DataInheritance::collectChain( R"(<Doc _base="base.xml" />)", "child", source, layers ) );
 }
 
 /** @brief [DataInheritanceTest] 엔진의 깊이 사본은 뜨기 전엔 없고, 에셋 읽기는 만들 때 엔진의 사본을 싣는다 */
@@ -357,11 +357,11 @@ SW_TEST_CASE( DataInheritanceTest, AssetSourceCarriesTheEngineCopy )
 SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
 {
     static constexpr const utf8* kFull = R"(<Doc _name="Base" _speed="5">
-        <_listPass>
+        <_passList>
             <Pass _name="N" _cull="None" />
             <Pass _name="C" _cull="None" />
-            <Pass _name="A" _cull="Front"><_listInput><item>x</item></_listInput></Pass>
-        </_listPass>
+            <Pass _name="A" _cull="Front"><_inputs><item>x</item></_inputs></Pass>
+        </_passList>
         <_inner _a="1" _b="3" />
     </Doc>)";
     string                       delta;
@@ -405,7 +405,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
 {
     static constexpr const utf8* kTextBase = R"(<Doc><_tags><item>t1</item><item>t2</item></_tags></Doc>)";
     DataInheritanceSchema        schema{ "Doc" };
-    schema._listField.push_back( DataInheritanceSchema::makeKeyedList( "_tags", DataInheritanceSchema::kTextKey ) );
+    schema._fieldList.push_back( DataInheritanceSchema::makeKeyedList( "_tags", DataInheritanceSchema::kTextKey ) );
     const auto joinTags = []( const string& text )
     {
         XMLDocument doc;
@@ -442,7 +442,7 @@ SW_TEST_CASE( DataInheritanceTest, TextKeyedListMergesByText )
 SW_TEST_CASE( DataInheritanceTest, DeltaKeepsKeptAttributes )
 {
     DataInheritanceSchema schema{ "Doc" };
-    schema._listKeptAttribute.emplace_back( "_id" );
+    schema._keptAttributes.emplace_back( "_id" );
     string delta;
     SW_REQUIRE_TRUE( DataInheritance::makeDelta( R"(<Doc _id="1" _x="1" />)", R"(<Doc _id="1" _x="1" />)", schema, {}, delta ) );
     XMLDocument doc;
@@ -533,7 +533,7 @@ SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHas
 SW_TEST_CASE( DataInheritanceTest, RuleNamesIgnoreCase )
 {
     DataInheritanceSchema schema{ "Doc" };
-    schema._listField.push_back( DataInheritanceSchema{ "inner" } );
+    schema._fieldList.push_back( DataInheritanceSchema{ "inner" } );
     SW_EXPECT_TRUE( schema.findField( "inner" ) != nullptr );
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     SW_EXPECT_TRUE( schema.findField( "Inner" ) != nullptr );

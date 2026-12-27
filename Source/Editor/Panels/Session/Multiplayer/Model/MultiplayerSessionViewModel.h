@@ -43,8 +43,8 @@ namespace sw::editor
     /** @brief 세션 하나가 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct MultiplayerSessionViewState
     {
-        vector<MultiplayerProcessRow> _listProcess{};
-        vector<string>                _listPresetName{};
+        vector<MultiplayerProcessRow> _processList{};
+        vector<string>                _presetNames{};
         EditorNetPlayParams           _playParams{};         ///< 다음 세션의 구성 사본 — 고친 값은 `setPlayParams` 로 돌려준다
         string                        _selectedPresetName{}; ///< 고른 프리셋. 비어 있으면 고른 것이 없다
         string                        _mergedTracePath{};    ///< 지난 멈춤이 합친 트레이스. 없으면 비어 있다
@@ -91,12 +91,12 @@ namespace sw::editor
          * @brief `netplay.start` 인자(`dedicated` · `listen` · 플레이어 수 · `scene=<경로>`)를 @p inoutParams 에 넣고 씬을 @p outScenePath 에 씁니다.
          * @return 틀린 인자가 하나라도 있으면 false 이고, 그때 @p inoutParams · @p outScenePath 는 그대로입니다.
          */
-        [[nodiscard]] static bool parseStartArguments( const vector<string>& listArgument, EditorNetPlayParams& inoutParams, string& outScenePath );
+        [[nodiscard]] static bool parseStartArguments( const vector<string>& arguments, EditorNetPlayParams& inoutParams, string& outScenePath );
 
         /** @brief 창이 그릴 세션 값을 채웁니다(@p outState 의 목록은 저장 공간을 다시 쓴다). */
         void gather( MultiplayerSessionViewState& outState ) const;
-        /** @brief 모은 로그를 @p outListRow 에 다시 씁니다. @p processIndex 가 0 이상이면 그 프로세스의 줄만입니다(Session 탭이 보일 때만 부른다). */
-        void gatherLog( int32 processIndex, vector<EditorNetPlayLogLine>& outListRow ) const;
+        /** @brief 모은 로그를 @p outRows 에 다시 씁니다. @p processIndex 가 0 이상이면 그 프로세스의 줄만입니다(Session 탭이 보일 때만 부른다). */
+        void gatherLog( int32 processIndex, vector<EditorNetPlayLogLine>& outRows ) const;
 
         /** @brief 다음 세션의 구성을 @p playParams 로 둡니다(바뀐 구성은 다음 Play 에 쓰인다). */
         void setPlayParams( const EditorNetPlayParams& playParams );

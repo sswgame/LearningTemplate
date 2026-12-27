@@ -203,7 +203,7 @@ namespace sw
         , _pDevices{ pDevices }
         , _manager{ manager }
         , _localUser{ localUser }
-        , _listSlot{}
+        , _slots{}
         , _buttonCount{ 0 }
         , _eventCount{ 0 }
         , _valueCount{ 0 }
@@ -258,19 +258,19 @@ namespace sw
 
     float32& GameModeInput::findValueSlot( ControlIntent& intent, uint8 index )
     {
-        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
+        return index == 0 ? intent._moveUp : intent._analogArray[index - 1];
     }
 
     float32 GameModeInput::readValueSlot( const ControlIntent& intent, uint8 index )
     {
-        return index == 0 ? intent._moveUp : intent._arrAnalog[index - 1];
+        return index == 0 ? intent._moveUp : intent._analogArray[index - 1];
     }
 
     const GameModeInput::Slot* GameModeInput::getOrAssignSlot( const hashed_string& action, Query query ) const
     {
         if ( action.empty() )
             return nullptr; // 비운 액션은 이 판에 없는 입력이다 — 누르지 않음 · 0 으로 답하고 의도의 칸도 쓰지 않는다(뷰마다 빈 이름을 거르지 않는다)
-        for ( const Slot& slot : _listSlot )
+        for ( const Slot& slot : _slots )
         {
             if ( slot._action == action && slot._query == query )
                 return &slot;
@@ -348,8 +348,8 @@ namespace sw
         }
         // 폰 의도와 같은 양자화 — 실제 플레이도 파일을 거친 값으로 답해야 재생과 같은 답이다.
         _outIntent.quantize();
-        _listSlot.push_back( slot );
-        return &_listSlot.back();
+        _slots.push_back( slot );
+        return &_slots.back();
     }
 
     bool GameModeInput::wasActionTriggered( const hashed_string& action ) const

@@ -16,9 +16,9 @@ namespace sw
         /** @brief 슬롯 하나의 값을 GPU 시계 나노초로 바꿉니다. 음수(기록되지 않은 슬롯)면 false 입니다. */
         [[nodiscard]] bool tryGetSlotNanos( const RHITimestampFrame& frame, uint32 slot, int64& outNanos )
         {
-            if ( slot >= frame._listMicro.size() )
+            if ( slot >= frame._micros.size() )
                 return false;
-            const float32 micro = frame._listMicro[slot];
+            const float32 micro = frame._micros[slot];
             if ( micro < 0.0f )
                 return false;
             outNanos = frame._originNanos + MathUtil::roundToInt<int64>( static_cast<float64>( micro ) * constant::time::kNanosecondsPerMicrosecond );
@@ -34,26 +34,26 @@ namespace sw
 
         /** @brief 구간을 시작 순으로 정렬합니다(패스 번호 순이 곧 시간 순은 아니다. 프레임 그래프가 앞에 선다). 패스는 열몇 개라 삽입 정렬이면 된다. */
         template <typename TSpan>
-        void sortSpanByBegin( vector<TSpan>& listSpan )
+        void sortSpanByBegin( vector<TSpan>& spans )
         {
-            for ( size_t index = 1; index < listSpan.size(); ++index )
+            for ( size_t index = 1; index < spans.size(); ++index )
             {
-                const TSpan moving = listSpan[index];
+                const TSpan moving = spans[index];
                 size_t      cursor = index;
-                while ( cursor > 0 && listSpan[cursor - 1]._beginNanos > moving._beginNanos )
+                while ( cursor > 0 && spans[cursor - 1]._beginNanos > moving._beginNanos )
                 {
-                    listSpan[cursor] = listSpan[cursor - 1];
+                    spans[cursor] = spans[cursor - 1];
                     --cursor;
                 }
-                listSpan[cursor] = moving;
+                spans[cursor] = moving;
             }
         }
     } // namespace
 
     GPUTimelineExporter::GPUTimelineExporter()
-        : _listScratchSpan{}
-        , _listScratchChildSpan{}
-        , _listScratchComputeSpan{}
+        : _scratchSpans{}
+        , _scratchChildSpans{}
+        , _scratchComputeSpans{}
         , _pDeviceIdentity{ nullptr }
         , _pBackend{ nullptr }
         , _gpuContext{ IProfilerGPUTimeline::kInvalidGPUContext }
@@ -105,10 +105,10 @@ namespace sw
         _framesSinceSync = 0;
     }
 
-    uint32 GPUTimelineExporter::exportSiblings( IProfilerGPUTimeline& backend, uint32 gpuContext, const vector<Span>& listSpan, int64 beginNanos, int64 endNanos )
+    uint32 GPUTimelineExporter::exportSiblings( IProfilerGPUTimeline& backend, uint32 gpuContext, const vector<Span>& spans, int64 beginNanos, int64 endNanos )
     {
         int64 previousEnd = beginNanos;
-        for ( const Span& span : listSpan )
+        for ( const Span& span : spans )
         {
             const int64 spanBegin = MathUtil::min( MathUtil::max( span._beginNanos, previousEnd ), endNanos );
             const int64 spanEnd   = MathUtil::min( MathUtil::max( span._endNanos, spanBegin ), endNanos );
@@ -116,72 +116,72 @@ namespace sw
             backend.endGPUZone( gpuContext, spanEnd );
             previousEnd = spanEnd;
         }
-        return static_cast<uint32>( listSpan.size() );
+        return static_cast<uint32>( spans.size() );
     }
 
     uint32 GPUTimelineExporter::exportFrame( IProfilerGPUTimeline& backend, const RHITimestampFrame& frame, const ProfileZoneSite& frameSite,
-                                             const ProfileZoneSite& computeSite, const vector<const ProfileZoneSite*>& listPassSite,
-                                             const vector<const ProfileZoneSite*>& listFramePassSite )
+                                             const ProfileZoneSite& computeSite, const vector<const ProfileZoneSite*>& passSites,
+                                             const vector<const ProfileZoneSite*>& framePassSites )
     {
-        if ( _gpuContext == IProfilerGPUTimeline::kInvalidGPUContext || frame._listMicro.empty() )
+        if ( _gpuContext == IProfilerGPUTimeline::kInvalidGPUContext || frame._micros.empty() )
             return 0;
 
         // 1) 기록된 쌍만 모은다(한쪽이라도 기록되지 않았으면 구간이 성립하지 않는다. 엔진 프로파일러와 같은 규칙이다).
-        _listScratchSpan.clear();
-        for ( size_t passIndex = 0; passIndex < listPassSite.size(); ++passIndex )
+        _scratchSpans.clear();
+        for ( size_t passIndex = 0; passIndex < passSites.size(); ++passIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
-            const bool bWritten = listPassSite[passIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
+            const bool bWritten = passSites[passIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten )
-                _listScratchSpan.push_back( Span{ beginNanos, endNanos, listPassSite[passIndex] } );
+                _scratchSpans.push_back( Span{ beginNanos, endNanos, passSites[passIndex] } );
         }
         int64      computeBeginNanos{ 0 };
         int64      computeEndNanos{ 0 };
         const bool bFrameGraphWritten = tryGetSpanNanos( frame, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd, computeBeginNanos, computeEndNanos );
         if ( bFrameGraphWritten )
-            _listScratchSpan.push_back( Span{ computeBeginNanos, computeEndNanos, &computeSite } );
+            _scratchSpans.push_back( Span{ computeBeginNanos, computeEndNanos, &computeSite } );
         // 프레임 패스(컬링 · 그리드 · 스킨 …)는 프레임 그래프 구간 안의 조각이다 — 형제가 아니라 그 구간의 자식으로 낸다(형제로 내면 겹쳐 잘린다).
         // 비동기 컴퓨트 큐의 프레임 패스는 그 구간과 겹치거나 구간 뒤에 끝나므로 컴퓨트 큐 컨텍스트에 낸다. 그 컨텍스트가 없으면 내지 않는다(트리를 깨지 않는다).
-        _listScratchChildSpan.clear();
-        _listScratchComputeSpan.clear();
-        for ( size_t framePassIndex = 0; framePassIndex < listFramePassSite.size(); ++framePassIndex )
+        _scratchChildSpans.clear();
+        _scratchComputeSpans.clear();
+        for ( size_t framePassIndex = 0; framePassIndex < framePassSites.size(); ++framePassIndex )
         {
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
             int64      beginNanos{ 0 };
             int64      endNanos{ 0 };
-            const bool bWritten = listFramePassSite[framePassIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
+            const bool bWritten = framePassSites[framePassIndex] != nullptr && tryGetSpanNanos( frame, beginSlot, beginSlot + 1u, beginNanos, endNanos );
             if ( bWritten == false )
                 continue;
-            vector<Span>& listQueueSpan = frame._computeQueueMask.test( beginSlot ) ? _listScratchComputeSpan : _listScratchChildSpan;
-            listQueueSpan.push_back( Span{ beginNanos, endNanos, listFramePassSite[framePassIndex] } );
+            vector<Span>& queueSpans = frame._computeQueueMask.test( beginSlot ) ? _scratchComputeSpans : _scratchChildSpans;
+            queueSpans.push_back( Span{ beginNanos, endNanos, framePassSites[framePassIndex] } );
         }
         // 프레임 그래프 구간이 기록되지 않은 프레임은 부모가 없다. 그 자식은 프레임 구간 바로 아래 형제로 낸다(버리면 그 프레임의 패스가 조용히 빠진다).
         if ( bFrameGraphWritten == false )
         {
-            _listScratchSpan.insert( _listScratchSpan.end(), _listScratchChildSpan.begin(), _listScratchChildSpan.end() );
-            _listScratchChildSpan.clear();
+            _scratchSpans.insert( _scratchSpans.end(), _scratchChildSpans.begin(), _scratchChildSpans.end() );
+            _scratchChildSpans.clear();
         }
 
         // 2) 시작 순으로 정렬한다.
-        sortSpanByBegin( _listScratchSpan );
-        sortSpanByBegin( _listScratchChildSpan );
-        sortSpanByBegin( _listScratchComputeSpan );
+        sortSpanByBegin( _scratchSpans );
+        sortSpanByBegin( _scratchChildSpans );
+        sortSpanByBegin( _scratchComputeSpans );
 
         uint32 exportedCount{ 0 };
-        if ( _listScratchSpan.empty() == false )
+        if ( _scratchSpans.empty() == false )
         {
             // 3) 프레임 구간 = 프레임 첫 명령 ~ 가장 늦은 끝. 첫 명령 슬롯이 없으면 가장 이른 시작으로 둔다.
             int64 frameBegin{ 0 };
             if ( tryGetSlotNanos( frame, GPUTimestampSlotLayout::kFrameBegin, frameBegin ) == false )
-                frameBegin = _listScratchSpan.front()._beginNanos;
+                frameBegin = _scratchSpans.front()._beginNanos;
             int64 frameEnd = frameBegin;
-            for ( const Span& span : _listScratchSpan )
+            for ( const Span& span : _scratchSpans )
             {
                 frameBegin = MathUtil::min( frameBegin, span._beginNanos );
                 frameEnd   = MathUtil::max( frameEnd, span._endNanos );
@@ -190,13 +190,13 @@ namespace sw
             // 4) 트리로 낸다. 형제는 앞 형제의 끝보다 앞서 시작하지 않게 자른다(겹치면 뷰어가 중첩으로 읽는다).
             backend.beginGPUZone( _gpuContext, frameSite, frameBegin );
             int64 previousEnd = frameBegin;
-            for ( const Span& span : _listScratchSpan )
+            for ( const Span& span : _scratchSpans )
             {
                 const int64 beginNanos = MathUtil::max( span._beginNanos, previousEnd );
                 const int64 endNanos   = MathUtil::max( span._endNanos, beginNanos );
                 backend.beginGPUZone( _gpuContext, *span._pSite, beginNanos );
                 // 자식도 같은 규칙이다 — 앞 형제의 끝과 부모(프레임 그래프) 범위로 자른다.
-                const uint32 childCount = span._pSite == &computeSite ? exportSiblings( backend, _gpuContext, _listScratchChildSpan, beginNanos, endNanos ) : 0u;
+                const uint32 childCount = span._pSite == &computeSite ? exportSiblings( backend, _gpuContext, _scratchChildSpans, beginNanos, endNanos ) : 0u;
                 backend.endGPUZone( _gpuContext, endNanos );
                 previousEnd = endNanos;
                 exportedCount += 1u + childCount;
@@ -205,8 +205,8 @@ namespace sw
             ++exportedCount;
         }
         // 5) 컴퓨트 큐 줄. 부모 구간이 없다 — 같은 큐 안의 형제끼리만 자른다.
-        if ( _computeQueueContext != IProfilerGPUTimeline::kInvalidGPUContext && _listScratchComputeSpan.empty() == false )
-            exportedCount += exportSiblings( backend, _computeQueueContext, _listScratchComputeSpan, _listScratchComputeSpan.front()._beginNanos, std::numeric_limits<int64>::max() );
+        if ( _computeQueueContext != IProfilerGPUTimeline::kInvalidGPUContext && _scratchComputeSpans.empty() == false )
+            exportedCount += exportSiblings( backend, _computeQueueContext, _scratchComputeSpans, _scratchComputeSpans.front()._beginNanos, std::numeric_limits<int64>::max() );
         return exportedCount;
     }
 } // namespace sw

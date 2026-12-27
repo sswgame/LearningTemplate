@@ -97,8 +97,8 @@ namespace sw::editor
 
     private:
         const utf8*             _pMarkPrefix;
-        vector<CatalogFieldRow> _listFieldRow; ///< 그리는 반사 칸(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
-        optional<FieldEdit>     _fieldEdit;    ///< 확정한 값. 다음 그리기 앞에 넣는다
-        EditorTextFieldDraft    _fieldDraft;   ///< 반사 글 칸들이 나누는 초안
+        vector<CatalogFieldRow> _fieldRows;  ///< 그리는 반사 칸(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        optional<FieldEdit>     _fieldEdit;  ///< 확정한 값. 다음 그리기 앞에 넣는다
+        EditorTextFieldDraft    _fieldDraft; ///< 반사 글 칸들이 나누는 초안
     };
 } // namespace sw::editor

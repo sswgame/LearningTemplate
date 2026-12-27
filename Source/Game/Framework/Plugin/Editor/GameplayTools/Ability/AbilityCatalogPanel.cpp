@@ -157,8 +157,8 @@ namespace sw::editor
         AbilityCatalogEditModel                _model;
         string                                 _pathInput; ///< 경로 칸의 글이다. 확정하면 문서 열기(포커스)로 넘긴다 — 연 문서 경로는 문서 기반이 든다
         fixed_string<constant::buffer::kMax64> _filter;
-        vector<int32>                          _listScratchReference;
-        vector<string>                         _listScratchID;
+        vector<int32>                          _scratchReferences;
+        vector<string>                         _scratchIDs;
         int32                                  _selectedEntry;
     };
 
@@ -176,8 +176,8 @@ namespace sw::editor
         , _model{ getDocumentCommandStack(), &getInheritanceSource() }
         , _pathInput{}
         , _filter{}
-        , _listScratchReference{}
-        , _listScratchID{}
+        , _scratchReferences{}
+        , _scratchIDs{}
         , _selectedEntry{ constant::invalid_index::kInt32 }
     {
     }
@@ -265,15 +265,15 @@ namespace sw::editor
             }
         }
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`). 첫 단추만 새 줄에서 시작한다.
-        const AddEntryButton arrListButton[] = {
+        const AddEntryButton listButtons[] = {
             {    AbilityEntryType::Effect, SW_LOCKEY( "EdAbilityCatalog",     "AddEffect" ),     "abilityCatalog.addEffect"},
             {   AbilityEntryType::Ability, SW_LOCKEY( "EdAbilityCatalog",    "AddAbility" ),    "abilityCatalog.addAbility"},
             {AbilityEntryType::AbilitySet, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ), "abilityCatalog.addAbilitySet"},
         };
-        for ( const AddEntryButton& button : arrListButton )
+        for ( const AddEntryButton& button : listButtons )
         {
             const EditorButtonDesc desc{ EditorButtonType::Text, button._pLabel };
-            const bool             bClicked = &button == arrListButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
+            const bool             bClicked = &button == listButtons ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
             if ( bClicked )
             {
                 const expected<int32> added = _model.addEntry( button._type );
@@ -294,10 +294,10 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kCatalogComboColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
-            _model.collectIDs( type, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
-            for ( size_t index = 0; index < _listScratchID.size(); ++index )
+            _model.collectIDs( type, _scratchIDs ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
+            for ( size_t index = 0; index < _scratchIDs.size(); ++index )
             {
-                const string& id = _listScratchID[index];
+                const string& id = _scratchIDs[index];
                 if ( EditorWidgets::drawSelectable( { id.c_str(), string_view( id ) == current } ) )
                 {
                     outID   = id;
@@ -343,12 +343,12 @@ namespace sw::editor
         if ( item._type == AbilityEntryType::Ability )
         {
             // 비용 · 쿨다운이 없으면 고를 칸을 보인다(있으면 위 참조 줄이 고친다).
-            _model.collectReferencesFrom( entry, _listScratchReference );
-            const vector<AbilityCatalogReference>& listReference = _model.getReferences();
+            _model.collectReferencesFrom( entry, _scratchReferences );
+            const vector<AbilityCatalogReference>& references = _model.getReferences();
             for ( const EffectSlotRow& row : kEffectSlots )
             {
-                const bool bHasSlot = ContainerUtil::containsIf( _listScratchReference, [&listReference, &row]( int32 reference )
-                { return listReference[static_cast<size_t>( reference )]._attribute == row._pAttribute; } );
+                const bool bHasSlot = ContainerUtil::containsIf( _scratchReferences, [&references, &row]( int32 reference )
+                { return references[static_cast<size_t>( reference )]._attribute == row._pAttribute; } );
                 if ( bHasSlot )
                     continue;
                 EditorWidgets::drawPropertyRowLabel( row._pAttribute );
@@ -383,11 +383,11 @@ namespace sw::editor
         }
 
         ImGui::SeparatorText( SW_LOCKEY( "EdAbilityCatalog", "Uses" ) );
-        _model.collectReferencesFrom( entry, _listScratchReference );
-        const vector<int32> listFrom = _listScratchReference;
-        if ( listFrom.empty() )
+        _model.collectReferencesFrom( entry, _scratchReferences );
+        const vector<int32> fromList = _scratchReferences;
+        if ( fromList.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdAbilityCatalog", "UsesNothing" ) );
-        for ( const int32 reference : listFrom )
+        for ( const int32 reference : fromList )
         {
             if ( reference < static_cast<int32>( _model.getReferences().size() ) )
                 drawReferenceRow( reference );
@@ -395,10 +395,10 @@ namespace sw::editor
         drawAddReferenceRows( entry );
 
         ImGui::SeparatorText( SW_LOCKEY( "EdAbilityCatalog", "UsedBy" ) );
-        _model.collectReferencesTo( entry, _listScratchReference );
-        if ( _listScratchReference.empty() )
+        _model.collectReferencesTo( entry, _scratchReferences );
+        if ( _scratchReferences.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdAbilityCatalog", "UsedByNothing" ) );
-        for ( const int32 reference : _listScratchReference )
+        for ( const int32 reference : _scratchReferences )
         {
             const AbilityCatalogReference&           ref  = _model.getReferences()[static_cast<size_t>( reference )];
             const AbilityCatalogEntry&               user = _model.getEntries()[static_cast<size_t>( ref._from )];

@@ -12,9 +12,9 @@ namespace sw
     {
         void appendUint32( uint32 value, SecretBuffer& outBytes )
         {
-            uint8 arrByte[sizeof( uint32 )]{};
-            ByteOrderCodec::writeUint32<ByteOrder::Big>( arrByte, value );
-            outBytes.append( arrByte, sizeof( arrByte ) );
+            uint8 byteArray[sizeof( uint32 )]{};
+            ByteOrderCodec::writeUint32<ByteOrder::Big>( byteArray, value );
+            outBytes.append( byteArray, sizeof( byteArray ) );
         }
 
         /** @brief 머리를 쓰기 전에 길이 · 스트림 id 가 범위 안인지 보고 쓰는 공통 길입니다. */
@@ -33,8 +33,8 @@ namespace sw
     {
         if ( header._length > kMaxFrameLength || header._streamID > kMaxStreamID )
             return false;
-        const uint8 arrByte[5] = { static_cast<uint8>( header._length >> 16 ), static_cast<uint8>( header._length >> 8 ), static_cast<uint8>( header._length ), header._type, header._flags };
-        outBytes.append( arrByte, sizeof( arrByte ) );
+        const uint8 byteArray[5] = { static_cast<uint8>( header._length >> 16 ), static_cast<uint8>( header._length >> 8 ), static_cast<uint8>( header._length ), header._type, header._flags };
+        outBytes.append( byteArray, sizeof( byteArray ) );
         appendUint32( header._streamID, outBytes );
         return true;
     }
@@ -52,25 +52,25 @@ namespace sw
         return reader.hasFailed() == false;
     }
 
-    bool HTTP2FrameHeader::writeSettings( const vector<HTTP2Setting>& listSetting, bool bAck, SecretBuffer& outBytes )
+    bool HTTP2FrameHeader::writeSettings( const vector<HTTP2Setting>& settings, bool bAck, SecretBuffer& outBytes )
     {
-        if ( bAck && listSetting.empty() == false )
+        if ( bAck && settings.empty() == false )
             return false; // 확인 프레임은 본문이 없다
-        if ( beginFrame( HTTP2FrameType::Settings, bAck ? kFlagAck : 0, 0, listSetting.size() * 6, outBytes ) == false )
+        if ( beginFrame( HTTP2FrameType::Settings, bAck ? kFlagAck : 0, 0, settings.size() * 6, outBytes ) == false )
             return false;
-        for ( const HTTP2Setting& setting : listSetting )
+        for ( const HTTP2Setting& setting : settings )
         {
-            uint8 arrID[sizeof( uint16 )]{};
-            ByteOrderCodec::writeUint16<ByteOrder::Big>( arrID, setting._id );
-            outBytes.append( arrID, sizeof( arrID ) );
+            uint8 ids[sizeof( uint16 )]{};
+            ByteOrderCodec::writeUint16<ByteOrder::Big>( ids, setting._id );
+            outBytes.append( ids, sizeof( ids ) );
             appendUint32( setting._value, outBytes );
         }
         return true;
     }
 
-    bool HTTP2FrameHeader::readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outListSetting )
+    bool HTTP2FrameHeader::readSettings( const uint8* pBody, size_t size, vector<HTTP2Setting>& outSettings )
     {
-        outListSetting.clear();
+        outSettings.clear();
         if ( size % 6 != 0 )
             return false;
         ByteReader reader( pBody, size );
@@ -79,7 +79,7 @@ namespace sw
             HTTP2Setting setting;
             setting._id    = reader.readUint16<ByteOrder::Big>();
             setting._value = reader.readUint32<ByteOrder::Big>();
-            outListSetting.push_back( setting );
+            outSettings.push_back( setting );
         }
         return reader.hasFailed() == false;
     }
@@ -94,22 +94,22 @@ namespace sw
         return true;
     }
 
-    bool HTTP2FrameHeader::writePing( const uint8 ( &arrOpaque )[8], bool bAck, SecretBuffer& outBytes )
+    bool HTTP2FrameHeader::writePing( const uint8 ( &opaqueArray )[8], bool bAck, SecretBuffer& outBytes )
     {
         if ( beginFrame( HTTP2FrameType::Ping, bAck ? kFlagAck : 0, 0, 8, outBytes ) == false )
             return false;
-        outBytes.append( arrOpaque, sizeof( arrOpaque ) );
+        outBytes.append( opaqueArray, sizeof( opaqueArray ) );
         return true;
     }
 
-    bool HTTP2FrameHeader::writeHeaders( uint32 streamID, const SecretBuffer& listHeaderBlock, bool bEndStream, uint32 maxFrameSize, SecretBuffer& outBytes )
+    bool HTTP2FrameHeader::writeHeaders( uint32 streamID, const SecretBuffer& headerBlockBytes, bool bEndStream, uint32 maxFrameSize, SecretBuffer& outBytes )
     {
-        if ( streamID == 0 || listHeaderBlock.size() > maxFrameSize )
+        if ( streamID == 0 || headerBlockBytes.size() > maxFrameSize )
             return false;
         const uint8 flags = static_cast<uint8>( kFlagEndHeaders | ( bEndStream ? kFlagEndStream : 0 ) );
-        if ( beginFrame( HTTP2FrameType::Headers, flags, streamID, listHeaderBlock.size(), outBytes ) == false )
+        if ( beginFrame( HTTP2FrameType::Headers, flags, streamID, headerBlockBytes.size(), outBytes ) == false )
             return false;
-        outBytes.append( listHeaderBlock.data(), listHeaderBlock.size() );
+        outBytes.append( headerBlockBytes.data(), headerBlockBytes.size() );
         return true;
     }
 

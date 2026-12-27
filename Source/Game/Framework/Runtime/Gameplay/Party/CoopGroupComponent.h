@@ -120,12 +120,12 @@ namespace sw
          */
         [[nodiscard]] bool placePing( int32 connectionID, PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
-        void submitMark( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopPing{ position, type, target } ); }
+        void submitMark( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _outgoingMarks.push_back( CoopPing{ position, type, target } ); }
         /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리의 보드를 쓰지 않는다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
-        void setHostMarks( vector<CoopPing> listMark ) { _listHostMark = std::move( listMark ); }
+        void setHostMarks( vector<CoopPing> marks ) { _hostMarks = std::move( marks ); }
         /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 원격 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
         void commandHostParty( PingType type, const float3& position, const GameObjectHandle& target );
-        void takeOutgoingMarks( vector<CoopPing>& outListMark );
+        void takeOutgoingMarks( vector<CoopPing>& outMarks );
         /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
         const MarkRules& getMarkRules() const { return _markRules; }
         /** @brief 권위 월드에서 팀의 모든 표식입니다(자리 · 세운 차례, 끝에 호스트의 것). 대상이 사라진 표식은 뺍니다. */
@@ -133,8 +133,8 @@ namespace sw
         /** @brief 이 월드의 `MarkComponent` 가 자기 보드 밖에서 그릴 팀 표식입니다(권위면 자리의 것 — 호스트 것은 자기 보드에 있다, 클라이언트면 받은 것). */
         [[nodiscard]] vector<CoopPing> collectVisibleMarks() const;
         /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
-        const vector<CoopPing>& getReplicatedMarks() const { return _listReplicatedMark; }
-        void                    setReplicatedMarks( const vector<CoopPing>& listMark ) { _listReplicatedMark = listMark; }
+        const vector<CoopPing>& getReplicatedMarks() const { return _replicatedMarks; }
+        void                    setReplicatedMarks( const vector<CoopPing>& marks ) { _replicatedMarks = marks; }
         /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
         FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
         int32 countMarks() const;
@@ -189,7 +189,7 @@ namespace sw
         /** @brief 자리 @p seat 의 플레이어 오브젝트입니다. 씬에 적은 것, 없으면 접속이 세운 것입니다(둘 다 없으면 무효 핸들). */
         [[nodiscard]] GameObjectHandle findPlayerHandle( uint32 seat ) const;
 
-        uint32 getSeatCount() const { return static_cast<uint32>( _listSeatDef.size() < kMaxSeat ? _listSeatDef.size() : kMaxSeat ); }
+        uint32 getSeatCount() const { return static_cast<uint32>( _seatDefs.size() < kMaxSeat ? _seatDefs.size() : kMaxSeat ); }
 
         FUNCTION( Watch = "Coop.HumanCount", Tooltip = "Seats held by a person: connected players and the listen host" )
         int32 getHumanCount() const;
@@ -210,8 +210,8 @@ namespace sw
             bool      _bClaimed{ false }; ///< 이 실행에서 누가 앉은 적이 있다
         };
 
-        /** @brief 자리마다의 표식 가운데 대상이 살아 있는 것을 @p outListMark 뒤에 더합니다. */
-        void appendSeatMarks( vector<CoopPing>& outListMark ) const;
+        /** @brief 자리마다의 표식 가운데 대상이 살아 있는 것을 @p outMarks 뒤에 더합니다. */
+        void appendSeatMarks( vector<CoopPing>& outMarks ) const;
         void ensureSeats();
         /** @brief 빈 자리 @p seat 를 @p connectionID 의 것으로 적고, 권위 월드면 플레이어 · 폰 · 함께 하는 퀘스트를 갖춥니다. */
         void occupySeat( uint32 seat, int32 connectionID, uint64 principal );
@@ -223,7 +223,7 @@ namespace sw
         optional<uint32> findSeatOfController( const GameObject& object ) const;
         /** @brief 권위 월드에서 자리의 플레이어 오브젝트(상태)와 원격 조종자를 세웁니다. */
         void preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID );
-        /** @brief 사람이 둘 이상이면 `_listSharedQuest` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
+        /** @brief 사람이 둘 이상이면 `_sharedQuests` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
         void shareQuests( const GameObjectManager& manager ) const;
         /** @brief 접속이 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다. 새것은 비어 있고, 세이브에서 되살린 것은 보관하던 진행 · 내용이 적용된다. */
         void openPlayerState( const GameObjectManager& manager, const GameObject& player ) const;
@@ -232,7 +232,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Co-op", DisplayName = "Seats" )
-        vector<CoopSeatDef> _listSeatDef{};
+        vector<CoopSeatDef> _seatDefs{};
         PROPERTY( Category = "Co-op", DisplayName = "Player Prefab", Tooltip = "Player state object (bag, quest log, party) spawned for a seat that has no player object in the scene" )
         AssetRef<PrefabAsset> _playerPrefab{};
         PROPERTY( Category = "Co-op", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for a joined seat whose controller and AI stand-in hold no pawn (empty: none)" )
@@ -240,7 +240,7 @@ namespace sw
         PROPERTY( Category = "Co-op", DisplayName = "Pawn Start", Tooltip = "Where Pawn Prefab bodies are placed (empty: this object)" )
         GameObjectHandle _pawnStart{};
         PROPERTY( Category = "Co-op", DisplayName = "Shared Quests", Tooltip = "Quests every seated player receives once two or more players are seated" )
-        vector<hashed_string> _listSharedQuest{};
+        vector<hashed_string> _sharedQuests{};
         PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
         float32 _questShareRange{ 0.0f };
         PROPERTY( Category = "Co-op", DisplayName = "Mark Rules", Tooltip = "Rules of the team marks (lifetime, spam limit, marks per seat, reach)" )
@@ -251,16 +251,16 @@ namespace sw
         uint32 _lootSeed{ 1 };
         // 접속에 딸린 것이라 싣지 않는다. 상태를 되살려도 접속은 되돌아오지 않는다.
         PROPERTY( Transient )
-        vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
+        vector<Seat> _seats{}; ///< `_seatDefs` 와 같은 차례, 접속마다 다시 채운다
         PROPERTY( RuntimeState )
-        vector<CoopSeatSave> _listSeatSave{}; ///< `_listSeatDef` 와 같은 차례
+        vector<CoopSeatSave> _seatSaves{}; ///< `_seatDefs` 와 같은 차례
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
         PROPERTY( Transient )
-        vector<CoopPing> _listOutgoingMark{};
+        vector<CoopPing> _outgoingMarks{};
         PROPERTY( Transient )
-        vector<CoopPing> _listHostMark{};
+        vector<CoopPing> _hostMarks{};
         PROPERTY( Transient )
-        vector<CoopPing> _listReplicatedMark{};
+        vector<CoopPing> _replicatedMarks{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

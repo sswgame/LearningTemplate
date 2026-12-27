@@ -1,8 +1,8 @@
 <AssetMeta _guid="28db0dfaab6847d494d23c115190ceee" _source="impact.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="78ba4104485d459baaf42739680f0c2e" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

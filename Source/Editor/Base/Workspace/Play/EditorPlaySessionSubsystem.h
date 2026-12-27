@@ -357,7 +357,7 @@ namespace sw::editor
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
          * @details `setState` 가 정지 상태를 벗어날 때 부른다. 상태(`PlaySessionData`)를 인자로 받으므로 에디터 범위 없이도 테스트할 수 있다.
-         *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_listStartObjectID`).
+         *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_startObjectIDs`).
          * @return 오브젝트 하나라도 저장하지 못하면 오류 로그를 남기고 스냅샷을 비운 채 false 입니다. `setState` 는 그때 Play 를 거절한다.
          */
         [[nodiscard]] static bool captureSnapshot( PlaySessionData& data );

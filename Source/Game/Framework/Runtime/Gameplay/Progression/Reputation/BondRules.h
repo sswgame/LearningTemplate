@@ -103,7 +103,7 @@ namespace sw
         PROPERTY()
         int32 _value{ 0 };
         PROPERTY()
-        vector<BondActivityRecord> _listUse{};
+        vector<BondActivityRecord> _uses{};
         PROPERTY( Min = 0 )
         int32 _capDay{ 0 }; ///< `_gainedToday` 를 센 날
         PROPERTY( Min = 0 )
@@ -130,9 +130,9 @@ namespace sw
         static constexpr utf8 kPetActivity[]      = "pet";
         static constexpr utf8 kFeedActivity[]     = "feed";
 
-        vector<ReputationTier>  _listTier{};     ///< 낮은 값부터 나열한다(`<Tier>`)
-        vector<BondActivityDef> _listActivity{}; ///< `<Activity>`
-        vector<BondTasteDef>    _listTaste{};    ///< `<Taste>`
+        vector<ReputationTier>  _tiers{};      ///< 낮은 값부터 나열한다(`<Tier>`)
+        vector<BondActivityDef> _activities{}; ///< `<Activity>`
+        vector<BondTasteDef>    _tastes{};     ///< `<Taste>`
         PROPERTY( Name = "min" )
         int32 _minValue{ -1000 };
         PROPERTY( Name = "max", Min = "_minValue" )

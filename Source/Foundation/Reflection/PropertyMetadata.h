@@ -151,10 +151,10 @@ namespace sw
         static constexpr uint32 kRawJSON = 1u << 21;
 
         /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
-        static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
-                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "ExtraAttributes",
-                                                    "ChildElement", "RepeatedElement", "NonEmpty", "ElementText", "RawJSON" };
-        static_assert( ( kRawJSON << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
+        static constexpr const utf8* kNames[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
+                                                  "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "ExtraAttributes",
+                                                  "ChildElement", "RepeatedElement", "NonEmpty", "ElementText", "RawJSON" };
+        static_assert( ( kRawJSON << 1 ) == ( 1u << SW_COUNT_OF( kNames ) ), "kNames must have one name per flag bit" );
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
@@ -246,7 +246,7 @@ namespace sw
             if constexpr ( std::is_same_v<T, Duration> )
                 return value.toKeyUnit( kSiteKeyUnitNanoseconds );
             else if constexpr ( kIsPackedValue<T> )
-                return static_cast<float64>( PackedValueTraits<T>::toFloats( value )._arrValue[0] );
+                return static_cast<float64>( PackedValueTraits<T>::toFloats( value )._valueArray[0] );
             else
                 return static_cast<float64>( value );
         }

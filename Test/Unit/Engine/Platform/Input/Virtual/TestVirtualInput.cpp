@@ -15,9 +15,9 @@ namespace
 {
     vector<RawInputEvent> emit( IVirtualInputSource& source, uint32 frameIndex )
     {
-        vector<RawInputEvent> listEvent;
-        source.emitFrame( frameIndex, listEvent );
-        return listEvent;
+        vector<RawInputEvent> events;
+        source.emitFrame( frameIndex, events );
+        return events;
     }
 } // namespace
 
@@ -33,10 +33,10 @@ SW_TEST_CASE( VirtualInputScriptTest, EmitsInFrameOrder )
     SW_EXPECT_TRUE( emit( script, 0 ).empty() );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 2 ).size() );
     SW_EXPECT_TRUE( emit( script, 3 ).empty() );
-    const vector<RawInputEvent> listEvent = emit( script, 5 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._payload._keyData._key == Key::A );
-    SW_EXPECT_TRUE( listEvent[1]._payload._keyData._key == Key::B );
+    const vector<RawInputEvent> events = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._payload._keyData._key == Key::A );
+    SW_EXPECT_TRUE( events[1]._payload._keyData._key == Key::B );
 
     SW_EXPECT_FALSE( script.isFinished( 5 ) );
     SW_EXPECT_TRUE( script.isFinished( 6 ) );
@@ -80,9 +80,9 @@ SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
     SW_REQUIRE_TRUE( script.addTap( 1, InputKey::fromKey( Key::A ), 2 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
     SW_EXPECT_TRUE( emit( script, 2 ).empty() );
-    const vector<RawInputEvent> listUp = emit( script, 3 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listUp.size() );
-    SW_EXPECT_TRUE( listUp[0]._type == RawInputEventType::KeyUp );
+    const vector<RawInputEvent> upList = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), upList.size() );
+    SW_EXPECT_TRUE( upList[0]._type == RawInputEventType::KeyUp );
 
     VirtualInputScript sameFrame;
     SW_REQUIRE_TRUE( sameFrame.addTap( 1, InputKey::fromKey( Key::A ), 0 ) );
@@ -105,18 +105,18 @@ SW_TEST_CASE( VirtualInputScriptTest, MouseButtonUsesLastPosition )
     script.addMousePosition( 9, 70, 80 );
     SW_REQUIRE_TRUE( script.addSlot( 5, InputKey::fromMouseButton( MouseButton::Right ), true ) ); // 앞 프레임에 끼운다
 
-    const vector<RawInputEvent> listFirst = emit( script, 0 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
-    SW_EXPECT_EQUAL( 0, listFirst[0]._payload._mouseData._x );
+    const vector<RawInputEvent> firstList = emit( script, 0 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
+    SW_EXPECT_EQUAL( 0, firstList[0]._payload._mouseData._x );
 
-    const vector<RawInputEvent> listThird = emit( script, 3 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listThird.size() );
-    SW_EXPECT_EQUAL( 10, listThird[1]._payload._mouseData._x );
-    SW_EXPECT_EQUAL( 20, listThird[1]._payload._mouseData._y );
+    const vector<RawInputEvent> thirdList = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), thirdList.size() );
+    SW_EXPECT_EQUAL( 10, thirdList[1]._payload._mouseData._x );
+    SW_EXPECT_EQUAL( 20, thirdList[1]._payload._mouseData._y );
 
-    const vector<RawInputEvent> listFifth = emit( script, 5 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listFifth.size() );
-    SW_EXPECT_EQUAL( 10, listFifth[0]._payload._mouseData._x ); // 프레임 9 의 이동은 아직이다
+    const vector<RawInputEvent> fifthList = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), fifthList.size() );
+    SW_EXPECT_EQUAL( 10, fifthList[0]._payload._mouseData._x ); // 프레임 9 의 이동은 아직이다
 }
 
 /** @brief [VirtualInputScriptTest] 밀기: 그 프레임 이후만 뒤로 간다. 이미 낸 이벤트는 다시 나오지 않는다 */
@@ -148,9 +148,9 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
     script.delayEventsFrom( 2, 1 ); // 프레임 2 · 3 에서 시계를 멈춘다
     script.delayEventsFrom( 3, 1 );
     SW_EXPECT_TRUE( emit( script, 2 ).empty() );
-    const vector<RawInputEvent> listRelease = emit( script, 3 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() ); // 떼기는 밀리지 않았다
-    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventType::KeyUp );
+    const vector<RawInputEvent> releases = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), releases.size() ); // 떼기는 밀리지 않았다
+    SW_EXPECT_TRUE( releases[0]._type == RawInputEventType::KeyUp );
     SW_EXPECT_TRUE( emit( script, 5 ).empty() ); // 아직 나가지 않은 둘째 탭은 둘 다 밀렸다
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 7 ).size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
@@ -193,28 +193,28 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
     SW_REQUIRE_TRUE( script.addTap( 3, keyD, 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
     script.delayEventsFrom( 2, 1 ); // 조건 대기 한 프레임: 뒤 구간은 4 ~ 14 가 되고 앞 구간의 끝은 7 에 남는다
-    const vector<RawInputEvent> listRelease = emit( script, 4 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() ); // 앞 구간이 쥔 채라 먼저 뗀다 — 쥔 채로 두면 새 누름이 게임에 닿지 않는다
-    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventType::KeyUp );
-    const vector<RawInputEvent> listDelayedPress = emit( script, 5 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listDelayedPress.size() );
-    SW_EXPECT_TRUE( listDelayedPress[0]._type == RawInputEventType::KeyDown );
+    const vector<RawInputEvent> releases = emit( script, 4 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), releases.size() ); // 앞 구간이 쥔 채라 먼저 뗀다 — 쥔 채로 두면 새 누름이 게임에 닿지 않는다
+    SW_EXPECT_TRUE( releases[0]._type == RawInputEventType::KeyUp );
+    const vector<RawInputEvent> delayedPresses = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), delayedPresses.size() );
+    SW_EXPECT_TRUE( delayedPresses[0]._type == RawInputEventType::KeyDown );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( script, 6 ).size() ); // A 떼기
     SW_EXPECT_TRUE( emit( script, 7 ).empty() );
-    const vector<RawInputEvent> listEndRelease = emit( script, 14 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEndRelease.size() );
-    SW_EXPECT_TRUE( listEndRelease[0]._type == RawInputEventType::KeyUp );
+    const vector<RawInputEvent> endReleases = emit( script, 14 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), endReleases.size() );
+    SW_EXPECT_TRUE( endReleases[0]._type == RawInputEventType::KeyUp );
 
     VirtualInputScript axis;
     axis.addGamepadAxisHold( 1, 5, 0, 1.0f );
     axis.addGamepadAxisHold( 3, 5, 0, -1.0f );
     axis.addGamepadAxisHold( 3, 1, 1, 1.0f );
-    const vector<RawInputEvent> listCentered = emit( axis, 3 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCentered.size() ); // 앞 구간을 되돌리고, 다른 축은 바로 기운다
-    SW_EXPECT_NEAR( 0.0f, listCentered[0]._payload._gamepadData._axisValue, 1e-6f );
-    const vector<RawInputEvent> listTilted = emit( axis, 4 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listTilted.size() ); // 다시 기울이기 · 다른 축의 되돌림
-    SW_EXPECT_NEAR( -1.0f, listTilted[0]._payload._gamepadData._axisValue, 1e-6f );
+    const vector<RawInputEvent> centeredList = emit( axis, 3 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), centeredList.size() ); // 앞 구간을 되돌리고, 다른 축은 바로 기운다
+    SW_EXPECT_NEAR( 0.0f, centeredList[0]._payload._gamepadData._axisValue, 1e-6f );
+    const vector<RawInputEvent> tiltedList = emit( axis, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), tiltedList.size() ); // 다시 기울이기 · 다른 축의 되돌림
+    SW_EXPECT_NEAR( -1.0f, tiltedList[0]._payload._gamepadData._axisValue, 1e-6f );
     SW_EXPECT_TRUE( emit( axis, 6 ).empty() );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( axis, 8 ).size() );
 
@@ -222,10 +222,10 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
     VirtualInputScript nested;
     SW_REQUIRE_TRUE( nested.addTap( 1, keyD, 9 ) );
     SW_REQUIRE_TRUE( nested.addTap( 4, keyD, 1 ) );
-    const vector<RawInputEvent> listNested = emit( nested, 4 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listNested.size() );
-    SW_EXPECT_TRUE( listNested[0]._type == RawInputEventType::KeyUp );
-    SW_EXPECT_TRUE( listNested[1]._type == RawInputEventType::KeyDown );
+    const vector<RawInputEvent> nestedList = emit( nested, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), nestedList.size() );
+    SW_EXPECT_TRUE( nestedList[0]._type == RawInputEventType::KeyUp );
+    SW_EXPECT_TRUE( nestedList[1]._type == RawInputEventType::KeyDown );
     SW_EXPECT_TRUE( emit( nested, 5 ).empty() );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( nested, 10 ).size() );
 
@@ -235,10 +235,10 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
     SW_REQUIRE_TRUE( touching.addTap( 3, keyD, 3 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), emit( touching, 1 ).size() );
     touching.delayEventsFrom( 2, 1 );
-    const vector<RawInputEvent> listTouching = emit( touching, 4 );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listTouching.size() );
-    SW_EXPECT_TRUE( listTouching[0]._type == RawInputEventType::KeyUp );
-    SW_EXPECT_TRUE( listTouching[1]._type == RawInputEventType::KeyDown );
+    const vector<RawInputEvent> touchingList = emit( touching, 4 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), touchingList.size() );
+    SW_EXPECT_TRUE( touchingList[0]._type == RawInputEventType::KeyUp );
+    SW_EXPECT_TRUE( touchingList[1]._type == RawInputEventType::KeyDown );
     SW_EXPECT_EQUAL( size_t( 1 ), emit( touching, 7 ).size() );
 }
 

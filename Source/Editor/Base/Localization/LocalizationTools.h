@@ -46,7 +46,7 @@ namespace sw
         string                            _projectName;
         DiskPath                          _gatherTablePath;
         TextGatherReport                  _report;
-        vector<LocalizationCultureReport> _listCulture;
+        vector<LocalizationCultureReport> _cultures;
         uint32                            _fileCount{ 0 };
         bool                              _bOutOfDate{ false }; ///< 디스크의 테이블이 수집 결과와 다르다. 확인 모드의 실패 이유다
         bool                              _bWritten{ false };
@@ -76,7 +76,7 @@ namespace sw
         /**
          * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 · 공용(키트) · 에디터(플러그인) 프로젝트와 활성 게임이 싣는 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 활성 게임 대신 게임 도메인(개발 전용 · DLC 포함) 전부입니다.
          */
-        static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
+        static void collectProjectPaths( vector<string>& outProjectPaths, bool bAllGames = false );
         /**
          * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블과 번역 테이블을 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
          * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
@@ -101,7 +101,7 @@ namespace sw
         static bool isCheckClean( const LocalizationGatherResult& result );
 
         /** @brief 프로젝트의 문화권마다 `po/<culture>.po` 를 씁니다. 원문, 맥락, 설명, 최대 길이, 자리 표시자, 번역, 번역가 메모, fuzzy, 이전 원문을 담습니다. */
-        [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outListResult );
+        [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outResults );
         /**
          * @brief PO 하나를 프로젝트의 번역 테이블로 가져옵니다. 문화권은 PO 헤더의 `Language` 이고, 번역의 해시는 그 msgid(번역가가 본 원문)의 해시입니다.
          *        그 사이 원문이 바뀌었으면 가져온 번역은 오래된 것으로 남습니다. `#, fuzzy` 는 검토 표시이고, `# ` 줄은 번역가 메모입니다.

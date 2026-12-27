@@ -32,7 +32,7 @@ namespace
             VFXBurstDef burst;
             burst._time  = 0.25f;
             burst._count = 5;
-            pDef->_listBurst.push_back( burst );
+            pDef->_bursts.push_back( burst );
             test::VFXTestCurve::setOverLife( *pDef, test::VFXTestCurve::make( 1.0f, 0.0f ) );
             return pDef;
         }
@@ -86,17 +86,17 @@ SW_TEST_CASE( VFXEmitterClockTest, RewoundSimulationMatchesTheForwardRun )
     SW_EXPECT_EQUAL( rewound.getAliveCount(), forward.getAliveCount() );
     SW_EXPECT_EQUAL( rewound.getSpawnedCount(), forward.getSpawnedCount() );
 
-    vector<GPUParticle> listExpected;
-    vector<GPUParticle> listActual;
-    forward.writeParticles( listExpected );
-    rewound.writeParticles( listActual );
-    SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+    vector<GPUParticle> expectedList;
+    vector<GPUParticle> actualList;
+    forward.writeParticles( expectedList );
+    rewound.writeParticles( actualList );
+    SW_REQUIRE_EQUAL( expectedList.size(), actualList.size() );
     float32 expectedSum = 0.0f;
     float32 actualSum   = 0.0f;
-    for ( size_t index = 0; index < listExpected.size(); ++index )
+    for ( size_t index = 0; index < expectedList.size(); ++index )
     {
-        expectedSum += listExpected[index]._positionSize._y;
-        actualSum += listActual[index]._positionSize._y;
+        expectedSum += expectedList[index]._positionSize._y;
+        actualSum += actualList[index]._positionSize._y;
     }
     SW_EXPECT_NEAR( expectedSum, actualSum, 1.0e-3f ); // 풀 안의 자리는 다를 수 있어 합으로 견준다
 }
@@ -129,7 +129,7 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopRemainderCarriesIntoTheNextLoop )
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 1;
-    pDef->_listBurst.push_back( burst );
+    pDef->_bursts.push_back( burst );
     VFXEmitterClock clock( pDef, 1.0f );
     for ( int32 stepIndex = 0; stepIndex < 60; ++stepIndex )
     {
@@ -161,7 +161,7 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 3;
-    pDef->_listBurst.push_back( burst );
+    pDef->_bursts.push_back( burst );
     VFXEmitterClock clock{ pDef, 1.0f };
     uint32          total = 0;
     for ( uint32 stepIndex = 0; stepIndex < 4; ++stepIndex )

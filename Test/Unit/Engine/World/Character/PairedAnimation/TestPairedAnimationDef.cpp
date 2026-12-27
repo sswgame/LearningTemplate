@@ -88,11 +88,11 @@ namespace
     struct BadPairedAnimation
     {
         const utf8* _pXML;
-        const utf8* _arrLogID[4];
+        const utf8* _logIDs[4];
     };
 
     // 숫자 칸은 유한한 수만 읽힌다(StringUtil::parseFloat) — nan · inf 는 "숫자 아님" 이고, 읽지 못한 길이는 0 이라 길이 · 역할 시작 검사도 진다.
-    const BadPairedAnimation kArrBadPairedAnimation[] = {
+    const BadPairedAnimation kBadPairedAnimations[] = {
         // 앵커가 없다
         {                                                                                                                                                                                                                                                   R"(<PairedAnimation duration="1"><Role name="A" required="true" clip="X" align="None" enterBlend="0" exitState="Idle" exitBlend="0"/></PairedAnimation>)",
          { "Character.PairedAnchorCount" }                                                                                                },
@@ -162,9 +162,9 @@ namespace
 /**
  * @brief [PairedAnimationDefTest] 에셋 — 필수 값 없음 · 유한하지 않은 수 · 규칙 위반은 읽기 오류다(조용히 기본값이 되지 않는다)
  */
-SW_TEST_CASE_EACH( PairedAnimationDefTest, DefRejectsMissingAndInvalidValues, kArrBadPairedAnimation )
+SW_TEST_CASE_EACH( PairedAnimationDefTest, DefRejectsMissingAndInvalidValues, kBadPairedAnimations )
 {
-    for ( const utf8* pLogID : param._arrLogID )
+    for ( const utf8* pLogID : param._logIDs )
     {
         if ( pLogID != nullptr )
             SW_EXPECT_LOG( pLogID );

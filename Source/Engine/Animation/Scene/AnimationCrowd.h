@@ -168,8 +168,8 @@ namespace sw
         uint32                     getSkinSlot() const { return _skinSlot.get(); }
         AnimationSkinAllocationKey getSkinSlotKey() const { return _skinSlot.getKey(); }
         const Pose&                getLocalPose() const { return _localPose; }
-        const vector<float4x4>&    getModelSpaceTransforms() const { return _listModelSpace; }
-        const vector<float4x4>&    getSkinPalette() const { return _listSkinPalette; }
+        const vector<float4x4>&    getModelSpaceTransforms() const { return _modelSpaces; }
+        const vector<float4x4>&    getSkinPalette() const { return _skinPalettes; }
         const Skeleton&            getSkeleton() const { return *_skeleton; }
         const AnimationClip&       getClip() const { return *_clip; }
         /** @brief 군중 시계 @p clock 에서 이 묶음의 클립 시간을 반환합니다(섞기 묶음이면 나가는 클립). */
@@ -199,13 +199,13 @@ namespace sw
         shared_ptr<const AnimationClip> _nextClip; ///< 섞기 묶음의 들어가는 클립(아니면 nullptr)
         shared_ptr<Mesh>                _mesh;
         AnimationSkinAllocation         _skinSlot;
-        vector<optional<uint32>>        _listTrackToBone;
-        vector<optional<uint32>>        _listNextTrackToBone;
+        vector<optional<uint32>>        _trackToBone;
+        vector<optional<uint32>>        _nextTrackToBone;
         Pose                            _localPose;
         Pose                            _nextPose;
         Pose                            _scratchTrackPose;
-        vector<float4x4>                _listModelSpace;
-        vector<float4x4>                _listSkinPalette;
+        vector<float4x4>                _modelSpaces;
+        vector<float4x4>                _skinPalettes;
         float64                         _idleStartTime;
         float64                         _variationSpan;   ///< 변형 한 구간의 시간 폭이다(클립 길이 / 구간 수)
         float64                         _blendStartClock; ///< 섞기 묶음이 생긴 군중 시계
@@ -289,7 +289,7 @@ namespace sw
         /** @brief 시계를 정합니다(테스트). */
         void setClock( float64 clock ) { _clock = clock; }
         /** @brief 묶음 목록입니다(렌더 빌더가 멤버 있는 묶음의 팔레트를 싣습니다). */
-        const vector<unique_ptr<AnimationCrowdBucket>>& getBuckets() const { return _listBucket; }
+        const vector<unique_ptr<AnimationCrowdBucket>>& getBuckets() const { return _buckets; }
         /** @brief 지난 `evaluateBuckets` 가 평가한 묶음 수입니다. */
         uint32 getEvaluatedBucketCount() const { return _evaluatedBucketCount; }
         /** @brief 모두 비웁니다(묶음을 가리키는 유닛이 없을 때, 시스템이 종료할 때 부릅니다). 굽는 중인 VAT 는 끝나기를 기다린다. */
@@ -325,16 +325,16 @@ namespace sw
         void waitForVertexAnimations();
         /** @brief 클립 한 바퀴 안에서 유닛 시간에 가장 가까운 변형 구간을 고릅니다. */
         uint32 selectVariation( const AnimationSharedPoseRequest& request, Duration duration ) const;
-        /** @brief 키의 묶음을 찾고, 없으면 스킨 원본의 사본 메시로 만듭니다. 새로 만들었으면 @p outbCreated 가 true 입니다(부르는 쪽이 같은 키를 한 번 더 찾지 않는다). */
+        /** @brief 키의 묶음을 찾고, 없으면 스킨 원본의 사본 메시로 만듭니다. 새로 만들었으면 @p bOutCreated 가 true 입니다(부르는 쪽이 같은 키를 한 번 더 찾지 않는다). */
         AnimationCrowdBucket* getOrCreateBucket( const AnimationCrowdBucketKey& key, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
-                                                 const shared_ptr<const AnimationClip>& nextClip, const shared_ptr<Mesh>& sourceMesh, bool& outbCreated );
+                                                 const shared_ptr<const AnimationClip>& nextClip, const shared_ptr<Mesh>& sourceMesh, bool& bOutCreated );
 
     private:
         AnimationCrowdSettings                                        _settings;
-        vector<unique_ptr<AnimationCrowdBucket>>                      _listBucket;
-        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _mapBucket;
-        vector<AnimationCrowdBucket*>                                 _listScratchEvaluate;
-        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _mapVertexAnimation;
+        vector<unique_ptr<AnimationCrowdBucket>>                      _buckets;
+        unordered_map<AnimationCrowdBucketKey, AnimationCrowdBucket*> _bucketMap;
+        vector<AnimationCrowdBucket*>                                 _scratchEvaluates;
+        unordered_map<AnimationCrowdBucketKey, VertexAnimationEntry>  _vertexAnimationMap;
         TaskGroupHandle                                               _vertexAnimationStage; ///< VAT 읽기 · 베이크 태스크
         float64                                                       _clock;
         uint32                                                        _frameIndex; ///< `beginFrame` 마다 오른다(섞기 묶음의 시작 프레임)

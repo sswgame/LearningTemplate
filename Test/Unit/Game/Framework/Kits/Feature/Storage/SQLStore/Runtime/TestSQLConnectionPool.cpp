@@ -128,10 +128,10 @@ SW_TEST_CASE( SQLConnectionPoolTest, WaitingCollectsEveryJobBeforeTheStop )
     SQLConnectionPool   pool;
     test::FakeSQLDriver driver;
     SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ).has_value() );
-    PoolJobResult  arrResult[3];
+    PoolJobResult  results[3];
     PoolJobResult  chained;
     const Deadline deadline = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 20 ) );
-    for ( PoolJobResult& jobResult : arrResult )
+    for ( PoolJobResult& jobResult : results )
     {
         pool.submit( sw::make_unique<PoolTestJob>( jobResult ) );
     }
@@ -141,7 +141,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, WaitingCollectsEveryJobBeforeTheStop )
         (void)pool.waitCompletions( deadline );
     }
     SW_EXPECT_EQUAL( 0, pool.getPendingCount() );
-    for ( const PoolJobResult& jobResult : arrResult )
+    for ( const PoolJobResult& jobResult : results )
     {
         SW_EXPECT_EQUAL( 1, jobResult._completeCount );
         SW_EXPECT_EQUAL( 0, jobResult._cancelCount );
@@ -191,13 +191,13 @@ SW_TEST_CASE( SQLConnectionPoolTest, RunsOnWorkerAndCompletesOnPoll )
     string              error;
     SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 2 ) ) );
 
-    PagedArray<PoolJobResult, PagedArraySequence> listServiceResult( 16 ); // 일이 결과 칸 주소를 든다
-    for ( PoolJobResult& serviceResult : listServiceResult )
+    PagedArray<PoolJobResult, PagedArraySequence> serviceResults( 16 ); // 일이 결과 칸 주소를 든다
+    for ( PoolJobResult& serviceResult : serviceResults )
     {
         pool.submit( sw::make_unique<PoolTestJob>( serviceResult ) );
     }
     SW_REQUIRE_TRUE( SQLConnectionPoolTestUtil::pollAll( pool ) );
-    for ( const PoolJobResult& serviceResult : listServiceResult )
+    for ( const PoolJobResult& serviceResult : serviceResults )
     {
         SW_EXPECT_TRUE( serviceResult._result == SQLResult::Ok );
         SW_EXPECT_EQUAL( 1, serviceResult._runCount );
@@ -258,13 +258,13 @@ SW_TEST_CASE( SQLConnectionPoolTest, FailedReconnectBacksOffAndRecovers )
     driver.loseAllConnections();
     const int32                                   attemptsBefore = driver.getOpenCount();
     constexpr int32                               kJobCount      = 32;
-    PagedArray<PoolJobResult, PagedArraySequence> listServiceResult( kJobCount );
-    for ( PoolJobResult& serviceResult : listServiceResult )
+    PagedArray<PoolJobResult, PagedArraySequence> serviceResults( kJobCount );
+    for ( PoolJobResult& serviceResult : serviceResults )
     {
         pool.submit( sw::make_unique<PoolTestJob>( serviceResult ) );
     }
     SW_REQUIRE_TRUE( SQLConnectionPoolTestUtil::pollAll( pool ) );
-    for ( const PoolJobResult& serviceResult : listServiceResult )
+    for ( const PoolJobResult& serviceResult : serviceResults )
     {
         SW_EXPECT_TRUE( serviceResult._result == SQLResult::ConnectionLost );
     }
@@ -313,10 +313,10 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
     { pool.shutdown(); } };
 
     // 종료가 깃발을 세웠는지는 새 일이 그 자리에서 취소되는 것으로 본다. 그 전의 일은 줄에 서고 워커는 문에 잡혀 있어 칸을 만지지 않는다.
-    PagedArray<PoolJobResult, PagedArraySequence> listProbe;
+    PagedArray<PoolJobResult, PagedArraySequence> probes;
     const bool                                    bStopping = test::waitUntil( [&]()
     {
-        PoolJobResult& probe = listProbe.emplace_back();
+        PoolJobResult& probe = probes.emplace_back();
         pool.submit( sw::make_unique<PoolTestJob>( probe ) );
         return probe._cancelCount == 1;
     } );
@@ -329,7 +329,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
     SW_EXPECT_EQUAL( 1, queued._cancelCount );
     SW_EXPECT_EQUAL( 1, queued._completeCount );
     SW_EXPECT_TRUE( queued._result == SQLResult::ConnectionLost );
-    for ( const PoolJobResult& probe : listProbe )
+    for ( const PoolJobResult& probe : probes )
     {
         SW_EXPECT_EQUAL( 1, probe._cancelCount );
         SW_EXPECT_EQUAL( 1, probe._completeCount );
@@ -356,10 +356,10 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     { return bEntered.load(); } ) );
     sw::thread stopper{ ThreadTestAccess::getKey(), "TestWorker", [&pool]()
     { pool.shutdown(); } };
-    PagedArray<PoolJobResult, PagedArraySequence> listProbe;
+    PagedArray<PoolJobResult, PagedArraySequence> probes;
     const bool                                    bStopping = test::waitUntil( [&]()
     {
-        PoolJobResult& probe = listProbe.emplace_back();
+        PoolJobResult& probe = probes.emplace_back();
         pool.submit( sw::make_unique<PoolTestJob>( probe ) );
         return probe._cancelCount == 1;
     } );

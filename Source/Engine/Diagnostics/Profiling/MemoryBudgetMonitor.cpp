@@ -29,24 +29,24 @@ namespace sw
     } // namespace
 
     MemoryBudgetMonitor::MemoryBudgetMonitor()
-        : _arrTagCounterSlot{}
+        : _tagCounterSlots{}
         , _liveCounterSlot{ FrameProfilerSubsystem::kInvalidSlot }
     {
-        _arrTagCounterSlot.fill( FrameProfilerSubsystem::kInvalidSlot );
+        _tagCounterSlots.fill( FrameProfilerSubsystem::kInvalidSlot );
     }
 
     void MemoryBudgetMonitor::applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler )
     {
-        array<uint64, kMemoryTagCount> arrBudgetBytes{};
-        for ( const auto& entry : budget._mapBudget )
+        array<uint64, kMemoryTagCount> budgetBytes{};
+        for ( const auto& entry : budget._budgetMap )
         {
             MemoryTag tag{ MemoryTag::Unknown };
             if ( tryGetMemoryTagByName( entry.first, tag ) )
-                arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
+                budgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
-            profiler.setBudget( static_cast<MemoryTag>( tagIndex ), arrBudgetBytes[tagIndex] );
+            profiler.setBudget( static_cast<MemoryTag>( tagIndex ), budgetBytes[tagIndex] );
         }
     }
 
@@ -89,13 +89,13 @@ namespace sw
             const MemoryTag tag = static_cast<MemoryTag>( tagIndex );
             if ( profiler.getBudget( tag ) == 0 )
                 continue;
-            if ( _arrTagCounterSlot[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
+            if ( _tagCounterSlots[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 StringBuilder<constant::buffer::kMax64> scopeName;
                 scopeName.appendFormat( "Mem.%#KB", getMemoryTagName( tag ) );
-                _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
+                _tagCounterSlots[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
-            frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
+            frameProfiler.addCount( _tagCounterSlots[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
         }
     }
 
@@ -115,19 +115,19 @@ namespace sw
             const uint64              budget = stats._budgetBytes;
             if ( bytes == 0 && budget == 0 )
                 continue;
-            const uint64 kbX10        = toKilobytesX10( bytes );
+            const uint64 kilobytesX10 = toKilobytesX10( bytes );
             const uint64 peakX10      = toKilobytesX10( stats._peakAllocatedBytes );
             const uint64 sharePermill = liveBytes == 0 ? 0 : (bytes * constant::ratio::kPermille<uint64>) / liveBytes;
             if ( budget == 0 )
             {
-                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kbX10 / kMemoryTenthScale, kbX10 % kMemoryTenthScale,
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kilobytesX10 / kMemoryTenthScale, kilobytesX10 % kMemoryTenthScale,
                                 sharePermill / kMemoryTenthScale, sharePermill % kMemoryTenthScale, stats._currentAllocationCount, peakX10 / kMemoryTenthScale, peakX10 % kMemoryTenthScale,
                                 stats._peakAllocationCount );
                 continue;
             }
             const uint64 usePermill = (bytes * constant::ratio::kPermille<uint64>) / budget;
             SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", getMemoryTagName( tag ),
-                            kbX10 / kMemoryTenthScale, kbX10 % kMemoryTenthScale, sharePermill / kMemoryTenthScale, sharePermill % kMemoryTenthScale, stats._currentAllocationCount, peakX10 / kMemoryTenthScale,
+                            kilobytesX10 / kMemoryTenthScale, kilobytesX10 % kMemoryTenthScale, sharePermill / kMemoryTenthScale, sharePermill % kMemoryTenthScale, stats._currentAllocationCount, peakX10 / kMemoryTenthScale,
                             peakX10 % kMemoryTenthScale, stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte, usePermill / kMemoryTenthScale, usePermill % kMemoryTenthScale,
                             bytes > budget ? "  OVER" : "" );
         }

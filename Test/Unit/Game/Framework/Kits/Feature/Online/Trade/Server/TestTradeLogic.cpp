@@ -110,7 +110,7 @@ namespace
         {
             const int32  sideIndex = trade.findSideIndex( accountID ).value();
             const uint64 tag       = _nextTag++;
-            _service.confirm( accountID, trade._tradeID, trade._arrSide[sideIndex]._offerRevision, trade._arrSide[1 - sideIndex]._offerRevision, _now, tag );
+            _service.confirm( accountID, trade._tradeID, trade._sides[sideIndex]._offerRevision, trade._sides[1 - sideIndex]._offerRevision, _now, tag );
             return take( tag );
         }
 
@@ -130,9 +130,9 @@ namespace
         vector<TradeSnapshot> takeUpdates()
         {
             poll();
-            vector<TradeSnapshot> listUpdate;
-            _service.pollUpdates( listUpdate );
-            return listUpdate;
+            vector<TradeSnapshot> updates;
+            _service.pollUpdates( updates );
+            return updates;
         }
     };
 
@@ -228,7 +228,7 @@ SW_TEST_CASE( TradeLogicTest, NonTransferableAssetCannotBeOffered )
     SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     const TradeCompletion refused = rig.offer( kBob, tradeID, "cur.gem", 10 );
     SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
-    SW_EXPECT_TRUE( refused._snapshot._arrSide[1]._listLeg.empty() );
+    SW_EXPECT_TRUE( refused._snapshot._sides[1]._legs.empty() );
     SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "cur.gold", 10 )._result == TradeResult::Ok ); // 이전 가능한 재화는 그대로 거래한다
     SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
 }
@@ -358,9 +358,9 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
     rig._service.update( rig._now + rig._settings._idleTimeout );
-    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
+    const vector<TradeSnapshot> closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_TRUE( closedList[0]._closeReason == TradeCloseReason::Timeout );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
@@ -378,13 +378,13 @@ SW_TEST_CASE( TradeLogicTest, LaterTradeWithEarlierDeadlineClosesFirst )
     const uint64 secondID = rig.invite( kCarol, kCarol + 1 )._snapshot._tradeID; // 뒤에 열렸지만 시한은 앞이다(90 초)
     (void)rig.takeUpdates();
     rig._service.update( kNow + Duration::fromSeconds( 90 ) );
-    vector<TradeSnapshot> listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_EQUAL( secondID, listClosed[0]._tradeID );
+    vector<TradeSnapshot> closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_EQUAL( secondID, closedList[0]._tradeID );
     rig._service.update( kNow + rig._settings._idleTimeout );
-    listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_EQUAL( firstID, listClosed[0]._tradeID );
+    closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_EQUAL( firstID, closedList[0]._tradeID );
     SW_EXPECT_EQUAL( 0, rig._service.getOpenTradeCount() );
 }
 
@@ -404,9 +404,9 @@ SW_TEST_CASE( TradeLogicTest, ClockStepBackKeepsTheTradeDeadline )
     SW_EXPECT_EQUAL( 1, rig._service.getOpenTradeCount() );
 
     rig._service.update( kNow + rig._settings._inviteTimeout );
-    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
+    const vector<TradeSnapshot> closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_TRUE( closedList[0]._closeReason == TradeCloseReason::Timeout );
 }
 
 /** @brief [TradeLogicTest] 시한 처리가 저장소 실패로 지면 잊지 않고 다시 시도해 닫는다 */
@@ -423,9 +423,9 @@ SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
     rig._service.update( deadline + TradeConstant::kExpiryRetry );
-    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
+    const vector<TradeSnapshot> closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_TRUE( closedList[0]._closeReason == TradeCloseReason::Timeout );
 }
 
 /** @brief [TradeLogicTest] 계정이 떠나면 그 거래가 닫히고 알림이 간다. 거래가 없으면 아무 일도 없다 */
@@ -440,9 +440,9 @@ SW_TEST_CASE( TradeLogicTest, CloseForAccountWhenLeaving )
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
     rig._service.closeForAccount( kBob, TradeCloseReason::PartyLeft, kNow );
-    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::PartyLeft );
+    const vector<TradeSnapshot> closedList = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_TRUE( closedList[0]._closeReason == TradeCloseReason::PartyLeft );
     SW_EXPECT_TRUE( rig.invite( kAlice, kCarol )._result == TradeResult::Ok );
 }
 
@@ -478,10 +478,10 @@ SW_TEST_CASE( TradeLogicTest, RestartRecoversOwnedTrades )
 
     TradeFixture restarted( world._database );
     restarted._service.recoverOwnedTrades( kNow );
-    const vector<TradeSnapshot> listClosed = restarted.takeUpdates();
-    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
-    SW_EXPECT_EQUAL( locked._tradeID, listClosed[0]._tradeID );
-    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::ServerRestart );
+    const vector<TradeSnapshot> closedList = restarted.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), closedList.size() );
+    SW_EXPECT_EQUAL( locked._tradeID, closedList[0]._tradeID );
+    SW_EXPECT_TRUE( closedList[0]._closeReason == TradeCloseReason::ServerRestart );
     SW_EXPECT_EQUAL( int64( 100 ), world.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_TRUE( restarted.invite( kAlice, kBob )._result == TradeResult::Ok );
     (void)restarted.takeUpdates();
@@ -536,13 +536,13 @@ SW_TEST_CASE( TradeLogicTest, RecoveryUnderConflictsIsBusyNotDone )
     UnreliableStoreConnection unreliable( database );
     TradeStoreLogic           logic( unreliable, fixture._policy, fixture._ledgerPolicy, kServer, fixture._settings );
     unreliable._conflictCount = 1000;
-    vector<TradeSnapshot> listClosed;
-    SW_EXPECT_TRUE( logic.recoverOwned( kNow, listClosed ).hasError( OnlineError::kBusy ) );
-    SW_EXPECT_TRUE( listClosed.empty() );
+    vector<TradeSnapshot> closedList;
+    SW_EXPECT_TRUE( logic.recoverOwned( kNow, closedList ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( closedList.empty() );
     unreliable._conflictCount = 1;
-    SW_EXPECT_TRUE( logic.recoverOwned( kNow, listClosed ) == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listClosed.size() );
-    SW_EXPECT_TRUE( listClosed[0].isClosed() );
+    SW_EXPECT_TRUE( logic.recoverOwned( kNow, closedList ) == TradeResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, closedList.size() );
+    SW_EXPECT_TRUE( closedList[0].isClosed() );
 }
 
 /** @brief [TradeLogicTest] 초대가 충돌에 거듭 지면 kBusy 다 — 쓰지 않았으므로 다시 해도 된다 */
@@ -570,7 +570,7 @@ SW_TEST_CASE( TradeLogicTest, InviteHonorsTheBlockList )
     TradeWorld                 world;
     TradeFixture&              rig = world._rig;
     test::FakeAccountBlockList blockList;
-    blockList._listBlocked.push_back( pair<AccountID, AccountID>{ kBob, kAlice } ); // 밥이 앨리스를 막았다
+    blockList._blockedList.push_back( pair<AccountID, AccountID>{ kBob, kAlice } ); // 밥이 앨리스를 막았다
     rig._service.setBlockList( &blockList );
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::PeerOffline );
@@ -611,7 +611,7 @@ namespace
         const LedgerAssetID   asset   = LedgerAssetID::parseOrEmpty( assetID );
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), asset, 1 );
         if ( pState != nullptr )
-            request._listMintItem.push_back( LedgerItem{ asset, *pState } );
+            request._mintItems.push_back( LedgerItem{ asset, *pState } );
         request._journalKey = string( journalKey );
         request._reason     = "test.mint";
         LedgerTransferResult result;
@@ -625,7 +625,7 @@ namespace
     {
         LedgerItemState state;
         state._enhanceLevel = 2;
-        state._listSocketed = { LedgerAssetID::parseOrEmpty( "item.gem_nova" ), LedgerAssetID::parseOrEmpty( "item.gem_ward" ) };
+        state._socketedList = { LedgerAssetID::parseOrEmpty( "item.gem_nova" ), LedgerAssetID::parseOrEmpty( "item.gem_ward" ) };
         return state;
     }
 } // namespace
@@ -642,10 +642,10 @@ SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )
 
     const TradeCompletion offered = rig.offer( kAlice, tradeID, kSocketedBlade, 1 );
     SW_REQUIRE_TRUE( offered._result == TradeResult::Ok );
-    const vector<LedgerItem>& listShown = offered._snapshot._arrSide[0]._listItem;
-    SW_REQUIRE_TRUE( listShown.size() == 1 );
-    SW_EXPECT_EQUAL( int32( 2 ), listShown[0]._state._enhanceLevel );
-    SW_EXPECT_TRUE( listShown[0]._state._listSocketed == state._listSocketed );
+    const vector<LedgerItem>& shownList = offered._snapshot._sides[0]._itemList;
+    SW_REQUIRE_TRUE( shownList.size() == 1 );
+    SW_EXPECT_EQUAL( int32( 2 ), shownList[0]._state._enhanceLevel );
+    SW_EXPECT_TRUE( shownList[0]._state._socketedList == state._socketedList );
     SW_REQUIRE_TRUE( rig.offer( kBob, tradeID, "cur.gem", 20 )._result == TradeResult::Ok );
     SW_REQUIRE_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::Ok );
     const TradeCompletion locked = rig.lock( kBob, tradeID );
@@ -659,7 +659,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentTradeKeepsItsState )
     LedgerItemState stored;
     SW_REQUIRE_TRUE( LedgerStore::readItem( world._database, LedgerAssetID::parseOrEmpty( kSocketedBlade ), stored ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int32( 2 ), stored._enhanceLevel );
-    SW_EXPECT_TRUE( stored._listSocketed == state._listSocketed );
+    SW_EXPECT_TRUE( stored._socketedList == state._socketedList );
 }
 
 /** @brief [TradeLogicTest] 장비 개체 거절: 남의 것 · 정의를 바꿔 적은 id 는 InsufficientFunds, 귀속은 NotTradable, 수량 2 는 거절이고 앞 제시가 그대로다 */
@@ -682,9 +682,9 @@ SW_TEST_CASE( TradeLogicTest, EquipmentOfferRefusals )
     SW_EXPECT_FALSE( rig.offer( kAlice, tradeID, kSocketedBlade, 2 )._result == TradeResult::Ok );
     const TradeCompletion refused = rig.offer( kAlice, tradeID, kBoundBlade, 1 );
     SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
-    SW_REQUIRE_TRUE( refused._snapshot._arrSide[0]._listLeg.size() == 1 );
-    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), refused._snapshot._arrSide[0]._listLeg[0]._assetID.getText() );
-    SW_EXPECT_EQUAL( gold._snapshot._arrSide[0]._offerRevision, refused._snapshot._arrSide[0]._offerRevision );
+    SW_REQUIRE_TRUE( refused._snapshot._sides[0]._legs.size() == 1 );
+    SW_EXPECT_EQUAL( sw::string( "cur.gold" ), refused._snapshot._sides[0]._legs[0]._assetID.getText() );
+    SW_EXPECT_EQUAL( gold._snapshot._sides[0]._offerRevision, refused._snapshot._sides[0]._offerRevision );
 }
 
 /** @brief [TradeLogicTest] 장비 개체 이중 사용: 잠근 뒤 다른 길로 넘긴 개체는 정산이 실패하고 상대의 재화가 움직이지 않는다 */
@@ -758,7 +758,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentCountIsCappedPerAccount )
         {
             const LedgerAssetID asset = LedgerAssetID::makeItemInstance( "blade_rune", nextID++ ).value();
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAlice ), asset, 1 );
-            request._listMintItem.push_back( LedgerItem{ asset, LedgerItemState{} } );
+            request._mintItems.push_back( LedgerItem{ asset, LedgerItemState{} } );
         }
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/mint/many.%#", nextID );
@@ -792,7 +792,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     SW_EXPECT_TRUE( mintEquipment( world, kBob, kSocketedBlade, &tampered, "test/mint/again" ) == LedgerResult::Invalid );
     SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kBob, kSocketedBlade ) );
     LedgerItemState currencySocket;
-    currencySocket._listSocketed = { LedgerAssetID::parseOrEmpty( "cur.gem" ) }; // 아이템 정의가 아닌 것은 끼울 수 없다
+    currencySocket._socketedList = { LedgerAssetID::parseOrEmpty( "cur.gem" ) }; // 아이템 정의가 아닌 것은 끼울 수 없다
     SW_EXPECT_TRUE( mintEquipment( world, kAlice, kBoundBlade, &currencySocket, "test/mint/socket" ) == LedgerResult::Invalid );
 
     // 두 계정에 한 요청으로 — 둘 다 "레코드 없음" 을 읽는 길
@@ -800,7 +800,7 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
     request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAlice ), twin, 1 );
     request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBob ), twin, 1 );
-    request._listMintItem = { LedgerItem{ twin, state }, LedgerItem{ twin, state } };
+    request._mintItems = { LedgerItem{ twin, state }, LedgerItem{ twin, state } };
     request._journalKey   = "test/mint/twin";
     request._reason       = "test.mint";
     LedgerTransferResult result;

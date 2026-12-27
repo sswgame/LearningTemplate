@@ -24,41 +24,41 @@ namespace sw
              * @brief 정점마다, 허용 오차 안의 같은 위치를 가진 첫 정점 번호를 씁니다(용접). UV 이음매로 갈라진 정점이 한 정점으로 보입니다.
              * @details 대표는 정점 번호 순서로 처음 본 정점이라 같은 입력이면 같은 결과다.
              */
-            static void makeWeldedVertexMap( const AppearanceGeometry& geometry, vector<uint32>& outListWelded )
+            static void makeWeldedVertexMap( const AppearanceGeometry& geometry, vector<uint32>& outWeldedList )
             {
-                vector<uint32> listPointIndex;
+                vector<uint32> pointIndices;
                 PositionWelder welder;
-                welder.weldAll( span<const float3>{ geometry._listPosition.data(), geometry._listPosition.size() }, listPointIndex );
+                welder.weldAll( span<const float3>{ geometry._positionList.data(), geometry._positionList.size() }, pointIndices );
                 // 대표 점 번호는 처음 본 순서로 매겨지므로, 새 번호가 나올 때의 정점이 그 점의 첫 정점이다.
-                vector<uint32> listFirstVertex;
-                listFirstVertex.reserve( welder.getPointCount() );
-                outListWelded.resize( listPointIndex.size() );
-                for ( uint32 vertex = 0; vertex < listPointIndex.size(); ++vertex )
+                vector<uint32> firstVertices;
+                firstVertices.reserve( welder.getPointCount() );
+                outWeldedList.resize( pointIndices.size() );
+                for ( uint32 vertex = 0; vertex < pointIndices.size(); ++vertex )
                 {
-                    const uint32 pointIndex = listPointIndex[vertex];
-                    if ( pointIndex == listFirstVertex.size() )
-                        listFirstVertex.push_back( vertex );
-                    outListWelded[vertex] = listFirstVertex[pointIndex];
+                    const uint32 pointIndex = pointIndices[vertex];
+                    if ( pointIndex == firstVertices.size() )
+                        firstVertices.push_back( vertex );
+                    outWeldedList[vertex] = firstVertices[pointIndex];
                 }
             }
 
             /**
-             * @brief 용접 정점(@p outListWelded) 기준으로 방향 있는 모서리(시작 → 끝)마다 나온 수를 셉니다.
+             * @brief 용접 정점(@p outWeldedList) 기준으로 방향 있는 모서리(시작 → 끝)마다 나온 수를 셉니다.
              * @return 길이 0 모서리(한 위치로 접힌 삼각형)가 있으면 true 입니다. 그래도 모든 모서리를 센다.
              */
-            [[nodiscard]] static bool countWeldedEdges( const AppearanceGeometry& geometry, vector<uint32>& outListWelded, unordered_map<uint64, uint32>& outMapEdgeCount )
+            [[nodiscard]] static bool countWeldedEdges( const AppearanceGeometry& geometry, vector<uint32>& outWeldedList, unordered_map<uint64, uint32>& outEdgeCountMap )
             {
-                makeWeldedVertexMap( geometry, outListWelded );
-                outMapEdgeCount.clear();
+                makeWeldedVertexMap( geometry, outWeldedList );
+                outEdgeCountMap.clear();
                 bool bDegenerate = false;
                 for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                 {
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint32 from = outListWelded[geometry.getCornerVertexIndex( triangle, corner )];
-                        const uint32 to   = outListWelded[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
+                        const uint32 from = outWeldedList[geometry.getCornerVertexIndex( triangle, corner )];
+                        const uint32 to   = outWeldedList[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
                         bDegenerate       = bDegenerate || from == to;
-                        ++outMapEdgeCount[makeEdgeKey( from, to )];
+                        ++outEdgeCountMap[makeEdgeKey( from, to )];
                     }
                 }
                 return bDegenerate;
@@ -69,8 +69,8 @@ namespace sw
                 const optional<uint16> found = inoutTarget.findGroup( name );
                 if ( found.has_value() )
                     return *found;
-                inoutTarget._listGroupName.push_back( name );
-                return static_cast<uint16>( inoutTarget._listGroupName.size() - 1 );
+                inoutTarget._groupNames.push_back( name );
+                return static_cast<uint16>( inoutTarget._groupNames.size() - 1 );
             }
         };
     } // namespace
@@ -81,10 +81,10 @@ namespace sw
         float32          bestWeight = 0.0f;
         for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
         {
-            if ( _arrWeight[slot] > bestWeight )
+            if ( _weights[slot] > bestWeight )
             {
-                bestWeight = _arrWeight[slot];
-                bestJoint  = static_cast<uint32>( _arrJoint[slot] );
+                bestWeight = _weights[slot];
+                bestJoint  = static_cast<uint32>( _jointArray[slot] );
             }
         }
         return bestJoint;
@@ -92,14 +92,14 @@ namespace sw
 
     bool AppearanceGeometry::isValid() const
     {
-        const size_t vertexCount = _listPosition.size();
-        if ( _listIndex.size() % 3 != 0 )
+        const size_t vertexCount = _positionList.size();
+        if ( _indexList.size() % 3 != 0 )
             return false;
-        const bool bNormalMismatch             = _listNormal.empty() == false && _listNormal.size() != vertexCount;
-        const bool bUVMismatch                 = _listUV.empty() == false && _listUV.size() != vertexCount;
-        const bool bSkinMismatch               = _listSkin.empty() == false && _listSkin.size() != vertexCount;
-        const bool bGroupMismatch              = _listVertexGroup.empty() == false && _listVertexGroup.size() != vertexCount;
-        const bool bPartMismatch               = _listTrianglePart.empty() == false && _listTrianglePart.size() != getTriangleCount();
+        const bool bNormalMismatch             = _normalList.empty() == false && _normalList.size() != vertexCount;
+        const bool bUVMismatch                 = _uvList.empty() == false && _uvList.size() != vertexCount;
+        const bool bSkinMismatch               = _skins.empty() == false && _skins.size() != vertexCount;
+        const bool bGroupMismatch              = _vertexGroups.empty() == false && _vertexGroups.size() != vertexCount;
+        const bool bPartMismatch               = _triangleParts.empty() == false && _triangleParts.size() != getTriangleCount();
         const bool bInconsistentGeometryArrays = bNormalMismatch || bUVMismatch || bSkinMismatch || bGroupMismatch || bPartMismatch;
         if ( bInconsistentGeometryArrays )
             return false;
@@ -108,15 +108,15 @@ namespace sw
 
     bool AppearanceGeometry::hasValidVertexIndices() const
     {
-        const size_t vertexCount = _listPosition.size();
-        for ( const uint32 index : _listIndex )
+        const size_t vertexCount = _positionList.size();
+        for ( const uint32 index : _indexList )
         {
             if ( index >= vertexCount )
                 return false;
         }
-        for ( const GeometryMorphTarget& morph : _listMorph )
+        for ( const GeometryMorphTarget& morph : _morphs )
         {
-            if ( morph._listPositionDelta.size() != vertexCount )
+            if ( morph._positionDeltas.size() != vertexCount )
                 return false;
         }
         return true;
@@ -124,68 +124,68 @@ namespace sw
 
     optional<uint16> AppearanceGeometry::findGroup( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint16>( _listGroupName, name );
+        return VectorUtil::findIndex<uint16>( _groupNames, name );
     }
 
     const GeometryMorphTarget* AppearanceGeometry::findMorph( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&GeometryMorphTarget::_name>( _listMorph, name );
+        return VectorUtil::findBy<&GeometryMorphTarget::_name>( _morphs, name );
     }
 
     void AppearanceGeometry::computeVertexNormals()
     {
-        CharacterGeometryUtil::computeVertexNormals( _listPosition,
-                                                     _listIndex, _listNormal );
+        CharacterGeometryUtil::computeVertexNormals( _positionList,
+                                                     _indexList, _normalList );
     }
 
     void AppearanceGeometry::clear()
     {
-        _listPosition.clear();
-        _listNormal.clear();
-        _listUV.clear();
-        _listIndex.clear();
-        _listSkin.clear();
-        _listVertexGroup.clear();
-        _listGroupName.clear();
-        _listTrianglePart.clear();
-        _listMorph.clear();
+        _positionList.clear();
+        _normalList.clear();
+        _uvList.clear();
+        _indexList.clear();
+        _skins.clear();
+        _vertexGroups.clear();
+        _groupNames.clear();
+        _triangleParts.clear();
+        _morphs.clear();
     }
 
     expected<int32> CharacterBoneArray::addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform )
     {
-        const int32 boneCount = static_cast<int32>( _listName.size() );
+        const int32 boneCount = static_cast<int32>( _nameList.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || parentIndex >= boneCount )
             return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // `findBone` 은 첫 일치다 — 같은 이름의 뒤 본은 소켓 · 맞춤이 찾지 못한다(`Skeleton::addBone` 과 같은 규칙).
         if ( findBone( name ).has_value() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a bone with this name already exists", name.c_str() } );
-        _listName.push_back( name );
-        _listParent.push_back( parentIndex );
-        _listLocal.push_back( localTransform );
-        _listModel.push_back( parentIndex < 0 ? localTransform : localTransform * _listModel[static_cast<size_t>( parentIndex )] );
+        _nameList.push_back( name );
+        _parents.push_back( parentIndex );
+        _localList.push_back( localTransform );
+        _models.push_back( parentIndex < 0 ? localTransform : localTransform * _models[static_cast<size_t>( parentIndex )] );
         return boneCount;
     }
 
     optional<uint32> CharacterBoneArray::findBone( const hashed_string& name ) const
     {
-        return VectorUtil::findIndex<uint32>( _listName, name );
+        return VectorUtil::findIndex<uint32>( _nameList, name );
     }
 
     optional<float4x4> CharacterBoneArray::findModelTransform( const hashed_string& name ) const
     {
         const optional<uint32> boneIndex = findBone( name );
-        if ( boneIndex.has_value() == false || *boneIndex >= _listModel.size() )
+        if ( boneIndex.has_value() == false || *boneIndex >= _models.size() )
             return nullopt;
-        return _listModel[*boneIndex];
+        return _models[*boneIndex];
     }
 
     void CharacterBoneArray::computeModelTransforms()
     {
-        _listModel.resize( _listLocal.size() );
-        for ( size_t boneIndex = 0; boneIndex < _listLocal.size(); ++boneIndex )
+        _models.resize( _localList.size() );
+        for ( size_t boneIndex = 0; boneIndex < _localList.size(); ++boneIndex )
         {
-            const int32 parentIndex = _listParent[boneIndex];
-            _listModel[boneIndex]   = parentIndex < 0 ? _listLocal[boneIndex] : _listLocal[boneIndex] * _listModel[static_cast<size_t>( parentIndex )];
+            const int32 parentIndex = _parents[boneIndex];
+            _models[boneIndex]      = parentIndex < 0 ? _localList[boneIndex] : _localList[boneIndex] * _models[static_cast<size_t>( parentIndex )];
         }
     }
 
@@ -286,52 +286,52 @@ namespace sw
         return 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, normalizedDistance );
     }
 
-    void CharacterGeometryUtil::computeVertexNormals( vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex, vector<float3>& outListNormal )
+    void CharacterGeometryUtil::computeVertexNormals( vector_reference<const float3> positions, vector_reference<const uint32> indices, vector<float3>& outNormals )
     {
-        outListNormal.assign( listPosition.size(), float3::Zero );
-        for ( size_t corner = 0; corner + 2 < listIndex.size(); corner += 3 )
+        outNormals.assign( positions.size(), float3::Zero );
+        for ( size_t corner = 0; corner + 2 < indices.size(); corner += 3 )
         {
-            const uint32 indexA = listIndex[corner];
-            const uint32 indexB = listIndex[corner + 1];
-            const uint32 indexC = listIndex[corner + 2];
+            const uint32 indexA = indices[corner];
+            const uint32 indexB = indices[corner + 1];
+            const uint32 indexC = indices[corner + 2];
             // 외적의 길이가 면적의 두 배라 그대로 더하면 면적 가중이다.
-            const float3 faceNormal = ( listPosition[indexB] - listPosition[indexA] ).cross( listPosition[indexC] - listPosition[indexA] );
-            outListNormal[indexA] += faceNormal;
-            outListNormal[indexB] += faceNormal;
-            outListNormal[indexC] += faceNormal;
+            const float3 faceNormal = ( positions[indexB] - positions[indexA] ).cross( positions[indexC] - positions[indexA] );
+            outNormals[indexA] += faceNormal;
+            outNormals[indexB] += faceNormal;
+            outNormals[indexC] += faceNormal;
         }
-        for ( float3& normal : outListNormal )
+        for ( float3& normal : outNormals )
         {
             normal = makeUnitOr( normal, float3::UnitY );
         }
     }
 
-    void AppearanceGeometry::applyMorphs( vector_reference<const BodyMorphWeight> listMorphWeight )
+    void AppearanceGeometry::applyMorphs( vector_reference<const BodyMorphWeight> morphWeights )
     {
         const uint32 vertexCount     = getVertexCount();
         bool         bNormalsChanged = false;
-        for ( const BodyMorphWeight& morphWeight : listMorphWeight )
+        for ( const BodyMorphWeight& morphWeight : morphWeights )
         {
             const GeometryMorphTarget* pMorph     = findMorph( morphWeight._morph );
-            const bool                 bSkipMorph = pMorph == nullptr || pMorph->_listPositionDelta.size() != vertexCount || morphWeight._weight == 0.0f;
+            const bool                 bSkipMorph = pMorph == nullptr || pMorph->_positionDeltas.size() != vertexCount || morphWeight._weight == 0.0f;
             if ( bSkipMorph )
                 continue;
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
             {
-                _listPosition[vertex] += pMorph->_listPositionDelta[vertex] * morphWeight._weight;
+                _positionList[vertex] += pMorph->_positionDeltas[vertex] * morphWeight._weight;
             }
-            if ( pMorph->_listNormalDelta.size() == vertexCount && _listNormal.size() == vertexCount )
+            if ( pMorph->_normalDeltas.size() == vertexCount && _normalList.size() == vertexCount )
             {
                 for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    _listNormal[vertex] += pMorph->_listNormalDelta[vertex] * morphWeight._weight;
+                    _normalList[vertex] += pMorph->_normalDeltas[vertex] * morphWeight._weight;
                 }
                 bNormalsChanged = true;
             }
         }
         if ( bNormalsChanged == false )
             return;
-        for ( float3& normal : _listNormal )
+        for ( float3& normal : _normalList )
         {
             normal = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
         }
@@ -342,125 +342,125 @@ namespace sw
         outGeometry = *this;
         if ( isSkinned() == false || bindBones.getBoneCount() != poseBones.getBoneCount() )
             return;
-        vector<float4x4> listSkinMatrix( bindBones.getBoneCount() );
+        vector<float4x4> skinMatrices( bindBones.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < bindBones.getBoneCount(); ++boneIndex )
         {
-            listSkinMatrix[boneIndex] = bindBones._listModel[boneIndex].inverse() * poseBones._listModel[boneIndex];
+            skinMatrices[boneIndex] = bindBones._models[boneIndex].inverse() * poseBones._models[boneIndex];
         }
-        const bool bHasNormal = _listNormal.size() == _listPosition.size();
+        const bool bHasNormal = _normalList.size() == _positionList.size();
         for ( uint32 vertex = 0; vertex < getVertexCount(); ++vertex )
         {
-            const SkinInfluence& influence = _listSkin[vertex];
+            const SkinInfluence& influence = _skins[vertex];
             float3               position  = float3::Zero;
             float3               normal    = float3::Zero;
             float32              total     = 0.0f;
             for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
             {
-                const float32 weight = influence._arrWeight[slot];
-                const uint16  joint  = influence._arrJoint[slot];
-                if ( weight <= 0.0f || joint >= listSkinMatrix.size() )
+                const float32 weight = influence._weights[slot];
+                const uint16  joint  = influence._jointArray[slot];
+                if ( weight <= 0.0f || joint >= skinMatrices.size() )
                     continue;
-                position += float3::transform( _listPosition[vertex], listSkinMatrix[joint] ) * weight;
+                position += float3::transform( _positionList[vertex], skinMatrices[joint] ) * weight;
                 if ( bHasNormal )
-                    normal += float3::transformVector( _listNormal[vertex], listSkinMatrix[joint] ) * weight;
+                    normal += float3::transformVector( _normalList[vertex], skinMatrices[joint] ) * weight;
                 total += weight;
             }
             if ( total <= 0.0f )
                 continue;
-            outGeometry._listPosition[vertex] = position * ( 1.0f / total );
+            outGeometry._positionList[vertex] = position * ( 1.0f / total );
             if ( bHasNormal )
-                outGeometry._listNormal[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _listNormal[vertex] );
+                outGeometry._normalList[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _normalList[vertex] );
         }
     }
 
-    void AppearanceGeometry::extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
-                                               vector<uint32>* pOutListVertexRemap )
+    void AppearanceGeometry::extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> triangleSelectedList, AppearanceGeometry& outGeometry,
+                                               vector<uint32>* pOutVertexRemaps )
     {
         outGeometry.clear();
         // 아래는 인덱스와 모프 델타를 정점 번호로 바로 읽는다
         if ( SW_ENSURE( source.hasValidVertexIndices(), "AppearanceGeometry::extractTriangles:원본의 인덱스 · 모프 델타가 정점 수와 맞지 않는다" ) == false )
             return;
-        outGeometry._listGroupName   = source._listGroupName;
+        outGeometry._groupNames      = source._groupNames;
         const uint32   vertexCount   = source.getVertexCount();
-        const uint32   triangleCount = MathUtil::min( source.getTriangleCount(), static_cast<uint32>( listTriangleSelected.size() ) );
-        vector<uint32> listRemap( vertexCount, AppearanceGeometryInternal::kNoVertex );
+        const uint32   triangleCount = MathUtil::min( source.getTriangleCount(), static_cast<uint32>( triangleSelectedList.size() ) );
+        vector<uint32> remaps( vertexCount, AppearanceGeometryInternal::kNoVertex );
         // 남는 정점은 원래 순서를 유지한다. 다시 분리한 부품이 원본과 같은 정점 번호를 갖게 하려는 것이다.
         for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
         {
-            if ( listTriangleSelected[triangle] == 0 )
+            if ( triangleSelectedList[triangle] == 0 )
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                listRemap[source.getCornerVertexIndex( triangle, corner )] = 0;
+                remaps[source.getCornerVertexIndex( triangle, corner )] = 0;
             }
         }
-        vector<uint32> listKeptVertex;
+        vector<uint32> keptVertices;
         for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
         {
-            if ( listRemap[vertex] == AppearanceGeometryInternal::kNoVertex )
+            if ( remaps[vertex] == AppearanceGeometryInternal::kNoVertex )
                 continue;
-            listRemap[vertex] = static_cast<uint32>( listKeptVertex.size() );
-            listKeptVertex.push_back( vertex );
+            remaps[vertex] = static_cast<uint32>( keptVertices.size() );
+            keptVertices.push_back( vertex );
         }
         for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
         {
-            if ( listTriangleSelected[triangle] == 0 )
+            if ( triangleSelectedList[triangle] == 0 )
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                outGeometry._listIndex.push_back( listRemap[source.getCornerVertexIndex( triangle, corner )] );
+                outGeometry._indexList.push_back( remaps[source.getCornerVertexIndex( triangle, corner )] );
             }
-            if ( source._listTrianglePart.size() == source.getTriangleCount() )
-                outGeometry._listTrianglePart.push_back( source._listTrianglePart[triangle] );
+            if ( source._triangleParts.size() == source.getTriangleCount() )
+                outGeometry._triangleParts.push_back( source._triangleParts[triangle] );
         }
-        const bool bHasNormal = source._listNormal.size() == vertexCount;
-        const bool bHasUV     = source._listUV.size() == vertexCount;
-        const bool bHasSkin   = source._listSkin.size() == vertexCount;
-        const bool bHasGroup  = source._listVertexGroup.size() == vertexCount;
-        for ( const uint32 vertex : listKeptVertex )
+        const bool bHasNormal = source._normalList.size() == vertexCount;
+        const bool bHasUV     = source._uvList.size() == vertexCount;
+        const bool bHasSkin   = source._skins.size() == vertexCount;
+        const bool bHasGroup  = source._vertexGroups.size() == vertexCount;
+        for ( const uint32 vertex : keptVertices )
         {
-            outGeometry._listPosition.push_back( source._listPosition[vertex] );
+            outGeometry._positionList.push_back( source._positionList[vertex] );
             if ( bHasNormal )
-                outGeometry._listNormal.push_back( source._listNormal[vertex] );
+                outGeometry._normalList.push_back( source._normalList[vertex] );
             if ( bHasUV )
-                outGeometry._listUV.push_back( source._listUV[vertex] );
+                outGeometry._uvList.push_back( source._uvList[vertex] );
             if ( bHasSkin )
-                outGeometry._listSkin.push_back( source._listSkin[vertex] );
+                outGeometry._skins.push_back( source._skins[vertex] );
             if ( bHasGroup )
-                outGeometry._listVertexGroup.push_back( source._listVertexGroup[vertex] );
+                outGeometry._vertexGroups.push_back( source._vertexGroups[vertex] );
         }
-        for ( const GeometryMorphTarget& morph : source._listMorph )
+        for ( const GeometryMorphTarget& morph : source._morphs )
         {
             GeometryMorphTarget extracted;
             extracted._name            = morph._name;
-            const bool bHasNormalDelta = morph._listNormalDelta.size() == vertexCount;
-            for ( const uint32 vertex : listKeptVertex )
+            const bool bHasNormalDelta = morph._normalDeltas.size() == vertexCount;
+            for ( const uint32 vertex : keptVertices )
             {
-                extracted._listPositionDelta.push_back( morph._listPositionDelta[vertex] );
+                extracted._positionDeltas.push_back( morph._positionDeltas[vertex] );
                 if ( bHasNormalDelta )
-                    extracted._listNormalDelta.push_back( morph._listNormalDelta[vertex] );
+                    extracted._normalDeltas.push_back( morph._normalDeltas[vertex] );
             }
-            outGeometry._listMorph.push_back( std::move( extracted ) );
+            outGeometry._morphs.push_back( std::move( extracted ) );
         }
-        if ( pOutListVertexRemap != nullptr )
-            *pOutListVertexRemap = std::move( listRemap );
+        if ( pOutVertexRemaps != nullptr )
+            *pOutVertexRemaps = std::move( remaps );
     }
 
-    void AppearanceGeometry::splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSevered, AppearanceGeometry& outKept,
+    void AppearanceGeometry::splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> triangleSeveredList, AppearanceGeometry& outKept,
                                                   AppearanceGeometry& outSevered )
     {
         // 마스크가 짧으면 남은 삼각형은 남긴다.
         const uint32  triangleCount = source.getTriangleCount();
-        vector<uint8> listKept( triangleCount, SW_TRUE );
-        vector<uint8> listSevered( triangleCount, SW_FALSE );
-        for ( uint32 triangle = 0; triangle < triangleCount && triangle < listTriangleSevered.size(); ++triangle )
+        vector<uint8> keptList( triangleCount, SW_TRUE );
+        vector<uint8> severedList( triangleCount, SW_FALSE );
+        for ( uint32 triangle = 0; triangle < triangleCount && triangle < triangleSeveredList.size(); ++triangle )
         {
-            const bool bSevered   = listTriangleSevered[triangle] != 0;
-            listKept[triangle]    = bSevered ? SW_FALSE : SW_TRUE;
-            listSevered[triangle] = bSevered ? SW_TRUE : SW_FALSE;
+            const bool bSevered   = triangleSeveredList[triangle] != 0;
+            keptList[triangle]    = bSevered ? SW_FALSE : SW_TRUE;
+            severedList[triangle] = bSevered ? SW_TRUE : SW_FALSE;
         }
-        extractTriangles( source, listKept, outKept );
-        extractTriangles( source, listSevered, outSevered );
+        extractTriangles( source, keptList, outKept );
+        extractTriangles( source, severedList, outSevered );
     }
 
     void AppearanceGeometry::appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart )
@@ -471,196 +471,196 @@ namespace sw
         const uint32 sourceVertexCount = source.getVertexCount();
         const uint32 targetTriangles   = inoutTarget.getTriangleCount();
         // 선택 필드는 한쪽에만 있어도 맞춰 채운다(없는 쪽은 기본값).
-        const bool bAnyNormal = inoutTarget._listNormal.empty() == false || source._listNormal.empty() == false;
-        const bool bAnyUV     = inoutTarget._listUV.empty() == false || source._listUV.empty() == false;
-        const bool bAnySkin   = inoutTarget._listSkin.empty() == false || source._listSkin.empty() == false;
-        const bool bAnyGroup  = inoutTarget._listVertexGroup.empty() == false || source._listVertexGroup.empty() == false;
+        const bool bAnyNormal = inoutTarget._normalList.empty() == false || source._normalList.empty() == false;
+        const bool bAnyUV     = inoutTarget._uvList.empty() == false || source._uvList.empty() == false;
+        const bool bAnySkin   = inoutTarget._skins.empty() == false || source._skins.empty() == false;
+        const bool bAnyGroup  = inoutTarget._vertexGroups.empty() == false || source._vertexGroups.empty() == false;
         if ( bAnyNormal )
-            inoutTarget._listNormal.resize( baseVertex, float3::UnitY );
+            inoutTarget._normalList.resize( baseVertex, float3::UnitY );
         if ( bAnyUV )
-            inoutTarget._listUV.resize( baseVertex, float2::Zero );
+            inoutTarget._uvList.resize( baseVertex, float2::Zero );
         if ( bAnySkin )
-            inoutTarget._listSkin.resize( baseVertex, SkinInfluence{} );
+            inoutTarget._skins.resize( baseVertex, SkinInfluence{} );
         if ( bAnyGroup )
-            inoutTarget._listVertexGroup.resize( baseVertex, CharacterGeometryConstant::kNoGroup );
-        const bool bAnyPart = inoutTarget._listTrianglePart.empty() == false || source._listTrianglePart.empty() == false ||
+            inoutTarget._vertexGroups.resize( baseVertex, CharacterGeometryConstant::kNoGroup );
+        const bool bAnyPart = inoutTarget._triangleParts.empty() == false || source._triangleParts.empty() == false ||
                               trianglePart != CharacterGeometryConstant::kNoPart;
         if ( bAnyPart )
-            inoutTarget._listTrianglePart.resize( targetTriangles, CharacterGeometryConstant::kNoPart );
+            inoutTarget._triangleParts.resize( targetTriangles, CharacterGeometryConstant::kNoPart );
 
         for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
         {
-            inoutTarget._listPosition.push_back( source._listPosition[vertex] );
+            inoutTarget._positionList.push_back( source._positionList[vertex] );
             if ( bAnyNormal )
-                inoutTarget._listNormal.push_back( source._listNormal.size() == sourceVertexCount ? source._listNormal[vertex] : float3::UnitY );
+                inoutTarget._normalList.push_back( source._normalList.size() == sourceVertexCount ? source._normalList[vertex] : float3::UnitY );
             if ( bAnyUV )
-                inoutTarget._listUV.push_back( source._listUV.size() == sourceVertexCount ? source._listUV[vertex] : float2::Zero );
+                inoutTarget._uvList.push_back( source._uvList.size() == sourceVertexCount ? source._uvList[vertex] : float2::Zero );
             if ( bAnySkin )
-                inoutTarget._listSkin.push_back( source._listSkin.size() == sourceVertexCount ? source._listSkin[vertex] : SkinInfluence{} );
+                inoutTarget._skins.push_back( source._skins.size() == sourceVertexCount ? source._skins[vertex] : SkinInfluence{} );
             if ( bAnyGroup )
             {
                 uint16 group = CharacterGeometryConstant::kNoGroup;
-                if ( source._listVertexGroup.size() == sourceVertexCount && source._listVertexGroup[vertex] < source._listGroupName.size() )
-                    group = AppearanceGeometryInternal::getOrCreateGroup( inoutTarget, source._listGroupName[source._listVertexGroup[vertex]] );
-                inoutTarget._listVertexGroup.push_back( group );
+                if ( source._vertexGroups.size() == sourceVertexCount && source._vertexGroups[vertex] < source._groupNames.size() )
+                    group = AppearanceGeometryInternal::getOrCreateGroup( inoutTarget, source._groupNames[source._vertexGroups[vertex]] );
+                inoutTarget._vertexGroups.push_back( group );
             }
         }
-        for ( const uint32 index : source._listIndex )
+        for ( const uint32 index : source._indexList )
         {
-            inoutTarget._listIndex.push_back( baseVertex + index );
+            inoutTarget._indexList.push_back( baseVertex + index );
         }
         if ( bAnyPart )
         {
             for ( uint32 triangle = 0; triangle < source.getTriangleCount(); ++triangle )
             {
-                const bool bSourceHasPart = source._listTrianglePart.size() == source.getTriangleCount();
-                inoutTarget._listTrianglePart.push_back( trianglePart != CharacterGeometryConstant::kNoPart ? trianglePart
-                                                                                                            : ( bSourceHasPart ? source._listTrianglePart[triangle]
-                                                                                                                               : CharacterGeometryConstant::kNoPart ) );
+                const bool bSourceHasPart = source._triangleParts.size() == source.getTriangleCount();
+                inoutTarget._triangleParts.push_back( trianglePart != CharacterGeometryConstant::kNoPart ? trianglePart
+                                                                                                         : ( bSourceHasPart ? source._triangleParts[triangle]
+                                                                                                                            : CharacterGeometryConstant::kNoPart ) );
             }
         }
         // 모프는 이름으로 맞춘다. 한쪽에만 있는 모프는 다른 쪽 구간이 0 이다.
-        for ( GeometryMorphTarget& targetMorph : inoutTarget._listMorph )
+        for ( GeometryMorphTarget& targetMorph : inoutTarget._morphs )
         {
-            targetMorph._listPositionDelta.resize( baseVertex, float3::Zero );
+            targetMorph._positionDeltas.resize( baseVertex, float3::Zero );
             const GeometryMorphTarget* pSourceMorph = source.findMorph( targetMorph._name );
             for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
             {
-                targetMorph._listPositionDelta.push_back( pSourceMorph != nullptr ? pSourceMorph->_listPositionDelta[vertex] : float3::Zero );
+                targetMorph._positionDeltas.push_back( pSourceMorph != nullptr ? pSourceMorph->_positionDeltas[vertex] : float3::Zero );
             }
             // 법선 델타도 한쪽에만 있으면 없는 쪽 구간이 0 이다. 앞쪽에 없다고 건너뛰면 붙이는 순서에 따라 뒤 부품의 델타가 사라진다.
-            const bool bSourceNormal = pSourceMorph != nullptr && pSourceMorph->_listNormalDelta.size() == sourceVertexCount;
-            if ( targetMorph._listNormalDelta.empty() == false || bSourceNormal )
+            const bool bSourceNormal = pSourceMorph != nullptr && pSourceMorph->_normalDeltas.size() == sourceVertexCount;
+            if ( targetMorph._normalDeltas.empty() == false || bSourceNormal )
             {
-                targetMorph._listNormalDelta.resize( baseVertex, float3::Zero );
+                targetMorph._normalDeltas.resize( baseVertex, float3::Zero );
                 for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
                 {
-                    targetMorph._listNormalDelta.push_back( bSourceNormal ? pSourceMorph->_listNormalDelta[vertex] : float3::Zero );
+                    targetMorph._normalDeltas.push_back( bSourceNormal ? pSourceMorph->_normalDeltas[vertex] : float3::Zero );
                 }
             }
         }
-        for ( const GeometryMorphTarget& sourceMorph : source._listMorph )
+        for ( const GeometryMorphTarget& sourceMorph : source._morphs )
         {
             if ( inoutTarget.findMorph( sourceMorph._name ) != nullptr )
                 continue;
             GeometryMorphTarget added;
             added._name = sourceMorph._name;
-            added._listPositionDelta.assign( baseVertex, float3::Zero );
-            added._listPositionDelta.insert( added._listPositionDelta.end(), sourceMorph._listPositionDelta.begin(), sourceMorph._listPositionDelta.end() );
-            if ( sourceMorph._listNormalDelta.size() == sourceVertexCount )
+            added._positionDeltas.assign( baseVertex, float3::Zero );
+            added._positionDeltas.insert( added._positionDeltas.end(), sourceMorph._positionDeltas.begin(), sourceMorph._positionDeltas.end() );
+            if ( sourceMorph._normalDeltas.size() == sourceVertexCount )
             {
-                added._listNormalDelta.assign( baseVertex, float3::Zero );
-                added._listNormalDelta.insert( added._listNormalDelta.end(), sourceMorph._listNormalDelta.begin(), sourceMorph._listNormalDelta.end() );
+                added._normalDeltas.assign( baseVertex, float3::Zero );
+                added._normalDeltas.insert( added._normalDeltas.end(), sourceMorph._normalDeltas.begin(), sourceMorph._normalDeltas.end() );
             }
-            inoutTarget._listMorph.push_back( std::move( added ) );
+            inoutTarget._morphs.push_back( std::move( added ) );
         }
     }
 
-    void AppearanceGeometry::findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop )
+    void AppearanceGeometry::findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outLoops )
     {
-        outListLoop.clear();
+        outLoops.clear();
         // 같은 위치의 정점을 하나로 본다. UV 이음매로 갈라진 정점이 가짜 경계를 만들지 않게 하려는 것이다.
-        vector<uint32>                listWelded;
-        unordered_map<uint64, uint32> mapEdgeCount;
-        (void)AppearanceGeometryInternal::countWeldedEdges( geometry, listWelded, mapEdgeCount ); // 길이 0 모서리는 반대 모서리도 자신이라 경계가 아니다
+        vector<uint32>                weldedList;
+        unordered_map<uint64, uint32> edgeCountMap;
+        (void)AppearanceGeometryInternal::countWeldedEdges( geometry, weldedList, edgeCountMap ); // 길이 0 모서리는 반대 모서리도 자신이라 경계가 아니다
         // 경계 모서리는 반대 방향 모서리가 없는 것이다. 시작 정점에서 끝 정점으로 잇는다.
-        unordered_map<uint32, uint32> mapNext;
-        vector<uint32>                listStart;
+        unordered_map<uint32, uint32> nextMap;
+        vector<uint32>                starts;
         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 from = listWelded[geometry.getCornerVertexIndex( triangle, corner )];
-                const uint32 to   = listWelded[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
-                if ( mapEdgeCount.find( AppearanceGeometryInternal::makeEdgeKey( to, from ) ) != mapEdgeCount.end() )
+                const uint32 from = weldedList[geometry.getCornerVertexIndex( triangle, corner )];
+                const uint32 to   = weldedList[geometry.getCornerVertexIndex( triangle, ( corner + 1 ) % 3 )];
+                if ( edgeCountMap.find( AppearanceGeometryInternal::makeEdgeKey( to, from ) ) != edgeCountMap.end() )
                     continue;
-                if ( mapNext.try_emplace( from, to ).second == false )
+                if ( nextMap.try_emplace( from, to ).second == false )
                     continue; // 나비 모양(한 정점에 경계 둘)이면 첫 것만 잇는다.
-                listStart.push_back( from );
+                starts.push_back( from );
             }
         }
-        unordered_map<uint32, uint8> mapVisited;
-        for ( const uint32 start : listStart )
+        unordered_map<uint32, uint8> visitedMap;
+        for ( const uint32 start : starts )
         {
-            vector<uint32> listLoopVertex;
+            vector<uint32> loopVertices;
             uint32         current = start;
-            for ( size_t step = 0; step <= mapNext.size(); ++step )
+            for ( size_t step = 0; step <= nextMap.size(); ++step )
             {
                 // 이미 지난 정점이면 멈춘다. 시작 정점이 지났으면 빈 고리라 버려진다.
-                if ( mapVisited.try_emplace( current, static_cast<uint8>( SW_TRUE ) ).second == false )
+                if ( visitedMap.try_emplace( current, static_cast<uint8>( SW_TRUE ) ).second == false )
                     break;
-                listLoopVertex.push_back( current );
-                const auto next = mapNext.find( current );
-                if ( next == mapNext.end() )
+                loopVertices.push_back( current );
+                const auto next = nextMap.find( current );
+                if ( next == nextMap.end() )
                     break;
                 current = next->second;
             }
-            if ( listLoopVertex.size() >= 3 && current == start )
-                outListLoop.push_back( std::move( listLoopVertex ) );
+            if ( loopVertices.size() >= 3 && current == start )
+                outLoops.push_back( std::move( loopVertices ) );
         }
     }
 
     uint32 AppearanceGeometry::createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pVertexOnSeam )
     {
         outCap.clear();
-        vector<vector<uint32>> listLoop;
-        findBoundaryLoops( geometry, listLoop );
+        vector<vector<uint32>> loops;
+        findBoundaryLoops( geometry, loops );
         const bool bHasSkin    = geometry.isSkinned();
         uint32     cappedCount = 0;
-        for ( const vector<uint32>& listLoopVertex : listLoop )
+        for ( const vector<uint32>& loopVertices : loops )
         {
-            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( listLoopVertex, [pVertexOnSeam]( uint32 vertex )
+            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( loopVertices, [pVertexOnSeam]( uint32 vertex )
             { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
             if ( bOffSeam )
                 continue;
             ++cappedCount;
             float3 center = float3::Zero;
-            for ( const uint32 vertex : listLoopVertex )
+            for ( const uint32 vertex : loopVertices )
             {
-                center += geometry._listPosition[vertex];
+                center += geometry._positionList[vertex];
             }
-            center *= 1.0f / static_cast<float32>( listLoopVertex.size() );
+            center *= 1.0f / static_cast<float32>( loopVertices.size() );
             // 뉴웰 법선이다. 경계 감음(원래 면 기준)의 반대가 캡의 바깥쪽이다.
             float3 newell = float3::Zero;
-            for ( size_t corner = 0; corner < listLoopVertex.size(); ++corner )
+            for ( size_t corner = 0; corner < loopVertices.size(); ++corner )
             {
-                const float3& current = geometry._listPosition[listLoopVertex[corner]];
-                const float3& next    = geometry._listPosition[listLoopVertex[( corner + 1 ) % listLoopVertex.size()]];
+                const float3& current = geometry._positionList[loopVertices[corner]];
+                const float3& next    = geometry._positionList[loopVertices[( corner + 1 ) % loopVertices.size()]];
                 newell += ( current - center ).cross( next - center );
             }
             const float3 capNormal = CharacterGeometryUtil::makeUnitOr( -newell, float3::UnitY );
-            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._listPosition[listLoopVertex.front()] - center, float3::UnitX );
+            const float3 tangent   = CharacterGeometryUtil::makeUnitOr( geometry._positionList[loopVertices.front()] - center, float3::UnitX );
             const float3 bitangent = capNormal.cross( tangent );
             float32      radius    = 0.0f;
-            for ( const uint32 vertex : listLoopVertex )
+            for ( const uint32 vertex : loopVertices )
             {
-                radius = MathUtil::max( radius, float3::getDistance( geometry._listPosition[vertex], center ) );
+                radius = MathUtil::max( radius, float3::getDistance( geometry._positionList[vertex], center ) );
             }
             const float32 uvScale    = radius > 0.0f ? 0.5f / radius : 0.0f;
             const uint32  baseVertex = outCap.getVertexCount();
-            outCap._listPosition.push_back( center );
-            outCap._listNormal.push_back( capNormal );
-            outCap._listUV.push_back( float2( 0.5f, 0.5f ) );
+            outCap._positionList.push_back( center );
+            outCap._normalList.push_back( capNormal );
+            outCap._uvList.push_back( float2( 0.5f, 0.5f ) );
             if ( bHasSkin )
-                outCap._listSkin.push_back( geometry._listSkin[listLoopVertex.front()] );
-            for ( const uint32 vertex : listLoopVertex )
+                outCap._skins.push_back( geometry._skins[loopVertices.front()] );
+            for ( const uint32 vertex : loopVertices )
             {
-                const float3 offset = geometry._listPosition[vertex] - center;
-                outCap._listPosition.push_back( geometry._listPosition[vertex] );
-                outCap._listNormal.push_back( capNormal );
-                outCap._listUV.push_back( float2( 0.5f + offset.dot( tangent ) * uvScale, 0.5f + offset.dot( bitangent ) * uvScale ) );
+                const float3 offset = geometry._positionList[vertex] - center;
+                outCap._positionList.push_back( geometry._positionList[vertex] );
+                outCap._normalList.push_back( capNormal );
+                outCap._uvList.push_back( float2( 0.5f + offset.dot( tangent ) * uvScale, 0.5f + offset.dot( bitangent ) * uvScale ) );
                 if ( bHasSkin )
-                    outCap._listSkin.push_back( geometry._listSkin[vertex] );
+                    outCap._skins.push_back( geometry._skins[vertex] );
             }
-            const uint32 loopCount = static_cast<uint32>( listLoopVertex.size() );
+            const uint32 loopCount = static_cast<uint32>( loopVertices.size() );
             for ( uint32 corner = 0; corner < loopCount; ++corner )
             {
                 // 경계 모서리 (a → b) 를 캡은 (b → a) 로 지나야 원래 면과 맞물려 닫힌다.
                 const uint32 vertexA = baseVertex + 1 + corner;
                 const uint32 vertexB = baseVertex + 1 + ( corner + 1 ) % loopCount;
-                outCap._listIndex.push_back( vertexB );
-                outCap._listIndex.push_back( vertexA );
-                outCap._listIndex.push_back( baseVertex );
+                outCap._indexList.push_back( vertexB );
+                outCap._indexList.push_back( vertexA );
+                outCap._indexList.push_back( baseVertex );
             }
         }
         return cappedCount;
@@ -671,16 +671,16 @@ namespace sw
         if ( geometry.getTriangleCount() == 0 )
             return false;
         // 방향 있는 모서리가 각각 한 번, 그 반대가 한 번 있으면 감음까지 맞는 닫힌 면이다.
-        vector<uint32>                listWelded;
-        unordered_map<uint64, uint32> mapEdgeCount;
-        if ( AppearanceGeometryInternal::countWeldedEdges( geometry, listWelded, mapEdgeCount ) )
+        vector<uint32>                weldedList;
+        unordered_map<uint64, uint32> edgeCountMap;
+        if ( AppearanceGeometryInternal::countWeldedEdges( geometry, weldedList, edgeCountMap ) )
             return false;
-        for ( const auto& [edgeKey, count] : mapEdgeCount )
+        for ( const auto& [edgeKey, count] : edgeCountMap )
         {
             const uint32 from              = static_cast<uint32>( edgeKey >> 32 );
             const uint32 to                = static_cast<uint32>( edgeKey & 0xFFFFFFFFu );
-            const auto   opposite          = mapEdgeCount.find( AppearanceGeometryInternal::makeEdgeKey( to, from ) );
-            const bool   bOpenBoundaryEdge = count != 1 || opposite == mapEdgeCount.end() || opposite->second != 1;
+            const auto   opposite          = edgeCountMap.find( AppearanceGeometryInternal::makeEdgeKey( to, from ) );
+            const bool   bOpenBoundaryEdge = count != 1 || opposite == edgeCountMap.end() || opposite->second != 1;
             if ( bOpenBoundaryEdge )
                 return false;
         }

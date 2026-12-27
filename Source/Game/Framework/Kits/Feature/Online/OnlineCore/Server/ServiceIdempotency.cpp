@@ -91,13 +91,13 @@ namespace sw
         const string prefix = ServiceIdempotencyKey::makePrefix( accountID );
         while ( true )
         {
-            vector<ServiceRecord>    listRecord;
+            vector<ServiceRecord>    records;
             const ServiceStoreResult listed =
-                ServiceRecordReader::readPage( connection, getTable(), prefix, "", ServiceIdempotencyInternal::kRemovePage, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
+                ServiceRecordReader::readPage( connection, getTable(), prefix, "", ServiceIdempotencyInternal::kRemovePage, SortOrder::Ascending, records )._result;
+            if ( listed != ServiceStoreResult::Ok || records.empty() )
                 return listed;
             ServiceTransaction transaction;
-            for ( const ServiceRecord& record : listRecord )
+            for ( const ServiceRecord& record : records )
             {
                 transaction.erase( getTable(), record._key, record._version );
                 UnixMilliseconds written{};

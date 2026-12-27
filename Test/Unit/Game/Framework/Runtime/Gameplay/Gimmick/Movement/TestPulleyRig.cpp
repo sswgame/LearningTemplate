@@ -154,13 +154,13 @@ SW_TEST_CASE( PulleyRigTest, ChainTrackFlowsLinks )
     SW_REQUIRE_NOT_NULL( pObject );
     SplineComponent* pSpline = pObject->addComponent<SplineComponent>();
     SW_REQUIRE_NOT_NULL( pSpline );
-    const vector<float3> listPoint{
+    const vector<float3> points{
         float3{ 0.0f, 0.0f, 0.0f },
         float3{ 4.0f, 0.0f, 0.0f },
         float3{ 4.0f, 1.0f, 0.0f },
         float3{ 0.0f, 1.0f, 0.0f }
     };
-    pSpline->setControlPoints( listPoint, SplineType::Linear, true );
+    pSpline->setControlPoints( points, SplineType::Linear, true );
     InstancedMeshComponent* pLinks = pObject->addComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pLinks );
     pLinks->setInstances( "Cube", "guid:0e23c2ee4018be638b51655cf03239d2", hashed_string{}, {} ); // 링크 메시 · 머티리얼은 씬 데이터 자리

@@ -1,8 +1,8 @@
 <AssetMeta _guid="a0bea70c3cd22d4b0f714517df4ed533" _source="perlin.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="e139e77851493cbb8e759026bd0a3fae" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

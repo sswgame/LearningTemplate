@@ -10,50 +10,50 @@ namespace sw
 {
     void GPUSceneDirtySlots::resize( uint32 slotCount )
     {
-        const uint32 oldCount = static_cast<uint32>( _listFlag.size() );
-        _listFlag.resize( slotCount, 0u );
+        const uint32 oldCount = static_cast<uint32>( _flagList.size() );
+        _flagList.resize( slotCount, 0u );
         if ( slotCount >= oldCount )
             return;
-        VectorUtil::removeIf( _listSlot, [slotCount]( const uint32 slot )
+        VectorUtil::removeIf( _slots, [slotCount]( const uint32 slot )
         { return slot >= slotCount; } );
     }
 
     void GPUSceneDirtySlots::mark( uint32 slot )
     {
-        if ( _listFlag[slot] != 0u )
+        if ( _flagList[slot] != 0u )
             return;
-        _listFlag[slot] = 1u;
-        _listSlot.push_back( slot );
+        _flagList[slot] = 1u;
+        _slots.push_back( slot );
     }
 
-    bool GPUSceneDirtySlots::collectRuns( vector<GPUInstanceDirtyRange>& outListRun )
+    bool GPUSceneDirtySlots::collectRuns( vector<GPUInstanceDirtyRange>& outRuns )
     {
-        outListRun.clear();
+        outRuns.clear();
         if ( _bFullUploadPending != SW_FALSE )
             return false;
-        VectorUtil::sort( _listSlot );
+        VectorUtil::sort( _slots );
         // 구간 수는 칸 수를 넘지 않아 실패하지 않는다.
-        for ( const uint32 slot : _listSlot )
+        for ( const uint32 slot : _slots )
         {
-            (void)GPUInstanceDirtyRange::appendSlot( outListRun, slot, std::numeric_limits<uint32>::max() );
+            (void)GPUInstanceDirtyRange::appendSlot( outRuns, slot, std::numeric_limits<uint32>::max() );
         }
         return true;
     }
 
     void GPUSceneDirtySlots::clear()
     {
-        for ( const uint32 slot : _listSlot )
+        for ( const uint32 slot : _slots )
         {
-            _listFlag[slot] = 0u;
+            _flagList[slot] = 0u;
         }
-        _listSlot.clear();
+        _slots.clear();
         _bFullUploadPending = SW_FALSE;
     }
 
     void GPUSceneDirtySlots::reset()
     {
-        _listSlot.clear();
-        _listFlag.clear();
+        _slots.clear();
+        _flagList.clear();
         _bFullUploadPending = SW_TRUE;
     }
 } // namespace sw

@@ -37,13 +37,13 @@ namespace
             SmartObjectSlotDef slot;
             slot._tags.addTag( "Activity.Hide"_tag );
             smart._id = hashed_string( "locker" );
-            smart._listSlot.push_back( slot );
+            smart._slots.push_back( slot );
             _pLocker->addComponent<SmartObjectComponent>()->setDefinition( smart );
             InteractionDef     def;
             InteractionStepDef step;
             def._id          = hashed_string( "hide" );
             def._maxDistance = 2.0f;
-            def._listStep.push_back( step );
+            def._steps.push_back( step );
             _pLocker->addComponent<InteractableComponent>()->setDefinition( def );
             _pSpot   = _pLocker->addComponent<HidingSpotComponent>();
             _pPlayer = _manager.createGameObject( hashed_string( "Player" ) );

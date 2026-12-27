@@ -41,10 +41,10 @@ namespace sw::editor
                 return true;
             }
 
-            static bool normalizeList( vector<string>& inoutListPath )
+            static bool normalizeList( vector<string>& inoutPaths )
             {
                 bool bAllValid = true;
-                for ( string& path : inoutListPath )
+                for ( string& path : inoutPaths )
                 {
                     bAllValid = normalizePath( path ) && bAllValid;
                 }
@@ -52,9 +52,9 @@ namespace sw::editor
             }
 
             /** @brief 다듬은 경로 목록(`/마디/`) 중 하나가 디렉터리 안에 마디 경계로 들어 있는지 봅니다. @p dirHaystack 은 앞뒤에 `/` 를 붙인 디렉터리입니다. */
-            static bool containsAnyPath( const vector<string>& listCanonicalPath, string_view dirHaystack )
+            static bool containsAnyPath( const vector<string>& canonicalPaths, string_view dirHaystack )
             {
-                return ContainerUtil::containsIf( listCanonicalPath, [&]( const string& path )
+                return ContainerUtil::containsIf( canonicalPaths, [&]( const string& path )
                 { return StringUtil::contains( dirHaystack, path, TextCase::IgnoreCase ); } );
             }
         };
@@ -62,8 +62,8 @@ namespace sw::editor
 
     bool AssetImportPathFilter::normalizePaths()
     {
-        const bool bIncludeValid = AssetImportPathFilterInternal::normalizeList( _listIncludePath );
-        const bool bExcludeValid = AssetImportPathFilterInternal::normalizeList( _listExcludePath );
+        const bool bIncludeValid = AssetImportPathFilterInternal::normalizeList( _includePaths );
+        const bool bExcludeValid = AssetImportPathFilterInternal::normalizeList( _excludePaths );
         return bIncludeValid && bExcludeValid;
     }
 
@@ -74,25 +74,25 @@ namespace sw::editor
         haystackBuilder.appendFormat( "/%#/", PathUtil::getFolderPart( normalized ) );
         const string_view dirHaystack = haystackBuilder.view();
 
-        if ( AssetImportPathFilterInternal::containsAnyPath( _listExcludePath, dirHaystack ) )
+        if ( AssetImportPathFilterInternal::containsAnyPath( _excludePaths, dirHaystack ) )
             return false;
-        if ( StringUtil::matchesAnyPathPattern( _listExcludePattern, normalized ) )
+        if ( StringUtil::matchesAnyPathPattern( _excludePatterns, normalized ) )
             return false;
-        if ( _listIncludePath.empty() == false && AssetImportPathFilterInternal::containsAnyPath( _listIncludePath, dirHaystack ) == false )
+        if ( _includePaths.empty() == false && AssetImportPathFilterInternal::containsAnyPath( _includePaths, dirHaystack ) == false )
             return false;
-        if ( _listIncludePattern.empty() == false && StringUtil::matchesAnyPathPattern( _listIncludePattern, normalized ) == false )
+        if ( _includePatterns.empty() == false && StringUtil::matchesAnyPathPattern( _includePatterns, normalized ) == false )
             return false;
         return true;
     }
 
     bool AssetImportPathFilter::isCatchAll() const
     {
-        return _listIncludePattern.empty() && _listIncludePath.empty() && _listExcludePattern.empty() && _listExcludePath.empty();
+        return _includePatterns.empty() && _includePaths.empty() && _excludePatterns.empty() && _excludePaths.empty();
     }
 
     string_view AssetImportPathFilter::findSingleFilePattern() const
     {
-        for ( const string& pattern : _listIncludePattern )
+        for ( const string& pattern : _includePatterns )
         {
             if ( pattern.find_first_of( "*?" ) == string::npos )
                 return pattern;
@@ -105,13 +105,13 @@ namespace sw::editor
         SW_LOG_ERROR_ID( "AssetImportConfig.ImportRuleRejected", "%#", error.c_str() );
     }
 
-    bool AssetImportPathFilter::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride )
+    bool AssetImportPathFilter::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outOverrides )
     {
-        outListOverride.clear();
+        outOverrides.clear();
         AssetMeta meta;
         if ( readSourceMeta( sourcePath, meta ) == false )
             return false;
-        outListOverride = std::move( meta._listImportOverride );
+        outOverrides = std::move( meta._importOverrides );
         return true;
     }
 
@@ -137,17 +137,17 @@ namespace sw::editor
         return key == "name" || key == "filter" || key == "inherits";
     }
 
-    expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc )
+    expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& overrides, JSONDocument& outDoc )
     {
         StringBuilder<constant::buffer::kMax1024> text;
         text.append( '{' );
-        for ( size_t index = 0; index < listOverride.size(); ++index )
+        for ( size_t index = 0; index < overrides.size(); ++index )
         {
-            const AssetImportOverride& item       = listOverride[index];
+            const AssetImportOverride& item       = overrides[index];
             const bool                 bNameValid = item._key.empty() == false && VectorUtil::allOf( item._key, CharUtil::isIdentifierChar<utf8> );
             const bool                 bForbidden = isSelectorKey( item._key );
-            const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
-            const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
+            const auto                 itEnd      = overrides.begin() + static_cast<ptrdiff_t>( index );
+            const bool                 bRepeated  = std::any_of( overrides.begin(), itEnd, [&item]( const AssetImportOverride& other )
             { return other._key == item._key; } );
             const bool                 bRuleKey   = bNameValid && bForbidden == false && bRepeated == false;
             if ( bRuleKey == false )

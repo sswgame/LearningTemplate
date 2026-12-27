@@ -41,7 +41,7 @@ namespace sw::test
         static constexpr uint32 kJobWorldRow = SW_VOXEL_JOB_WORLD_ROW;
 
         SceneVoxelGrid _grid{};
-        vector<uint32> _listWord{}; ///< 점유 비트(칸 번호 / 32 번째 단어의 칸 번호 % 32 번째 비트)
+        vector<uint32> _words{}; ///< 점유 비트(칸 번호 / 32 번째 단어의 칸 번호 % 32 번째 비트)
 
         /** @brief @p grid 의 칸 (x, y, z) 번호입니다(scene_voxelize.hlsl `computeCellIndex` 와 같은 (z × Y + y) × X + x). */
         static uint32 computeCellIndex( const SceneVoxelGrid& grid, uint32 cellX, uint32 cellY, uint32 cellZ ) { return ( cellZ * grid._dimY + cellY ) * grid._dimX + cellX; }
@@ -55,13 +55,13 @@ namespace sw::test
         /** @brief @p grid 모양의 빈 격자입니다. */
         explicit SceneVoxelReference( const SceneVoxelGrid& grid )
             : _grid{ grid }
-            , _listWord( grid.getWordCount(), 0u )
+            , _words( grid.getWordCount(), 0u )
         {
         }
-        /** @brief 칠한 단어 버퍼 @p listWord 의 @p wordOffset 부터를 점유 비트로 듭니다. */
-        SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& listWord, uint32 wordOffset )
+        /** @brief 칠한 단어 버퍼 @p words 의 @p wordOffset 부터를 점유 비트로 듭니다. */
+        SceneVoxelReference( const SceneVoxelGrid& grid, const vector<uint32>& words, uint32 wordOffset )
             : _grid{ grid }
-            , _listWord( listWord.begin() + wordOffset, listWord.begin() + wordOffset + grid.getWordCount() )
+            , _words( words.begin() + wordOffset, words.begin() + wordOffset + grid.getWordCount() )
         {
         }
 
@@ -71,14 +71,14 @@ namespace sw::test
             if ( containsCell( _grid, cellX, cellY, cellZ ) == false )
                 return false;
             const uint32 index = computeCellIndex( _grid, cellX, cellY, cellZ );
-            return ( _listWord[computeWordIndex( index )] & computeCellBit( index ) ) != 0u;
+            return ( _words[computeWordIndex( index )] & computeCellBit( index ) ) != 0u;
         }
 
         /** @brief 켜진 칸 수입니다. */
         uint32 countOccupied() const
         {
             uint32 count = 0;
-            for ( const uint32 word : _listWord )
+            for ( const uint32 word : _words )
             {
                 for ( uint32 bits = word; bits != 0u; bits &= bits - 1u )
                 {
@@ -100,27 +100,27 @@ namespace sw::test
             {
                 const float3 center = _grid._origin + float3{ static_cast<float32>( cellX ) + 0.5f, static_cast<float32>( cellY ) + 0.5f, static_cast<float32>( cellZ ) + 0.5f } * _grid._cellSize;
                 if ( overlapsTriangleBox( center, half, a, b, c ) )
-                    setBit( _listWord, 0u, computeCellIndex( _grid, cellX, cellY, cellZ ) );
+                    setBit( _words, 0u, computeCellIndex( _grid, cellX, cellY, cellZ ) );
             } );
         }
 
-        /** @brief 칠할 일 한 벌(`SceneVoxelizer::planVoxelize`)을 셰이더와 같은 식으로 돌려 단어 버퍼 @p inoutListWord 에 칠합니다. 정점은 메시의 CPU 정점이다. */
-        static void executePlan( const SceneVoxelizePlan& plan, vector<uint32>& inoutListWord )
+        /** @brief 칠할 일 한 벌(`SceneVoxelizer::planVoxelize`)을 셰이더와 같은 식으로 돌려 단어 버퍼 @p inoutWords 에 칠합니다. 정점은 메시의 CPU 정점이다. */
+        static void executePlan( const SceneVoxelizePlan& plan, vector<uint32>& inoutWords )
         {
-            vector<float3> listPosition;
-            vector<uint32> listIndex;
-            for ( const SceneVoxelizePlan::MeshSpan& span : plan._listMesh )
+            vector<float3> positions;
+            vector<uint32> indices;
+            for ( const SceneVoxelizePlan::MeshSpan& span : plan._meshes )
             {
                 for ( const MeshVertex& vertex : span._mesh->getCPUView().getVertices() )
                 {
-                    listPosition.push_back( vertex.getPosition() );
+                    positions.push_back( vertex.getPosition() );
                 }
-                listIndex.insert( listIndex.end(), span._mesh->getIndices().begin(), span._mesh->getIndices().end() );
+                indices.insert( indices.end(), span._mesh->getIndices().begin(), span._mesh->getIndices().end() );
             }
-            executeJobs( plan._listClearRow, listPosition, listIndex, inoutListWord );
-            executeJobs( plan._listPaintRow, listPosition, listIndex, inoutListWord );
-            executeJobs( plan._listRestoreRow, listPosition, listIndex, inoutListWord );
-            executeJobs( plan._listMovingRow, listPosition, listIndex, inoutListWord );
+            executeJobs( plan._clearRows, positions, indices, inoutWords );
+            executeJobs( plan._paintRows, positions, indices, inoutWords );
+            executeJobs( plan._restoreRows, positions, indices, inoutWords );
+            executeJobs( plan._movingRows, positions, indices, inoutWords );
         }
 
         /**
@@ -133,11 +133,11 @@ namespace sw::test
         {
             if ( _grid.isEmpty() || maxDistance <= 0.0f )
                 return false;
-            float32 arrOrigin[3];
-            float32 arrDirection[3];
-            unpack( origin - _grid._origin, arrOrigin );
-            unpack( direction, arrDirection );
-            const uint32 arrDim[3]{ _grid._dimX, _grid._dimY, _grid._dimZ };
+            float32 origins[3];
+            float32 directions[3];
+            unpack( origin - _grid._origin, origins );
+            unpack( direction, directions );
+            const uint32 dims[3]{ _grid._dimX, _grid._dimY, _grid._dimZ };
 
             // 격자 상자와 광선의 겹침 구간 [tNear, tFar](슬랩 판정). 들어오는 면의 축을 기억해 두었다가 첫 칸의 노멀로 쓴다.
             float32 tNear     = 0.0f;
@@ -145,16 +145,16 @@ namespace sw::test
             int32   entryAxis = -1;
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                const float32 extent = static_cast<float32>( arrDim[axis] ) * _grid._cellSize;
-                if ( MathUtil::abs( arrDirection[axis] ) < kParallelEpsilon )
+                const float32 extent = static_cast<float32>( dims[axis] ) * _grid._cellSize;
+                if ( MathUtil::abs( directions[axis] ) < kParallelEpsilon )
                 {
-                    if ( arrOrigin[axis] < 0.0f || arrOrigin[axis] > extent )
+                    if ( origins[axis] < 0.0f || origins[axis] > extent )
                         return false;
                     continue;
                 }
-                const float32 inverse = 1.0f / arrDirection[axis];
-                float32       tEnter  = ( 0.0f - arrOrigin[axis] ) * inverse;
-                float32       tExit   = ( extent - arrOrigin[axis] ) * inverse;
+                const float32 inverse = 1.0f / directions[axis];
+                float32       tEnter  = ( 0.0f - origins[axis] ) * inverse;
+                float32       tExit   = ( extent - origins[axis] ) * inverse;
                 if ( tEnter > tExit )
                 {
                     const float32 swapped = tEnter;
@@ -172,62 +172,62 @@ namespace sw::test
             }
 
             // 시작 칸 — 들어오는 지점의 칸이다(경계 위의 오차는 격자 안으로 자른다).
-            int32 arrCell[3];
+            int32 cells[3];
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                const float32 position = arrOrigin[axis] + arrDirection[axis] * tNear;
+                const float32 position = origins[axis] + directions[axis] * tNear;
                 const int32   cell     = static_cast<int32>( MathUtil::max( MathUtil::floor( position / _grid._cellSize ), 0.0f ) );
-                arrCell[axis]          = MathUtil::min( cell, static_cast<int32>( arrDim[axis] ) - 1 );
+                cells[axis]          = MathUtil::min( cell, static_cast<int32>( dims[axis] ) - 1 );
             }
-            if ( isOccupied( static_cast<uint32>( arrCell[0] ), static_cast<uint32>( arrCell[1] ), static_cast<uint32>( arrCell[2] ) ) )
+            if ( isOccupied( static_cast<uint32>( cells[0] ), static_cast<uint32>( cells[1] ), static_cast<uint32>( cells[2] ) ) )
             {
                 // 첫 칸에서 바로 닿았다 — 들어온 면이 있으면 그 면, 안에서 시작했으면 지배 축의 반대 면을 노멀로 쓴다.
                 int32 normalAxis = entryAxis;
                 if ( normalAxis < 0 )
                 {
-                    const float32 absX = MathUtil::abs( arrDirection[0] );
-                    const float32 absY = MathUtil::abs( arrDirection[1] );
-                    const float32 absZ = MathUtil::abs( arrDirection[2] );
+                    const float32 absX = MathUtil::abs( directions[0] );
+                    const float32 absY = MathUtil::abs( directions[1] );
+                    const float32 absZ = MathUtil::abs( directions[2] );
                     normalAxis         = ( absX >= absY && absX >= absZ ) ? 0 : ( ( absY >= absZ ) ? 1 : 2 );
                 }
                 outHit._distance = tNear;
-                outHit._normal   = buildNormal( normalAxis, arrDirection[normalAxis] >= 0.0f ? 1 : -1 );
+                outHit._normal   = buildNormal( normalAxis, directions[normalAxis] >= 0.0f ? 1 : -1 );
                 return true;
             }
 
-            int32   arrStep[3];
-            float32 arrTMax[3];
-            float32 arrTDelta[3];
+            int32   steps[3];
+            float32 tMaxArray[3];
+            float32 tDeltas[3];
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                if ( MathUtil::abs( arrDirection[axis] ) < kParallelEpsilon )
+                if ( MathUtil::abs( directions[axis] ) < kParallelEpsilon )
                 {
-                    arrStep[axis]   = 0;
-                    arrTMax[axis]   = MathUtil::kMaxFloat;
-                    arrTDelta[axis] = MathUtil::kMaxFloat;
+                    steps[axis]   = 0;
+                    tMaxArray[axis]   = MathUtil::kMaxFloat;
+                    tDeltas[axis] = MathUtil::kMaxFloat;
                     continue;
                 }
-                const bool    bForward = arrDirection[axis] > 0.0f;
-                const float32 boundary = static_cast<float32>( bForward ? arrCell[axis] + 1 : arrCell[axis] ) * _grid._cellSize;
-                arrStep[axis]          = bForward ? 1 : -1;
-                arrTMax[axis]          = ( boundary - arrOrigin[axis] ) / arrDirection[axis];
-                arrTDelta[axis]        = _grid._cellSize / MathUtil::abs( arrDirection[axis] );
+                const bool    bForward = directions[axis] > 0.0f;
+                const float32 boundary = static_cast<float32>( bForward ? cells[axis] + 1 : cells[axis] ) * _grid._cellSize;
+                steps[axis]          = bForward ? 1 : -1;
+                tMaxArray[axis]          = ( boundary - origins[axis] ) / directions[axis];
+                tDeltas[axis]        = _grid._cellSize / MathUtil::abs( directions[axis] );
             }
             const uint32 maxStepCount = _grid._dimX + _grid._dimY + _grid._dimZ + 3u;
             for ( uint32 stepIndex = 0; stepIndex < maxStepCount; ++stepIndex )
             {
-                const uint32 axis = ( arrTMax[0] <= arrTMax[1] && arrTMax[0] <= arrTMax[2] ) ? 0u : ( ( arrTMax[1] <= arrTMax[2] ) ? 1u : 2u );
-                if ( arrTMax[axis] > tFar )
+                const uint32 axis = ( tMaxArray[0] <= tMaxArray[1] && tMaxArray[0] <= tMaxArray[2] ) ? 0u : ( ( tMaxArray[1] <= tMaxArray[2] ) ? 1u : 2u );
+                if ( tMaxArray[axis] > tFar )
                     return false;
-                const float32 enterDistance = arrTMax[axis];
-                arrCell[axis] += arrStep[axis];
-                if ( arrCell[axis] < 0 || arrCell[axis] >= static_cast<int32>( arrDim[axis] ) )
+                const float32 enterDistance = tMaxArray[axis];
+                cells[axis] += steps[axis];
+                if ( cells[axis] < 0 || cells[axis] >= static_cast<int32>( dims[axis] ) )
                     return false;
-                arrTMax[axis] += arrTDelta[axis];
-                if ( isOccupied( static_cast<uint32>( arrCell[0] ), static_cast<uint32>( arrCell[1] ), static_cast<uint32>( arrCell[2] ) ) )
+                tMaxArray[axis] += tDeltas[axis];
+                if ( isOccupied( static_cast<uint32>( cells[0] ), static_cast<uint32>( cells[1] ), static_cast<uint32>( cells[2] ) ) )
                 {
                     outHit._distance = enterDistance;
-                    outHit._normal   = buildNormal( static_cast<int32>( axis ), arrStep[axis] );
+                    outHit._normal   = buildNormal( static_cast<int32>( axis ), steps[axis] );
                     return true;
                 }
             }
@@ -252,14 +252,14 @@ namespace sw::test
 
         static uint32 readBits( float32 value ) { return BitUtil::floatToBits( value ); }
 
-        static Job loadJob( const vector<float4>& listRow, uint32 jobIndex )
+        static Job loadJob( const vector<float4>& rows, uint32 jobIndex )
         {
             const size_t  row = 1u + static_cast<size_t>( jobIndex ) * SceneVoxelizer::kJobRowCount;
-            const float4& r0  = listRow[row];
-            const float4& r1  = listRow[row + 1u];
-            const float4& r2  = listRow[row + 2u];
-            const float4& r3  = listRow[row + 3u];
-            const float4& r4  = listRow[row + 4u];
+            const float4& r0  = rows[row];
+            const float4& r1  = rows[row + 1u];
+            const float4& r2  = rows[row + 2u];
+            const float4& r3  = rows[row + 3u];
+            const float4& r4  = rows[row + 4u];
             Job           job;
             job._firstThread       = readBits( r0._x );
             job._sliceCount        = readBits( r0._y );
@@ -269,19 +269,19 @@ namespace sw::test
             job._grid._dimY        = readBits( r1._y );
             job._grid._dimZ        = readBits( r1._z );
             job._emissionRank      = readBits( r1._w );
-            job._clip._arrFirst[0] = readBits( r2._x );
-            job._clip._arrFirst[1] = readBits( r2._y );
-            job._clip._arrFirst[2] = readBits( r2._z );
+            job._clip._firstArray[0] = readBits( r2._x );
+            job._clip._firstArray[1] = readBits( r2._y );
+            job._clip._firstArray[2] = readBits( r2._z );
             job._firstIndex        = readBits( r2._w );
-            job._clip._arrLast[0]  = readBits( r3._x );
-            job._clip._arrLast[1]  = readBits( r3._y );
-            job._clip._arrLast[2]  = readBits( r3._z );
+            job._clip._lastArray[0]  = readBits( r3._x );
+            job._clip._lastArray[1]  = readBits( r3._y );
+            job._clip._lastArray[2]  = readBits( r3._z );
             job._firstVertex       = readBits( r3._w );
             job._grid._origin      = float3{ r4._x, r4._y, r4._z };
             job._grid._cellSize    = r4._w;
             for ( uint32 matrixRow = 0; matrixRow < 4; ++matrixRow )
             {
-                const float4&  source = listRow[row + 5u + matrixRow];
+                const float4&  source = rows[row + 5u + matrixRow];
                 float32* const pRow   = job._world.data() + static_cast<size_t>( matrixRow ) * 4u;
                 pRow[0]               = source._x;
                 pRow[1]               = source._y;
@@ -291,51 +291,51 @@ namespace sw::test
             return job;
         }
 
-        static void executeJobs( const vector<float4>& listRow, const vector<float3>& listPosition, const vector<uint32>& listIndex, vector<uint32>& inoutListWord )
+        static void executeJobs( const vector<float4>& rows, const vector<float3>& positions, const vector<uint32>& indices, vector<uint32>& inoutWords )
         {
-            const uint32 jobCount    = readBits( listRow[0]._x );
-            const uint32 threadCount = readBits( listRow[0]._y );
-            const uint32 mode        = readBits( listRow[0]._z );
+            const uint32 jobCount    = readBits( rows[0]._x );
+            const uint32 threadCount = readBits( rows[0]._y );
+            const uint32 mode        = readBits( rows[0]._z );
             for ( uint32 jobIndex = 0; jobIndex < jobCount; ++jobIndex )
             {
-                const Job job = loadJob( listRow, jobIndex );
+                const Job job = loadJob( rows, jobIndex );
                 if ( mode == SceneVoxelizer::kJobModeRestore )
                 {
-                    const float4& staticRow            = listRow[1u + jobIndex * SceneVoxelizer::kJobRowCount + kJobWorldRow];
+                    const float4& staticRow            = rows[1u + jobIndex * SceneVoxelizer::kJobRowCount + kJobWorldRow];
                     const uint32  staticWordOffset     = readBits( staticRow._x );
                     const uint32  staticEmissionOffset = readBits( staticRow._y );
-                    forEachCell( job._clip, [&job, &inoutListWord, staticWordOffset, staticEmissionOffset]( uint32 cellX, uint32 cellY, uint32 cellZ )
+                    forEachCell( job._clip, [&job, &inoutWords, staticWordOffset, staticEmissionOffset]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
                         const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
                         const uint32 bit   = computeCellBit( index );
-                        uint32&      word  = inoutListWord[job._wordOffset + computeWordIndex( index )];
-                        word               = ( word & ~bit ) | ( inoutListWord[staticWordOffset + computeWordIndex( index )] & bit );
+                        uint32&      word  = inoutWords[job._wordOffset + computeWordIndex( index )];
+                        word               = ( word & ~bit ) | ( inoutWords[staticWordOffset + computeWordIndex( index )] & bit );
                         if ( job._emissionOffset != SceneVoxelizer::kNoEmission && staticEmissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutListWord[job._emissionOffset + index] = inoutListWord[staticEmissionOffset + index];
+                            inoutWords[job._emissionOffset + index] = inoutWords[staticEmissionOffset + index];
                     } );
                     continue;
                 }
                 if ( mode == SceneVoxelizer::kJobModeClear )
                 {
-                    forEachCell( job._clip, [&job, &inoutListWord]( uint32 cellX, uint32 cellY, uint32 cellZ )
+                    forEachCell( job._clip, [&job, &inoutWords]( uint32 cellX, uint32 cellY, uint32 cellZ )
                     {
                         const uint32 index = computeCellIndex( job._grid, cellX, cellY, cellZ );
-                        inoutListWord[job._wordOffset + computeWordIndex( index )] &= ~computeCellBit( index );
+                        inoutWords[job._wordOffset + computeWordIndex( index )] &= ~computeCellBit( index );
                         if ( job._emissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutListWord[job._emissionOffset + index] = 0u;
+                            inoutWords[job._emissionOffset + index] = 0u;
                     } );
                     continue;
                 }
-                const uint32 endThread = jobIndex + 1u < jobCount ? loadJob( listRow, jobIndex + 1u )._firstThread : threadCount;
+                const uint32 endThread = jobIndex + 1u < jobCount ? loadJob( rows, jobIndex + 1u )._firstThread : threadCount;
                 for ( uint32 local = 0; job._firstThread + local < endThread; ++local )
                 {
                     const uint32 triangle = local / job._sliceCount;
-                    float3       arrCorner[3];
+                    float3       corners[3];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        arrCorner[corner] = float3::transform( listPosition[job._firstVertex + listIndex[job._firstIndex + triangle * 3u + corner]], job._world ) - job._grid._origin;
+                        corners[corner] = float3::transform( positions[job._firstVertex + indices[job._firstIndex + triangle * 3u + corner]], job._world ) - job._grid._origin;
                     }
-                    paintTriangle( job, arrCorner[0], arrCorner[1], arrCorner[2], local % job._sliceCount, inoutListWord );
+                    paintTriangle( job, corners[0], corners[1], corners[2], local % job._sliceCount, inoutWords );
                 }
             }
         }
@@ -349,7 +349,7 @@ namespace sw::test
         }
 
         /** @brief 칠하기 — 삼각형의 토막 @p slice 를 노멀의 가장 큰 축으로 투영해 켭니다(scene_voxelize.hlsl paintTriangle). */
-        static void paintTriangle( const Job& job, const float3& cornerA, const float3& cornerB, const float3& cornerC, uint32 slice, vector<uint32>& inoutListWord )
+        static void paintTriangle( const Job& job, const float3& cornerA, const float3& cornerB, const float3& cornerC, uint32 slice, vector<uint32>& inoutWords )
         {
             const AABB                box{ float3::min( cornerA, float3::min( cornerB, cornerC ) ) + job._grid._origin, float3::max( cornerA, float3::max( cornerB, cornerC ) ) + job._grid._origin };
             SceneVoxelGrid::CellRange range{};
@@ -359,8 +359,8 @@ namespace sw::test
             float3 high{};
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
-                low.data()[axis]  = static_cast<float32>( MathUtil::max( range._arrFirst[axis], job._clip._arrFirst[axis] ) );
-                high.data()[axis] = static_cast<float32>( MathUtil::min( range._arrLast[axis], job._clip._arrLast[axis] ) );
+                low.data()[axis]  = static_cast<float32>( MathUtil::max( range._firstArray[axis], job._clip._firstArray[axis] ) );
+                high.data()[axis] = static_cast<float32>( MathUtil::min( range._lastArray[axis], job._clip._lastArray[axis] ) );
                 if ( low.data()[axis] > high.data()[axis] )
                     return;
             }
@@ -403,24 +403,24 @@ namespace sw::test
                         // 투영의 역(scene_voxelize.hlsl fromProjectedCell) — 두 번 더 돌리면 제자리다.
                         const float3 cell  = toProjected( toProjected( float3{ columnU, columnV, layer }, axis ), axis );
                         const uint32 index = computeCellIndex( job._grid, static_cast<uint32>( cell._x ), static_cast<uint32>( cell._y ), static_cast<uint32>( cell._z ) );
-                        setBit( inoutListWord, job._wordOffset, index );
+                        setBit( inoutWords, job._wordOffset, index );
                         if ( job._emissionRank != 0u && job._emissionOffset != SceneVoxelizer::kNoEmission )
-                            inoutListWord[job._emissionOffset + index] = MathUtil::max( inoutListWord[job._emissionOffset + index], job._emissionRank );
+                            inoutWords[job._emissionOffset + index] = MathUtil::max( inoutWords[job._emissionOffset + index], job._emissionRank );
                     }
                 }
             }
         }
 
-        static void setBit( vector<uint32>& inoutListWord, uint32 wordOffset, uint32 cellIndex ) { inoutListWord[wordOffset + computeWordIndex( cellIndex )] |= computeCellBit( cellIndex ); }
+        static void setBit( vector<uint32>& inoutWords, uint32 wordOffset, uint32 cellIndex ) { inoutWords[wordOffset + computeWordIndex( cellIndex )] |= computeCellBit( cellIndex ); }
 
         template <typename Visit>
         static void forEachCell( const SceneVoxelGrid::CellRange& range, Visit&& visit )
         {
-            for ( uint32 cellZ = range._arrFirst[2]; cellZ <= range._arrLast[2]; ++cellZ )
+            for ( uint32 cellZ = range._firstArray[2]; cellZ <= range._lastArray[2]; ++cellZ )
             {
-                for ( uint32 cellY = range._arrFirst[1]; cellY <= range._arrLast[1]; ++cellY )
+                for ( uint32 cellY = range._firstArray[1]; cellY <= range._lastArray[1]; ++cellY )
                 {
-                    for ( uint32 cellX = range._arrFirst[0]; cellX <= range._arrLast[0]; ++cellX )
+                    for ( uint32 cellX = range._firstArray[0]; cellX <= range._lastArray[0]; ++cellX )
                     {
                         visit( cellX, cellY, cellZ );
                     }
@@ -487,15 +487,15 @@ namespace sw::test
                 return false;
 
             // 모서리 셋 × 상자 축 셋.
-            const float3 arrEdge[3]{ e0, e1, e2 };
-            const float3 arrBoxAxis[3]{
+            const float3 edges[3]{ e0, e1, e2 };
+            const float3 boxAxes[3]{
                 float3{1.0f, 0.0f, 0.0f},
                 float3{0.0f, 1.0f, 0.0f},
                 float3{0.0f, 0.0f, 1.0f}
             };
-            for ( const float3& edge : arrEdge )
+            for ( const float3& edge : edges )
             {
-                for ( const float3& boxAxis : arrBoxAxis )
+                for ( const float3& boxAxis : boxAxes )
                 {
                     const float3 axis = boxAxis.cross( edge );
                     if ( axis.getLengthSquared() <= kParallelEpsilon )

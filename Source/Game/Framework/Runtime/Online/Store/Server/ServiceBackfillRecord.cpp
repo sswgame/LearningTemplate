@@ -72,16 +72,16 @@ namespace sw
     }
 
     ServiceStoreResult ServiceBackfillRecord::readDone( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey,
-                                                        uint32 version, bool& outbDone )
+                                                        uint32 version, bool& bOutDone )
     {
-        outbDone = false;
+        bOutDone = false;
         ServiceBackfillRecord    progress;
         const ServiceStoreResult read = table.read( connection, progressKey, progress );
         if ( read == ServiceStoreResult::NotFound || read == ServiceStoreResult::Corrupt )
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
             return read;
-        outbDone = isVersionDone( progress, version );
+        bOutDone = isVersionDone( progress, version );
         return ServiceStoreResult::Ok;
     }
 } // namespace sw

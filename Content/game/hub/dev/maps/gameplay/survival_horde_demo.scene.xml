@@ -6,49 +6,49 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,45,-45" _localRotation="0.78,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="World">
 			<GameObject _schemaVersion="0" _name="World" _bActive="true">
-				<_listComponent>
+				<_components>
 					<GameStateComponent _localID="6673597520240684436" _bOpenAtBeginPlay="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Shelter">
 			<GameObject _schemaVersion="0" _name="Shelter" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:a3f8c51e6d7b4e2a9c14b6d80e5f9132" _count="300" _batch="25" _interval="0.5" _spawnRadius="25" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="Defender">
 			<GameObject _schemaVersion="0" _name="Defender" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 페이싱 감독이 붙은 작은 거점(Shelter 와 떨어져 있다). 감염체가 몰리면 쉼 단계로 넘어간다. -->
 		<node id="6" name="Outpost">
 			<GameObject _schemaVersion="0" _name="Outpost" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="2000,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<HordeSpawnerComponent _localID="8802144070180022001" _prefab="guid:a3f8c51e6d7b4e2a9c14b6d80e5f9132" _pacing="guid:9f3a6c2b81d44e57a0c9b3d6e4f1a827" _count="60" _batch="10" _interval="0.5" _spawnRadius="15" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

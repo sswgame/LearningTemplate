@@ -34,7 +34,7 @@ SW_TEST_CASE( GlyphAtlasTest, PackingIsDeterministicAndDisjoint )
 {
     sw::GlyphAtlas                 atlasA{ sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout };
     sw::GlyphAtlas                 atlasB{ sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout };
-    sw::vector<sw::GlyphAtlasRect> listRectA;
+    sw::vector<sw::GlyphAtlasRect> rectAs;
     for ( uint32 index = 0; index < 300; ++index )
     {
         const uint32       width  = 10 + ( index * 7 ) % 40;
@@ -48,14 +48,14 @@ SW_TEST_CASE( GlyphAtlasTest, PackingIsDeterministicAndDisjoint )
         SW_EXPECT_EQUAL( rectA._page, rectB._page );
         SW_EXPECT_TRUE( static_cast<uint32>( rectA._x ) + rectA._width <= sw::test::kTestGlyphAtlasLayout._pageSize );
         SW_EXPECT_TRUE( static_cast<uint32>( rectA._y ) + rectA._height <= sw::test::kTestGlyphAtlasLayout._pageSize );
-        listRectA.push_back( rectA );
+        rectAs.push_back( rectA );
     }
     uint32 overlapCount = 0;
-    for ( size_t first = 0; first < listRectA.size(); ++first )
+    for ( size_t first = 0; first < rectAs.size(); ++first )
     {
-        for ( size_t second = first + 1; second < listRectA.size(); ++second )
+        for ( size_t second = first + 1; second < rectAs.size(); ++second )
         {
-            if ( GlyphAtlasTestUtil::overlaps( listRectA[first], listRectA[second] ) )
+            if ( GlyphAtlasTestUtil::overlaps( rectAs[first], rectAs[second] ) )
                 ++overlapCount;
         }
     }
@@ -69,41 +69,41 @@ SW_TEST_CASE( GlyphAtlasTest, UploadsCarryOnlyWrittenRegions )
     sw::GlyphAtlas     atlas{ sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout };
     sw::GlyphAtlasRect first{};
     SW_REQUIRE_TRUE( atlas.allocate( 3, 2, first ) );
-    sw::vector<sw::GlyphAtlasUpload> listUpload;
-    atlas.takeUploads( listUpload );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( SW_TRUE, listUpload[0]._bWholePage );
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::test::kTestGlyphAtlasLayout._pageSize ) * sw::test::kTestGlyphAtlasLayout._pageSize, listUpload[0]._bytes.size() );
+    sw::vector<sw::GlyphAtlasUpload> uploads;
+    atlas.takeUploads( uploads );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( SW_TRUE, uploads[0]._bWholePage );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::test::kTestGlyphAtlasLayout._pageSize ) * sw::test::kTestGlyphAtlasLayout._pageSize, uploads[0]._bytes.size() );
 
-    const uint8 arrFirstByte[6]  = { 1, 2, 3, 4, 5, 6 };
-    const uint8 arrSecondByte[4] = { 9, 8, 7, 6 };
-    atlas.write( first, arrFirstByte );
+    const uint8 firstBytes[6]  = { 1, 2, 3, 4, 5, 6 };
+    const uint8 secondBytes[4] = { 9, 8, 7, 6 };
+    atlas.write( first, firstBytes );
     sw::GlyphAtlasRect second{};
     SW_REQUIRE_TRUE( atlas.allocate( 2, 2, second ) );
-    atlas.write( second, arrSecondByte );
-    listUpload.clear();
-    atlas.takeUploads( listUpload );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( SW_FALSE, listUpload[0]._bWholePage );
-    SW_EXPECT_EQUAL( first._x, listUpload[0]._x );
-    SW_EXPECT_EQUAL( first._y, listUpload[0]._y );
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listUpload[0]._bytes.size() ) );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listUpload[1]._bytes.size() ) );
+    atlas.write( second, secondBytes );
+    uploads.clear();
+    atlas.takeUploads( uploads );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( SW_FALSE, uploads[0]._bWholePage );
+    SW_EXPECT_EQUAL( first._x, uploads[0]._x );
+    SW_EXPECT_EQUAL( first._y, uploads[0]._y );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( uploads[0]._bytes.size() ) );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( uploads[1]._bytes.size() ) );
     for ( uint32 index = 0; index < 6; ++index )
     {
-        SW_EXPECT_EQUAL( arrFirstByte[index], listUpload[0]._bytes[index] );
+        SW_EXPECT_EQUAL( firstBytes[index], uploads[0]._bytes[index] );
     }
     for ( uint32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_EQUAL( arrSecondByte[index], listUpload[1]._bytes[index] );
+        SW_EXPECT_EQUAL( secondBytes[index], uploads[1]._bytes[index] );
     }
     sw::vector<uint8> pageBytes( static_cast<size_t>( first._width ) * first._height );
     atlas.read( first, pageBytes.data() );
     SW_EXPECT_EQUAL( static_cast<uint8>( 4 ), pageBytes[first._width] ); // 둘째 행 첫 바이트
 
-    listUpload.clear();
-    atlas.takeUploads( listUpload );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listUpload.size() ) );
+    uploads.clear();
+    atlas.takeUploads( uploads );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( uploads.size() ) );
 }
 
 /** @brief [GlyphAtlasTest] 비울 후보는 이번 프레임에 안 쓴 페이지 중 가장 오래된 것이다— 비우면 세대가 오르고 전체 업로드가 기록되며, 모두 이번 프레임이면 후보가 없다 */
@@ -120,9 +120,9 @@ SW_TEST_CASE( GlyphAtlasTest, FullAtlasEvictsOldestUnusedPage )
     }
     sw::GlyphAtlasRect overflow{};
     SW_EXPECT_FALSE( atlas.allocate( size, size, overflow ) );
-    sw::vector<sw::GlyphAtlasUpload> listUpload;
-    atlas.takeUploads( listUpload );
-    listUpload.clear();
+    sw::vector<sw::GlyphAtlasUpload> uploads;
+    atlas.takeUploads( uploads );
+    uploads.clear();
 
     const uint32 generationBefore = atlas.getGeneration();
     SW_EXPECT_FALSE( atlas.findOldestEvictablePage( 1 ).has_value() ); // 모든 페이지가 프레임 1 뒤에 쓰였다
@@ -131,10 +131,10 @@ SW_TEST_CASE( GlyphAtlasTest, FullAtlasEvictsOldestUnusedPage )
     SW_EXPECT_EQUAL( 0u, *oldest );
     atlas.clearPage( *oldest );
     SW_EXPECT_EQUAL( generationBefore + 1, atlas.getGeneration() );
-    atlas.takeUploads( listUpload );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( SW_TRUE, listUpload[0]._bWholePage );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listUpload[0]._page ) );
+    atlas.takeUploads( uploads );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( SW_TRUE, uploads[0]._bWholePage );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( uploads[0]._page ) );
     SW_EXPECT_TRUE( atlas.allocate( size, size, overflow ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( overflow._page ) );
 
@@ -248,12 +248,12 @@ SW_TEST_CASE( GlyphAtlasTest, MSDFAtlasStoresFourBytesPerTexel )
     SW_EXPECT_EQUAL( 4u, atlas.getBytesPerTexel() );
     sw::GlyphAtlasRect rect{};
     SW_REQUIRE_TRUE( atlas.allocate( 3, 2, rect ) );
-    sw::vector<sw::GlyphAtlasUpload> listUpload;
-    atlas.takeUploads( listUpload ); // 새 페이지 전체 한 건
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( sw::test::kTestGlyphAtlasLayout._pageSize ) * sw::test::kTestGlyphAtlasLayout._pageSize * 4, listUpload[0]._bytes.size() );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listUpload[0]._bytesPerTexel ) );
-    listUpload.clear();
+    sw::vector<sw::GlyphAtlasUpload> uploads;
+    atlas.takeUploads( uploads ); // 새 페이지 전체 한 건
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::test::kTestGlyphAtlasLayout._pageSize ) * sw::test::kTestGlyphAtlasLayout._pageSize * 4, uploads[0]._bytes.size() );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( uploads[0]._bytesPerTexel ) );
+    uploads.clear();
 
     sw::vector<uint8> bytes( static_cast<size_t>( rect._width ) * rect._height * 4 );
     for ( size_t index = 0; index < bytes.size(); ++index )
@@ -264,11 +264,11 @@ SW_TEST_CASE( GlyphAtlasTest, MSDFAtlasStoresFourBytesPerTexel )
     sw::vector<uint8> pageBytes( bytes.size() );
     atlas.read( rect, pageBytes.data() );
     SW_EXPECT_TRUE( pageBytes == bytes );
-    atlas.takeUploads( listUpload );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( bytes.size(), listUpload[0]._bytes.size() );
-    SW_EXPECT_TRUE( listUpload[0]._bytes == bytes );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( listUpload[0]._bytesPerTexel ) );
+    atlas.takeUploads( uploads );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( bytes.size(), uploads[0]._bytes.size() );
+    SW_EXPECT_TRUE( uploads[0]._bytes == bytes );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( uploads[0]._bytesPerTexel ) );
 }
 
 /** @brief [GlyphAtlasTest] MSDF 캐시는 래스터라이저의 MSDF 길로 글리프를 베이크한다 — 가짜의 MSDF 는 같은 크기 · 베어링에 RGBA 128 이라 아틀라스 자리에 네 배 바이트가 쓰인다 */
@@ -302,11 +302,11 @@ SW_TEST_CASE( GlyphAtlasTest, LayoutComesFromCatalogValues )
     SW_REQUIRE_TRUE( atlas.allocate( 200, 200, rect ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( rect._page ) );
     SW_EXPECT_FALSE( atlas.allocate( 200, 200, rect ) ); // 두 페이지가 상한
-    sw::vector<sw::GlyphAtlasUpload> listUpload;
-    atlas.takeUploads( listUpload );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listUpload.size() ) );
-    SW_EXPECT_EQUAL( 256u, static_cast<uint32>( listUpload[0]._pageSize ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 256 ) * 256, listUpload[0]._bytes.size() );
+    sw::vector<sw::GlyphAtlasUpload> uploads;
+    atlas.takeUploads( uploads );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( uploads.size() ) );
+    SW_EXPECT_EQUAL( 256u, static_cast<uint32>( uploads[0]._pageSize ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 256 ) * 256, uploads[0]._bytes.size() );
 }
 
 /** @brief [GlyphAtlasTest] 카탈로그에 아틀라스 모양이 없거나 범위 밖이면 검사가 진다(기본값으로 대신하지 않는다) */
@@ -399,11 +399,11 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheEvictsOnlyStaleGlyphsAndRelocatesRecentO
         SW_REQUIRE_TRUE( fixture.findRect( 'A' + index )._width > 0 );
     }
     fixture.advanceTo( 5 );
-    sw::vector<sw::GlyphAtlasRect> listBefore;
+    sw::vector<sw::GlyphAtlasRect> beforeList;
     for ( uint32 index = half; index < GlyphRetainFixture::kGlyphsPerPage; ++index )
     {
-        listBefore.push_back( fixture.findRect( 'A' + index ) );
-        SW_REQUIRE_TRUE( listBefore.back()._width > 0 );
+        beforeList.push_back( fixture.findRect( 'A' + index ) );
+        SW_REQUIRE_TRUE( beforeList.back()._width > 0 );
     }
     SW_EXPECT_TRUE( fixture.find( 'a' )._status == sw::GlyphLookupStatus::Deferred ); // 페이지가 찼다 — 이번 프레임은 아무것도 옮기거나 버리지 않는다
     SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, fixture._cache.getGlyphCount() );
@@ -417,7 +417,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheEvictsOnlyStaleGlyphsAndRelocatesRecentO
     SW_REQUIRE_TRUE( fresh._width > 0 );
     SW_EXPECT_EQUAL( rasterizedBefore + 1, fixture._rasterizer.getRasterizeCount() );
 
-    sw::vector<sw::GlyphAtlasRect> listAfter;
+    sw::vector<sw::GlyphAtlasRect> afterList;
     bool                           bAnyMoved = false;
     for ( uint32 index = half; index < GlyphRetainFixture::kGlyphsPerPage; ++index )
     {
@@ -425,13 +425,13 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheEvictsOnlyStaleGlyphsAndRelocatesRecentO
         SW_REQUIRE_TRUE( rect._width > 0 );
         SW_EXPECT_TRUE( fixture.hasRasterBytes( rect ) ); // UV 가 바이트가 있는 자리를 가리킨다
         SW_EXPECT_FALSE( GlyphAtlasTestUtil::overlaps( rect, fresh ) );
-        for ( const sw::GlyphAtlasRect& other : listAfter )
+        for ( const sw::GlyphAtlasRect& other : afterList )
         {
             SW_EXPECT_FALSE( GlyphAtlasTestUtil::overlaps( rect, other ) );
         }
-        const sw::GlyphAtlasRect& before = listBefore[index - half];
+        const sw::GlyphAtlasRect& before = beforeList[index - half];
         bAnyMoved                        = bAnyMoved || before._x != rect._x || before._y != rect._y;
-        listAfter.push_back( rect );
+        afterList.push_back( rect );
     }
     SW_EXPECT_TRUE( bAnyMoved );                                                      // 비운 페이지 앞쪽으로 옮겨졌다
     SW_EXPECT_EQUAL( rasterizedBefore + 1, fixture._rasterizer.getRasterizeCount() ); // 살린 글리프는 다시 래스터화하지 않는다

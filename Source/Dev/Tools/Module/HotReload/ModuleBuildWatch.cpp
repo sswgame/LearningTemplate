@@ -119,7 +119,7 @@ namespace sw
         return markerPath.empty() == false && FileUtil::readOptionalTextFile( markerPath, outToken ) == ReadResult::Read && outToken.empty() == false;
     }
 
-    void ModuleBuildWatch::onModuleFolderChanged( const vector<FileChangeEvent>& /*listEvent*/ )
+    void ModuleBuildWatch::onModuleFolderChanged( const vector<FileChangeEvent>& /*events*/ )
     {
         _bModuleFolderChanged = SW_TRUE; // 새 빌드인지는 `poll` 이 스탬프의 내용으로 본다
     }

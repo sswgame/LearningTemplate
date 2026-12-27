@@ -36,8 +36,8 @@ from generators.third_party_notices import read_installed_status, read_manifest_
 
 GAME_OWNER_PREFIX = "game:"   # 게임 주인 `game:<폴더>`(CMake CONTENT_OWNER)
 GENERATOR_PATH = "Scripts/generators/build_steps.py"
-KEY_FIELD = "listField"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
-KEY_WRITE_TARGET = "listWriteTargetField"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
+KEY_FIELD = "fieldList"                     # 경로 칸 이름 전부(검사 · 옮기기가 읽는다)
+KEY_WRITE_TARGET = "writeTargetFieldList"   # 그중 값이 쓰는 자리(PROPERTY(WriteTarget)). 참조 검사가 있는지 보지 않는다
 USE_READ = "read"                           # 파서 목록 셋째 열(`ReflectionPipeline` 이 쓴다)
 USE_WRITE = "write"
 
@@ -87,13 +87,13 @@ def drop_removed_games(list_owner: list[dict], set_game: set[str]) -> list[dict]
 
 def _format_table(list_owner: list[dict]) -> str:
     """표 글입니다. 머리 칸 `_generated` 가 이 파일이 생성물임을 적는다."""
-    return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "listOwner": list_owner}, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({GeneratedFileKey._generated: GENERATOR_PATH, "owners": list_owner}, ensure_ascii=False, indent=2) + "\n"
 
 
 def update_table(output_path: Path, map_built: dict[str, tuple[set[str], set[str]]], set_game: set[str], add_only: bool = False) -> bool:
     """표에 이 구성의 주인 줄을 잠금 안에서 갈아 끼우고(@p add_only 면 더하기만) 지운 게임의 줄을 뺍니다. 표가 없으면 새로 만듭니다. 바뀌었으면 True."""
     def merge_text(current: str) -> str:
-        list_existing = json.loads(current)["listOwner"] if current else []
+        list_existing = json.loads(current)["owners"] if current else []
         return _format_table(drop_removed_games(merge_owners(list_existing, map_built, add_only), set_game))
     return update_shared_text_file(output_path, merge_text)
 
@@ -164,7 +164,7 @@ def _make_table_text(list_name: list[str]) -> str:
         "",
         "namespace sw::clientonly",
         "{",
-        "    inline constexpr const char* const kArrTypeName[] = {",
+        "    inline constexpr const char* const kTypeNames[] = {",
         *list_row,
         "        nullptr,",
         "    };",
@@ -285,7 +285,7 @@ def make_cook_code_header(map_digest: dict[str, int], compiler_version: str) -> 
         __file__, "쿠커별 입력 목록(--inputs) · vcpkg 설치 기록",
         "\nnamespace sw::cookcode\n{\n"
         f'    inline constexpr const utf8* kShaderCompilerVersion = "{compiler_version}";\n\n'
-        "    inline constexpr CookCodeDigestRow kArrRow[] = {\n"
+        "    inline constexpr CookCodeDigestRow kRows[] = {\n"
         + "".join(list_row)
         + "    };\n"
         "} // namespace sw::cookcode\n")

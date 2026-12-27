@@ -92,7 +92,7 @@ namespace sw::editor
          * @details 창을 처음 열 때의 카메라(`populatePreviewScene` 의 `frameSphere`)와 같은 값을 돌려주면 된다 — 사용자가 돌리고 멀어진 뒤 되돌아오는 길이다.
          */
         virtual bool tryGetPreviewFrameSphere( float3& /*outCenter*/, float32& /*outRadius*/ ) const { return false; }
-        /** @brief 막대의 모델 고르기가 보일 내장 도형 이름입니다(`MeshAssetFormat::kArrBuiltinName`). 대상을 도형에 입혀 보이는 창(머티리얼)만 돌려주고, 비면 고르기를 보이지 않습니다. */
+        /** @brief 막대의 모델 고르기가 보일 내장 도형 이름입니다(`MeshAssetFormat::kBuiltinNames`). 대상을 도형에 입혀 보이는 창(머티리얼)만 돌려주고, 비면 고르기를 보이지 않습니다. */
         virtual string_view getPreviewModel() const { return {}; }
         /** @brief 막대에서 고른 내장 도형으로 미리보기 대상을 바꿉니다. `getPreviewModel` 이 이름을 돌려주는 창만 불린다. */
         virtual void setPreviewModel( string_view /*meshID*/ ) {}
@@ -131,7 +131,7 @@ namespace sw::editor
          * @details 재생과 속도는 미리보기 씬의 세계 시계(`SceneTimeClocks`) 배속으로 건다 — 애니메이션 · 파티클 · 물리가 한 번에 따른다.
          */
         void drawPreviewBar( const float2& origin, const float2& size );
-        /** @brief 재생 막대의 둘째 줄입니다 — 하늘(기본 · `EditorToolDefaults::_listPreviewSky`)과 모델 고르기. 고를 것이 없는 창에는 줄이 없습니다. @p scope 는 자동화 표식의 머리다. */
+        /** @brief 재생 막대의 둘째 줄입니다 — 하늘(기본 · `EditorToolDefaults::_previewSkies`)과 모델 고르기. 고를 것이 없는 창에는 줄이 없습니다. @p scope 는 자동화 표식의 머리다. */
         void drawPreviewStageRow( string_view scope );
         /**
          * @brief 재생 막대가 고친 값을 미리보기 씬에 겁니다(Model). 바뀐 바닥 보임(`_bFloorChanged`)을 바닥 오브젝트에, 고른 하늘 · 모델을 씬에, 멈춤 · 속도(@p speed, 고른 칸) · 한 프레임 요청을 시간 배율에.
@@ -176,7 +176,7 @@ namespace sw::editor
         uint8                                _bAxesShown     : 1;          ///< 축 방향 표시를 그린다
         uint8                                _bFloorChanged  : 1;          ///< 막대가 바닥 보임을 바꿨다 — `applyPreviewBar` 가 씬에 걸고 지운다
         float2                               _previewBarSize;              ///< 앞 프레임 재생 막대 크기
-        uint32                               _speedIndex;                  ///< 재생 속도 칸(`kArrPreviewSpeed` 의 번호)
+        uint32                               _speedIndex;                  ///< 재생 속도 칸(`kPreviewSpeeds` 의 번호)
         uint32                               _stepFramesLeft;              ///< 멈춘 채 한 프레임 나아가기 — 남은 프레임만큼 속도로 돈다
     };
 } // namespace sw::editor

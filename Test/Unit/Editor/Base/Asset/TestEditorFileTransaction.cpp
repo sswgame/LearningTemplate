@@ -191,18 +191,18 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
     constexpr int32        kRoundCount  = 20;
     const AbsolutePath     journalRoot  = test::makeScratchPath( "journal" );
     const AbsolutePath     root         = test::makeScratchPath( "files" );
-    vector<vector<string>> listPerThread( kThreadCount ); // 스레드마다 제 칸에만 쓴다(라운드마다 저널 경로 하나)
+    vector<vector<string>> perThreadList( kThreadCount ); // 스레드마다 제 칸에만 쓴다(라운드마다 저널 경로 하나)
     atomic<int32>          arrivedCount{ 0 };
     atomic<int32>          failedCount{ 0 };
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( journalRoot ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     {
-        vector<thread> listThread;
+        vector<thread> threads;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             // 제 칸은 띄우기 전에 잡는다 — 스레드 안에서 바깥 vector 의 operator[] 를 부르면 레이스 탐지가 그 vector 에 대한 동시 쓰기로 본다.
-            vector<string>* const pListMine = &listPerThread[threadIndex];
-            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, threadIndex, pListMine]
+            vector<string>* const pMines = &perThreadList[threadIndex];
+            threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, threadIndex, pMines]
             {
                 StringBuilder<constant::buffer::kMax64> fileName;
                 fileName.appendFormat( "%#.txt", threadIndex );
@@ -211,7 +211,7 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
                 {
                     EditorFileTransaction transaction{ journalRoot, "test" };
                     const bool            bBegun = transaction.begin();
-                    pListMine->push_back( transaction.getJournalPath().str() );
+                    pMines->push_back( transaction.getJournalPath().str() );
                     // 라운드의 모든 트랜잭션이 열린 뒤에 커밋한다 — 같이 열린 저널끼리 이름을 견줄 수 있고, 커밋(저널 지우기)과 다음 라운드의 시작이 겹친다.
                     arrivedCount.fetch_add( 1 );
                     const bool bAllArrived = test::waitUntil( [&arrivedCount, round]
@@ -230,32 +230,32 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
     {
         for ( int32 first = 0; first < kThreadCount; ++first )
         {
-            const string& journalPath = listPerThread[first][round];
+            const string& journalPath = perThreadList[first][round];
             bDistinct                 = bDistinct && journalPath.empty() == false;
             for ( int32 second = first + 1; second < kThreadCount; ++second )
             {
-                bDistinct = bDistinct && journalPath != listPerThread[second][round];
+                bDistinct = bDistinct && journalPath != perThreadList[second][round];
             }
         }
     }
     SW_EXPECT_TRUE( bDistinct );
-    vector<AbsolutePath> listLeftFile;
-    vector<AbsolutePath> listLeftFolder;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( journalRoot, "", listLeftFile, ScanDepth::Recursive ) );
-    SW_REQUIRE_TRUE( FileUtil::collectFolders( journalRoot, listLeftFolder, ScanDepth::TopOnly ) );
-    SW_EXPECT_TRUE( listLeftFile.empty() );
-    SW_EXPECT_TRUE( listLeftFolder.empty() );
+    vector<AbsolutePath> leftFiles;
+    vector<AbsolutePath> leftFolders;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( journalRoot, "", leftFiles, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFolders( journalRoot, leftFolders, ScanDepth::TopOnly ) );
+    SW_EXPECT_TRUE( leftFiles.empty() );
+    SW_EXPECT_TRUE( leftFolders.empty() );
 }
 
 /** @brief [EditorFileTransactionTest] 자취 찾기는 `makeFootprint` 와 같은 글로 견준다 — 결과 파일(구분자 · 대소문자가 달라도), 옆 폴더 아래, 이름만 겹치는 이웃을 가른다 */
 SW_TEST_CASE( EditorFileTransactionTest, FootprintHitMatchesMakeFootprint )
 {
     using Hit                                   = EditorFileTransaction::StemMatch;
-    const unordered_set<string> uniqueStemKey = { EditorFileTransaction::makeStemKey( "C:/Content/Models/Sword.glb" ) };
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", uniqueStemKey ) == Hit::File );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", uniqueStemKey ) == Hit::Folder );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", uniqueStemKey ) == Hit::None );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", uniqueStemKey ) == Hit::File ); // 확장자 없는 같은 이름
+    const unordered_set<string> stemKeySet = { EditorFileTransaction::makeStemKey( "C:/Content/Models/Sword.glb" ) };
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", stemKeySet ) == Hit::File );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", stemKeySet ) == Hit::Folder );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", stemKeySet ) == Hit::None );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", stemKeySet ) == Hit::File ); // 확장자 없는 같은 이름
 }
 
 /**

@@ -138,21 +138,21 @@ namespace sw
         /** @brief 지금 누가 쥔 값의 수입니다. */
         size_t getCachedCount() const override { return _table.countLive(); }
         /** @brief 쥔 값마다 이름(`File` 은 경로, `Built` 는 `<종류>#<번호>`) · 객체 크기 · 쥔 쪽 수 한 줄입니다. */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override
         {
             uint32 index{ 0 };
             _table.forEachLive( [&]( [[maybe_unused]] const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
             {
                 if constexpr ( kSource == AssetCacheSource::File )
                 {
-                    outListEntry.push_back( AssetMemoryEntry{ key, sizeof( ValueType ), 0, referenceCount } );
+                    outEntries.push_back( AssetMemoryEntry{ key, sizeof( ValueType ), 0, referenceCount } );
                 }
                 else
                 {
                     string path{ kAssetTypeName };
                     path += '#';
                     StringUtil::appendNumber( path, index++ );
-                    outListEntry.push_back( AssetMemoryEntry{ std::move( path ), sizeof( ValueType ), 0, referenceCount } );
+                    outEntries.push_back( AssetMemoryEntry{ std::move( path ), sizeof( ValueType ), 0, referenceCount } );
                 }
             } );
         }

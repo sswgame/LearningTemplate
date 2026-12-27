@@ -1,9 +1,9 @@
 <AssetMeta _guid="7c6084bcd1ae46598843bfb5c1bee383" _source="ubc_two_hand_rifle.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="946b24a366ea47c4ad48b2323be80d4b" />
 		<AssetImportOutput _name="/animation/rifle_aim.animclip" _guid="c47468eb6586cab36ac2c30a344f2748" />
 		<AssetImportOutput _name="/animation/rifle_shoot.animclip" _guid="51ba99c3aa8c91d058af9f282c6d7235" />
 		<AssetImportOutput _name="/rigs/ubc_two_hand_rifle.skeleton.xml" _guid="b845b75468c949b788e1949eff0528f2" />
 		<AssetImportOutput _name="/ubc_two_hand_rifle.animset.xml" _guid="be69b47b4b2d4fb487ea146719d86ead" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

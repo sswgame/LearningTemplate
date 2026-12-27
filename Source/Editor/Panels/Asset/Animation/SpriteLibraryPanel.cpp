@@ -128,7 +128,7 @@ namespace sw::editor
     void SpriteLibraryPanel::drawCatalogList()
     {
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing() * 2.0f; // 단추 두 줄
-        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##spriteLibraryLabels", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) } ) )
+        if ( const ScopedEditorChild scopes = EditorWidgets::beginChild( "##spriteLibraryLabels", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) } ) )
         {
             StringBuilder<constant::buffer::kMax256> text;
             for ( uint32 index = 0; index < getLabelCount(); ++index )

@@ -16,7 +16,7 @@ namespace sw
 {
     void DeferredTileLightingPSOTable::create( FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, IRHIDevice& device )
     {
-        for ( uint64& descHash : _arrDescHash )
+        for ( uint64& descHash : _descHashes )
         {
             descHash = 0;
         }
@@ -27,23 +27,23 @@ namespace sw
         if ( bCapable == false || psoManager.getCache().findDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
             return;
         const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        vector<RHIPipelineStateDesc> listDesc( kDeferredTileClassCount, lightingDesc );
+        vector<RHIPipelineStateDesc> descs( kDeferredTileClassCount, lightingDesc );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            listDesc[tileClass]._listShaderDefine = pLighting->selectDeferredTileShader( tileClass, engineDefaultAssets )._listDefine;
-            listDesc[tileClass]._vertexEntryPoint = kDeferredTileVertexEntryPoint;
+            descs[tileClass]._shaderDefines    = pLighting->selectDeferredTileShader( tileClass, engineDefaultAssets )._defines;
+            descs[tileClass]._vertexEntryPoint = kDeferredTileVertexEntryPoint;
         }
-        psoManager.warmGraphicsShaders( listDesc );
+        psoManager.warmGraphicsShaders( descs );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {
-            _arrDescHash[tileClass] = listDesc[tileClass].computeHash();
-            (void)psoManager.getOrCreateGlobalPSO( listDesc[tileClass], "deferred lighting tile" ); // 못 만들면 이유를 남기고 0 을 적는다 — 조명은 풀스크린 한 장이다
+            _descHashes[tileClass] = descs[tileClass].computeHash();
+            (void)psoManager.getOrCreateGlobalPSO( descs[tileClass], "deferred lighting tile" ); // 못 만들면 이유를 남기고 0 을 적는다 — 조명은 풀스크린 한 장이다
         }
     }
 
     RHIPipelineStateHandle DeferredTileLightingPSOTable::find( const FramePSOManager& psoManager, uint32 tileClass ) const
     {
-        const uint64 descHash = tileClass < kDeferredTileClassCount ? _arrDescHash[tileClass] : 0;
+        const uint64 descHash = tileClass < kDeferredTileClassCount ? _descHashes[tileClass] : 0;
         return descHash != 0 ? psoManager.findGlobalPSO( descHash ) : RHIPipelineStateHandle{ 0 };
     }
 } // namespace sw

@@ -29,7 +29,7 @@ namespace
         Count
     };
 
-    constexpr auto kArrColorName = sw::EnumArray<EnumArrayColor, const utf8*>::makeKeyed( {
+    constexpr auto kColorNames = sw::EnumArray<EnumArrayColor, const utf8*>::makeKeyed( {
         {  EnumArrayColor::Red,   "Red"},
         {EnumArrayColor::Green, "Green"},
         { EnumArrayColor::Blue,  "Blue"},
@@ -40,26 +40,26 @@ namespace
         const utf8* _pName;
         uint32      _rgb;
     };
-    constexpr auto kArrColorRow = sw::EnumArray<EnumArrayColor, EnumArrayColorRow>::makeKeyed( {
+    constexpr auto kColorRows = sw::EnumArray<EnumArrayColor, EnumArrayColorRow>::makeKeyed( {
         {  EnumArrayColor::Red,   { "Red", 0xFF0000u }},
         {EnumArrayColor::Green, { "Green", 0x00FF00u }},
         { EnumArrayColor::Blue,  { "Blue", 0x0000FFu }},
     } );
-    static_assert( kArrColorRow[EnumArrayColor::Green]._rgb == 0x00FF00u, "중괄호 목록 표도 열거자로 읽는다" );
+    static_assert( kColorRows[EnumArrayColor::Green]._rgb == 0x00FF00u, "중괄호 목록 표도 열거자로 읽는다" );
 
-    constexpr auto kArrColorKeyed = sw::EnumArray<EnumArrayColor, uint32>::makeKeyed( {
+    constexpr auto kColorKeyedArray = sw::EnumArray<EnumArrayColor, uint32>::makeKeyed( {
         {  EnumArrayColor::Red, 0xFF0000u},
         {EnumArrayColor::Green, 0x00FF00u},
         { EnumArrayColor::Blue, 0x0000FFu},
     } );
-    static_assert( kArrColorKeyed[EnumArrayColor::Blue] == 0x0000FFu, "열거자를 적은 표도 열거자로 읽는다" );
+    static_assert( kColorKeyedArray[EnumArrayColor::Blue] == 0x0000FFu, "열거자를 적은 표도 열거자로 읽는다" );
 
     static_assert( sw::kEnumCount<EnumArrayColor> == 3, "끝 열거자 Count 가 열거자 수다" );
     static_assert( sw::kEnumCount<EnumArrayNoCount> == 2, "Count 가 없으면 특수화가 준다" );
     static_assert( sw::EnumArray<EnumArrayColor, int32>::size() == 3 );
     static_assert( std::is_aggregate_v<sw::EnumArray<EnumArrayColor, int32>> == false, "모자란 중괄호 목록으로 채울 수 없어야 한다" );
     static_assert( std::is_constructible_v<sw::EnumArray<EnumArrayColor, int32>, int32, int32> == false, "나열 채우기는 EnumArray::makeKeyed 로만" );
-    static_assert( kArrColorName[EnumArrayColor::Blue][0] == 'B', "constexpr 표를 열거자로 읽는다" );
+    static_assert( kColorNames[EnumArrayColor::Blue][0] == 'B', "constexpr 표를 열거자로 읽는다" );
 } // namespace
 
 /**
@@ -67,26 +67,26 @@ namespace
  */
 SW_TEST_CASE( EnumArrayTest, IndexesByEnumerator )
 {
-    sw::EnumArray<EnumArrayColor, int32> arrCount;
-    for ( const int32 value : arrCount )
+    sw::EnumArray<EnumArrayColor, int32> counts;
+    for ( const int32 value : counts )
     {
         SW_EXPECT_EQUAL( 0, value );
     }
-    arrCount[EnumArrayColor::Green] = 7;
-    SW_EXPECT_EQUAL( 7, arrCount.data()[1] );
+    counts[EnumArrayColor::Green] = 7;
+    SW_EXPECT_EQUAL( 7, counts.data()[1] );
 
-    arrCount.fill( 3 );
+    counts.fill( 3 );
     int32 total{ 0 };
-    for ( const int32 value : arrCount )
+    for ( const int32 value : counts )
     {
         total += value;
     }
     SW_EXPECT_EQUAL( 9, total );
 
-    sw::EnumArray<EnumArrayNoCount, float32> arrNoCount;
-    arrNoCount[EnumArrayNoCount::Second] = 1.5f;
-    SW_EXPECT_EQUAL( size_t( 2 ), arrNoCount.size() );
-    SW_EXPECT_EQUAL( 1.5f, arrNoCount[EnumArrayNoCount::Second] );
+    sw::EnumArray<EnumArrayNoCount, float32> noCounts;
+    noCounts[EnumArrayNoCount::Second] = 1.5f;
+    SW_EXPECT_EQUAL( size_t( 2 ), noCounts.size() );
+    SW_EXPECT_EQUAL( 1.5f, noCounts[EnumArrayNoCount::Second] );
 }
 
 /**
@@ -94,15 +94,15 @@ SW_TEST_CASE( EnumArrayTest, IndexesByEnumerator )
  */
 SW_TEST_CASE( EnumArrayTest, EnumRangeVisitsEveryEnumerator )
 {
-    sw::EnumArray<EnumArrayColor, int32> arrOrder;
+    sw::EnumArray<EnumArrayColor, int32> orders;
     int32                                order{ 0 };
     for ( const EnumArrayColor color : sw::EnumRange<EnumArrayColor>{} )
     {
-        arrOrder[color] = ++order;
+        orders[color] = ++order;
     }
     SW_EXPECT_EQUAL( 3, order );
-    SW_EXPECT_EQUAL( 1, arrOrder[EnumArrayColor::Red] );
-    SW_EXPECT_EQUAL( 3, arrOrder[EnumArrayColor::Blue] );
+    SW_EXPECT_EQUAL( 1, orders[EnumArrayColor::Red] );
+    SW_EXPECT_EQUAL( 3, orders[EnumArrayColor::Blue] );
 }
 
 /**
@@ -110,9 +110,9 @@ SW_TEST_CASE( EnumArrayTest, EnumRangeVisitsEveryEnumerator )
  */
 SW_TEST_CASE( EnumArrayTest, MakeEnumTableKeepsOrder )
 {
-    SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Red] ) == "Red" );
-    SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Green] ) == "Green" );
-    SW_EXPECT_TRUE( sw::string_view( kArrColorName[EnumArrayColor::Blue] ) == "Blue" );
+    SW_EXPECT_TRUE( sw::string_view( kColorNames[EnumArrayColor::Red] ) == "Red" );
+    SW_EXPECT_TRUE( sw::string_view( kColorNames[EnumArrayColor::Green] ) == "Green" );
+    SW_EXPECT_TRUE( sw::string_view( kColorNames[EnumArrayColor::Blue] ) == "Blue" );
 }
 
 SW_TEST_FILE_END()

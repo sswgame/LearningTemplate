@@ -27,16 +27,16 @@ namespace sw
         struct CameraManagerComponentDevCommandsInternal
         {
             /** @brief `camera.shake <x> <y> <z> <amplitude> <duration> [radius]` — 활성 씬의 흔들림 채널(알림의 `CameraShake` 처리기와 같은 길)에 충격 하나를 냅니다. */
-            static DevCommandResult runShake( const vector<string>& listArgument )
+            static DevCommandResult runShake( const vector<string>& arguments )
             {
                 CameraShakeRequest request;
                 float32            seconds = 0.0f;
-                bool               bParsed = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 0, request._origin ) &&
-                                             DevCommandRegistrySubsystem::readFloatArgument( listArgument[3], 0.0f, MathUtil::kMaxFloat, request._amplitude ) &&
-                                             DevCommandRegistrySubsystem::readFloatArgument( listArgument[4], 0.0f, MathUtil::kMaxFloat, seconds );
+                bool               bParsed = DevCommandRegistrySubsystem::readFloat3Argument( arguments, 0, request._origin ) &&
+                                             DevCommandRegistrySubsystem::readFloatArgument( arguments[3], 0.0f, MathUtil::kMaxFloat, request._amplitude ) &&
+                                             DevCommandRegistrySubsystem::readFloatArgument( arguments[4], 0.0f, MathUtil::kMaxFloat, seconds );
                 request._duration          = Duration::fromSeconds( seconds );
-                if ( listArgument.size() == 6 )
-                    bParsed = bParsed && DevCommandRegistrySubsystem::readFloatArgument( listArgument[5], 0.0f, MathUtil::kMaxFloat, request._falloffRadius );
+                if ( arguments.size() == 6 )
+                    bParsed = bParsed && DevCommandRegistrySubsystem::readFloatArgument( arguments[5], 0.0f, MathUtil::kMaxFloat, request._falloffRadius );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();

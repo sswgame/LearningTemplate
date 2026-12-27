@@ -1,5 +1,5 @@
 <AssetMeta _guid="15178733dc9182625f8d9bb45e61f9f4" _source="farm_soil.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="18a84ad59cb19a1df67e11ee15f8c753" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

@@ -20,17 +20,17 @@ namespace sw
             static constexpr size_t  kMinValueBytes      = 3;                                      ///< 가장 짧은 값(`+\r\n`) — 표시 한 바이트 + CRLF
             static constexpr size_t  kCompactMinOffset   = 4096;                                   ///< 다 읽은 앞 바이트가 이만큼 넘고 버퍼의 절반을 넘으면 뒤를 당겨 온다
 
-            /** @brief @p value 를 10 진 글로 @p arrBuffer 에 쓰고 그 뷰를 돌려줍니다(길이 줄 · 정수 인자가 함께 쓴다). */
-            static string_view formatDecimal( int64 value, utf8 ( &arrBuffer )[constant::buffer::kMax32] )
+            /** @brief @p value 를 10 진 글로 @p buffers 에 쓰고 그 뷰를 돌려줍니다(길이 줄 · 정수 인자가 함께 쓴다). */
+            static string_view formatDecimal( int64 value, utf8 ( &buffers )[constant::buffer::kMax32] )
             {
-                const std::to_chars_result result = std::to_chars( arrBuffer, arrBuffer + constant::buffer::kMax32, value );
-                return string_view{ arrBuffer, static_cast<size_t>( result.ptr - arrBuffer ) };
+                const std::to_chars_result result = std::to_chars( buffers, buffers + constant::buffer::kMax32, value );
+                return string_view{ buffers, static_cast<size_t>( result.ptr - buffers ) };
             }
 
             static void appendDecimal( SecretBuffer& outBytes, int64 value )
             {
-                utf8              arrBuffer[constant::buffer::kMax32];
-                const string_view text = formatDecimal( value, arrBuffer );
+                utf8              buffers[constant::buffer::kMax32];
+                const string_view text = formatDecimal( value, buffers );
                 outBytes.append( text.data(), text.size() );
             }
 
@@ -114,8 +114,8 @@ namespace sw
 
     RESPCommand& RESPCommand::addInteger( int64 value )
     {
-        utf8 arrBuffer[constant::buffer::kMax32];
-        return addText( RESPParserInternal::formatDecimal( value, arrBuffer ) );
+        utf8 buffers[constant::buffer::kMax32];
+        return addText( RESPParserInternal::formatDecimal( value, buffers ) );
     }
 
     void RESPCommand::appendTo( SecretBuffer& outBytes ) const
@@ -128,7 +128,7 @@ namespace sw
 
     RESPParser::RESPParser()
         : _buffer{}
-        , _listFrame{}
+        , _frames{}
         , _pFailureText{ "" }
         , _openValueBytes{ 0 }
         , _readOffset{ 0 }
@@ -185,14 +185,14 @@ namespace sw
     bool RESPParser::deliver( RESPValue&& completed, RESPValue& outValue )
     {
         RESPValue value = std::move( completed );
-        while ( _listFrame.empty() == false )
+        while ( _frames.empty() == false )
         {
-            Frame& top = _listFrame.back();
-            top._value._listElement.push_back( std::move( value ) );
+            Frame& top = _frames.back();
+            top._value._elements.push_back( std::move( value ) );
             if ( --top._remainingCount > 0 )
                 return false;
             value = std::move( top._value );
-            _listFrame.pop_back();
+            _frames.pop_back();
         }
         outValue        = std::move( value );
         _openValueBytes = 0;
@@ -202,17 +202,17 @@ namespace sw
     void RESPParser::reset()
     {
         _buffer.secureZero();
-        _listFrame.clear(); // 읽다 만 원소의 값도 소멸할 때 지워진다
+        _frames.clear(); // 읽다 만 원소의 값도 소멸할 때 지워진다
         _pFailureText   = "";
         _readOffset     = 0;
         _openValueBytes = 0;
         _bFailed        = SW_FALSE;
     }
 
-    StreamParseResult RESPParser::parseItem( RESPValue& outItem, bool& outbOpened )
+    StreamParseResult RESPParser::parseItem( RESPValue& outItem, bool& bOutOpened )
     {
-        outbOpened = false;
-        if ( kValueLimits.allowsDepth( static_cast<uint32>( _listFrame.size() ) ) == false )
+        bOutOpened = false;
+        if ( kValueLimits.allowsDepth( static_cast<uint32>( _frames.size() ) ) == false )
             return fail( "RESP value nests too deep" );
         size_t                  lineBegin  = 0;
         size_t                  lineEnd    = 0;
@@ -286,14 +286,14 @@ namespace sw
                 }
                 // 원소 하나는 적어도 표시 + CRLF 3 바이트다. 미리 잡는 수는 받은 바이트가 담을 수 있는 원소 수까지다 — 머리 한 줄 `*1048576` 이
                 // 바이트가 오기 전에 원소 2^20 개를 잡지 않는다. 원소는 읽은 만큼만 늘린다(깨진 원소 · 너무 깊은 중첩은 바이트를 기다리지 않고 오류다).
-                // 열린 배열은 `_listFrame` 에 남아, 다음 `next` 가 읽던 원소부터 이어 읽는다(처음부터 다시 읽지 않는다).
+                // 열린 배열은 `_frames` 에 남아, 다음 `next` 가 읽던 원소부터 이어 읽는다(처음부터 다시 읽지 않는다).
                 const size_t availableBytes = _buffer.size() - afterLine;
                 Frame        frame;
                 frame._value._type = RESPValueType::Array;
-                frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPParserInternal::kMinValueBytes ) );
+                frame._value._elements.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPParserInternal::kMinValueBytes ) );
                 frame._remainingCount = count;
-                _listFrame.push_back( std::move( frame ) );
-                outbOpened = true;
+                _frames.push_back( std::move( frame ) );
+                bOutOpened = true;
                 return StreamParseResult::Complete;
             }
             default:
@@ -332,7 +332,7 @@ namespace sw
         _bFailed        = SW_TRUE;
         _pFailureText   = pFailureText;
         _openValueBytes = 0;
-        _listFrame.clear();
+        _frames.clear();
         return StreamParseResult::Failed;
     }
 } // namespace sw

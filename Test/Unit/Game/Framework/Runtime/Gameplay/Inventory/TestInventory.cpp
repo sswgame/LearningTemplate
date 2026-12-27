@@ -112,26 +112,26 @@ SW_TEST_CASE( InventoryTest, AddStacksUnderAnOuterRollbackIsUndoneByIt )
     sw::InventorySlot arrow;
     arrow._itemID = kArrow;
     arrow._count  = 1;
-    sw::vector<sw::InventorySlot> listStack;
-    listStack.push_back( stone );
-    listStack.push_back( arrow );
+    sw::vector<sw::InventorySlot> stacks;
+    stacks.push_back( stone );
+    stacks.push_back( arrow );
     {
         sw::ScopedRollback<sw::Inventory> rollback{ inventory };
-        SW_EXPECT_FALSE( inventory.addStacks( listStack, rollback ) );
+        SW_EXPECT_FALSE( inventory.addStacks( stacks, rollback ) );
         SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) ); // 앞 조각은 들어가 있다 — 되돌림은 바깥 몫이다
     }
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kStone ) );
     SW_EXPECT_EQUAL( 20, inventory.getItemCount( kArrow ) );
 
-    listStack.pop_back();
+    stacks.pop_back();
     {
         sw::ScopedRollback<sw::Inventory> rollback{ inventory };
-        SW_EXPECT_TRUE( inventory.addStacks( listStack, rollback ) );
+        SW_EXPECT_TRUE( inventory.addStacks( stacks, rollback ) );
         rollback.commit();
     }
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) );
-    listStack.push_back( arrow );
-    SW_EXPECT_FALSE( inventory.addStacks( listStack ) ); // 바깥 되돌림이 없는 길은 스스로 되돌린다
+    stacks.push_back( arrow );
+    SW_EXPECT_FALSE( inventory.addStacks( stacks ) ); // 바깥 되돌림이 없는 길은 스스로 되돌린다
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) );
 }
 
@@ -532,11 +532,11 @@ SW_TEST_CASE( InventoryTest, ConsumeSpendsTheLowestQualityFirst )
     SW_EXPECT_FALSE( inventory.consumeItem( kArrow, 6 ) ); // 모자라면 아무것도 빼지 않는다
     SW_EXPECT_EQUAL( 5, inventory.getItemCount( kArrow ) );
 
-    sw::vector<sw::InventorySlot> listTaken;
-    SW_REQUIRE_TRUE( inventory.takeItem( kArrow, 2, listTaken ) ); // 뒤쪽 칸(품질 1)의 하나, 그다음 0 번 칸(품질 2)의 하나
-    SW_REQUIRE_EQUAL( size_t( 2 ), listTaken.size() );
-    SW_EXPECT_EQUAL( 1, listTaken[0]._quality );
-    SW_EXPECT_EQUAL( 2, listTaken[1]._quality );
+    sw::vector<sw::InventorySlot> takenList;
+    SW_REQUIRE_TRUE( inventory.takeItem( kArrow, 2, takenList ) ); // 뒤쪽 칸(품질 1)의 하나, 그다음 0 번 칸(품질 2)의 하나
+    SW_REQUIRE_EQUAL( size_t( 2 ), takenList.size() );
+    SW_EXPECT_EQUAL( 1, takenList[0]._quality );
+    SW_EXPECT_EQUAL( 2, takenList[1]._quality );
     SW_EXPECT_EQUAL( 3, inventory.getSlot( 0 )._count );
 }
 
@@ -636,10 +636,10 @@ SW_TEST_CASE( InventoryTest, ServerInstanceWearIsCollectedAndNeverRemovesTheSlot
     SW_EXPECT_EQUAL( 1, inventory.getSlot( 0 )._count );
     SW_EXPECT_NEAR( 0.0f, inventory.getSlot( 0 )._durability, 0.0001f );
 
-    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
-    SW_EXPECT_EQUAL( uint64( 0xab ), listWear[0]._instanceID );
-    SW_EXPECT_NEAR( 10.0f, listWear[0]._wear, 0.0001f );
+    const sw::vector<sw::InventoryServerWear> wears = inventory.takeServerWear();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, wears.size() );
+    SW_EXPECT_EQUAL( uint64( 0xab ), wears[0]._instanceID );
+    SW_EXPECT_NEAR( 10.0f, wears[0]._wear, 0.0001f );
     SW_EXPECT_TRUE( inventory.takeServerWear().empty() );
 }
 
@@ -796,12 +796,12 @@ SW_TEST_CASE( CraftingTest, OverlappingInputsLeaveEnoughForTheNextUnit )
         sw::hashed_string _recipe;
         sw::hashed_string _otherItem;
     };
-    const OverlapCase arrCase[] = {
+    const OverlapCase cases[] = {
         { sw::hashed_string( "IDAndTag" ), sw::hashed_string( "fine_egg" ) },
         { sw::hashed_string( "NarrowFirst" ), sw::hashed_string( "milk" ) },
         { sw::hashed_string( "WideFirst" ), sw::hashed_string( "milk" ) },
     };
-    for ( const OverlapCase& overlap : arrCase )
+    for ( const OverlapCase& overlap : cases )
     {
         sw::Inventory inventory{ catalog, 6 };
         sw::Crafter   crafter{ recipes };
@@ -929,7 +929,7 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
     const sw::optional<int32> returnedSlot = inventory.findFirstSlot( kSword );
     SW_REQUIRE_TRUE( returnedSlot.has_value() );
     SW_EXPECT_EQUAL( 40.0f, inventory.getSlot( returnedSlot.value() )._durability );
-    SW_EXPECT_TRUE( static_cast<const sw::ShopManager&>( restored ).findRuntime( kSmith )->_listBuyback.empty() );
+    SW_EXPECT_TRUE( static_cast<const sw::ShopManager&>( restored ).findRuntime( kSmith )->_buybacks.empty() );
 }
 
 /**
@@ -957,8 +957,8 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_TRUE( shop.sell( kSmith, 0, 1, wallet, inventory ) == sw::ShopResult::Ok );
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kSword ) );
     SW_EXPECT_EQUAL( 100.0f, inventory.getSlot( inventory.findFirstSlot( kSword ).value() )._durability );
-    SW_REQUIRE_EQUAL( size_t( 1 ), static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_listBuyback.size() );
-    SW_EXPECT_EQUAL( 30.0f, static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_listBuyback[0]._listPiece[0]._durability );
+    SW_REQUIRE_EQUAL( size_t( 1 ), static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_buybacks.size() );
+    SW_EXPECT_EQUAL( 30.0f, static_cast<const sw::ShopManager&>( shop ).findRuntime( kSmith )->_buybacks[0]._pieces[0]._durability );
 
     // 상점 데이터는 buybackLimit 를 적어야 한다(없으면 카탈로그를 파일째 거절한다 — 기본값에 기대지 않는다)
     sw::ShopCatalog missingLimit;
@@ -968,11 +968,11 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_EXPECT_TRUE( missingLimit.isEmpty() );
 
     SW_REQUIRE_TRUE( shop.buyBack( kSmith, 0, wallet, inventory ) == sw::ShopResult::Ok );
-    sw::vector<sw::ShopEvent> listEvent;
-    shop.pollEvents( listEvent );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::ShopEvent::Type::Sold );
-    SW_EXPECT_TRUE( listEvent[1]._type == sw::ShopEvent::Type::BoughtBack );
+    sw::vector<sw::ShopEvent> events;
+    shop.pollEvents( events );
+    SW_REQUIRE_EQUAL( size_t( 2 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._type == sw::ShopEvent::Type::Sold );
+    SW_EXPECT_TRUE( events[1]._type == sw::ShopEvent::Type::BoughtBack );
 }
 
 /**
@@ -1021,20 +1021,20 @@ SW_TEST_CASE( WalletTest, CostListIsPaidWholeOrNotAtAll )
     SW_REQUIRE_TRUE( wallet.add( kGold, 10 ) );
     SW_REQUIRE_TRUE( wallet.add( kWood, 3 ) );
 
-    const sw::vector<sw::WalletBalance> listShort{ sw::WalletBalance{ kGold, 5 }, sw::WalletBalance{ kWood, 4 } };
-    const bool                          bShortAffordable = wallet.canAffordAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listShort );
-    const bool                          bShortSpent      = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listShort );
+    const sw::vector<sw::WalletBalance> shortList{ sw::WalletBalance{ kGold, 5 }, sw::WalletBalance{ kWood, 4 } };
+    const bool                          bShortAffordable = wallet.canAffordAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( shortList );
+    const bool                          bShortSpent      = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( shortList );
     SW_EXPECT_FALSE( bShortAffordable );
     SW_EXPECT_FALSE( bShortSpent );
     SW_EXPECT_EQUAL( int64( 10 ), wallet.getBalance( kGold ) );
 
-    const sw::vector<sw::WalletBalance> listTwice{ sw::WalletBalance{ kGold, 6 }, sw::WalletBalance{ kGold, 6 } };
-    const bool                          bTwiceSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listTwice );
+    const sw::vector<sw::WalletBalance> twiceList{ sw::WalletBalance{ kGold, 6 }, sw::WalletBalance{ kGold, 6 } };
+    const bool                          bTwiceSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( twiceList );
     SW_EXPECT_FALSE( bTwiceSpent );
     SW_EXPECT_EQUAL( int64( 10 ), wallet.getBalance( kGold ) );
 
-    const sw::vector<sw::WalletBalance> listExact{ sw::WalletBalance{ kGold, 10 }, sw::WalletBalance{ kWood, 3 } };
-    const bool                          bExactSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listExact );
+    const sw::vector<sw::WalletBalance> exactBytes{ sw::WalletBalance{ kGold, 10 }, sw::WalletBalance{ kWood, 3 } };
+    const bool                          bExactSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( exactBytes );
     SW_EXPECT_TRUE( bExactSpent );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kGold ) );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kWood ) );
@@ -1107,21 +1107,21 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     // 상태 바이트의 배율 칸(1.0f)을 무한대로 바꾸면 읽기가 거절한다
     sw::Archive written;
     shop.writeState( written );
-    sw::vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
+    sw::vector<uint8> byteList( written.getData(), written.getData() + written.getSize() );
     const float32     kOne      = 1.0f;
     const float32     kInfinity = std::numeric_limits<float32>::infinity();
-    uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
-    size_t foundAt = listByte.size();
-    for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
+    uint8             oneArray[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    sw::Memory::copy( oneArray, &kOne, sizeof( oneArray ) );
+    size_t foundAt = byteList.size();
+    for ( size_t offset = 0; offset + sizeof( float32 ) <= byteList.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && sw::Memory::compare( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
+        if ( foundAt == byteList.size() && sw::Memory::compare( byteList.data() + offset, oneArray, sizeof( oneArray ) ) == 0 )
             foundAt = offset;
     }
-    SW_REQUIRE_TRUE( foundAt < listByte.size() );
-    sw::Memory::copy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
+    SW_REQUIRE_TRUE( foundAt < byteList.size() );
+    sw::Memory::copy( byteList.data() + foundAt, &kInfinity, sizeof( float32 ) );
     sw::ShopManager restored{ shops, catalog };
-    sw::Archive     patchedReading( listByte.data(), listByte.size() );
+    sw::Archive     patchedReading( byteList.data(), byteList.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
 }
 
@@ -1136,23 +1136,23 @@ SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
     wallet.add( sw::hashed_string{ "Gems" }, 4 );
     sw::Archive written;
     wallet.writeState( written );
-    sw::vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
+    sw::vector<uint8> byteList( written.getData(), written.getData() + written.getSize() );
 
-    size_t foundAt = listByte.size();
-    for ( size_t offset = 0; offset + 4 <= listByte.size(); ++offset )
+    size_t foundAt = byteList.size();
+    for ( size_t offset = 0; offset + 4 <= byteList.size(); ++offset )
     {
-        if ( sw::Memory::compare( listByte.data() + offset, "Gems", 4 ) == 0 )
+        if ( sw::Memory::compare( byteList.data() + offset, "Gems", 4 ) == 0 )
             foundAt = offset;
     }
-    SW_REQUIRE_TRUE( foundAt < listByte.size() );
+    SW_REQUIRE_TRUE( foundAt < byteList.size() );
 
     sw::Wallet  intact;
-    sw::Archive intactReading( listByte.data(), listByte.size() );
+    sw::Archive intactReading( byteList.data(), byteList.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) );
 
-    sw::Memory::copy( listByte.data() + foundAt, "Gold", 4 );
+    sw::Memory::copy( byteList.data() + foundAt, "Gold", 4 );
     sw::Wallet  restored;
-    sw::Archive patchedReading( listByte.data(), listByte.size() );
+    sw::Archive patchedReading( byteList.data(), byteList.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
     SW_EXPECT_TRUE( restored.getBalances().empty() );
 }
@@ -1216,8 +1216,8 @@ SW_TEST_CASE( ItemCatalogTest, KeepsFragmentOfUnloadedKitAsOpaque )
     const sw::ItemDef* pHelm = catalog.find( sw::hashed_string{ "helm" } );
     SW_REQUIRE_TRUE( pHelm != nullptr );
     SW_EXPECT_TRUE( pHelm->findFragment<sw::ItemGridShape>() != nullptr ); // 등록된 조각은 그대로 읽힌다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pHelm->_listOpaqueFragment.size() );
-    const sw::ItemOpaqueFragment& opaque = pHelm->_listOpaqueFragment[0];
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pHelm->_opaqueFragments.size() );
+    const sw::ItemOpaqueFragment& opaque = pHelm->_opaqueFragments[0];
     SW_EXPECT_EQUAL( sw::string( "TestUnloadedKitFragment" ), opaque._elementName );
 
     sw::XMLDocument reread;
@@ -1302,8 +1302,8 @@ SW_TEST_CASE( LootCatalogTest, UnwrittenMaxIsEmpty )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" min="2"/></Table></LootCatalog>)", "LootCatalogTest" ) );
     const sw::LootTableDef* pTable = catalog.find( sw::hashed_string{ "chest" } );
     SW_REQUIRE_TRUE( pTable != nullptr );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pTable->_listEntry.size() );
-    SW_EXPECT_EQUAL( pTable->_listEntry[0]._minCount, pTable->_listEntry[0]._maxCount );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pTable->_entryList.size() );
+    SW_EXPECT_EQUAL( pTable->_entryList[0]._minCount, pTable->_entryList[0]._maxCount );
 }
 
 /**

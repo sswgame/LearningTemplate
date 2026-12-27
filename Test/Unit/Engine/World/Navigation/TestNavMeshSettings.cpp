@@ -27,8 +27,8 @@ namespace
             NavAreaDef area;
             area._name = hashed_string{ "Ground" };
             NavMeshSettings settings;
-            settings._listAgentType.push_back( agentType );
-            settings._listArea.push_back( area );
+            settings._agentTypes.push_back( agentType );
+            settings._areas.push_back( area );
             settings._maxPathRequestsPerUpdate = 1;
             return settings;
         }
@@ -55,10 +55,10 @@ SW_TEST_CASE( NavMeshSettingsTest, ValidTableHasNoRangeError )
 SW_TEST_CASE( NavMeshSettingsTest, TileSizeAboveLayerHeaderIsRejected )
 {
     NavMeshSettings settings                    = Util::makeValid();
-    settings._listAgentType[0]._obstacleMode    = NavObstacleMode::TileCache;
-    settings._listAgentType[0]._tileSize        = 255;
+    settings._agentTypes[0]._obstacleMode    = NavObstacleMode::TileCache;
+    settings._agentTypes[0]._tileSize        = 255;
     SW_EXPECT_EQUAL( 0u, Util::countRangeErrors( settings ) );
-    settings._listAgentType[0]._tileSize = 256;
+    settings._agentTypes[0]._tileSize = 256;
     SW_EXPECT_EQUAL( 1u, Util::countRangeErrors( settings ) );
 }
 
@@ -68,7 +68,7 @@ SW_TEST_CASE( NavMeshSettingsTest, NaNAndUnboundedValuesAreRejected )
     const float32 nan = std::numeric_limits<float32>::quiet_NaN();
 
     NavMeshSettings cost     = Util::makeValid();
-    cost._listArea[0]._cost  = nan;
+    cost._areas[0]._cost  = nan;
     SW_EXPECT_EQUAL( 1u, Util::countRangeErrors( cost ) );
 
     NavMeshSettings threshold        = Util::makeValid();
@@ -76,15 +76,15 @@ SW_TEST_CASE( NavMeshSettingsTest, NaNAndUnboundedValuesAreRejected )
     SW_EXPECT_EQUAL( 1u, Util::countRangeErrors( threshold ) );
 
     NavMeshSettings edge                       = Util::makeValid();
-    edge._listAgentType[0]._maxEdgeLength      = -1.0f;
+    edge._agentTypes[0]._maxEdgeLength      = -1.0f;
     SW_EXPECT_EQUAL( 1u, Util::countRangeErrors( edge ) );
 
     NavMeshSettings region                     = Util::makeValid();
-    region._listAgentType[0]._minRegionSize    = 65536; // 넓이 2^32 가 int32 로 넘친다
+    region._agentTypes[0]._minRegionSize    = 65536; // 넓이 2^32 가 int32 로 넘친다
     SW_EXPECT_EQUAL( 1u, Util::countRangeErrors( region ) );
 
     NavMeshSettings crowd                         = Util::makeValid();
-    crowd._listAgentType[0]._maxCrowdAgentCount   = 0xFFFFFFFFu;
+    crowd._agentTypes[0]._maxCrowdAgentCount   = 0xFFFFFFFFu;
     crowd._maxPathRequestsPerUpdate               = 0xFFFFFFFFu;
     SW_EXPECT_EQUAL( 2u, Util::countRangeErrors( crowd ) );
 }

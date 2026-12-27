@@ -44,16 +44,16 @@ namespace sw
          */
         [[nodiscard]] static TagID requireNative( const HashedNameLiteral& name );
         /**
-         * @brief @p listTag 가운데 @p parent 이거나 그 하위 태그(`TagID::isSubtagOf`)가 있으면 true 입니다. @p parent 가 빈 태그면 false 입니다.
+         * @brief @p tags 가운데 @p parent 이거나 그 하위 태그(`TagID::isSubtagOf`)가 있으면 true 입니다. @p parent 가 빈 태그면 false 입니다.
          * @details 표 잠금을 한 번만 잡는다. 태그 집합의 계층 판정(`TagContainer::hasTag`)은 태그마다 `isSubtagOf` 를 부르지 않고 이것을 쓴다.
          */
-        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TagID>& listTag, TagID parent );
+        [[nodiscard]] static bool containsSelfOrDescendant( const vector<TagID>& tags, TagID parent );
         /** @brief @p tag 의 부모입니다. 뿌리 태그 · 빈 태그 · 선언되지 않은 태그면 빈 태그입니다. */
         [[nodiscard]] static TagID getParent( TagID tag );
         /** @brief 선언된 태그 수입니다. */
         [[nodiscard]] static size_t getCount();
-        /** @brief 선언된 태그를 전체 이름순(대소문자 무시)으로 @p outListTag 에 채웁니다(먼저 비운다). 에디터의 태그 선택기가 읽는다. */
-        static void collectAll( vector<TagID>& outListTag );
+        /** @brief 선언된 태그를 전체 이름순(대소문자 무시)으로 @p outTags 에 채웁니다(먼저 비운다). 에디터의 태그 선택기가 읽는다. */
+        static void collectAll( vector<TagID>& outTags );
         /**
          * @brief @p tag 의 선언을 뺍니다. 모드를 내릴 때 그 모드가 더한 태그를 선언의 역순으로 뺀다(`DeclarationCatalogSubsystem::removeNames`).
          * @return 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다.

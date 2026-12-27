@@ -43,13 +43,13 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, UnitsConvertWithinADimension )
 }
 
 /**
- * @brief [ReflectionDisplayMetaTest] C 고정 배열 프로퍼티(`int32 _arrSlot[3]`)는 세 형식에서 왕복한다 — `std::array` 와 같은 고정 시퀀스다
+ * @brief [ReflectionDisplayMetaTest] C 고정 배열 프로퍼티(`int32 _slots[3]`)는 세 형식에서 왕복한다 — `std::array` 와 같은 고정 시퀀스다
  */
 SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
 {
     const sw::TypeInfo* pType = sw::DisplayMetaSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pSlot = pType->findProperty( "_arrSlot" );
+    const sw::PropertyInfo* pSlot = pType->findProperty( "_slots" );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_REQUIRE_TRUE( pSlot->_bIsContainer == SW_TRUE );
     SW_REQUIRE_NOT_NULL( pSlot->_container._pWrapper );
@@ -57,14 +57,14 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     SW_EXPECT_TRUE( pSlot->_container._pWrapper->asSequence()->isFixedSize() );
 
     sw::DisplayMetaSubject source;
-    source._arrSlot[0]  = 7;
-    source._arrSlot[1]  = 8;
-    source._arrSlot[2]  = 9;
-    source._arrPoint[1] = sw::float3( 1.0f, 2.0f, 3.0f );
+    source._slots[0]  = 7;
+    source._slots[1]  = 8;
+    source._slots[2]  = 9;
+    source._pointArray[1] = sw::float3( 1.0f, 2.0f, 3.0f );
     source._after       = 42;
     const auto isSame   = []( const sw::DisplayMetaSubject& subject )
     {
-        return subject._arrSlot[0] == 7 && subject._arrSlot[1] == 8 && subject._arrSlot[2] == 9 && subject._arrPoint[1]._z == 3.0f && subject._after == 42;
+        return subject._slots[0] == 7 && subject._slots[1] == 8 && subject._slots[2] == 9 && subject._pointArray[1]._z == 3.0f && subject._after == 42;
     };
 
     const sw::string       xml = sw::XMLSerializer::serialize( &source, *pType );

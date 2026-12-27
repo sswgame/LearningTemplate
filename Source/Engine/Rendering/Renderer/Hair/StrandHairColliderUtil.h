@@ -34,7 +34,7 @@ namespace sw
 
         /** @brief 후보 @p capsule 하나를 받습니다. 가득 찼으면 머리에서 겉이 가장 먼 것이 빠집니다. */
         void offer( const StrandHairCapsule& capsule );
-        /** @brief 쥔 캡슐을 가까운 차례로 @p outData 의 `_arrCapsule` · `_capsuleCount` 에 씁니다. */
+        /** @brief 쥔 캡슐을 가까운 차례로 @p outData 의 `_capsules` · `_capsuleCount` 에 씁니다. */
         void writeTo( StrandHairDrawData& outData ) const;
 
     private:

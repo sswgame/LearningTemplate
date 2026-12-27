@@ -51,10 +51,10 @@ namespace sw
         /**
          * @brief 쓰기 슬롯을 발행합니다. 포인터만 넘기고 이력을 적습니다.
          * @param bAllDirty    이번 발행이 배열 전부를 바꿨는지(이력에 "전부" 로 남습니다)
-         * @param listDirtyRun 전부가 아니면 직전 발행에 비해 바뀐 구간
+         * @param dirtyRuns 전부가 아니면 직전 발행에 비해 바뀐 구간
          * @return 발행본. 쓰기 슬롯이 없었으면 마지막 발행본 그대로입니다.
          */
-        shared_ptr<const vector<GPUInstance>> publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& listDirtyRun );
+        shared_ptr<const vector<GPUInstance>> publish( bool bAllDirty, const vector<GPUInstanceDirtyRange>& dirtyRuns );
 
         /**
          * @brief 부분 갱신 전에 쓰기 슬롯을 마지막 발행본에 맞춥니다.
@@ -73,7 +73,7 @@ namespace sw
             uint64                        _build{ 0 };
             size_t                        _size{ 0 }; ///< 이 발행의 배열 길이 — 따라잡기가 사이 발행 내내 있던 앞부분만 구간으로 맞춘다
             uint8                         _bAll{ SW_FALSE };
-            vector<GPUInstanceDirtyRange> _listRun;
+            vector<GPUInstanceDirtyRange> _runs;
         };
 
         /** @brief 링 슬롯 하나입니다. `_pList` 의 `use_count()` 가 곧 "누가 읽고 있나" 입니다. */
@@ -88,7 +88,7 @@ namespace sw
 
     private:
         /// @brief 슬롯들입니다. 늘기만 하고 `clear` 에서만 빕니다.
-        vector<Slot> _listSlot;
+        vector<Slot> _slots;
         /// @brief 이번 프레임에 짓는 슬롯입니다. 발행하면 비웁니다.
         shared_ptr<vector<GPUInstance>> _pWrite;
         /// @brief `_pWrite` 가 링의 몇 번째인지입니다.
@@ -98,6 +98,6 @@ namespace sw
         /// @brief 발행 번호입니다. 슬롯과 이력이 이 번호로 서로를 찾습니다.
         uint64 _publishCounter{ 0 };
         /// @brief 최근 발행들의 변경 구간입니다.
-        vector<PublishRecord> _listHistory;
+        vector<PublishRecord> _histories;
     };
 } // namespace sw

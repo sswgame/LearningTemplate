@@ -23,8 +23,8 @@ namespace sw
     TeleportTriggerComponent::TeleportTriggerComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
         , _bMatchFacing{ SW_TRUE }
-        , _listPendingArrival{}
-        , _listCrossed{}
+        , _pendingArrivals{}
+        , _crossedList{}
     {
         setOnce( false ); // 텔레포터는 들어올 때마다 옮긴다
     }
@@ -39,29 +39,29 @@ namespace sw
         const bool bNoDestination = pLink != nullptr ? pLink->hasExit() == false : _destination.isValid() == false;
         if ( bNoDestination )
             SW_LOG_ERROR_ID( "TeleportTrigger.NoDestination", "Teleport trigger '%#' has no destination - nothing is moved", owner.getName().c_str() );
-        _listPendingArrival.clear();
-        for ( const GameObjectHandle& arrived : _listArrival )
+        _pendingArrivals.clear();
+        for ( const GameObjectHandle& arrived : _arrivals )
         {
-            _listPendingArrival.push_back( PendingArrival{ arrived, nullopt } );
+            _pendingArrivals.push_back( PendingArrival{ arrived, nullopt } );
         }
     }
 
     void TeleportTriggerComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );
-        if ( _listApproach.empty() == false )
+        if ( _approaches.empty() == false )
         {
             if ( const SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
                 updateLinkCrossing( context, *pLink );
             else
                 updateButtonEntry( context );
         }
-        if ( _listArrival.empty() )
+        if ( _arrivals.empty() )
             return;
         // 텔레포트는 다음 물리 프레임의 시작에 바디로 가고 그 걸음이 겹침 진입을 낸다(틱 뒤). 도착 뒤 첫 틱에서 적은 번호보다 걸음이 돌았는데 진입이 없으면 볼륨 밖에 도착했다.
         const uint64             stepCount = context.getManager().getSubsystem<ScenePhysicsSubsystem>().getStepCount();
-        vector<GameObjectHandle> listOutside;
-        for ( PendingArrival& pending : _listPendingArrival )
+        vector<GameObjectHandle> outsideList;
+        for ( PendingArrival& pending : _pendingArrivals )
         {
             if ( pending._step.has_value() == false )
             {
@@ -70,16 +70,16 @@ namespace sw
             }
             const bool bMeasurable = stepCount > *pending._step || isMeasuredByDistance( pending._object );
             if ( bMeasurable && isInsideByDistance( pending._object ) == false )
-                listOutside.push_back( pending._object );
+                outsideList.push_back( pending._object );
         }
-        for ( const GameObjectHandle& arrived : _listArrival )
+        for ( const GameObjectHandle& arrived : _arrivals )
         {
-            const bool bPending     = VectorUtil::containsBy<&PendingArrival::_object>( _listPendingArrival, arrived );
+            const bool bPending     = VectorUtil::containsBy<&PendingArrival::_object>( _pendingArrivals, arrived );
             const bool bNewMeasured = bPending == false && isMeasuredByDistance( arrived );
             if ( bNewMeasured && isInsideByDistance( arrived ) == false )
-                listOutside.push_back( arrived );
+                outsideList.push_back( arrived );
         }
-        for ( const GameObjectHandle& outside : listOutside )
+        for ( const GameObjectHandle& outside : outsideList )
         {
             removeArrival( outside );
         }
@@ -89,14 +89,14 @@ namespace sw
     {
         const GameObjectManager& manager = context.getManager();
         const WorldOrigin&       origin  = manager.getWorldOrigin();
-        for ( size_t index = 0; index < _listApproach.size(); )
+        for ( size_t index = 0; index < _approaches.size(); )
         {
-            LinkApproach&               approach = _listApproach[index];
+            LinkApproach&               approach = _approaches[index];
             const GameObject* const     pObject  = manager.resolveGameObject( approach._object );
             const SceneComponent* const pRoot    = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
             {
-                VectorUtil::removeAtSwap( _listApproach, index );
+                VectorUtil::removeAtSwap( _approaches, index );
                 continue;
             }
             const float3 position    = pRoot->getWorldPosition();
@@ -104,7 +104,7 @@ namespace sw
             // 닫힌 링크는 넘지 않는다 — 열린 뒤 다시 지나야 한다(건너편이 없는데 옮기면 빈 세계에 선다)
             const bool bWalked = bTeleported == false && link.canCross();
             if ( bWalked && link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
-                _listCrossed.push_back( approach._object );
+                _crossedList.push_back( approach._object );
             approach._previousPosition = origin.toAbsolute( position );
             ++index;
         }
@@ -114,19 +114,19 @@ namespace sw
     void TeleportTriggerComponent::updateButtonEntry( TickContext& context )
     {
         const GameObjectManager& manager = context.getManager();
-        for ( const LinkApproach& approach : _listApproach )
+        for ( const LinkApproach& approach : _approaches )
         {
             const GameObject* const    pObject = manager.resolveGameObject( approach._object );
             const PawnComponent* const pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
             if ( pPawn != nullptr && pPawn->wasButtonTriggered( pPawn->findButton( _enterButton ) ) )
-                _listCrossed.push_back( approach._object );
+                _crossedList.push_back( approach._object );
         }
         deferCrossed( context );
     }
 
     void TeleportTriggerComponent::deferCrossed( TickContext& context )
     {
-        if ( _listCrossed.empty() )
+        if ( _crossedList.empty() )
             return;
         // 옮기기는 남의 오브젝트에 쓰므로 틱 뒤다.
         context.deferPostTickOnComponent( *this, []( TeleportTriggerComponent& self, GameObjectManager& postManager )
@@ -135,21 +135,21 @@ namespace sw
 
     void TeleportTriggerComponent::activateCrossed( GameObjectManager& manager )
     {
-        for ( const GameObjectHandle& handle : _listCrossed )
+        for ( const GameObjectHandle& handle : _crossedList )
         {
             // 옮긴 것만 지켜보기에서 뺀다 — 상자 링크는 떠난 자리를 다시 견주면 또 넘은 것으로 보인다.
             if ( activate( manager.resolveGameObject( handle ) ) )
-                VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, handle );
+                VectorUtil::removeSingleBy<&LinkApproach::_object>( _approaches, handle );
         }
-        _listCrossed.clear();
+        _crossedList.clear();
     }
 
     void TeleportTriggerComponent::onOwnerActiveInHierarchyChanged()
     {
         TriggerComponent::onOwnerActiveInHierarchyChanged();
-        _listArrival.clear();
-        _listPendingArrival.clear();
-        _listApproach.clear();
+        _arrivals.clear();
+        _pendingArrivals.clear();
+        _approaches.clear();
     }
 
     void TeleportTriggerComponent::onPropertyChanged( PropertyName propertyName )
@@ -157,9 +157,9 @@ namespace sw
         // 바탕이 다시 켜질 때 겹친 몸을 들이므로 옛 기록을 먼저 비운다.
         if ( propertyName == getActivePropertyName() )
         {
-            _listArrival.clear();
-            _listPendingArrival.clear();
-            _listApproach.clear();
+            _arrivals.clear();
+            _pendingArrivals.clear();
+            _approaches.clear();
         }
         TriggerComponent::onPropertyChanged( propertyName );
     }
@@ -180,28 +180,28 @@ namespace sw
         approach._object           = other.getHandle();
         approach._previousPosition = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
         (void)approach._teleportCursor.consume( *pRoot ); // 들어오기 전의 순간이동은 읽고 버린다
-        VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, approach._object );
-        _listApproach.push_back( approach );
+        VectorUtil::removeSingleBy<&LinkApproach::_object>( _approaches, approach._object );
+        _approaches.push_back( approach );
     }
 
     void TeleportTriggerComponent::onBodyExited( const GameObject& other )
     {
         removeArrival( other.getHandle() );
-        VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, other.getHandle() );
+        VectorUtil::removeSingleBy<&LinkApproach::_object>( _approaches, other.getHandle() );
     }
 
     void TeleportTriggerComponent::removeArrival( GameObjectHandle object )
     {
-        (void)VectorUtil::removeSingleSwap( _listArrival, object );
-        VectorUtil::removeSingleBy<&PendingArrival::_object>( _listPendingArrival, object ); // 기다림은 도착마다 하나다
+        (void)VectorUtil::removeSingleSwap( _arrivals, object );
+        VectorUtil::removeSingleBy<&PendingArrival::_object>( _pendingArrivals, object ); // 기다림은 도착마다 하나다
     }
 
     bool TeleportTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
         const GameObjectHandle handle = activator.getHandle();
-        if ( VectorUtil::contains( _listArrival, handle ) )
+        if ( VectorUtil::contains( _arrivals, handle ) )
         {
-            VectorUtil::removeSingleBy<&PendingArrival::_object>( _listPendingArrival, handle );
+            VectorUtil::removeSingleBy<&PendingArrival::_object>( _pendingArrivals, handle );
             return false; // 이 볼륨으로 도착해 아직 나가지 않았다 — 되돌려 보내지 않는다
         }
         GameObjectManager* const pManager = findMutableManager();
@@ -247,9 +247,9 @@ namespace sw
             return; // 꺼진 볼륨은 진입을 내지 않는다 — 다시 켜졌을 때 안에 있으면 들어온 것이다(트리거 계약)
         const GameObjectManager* const pManager = findManager();
         // 도착한 채 사라진 것의 표시를 남기지 않는다.
-        VectorUtil::removeIf( _listArrival, [pManager]( const GameObjectHandle& handle )
+        VectorUtil::removeIf( _arrivals, [pManager]( const GameObjectHandle& handle )
         { return pManager == nullptr || pManager->resolveGameObject( handle ) == nullptr; } );
-        if ( VectorUtil::addUnique( _listArrival, arrived ) )
-            _listPendingArrival.push_back( PendingArrival{ arrived, nullopt } );
+        if ( VectorUtil::addUnique( _arrivals, arrived ) )
+            _pendingArrivals.push_back( PendingArrival{ arrived, nullopt } );
     }
 } // namespace sw

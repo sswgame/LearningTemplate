@@ -2,7 +2,7 @@
  * @file AudioGraphViewModel.h
  * @brief 소리 그래프 창의 모델 — 고치는 그래프 사본, 고른 노드, 다음 그리기에서 위치를 정할 새 노드, 잇기 · 넣기 · 지우기 · 옮기기 · 이름 바꾸기 · 출력 고르기,
  *        저장(검사 통과할 때만), 미리 듣기 재생 id. ImGui 를 모릅니다.
- * @details 캔버스와 속성 그리드는 같은 모델(`AudioGraphDef` 사본)을 고친다. 연결의 기준은 받는 노드의 입력 이름 목록(`_listInput`)이고, 캔버스의 링크는
+ * @details 캔버스와 속성 그리드는 같은 모델(`AudioGraphDef` 사본)을 고친다. 연결의 기준은 받는 노드의 입력 이름 목록(`_inputs`)이고, 캔버스의 링크는
  *          그 목록을 그린 것뿐이다 — 링크 표를 따로 두면 두 표가 어긋난다. 노드마다 나가는 핀 하나와(소스가 아니면) 들어오는 핀 하나가 있고,
  *          들어오는 핀은 링크를 여럿 받는다(입력의 합). 정적 함수는 ImGui 에 의존하지 않아 EditorTest 가 테스트한다.
  *          패널(`AudioGraphPanel`)은 캔버스(imgui-node-editor) · 속성 그리드를 그리고 캔버스가 낸 id 를 넘기기만 한다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
@@ -89,20 +89,20 @@ namespace sw::editor
         /** @brief 이번 프레임에 데이터 위치를 캔버스에 넣을 노드면 true 입니다(새로 넣은 노드). */
         bool isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) >= _placingNode; } ///< 새 노드는 늘 뒤에 붙는다 — 놓을 첫 번호부터 끝까지(복제는 여럿)
         /** @brief 핀 id 를 풉니다. 모르는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& bOutInput ) const;
         /** @brief 출력 핀 @p fromPin 에서 입력 핀 @p toPin 으로 잇습니다. 규칙(소스 입력 · 겹침 · 고리)이 거절하면 false 입니다. */
         bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 종류 @p type 의 노드를 캔버스 자리 @p canvasPosition 에 넣고 고릅니다. 다음 캔버스 프레임이 그 자리에 놓는다. */
         bool addNode( AudioGraphNodeType type, const float2& canvasPosition );
         /**
-         * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(Ctrl+D · 붙여 넣기 — 정적 `duplicateNodes`). 한 편집으로 남기고 마지막 사본을 고릅니다.
+         * @brief 노드 @p names 을 @p offset 만큼 비켜 복제합니다(Ctrl+D · 붙여 넣기 — 정적 `duplicateNodes`). 한 편집으로 남기고 마지막 사본을 고릅니다.
          * @return 만든 노드 수입니다.
          */
-        uint32 duplicateNodes( const vector<hashed_string>& listName, const float2& offset );
+        uint32 duplicateNodes( const vector<hashed_string>& names, const float2& offset );
         /** @brief 캔버스 노드 id 를 노드 이름으로 바꿉니다(복사 버퍼는 이름을 둔다 — 지우면 번호가 당겨진다). 모르는 id 는 건너뜁니다. */
-        void collectNodeNames( const vector<uint32>& listNodeID, vector<hashed_string>& outListName ) const;
+        void collectNodeNames( const vector<uint32>& nodeIDs, vector<hashed_string>& outNames ) const;
         /** @brief 캔버스에서 지운 링크 · 노드를 지웁니다. 링크 먼저, 번호가 밀리지 않게 뒤 자리부터 지운다. 지운 노드가 있으면 고름 · 놓을 노드를 푼다. */
-        void applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID );
+        void applyDeletions( vector<uint32>& inoutLinkIDs, vector<uint32>& inoutNodeIDs );
         /** @brief 캔버스의 노드 위치 @p position 을 데이터에 싣습니다(놓는 중인 노드는 건너뛴다). */
         void recordNodePosition( uint32 nodeIndex, const float2& position );
         /** @brief 캔버스에서 고른 노드 id 를 고른 노드로 둡니다. */
@@ -119,7 +119,7 @@ namespace sw::editor
         void followSelectedRename( const hashed_string& previousName );
         /** @brief 처리 순서(노드 번호)를 셉니다. 그래프를 고친 뒤(`recordEdit` · 사본 바꿈)에만 다시 세고 아니면 지난 결과입니다. 링크가 깨졌으면 false 입니다. */
         [[nodiscard]] bool    refreshProcessingOrder();
-        const vector<uint32>& getProcessingOrder() const { return _listOrder; }
+        const vector<uint32>& getProcessingOrder() const { return _orders; }
 
         // ------------------------------------------------------------------------------
         // 4) 캔버스 편집 판단 — 노드 · 핀 · 연결 id, 잇기 · 노드 넣기 · 복제(그래프 값만 고친다, 실패한 변경은 모델을 바꾸지 않는다)
@@ -136,7 +136,7 @@ namespace sw::editor
         [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const { return _nodeIDs.findIndex( nodeID ); }
 
         /**
-         * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_listInput` 끝에 이름을 더한다).
+         * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_inputs` 끝에 이름을 더한다).
          * @return 받는 쪽이 소스 · 자기 자신 · 이미 이은 노드이거나 고리가 생기면 false 이고 모델은 그대로입니다.
          */
         [[nodiscard]] static bool connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex );
@@ -147,18 +147,18 @@ namespace sw::editor
          */
         [[nodiscard]] static bool addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex );
         /**
-         * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(언리얼 MetaSound · 그래프의 Duplicate). 값 · 클립은 같고 이름은 종류 이름 + 새 번호다.
+         * @brief 노드 @p names 을 @p offset 만큼 비켜 복제합니다(언리얼 MetaSound · 그래프의 Duplicate). 값 · 클립은 같고 이름은 종류 이름 + 새 번호다.
          * @details 입력은 복제한 노드끼리의 것만 새 이름으로 잇는다(바깥 노드에서 오던 입력은 버린다 — 사본이 원본 신호를 몰래 더하지 않게). 노드 수 상한이면 거기서 멈춘다.
          * @return 새 노드의 이름입니다(원본 순서).
          */
-        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
+        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& names, const float2& offset );
         /**
-         * @brief 노드 이름 @p listName 을 복사 버퍼 글로 씁니다. 이름마다 `<바이트 수>:<이름>` 이라 이름에 어떤 글자(`,` · 줄바꿈)가 있어도 다시 읽힌다.
+         * @brief 노드 이름 @p names 을 복사 버퍼 글로 씁니다. 이름마다 `<바이트 수>:<이름>` 이라 이름에 어떤 글자(`,` · 줄바꿈)가 있어도 다시 읽힌다.
          * @details 이름은 사용자가 그리드에서 고치는 글이다. 구분자로 이으면 그 글자가 든 이름이 둘로 쪼개져 엉뚱한 노드를 붙인다.
          */
-        [[nodiscard]] static string writeNodeNames( const vector<hashed_string>& listName );
-        /** @brief `writeNodeNames` 글을 이름 목록으로 읽습니다(비우고 채운다). 꼴이 틀리면 false 이고 @p outListName 은 빈다. */
-        [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outListName );
+        [[nodiscard]] static string writeNodeNames( const vector<hashed_string>& names );
+        /** @brief `writeNodeNames` 글을 이름 목록으로 읽습니다(비우고 채운다). 꼴이 틀리면 false 이고 @p outNames 은 빈다. */
+        [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outNames );
         /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. 같은 그래프는 늘 같은 자리에 놓는다. */
         static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 
@@ -187,7 +187,7 @@ namespace sw::editor
         static constexpr float32 kLayoutRowHeight   = 130.0f;
 
         /** @brief 핀 id 의 노드 번호와 방향입니다. 모르는 핀이면 false 입니다(소스 노드의 들어오는 핀 포함). */
-        [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& bOutInput ) const;
         /** @brief 링크 id 의 받는 노드와 입력 자리입니다. 지금 모델에 없는 링크면 false 입니다. */
         [[nodiscard]] bool tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const;
 
@@ -202,13 +202,13 @@ namespace sw::editor
     private:
         AudioGraphDef          _editGraph;         ///< 고치는 중인 그래프 사본(파일에서 읽음)
         EditorGraphNodeIDTable _nodeIDs;           ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
-        vector<uint32>         _listOrder;         ///< 처리 순서 버퍼
+        vector<uint32>         _orders;            ///< 처리 순서 버퍼
         SoundPlayingID         _previewID;         ///< 미리 듣기의 재생 id 다(0 = 없음).
         const utf8*            _pPendingEditLabel; ///< 아직 알리지 않은 편집의 되돌리기 이름(nullptr = 없음)
         ListSelection          _selectedNode;      ///< 고른 노드 번호(-1 = 없음)
         int32                  _pendingPlacedNode; ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
         int32                  _placingNode;       ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
-        uint8                  _bOrderStale  : 1;  ///< `_listOrder` 가 지금 그래프의 것이 아니다(고치거나 사본을 바꿨다)
+        uint8                  _bOrderStale  : 1;  ///< `_orders` 가 지금 그래프의 것이 아니다(고치거나 사본을 바꿨다)
         uint8                  _bOrderSorted : 1;  ///< 마지막으로 센 처리 순서가 성공했다(`_bOrderStale` 이 꺼졌을 때만 의미가 있다)
         [[maybe_unused]] uint8 _reserved     : 6;
     };

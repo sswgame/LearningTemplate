@@ -340,10 +340,10 @@ namespace sw
              *          `from_chars` 가 거부하게 합니다.
              * @return 숫자 부분이 남고 기수가 [2, 36] 이면 true
              */
-            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& outbNegative )
+            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& bOutNegative )
             {
                 string_view trimmed = StringUtil::trim( token );
-                outbNegative        = false;
+                bOutNegative        = false;
                 if ( trimmed.empty() )
                     return false;
 
@@ -353,7 +353,7 @@ namespace sw
                 }
                 else if ( bAllowNegative && trimmed.front() == '-' )
                 {
-                    outbNegative = true;
+                    bOutNegative = true;
                     trimmed.remove_prefix( 1 );
                 }
                 if ( trimmed.empty() )
@@ -409,25 +409,25 @@ namespace sw
         };
 
         /** @brief 패턴 마디 @p patternIndex 부터가 경로 마디 @p textIndex 부터에 모두 맞는지 봅니다. 마디 `**` 만 폴더를 넘습니다. */
-        bool matchesPathSegmentsInternal( const vector<string_view>& listPattern, size_t patternIndex, const vector<string_view>& listText, size_t textIndex )
+        bool matchesPathSegmentsInternal( const vector<string_view>& patterns, size_t patternIndex, const vector<string_view>& texts, size_t textIndex )
         {
-            while ( patternIndex < listPattern.size() )
+            while ( patternIndex < patterns.size() )
             {
-                if ( listPattern[patternIndex] == "**" )
+                if ( patterns[patternIndex] == "**" )
                 {
-                    for ( size_t skipIndex = textIndex; skipIndex <= listText.size(); ++skipIndex )
+                    for ( size_t skipIndex = textIndex; skipIndex <= texts.size(); ++skipIndex )
                     {
-                        if ( matchesPathSegmentsInternal( listPattern, patternIndex + 1, listText, skipIndex ) )
+                        if ( matchesPathSegmentsInternal( patterns, patternIndex + 1, texts, skipIndex ) )
                             return true;
                     }
                     return false;
                 }
-                if ( textIndex >= listText.size() || StringUtil::matchesWildcard( listPattern[patternIndex], listText[textIndex] ) == false )
+                if ( textIndex >= texts.size() || StringUtil::matchesWildcard( patterns[patternIndex], texts[textIndex] ) == false )
                     return false;
                 ++patternIndex;
                 ++textIndex;
             }
-            return textIndex == listText.size();
+            return textIndex == texts.size();
         }
     } // namespace
 
@@ -485,13 +485,13 @@ namespace sw
         inoutSecret.clear();
     }
 
-    void StringUtil::wipeSecret( vector<string>& inoutListSecret )
+    void StringUtil::wipeSecret( vector<string>& inoutSecrets )
     {
-        for ( string& secret : inoutListSecret )
+        for ( string& secret : inoutSecrets )
         {
             wipeSecret( secret );
         }
-        inoutListSecret.clear();
+        inoutSecrets.clear();
     }
 
     bool StringUtil::isNullOrEmpty( const utf8* pStr )
@@ -814,9 +814,9 @@ namespace sw
         return matchesPathSegmentsInternal( split( pattern, "/", kSplitDropEmpty ), 0, split( path, "/", kSplitDropEmpty ), 0 );
     }
 
-    bool StringUtil::matchesAnyPathPattern( const vector<string>& listPattern, string_view path )
+    bool StringUtil::matchesAnyPathPattern( const vector<string>& patterns, string_view path )
     {
-        for ( const string& pattern : listPattern )
+        for ( const string& pattern : patterns )
         {
             if ( matchesPathPattern( pattern, path ) )
                 return true;
@@ -901,19 +901,19 @@ namespace sw
         return wcschr( pStr, ch );
     }
 
-    bool StringUtil::tryParseBool( string_view token, bool& outbValue )
+    bool StringUtil::tryParseBool( string_view token, bool& bOutValue )
     {
         const string_view trimmed    = trim( token );
         const bool        bTrueToken = trimmed == "1" || equals( trimmed, "true", TextCase::IgnoreCase ) || equals( trimmed, "yes", TextCase::IgnoreCase ) || equals( trimmed, "on", TextCase::IgnoreCase );
         if ( bTrueToken )
         {
-            outbValue = true;
+            bOutValue = true;
             return true;
         }
         const bool bFalseToken = trimmed == "0" || equals( trimmed, "false", TextCase::IgnoreCase ) || equals( trimmed, "no", TextCase::IgnoreCase ) || equals( trimmed, "off", TextCase::IgnoreCase );
         if ( bFalseToken )
         {
-            outbValue = false;
+            bOutValue = false;
             return true;
         }
         return false;
@@ -937,29 +937,29 @@ namespace sw
 
     vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitParams params )
     {
-        vector<string_view> listToken;
-        forEachToken( text, separators, params, [&listToken]( string_view token )
-        { listToken.push_back( token ); } );
-        return listToken;
+        vector<string_view> tokens;
+        forEachToken( text, separators, params, [&tokens]( string_view token )
+        { tokens.push_back( token ); } );
+        return tokens;
     }
 
     vector<string> StringUtil::splitToStrings( string_view text, string_view separators, StringSplitParams params )
     {
-        vector<string> listToken;
-        forEachToken( text, separators, params, [&listToken]( string_view token )
-        { listToken.emplace_back( token ); } );
-        return listToken;
+        vector<string> tokens;
+        forEachToken( text, separators, params, [&tokens]( string_view token )
+        { tokens.emplace_back( token ); } );
+        return tokens;
     }
 
     vector<string> StringUtil::splitQuotedTokens( string_view line )
     {
         // 줄에는 비밀 인자(개발 명령의 비밀번호)가 들 수 있다. 목록 · 낱말이 늘며 옮긴 사본은 지울 수 없으므로 크기를 먼저 잡아 늘지 않게 한다.
-        const vector<string_view> listView = split( line, " \t\r\n", { ._bDropEmpty = true, ._quote = '"' } );
-        vector<string>            listToken;
-        listToken.reserve( listView.size() );
-        for ( const string_view token : listView )
+        const vector<string_view> views = split( line, " \t\r\n", { ._bDropEmpty = true, ._quote = '"' } );
+        vector<string>            tokens;
+        tokens.reserve( views.size() );
+        for ( const string_view token : views )
         {
-            string& word = listToken.emplace_back(); // `""` 는 따옴표를 빼면 빈 낱말 하나다
+            string& word = tokens.emplace_back(); // `""` 는 따옴표를 빼면 빈 낱말 하나다
             word.reserve( token.size() );
             for ( const utf8 character : token )
             {
@@ -967,7 +967,7 @@ namespace sw
                     word += character;
             }
         }
-        return listToken;
+        return tokens;
     }
 
     bool StringUtil::parseExactFloats( string_view text, string_view separators, float32* pOutValue, uint32 count )
@@ -1017,9 +1017,9 @@ namespace sw
         return StringUtilInternal::parseSignedInteger<int32, uint32>( token, base, MathUtil::kMinInt32, MathUtil::kMaxInt32, outValue );
     }
 
-    bool StringUtil::parseIntList( string_view text, string_view separators, vector<int32>& outListValue )
+    bool StringUtil::parseIntList( string_view text, string_view separators, vector<int32>& outValues )
     {
-        outListValue.clear();
+        outValues.clear();
         bool bValid = true;
         forEachToken( text, separators, [&]( string_view token )
         {
@@ -1029,7 +1029,7 @@ namespace sw
                 bValid = false;
                 return false;
             }
-            outListValue.push_back( value );
+            outValues.push_back( value );
             return true;
         } );
         return bValid;
@@ -1150,10 +1150,10 @@ namespace sw
         return tryDecodeUTF8( text, offset, outCodepoint ) && offset == text.size();
     }
 
-    void StringUtil::utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit, UTF16Plane plane )
+    void StringUtil::utf8ToUTF16Units( string_view text, vector<uint16>& outUnits, UTF16Plane plane )
     {
         using Internal = StringUtilInternal;
-        outListUnit.clear();
+        outUnits.clear();
         size_t offset = 0;
         while ( offset < text.size() )
         {
@@ -1161,7 +1161,7 @@ namespace sw
             (void)tryDecodeUTF8( text, offset, codepoint ); // 잘못된 시퀀스면 U+FFFD 다
             if ( plane == UTF16Plane::BasicPlaneOnly && codepoint >= CharUtil::kSurrogatePairFirst )
                 codepoint = CharUtil::kReplacementCodepoint;
-            Internal::appendUTF16Units( outListUnit, codepoint );
+            Internal::appendUTF16Units( outUnits, codepoint );
         }
     }
 
@@ -1218,10 +1218,10 @@ namespace sw
             }
             // 잘못된 바이트 하나를 `\xNN` 으로. 디코더가 몇 바이트를 묶었든 첫 바이트만 적고 한 바이트 간다 — 뒤 바이트가 올바른 글자의 시작일 수 있다.
             const uint8 byte = static_cast<uint8>( text[position] );
-            utf8        arrDigit[2]{};
-            CharUtil::writeHexDigits( arrDigit, byte, 2, HexCase::Upper );
+            utf8        digitArray[2]{};
+            CharUtil::writeHexDigits( digitArray, byte, 2, HexCase::Upper );
             result.append( "\\x" );
-            result.append( arrDigit, 2 );
+            result.append( digitArray, 2 );
             ++position;
         }
         return result;
@@ -1295,14 +1295,14 @@ namespace sw
             const utf8 shortEscape = Internal::getShortEscape( static_cast<utf8>( byte ) );
             if ( shortEscape != 0 )
             {
-                const utf8 arrEscape[2]{ '\\', shortEscape };
-                pAppend( pContext, string_view{ arrEscape, 2 } );
+                const utf8 escapes[2]{ '\\', shortEscape };
+                pAppend( pContext, string_view{ escapes, 2 } );
             }
             else
             {
-                utf8 arrEscape[6]{ '\\', 'u', '0', '0', 0, 0 };
-                CharUtil::writeHexDigits( arrEscape + 4, byte, 2, HexCase::Lower );
-                pAppend( pContext, string_view{ arrEscape, 6 } );
+                utf8 escapes[6]{ '\\', 'u', '0', '0', 0, 0 };
+                CharUtil::writeHexDigits( escapes + 4, byte, 2, HexCase::Lower );
+                pAppend( pContext, string_view{ escapes, 6 } );
             }
             ++offset;
             runBegin = offset;

@@ -41,21 +41,21 @@ namespace
             SW_EXPECT_TRUE( clip->compressFrom( test::PlayableTestUtil::makeChainRawClip( *_skeleton, 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
             _clip = std::move( clip );
 
-            vector<MeshVertex> listVertex( 3u );
-            for ( size_t index = 0; index < listVertex.size(); ++index )
+            vector<MeshVertex> vertices( 3u );
+            for ( size_t index = 0; index < vertices.size(); ++index )
             {
-                listVertex[index]._arrPosition[0] = static_cast<float32>( index % 2u );
-                listVertex[index]._arrPosition[1] = static_cast<float32>( index );
-                listVertex[index]._arrNormal[2]   = 1.0f;
+                vertices[index]._positionArray[0] = static_cast<float32>( index % 2u );
+                vertices[index]._positionArray[1] = static_cast<float32>( index );
+                vertices[index]._normalArray[2]   = 1.0f;
             }
-            SW_EXPECT_TRUE( _mesh->setGeometryWithTangents( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
-            vector<MeshSkinVertex> listSkin( 3u );
-            for ( MeshSkinVertex& skin : listSkin )
+            SW_EXPECT_TRUE( _mesh->setGeometryWithTangents( std::move( vertices ), vector<uint32>{ 0, 1, 2 } ) );
+            vector<MeshSkinVertex> skins( 3u );
+            for ( MeshSkinVertex& skin : skins )
             {
-                skin._arrJoint[0]  = 1;
-                skin._arrWeight[0] = 1.0f;
+                skin._jointArray[0]  = 1;
+                skin._weights[0] = 1.0f;
             }
-            SW_EXPECT_TRUE( _mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            SW_EXPECT_TRUE( _mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
         }
 
         shared_ptr<Mesh> find( AnimationCrowd& crowd, SkinningMethod skinningMethod = SkinningMethod::Linear ) const
@@ -97,15 +97,15 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNo
     SW_EXPECT_TRUE( rig.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
 
     AnimationCrowdVertexAnimationFixture badJointRig;
-    vector<MeshSkinVertex>           listSkin( 3u );
-    for ( MeshSkinVertex& skin : listSkin )
+    vector<MeshSkinVertex>           skins( 3u );
+    for ( MeshSkinVertex& skin : skins )
     {
-        skin._arrJoint[0]  = 5; // 바인드는 본 둘이다
-        skin._arrWeight[0] = 1.0f;
+        skin._jointArray[0]  = 5; // 바인드는 본 둘이다
+        skin._weights[0] = 1.0f;
     }
     // 메시가 바인드 밖 관절을 거절해 스킨 없는 메시가 되므로 베이커는 건너뛴다.
     SW_EXPECT_LOG( "Mesh.MeshSkinMismatch" );
-    SW_EXPECT_FALSE( badJointRig._mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+    SW_EXPECT_FALSE( badJointRig._mesh->setSkin( std::move( skins ), MeshSkinBinding::makeIdentity( 2u ) ) );
     SW_EXPECT_LOG( "MeshVertexAnimationBaker.VertexAnimationBakeSkipped" );
     SW_EXPECT_LOG( "AnimationCrowd.VertexAnimationUnavailable" );
     SW_EXPECT_TRUE( badJointRig.find( crowd ) == nullptr );

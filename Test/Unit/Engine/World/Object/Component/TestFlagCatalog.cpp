@@ -82,26 +82,26 @@ SW_TEST_CASE( FlagTableTest, PackFlagsAreUndeclared )
 {
     SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "flagTableMod.shared" ) ).has_value() );
     FlagCatalog        modTable;
-    vector<FlagName> listAdded;
+    vector<FlagName> addedList;
     SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Flags><Flag name="flagTableMod.zeta"/><Flag name="flagTableMod.shared"/><Flag name="flagTableMod.alpha"/></Flags>)xml", "mod pack" ) );
-    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listAdded.size() );
+    SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &addedList ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, addedList.size() );
 
-    vector<FlagName> listAll;
-    FlagRegistry::collectAll( listAll );
-    for ( size_t index = 1; index < listAll.size(); ++index )
+    vector<FlagName> allList;
+    FlagRegistry::collectAll( allList );
+    for ( size_t index = 1; index < allList.size(); ++index )
     {
-        SW_EXPECT_TRUE( StringUtil::compare( listAll[index - 1].getString(), listAll[index].getString(), TextCase::IgnoreCase ) < 0 );
+        SW_EXPECT_TRUE( StringUtil::compare( allList[index - 1].getString(), allList[index].getString(), TextCase::IgnoreCase ) < 0 );
     }
 
-    for ( const FlagName& flag : listAdded )
+    for ( const FlagName& flag : addedList )
     {
         SW_EXPECT_TRUE( FlagRegistry::remove( flag ).has_value() );
     }
     SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableMod.zeta" ) );
     SW_EXPECT_FALSE( FlagRegistry::isDeclared( "flagTableMod.alpha" ) );
     SW_EXPECT_TRUE( FlagRegistry::isDeclared( "flagTableMod.shared" ) );
-    SW_EXPECT_FALSE( FlagRegistry::remove( listAdded[0] ).has_value() );
+    SW_EXPECT_FALSE( FlagRegistry::remove( addedList[0] ).has_value() );
 }
 
 SW_TEST_FILE_END()

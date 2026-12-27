@@ -311,7 +311,7 @@ namespace sw
             if ( scope._sampledFrames == 0 || nanos < scope._minNanos )
                 scope._minNanos = nanos;
             scope._maxNanos = MathUtil::max( nanos, scope._maxNanos );
-            ++scope._arrBucket[getBucketOf( nanos )];
+            ++scope._buckets[getBucketOf( nanos )];
             ++scope._sampledFrames;
         }
         _frameCount.fetch_add( 1, std::memory_order_relaxed );
@@ -331,7 +331,7 @@ namespace sw
         uint64       cumulative = 0;
         for ( uint32 bucket = 0; bucket < kBucketCount; ++bucket )
         {
-            cumulative += scope._arrBucket[bucket];
+            cumulative += scope._buckets[bucket];
             if ( cumulative >= rank )
                 return getBucketLowerNanos( bucket );
         }
@@ -356,9 +356,9 @@ namespace sw
         SW_LOG_INFO_ID( "FrameProfilerSubsystem.Frames", "[Profile] ===== %# — %# frames =====", pTitle != nullptr ? pTitle : "", frames );
         SW_LOG_INFO_ID( "FrameProfilerSubsystem.AvgUsP50Us", "[Profile] %#  avg_us   p50_us   p99_us   min_us   max_us   per_frame", nameColumn.c_str() );
 
-        vector<FrameProfileScopeSummary> listSummary;
-        collectScopeSummaries( listSummary );
-        for ( const FrameProfileScopeSummary& summary : listSummary )
+        vector<FrameProfileScopeSummary> summaries;
+        collectScopeSummaries( summaries );
+        for ( const FrameProfileScopeSummary& summary : summaries )
         {
             // 시간이 0 인 구간은 순수 카운터(SW_PROFILE_COUNT)다. 시간 열은 의미가 없다.
             padRight( nameColumn, summary._name.c_str(), kScopeNameColumnWidth );
@@ -368,7 +368,7 @@ namespace sw
 #endif
     }
 
-    void FrameProfilerSubsystem::collectScopeSummaries( vector<FrameProfileScopeSummary>& outListSummary ) const
+    void FrameProfilerSubsystem::collectScopeSummaries( vector<FrameProfileScopeSummary>& outSummaries ) const
     {
         const auto toMicro = []( uint64 nanos )
         { return static_cast<int64>( nanos / constant::time::kNanosecondsPerMicrosecond ); };
@@ -390,7 +390,7 @@ namespace sw
             summary._minMicro         = toMicro( scope._minNanos );
             summary._maxMicro         = toMicro( scope._maxNanos );
             summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * kProfileTenthScale ) / scope._sampledFrames );
-            outListSummary.push_back( std::move( summary ) );
+            outSummaries.push_back( std::move( summary ) );
         }
     }
 
@@ -412,7 +412,7 @@ namespace sw
             scope._minNanos      = 0;
             scope._maxNanos      = 0;
             scope._sampledFrames = 0;
-            Memory::set( scope._arrBucket, 0, sizeof( scope._arrBucket ) );
+            Memory::set( scope._buckets, 0, sizeof( scope._buckets ) );
         }
         _frameCount.store( 0, std::memory_order_relaxed );
     }
@@ -483,8 +483,8 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( FrameProfilerSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();
-        static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
+        static constexpr const utf8* kDependencies[] = { FrameProfilerSubsystem::kSubsystemName };
+        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kDependencies, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
         { ProfilerBackend::shutdown(); } ) ) );
     } );
 } // namespace sw

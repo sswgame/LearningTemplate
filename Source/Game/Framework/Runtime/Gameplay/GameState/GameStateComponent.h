@@ -125,7 +125,7 @@ namespace sw
         const LandRegistry&       getLand() const { return _land; }
 
         /** @brief 이번 틱에 시계가 넘은 경계 목록입니다. 읽기만 하며, 다음 틱 처음에 비웁니다. */
-        const vector<WorldClockEvent>& getClockEvents() const { return _listClockEvent; }
+        const vector<WorldClockEvent>& getClockEvents() const { return _clockEvents; }
 
         /** @brief 날씨 카탈로그로 열었으면 날씨이고, 아니면 nullptr 입니다 — 날씨를 선택으로 빌리는 키트(`T*`)에 넘긴다. */
         [[nodiscard]] WeatherState* findWeather() { return _weatherCatalog.findBound() != nullptr ? &_weather : nullptr; }
@@ -199,7 +199,7 @@ namespace sw
         PROPERTY( RuntimeState )
         LandRegistry _land{}; ///< 공유 땅. 격자와 배치 키트가 셀을 얻어 쓴다(상태는 제 값 코덱 `LandRegistry::serializeState`)
         PROPERTY( Transient )
-        vector<WorldClockEvent> _listClockEvent;
+        vector<WorldClockEvent> _clockEvents;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 열리기 전에 받은 복원 바이트 · 열림 · 새 판
         PROPERTY( Category = "Open", DisplayName = "Open Settings", Tooltip = "Clock, weather seed and shared land used when Open At Begin Play opens the state; the land origin is relative to this object's position" )

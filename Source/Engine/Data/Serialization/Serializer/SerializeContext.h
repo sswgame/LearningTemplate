@@ -23,7 +23,7 @@ namespace sw
     class SW_API SerializeContext
     {
     public:
-        using BinaryWriteFunction = Delegate<void( const void* pValuePointer, vector<uint8>& outListBuffer )>;
+        using BinaryWriteFunction = Delegate<void( const void* pValuePointer, vector<uint8>& outBuffers )>;
         using BinaryReadFunction  = Delegate<bool( void* pValuePointer, const uint8* pData, size_t size, size_t& offset )>;
 
         using TextWriteFunction = Delegate<string( const void* pValuePointer )>;
@@ -57,7 +57,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 목적 @p purpose 의 빈 문맥(핸들러 없음)을 만듭니다. 내장 핸들러가 필요하면 `getDefault` · `deriveFromDefault` 를 씁니다. */
         explicit SerializeContext( SerializePurpose purpose ) noexcept
-            : _mapHandler{}
+            : _handlerMap{}
             , _pBuiltinHandlers{}
             , _pTypeRegistry{ nullptr }
             , _pOuterInstance{ nullptr }
@@ -238,11 +238,11 @@ namespace sw
         }
 
         /**
-         * @brief 파일에 적힌 타입 이름 @p writtenName 으로 팩토리가 소유 포인터 인스턴스를 만들고, 그 타입을 @p outType 에 둡니다.
+         * @brief 파일에 적힌 타입 이름 @p writtenName 으로 팩토리가 소유 포인터 인스턴스를 만들고, 그 타입을 @p pOutType 에 둡니다.
          * @details 이름은 찾기만 한다(`hashed_string::findInterned`). 파일의 이름을 intern 하면 전역 이름 표가 파일 크기만큼 는다.
-         *          모르는 타입이거나 팩토리가 없거나 만들지 못하면 nullptr 이고 @p outType 도 nullptr 이다.
+         *          모르는 타입이거나 팩토리가 없거나 만들지 못하면 nullptr 이고 @p pOutType 도 nullptr 이다.
          */
-        void* createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const;
+        void* createOwnedPointer( string_view writtenName, const TypeInfo*& pOutType ) const;
 
         /** @brief 인스턴스의 런타임 TypeInfo 입니다. 조회 함수를 설정하지 않았거나 함수가 건너뛰기로 답하면 nullptr 입니다. */
         const TypeInfo* findRuntimeTypeInfo( const void* pInstance ) const
@@ -308,14 +308,14 @@ namespace sw
         };
         /**
          * @brief 내장형 처리기의 색인 표입니다. 내장형 처리기를 등록한 문맥만 갖고, 등록한 내장형만 칸을 둔다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
-         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_mapHandler`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
+         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_handlerMap`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
          */
         struct BuiltinHandlerTable;
         /** @brief @p typeName 의 처리기 칸입니다. 내장형이면 색인 표(없으면 만들고, 사본과 나누고 있으면 떼어 낸다), 그 밖은 이름 맵의 칸(없으면 더한다)입니다. */
         HandlerSlot& editHandlerSlot( const hashed_string& typeName );
 
     private:
-        unordered_map<hashed_string, HandlerSlot> _mapHandler; ///< 내장형이 아닌 이름의 처리기
+        unordered_map<hashed_string, HandlerSlot> _handlerMap; ///< 내장형이 아닌 이름의 처리기
         shared_ptr<BuiltinHandlerTable>           _pBuiltinHandlers;
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };

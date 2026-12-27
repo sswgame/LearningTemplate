@@ -387,7 +387,7 @@ namespace sw
         /** @brief 타입 처리 테이블입니다. 행 수 · 순서가 `GlobalVariableType` 과 어긋나면 컴파일되지 않는다(`EnumArray::makeKeyed`). */
         struct GlobalVariableTypeTable
         {
-            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kArrRow = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeKeyed( {
+            static constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps> kRows = EnumArray<GlobalVariableType, GlobalVariableTypeOps>::makeKeyed( {
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<bool>>( GlobalVariableType::Boolean, "Bool" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<int32>>( GlobalVariableType::Int32, "Int32" ),
                 makeGlobalVariableTypeRow<GlobalVariableScalarOps<float32>>( GlobalVariableType::Float, "Float" ),
@@ -400,7 +400,7 @@ namespace sw
             static bool isValidType( GlobalVariableType type ) { return static_cast<size_t>( type ) < kEnumCount<GlobalVariableType>; }
 
             /** @brief @p type 의 행입니다. 등록이 범위 밖 타입을 거절하므로 등록된 변수의 타입은 늘 범위 안이다. */
-            static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kArrRow[type]; }
+            static const GlobalVariableTypeOps& getRow( GlobalVariableType type ) { return kRows[type]; }
         };
     } // namespace
 
@@ -622,13 +622,13 @@ namespace sw
 
         // 파싱이 끝난 뒤 등록되는 변수(모듈이 선언한 것)가 보류값을 꺼낼 수 있도록 파서를 잡아 둔다.
         // 표는 잠금 안에서 훑어 사본으로 들고, 커맨드라인 관리자는 잠금 밖에서 부른다(잠금은 잎 잠금, 결정 5-3).
-        vector<GlobalVariableInfo*> listInfo;
+        vector<GlobalVariableInfo*> infos;
         {
             ScopedLock<shared_mutex> lock{ _mutex };
             _pCommandLine = pCommandLineManager;
-            collectVariablesLocked( listInfo );
+            collectVariablesLocked( infos );
         }
-        for ( GlobalVariableInfo* pInfo : listInfo )
+        for ( GlobalVariableInfo* pInfo : infos )
         {
             GlobalVariableTypeTable::getRow( pInfo->_type )._addCommandLineArgument( *pCommandLineManager, *pInfo );
         }
@@ -648,23 +648,23 @@ namespace sw
         // 표는 잠금 안에서 사본으로 훑고, 값 읽기 · 변경 알림(콜백)은 잠금 밖에서 한다. 콜백이 이 관리자를 다시 부르면 같은 잠금에 멈추기 때문이다.
         // 놓은 뒤 쓰는 포인터는 등록 해제가 방송 중에 오지 않아야 유효하다(`ScopedGlobalVariableBroadcast` 가 단언한다).
         const ScopedGlobalVariableBroadcast broadcast{ _broadcastCount };
-        vector<GlobalVariableInfo*>         listInfo;
-        collectVariables( listInfo );
-        vector<pair<string, string>> listPendingText;
-        for ( GlobalVariableInfo* const pInfo : listInfo )
+        vector<GlobalVariableInfo*>         infos;
+        collectVariables( infos );
+        vector<pair<string, string>> pendingTexts;
+        for ( GlobalVariableInfo* const pInfo : infos )
         {
             expected<bool, string> applied = GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo );
             if ( applied.has_value() == false )
-                listPendingText.emplace_back( pInfo->_name, std::move( applied ).error() );
+                pendingTexts.emplace_back( pInfo->_name, std::move( applied ).error() );
             else if ( *applied )
                 pInfo->notifyValueChanged();
         }
-        if ( listPendingText.empty() )
+        if ( pendingTexts.empty() )
             return;
         ScopedLock<shared_mutex> lock{ _mutex };
-        for ( auto& [name, text] : listPendingText )
+        for ( auto& [name, text] : pendingTexts )
         {
-            _mapPendingEnumText[name] = std::move( text );
+            _pendingEnumTextMap[name] = std::move( text );
         }
     }
 
@@ -684,7 +684,7 @@ namespace sw
         }
 
         UniqueLock<shared_mutex> lock{ _mutex };
-        if ( ContainerUtil::find( _mapVariable, desc._name ) != _mapVariable.end() )
+        if ( ContainerUtil::find( _variableMap, desc._name ) != _variableMap.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
             RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Global variable", desc._name, nullptr, DuplicateNamePolicy::Reject );
@@ -709,7 +709,7 @@ namespace sw
         pInfo->_pEnumTextParser              = desc._type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
 
         GlobalVariableInfo* pInserted = pInfo.get();
-        _mapVariable.emplace( stringName, std::move( pInfo ) );
+        _variableMap.emplace( stringName, std::move( pInfo ) );
         _registrationGeneration.fetch_add( 1, std::memory_order_release );
         const CommandLine* pCommandLine = _pCommandLine;
         lock.unlock(); // 잠금은 잎이다. 명령줄 조회 · 값 쓰기 · 변경 콜백 · 경고 로그는 놓은 뒤에 한다
@@ -754,7 +754,7 @@ namespace sw
         // 방송(updateFromCommandLine · resetAllToDefault)은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 지우면 해제된 칸을 쓴다.
         SW_LOG_ASSERT( _broadcastCount.load() == 0, "unregisterVariablesByModule( %# ) called while variables are being broadcast (from a value-changed callback or another thread)", moduleName );
         UniqueLock<shared_mutex> lock{ _mutex };
-        ContainerUtil::removeIf( _mapVariable, [moduleName]( const auto& entry )
+        ContainerUtil::removeIf( _variableMap, [moduleName]( const auto& entry )
         { return string_view{ entry.second->_moduleName } == moduleName; } );
         // 지운 것이 없어도 올린다 — 언로드는 드물고, 캐시한 포인터를 버리게 하는 쪽이 안전하다.
         _registrationGeneration.fetch_add( 1, std::memory_order_release );
@@ -792,10 +792,10 @@ namespace sw
     {
         // 1단계: unique_lock 안에서 값만 직접 되돌리고, 부를 콜백 목록을 모은다
         const ScopedGlobalVariableBroadcast                              broadcast{ _broadcastCount };
-        vector<pair<GlobalVariableChangedDelegate, GlobalVariableInfo*>> listPendingCallback;
+        vector<pair<GlobalVariableChangedDelegate, GlobalVariableInfo*>> pendingCallbacks;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            for ( auto& [name, info] : _mapVariable )
+            for ( auto& [name, info] : _variableMap )
             {
                 if ( info->_pData == nullptr )
                     continue;
@@ -803,12 +803,12 @@ namespace sw
                 GlobalVariableTypeTable::getRow( info->_type )._writeDefault( *info );
 
                 if ( info->_onValueChanged.isBound() )
-                    listPendingCallback.push_back( { info->_onValueChanged.get(), info.get() } );
+                    pendingCallbacks.push_back( { info->_onValueChanged.get(), info.get() } );
             }
         } // unique_lock 해제
 
         // 2단계: 락 밖에서 콜백을 부른다(재진입 안전)
-        for ( auto& [delegate, pInfo] : listPendingCallback )
+        for ( auto& [delegate, pInfo] : pendingCallbacks )
         {
             delegate( pInfo );
         }
@@ -822,14 +822,14 @@ namespace sw
     bool GlobalVariableManager::applyPendingEnumText()
     {
         // 표는 잠금 안에서 통째로 넘겨받는다. 쓰기(updateFromCommandLine)가 잠금 안이므로 읽기도 그래야 한다.
-        unordered_map<string, string> mapPendingEnumText;
+        unordered_map<string, string> pendingEnumTextMap;
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            mapPendingEnumText = std::move( _mapPendingEnumText );
-            _mapPendingEnumText.clear();
+            pendingEnumTextMap = std::move( _pendingEnumTextMap );
+            _pendingEnumTextMap.clear();
         }
         bool bAllApplied{ true };
-        for ( const auto& [name, text] : mapPendingEnumText )
+        for ( const auto& [name, text] : pendingEnumTextMap )
         {
             GlobalVariableInfo*  pInfo  = findVariable( name );
             const expected<void> result = pInfo != nullptr ? pInfo->setValueFromCommandLine( text )
@@ -845,8 +845,8 @@ namespace sw
     GlobalVariableInfo* GlobalVariableManager::findVariable( string_view name )
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     iter = ContainerUtil::find( _mapVariable, name );
-        if ( iter != _mapVariable.end() )
+        const auto                     iter = ContainerUtil::find( _variableMap, name );
+        if ( iter != _variableMap.end() )
             return iter->second.get();
         return nullptr;
     }
@@ -854,7 +854,7 @@ namespace sw
     GlobalVariableInfo* GlobalVariableManager::findVariableByStorage( const void* pData )
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        for ( const auto& [name, pInfo] : _mapVariable )
+        for ( const auto& [name, pInfo] : _variableMap )
         {
             if ( pInfo->_pData == pData )
                 return pInfo.get();
@@ -862,19 +862,19 @@ namespace sw
         return nullptr;
     }
 
-    void GlobalVariableManager::collectVariables( vector<GlobalVariableInfo*>& outListVariable ) const
+    void GlobalVariableManager::collectVariables( vector<GlobalVariableInfo*>& outVariables ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        collectVariablesLocked( outListVariable );
+        collectVariablesLocked( outVariables );
     }
 
-    void GlobalVariableManager::collectVariablesLocked( vector<GlobalVariableInfo*>& outListVariable ) const
+    void GlobalVariableManager::collectVariablesLocked( vector<GlobalVariableInfo*>& outVariables ) const
     {
-        outListVariable.clear();
-        outListVariable.reserve( _mapVariable.size() );
-        for ( const auto& [name, pInfo] : _mapVariable )
+        outVariables.clear();
+        outVariables.reserve( _variableMap.size() );
+        for ( const auto& [name, pInfo] : _variableMap )
         {
-            outListVariable.push_back( pInfo.get() );
+            outVariables.push_back( pInfo.get() );
         }
     }
 

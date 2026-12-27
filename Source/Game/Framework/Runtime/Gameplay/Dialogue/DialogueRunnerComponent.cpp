@@ -65,13 +65,13 @@ namespace sw
         : Component{ owner }
         , _bPostSubtitles{ SW_FALSE }
         , _graph{}
-        , _listCompiled{}
+        , _compiledList{}
         , _pFlags{ nullptr }
         , _world{}
         , _pSubtitleSinkOverride{ nullptr }
         , _currentSpeaker{}
         , _currentText{}
-        , _listCurrentChoice{}
+        , _currentChoices{}
         , _onLine{}
         , _onChoices{}
         , _onEvent{}
@@ -90,7 +90,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _checkRandom.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _checkSeed ).getValue(), DialogueRunnerComponentInternal::kCheckSalt ) );
-        if ( _graph._listNode.empty() )
+        if ( _graph._nodes.empty() )
             loadGraphFromPath();
         (void)_restore.open( *this );
         _usedSubscription = InteractableComponent::registerCompleted<&DialogueRunnerComponent::handleUsed>( *this ); // 상호작용이 없는 러너는 코드 · 콘솔이 연다
@@ -131,7 +131,7 @@ namespace sw
         _currentSpeakerID = kDialogueNoSpeaker;
         _currentSpeaker.clear();
         _currentText.clear();
-        _listCurrentChoice.clear();
+        _currentChoices.clear();
         if ( pNode != nullptr )
         {
             showNode( *pNode );
@@ -182,11 +182,11 @@ namespace sw
 
     bool DialogueRunnerComponent::compileGraph()
     {
-        _listCompiled.clear();
+        _compiledList.clear();
         const string_view           sourceName = _graphPath.empty() ? string_view{ "DialogueRunner" } : string_view{ _graphPath };
         bool                        bValid     = true;
         const ConditionNameResolver names      = GameFlags::makeNameResolver(); // Branch 는 팩의 플래그 표에 선언된 플래그만 읽는다
-        for ( const DialogueAssetNode& node : _graph._listNode )
+        for ( const DialogueAssetNode& node : _graph._nodes )
         {
             const bool bBranch = node._type == DialogueAssetNodeType::Branch;
             const bool bAction = node._type == DialogueAssetNodeType::Action;
@@ -198,12 +198,12 @@ namespace sw
                 bValid = ConditionExpr::compile( node._condition, sourceName, compiled._condition, names ) && bValid;
             else if ( node._actionCommand.empty() == false )
                 bValid = GameActionCall::compileText( node._actionCommand, sourceName, compiled._action ) && bValid;
-            _listCompiled.push_back( std::move( compiled ) );
+            _compiledList.push_back( std::move( compiled ) );
         }
         if ( bValid == false )
         {
             _graph = DialogueGraphAsset{};
-            _listCompiled.clear();
+            _compiledList.clear();
         }
         return bValid;
     }
@@ -227,7 +227,7 @@ namespace sw
 
     bool DialogueRunnerComponent::startDialogue( uint32 startNodeID )
     {
-        if ( _graph._listNode.empty() )
+        if ( _graph._nodes.empty() )
         {
             SW_LOG_WARNING_ID( "DialogueRunnerComponent.DialogueRunnerNoValidNodes", "DialogueRunner: No valid nodes in graph." );
             return false;
@@ -267,7 +267,7 @@ namespace sw
             return false;
 
         // 없는 번호는 호출한 쪽의 잘못이다 - 대화를 끝내지 않고 선택을 계속 기다린다.
-        if ( choiceIndex < 0 || static_cast<size_t>( choiceIndex ) >= _listCurrentChoice.size() )
+        if ( choiceIndex < 0 || static_cast<size_t>( choiceIndex ) >= _currentChoices.size() )
             return false;
 
         const DialogueAssetNode* pNode = _graph.findNode( _currentNodeID );
@@ -295,7 +295,7 @@ namespace sw
         _currentSpeakerID     = kDialogueNoSpeaker;
         _currentSpeaker.clear();
         _currentText.clear();
-        _listCurrentChoice.clear();
+        _currentChoices.clear();
         _currentPose = hashed_string{};
         _bPerceiving = false;
         _shoutTimer.clear();
@@ -452,7 +452,7 @@ namespace sw
     bool DialogueRunnerComponent::grantRecordItem( const hashed_string& evidenceID, int32 revision )
     {
         const DialogueRecordItem* pEvidence = _graph.findRecordItem( evidenceID );
-        const bool                bRevision = pEvidence != nullptr && 0 <= revision && static_cast<size_t>( revision ) < pEvidence->_listDescription.size();
+        const bool                bRevision = pEvidence != nullptr && 0 <= revision && static_cast<size_t>( revision ) < pEvidence->_descriptions.size();
         if ( bRevision == false )
             return false;
         (void)_record.getEvidence().addClue( evidenceID, revision ); // 이미 가진 개정이면 그대로다
@@ -543,7 +543,7 @@ namespace sw
     {
         if ( findCurrentStatement() == nullptr )
             return false;
-        for ( const DialogueAssetLink& link : _graph._listLink )
+        for ( const DialogueAssetLink& link : _graph._linkList )
         {
             const bool bIntoCurrent = DialogueGraphAsset::decodePinNodeID( link._toPin ) == _currentNodeID;
             if ( bIntoCurrent == false || DialogueGraphAsset::decodePinOffset( link._fromPin ) != DialogueGraphAsset::kPinOffsetOut )
@@ -754,7 +754,7 @@ namespace sw
         _currentSpeaker   = _graph.getSpeakerName( speakerID );
         _currentText      = std::move( text );
         (void)maskLine( _currentText );
-        _listCurrentChoice.clear();
+        _currentChoices.clear();
         notifyLine();
         const GameObject* pSpeaker = findSpeakerObject( speakerID );
         return pSpeaker != nullptr ? pSpeaker->getHandle() : GameObjectHandle{};
@@ -765,16 +765,16 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || speakerID == kDialogueNoSpeaker )
             return nullptr;
-        const DialogueSpeakerContextKey* pSlot = VectorUtil::findBy<&DialogueSpeakerContextKey::_speaker>( _listSpeakerSlot, speakerID );
+        const DialogueSpeakerContextKey* pSlot = VectorUtil::findBy<&DialogueSpeakerContextKey::_speaker>( _speakerSlots, speakerID );
         return pSlot != nullptr && pSlot->_object.isValid() ? pManager->resolveGameObject( pSlot->_object ) : nullptr;
     }
 
     void DialogueRunnerComponent::setSpeakerObject( uint32 speakerID, GameObjectHandle object )
     {
-        VectorUtil::removeIf( _listSpeakerSlot, [speakerID]( const DialogueSpeakerContextKey& slot )
+        VectorUtil::removeIf( _speakerSlots, [speakerID]( const DialogueSpeakerContextKey& slot )
         { return slot._speaker == speakerID; } );
         if ( object.isValid() )
-            _listSpeakerSlot.push_back( DialogueSpeakerContextKey{ speakerID, object } );
+            _speakerSlots.push_back( DialogueSpeakerContextKey{ speakerID, object } );
     }
 
     void DialogueRunnerComponent::setFlags( GameFlags* pFlags )
@@ -814,7 +814,7 @@ namespace sw
 
     const vector<string>& DialogueRunnerComponent::getCurrentChoices() const
     {
-        return _listCurrentChoice;
+        return _currentChoices;
     }
 
     void DialogueRunnerComponent::notifyLine()
@@ -861,21 +861,21 @@ namespace sw
             return;
 
         // 위와 같은 이유다. 이쪽은 더 나쁜데, 핸들러가 목록을 돌면서 `selectChoice()` 를
-        // 부르면 그 순간 `_listCurrentChoice` 가 비워지고 다시 채워진다.
-        const vector<string>            listChoice = _listCurrentChoice;
-        const OnDialogueChoicesDelegate onChoices  = _onChoices.get();
-        onChoices( listChoice );
+        // 부르면 그 순간 `_currentChoices` 가 비워지고 다시 채워진다.
+        const vector<string>            choices   = _currentChoices;
+        const OnDialogueChoicesDelegate onChoices = _onChoices.get();
+        onChoices( choices );
     }
 
     bool DialogueRunnerComponent::evaluateCondition( uint32 nodeID ) const
     {
-        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
+        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _compiledList, nodeID );
         return pCompiled != nullptr && pCompiled->_condition.evaluate( makeWorld( nodeID ) );
     }
 
     void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCommand )
     {
-        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
+        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _compiledList, nodeID );
         if ( pCompiled == nullptr || pCompiled->_action.isValid() == false )
             return;
         const GameActionCall call = pCompiled->_action; // 핸들러가 그래프를 갈아도 호출은 산다(칸은 나눠 든다)
@@ -942,13 +942,13 @@ namespace sw
         (void)maskLine( _currentText );
         _currentPose = node._pose;
         holdExpression( &node );
-        _listCurrentChoice.clear();
+        _currentChoices.clear();
         _bPerceiving = false;
         restartReveal(); // 알림 전에 — 핸들러가 바로 넘길 수 있다
         if ( node._type == DialogueAssetNodeType::Choice )
         {
-            _listCurrentChoice = node._listChoice;
-            for ( string& choice : _listCurrentChoice )
+            _currentChoices = node._choiceList;
+            for ( string& choice : _currentChoices )
             {
                 (void)maskLine( choice );
             }

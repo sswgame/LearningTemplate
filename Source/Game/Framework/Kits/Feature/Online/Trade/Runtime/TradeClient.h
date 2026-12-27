@@ -28,7 +28,7 @@ namespace sw
     struct TradeClientReply
     {
         TradeSnapshot         _snapshot{};
-        vector<LedgerBalance> _listBalance{};
+        vector<LedgerBalance> _balances{};
         NetIdempotencyKey     _idempotencyKey{}; ///< 재시도할 때 그대로 다시 넘기는 키이다
         uint64                _requestID{ 0 };
         uint16                _method{ 0 };
@@ -40,7 +40,7 @@ namespace sw
     struct TradeClientUpdate
     {
         TradeSnapshot         _snapshot{};
-        vector<LedgerBalance> _listBalance{};
+        vector<LedgerBalance> _balances{};
         uint16                _type{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kType`) 중 하나이다
     };
 
@@ -52,18 +52,18 @@ namespace sw
     {
     public:
         /**
-         * @brief 거래 화면이 인벤토리 슬롯 @p listSlot 에서 거래 항목을 만듭니다. 슬롯을 (원장 자산 id, 수량)으로 바꾸며 같은 아이템의 슬롯은 한 항목으로 합칩니다.
+         * @brief 거래 화면이 인벤토리 슬롯 @p slots 에서 거래 항목을 만듭니다. 슬롯을 (원장 자산 id, 수량)으로 바꾸며 같은 아이템의 슬롯은 한 항목으로 합칩니다.
          * @details 빈 슬롯 · 범위 밖 · 같은 슬롯 두 번은 공통 범주 `kInvalidRequest` 이고, 귀속(`ItemDef::_bBound`) · 바꿀 수 없는 아이템은 NotTradable 입니다.
          *          서버 개체 슬롯(`InventorySlot::_instanceID`)은 `item.<정의>-<개체 id>` 양 1 이 됩니다. 서버 id 없이 인스턴스 상태(꾸미기, 떨어진 부품, 외형 피해, 내구도, 강화, 끼운 것)만 있는 슬롯은
          *          원장이 상태를 모르므로 NotTradable 입니다.
          */
-        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& listSlot, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outListLeg );
+        static TradeServiceResult makeLegs( const Inventory& inventory, const vector<int32>& slots, ItemAssetIDResolver pAssetIDFromItem, vector<LedgerAssetAmount>& outLegs );
 
         TradeClient();
 
         uint64 invite( string_view peerDisplayName, const NetIdempotencyKey& key = NetIdempotencyKey{} );
         uint64 respond( uint64 tradeID, bool bAccept, const NetIdempotencyKey& key = NetIdempotencyKey{} );
-        uint64 setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& listLeg, const NetIdempotencyKey& key = NetIdempotencyKey{} );
+        uint64 setOffer( uint64 tradeID, const vector<LedgerAssetAmount>& legs, const NetIdempotencyKey& key = NetIdempotencyKey{} );
         uint64 lock( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
         /** @brief 지금 비추는 스냅샷의 (내 버전, 상대 버전)으로 확정합니다. */
         uint64 confirm( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
@@ -71,8 +71,8 @@ namespace sw
         uint64 confirmSeen( uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, const NetIdempotencyKey& key );
         uint64 cancel( uint64 tradeID, const NetIdempotencyKey& key = NetIdempotencyKey{} );
 
-        int32 pollReplies( vector<TradeClientReply>& outListReply );
-        int32 pollUpdates( vector<TradeClientUpdate>& outListUpdate );
+        int32 pollReplies( vector<TradeClientReply>& outReplies );
+        int32 pollUpdates( vector<TradeClientUpdate>& outUpdates );
 
         /** @brief 내 계정 id 입니다. 스냅샷에서 내 쪽을 찾는 데 쓰며 로그인한 뒤 게임이 넣습니다. */
         void                 setAccountID( AccountID accountID ) { _accountID = accountID; }

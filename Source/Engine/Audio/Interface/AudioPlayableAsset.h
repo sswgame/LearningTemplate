@@ -26,14 +26,14 @@ namespace sw
      */
     struct AudioClipAssetType
     {
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".ogg", AssetSuffixRole::Plain, AssetSuffix::makeFormat( AudioFileFormat::Vorbis )},
             { ".wav", AssetSuffixRole::Plain,    AssetSuffix::makeFormat( AudioFileFormat::WAV )},
             { ".mp3", AssetSuffixRole::Plain,  AssetSuffix::makeFormat( AudioFileFormat::Other )},
             {".flac", AssetSuffixRole::Plain,  AssetSuffix::makeFormat( AudioFileFormat::Other )},
         };
         /** @brief 소리 에셋 종류입니다. 전용 서버 패키지가 빼는 묶음 `Audio` 다. */
-        static constexpr AssetTypeDesc kAssetType{ "Audio", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Audio" };
+        static constexpr AssetTypeDesc kAssetType{ "Audio", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, "Audio" };
 
         /** @brief @p path 의 코덱입니다(접미사 칸). 소리 파일이 아니면 `Other` 입니다. */
         [[nodiscard]] static AudioFileFormat findFileFormat( string_view path )
@@ -49,12 +49,12 @@ namespace sw
     struct AudioGraphAssetType
     {
         /** @brief 소리 그래프 파일의 접미사입니다. */
-        static constexpr string_view kExtension        = ".audiograph.xml";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr string_view kExtension       = ".audiograph.xml";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 소리 파일과 같이 전용 서버 패키지가 빼는 묶음 `Audio` 다(서버는 그래프를 읽지 않는다). */
-        static constexpr AssetTypeDesc kAssetType{ "AudioGraph", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "Audio" };
+        static constexpr AssetTypeDesc kAssetType{ "AudioGraph", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, "Audio" };
     };
 
     /**
@@ -64,18 +64,18 @@ namespace sw
      */
     struct AudioPlayableAsset
     {
-        static constexpr const AssetTypeDesc* kArrMemberType[] = { &AudioClipAssetType::kAssetType, &AudioGraphAssetType::kAssetType };
-        static constexpr AssetTypeDesc        kAssetType       = AssetTypeDesc::makeUnion( "AudioPlayable", kArrMemberType );
+        static constexpr const AssetTypeDesc* kMemberTypes[] = { &AudioClipAssetType::kAssetType, &AudioGraphAssetType::kAssetType };
+        static constexpr AssetTypeDesc        kAssetType     = AssetTypeDesc::makeUnion( "AudioPlayable", kMemberTypes );
     };
 
     /** @brief 적응형 음악 파일(`*.music.xml`)을 가리키는 참조(`AssetRef<AudioMusicAsset>`)의 대상입니다 — `GameSound::playAdaptiveMusic` 이 받는다. 같은 까닭으로 검사에만 쓴다. */
     struct AudioMusicAsset
     {
         /** @brief 적응형 음악 파일의 접미사입니다. 데이터 파일 종류의 경로 규칙(`AudioMusic` 등록 줄)도 이 값을 쓴다. */
-        static constexpr string_view kExtension        = ".music.xml";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr string_view kExtension       = ".music.xml";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "AudioMusic", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioMusic", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
     };
 } // namespace sw

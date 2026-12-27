@@ -34,11 +34,11 @@ namespace sw
         /** @brief 바깥 글(세이브 머리)이 싣는 항목 수 상한입니다. 정책의 `maxModCount` 의 `Max` 와 같은 값이다(그보다 많이 켠 세이브는 없다). */
         static constexpr uint32 kMaxEntryCount = 256;
 
-        vector<ModDigestEntry> _listEntry;
+        vector<ModDigestEntry> _entryList;
         uint64                 _configHash{ 0 }; ///< 항목 전체의 해시(`make`). 빈 구성은 0
 
         /** @brief 마운트 순서의 항목으로 구성과 해시를 만듭니다. */
-        static ModSetDigest make( vector<ModDigestEntry> listEntry );
+        static ModSetDigest make( vector<ModDigestEntry> entries );
 
         /**
          * @brief 세이브에 적힌 구성 @p saved 를 지금 구성으로 읽어도 되면 true 입니다. 같은 모드의 판이 다르면 이유를 오류로 남기고 false 입니다.

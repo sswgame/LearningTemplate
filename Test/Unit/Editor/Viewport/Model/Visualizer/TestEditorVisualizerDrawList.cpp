@@ -40,8 +40,8 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, BoxAddsTwelveEdgesWithPrototypeStyle
     },
                      prototype );
 
-    SW_REQUIRE_EQUAL( size_t{ 12 }, drawList._listLine.size() );
-    for ( const sw::editor::EditorVisualizerLine& line : drawList._listLine )
+    SW_REQUIRE_EQUAL( size_t{ 12 }, drawList._lines.size() );
+    for ( const sw::editor::EditorVisualizerLine& line : drawList._lines )
     {
         SW_EXPECT_EQUAL( 2.0f, line._thickness );
         SW_EXPECT_TRUE( line._colorRole == sw::editor::EditorVisualizerColorRole::SelectionOutline );
@@ -54,20 +54,20 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, BoxAddsTwelveEdgesWithPrototypeStyle
 SW_TEST_CASE( EditorVisualizerDrawListTest, LoopClosesBackToFirstPoint )
 {
     sw::editor::EditorVisualizerDrawList drawList;
-    const sw::float3                     arrPoint[3] = {
+    const sw::float3                     points[3] = {
         sw::float3{0.0f, 0.0f, 0.0f},
         sw::float3{1.0f, 0.0f, 0.0f},
         sw::float3{0.0f, 1.0f, 0.0f}
     };
-    drawList.addLoop( arrPoint, 3, sw::editor::EditorVisualizerLine{} );
+    drawList.addLoop( points, 3, sw::editor::EditorVisualizerLine{} );
 
-    SW_REQUIRE_EQUAL( size_t{ 3 }, drawList._listLine.size() );
-    SW_EXPECT_EQUAL( 0.0f, drawList._listLine[2]._to._x );
-    SW_EXPECT_EQUAL( 0.0f, drawList._listLine[2]._to._y );
-    SW_EXPECT_EQUAL( 1.0f, drawList._listLine[2]._from._y );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, drawList._lines.size() );
+    SW_EXPECT_EQUAL( 0.0f, drawList._lines[2]._to._x );
+    SW_EXPECT_EQUAL( 0.0f, drawList._lines[2]._to._y );
+    SW_EXPECT_EQUAL( 1.0f, drawList._lines[2]._from._y );
 
-    drawList.addLoop( arrPoint, 1, sw::editor::EditorVisualizerLine{} ); // 점 하나는 선이 없다
-    SW_EXPECT_EQUAL( size_t{ 3 }, drawList._listLine.size() );
+    drawList.addLoop( points, 1, sw::editor::EditorVisualizerLine{} ); // 점 하나는 선이 없다
+    SW_EXPECT_EQUAL( size_t{ 3 }, drawList._lines.size() );
 }
 
 SW_TEST_CASE( EditorVisualizerDrawListTest, LineSinkTagsStatSlotAndClearResets )
@@ -77,14 +77,14 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, LineSinkTagsStatSlotAndClearResets )
         sw::editor::EditorVisualizerLineSink sink{ drawList, sw::editor::EditorVisualizerStatSlot::NavMesh };
         sink.drawLine( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f }, sw::float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
     }
-    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listLine.size() );
-    SW_EXPECT_TRUE( drawList._listLine[0]._statSlot == sw::editor::EditorVisualizerStatSlot::NavMesh );
-    SW_EXPECT_TRUE( drawList._listLine[0]._colorRole == sw::editor::EditorVisualizerColorRole::Explicit );
-    SW_EXPECT_EQUAL( 1.0f, drawList._listLine[0]._color._x );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._lines.size() );
+    SW_EXPECT_TRUE( drawList._lines[0]._statSlot == sw::editor::EditorVisualizerStatSlot::NavMesh );
+    SW_EXPECT_TRUE( drawList._lines[0]._colorRole == sw::editor::EditorVisualizerColorRole::Explicit );
+    SW_EXPECT_EQUAL( 1.0f, drawList._lines[0]._color._x );
 
     drawList._bDebugDrawGathered = true;
     drawList.clear();
-    SW_EXPECT_TRUE( drawList._listLine.empty() );
+    SW_EXPECT_TRUE( drawList._lines.empty() );
     SW_EXPECT_FALSE( drawList._bDebugDrawGathered );
 }
 
@@ -108,7 +108,7 @@ namespace
             sw::editor::EditorVisualizerLine line{};
             line._thickness = kMarkThickness;
             outDrawList.addLine( line );
-            outDrawList._listText.push_back( sw::editor::EditorVisualizerText{} );
+            outDrawList._texts.push_back( sw::editor::EditorVisualizerText{} );
         }
 
         /** @brief 뷰포트의 한 프레임처럼 비우고 0 번 칸의 모으기를 한 번 돌린 뒤, 지금까지 새로 모은 횟수를 돌려줍니다. */
@@ -189,15 +189,15 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, RetainedGatherReusesShapesUntilInput
     }
     SW_REQUIRE_TRUE( bReused );
     SW_REQUIRE_TRUE( gatherCount >= 1u );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listLine.size() ); // 다시 쓴 프레임에도 도형은 그대로 실린다
-    SW_EXPECT_EQUAL( Internal::kMarkThickness, drawList._listLine[0]._thickness );
-    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listText.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._lines.size() ); // 다시 쓴 프레임에도 도형은 그대로 실린다
+    SW_EXPECT_EQUAL( Internal::kMarkThickness, drawList._lines[0]._thickness );
+    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._texts.size() );
 
     // 입력이 바뀌면 찬 예산이어도 그 프레임에 다시 모으고, 그 뒤는 다시 쓴다
     stats._debugDraw._textCount = 7;
     SW_EXPECT_EQUAL( gatherCount + 1u, Internal::gatherFrame( drawList, args ) );
     SW_EXPECT_EQUAL( gatherCount + 1u, Internal::gatherFrame( drawList, args ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listLine.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, drawList._lines.size() );
 
     // 창이 지나면 예산이 다시 차 다시 모은다 — 낡은 도형이 창 길이보다 오래 남지 않는다
     clock.advance( sw::Duration::fromMilliseconds( 100 ) );
@@ -221,10 +221,10 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, DeterministicRunGathersRetainedVisua
     for ( uint32 frame = 1; frame <= 3u; ++frame )
     {
         SW_EXPECT_EQUAL( frame, Internal::gatherFrame( drawList, args ) );
-        SW_EXPECT_EQUAL( size_t{ 1 }, drawList._listLine.size() );
+        SW_EXPECT_EQUAL( size_t{ 1 }, drawList._lines.size() );
     }
-    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listRetained.size() );
-    SW_EXPECT_TRUE( drawList._listRetained[0]._listLine.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._retainedList.size() );
+    SW_EXPECT_TRUE( drawList._retainedList[0]._lines.empty() );
 }
 
 /**
@@ -243,11 +243,11 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
     SW_REQUIRE_TRUE( pGather != nullptr );
 
     const sw::NavMeshSettings navMeshDef = sw::test::NavTestSettings::makeSingleAgent();
-    const sw::hashed_string   agentName  = navMeshDef._listAgentType[0]._name;
+    const sw::hashed_string   agentName  = navMeshDef._agentTypes[0]._name;
     sw::SceneDocument         document{};
     document._name   = "NavVisualizer";
     document._bValid = true;
-    document._listGameObjectNode.push_back( sw::test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
+    document._gameObjectNodes.push_back( sw::test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
     sw::Scene scene{ "NavVisualizer" };
     SW_REQUIRE_TRUE( scene.instantiate( document ) );
     sw::GameObjectManager&          objects    = *scene.getObjectManager();
@@ -264,26 +264,26 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
 
     // 내비메시가 없는 동안 예산을 채운다(빈 모으기도 1 ns 이상을 쓴다)
     drawList.gatherOne( 0, pGather, args );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._listRetained.size() );
-    sw::FrameTimeBudget& refreshBudget = drawList._listRetained[0]._refreshBudget.getBudget();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._retainedList.size() );
+    sw::FrameTimeBudget& refreshBudget = drawList._retainedList[0]._refreshBudget.getBudget();
     for ( uint32 frame = 1; frame < Internal::kMaxGatherCountUntilSpent && refreshBudget.isExhausted() == false; ++frame )
     {
         drawList.clear();
         drawList.gatherOne( 0, pGather, args );
     }
     SW_REQUIRE_TRUE( refreshBudget.isExhausted() );
-    SW_EXPECT_TRUE( drawList._listLine.empty() );
+    SW_EXPECT_TRUE( drawList._lines.empty() );
 
     SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
     drawList.clear();
     drawList.gatherOne( 0, pGather, args );
-    const size_t bakedLineCount = drawList._listLine.size();
+    const size_t bakedLineCount = drawList._lines.size();
     SW_EXPECT_TRUE( bakedLineCount > 0 );
 
     // 내비메시가 그대로면 찬 예산 동안 지난 선을 다시 싣는다
     drawList.clear();
     drawList.gatherOne( 0, pGather, args );
-    SW_EXPECT_EQUAL( bakedLineCount, drawList._listLine.size() );
+    SW_EXPECT_EQUAL( bakedLineCount, drawList._lines.size() );
 }
 
 SW_TEST_FILE_END()

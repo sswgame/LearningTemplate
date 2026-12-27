@@ -50,7 +50,7 @@ namespace sw
          * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
          * @details 숫자판은 머리 줄 0, 숫자 d 가 줄 1+d, 지우기 11, 확인 12, 취소 13 이다. 연령 확인은 중립이다 — 미리 고른 값 · 기준 나이 안내를 두지 않는다.
          */
-        void populateRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outRows );
 
         FUNCTION( Watch = "ContentRulesScreen.Open", Tooltip = "Whether the content rule screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
@@ -90,7 +90,7 @@ namespace sw
             PinEntered, ///< PIN 을 받았다 — 기다리던 줄 명령(`_pendingCommand`)이 다시 불려 `_digits` 의 PIN 으로 일을 마친다
         };
 
-        void populateKeypadRows( vector<PanelRow>& outListRow ) const;
+        void populateKeypadRows( vector<PanelRow>& outRows ) const;
         /** @brief 숫자판을 열어 @p entry 를 받습니다. PIN 을 다 받으면 줄 명령 @p pCommand 가 다시 불립니다. 늘 true 입니다. */
         bool beginEntry( const utf8* pCommand, Entry entry );
         void handleRow( int32 row );

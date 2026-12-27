@@ -42,10 +42,10 @@ namespace sw::editor
             static void notifyScene( const utf8* pMessage, NotificationType type ) { editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), pMessage, type } ); }
 
             /// @brief 파일 대화상자의 결과를 받습니다(UI 프레임, `FileDialog::pollResults`). 씬을 쓰지 않고 요청만 남기고 게임 단계 `sceneSession` 이 `saveSceneAsRequested` 로 쓴다.
-            static void onSaveSceneDialogResult( const vector<string>& listPath )
+            static void onSaveSceneDialogResult( const vector<string>& paths )
             {
-                if ( listPath.empty() == false )
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestSaveSceneAs( listPath[0] ); // 필수: 대화상자 결과는 에디터가 서 있을 때만 온다(종료 때는 `cancelResults` 가 비운다)
+                if ( paths.empty() == false )
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestSaveSceneAs( paths[0] ); // 필수: 대화상자 결과는 에디터가 서 있을 때만 온다(종료 때는 `cancelResults` 가 비운다)
             }
 
             /// @brief 게임 단계 — Save As 대화상자가 고른 디스크 경로에 활성 씬을 쓰고 알립니다. 미저장 확인에서 온 저장이면 이어서 그 동작을 한다.
@@ -306,7 +306,7 @@ namespace sw::editor
         params._description        = "Scene";
         params._bEnableMultiselect = false;
         // 씬 이름은 쿠커의 규칙 하나를 따른다(`EditorAssetTypeRegistry` → `AssetCookPath`). 맨 `.xml` 은 쿠커가 쿠킹하지 않는 이름이다.
-        EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._listFilterExtension );
+        EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._filterExtensions );
         params._initialFolder = EditorPaths::getSceneDialogFolderPath();
         FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, EditorSceneFileCommandsInternal::onSaveSceneDialogResult ) );
     }
@@ -316,9 +316,9 @@ namespace sw::editor
     {
         struct EditorSceneFileConsoleInternal
         {
-            static DevCommandResult runSaveSceneAs( const vector<string>& listArgument )
+            static DevCommandResult runSaveSceneAs( const vector<string>& arguments )
             {
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( arguments[0] );
                 if ( readAbsolutePath.has_value() == false )
                     return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
@@ -327,9 +327,9 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "saved %#", absolutePath.str() );
             }
 
-            static DevCommandResult runOpenScene( const vector<string>& listArgument )
+            static DevCommandResult runOpenScene( const vector<string>& arguments )
             {
-                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[0] );
+                const expected<AbsolutePath, DevCommandFailure> readAbsolutePath = EditorAssetFileCommands::readSourceFileArgument( arguments[0] );
                 if ( readAbsolutePath.has_value() == false )
                     return DevCommandFailure::make( readAbsolutePath.error() );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
@@ -358,10 +358,10 @@ namespace sw::editor
             /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
             static void run( const EditorPlaySessionWriteKey& key )
             {
-                vector<EditorSceneFileRequest> listRequest;
-                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( listRequest ) == false )
+                vector<EditorSceneFileRequest> requests;
+                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( requests ) == false )
                     return;
-                for ( const EditorSceneFileRequest& request : listRequest )
+                for ( const EditorSceneFileRequest& request : requests )
                 {
                     switch ( request._type )
                     {

@@ -49,12 +49,12 @@ namespace sw
             }
 
             /** @brief 상자 둘의 분리축 넷입니다(각 상자의 두 축). */
-            static void collectAxes( const BoxCollider2DShape& a, const BoxCollider2DShape& b, float2 ( &outArrAxis )[4] )
+            static void collectAxes( const BoxCollider2DShape& a, const BoxCollider2DShape& b, float2 ( &outAxes )[4] )
             {
-                outArrAxis[0] = a._axisX;
-                outArrAxis[1] = a._axisY;
-                outArrAxis[2] = b._axisX;
-                outArrAxis[3] = b._axisY;
+                outAxes[0] = a._axisX;
+                outAxes[1] = a._axisY;
+                outAxes[2] = b._axisX;
+                outAxes[3] = b._axisY;
             }
 
             /** @brief 행렬 행(@p x, @p y)의 방향(단위)과 길이입니다. 길이가 0 이면 @p fallback 방향 · 길이 0 이다. */
@@ -99,10 +99,10 @@ namespace sw
     bool BoxCollider2DShape::overlaps( const BoxCollider2DShape& other ) const
     {
         using Internal = BoxCollider2DComponentInternal;
-        float2 arrAxis[4];
-        Internal::collectAxes( *this, other, arrAxis );
+        float2 axes[4];
+        Internal::collectAxes( *this, other, axes );
         const float2 offset = other._center - _center;
-        for ( const float2& axis : arrAxis )
+        for ( const float2& axis : axes )
         {
             if ( MathUtil::abs( Internal::dot( offset, axis ) ) > Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis ) )
                 return false; // 이 축에서 갈린다
@@ -114,11 +114,11 @@ namespace sw
     {
         // 축마다 겹치는 시점 구간 [들어감, 나감] 을 구해 모두의 교집합을 본다 — 들어감의 가장 늦은 때가 처음 닿는 때다.
         using Internal = BoxCollider2DComponentInternal;
-        float2 arrAxis[4];
-        Internal::collectAxes( *this, other, arrAxis );
+        float2 axes[4];
+        Internal::collectAxes( *this, other, axes );
         float32 enter = 0.0f;
         float32 leave = 1.0f;
-        for ( const float2& axis : arrAxis )
+        for ( const float2& axis : axes )
         {
             const float32 gap      = Internal::dot( other._center - _center, axis );
             const float32 reach    = Internal::projectRadius( *this, axis ) + Internal::projectRadius( other, axis );
@@ -267,7 +267,7 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc2D desc;
-        desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
+        desc._shapeList.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
         desc._position      = shape._center;
         desc._rotation      = shape.getAngle();
         desc._userData      = getOwner().getObjectID();
@@ -395,7 +395,7 @@ namespace sw
         return overlap;
     }
 
-    void BoxCollider2DComponent::sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved )
+    void BoxCollider2DComponent::sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& movedList )
     {
         using Internal                = BoxCollider2DComponentInternal;
         const IPhysicsScene2D* pScene = physics.findScene2D();
@@ -412,29 +412,29 @@ namespace sw
         filter._bIncludeTriggers = SW_TRUE;
 
         SweepScratch2D&         scratch   = physics.getSweepScratch2D();
-        vector<SweptOverlap2D>& listSwept = scratch._listSwept;
-        listSwept.clear();
+        vector<SweptOverlap2D>& sweptList = scratch._sweptList;
+        sweptList.clear();
 
         // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
-        const PhysicsShapeDesc2D  box     = Internal::makeBox( _bodyHalfExtent );
-        const float32             angle   = makeBodyShape( _frameFromCenter ).getAngle();
-        vector<PhysicsCastHit2D>& listHit = scratch._listHit;
-        listHit.clear();
-        (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, listHit );
-        vector<PhysicsBodyHandle>& listAtEnd = scratch._listAtEnd;
-        listAtEnd.clear();
-        if ( listHit.empty() == false )
-            (void)pScene->overlapShape( box, _bodyCenter, angle, filter, listAtEnd );
-        for ( const PhysicsCastHit2D& hit : listHit )
+        const PhysicsShapeDesc2D  box   = Internal::makeBox( _bodyHalfExtent );
+        const float32             angle = makeBodyShape( _frameFromCenter ).getAngle();
+        vector<PhysicsCastHit2D>& hits  = scratch._hits;
+        hits.clear();
+        (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, hits );
+        vector<PhysicsBodyHandle>& atEndList = scratch._atEndList;
+        atEndList.clear();
+        if ( hits.empty() == false )
+            (void)pScene->overlapShape( box, _bodyCenter, angle, filter, atEndList );
+        for ( const PhysicsCastHit2D& hit : hits )
         {
-            const bool bMovedBody     = std::binary_search( scratch._listMovedBody.begin(), scratch._listMovedBody.end(), hit._body.getPacked() );
+            const bool bMovedBody     = std::binary_search( scratch._movedBodies.begin(), scratch._movedBodies.end(), hit._body.getPacked() );
             const bool bStartedInside = hit._fraction <= 0.0f;
-            const bool bStillInside   = VectorUtil::contains( listAtEnd, hit._body );
+            const bool bStillInside   = VectorUtil::contains( atEndList, hit._body );
             // 출발점 · 도착점의 겹침은 센서가 낸다. 지나친 것만 남는다.
             const bool bSensorReports = bStartedInside || bStillInside;
             if ( bMovedBody || bSensorReports )
                 continue;
-            listSwept.push_back( makeSweptOverlap( hit._body, hit._userData, hit._fraction, pScene->isBodyTrigger( hit._body ) ) );
+            sweptList.push_back( makeSweptOverlap( hit._body, hit._userData, hit._fraction, pScene->isBodyTrigger( hit._body ) ) );
         }
 
         // 2) 이번 프레임에 움직인 콜라이더 — 둘 다 출발점에서, 이 이동에서 상대의 이동을 뺀 만큼 쓴다(Box2D 총알 TOI · 유니티 Continuous Dynamic).
@@ -442,7 +442,7 @@ namespace sw
         //    상자는 바디의 회전 그대로다(분리축 쓸기 — `BoxCollider2DShape::sweep`).
         const BoxCollider2DShape fromShape = makeBodyShape( _frameFromCenter );
         const BoxCollider2DShape toShape   = makeBodyShape( _bodyCenter );
-        for ( const BoxCollider2DComponent* pOther : listMoved )
+        for ( const BoxCollider2DComponent* pOther : movedList )
         {
             const bool bSkipOther = pOther == this || layers.shouldCollide( _bodyLayer, pOther->_bodyLayer ) == false;
             if ( bSkipOther )
@@ -460,13 +460,13 @@ namespace sw
             const bool bStillInside = bEntered && toShape.overlaps( pOther->makeBodyShape( pOther->_bodyCenter ) );
             if ( bEntered == false || bStillInside )
                 continue;
-            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner().getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
+            sweptList.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner().getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
         }
 
         // 먼저 닿은 것이 먼저 받는다(총알이 뒤의 적부터 맞지 않는다). 같은 시점끼리는 모은 순서 그대로다.
-        VectorUtil::sort<SortStability::Stable>( listSwept, []( const SweptOverlap2D& lhs, const SweptOverlap2D& rhs )
+        VectorUtil::sort<SortStability::Stable>( sweptList, []( const SweptOverlap2D& lhs, const SweptOverlap2D& rhs )
         { return lhs._hitFraction < rhs._hitFraction; } );
-        for ( const SweptOverlap2D& overlap : listSwept )
+        for ( const SweptOverlap2D& overlap : sweptList )
         {
             physics.queueSweptOverlap2D( overlap );
         }

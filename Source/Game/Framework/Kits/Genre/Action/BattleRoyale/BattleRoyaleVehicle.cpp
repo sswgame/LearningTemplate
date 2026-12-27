@@ -18,7 +18,7 @@ namespace sw
         BattleRoyaleVehicle vehicle;
         vehicle._position = position;
         vehicle._fuel     = def._fuel;
-        vehicle._listTireDamage.resize( kTireCount, 0.0f );
+        vehicle._tireDamages.resize( kTireCount, 0.0f );
         return vehicle;
     }
 
@@ -29,7 +29,7 @@ namespace sw
         if ( _driver < 0 )
             _driver = person;
         else
-            _listPassenger.push_back( person );
+            _passengers.push_back( person );
         return true;
     }
 
@@ -40,10 +40,10 @@ namespace sw
             _driver = constant::invalid_index::kInt32;
             return true;
         }
-        const size_t before = _listPassenger.size();
-        (void)VectorUtil::removeIf( _listPassenger, [person]( int32 other )
+        const size_t before = _passengers.size();
+        (void)VectorUtil::removeIf( _passengers, [person]( int32 other )
         { return other == person; } );
-        return _listPassenger.size() != before;
+        return _passengers.size() != before;
     }
 
     bool BattleRoyaleVehicle::switchSeat( int32 person )
@@ -51,7 +51,7 @@ namespace sw
         if ( _driver == person )
         {
             _driver = constant::invalid_index::kInt32;
-            _listPassenger.push_back( person );
+            _passengers.push_back( person );
             return true;
         }
         if ( _driver >= 0 || leave( person ) == false )
@@ -62,13 +62,13 @@ namespace sw
 
     bool BattleRoyaleVehicle::isOccupant( int32 person ) const
     {
-        return _driver == person || VectorUtil::contains( _listPassenger, person );
+        return _driver == person || VectorUtil::contains( _passengers, person );
     }
 
     int32 BattleRoyaleVehicle::countBrokenTires( const BattleRoyaleVehicleDef& def ) const
     {
         int32 count = 0;
-        for ( const float32 damage : _listTireDamage )
+        for ( const float32 damage : _tireDamages )
         {
             count += damage >= def._partHealth ? 1 : 0;
         }
@@ -81,9 +81,9 @@ namespace sw
             return 0.0f;
         VehicleDamageSummary summary;
         summary._engineStage = computeVehiclePartStage( _engineDamage, def._partHealth * 0.5f, def._partHealth );
-        for ( size_t tire = 0; tire < _listTireDamage.size(); ++tire )
+        for ( size_t tire = 0; tire < _tireDamages.size(); ++tire )
         {
-            if ( _listTireDamage[tire] < def._partHealth )
+            if ( _tireDamages[tire] < def._partHealth )
                 continue;
             ++( tire < static_cast<size_t>( kTireCount / 2 ) ? summary._brokenLeftWheels : summary._brokenRightWheels );
         }
@@ -102,9 +102,9 @@ namespace sw
 
     void BattleRoyaleVehicle::applyHit( const BattleRoyaleVehicleDef& def, float32 amount, DeterministicRandom32& random )
     {
-        const int32    tireCount = static_cast<int32>( _listTireDamage.size() );
+        const int32    tireCount = static_cast<int32>( _tireDamages.size() );
         const int32    part      = random.nextInt( 0, tireCount ); // 마지막 번호가 엔진
-        float32* const pPart     = part < tireCount ? &_listTireDamage[static_cast<size_t>( part )] : &_engineDamage;
+        float32* const pPart     = part < tireCount ? &_tireDamages[static_cast<size_t>( part )] : &_engineDamage;
         *pPart                   = MathUtil::min( def._partHealth, *pPart + amount );
     }
 

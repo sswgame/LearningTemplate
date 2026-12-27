@@ -47,8 +47,8 @@ namespace sw::editor
     public:
         /** @brief 대상을 정하고 이번 프레임 값을 @p outState 에 채웁니다. 창이 그리기 맨 앞에서 한 번 부릅니다. 선택한 오브젝트에 컴포넌트가 있으면 그것이 대상이 된다. */
         void gather( AbilityDebugViewState& outState );
-        /** @brief 대상 고르기 목록을 @p outListCandidate 에 채웁니다(먼저 비운다). 목록을 펼친 프레임에만 부른다 — 씬을 훑는다. */
-        void gatherCandidates( vector<AbilityDebugCandidate>& outListCandidate ) const;
+        /** @brief 대상 고르기 목록을 @p outCandidates 에 채웁니다(먼저 비운다). 목록을 펼친 프레임에만 부른다 — 씬을 훑는다. */
+        void gatherCandidates( vector<AbilityDebugCandidate>& outCandidates ) const;
         /** @brief 목록에서 고른 오브젝트를 대상으로 둡니다(보기 상태 — 기록하지 않는다). */
         void pickTarget( const GameObjectHandle& handle ) { _pickedHandle = handle; }
 

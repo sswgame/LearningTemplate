@@ -54,8 +54,8 @@ namespace sw
 
         AbsolutePath           _executablePath{};                      ///< 자식으로 띄울 App(이 프로세스의 실행 파일)
         string                 _scenarioPath{};                        ///< `-scenario` 의 값 그대로
-        vector<string>         _listBackend{};                         ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
-        vector<string>         _listPassThroughArgument{};             ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
+        vector<string>         _backendList{};                         ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
+        vector<string>         _passThroughArguments{};                ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
         AbsolutePath           _logFilePath{};                         ///< 부모의 `-log-file`(비면 기본 폴더)
         AbsolutePath           _reportPath{};                          ///< 부모의 `-scenario-report`(비면 기본 폴더의 `parent.json`)
         int32                  _splitOffset{ kSplitOffsetByDate };     ///< `-scenario-backend-split-offset` — 나눌 때 첫 시나리오를 맡을 백엔드. -1 이면 `run` 이 UTC 날짜로 정한다
@@ -69,7 +69,7 @@ namespace sw
     struct AutomationBackendRecords
     {
         string                   _backend{};
-        vector<AutomationRecord> _listRecord{};
+        vector<AutomationRecord> _records{};
     };
 
     /** @struct AutomationStageFailure @brief 한 백엔드에서 진 단계 하나의 판정(자식 단계 보고의 `name` · `failure`)입니다 — 부모 요약(`foldFailures`)의 재료입니다. */
@@ -94,7 +94,7 @@ namespace sw
         [[nodiscard]] static expected<AutomationBackendSplit> parseBackendSplit( string_view text );
 
         /**
-         * @brief 백엔드마다(@p params 의 `_listBackend` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
+         * @brief 백엔드마다(@p params 의 `_backendList` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
          * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
          *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
          *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
@@ -110,9 +110,9 @@ namespace sw
         /**
          * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
          * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
-         *          @p listGivenArgument 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
+         *          @p givenArguments 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
          */
-        static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& listGivenArgument );
+        static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& givenArguments );
 
         /**
          * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
@@ -121,19 +121,19 @@ namespace sw
         [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
 
         /** @brief 원본 인자에서 부모가 자식마다 다시 정하는 인자(백엔드 목록 · 로그 파일 · 보고 · 백엔드 선택)를 뺀 목록입니다. */
-        static vector<string> filterPassThroughArguments( const vector<string>& listOriginalArgument );
+        static vector<string> filterPassThroughArguments( const vector<string>& originalArguments );
 
         /**
-         * @brief 같은 시나리오의 백엔드별 기록(@p listRecord)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
+         * @brief 같은 시나리오의 백엔드별 기록(@p recordList)을 순번마다 견주어, 다른 순번마다 한 줄을 돌려줍니다(모두 같거나 백엔드가 하나면 빈 목록).
          * @details 줄 모양: `record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118 gl=120`. 이름(프레임 · 감시 값)이 다른 백엔드는 `'frame N 이름 = 값'` 을, 그 순번이 없는 백엔드는 `(none)` 을 적는다.
          */
-        static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& listRecord );
+        static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& recordList );
 
         /**
          * @brief 진 단계들을 (단계 · 종류 · 까닭)이 같은 것끼리 백엔드로 접은 요약 줄입니다(처음 나온 순서). 줄 모양: `vfxsort: GoldenMismatch dx11,dx12,vk,gl - <까닭>`.
          * @details 모든 백엔드가 같은 까닭으로 진 것(시나리오의 전제)과 한 백엔드만 진 것(백엔드 결함)이 한눈에 갈린다. `preflight.sh` 가 단계 끝마다 이 줄을 찍는다.
          */
-        static vector<string> foldFailures( const vector<AutomationStageFailure>& listStageFailure );
+        static vector<string> foldFailures( const vector<AutomationStageFailure>& stageFailures );
 
         /**
          * @brief 부모의 끝 줄입니다 — `SCENARIO_RESULT=<PASSED|FAILED|SKIPPED|TIMEOUT|LOAD_ERROR> stages=… failed=… notRun=…`(`WINDOWS_OK=` 와 같은 꼴, 스크립트가 읽는다).

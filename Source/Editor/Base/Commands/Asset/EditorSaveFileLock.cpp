@@ -48,31 +48,31 @@ namespace sw::editor
 
     void EditorSaveFileLock::release()
     {
-        if ( _listLockedText.empty() )
+        if ( _lockedTexts.empty() )
             return;
-        for ( const auto& [path, savedText] : _listLockedText )
+        for ( const auto& [path, savedText] : _lockedTexts )
         {
             if ( FileUtil::isRegularFile( path ) )
                 (void)FileUtil::setWritable( path, true ); // 못 풀면 setWritable 이 경로와 이유를 남긴다
         }
-        _listLockedText.clear();
+        _lockedTexts.clear();
         (void)FileUtil::removeFile( EditorSaveFileLockInternal::getLockRecordPath() ); // 못 지우면 removeFile 이 알린다 — 다음 releaseStaleLocks 가 이미 쓰기 가능한 파일을 다시 풀 뿐이다
     }
 
-    expected<void> EditorSaveFileLock::lock( const vector<DiskPath>& listPath )
+    expected<void> EditorSaveFileLock::lock( const vector<DiskPath>& paths )
     {
         releaseStaleLocks();
         release();
         // 장부를 먼저 적는다 — 잠근 뒤 프로세스가 죽어도 다음 실행이 무엇을 풀지 안다.
         StringBuilder<constant::buffer::kMax1024> lockRecord;
-        for ( const DiskPath& path : listPath )
+        for ( const DiskPath& path : paths )
         {
             lockRecord.appendFormat( "%#\n", path.str() );
         }
         const AbsolutePath lockRecordPath = EditorSaveFileLockInternal::getLockRecordPath();
         if ( FileUtil::writeFile( lockRecordPath, lockRecord.view() ).has_value() == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "could not write the lock ledger", lockRecordPath.str() } );
-        for ( const DiskPath& savePath : listPath )
+        for ( const DiskPath& savePath : paths )
         {
             const AbsolutePath path = EditorAssetWriteKey::toWritablePath( savePath ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
             string             text;
@@ -82,7 +82,7 @@ namespace sw::editor
                 release();
                 return unexpected( Error{ ErrorType::ExternalFailure, "could not read a file to lock", path.str() } );
             }
-            _listLockedText.emplace_back( path, bExists ? optional<string>{ std::move( text ) } : nullopt );
+            _lockedTexts.emplace_back( path, bExists ? optional<string>{ std::move( text ) } : nullopt );
             if ( bExists && FileUtil::setWritable( path, false ).has_value() == false )
             {
                 release();
@@ -95,7 +95,7 @@ namespace sw::editor
     optional<AbsolutePath> EditorSaveFileLock::unlock()
     {
         optional<AbsolutePath> changedPath;
-        for ( const auto& [path, savedText] : _listLockedText )
+        for ( const auto& [path, savedText] : _lockedTexts )
         {
             const bool bExists = FileUtil::isRegularFile( path );
             if ( bExists )

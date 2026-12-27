@@ -104,9 +104,9 @@ namespace sw
         /** @brief 열린 구간을 모두 닫습니다(끝 처리기를 부릅니다). */
         void closeAllStates();
         /** @brief 열린 구간 수입니다. */
-        uint32 getActiveStateCount() const { return static_cast<uint32>( _listActiveState.size() ); }
+        uint32 getActiveStateCount() const { return static_cast<uint32>( _activeStates.size() ); }
         /** @brief 마지막 처리에서 처리기가 한 일을 반환합니다(진단과 테스트용). */
-        const vector<AnimationNotifyAction>& getActions() const { return _listAction; }
+        const vector<AnimationNotifyAction>& getActions() const { return _actions; }
 
         // --- 처리기가 쓰는 함수 ---
         /** @brief 2D 물리 씬에 묻는지 반환합니다(같은 오브젝트에 스켈레탈 유닛이 없는 경우). */
@@ -123,7 +123,7 @@ namespace sw
          */
         bool castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterHitResult& outHit ) const;
         /** @brief 처리기가 한 일을 기록합니다. */
-        void recordAction( const AnimationNotifyAction& action ) { _listAction.push_back( action ); }
+        void recordAction( const AnimationNotifyAction& action ) { _actions.push_back( action ); }
 
     private:
         /** @brief 열린 구간 하나입니다. 테이블 항목은 복사해서 보관합니다(테이블이 제자리에서 다시 읽혀도 끝을 낼 수 있게 하려는 것입니다). */
@@ -169,16 +169,16 @@ namespace sw
         AnimationNotifyListenerAdapter         _binding;
         SharedAssetRef<AnimationNotifyCatalog> _table;
         PROPERTY( Transient )
-        vector<ActiveState> _listActiveState;
+        vector<ActiveState> _activeStates;
         PROPERTY( Transient )
-        vector<AnimationNotifyAction> _listAction;
+        vector<AnimationNotifyAction> _actions;
         PROPERTY( Transient )
-        vector<AnimationFiredNotify> _listPendingFired; ///< 2D 에서 워커가 복사한 이번 틱의 알림이다.
+        vector<AnimationFiredNotify> _pendingFiredList; ///< 2D 에서 워커가 복사한 이번 틱의 알림이다.
         PROPERTY( Transient )
-        vector<const IAnimationPlayable*> _listPendingActive; ///< 2D 에서 워커가 복사한 재생 중인 항목이다.
+        vector<const IAnimationPlayable*> _pendingActiveList; ///< 2D 에서 워커가 복사한 재생 중인 항목이다.
         PROPERTY( Transient )
-        vector<AnimationFootContactTracker> _listFootContact;   ///< 테이블의 `<FootContact>` 와 인덱스가 같은 발 상태다.
-        const AnimationNotifyCatalog*       _pFootContactTable; ///< `_listFootContact` 를 만든 테이블이다. 바뀌면 상태를 새로 만든다.
+        vector<AnimationFootContactTracker> _footContacts;      ///< 테이블의 `<FootContact>` 와 인덱스가 같은 발 상태다.
+        const AnimationNotifyCatalog*       _pFootContactTable; ///< `_footContacts` 를 만든 테이블이다. 바뀌면 상태를 새로 만든다.
         PROPERTY( Transient )
         ComponentHandle _animator; ///< 받는 쪽으로 붙은 애니메이터(스켈레탈 또는 스프라이트)
         PROPERTY( Transient )

@@ -45,12 +45,12 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, DirtyTileIsQueuedOnceAndInFlightTileIsSeen
     runtime.addDirtyTile( sw::int2{ 1, 2 } );
     runtime.addDirtyTile( sw::int2{ 1, 2 } );
     runtime.addDirtyTile( sw::int2{ 2, 1 } );
-    SW_EXPECT_EQUAL( size_t{ 2 }, runtime._listDirtyTile.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, runtime._dirtyTiles.size() );
 
     sw::unique_ptr<sw::NavTileBakeJob> pJob = sw::make_unique<sw::NavTileBakeJob>();
     pJob->_tileX                            = 3;
     pJob->_tileZ                            = 4;
-    runtime._listJob.push_back( std::move( pJob ) );
+    runtime._jobs.push_back( std::move( pJob ) );
     SW_EXPECT_TRUE( runtime.isTileInFlight( sw::int2{ 3, 4 } ) );
     SW_EXPECT_FALSE( runtime.isTileInFlight( sw::int2{ 4, 3 } ) );
 }

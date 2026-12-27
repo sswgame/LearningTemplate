@@ -41,7 +41,7 @@ namespace sw
         [[nodiscard]] bool take( string_view key, vector<uint8>& outBytes ) override;
 
     private:
-        map<string, vector<uint8>> _mapStored;
+        map<string, vector<uint8>> _storedMap;
     };
 
     /** @brief 엔진을 세운 결과입니다. */
@@ -98,9 +98,9 @@ namespace sw
         }
         /** @brief 람다 둘(@p onStart 는 bool 을 돌려준다)로 서는 호스트 서비스(`DelegateSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
         template <typename TStart, typename TStop>
-        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
+        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> dependencies, TStart&& onStart, TStop&& onStop )
         {
-            (void)addHostSubsystem<DelegateSubsystem>( pName, DelegateSubsystem::kSubsystemMemoryTag, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
+            (void)addHostSubsystem<DelegateSubsystem>( pName, DelegateSubsystem::kSubsystemMemoryTag, dependencies, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
                                                        SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, std::forward<TStop>( onStop ) ) );
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
@@ -112,9 +112,9 @@ namespace sw
          * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 호스트 루프(`IHostLoop`)를 호스트 범위에 건다.
          *          내릴 때 루프를 `shutdown` 하고 놓는다. 라이브러리는 `loadModuleLibraries` 가 이미 올렸다.
          * @param pWindow 플랫폼 창(없으면 nullptr — 호스트가 이것보다 오래 쥔다)
-         * @param listDependency 먼저 서야 하는 호스트 서비스 이름(프로그램 내내 사는 표 — 서버의 서비스 문맥)
+         * @param dependencies 먼저 서야 하는 호스트 서비스 이름(프로그램 내내 사는 표 — 서버의 서비스 문맥)
          */
-        void addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency );
+        void addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> dependencies );
         /**
          * @brief 더한 호스트 서브시스템을 의존 순서로 세웁니다. 서면 선 순서를 로그로 남기고, 모듈 · 게임이 모두 선 지금까지 가져간 곳이 없는 `-gv_*` 를 경고합니다.
          * @details 모든 모듈과 게임을 세운 뒤에도 남은 `-gv_*` 키는 오타이므로 경고한다. App · Server 가 같은 순서를 쓰도록 초기화 단계를 한곳에 둔다.

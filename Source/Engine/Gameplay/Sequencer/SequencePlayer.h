@@ -44,7 +44,7 @@ namespace sw
     {
         static constexpr uint32 kMaxSegmentCount = 2;
 
-        SequencePlaybackSegment  _arrSegment[kMaxSegmentCount]{};
+        SequencePlaybackSegment  _segments[kMaxSegmentCount]{};
         uint32                   _segmentCount{ 0 };
         int32                    _previousFrame{ 0 }; ///< 이 갱신 전의 프레임(멈춘 갱신이면 `_frame` 과 같다)
         int32                    _frame{ 0 };         ///< 적용할 지금 프레임
@@ -121,7 +121,7 @@ namespace sw
          */
         void serializeState( StateIO& io );
 
-        void                 collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const;
+        void                 collectActiveItems( vector<const SequenceTrackItem*>& outItems ) const;
         const SequenceAsset& getAsset() const { return _asset; }
 
     private:

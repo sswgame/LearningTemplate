@@ -80,10 +80,10 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string                    _region{};   ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
-        vector<LockDef>                  _listDoor{}; ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
-        vector<AdventureTreasureDef>     _listTreasure{};
-        vector<AdventureDevicePlacement> _listDevice{}; ///< `<Device>` — 도구로 움직이는 장치. 회로에 같은 id 의 `Interaction` 노드로 들어간다
+        hashed_string                    _region{}; ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
+        vector<LockDef>                  _doors{};  ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
+        vector<AdventureTreasureDef>     _treasures{};
+        vector<AdventureDevicePlacement> _devices{}; ///< `<Device>` — 도구로 움직이는 장치. 회로에 같은 id 의 `Interaction` 노드로 들어간다
         /// @brief 장치 회로(`<Gimmick>`). 스위치 · 눌림판 · 시간제 스위치 · 횃불은 트리거 노드이고, `Flag` 노드의 출력이 장치가 풀린 플래그다. 노드가 없으면 장치가 없다
         GimmickDef _circuit{};
 
@@ -107,11 +107,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureDungeonCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".dungeons.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AdventureDungeonCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "AdventureDungeonCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AdventureDungeonCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureDungeons"; ///< 루트 원소(`XMLCatalog`)
@@ -193,8 +193,8 @@ namespace sw
         [[nodiscard]] bool openTreasure( const hashed_string& dungeonID, const hashed_string& treasureID, GameFlags& flags, ItemStackList& outReward );
         /** @brief 지도가 있으면 던전 지역의 방을 모두 드러내고, 새로 드러난 방 수를 반환합니다. 지도가 없으면 0 입니다. */
         int32 revealMap( const hashed_string& dungeonID, AreaGraph& areaGraph ) const;
-        /** @brief 나침반이 있으면 아직 열지 않은 상자를 @p outListTreasure 에 담습니다. 나침반이 없으면 목록을 비웁니다. */
-        void collectCompassMarker( const hashed_string& dungeonID, const GameFlags& flags, vector<const AdventureTreasureDef*>& outListTreasure ) const;
+        /** @brief 나침반이 있으면 아직 열지 않은 상자를 @p outTreasures 에 담습니다. 나침반이 없으면 목록을 비웁니다. */
+        void collectCompassMarker( const hashed_string& dungeonID, const GameFlags& flags, vector<const AdventureTreasureDef*>& outTreasures ) const;
 
         /** @brief 장치 회로의 트리거 노드에 충격을 더합니다(스위치를 치거나 횃불에 불을 붙인다 — `Interaction` 은 한 번 쓴 것). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
         bool addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount = 1.0f );
@@ -207,8 +207,8 @@ namespace sw
         [[nodiscard]] AdventureDeviceUse useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags );
         /** @brief 시간을 흘려 회로를 고정 스텝으로 돌립니다. 스텝마다 출력이 바뀐 `Flag` 노드의 플래그를 1 · 0 으로 쓰고 알림을 쌓습니다. */
         void update( GameSeconds frameTime, GameFlags& flags );
-        /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */
-        void pollEvents( vector<AdventureDungeonEvent>& outListEvent );
+        /** @brief 쌓인 알림을 @p outEvents 뒤에 붙이고 비웁니다. */
+        void pollEvents( vector<AdventureDungeonEvent>& outEvents );
 
         const AdventureDungeonProgress* findProgress( const hashed_string& dungeonID ) const;
         /** @brief 던전의 장치 회로입니다(노드 출력 · 상태를 읽는다). 모르는 던전이면 nullptr, 장치가 없는 던전이면 만들지 않은 회로(`isBuilt` 가 거짓)입니다. */
@@ -227,7 +227,7 @@ namespace sw
         {
             AdventureDungeonProgress   _progress{};
             Gimmick                    _circuit{};
-            vector<GimmickFlagBinding> _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
+            vector<GimmickFlagBinding> _flagList{}; ///< 회로를 지을 때 모은다(노드 순서)
         };
 
         /** @brief 던전의 지금 상태입니다. @p ppOutDef 가 있으면 정의도 줍니다. 모르는 던전이면 nullptr 입니다. */
@@ -240,7 +240,7 @@ namespace sw
 
     private:
         const AdventureDungeonCatalog*            _pCatalog;
-        vector<DungeonState>                      _listRuntime; ///< 카탈로그의 던전 순서
+        vector<DungeonState>                      _runtimes; ///< 카탈로그의 던전 순서
         NotificationBuffer<AdventureDungeonEvent> _eventBuffer;
     };
 } // namespace sw

@@ -68,57 +68,57 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void AchievementScreenComponent::populateRows( vector<PanelRow>& outListRow )
+    void AchievementScreenComponent::populateRows( vector<PanelRow>& outRows )
     {
-        outListRow.clear();
+        outRows.clear();
         const PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr || pStats->isActive() == false )
             return;
-        const AchievementTracker&               tracker         = pStats->requireAchievements();
-        const vector<AchievementDef>&           listAchievement = pStats->findCatalog()->getAchievements();
-        const AchievementRewardComponent* const pReward         = getOwner().getComponent<AchievementRewardComponent>();
+        const AchievementTracker&               tracker      = pStats->requireAchievements();
+        const vector<AchievementDef>&           achievements = pStats->findCatalog()->getAchievements();
+        const AchievementRewardComponent* const pReward      = getOwner().getComponent<AchievementRewardComponent>();
 
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 선행 업적 · 보상 아이템은 데이터의 id 그대로다.
-        outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "Achievement", "Count" ).addInteger( "unlocked", tracker.getUnlockedCount() ).addInteger( "total", static_cast<int64>( listAchievement.size() ) ).str() } );
-        for ( const AchievementDef& achievement : listAchievement )
+        outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "Achievement", "Count" ).addInteger( "unlocked", tracker.getUnlockedCount() ).addInteger( "total", static_cast<int64>( achievements.size() ) ).str() } );
+        for ( const AchievementDef& achievement : achievements )
         {
             const bool bUnlocked = tracker.isUnlocked( achievement._id );
             if ( achievement._bHidden && bUnlocked == false )
             {
-                outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "Achievement", "Hidden" ) ), achievement._id } );
+                outRows.push_back( PanelRow{ string( SW_LOCKEYREF( "Achievement", "Hidden" ) ), achievement._id } );
                 continue;
             }
             const bool     bClaimed = pReward != nullptr && pReward->hasClaimedReward( achievement._id );
-            vector<string> listPart;
-            listPart.push_back( SW_LOCALIZED_MESSAGE( "Achievement", "Row" )
-                                    .addKey( "name", achievement._name.c_str() )
-                                    .addInteger( "percent", MathUtil::roundToInt<int32>( tracker.computeProgress( achievement ) * kPercentScale ) )
-                                    .addKey( "description", achievement._description.c_str() )
-                                    .str() );
+            vector<string> parts;
+            parts.push_back( SW_LOCALIZED_MESSAGE( "Achievement", "Row" )
+                                 .addKey( "name", achievement._name.c_str() )
+                                 .addInteger( "percent", MathUtil::roundToInt<int32>( tracker.computeProgress( achievement ) * kPercentScale ) )
+                                 .addKey( "description", achievement._description.c_str() )
+                                 .str() );
             if ( achievement._previousID.empty() == false && tracker.isUnlocked( achievement._previousID ) == false )
-                listPart.push_back( SW_LOCALIZED_MESSAGE( "Achievement", "After" ).addText( "previous", achievement._previousID.c_str() ).str() );
+                parts.push_back( SW_LOCALIZED_MESSAGE( "Achievement", "After" ).addText( "previous", achievement._previousID.c_str() ).str() );
             if ( bClaimed )
-                listPart.push_back( SW_LOCKEYREF( "Achievement", "Claimed" ) );
-            PanelRow row{ LocalizedMessage::join( "   ", listPart ), achievement._id };
+                parts.push_back( SW_LOCKEYREF( "Achievement", "Claimed" ) );
+            PanelRow row{ LocalizedMessage::join( "   ", parts ), achievement._id };
             row._iconPath = achievement._icon.path();
-            outListRow.push_back( std::move( row ) );
+            outRows.push_back( std::move( row ) );
             const bool bClaimable = bUnlocked && bClaimed == false && achievement._rewardItem.empty() == false && pReward != nullptr;
             if ( bClaimable == false )
                 continue;
             const string claim = SW_LOCALIZED_MESSAGE( "Achievement", "Claim" ).addText( "item", achievement._rewardItem.c_str() ).addInteger( "count", achievement._rewardCount ).str();
-            outListRow.push_back( PanelRow{ claim, achievement._id, hashed_string( "claimReward" ) } );
+            outRows.push_back( PanelRow{ claim, achievement._id, hashed_string( "claimReward" ) } );
         }
     }
 
     bool AchievementScreenComponent::pickAchievementRow( int32 row )
     {
         AchievementRewardComponent* const pReward = getOwner().getComponent<AchievementRewardComponent>();
-        vector<PanelRow>                  listRow;
-        populateRows( listRow );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
+        vector<PanelRow>                  rows;
+        populateRows( rows );
+        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
         if ( pReward == nullptr || bInRange == false )
             return false;
-        const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
+        const PanelRow& panelRow = rows[static_cast<size_t>( row )];
         return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
     }
 

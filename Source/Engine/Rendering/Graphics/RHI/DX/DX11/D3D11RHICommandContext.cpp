@@ -176,8 +176,8 @@ namespace sw
         _pState->_boundNativeComputePSO  = nullptr;
         _pState->_geometry.invalidate();
         _pState->_pixelSRVMask = RHIShaderSlots::Mask{};
-        Memory::set( _pState->_arrPixelSRVTexture, 0, sizeof( _pState->_arrPixelSRVTexture ) );
-        Memory::set( _pState->_arrComputeUAVBuffer, 0, sizeof( _pState->_arrComputeUAVBuffer ) );
+        Memory::set( _pState->_pixelSRVTextures, 0, sizeof( _pState->_pixelSRVTextures ) );
+        Memory::set( _pState->_computeUAVBuffers, 0, sizeof( _pState->_computeUAVBuffers ) );
     }
 
     void D3D11RHICommandContext::syncNativeState()
@@ -211,16 +211,16 @@ namespace sw
 
     RHIRenderPassBeginResult D3D11RHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
-        ID3D11RenderTargetView* arrRTV[kMaxColorAttachments]{};
+        ID3D11RenderTargetView* rtvs[kMaxColorAttachments]{};
         uint32                  rtCount{ 0 };
-        const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
+        const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._colorTargets[0] == kRHIBackBufferTexture;
         D3D11RHISwapChain&      swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
         outTargetExtent                     = swapChain.getImageExtent();
         if ( beginInfo._bBindColor != SW_FALSE )
         {
             for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
             {
-                const RHITextureHandle  colorHandle = beginInfo._arrColorTarget[attachmentIndex];
+                const RHITextureHandle  colorHandle = beginInfo._colorTargets[attachmentIndex];
                 ID3D11RenderTargetView* pRTV{ nullptr };
                 if ( colorHandle == kRHIBackBufferTexture )
                 {
@@ -230,9 +230,9 @@ namespace sw
                 {
                     D3D11RHIDevice::TextureRecord* pTexture = _pDevice->resolveTexture( colorHandle );
                     if ( pTexture != nullptr )
-                        pRTV = pTexture->findSliceRTV( beginInfo._arrColorTargetSlice[attachmentIndex], beginInfo._arrColorTargetMip[attachmentIndex] );
+                        pRTV = pTexture->findSliceRTV( beginInfo._colorTargetSlices[attachmentIndex], beginInfo._colorTargetMips[attachmentIndex] );
                     if ( pTexture != nullptr && attachmentIndex == 0 )
-                        outTargetExtent = pTexture->getMipExtent( beginInfo._arrColorTargetMip[attachmentIndex] );
+                        outTargetExtent = pTexture->getMipExtent( beginInfo._colorTargetMips[attachmentIndex] );
                 }
                 // 타깃을 못 건 패스는 결과로 알린다. 빈 RTV 로 Begun 을 돌려주면 드로우가 아무 데도 쓰지 않고 지나간다(공용 계약: 못 걸면 알리고 버림).
                 // 렌더 타깃 용도가 없는 텍스처 · 1 번 칸 이후의 백버퍼는 공용 입구가 먼저 거절한다(`findUnusableTarget`). 여기 닿는 것은 서술이 없는 핸들(놓은 텍스처 · 백버퍼 없음)이다.
@@ -241,10 +241,10 @@ namespace sw
                 // 언리얼 D3D11 RHI 의 SetRenderTargets 처럼 첨부를 걸 때마다 같은 텍스처의 SRV 칸을 뗀다. 전이(`transitionTexturesNative`)만 믿으면,
                 // 전이 없이 그 텍스처를 읽은 쪽(에디터 UI 가 그린 뷰 타깃)이 남긴 칸 때문에 OMSetRenderTargets 가 해저드를 낸다.
                 unbindForRenderTarget( colorHandle );
-                arrRTV[rtCount++] = pRTV;
+                rtvs[rtCount++] = pRTV;
 
-                const RHIRenderPassLoadOp loadOp = beginInfo._arrLoadOp[attachmentIndex];
-                const float32*            pClear = beginInfo._arrClearColor[attachmentIndex].data();
+                const RHIRenderPassLoadOp loadOp = beginInfo._loadOps[attachmentIndex];
+                const float32*            pClear = beginInfo._clearColors[attachmentIndex].data();
                 if ( loadOp == RHIRenderPassLoadOp::Clear )
                     _pContext->ClearRenderTargetView( pRTV, pClear );
             }
@@ -267,7 +267,7 @@ namespace sw
             _pContext->ClearDepthStencilView( pDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, beginInfo._clearDepth, beginInfo._clearStencil );
 
         if ( rtCount > 0 )
-            _pContext->OMSetRenderTargets( rtCount, arrRTV, pDSV );
+            _pContext->OMSetRenderTargets( rtCount, rtvs, pDSV );
         else
             _pContext->OMSetRenderTargets( 0, nullptr, pDSV );
         _pState->_boundRenderTargetCount = rtCount;
@@ -365,10 +365,10 @@ namespace sw
         ID3D11UnorderedAccessView* pNull{ nullptr };
         for ( uint32 slot = 0; slot < D3D11_PS_CS_UAV_REGISTER_COUNT; ++slot )
         {
-            if ( _pState->_arrComputeUAVBuffer[slot] != buffer )
+            if ( _pState->_computeUAVBuffers[slot] != buffer )
                 continue;
             _pContext->CSSetUnorderedAccessViews( slot, 1, &pNull, nullptr );
-            _pState->_arrComputeUAVBuffer[slot] = nullptr;
+            _pState->_computeUAVBuffers[slot] = nullptr;
             if ( slot < RHIShaderSlots::kUnorderedAccessCount )
                 _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotType::UnorderedAccess, slot ); // 걸린 채면 다음 디스패치가 다시 건다
         }
@@ -430,10 +430,10 @@ namespace sw
         RHIShaderSlots&            slots = _bindings.getSlots( RHIBindPoint::Compute );
         for ( uint32 other = 0; buffer != nullptr && other < D3D11_PS_CS_UAV_REGISTER_COUNT; ++other )
         {
-            if ( other == slot || _pState->_arrComputeUAVBuffer[other] != buffer )
+            if ( other == slot || _pState->_computeUAVBuffers[other] != buffer )
                 continue;
             _pContext->CSSetUnorderedAccessViews( other, 1, &pNull, nullptr );
-            _pState->_arrComputeUAVBuffer[other] = nullptr;
+            _pState->_computeUAVBuffers[other] = nullptr;
             if ( other >= RHIShaderSlots::kUnorderedAccessCount )
                 continue;
             const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotType::UnorderedAccess, other );
@@ -451,7 +451,7 @@ namespace sw
         }
         _pContext->CSSetUnorderedAccessViews( slot, 1, &pUAV, nullptr );
         // transitionBuffer 가 이 기록을 보고 읽기 상태로 갈 때 뗀다.
-        _pState->_arrComputeUAVBuffer[slot] = buffer;
+        _pState->_computeUAVBuffers[slot] = buffer;
     }
 
     void D3D11RHICommandContext::flushShaderSlots( RHIBindPoint point )
@@ -474,7 +474,7 @@ namespace sw
                 _pContext->OMSetRenderTargetsAndUnorderedAccessViews( 0, nullptr, nullptr, 0, 0, nullptr, nullptr );
                 _pState->_boundRenderTargetCount = 0;
             }
-            const RHIShaderSlots::Mask pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotType::UnorderedAccess )];
+            const RHIShaderSlots::Mask pendingUAVMask = slots._dirtyMasks[static_cast<uint32>( RHIShaderSlotType::UnorderedAccess )];
             slots.flush( RHIShaderSlotType::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 // 빈 번호 · 놓인 번호는 빈 칸이 온다. 뷰와 원본 버퍼를 한 번의 잠금으로 함께 읽는다.
@@ -517,7 +517,7 @@ namespace sw
             }
             setGraphicsShaderResource( slot, pSRV );
             // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `slot` 은 바뀐 칸 비트의 번호라 `kShaderResourceCount` 보다 작다(`RHISlotMask::set` 이 범위 밖 비트를 세우지 않는다)
-            _pState->_arrPixelSRVTexture[slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
+            _pState->_pixelSRVTextures[slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
         } );
     }
 
@@ -582,8 +582,8 @@ namespace sw
                 _pContext->RSSetState( pPSO->_rasterizerState.Get() );
             if ( pPSO->_blendState )
             {
-                constexpr float32 arrBlendFactor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
-                _pContext->OMSetBlendState( pPSO->_blendState.Get(), arrBlendFactor, MathUtil::kMaxUInt32 );
+                constexpr float32 blendFactors[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+                _pContext->OMSetBlendState( pPSO->_blendState.Get(), blendFactors, MathUtil::kMaxUInt32 );
             }
             if ( pPSO->_depthStencilState )
                 _pContext->OMSetDepthStencilState( pPSO->_depthStencilState.Get(), pPSO->_stencilRef );
@@ -663,7 +663,7 @@ namespace sw
             setConstantBuffer( kCSStage, slot, pCb, firstConstant, constantCount );
             return;
         }
-        for ( const uint32 stage : kArrGraphicsStage )
+        for ( const uint32 stage : kGraphicsStages )
         {
             setConstantBuffer( stage, slot, pCb, firstConstant, constantCount );
         }
@@ -673,9 +673,9 @@ namespace sw
     {
         const bool          bWhole        = firstConstant == D3D11ConstantBufferBindings::kWholeBuffer;
         const bool          bShadowed     = slot < D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT;
-        ID3D11Buffer* const pShadowBuffer = bShadowed ? _pState->_constantBuffers._arrBuffer[stage][slot] : nullptr;
+        ID3D11Buffer* const pShadowBuffer = bShadowed ? _pState->_constantBuffers._buffers[stage][slot] : nullptr;
         const bool          bSameBuffer   = bShadowed && pShadowBuffer == pCb && pCb != nullptr;
-        if ( bSameBuffer && _pState->_constantBuffers._arrFirstConstant[stage][slot] == firstConstant )
+        if ( bSameBuffer && _pState->_constantBuffers._firstConstants[stage][slot] == firstConstant )
             return;
         if ( bWhole == false && _context1 == nullptr )
             return; // QueryInterface 실패는 만들 때 오류로 남겼다
@@ -689,14 +689,14 @@ namespace sw
             void ( STDMETHODCALLTYPE ID3D11DeviceContext::*_setWhole )( UINT, UINT, ID3D11Buffer* const* );
             void ( STDMETHODCALLTYPE ID3D11DeviceContext1::*_setRange )( UINT, UINT, ID3D11Buffer* const*, const UINT*, const UINT* );
         };
-        static const StageSetter arrStageSetter[D3D11ConstantBufferBindings::kStageCount] = {
+        static const StageSetter stageSetters[D3D11ConstantBufferBindings::kStageCount] = {
             {&ID3D11DeviceContext::VSSetConstantBuffers, &ID3D11DeviceContext1::VSSetConstantBuffers1},
             {&ID3D11DeviceContext::PSSetConstantBuffers, &ID3D11DeviceContext1::PSSetConstantBuffers1},
             {&ID3D11DeviceContext::CSSetConstantBuffers, &ID3D11DeviceContext1::CSSetConstantBuffers1},
             {&ID3D11DeviceContext::HSSetConstantBuffers, &ID3D11DeviceContext1::HSSetConstantBuffers1},
             {&ID3D11DeviceContext::DSSetConstantBuffers, &ID3D11DeviceContext1::DSSetConstantBuffers1},
         };
-        const StageSetter& setter = arrStageSetter[stage];
+        const StageSetter& setter = stageSetters[stage];
         if ( bNullFirst )
             ( _pContext->*setter._setWhole )( slot, 1, &pNull );
         if ( bWhole )
@@ -705,8 +705,8 @@ namespace sw
             ( _context1.Get()->*setter._setRange )( slot, 1, &pCb, &firstConstant, &constantCount );
         if ( bShadowed )
         {
-            _pState->_constantBuffers._arrBuffer[stage][slot]        = pCb;
-            _pState->_constantBuffers._arrFirstConstant[stage][slot] = firstConstant;
+            _pState->_constantBuffers._buffers[stage][slot]        = pCb;
+            _pState->_constantBuffers._firstConstants[stage][slot] = firstConstant;
         }
     }
 
@@ -744,11 +744,11 @@ namespace sw
         // DX11 에는 루트 상수가 없다. 계약 슬롯 b2 의 작은 상수버퍼로 흉내 낸다. WRITE_DISCARD 라 드로우마다
         // 버퍼가 새로 이름 지어져(rename) 앞 드로우가 읽던 내용과 섞이지 않는다. 버퍼는 기록 스트림 · 바인드 포인트마다
         // 따로다. 전역이면 병렬 기록이 서로의 값을 덮고, 바인드 포인트가 나눠 쓰면 디스패치가 채운 값이 다음 드로우에 보인다.
-        ID3D11Buffer* const      pCb = _pState->_arrRootConstantCb[static_cast<uint32>( point )].Get();
+        ID3D11Buffer* const      pCb = _pState->_rootConstantCbs[static_cast<uint32>( point )].Get();
         D3D11_MAPPED_SUBRESOURCE mapped{};
         if ( isHrSuccess( _pContext->Map( pCb, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped ), "ID3D11DeviceContext::Map (root constants)" ) == false )
             return;
-        Memory::copy( mapped.pData, constants._arrDword, sizeof( constants._arrDword ) );
+        Memory::copy( mapped.pData, constants._dwords, sizeof( constants._dwords ) );
         _pContext->Unmap( pCb, 0 );
         constants.markFlushed();
 
@@ -759,7 +759,7 @@ namespace sw
             setConstantBuffer( kCSStage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
             return;
         }
-        for ( const uint32 stage : kArrGraphicsStage )
+        for ( const uint32 stage : kGraphicsStages )
         {
             setConstantBuffer( stage, shaderslot::kRootConstantEmulationSlot, pCb, D3D11ConstantBufferBindings::kWholeBuffer, 0 );
         }
@@ -866,19 +866,19 @@ namespace sw
         {
             computeSlots.markDirty( RHIShaderSlotType::UnorderedAccess, slot );
         }
-        ID3D11UnorderedAccessView* arrNullUAV[shaderslot::kComputeTextureUAVSlotCount] = {};
-        _pContext->CSSetUnorderedAccessViews( shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAVSlotCount, arrNullUAV, nullptr );
+        ID3D11UnorderedAccessView* nullUAVs[shaderslot::kComputeTextureUAVSlotCount] = {};
+        _pContext->CSSetUnorderedAccessViews( shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAVSlotCount, nullUAVs, nullptr );
 
         if ( _pState->_pixelSRVMask.any() == false )
             return; // 픽셀 단계에 건 것이 없다(전이가 이어질 때 되풀이하지 않는다)
         static_assert( RHIShaderSlots::kShaderResourceCount <= D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT, "엔진 텍스처 칸이 DX11 의 단계 SRV 칸(t0..t127)을 넘는다" );
-        ID3D11ShaderResourceView* arrNullSRV[RHIShaderSlots::kShaderResourceCount] = {};
-        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, arrNullSRV );
+        ID3D11ShaderResourceView* nullSRVs[RHIShaderSlots::kShaderResourceCount] = {};
+        _pContext->PSSetShaderResources( 0, RHIShaderSlots::kShaderResourceCount, nullSRVs );
         // 머티리얼 슬롯은 정점 셰이더에도 걸린다(setGraphicsShaderResource) — 같은 범위만 뗀다(정점 셰이더의 구조버퍼 t4..t11 은 그대로 둔다).
-        _pContext->VSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, arrNullSRV );
-        _pContext->HSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, arrNullSRV );
-        _pContext->DSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, arrNullSRV );
-        Memory::set( _pState->_arrPixelSRVTexture, 0, sizeof( _pState->_arrPixelSRVTexture ) );
+        _pContext->VSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
+        _pContext->HSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
+        _pContext->DSSetShaderResources( shaderslot::kMaterialTexture0, shaderslot::kMaterialTextureCount, nullSRVs );
+        Memory::set( _pState->_pixelSRVTextures, 0, sizeof( _pState->_pixelSRVTextures ) );
         _pState->_pixelSRVMask = RHIShaderSlots::Mask{};
         _bindings.getSlots( RHIBindPoint::Graphics ).markAllDirty();
     }
@@ -892,10 +892,10 @@ namespace sw
             return;
         for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot )
         {
-            if ( _pState->_arrPixelSRVTexture[slot] != texture )
+            if ( _pState->_pixelSRVTextures[slot] != texture )
                 continue;
             setGraphicsShaderResource( slot, nullptr );
-            _pState->_arrPixelSRVTexture[slot] = nullptr;
+            _pState->_pixelSRVTextures[slot] = nullptr;
             _bindings.getSlots( RHIBindPoint::Graphics ).markDirty( RHIShaderSlotType::ShaderResource, slot );
         }
     }

@@ -51,7 +51,7 @@ namespace sw
         uint32 step( VoxelWorld& world );
 
         /** @brief 흐른(원천이 아닌) 칸의 수입니다. */
-        uint32 getFlowingCellCount() const { return static_cast<uint32>( _mapLevel.size() ); }
+        uint32 getFlowingCellCount() const { return static_cast<uint32>( _levelMap.size() ); }
         /** @brief 원천에서의 거리입니다. 원천이거나 유체가 아니면 0 입니다. */
         uint8 getLevel( const VoxelCoord& coord ) const;
 
@@ -68,9 +68,9 @@ namespace sw
         uint32 write( VoxelWorld& world, const VoxelCoord& coord, VoxelBlockIndex block, uint8 level );
 
     private:
-        unordered_map<uint64, uint8> _mapLevel;     ///< 흐른 칸 → 원천에서의 거리(1 부터)
-        set<uint64>                  _setDirty;     ///< 다음 걸음에 볼 칸(열쇠 순이라 결정적이다). 옆 청크가 내려간 가장자리 칸은 올라올 때까지 남는다
-        vector<uint64>               _listStepCell; ///< 이번 걸음에 볼 칸(걸음 그릇)
+        unordered_map<uint64, uint8> _levelMap;  ///< 흐른 칸 → 원천에서의 거리(1 부터)
+        set<uint64>                  _setDirty;  ///< 다음 걸음에 볼 칸(열쇠 순이라 결정적이다). 옆 청크가 내려간 가장자리 칸은 올라올 때까지 남는다
+        vector<uint64>               _stepCells; ///< 이번 걸음에 볼 칸(걸음 그릇)
         VoxelFluidBlocks             _blocks;
         uint32                       _stepCount;
     };

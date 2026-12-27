@@ -187,8 +187,8 @@ namespace sw
 
     void ScrollPanel::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        const UIOrientation arrAxis[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
-        for ( const UIOrientation axis : arrAxis )
+        const UIOrientation axes[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
+        for ( const UIOrientation axis : axes )
         {
             ScrollBarLayout bar{};
             if ( computeScrollBar( axis, bar ) == false )
@@ -203,8 +203,8 @@ namespace sw
 
     UIReply ScrollPanel::beginScrollBarDrag( const float2& local )
     {
-        const UIOrientation arrAxis[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
-        for ( const UIOrientation axis : arrAxis )
+        const UIOrientation axes[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
+        for ( const UIOrientation axis : axes )
         {
             ScrollBarLayout bar{};
             if ( computeScrollBar( axis, bar ) == false || UIRect::makeFromPositionSize( bar._trackPosition, bar._trackSize ).contains( local ) == false )

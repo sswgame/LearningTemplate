@@ -28,13 +28,13 @@ namespace sw
     };
 
     /** @brief 이벤트가 불릴 때 받는 쪽입니다. 인자는 이벤트 시그니처 순서대로, 각자 자기 타입 이름을 달고 옵니다. */
-    using ReflectEventHandler = Delegate<void( const vector<ReflectedValue>& listArgument )>;
+    using ReflectEventHandler = Delegate<void( const vector<ReflectedValue>& arguments )>;
 
     /** @brief 이벤트 필드 타입 하나의 묶기 · 풀기 · 부르기 · 인자 표입니다. `ReflectEventOpsOf<필드 타입>::kOps` 가 만듭니다. */
     struct ReflectEventOps
     {
         Subscription ( *_pBind )( void* pEvent, const ReflectEventHandler& handler ); ///< 붙이고 그 구독을 돌려준다(구독이 사라지면 뗀다)
-        ReflectCallResult ( *_pBroadcast )( void* pEvent, const vector<ReflectedValue>& listArgument );
+        ReflectCallResult ( *_pBroadcast )( void* pEvent, const vector<ReflectedValue>& arguments );
         bool ( *_pIsBound )( const void* pEvent );
         const ReflectTypeOps* const* _ppParameterType; ///< 인자 자리마다 변환 표
         uint32                       _parameterCount;
@@ -49,8 +49,8 @@ namespace sw
     {
         using EventType = MulticastDelegate<void( Args... )>;
 
-        static constexpr uint32                kParameterCount                          = static_cast<uint32>( sizeof...( Args ) );
-        static constexpr const ReflectTypeOps* kArrParameterType[sizeof...( Args ) + 1] = { &ReflectTypeOpsOf<std::decay_t<Args>>::kOps..., nullptr };
+        static constexpr uint32                kParameterCount                        = static_cast<uint32>( sizeof...( Args ) );
+        static constexpr const ReflectTypeOps* kParameterTypes[sizeof...( Args ) + 1] = { &ReflectTypeOpsOf<std::decay_t<Args>>::kOps..., nullptr };
 
         /** @brief 받는 쪽을 붙입니다. 인자는 값으로 복사해 `ReflectedValue` 로 넘깁니다. */
         static Subscription bind( void* pEvent, const ReflectEventHandler& handler )
@@ -58,38 +58,38 @@ namespace sw
             // 받는 쪽 델리게이트(64 B)는 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
             const auto adapter = [pHandler = make_shared<const ReflectEventHandler>( handler )]( Args... args )
             {
-                vector<ReflectedValue> listArgument;
-                listArgument.reserve( sizeof...( Args ) );
-                ( listArgument.push_back( ReflectedValue::make<std::decay_t<Args>>( args ) ), ... );
-                ( *pHandler )( listArgument );
+                vector<ReflectedValue> arguments;
+                arguments.reserve( sizeof...( Args ) );
+                ( arguments.push_back( ReflectedValue::make<std::decay_t<Args>>( args ) ), ... );
+                ( *pHandler )( arguments );
             };
             return static_cast<EventType*>( pEvent )->add( SW_DELEGATE_LAMBDA( Delegate<void( Args... )>, adapter ) );
         }
 
         static bool isBound( const void* pEvent ) { return static_cast<const EventType*>( pEvent )->isBound(); }
 
-        static ReflectCallResult broadcast( void* pEvent, const vector<ReflectedValue>& listArgument )
+        static ReflectCallResult broadcast( void* pEvent, const vector<ReflectedValue>& arguments )
         {
-            return broadcastWith( pEvent, listArgument, std::index_sequence_for<Args...>{} );
+            return broadcastWith( pEvent, arguments, std::index_sequence_for<Args...>{} );
         }
 
-        static constexpr ReflectEventOps kOps{ &bind, &broadcast, &isBound, kArrParameterType, kParameterCount };
+        static constexpr ReflectEventOps kOps{ &bind, &broadcast, &isBound, kParameterTypes, kParameterCount };
 
     private:
         /** @brief 인자마다 그 타입으로 바꾼 뒤 부릅니다. 하나라도 못 바꾸면 부르지 않습니다. */
         template <size_t... Index>
-        static ReflectCallResult broadcastWith( void* pEvent, const vector<ReflectedValue>& listArgument, std::index_sequence<Index...> )
+        static ReflectCallResult broadcastWith( void* pEvent, const vector<ReflectedValue>& arguments, std::index_sequence<Index...> )
         {
-            if ( listArgument.size() > sizeof...( Args ) )
+            if ( arguments.size() > sizeof...( Args ) )
                 return ReflectCallResult::TooManyArguments;
-            if ( listArgument.size() < sizeof...( Args ) )
+            if ( arguments.size() < sizeof...( Args ) )
                 return ReflectCallResult::MissingArgument;
-            TaskValue arrValue[sizeof...( Args ) + 1];
+            TaskValue values[sizeof...( Args ) + 1];
             bool      bConverted = true;
-            ( ( bConverted = bConverted && ReflectTypeOpsOf<std::decay_t<Args>>::convert( listArgument[Index], arrValue[Index] ) ), ... );
+            ( ( bConverted = bConverted && ReflectTypeOpsOf<std::decay_t<Args>>::convert( arguments[Index], values[Index] ) ), ... );
             if ( bConverted == false )
                 return ReflectCallResult::ArgumentMismatch;
-            static_cast<EventType*>( pEvent )->broadcast( ReflectTypeOpsOf<std::decay_t<Args>>::read( arrValue[Index] )... );
+            static_cast<EventType*>( pEvent )->broadcast( ReflectTypeOpsOf<std::decay_t<Args>>::read( values[Index] )... );
             return ReflectCallResult::Ok;
         }
     };
@@ -106,20 +106,20 @@ namespace sw
          * @param pInstance 정적 함수면 nullptr 이어도 됩니다
          * @param pOutResult 있으면 반환값을 담습니다(void 면 빈 값)
          */
-        [[nodiscard]] static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& listArgument, ReflectedValue* pOutResult = nullptr );
+        [[nodiscard]] static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& arguments, ReflectedValue* pOutResult = nullptr );
         /** @brief 인자를 글로 받아 부릅니다(콘솔 명령). 글마다 그 인자 타입으로 읽습니다. 앞 @p firstArgument 개는 인자가 아니라 건너뜁니다(명령줄의 오브젝트 이름 · 사본 없이 뗀다). */
-        [[nodiscard]] static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr,
+        [[nodiscard]] static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& argumentTexts, ReflectedValue* pOutResult = nullptr,
                                                              size_t firstArgument = 0 );
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
-        [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
+        [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& arguments,
                                                            ReflectedValue* pOutResult = nullptr );
         /** @brief 인자를 그 함수의 C++ 타입대로 바꿔 묶습니다(`call` 의 앞 절반). 호출기를 직접 부를 때 씁니다. */
-        [[nodiscard]] static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs );
+        [[nodiscard]] static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& arguments, TaskArgs& outArgs );
 
         /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
         [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
         /** @brief 이벤트를 부릅니다 — 인자는 이벤트 타입대로 바꿉니다. */
-        [[nodiscard]] static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArgument );
+        [[nodiscard]] static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& arguments );
         /** @brief 붙은 받는 쪽이 하나라도 있으면 true 입니다. */
         static bool isEventBound( const EventInfo& event, const void* pInstance );
 

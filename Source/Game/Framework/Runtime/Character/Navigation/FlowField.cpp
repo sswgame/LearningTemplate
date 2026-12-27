@@ -20,41 +20,41 @@ namespace sw
     } // namespace
 
     FlowField::FlowField()
-        : _listDistance{}
-        , _listDirection{}
-        , _listOpen{}
+        : _distances{}
+        , _directions{}
+        , _openList{}
         , _topology{}
         , _pGrid{ nullptr }
         , _gridRevision{ 0xffffffffu }
     {
     }
 
-    int32 FlowField::compute( const NavGrid& grid, const vector<int2>& listGoal )
+    int32 FlowField::compute( const NavGrid& grid, const vector<int2>& goals )
     {
         _topology              = GridTopology( grid.getWidth(), grid.getHeight() );
         _pGrid                 = &grid;
         _gridRevision          = grid.getRevision();
         const size_t cellCount = static_cast<size_t>( _topology.getCellCount() );
-        _listDistance.assign( cellCount, FlowFieldInternal::kUnreached );
-        _listDirection.assign( cellCount, kNoDirection );
-        _listOpen.clear();
-        for ( const int2& goal : listGoal )
+        _distances.assign( cellCount, FlowFieldInternal::kUnreached );
+        _directions.assign( cellCount, kNoDirection );
+        _openList.clear();
+        for ( const int2& goal : goals )
         {
             if ( grid.isWalkable( goal ) == false )
                 continue;
-            _listDistance[static_cast<size_t>( grid.computeIndex( goal ) )] = 0.0f;
-            _listOpen.push_back( OpenEntry{ 0.0f, grid.computeIndex( goal ) } );
+            _distances[static_cast<size_t>( grid.computeIndex( goal ) )] = 0.0f;
+            _openList.push_back( OpenEntry{ 0.0f, grid.computeIndex( goal ) } );
         }
-        std::make_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
+        std::make_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
 
         // 거꾸로 퍼진다 — 이웃 n 에서 이 칸 c 로 오는 비용은 c 에 들어가는 값이다(경로 찾기와 같은 비용).
         int32 reachedCount = 0;
-        while ( _listOpen.empty() == false )
+        while ( _openList.empty() == false )
         {
-            std::pop_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
-            const OpenEntry current = _listOpen.back();
-            _listOpen.pop_back();
-            if ( current._cost > _listDistance[static_cast<size_t>( current._index )] )
+            std::pop_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
+            const OpenEntry current = _openList.back();
+            _openList.pop_back();
+            if ( current._cost > _distances[static_cast<size_t>( current._index )] )
                 continue;
             ++reachedCount;
             const int2    cell      = _topology.toCell( current._index );
@@ -66,12 +66,12 @@ namespace sw
                 const int2    next      = GridTopology::getNeighbor( cell, direction );
                 const int32   nextIndex = grid.computeIndex( next );
                 const float32 distance  = current._cost + enterCost * ( direction >= 4 ? MathUtil::kSqrt2 : 1.0f );
-                float32&      slot      = _listDistance[static_cast<size_t>( nextIndex )];
+                float32&      slot      = _distances[static_cast<size_t>( nextIndex )];
                 if ( 0.0f <= slot && slot <= distance )
                     continue;
                 slot = distance;
-                _listOpen.push_back( OpenEntry{ distance, nextIndex } );
-                std::push_heap( _listOpen.begin(), _listOpen.end(), &OpenEntry::isWorse );
+                _openList.push_back( OpenEntry{ distance, nextIndex } );
+                std::push_heap( _openList.begin(), _openList.end(), &OpenEntry::isWorse );
             }
         }
 
@@ -81,7 +81,7 @@ namespace sw
             for ( int32 x = 0; x < _topology._width; ++x )
             {
                 const int32   index    = _topology.toIndex( x, y );
-                const float32 distance = _listDistance[static_cast<size_t>( index )];
+                const float32 distance = _distances[static_cast<size_t>( index )];
                 if ( distance <= 0.0f )
                     continue; // 목적지이거나 닿지 못했다
                 float32 bestDistance  = distance;
@@ -90,14 +90,14 @@ namespace sw
                 {
                     if ( grid.canStep( int2{ x, y }, direction ) == false )
                         continue;
-                    const float32 neighborDistance = _listDistance[static_cast<size_t>( _topology.toIndex( x + GridTopology::kArrOffsetX[direction], y + GridTopology::kArrOffsetY[direction] ) )];
+                    const float32 neighborDistance = _distances[static_cast<size_t>( _topology.toIndex( x + GridTopology::kOffsetXs[direction], y + GridTopology::kOffsetYs[direction] ) )];
                     if ( 0.0f <= neighborDistance && neighborDistance < bestDistance )
                     {
                         bestDistance  = neighborDistance;
                         bestDirection = static_cast<int8>( direction );
                     }
                 }
-                _listDirection[static_cast<size_t>( index )] = bestDirection;
+                _directions[static_cast<size_t>( index )] = bestDirection;
             }
         }
         return reachedCount;
@@ -108,9 +108,9 @@ namespace sw
         int2 target = goal;
         // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — compute 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
         (void)grid.tryGetNearestWalkable( goal, FlowFieldInternal::kGoalSnapRadius, target );
-        vector<int2> listGoal;
-        listGoal.push_back( target );
-        return compute( grid, listGoal );
+        vector<int2> goals;
+        goals.push_back( target );
+        return compute( grid, goals );
     }
 
     bool FlowField::isReachable( const int2& cell ) const
@@ -121,13 +121,13 @@ namespace sw
     float32 FlowField::getDistance( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() ? _listDistance[*cellIndex] : FlowFieldInternal::kUnreached;
+        return cellIndex.has_value() ? _distances[*cellIndex] : FlowFieldInternal::kUnreached;
     }
 
     int8 FlowField::getDirectionIndex( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() ? _listDirection[*cellIndex] : kNoDirection;
+        return cellIndex.has_value() ? _directions[*cellIndex] : kNoDirection;
     }
 
     int2 FlowField::getNextCell( const int2& cell ) const
@@ -157,7 +157,7 @@ namespace sw
     const FlowField* FlowFieldCache::acquire( const NavGrid& grid, const int2& goal )
     {
         Slot* pFree = nullptr;
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             if ( slot._userCount > 0 && slot._goal == goal )
             {
@@ -168,7 +168,7 @@ namespace sw
                 pFree = &slot;
         }
         if ( pFree == nullptr )
-            pFree = &_listSlot.emplace_back();
+            pFree = &_slots.emplace_back();
         pFree->_goal      = goal;
         pFree->_userCount = 1;
         (void)pFree->_field.computeToCell( grid, goal );
@@ -177,7 +177,7 @@ namespace sw
 
     void FlowFieldCache::release( const FlowField* pField )
     {
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             if ( &slot._field == pField && slot._userCount > 0 )
             {
@@ -189,7 +189,7 @@ namespace sw
 
     void FlowFieldCache::refreshStale( const NavGrid& grid )
     {
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             if ( slot._userCount > 0 && slot._field.isStale( grid ) )
                 (void)slot._field.computeToCell( grid, slot._goal );

@@ -44,10 +44,10 @@ namespace sw
 
             static const ScratchValueOps* findScratchOps( const hashed_string typeName )
             {
-                static constexpr ScratchValueOps kArrOps[] = {
+                static constexpr ScratchValueOps kOps[] = {
                     makeScratchOps<string>( PredefinedNameType::NameType_string ), makeScratchOps<hashed_string>( PredefinedNameType::NameType_hashed_string ),
                     makeScratchOps<reflected_atomic<bool>>( PredefinedNameType::NameType_atomic_bool ), makeScratchOps<TagID>( PredefinedNameType::NameType_TagID ) };
-                for ( const ScratchValueOps& ops : kArrOps )
+                for ( const ScratchValueOps& ops : kOps )
                 {
                     if ( typeName.isPredefinedType( ops._typeName ) )
                         return &ops;
@@ -217,7 +217,7 @@ namespace sw
              */
             static const WireScalar* findWireScalar( const hashed_string typeName )
             {
-                static constexpr WireScalar kArrScalar[] = {
+                static constexpr WireScalar kScalars[] = {
                     { PredefinedNameType::NameType_float32, &formatPODAs<float32, float32> },
                     { PredefinedNameType::NameType_float64, &formatPODAs<float64, float64> },
                     { PredefinedNameType::NameType_bool, &formatBoolPOD },
@@ -232,7 +232,7 @@ namespace sw
                 };
                 if ( typeName.empty() )
                     return nullptr;
-                for ( const WireScalar& scalar : kArrScalar )
+                for ( const WireScalar& scalar : kScalars )
                 {
                     if ( typeName.isPredefinedType( scalar._typeName ) )
                         return &scalar;
@@ -259,24 +259,24 @@ namespace sw
              *          로그에는 앞 `kMaxListedNames` 개만 적고 나머지는 수로 적는다(모르는 이름이 수만 개인 파일이 로그 한 줄을 끝없이 늘리지 않게).
              *          JSON, XML 의 Ignore 정책도 여기서 알린다. 숫자 필드의 "abc" 가 말없이 기본값으로 남지 않게 하려는 것이다.
              */
-            static void warnDroppedOrphans( const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan )
+            static void warnDroppedOrphans( const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& orphans )
             {
                 constexpr uint32      kMaxListedNames = 16;
-                unordered_set<string> uniqueShownName;
+                unordered_set<string> shownNameSet;
                 string                names;
-                for ( const SchemaOrphanValue& orphan : listOrphan )
+                for ( const SchemaOrphanValue& orphan : orphans )
                 {
                     string     shownName = orphan.getDisplayName();
-                    const bool bListed   = uniqueShownName.size() < kMaxListedNames;
-                    if ( uniqueShownName.insert( shownName ).second == false || bListed == false )
+                    const bool bListed   = shownNameSet.size() < kMaxListedNames;
+                    if ( shownNameSet.insert( shownName ).second == false || bListed == false )
                         continue;
                     if ( names.empty() == false )
                         names += ", ";
                     names += shownName;
                 }
-                if ( uniqueShownName.empty() )
+                if ( shownNameSet.empty() )
                     return;
-                const uint32 fieldCount = static_cast<uint32>( uniqueShownName.size() );
+                const uint32 fieldCount = static_cast<uint32>( shownNameSet.size() );
                 if ( fieldCount > kMaxListedNames )
                     StringBuilder<>::appendFormatTo( names, " and %# more", fieldCount - kMaxListedNames );
                 SW_LOG_WARNING_ID( "Schema.FieldsDropped", "%#: dropped %# saved field(s) that the type does not have or could not read: %#", typeInfo._name.c_str(), fieldCount, names );
@@ -284,12 +284,12 @@ namespace sw
         };
     } // namespace
 
-    void* SchemaReadUtil::createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage )
+    void* SchemaReadUtil::createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& storages )
     {
         if ( typeInfo._size == 0 )
             return nullptr;
-        listStorage.assign( typeInfo._size, 0 );
-        void* pBase = listStorage.data();
+        storages.assign( typeInfo._size, 0 );
+        void* pBase = storages.data();
         if ( SchemaOrphanValueInternal::constructWithDefaultCtor( pBase, typeInfo ) == false )
             SchemaOrphanValueInternal::applyToProperties( pBase, typeInfo, SchemaOrphanValueInternal::ScratchStep::Construct );
         return pBase;
@@ -471,24 +471,24 @@ namespace sw
         return false;
     }
 
-    bool SchemaReadUtil::finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan,
+    bool SchemaReadUtil::finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& orphans,
                                               SchemaOrphanPolicy orphanPolicy )
     {
         if ( fromVersion != currentVersion )
         {
             SW_LOG_ERROR_ID( "Schema.VersionMismatch", "(%#) schema version %# does not match the supported %# - rewrite the data (no migration before the first release) (%# orphans: %#)",
-                             typeInfo._name.c_str(), fromVersion, currentVersion, static_cast<uint32>( listOrphan.size() ),
-                             listOrphan.empty() ? string{} : listOrphan[0].getDisplayName() );
+                             typeInfo._name.c_str(), fromVersion, currentVersion, static_cast<uint32>( orphans.size() ),
+                             orphans.empty() ? string{} : orphans[0].getDisplayName() );
             return false;
         }
-        if ( orphanPolicy == SchemaOrphanPolicy::Reject && listOrphan.empty() == false )
+        if ( orphanPolicy == SchemaOrphanPolicy::Reject && orphans.empty() == false )
         {
             SW_LOG_ERROR_ID( "Schema.OrphansRejected", "(%#) schema version %# has %# unknown or unreadable field(s) and the format rejects them (first: %#) - rewrite the data (no migration before the first release)",
-                             typeInfo._name.c_str(), fromVersion, static_cast<uint32>( listOrphan.size() ), listOrphan[0].getDisplayName() );
+                             typeInfo._name.c_str(), fromVersion, static_cast<uint32>( orphans.size() ), orphans[0].getDisplayName() );
             return false;
         }
         // 받아 주는 로드다(JSON, XML 의 Ignore 정책, 또는 orphan 이 없다). orphan 은 모두 버려진다.
-        SchemaOrphanValueInternal::warnDroppedOrphans( typeInfo, listOrphan );
+        SchemaOrphanValueInternal::warnDroppedOrphans( typeInfo, orphans );
         return true;
     }
 
@@ -499,19 +499,19 @@ namespace sw
         if ( softDeserialize.isBound() == false )
             return false;
 
-        vector<SchemaOrphanValue> listOrphan;
+        vector<SchemaOrphanValue> orphans;
         const bool                bStreamVersion = versionSource == SchemaVersionSource::Stream;
         // 스트림 판은 본문 앞에서 이미 안다 — 다른 판이면 본문을 읽기 전에 거절해 대상 객체를 건드리지 않는다(읽고 나서 거절하면 거절한 값이 객체에 남았다).
         // 언리얼이 패키지 요약의 버전을 보고 로드를 거절하는 것과 같은 자리다. 본문 안 판(JSON · XML)은 본문과 함께 읽혀 이 앞검사가 없다.
         if ( bStreamVersion && streamVersion != currentVersion )
-            return SchemaReadUtil::finishVersionedRead( streamVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
+            return SchemaReadUtil::finishVersionedRead( streamVersion, currentVersion, typeInfo, orphans, orphanPolicy );
 
         uint32 softVersion{ 0 };
-        if ( softDeserialize( instance, typeInfo, listOrphan, softVersion ) == false )
+        if ( softDeserialize( instance, typeInfo, orphans, softVersion ) == false )
             return false;
 
         // 포맷마다 갈리는 한 줄은 orphan 정책이다. 텍스트는 orphan 을 버리고 통과시키고, 바이너리는 거절한다(`SchemaOrphanPolicy` 의 계약).
-        return SchemaReadUtil::finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
+        return SchemaReadUtil::finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, orphans, orphanPolicy );
     }
 
     SerializeRead SchemaReadUtil::runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFunction& softRead )
@@ -522,9 +522,9 @@ namespace sw
         const bool               bRead        = SchemaReadUtil::runVersionedDeserialize(
             0, instance, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
             SW_DELEGATE_LAMBDA( SoftDeserializeFunction,
-                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
+                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& orphans, uint32& outSoftVersion ) -> bool
         {
-            softResult  = softRead( target, targetType, listOrphan, outSoftVersion );
+            softResult  = softRead( target, targetType, orphans, outSoftVersion );
             readVersion = outSoftVersion;
             return softResult == SerializeReadResult::Read;
         } ) );

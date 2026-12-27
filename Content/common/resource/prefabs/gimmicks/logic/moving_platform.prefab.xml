@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="MovingPlatform">
 	<GameObject _schemaVersion="0" _name="MovingPlatform" _bActive="true">
-		<_listComponent>
+		<_components>
 			<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
 			                        _bActive="true"
 			                        _localPosition="0,0,0"
@@ -32,20 +32,20 @@
 			                 _samplesPerSegment="16"
 			                 _type="Linear"
 			                 _bClosed="false">
-				<_listControlPoint>
+				<_controlPoints>
 					<item>0,0,0</item>
 					<item>6,0,0</item>
-				</_listControlPoint>
+				</_controlPoints>
 			</SplineComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
-				<_listNode>
+				<_nodes>
 					<GimmickNodeDesc _id="move" _type="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
-				</_listNode>
-				<_listNodeTarget>
+				</_nodes>
+				<_nodeTargets>
 					<item>0</item>
-				</_listNodeTarget>
-				<_listWire />
+				</_nodeTargets>
+				<_wires />
 			</GimmickComponent>
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

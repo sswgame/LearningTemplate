@@ -31,15 +31,15 @@ namespace sw
 
         /**
          * @brief @p pEvent(`XEvent*`)가 뿌리 창으로 온 모니터 소식이면 처리하고 true 입니다. 창 처리기에 넘길 이벤트가 아니다.
-         * @param outbChanged 모니터 값이 바뀌었으면 true 입니다(다른 속성의 알림이면 false).
+         * @param bOutChanged 모니터 값이 바뀌었으면 true 입니다(다른 속성의 알림이면 false).
          */
-        [[nodiscard]] bool consumeEvent( void* pEvent, bool& outbChanged ) const;
+        [[nodiscard]] bool consumeEvent( void* pEvent, bool& bOutChanged ) const;
 
         /**
-         * @brief 모니터를 @p outListMonitor 에 담습니다(주 모니터가 0 번, 서버 왕복이 있다). 머리말대로 RandR 이 없으면 X screen 하나입니다.
+         * @brief 모니터를 @p outMonitors 에 담습니다(주 모니터가 0 번, 서버 왕복이 있다). 머리말대로 RandR 이 없으면 X screen 하나입니다.
          * @param contentScale 모니터마다 적는 배율입니다. X 서버에는 데스크톱에 하나(`Xft.dpi`)뿐이다(`X11Window::getContentScale`).
          */
-        void read( float32 contentScale, vector<WindowMonitor>& outListMonitor ) const;
+        void read( float32 contentScale, vector<WindowMonitor>& outMonitors ) const;
 
     private:
         void*  _pDisplay;     ///< `Display*`

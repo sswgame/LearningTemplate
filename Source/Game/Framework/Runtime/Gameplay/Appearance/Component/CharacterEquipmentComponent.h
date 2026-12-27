@@ -269,10 +269,10 @@ namespace sw
         void handleEquipmentChanged();
         /** @brief 어빌리티 시스템에 걸린 효과를 지금 장비(시작 전 · 끝난 뒤면 없음)에 맞춥니다. 같은 것은 그대로 두고, 새 것을 먼저 건 뒤 남는 것을 거둡니다. */
         void syncEquipmentEffects();
-        /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
-        void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
+        /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutKeptList 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
+        void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutKeptList );
         /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`_statEffectID`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
-        void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
+        void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutKeptList );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
         void handleEffectRemoved( const ActiveEffect& effect );
         /** @brief 연령 기록이 바뀌었습니다 — 다음 틱에 낀 것을 다시 봅니다. */

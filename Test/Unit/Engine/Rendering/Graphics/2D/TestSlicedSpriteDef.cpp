@@ -27,12 +27,12 @@ namespace
     };
 
     /** @brief 정점 여섯(삼각형 둘)에서 사각형 경계를 읽습니다. 순서는 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 입니다. */
-    QuadBounds readQuad( const sw::vector<sw::MeshVertex>& listVertex, size_t quadIndex )
+    QuadBounds readQuad( const sw::vector<sw::MeshVertex>& vertices, size_t quadIndex )
     {
-        const sw::MeshVertex& bottomLeft = listVertex[quadIndex * 6 + 0];
-        const sw::MeshVertex& topRight   = listVertex[quadIndex * 6 + 1];
-        return QuadBounds{ bottomLeft._arrPosition[0], bottomLeft._arrPosition[1], topRight._arrPosition[0], topRight._arrPosition[1],
-                           bottomLeft._arrUV[0], topRight._arrUV[1], topRight._arrUV[0], bottomLeft._arrUV[1] };
+        const sw::MeshVertex& bottomLeft = vertices[quadIndex * 6 + 0];
+        const sw::MeshVertex& topRight   = vertices[quadIndex * 6 + 1];
+        return QuadBounds{ bottomLeft._positionArray[0], bottomLeft._positionArray[1], topRight._positionArray[0], topRight._positionArray[1],
+                           bottomLeft._uvArray[0], topRight._uvArray[1], topRight._uvArray[0], bottomLeft._uvArray[1] };
     }
 
     constexpr float32 kTolerance = 1e-5f;
@@ -48,12 +48,12 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
     sw::SlicedSpriteDef desc{};
     desc._size   = sw::float2{ 4.0f, 2.0f };
     desc._border = sw::float4{ 0.25f, 0.25f, 0.25f, 0.25f };
-    sw::vector<sw::MeshVertex> listVertex;
-    sw::SlicedSpriteDef::makeSlicedVertices( desc, listVertex );
-    SW_REQUIRE_EQUAL( 9u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
+    sw::vector<sw::MeshVertex> vertices;
+    sw::SlicedSpriteDef::makeSlicedVertices( desc, vertices );
+    SW_REQUIRE_EQUAL( 9u * 6u * 2u, static_cast<uint32>( vertices.size() ) );
 
     // 행은 아래 → 위, 열은 왼 → 오른. 사각형 6 = 위 행의 왼쪽 열.
-    const QuadBounds topLeft = readQuad( listVertex, 6 );
+    const QuadBounds topLeft = readQuad( vertices, 6 );
     SW_EXPECT_NEAR( -2.0f, topLeft._left, kTolerance );
     SW_EXPECT_NEAR( -1.75f, topLeft._right, kTolerance );
     SW_EXPECT_NEAR( 0.75f, topLeft._bottom, kTolerance );
@@ -63,7 +63,7 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
     SW_EXPECT_NEAR( 0.0f, topLeft._vTop, kTolerance );
     SW_EXPECT_NEAR( 0.25f, topLeft._vBottom, kTolerance );
 
-    const QuadBounds center = readQuad( listVertex, 4 );
+    const QuadBounds center = readQuad( vertices, 4 );
     SW_EXPECT_NEAR( -1.75f, center._left, kTolerance );
     SW_EXPECT_NEAR( 1.75f, center._right, kTolerance );
     SW_EXPECT_NEAR( -0.75f, center._bottom, kTolerance );
@@ -73,7 +73,7 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
     SW_EXPECT_NEAR( 0.25f, center._vTop, kTolerance );
     SW_EXPECT_NEAR( 0.75f, center._vBottom, kTolerance );
 
-    const QuadBounds bottomRight = readQuad( listVertex, 2 );
+    const QuadBounds bottomRight = readQuad( vertices, 2 );
     SW_EXPECT_NEAR( 1.75f, bottomRight._left, kTolerance );
     SW_EXPECT_NEAR( 2.0f, bottomRight._right, kTolerance );
     SW_EXPECT_NEAR( 0.75f, bottomRight._uLeft, kTolerance );
@@ -82,11 +82,11 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
     SW_EXPECT_NEAR( 1.0f, bottomRight._vBottom, kTolerance );
 
     // 앞면은 -Z, 뒷면은 X 거울 · +Z 이고 같은 UV 다(뒤에서 봐도 뒤집히지 않는다).
-    SW_EXPECT_NEAR( -1.0f, listVertex[0]._arrNormal[2], kTolerance );
-    const sw::MeshVertex& backFirst = listVertex[size_t{ 9 } * 6];
-    SW_EXPECT_NEAR( 1.0f, backFirst._arrNormal[2], kTolerance );
-    SW_EXPECT_NEAR( -listVertex[0]._arrPosition[0], backFirst._arrPosition[0], kTolerance );
-    SW_EXPECT_NEAR( listVertex[0]._arrUV[0], backFirst._arrUV[0], kTolerance );
+    SW_EXPECT_NEAR( -1.0f, vertices[0]._normalArray[2], kTolerance );
+    const sw::MeshVertex& backFirst = vertices[size_t{ 9 } * 6];
+    SW_EXPECT_NEAR( 1.0f, backFirst._normalArray[2], kTolerance );
+    SW_EXPECT_NEAR( -vertices[0]._positionArray[0], backFirst._positionArray[0], kTolerance );
+    SW_EXPECT_NEAR( vertices[0]._uvArray[0], backFirst._uvArray[0], kTolerance );
 }
 
 /**
@@ -99,11 +99,11 @@ SW_TEST_CASE( SpriteMeshBuilderTest, TiledRepeatsTheMiddleAndCropsTheLastTile )
     sw::SlicedSpriteDef tiled{};
     tiled._size   = sw::float2{ 2.5f, 1.0f };
     tiled._bTiled = SW_TRUE;
-    sw::vector<sw::MeshVertex> listVertex;
-    sw::SlicedSpriteDef::makeSlicedVertices( tiled, listVertex );
-    SW_REQUIRE_EQUAL( 3u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
-    const QuadBounds first = readQuad( listVertex, 0 );
-    const QuadBounds last  = readQuad( listVertex, 2 );
+    sw::vector<sw::MeshVertex> vertices;
+    sw::SlicedSpriteDef::makeSlicedVertices( tiled, vertices );
+    SW_REQUIRE_EQUAL( 3u * 6u * 2u, static_cast<uint32>( vertices.size() ) );
+    const QuadBounds first = readQuad( vertices, 0 );
+    const QuadBounds last  = readQuad( vertices, 2 );
     SW_EXPECT_NEAR( -1.25f, first._left, kTolerance );
     SW_EXPECT_NEAR( -0.25f, first._right, kTolerance );
     SW_EXPECT_NEAR( 0.0f, first._uLeft, kTolerance );
@@ -116,16 +116,16 @@ SW_TEST_CASE( SpriteMeshBuilderTest, TiledRepeatsTheMiddleAndCropsTheLastTile )
     // Sliced 로 같은 크기면 칸 하나가 늘어난다.
     sw::SlicedSpriteDef stretched = tiled;
     stretched._bTiled             = SW_FALSE;
-    sw::SlicedSpriteDef::makeSlicedVertices( stretched, listVertex );
-    SW_REQUIRE_EQUAL( 1u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
+    sw::SlicedSpriteDef::makeSlicedVertices( stretched, vertices );
+    SW_REQUIRE_EQUAL( 1u * 6u * 2u, static_cast<uint32>( vertices.size() ) );
 
     // 테두리 합보다 작은 크기.
     sw::SlicedSpriteDef tiny{};
     tiny._size   = sw::float2{ 0.2f, 1.0f };
     tiny._border = sw::float4{ 0.25f, 0.0f, 0.25f, 0.0f };
-    sw::SlicedSpriteDef::makeSlicedVertices( tiny, listVertex );
-    SW_REQUIRE_EQUAL( 2u * 6u * 2u, static_cast<uint32>( listVertex.size() ) );
-    const QuadBounds leftBorder = readQuad( listVertex, 0 );
+    sw::SlicedSpriteDef::makeSlicedVertices( tiny, vertices );
+    SW_REQUIRE_EQUAL( 2u * 6u * 2u, static_cast<uint32>( vertices.size() ) );
+    const QuadBounds leftBorder = readQuad( vertices, 0 );
     SW_EXPECT_NEAR( -0.1f, leftBorder._left, kTolerance );
     SW_EXPECT_NEAR( 0.0f, leftBorder._right, kTolerance );
     SW_EXPECT_NEAR( 0.0f, leftBorder._uLeft, kTolerance );

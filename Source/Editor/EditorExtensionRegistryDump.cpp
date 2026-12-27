@@ -64,7 +64,7 @@ namespace sw::editor
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             string itemText;
-            for ( const EditorMenuItem& item : menu._listItem )
+            for ( const EditorMenuItem& item : menu._itemList )
             {
                 if ( itemText.empty() == false )
                     itemText += ',';

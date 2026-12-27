@@ -4,13 +4,13 @@
     "_region": "kr",
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
-    "_listStep": [
+    "_steps": [
         { "_action": "login", "_mode": "guest" },
         { "_action": "directory_status" },
         { "_action": "liveops_state" },
         { "_action": "chat_join", "_channel": "world.quick" },
         { "_action": "social_presence", "_status": "online", "_activity": "lobby" },
-        { "_action": "repeat", "_count": 3, "_listStep": [
+        { "_action": "repeat", "_count": 3, "_steps": [
             { "_action": "chat_send", "_channel": "world.quick", "_text": "quick {bot} #{seq}" },
             { "_action": "wait", "_minWait": 200, "_maxWait": 500 }
         ] },

@@ -86,9 +86,9 @@ namespace sw
 
     void CharacterDataReader::reportUnexpectedAttributes( const XMLNode& node )
     {
-        vector<const utf8*> listUnknown;
-        (void)node.collectUnknownAttributes( nullptr, 0, listUnknown ); // 수는 목록이 말한다
-        for ( const utf8* pName : listUnknown )
+        vector<const utf8*> unknownList;
+        (void)node.collectUnknownAttributes( nullptr, 0, unknownList ); // 수는 목록이 말한다
+        for ( const utf8* pName : unknownList )
         {
             addError( "Character.UnknownAttribute", node, "has unknown attribute '%#'", pName );
         }
@@ -106,11 +106,11 @@ namespace sw
 
     string CharacterDataReader::formatFloat( float32 value )
     {
-        utf8 arrBuffer[constant::buffer::kMax64]{};
+        utf8 buffers[constant::buffer::kMax64]{};
         // -0 을 0 으로 바꾼다. 쓴 파일이 "-0" 으로 흔들리지 않게 하려는 것이다.
         const float32 cleanValue = MathUtil::abs( value ) < kNegativeZeroEpsilon ? 0.0f : value;
-        const uint32  length     = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax64, cleanValue );
-        return string( arrBuffer, length );
+        const uint32  length     = StringUtil::formatNumber( buffers, constant::buffer::kMax64, cleanValue );
+        return string( buffers, length );
     }
 
     string CharacterDataReader::formatFloat3( const float3& value )
@@ -125,10 +125,10 @@ namespace sw
         return formatFloat3( rotation.getEulerAngles() * MathUtil::kRadianToDegree );
     }
 
-    string CharacterDataReader::formatNameList( const vector<hashed_string>& listName )
+    string CharacterDataReader::formatNameList( const vector<hashed_string>& names )
     {
         string text;
-        StringUtil::appendJoined( text, listName, " ", []( const hashed_string& name )
+        StringUtil::appendJoined( text, names, " ", []( const hashed_string& name )
         { return name.c_str(); } );
         return text;
     }

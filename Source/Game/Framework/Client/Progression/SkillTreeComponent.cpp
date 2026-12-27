@@ -103,16 +103,16 @@ namespace sw
         return _screen.isHeld();
     }
 
-    void SkillTreeComponent::populateRows( vector<PanelRow>& outListRow )
+    void SkillTreeComponent::populateRows( vector<PanelRow>& outRows )
     {
-        outListRow.clear();
+        outRows.clear();
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
         if ( pGrowth == nullptr )
             return;
 
         StringBuilder<constant::buffer::kMax256> builder;
         // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 스킬 · 트리 · 능력치는 데이터의 id 그대로다.
-        outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "Summary" ).addInteger( "points", pGrowth->getSkillPoints() ).addInteger( "level", pGrowth->getLevel() ).str() } );
+        outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "Summary" ).addInteger( "points", pGrowth->getSkillPoints() ).addInteger( "level", pGrowth->getLevel() ).str() } );
         const int32 treeCount = pGrowth->getSkillTreeCount();
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
         {
@@ -121,8 +121,8 @@ namespace sw
                 continue;
             const SkillTreeDef& tree = *state->getTree();
             if ( treeCount > 1 )
-                outListRow.push_back( PanelRow{ string( tree._id.c_str() ) } );
-            for ( const SkillDef& skill : tree._listSkill )
+                outRows.push_back( PanelRow{ string( tree._id.c_str() ) } );
+            for ( const SkillDef& skill : tree._skillList )
             {
                 const int32       rank   = state->getRank( skill._id );
                 const SkillResult result = state->evaluateRankUp( skill._id, pGrowth->getLevel() );
@@ -133,59 +133,59 @@ namespace sw
                 label.addText( "indent", builder.view() ).addText( "skill", skill._id.c_str() ).addInteger( "rank", rank ).addInteger( "max", skill._maxRank ).addInteger( "cost", skill._cost );
                 builder.clear();
                 if ( result == SkillResult::Ok )
-                    SkillTreeComponentInternal::appendPreview( builder, skill, SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ), rank );
+                    SkillTreeComponentInternal::appendPreview( builder, skill, SkillForm::findAbility( pGrowth->getState()._skillForms, skill ), rank );
                 else
                     label.addKey( "reason", LocalizedText::makeEnumKey( result ) );
                 if ( result == SkillResult::RequirementMissing )
                 {
-                    for ( const SkillRequirement& requirement : skill._listRequirement )
+                    for ( const SkillRequirement& requirement : skill._requirements )
                     {
                         if ( state->getRank( requirement._skillID ) < requirement._rank )
                             builder.appendFormat( " %#:%#", requirement._skillID.c_str(), requirement._rank );
                     }
                 }
-                outListRow.push_back( PanelRow{ label.addText( "detail", builder.view() ).str(), skill._id, hashed_string( "rankUp" ), 0, result == SkillResult::Ok } );
+                outRows.push_back( PanelRow{ label.addText( "detail", builder.view() ).str(), skill._id, hashed_string( "rankUp" ), 0, result == SkillResult::Ok } );
                 if ( rank == 0 || tree._resetCost > 0 ) // 되돌리기에 값을 받는 트리는 한 랭크씩 거저 내리지 못한다
                     continue;
                 builder.clear();
                 builder.appendFormat( "    %#  -1", skill._id.c_str() );
-                outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "rankDown" ) );
+                outRows.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "rankDown" ) );
             }
             const string reset = SW_LOCALIZED_MESSAGE( "SkillTree", "Reset" ).addText( "tree", tree._id.c_str() ).addInteger( "cost", tree._resetCost ).str();
-            outListRow.push_back( PanelRow{ reset, hashed_string{}, hashed_string( "resetTree" ), treeIndex, state->getSpentPoints() > 0 } );
+            outRows.push_back( PanelRow{ reset, hashed_string{}, hashed_string( "resetTree" ), treeIndex, state->getSpentPoints() > 0 } );
         }
         for ( int32 slot = 0; slot < kPresetSlotCount; ++slot )
         {
-            const bool   bSaved = VectorUtil::containsBy<&GrowthSkillPreset::_slot>( pGrowth->getState()._listSkillPreset, slot );
+            const bool   bSaved = VectorUtil::containsBy<&GrowthSkillPreset::_slot>( pGrowth->getState()._skillPresets, slot );
             const string save   = SW_LOCALIZED_MESSAGE( "SkillTree", "SavePreset" ).addInteger( "slot", slot + 1 ).str();
-            outListRow.push_back( PanelRow{ save, hashed_string{}, hashed_string( "savePreset" ), slot, pGrowth->getState()._listSkillRank.empty() == false } );
-            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "LoadPreset" ).addInteger( "slot", slot + 1 ).str(), hashed_string{}, hashed_string( "loadPreset" ), slot, bSaved } );
+            outRows.push_back( PanelRow{ save, hashed_string{}, hashed_string( "savePreset" ), slot, pGrowth->getState()._skillRanks.empty() == false } );
+            outRows.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "LoadPreset" ).addInteger( "slot", slot + 1 ).str(), hashed_string{}, hashed_string( "loadPreset" ), slot, bSaved } );
         }
-        vector<hashed_string> listMet;
+        vector<hashed_string> metList;
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
         {
             const SkillTreeDef* const pTree = pGrowth->acquireSkillTreeDef( treeIndex );
             if ( pTree == nullptr )
                 continue;
-            for ( const SkillDef& skill : pTree->_listSkill )
+            for ( const SkillDef& skill : pTree->_skillList )
             {
-                if ( skill._listEvolution.empty() || pGrowth->findSkillRank( skill._id ) == 0 )
+                if ( skill._evolutions.empty() || pGrowth->findSkillRank( skill._id ) == 0 )
                     continue;
                 if ( pGrowth->canDevolveSkill( skill._id ) )
                 {
-                    const string revert = SW_LOCALIZED_MESSAGE( "SkillTree", "Revert" ).addText( "skill", skill._id.c_str() ).addText( "form", SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ).c_str() ).str();
-                    outListRow.push_back( PanelRow{ revert, skill._id, hashed_string( "devolve" ) } );
+                    const string revert = SW_LOCALIZED_MESSAGE( "SkillTree", "Revert" ).addText( "skill", skill._id.c_str() ).addText( "form", SkillForm::findAbility( pGrowth->getState()._skillForms, skill ).c_str() ).str();
+                    outRows.push_back( PanelRow{ revert, skill._id, hashed_string( "devolve" ) } );
                     continue;
                 }
-                if ( VectorUtil::containsBy<&SkillForm::_skillID>( pGrowth->getState()._listSkillForm, skill._id ) )
+                if ( VectorUtil::containsBy<&SkillForm::_skillID>( pGrowth->getState()._skillForms, skill._id ) )
                     continue;
-                pGrowth->collectSkillEvolveTargets( skill._id, listMet );
-                for ( int32 branch = 0; branch < static_cast<int32>( skill._listEvolution.size() ); ++branch )
+                pGrowth->collectSkillEvolveTargets( skill._id, metList );
+                for ( int32 branch = 0; branch < static_cast<int32>( skill._evolutions.size() ); ++branch )
                 {
-                    const hashed_string& targetID = skill._listEvolution[static_cast<size_t>( branch )]._targetID;
+                    const hashed_string& targetID = skill._evolutions[static_cast<size_t>( branch )]._targetID;
                     builder.clear();
                     builder.appendFormat( "%# > %#", skill._id.c_str(), targetID.c_str() );
-                    outListRow.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "evolve", branch, VectorUtil::contains( listMet, targetID ) ) );
+                    outRows.push_back( SkillTreeComponentInternal::makeRow( builder.view(), skill._id, "evolve", branch, VectorUtil::contains( metList, targetID ) ) );
                 }
             }
         }
@@ -194,12 +194,12 @@ namespace sw
     bool SkillTreeComponent::pickSkillRow( int32 row )
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
-        vector<PanelRow>                listRow;
-        populateRows( listRow );
-        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
+        vector<PanelRow>                rows;
+        populateRows( rows );
+        const bool bInRange = 0 <= row && row < static_cast<int32>( rows.size() );
         if ( pGrowth == nullptr || bInRange == false )
             return false;
-        const PanelRow& panelRow = listRow[static_cast<size_t>( row )];
+        const PanelRow& panelRow = rows[static_cast<size_t>( row )];
         if ( panelRow._bEnabled == false )
             return false;
         return panelRow._command.empty() == false && RowPanelScreen::runCommand( *this, panelRow._command, panelRow._id, panelRow._argument );
@@ -239,8 +239,8 @@ namespace sw
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
         const SkillDef* const           pSkill  = pGrowth != nullptr ? pGrowth->acquireSkillDef( id ) : nullptr;
-        const bool                      bBranch = pSkill != nullptr && VectorUtil::isValidIndex( pSkill->_listEvolution, argument );
-        return bBranch && pGrowth->evolveSkill( id, pSkill->_listEvolution[static_cast<size_t>( argument )]._targetID );
+        const bool                      bBranch = pSkill != nullptr && VectorUtil::isValidIndex( pSkill->_evolutions, argument );
+        return bBranch && pGrowth->evolveSkill( id, pSkill->_evolutions[static_cast<size_t>( argument )]._targetID );
     }
 
     bool SkillTreeComponent::devolve( const hashed_string& id, int32 /*argument*/ )

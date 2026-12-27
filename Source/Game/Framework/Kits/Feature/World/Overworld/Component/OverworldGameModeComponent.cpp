@@ -55,7 +55,7 @@ namespace sw
     OverworldGameModeComponent::OverworldGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _tileMap{}
-        , _listVillager{}
+        , _villagers{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
         , _tileSize{ 1.0f }
@@ -152,7 +152,7 @@ namespace sw
 
     bool OverworldGameModeComponent::collectVillagers( GameObjectManager& manager )
     {
-        _listVillager.clear();
+        _villagers.clear();
         bool bAllPlaced = true;
         for ( const DialogueRunnerComponent* pRunner : manager.getComponentRegistry().getAll<DialogueRunnerComponent>() )
         {
@@ -170,7 +170,7 @@ namespace sw
                 continue;
             }
             _tileMap.setWalkable( tile._x, tile._y, false ); // 주민이 선 칸은 걸어 들어갈 수 없다
-            _listVillager.push_back( Villager{ tile, owner.getHandle() } );
+            _villagers.push_back( Villager{ tile, owner.getHandle() } );
         }
         // 때리는 표적(허수아비) — 대화 러너 없이 타격 번쩍임만 단 스프라이트도 상호작용 상대다.
         for ( const SpriteFlashComponent* pFlash : manager.getComponentRegistry().getAll<SpriteFlashComponent>() )
@@ -181,7 +181,7 @@ namespace sw
                 continue;
             const int2 tile = computeTile( pScene->getWorldPosition() );
             _tileMap.setWalkable( tile._x, tile._y, false );
-            _listVillager.push_back( Villager{ tile, owner.getHandle() } );
+            _villagers.push_back( Villager{ tile, owner.getHandle() } );
         }
         return bAllPlaced;
     }
@@ -201,7 +201,7 @@ namespace sw
 
     const OverworldGameModeComponent::Villager* OverworldGameModeComponent::findVillager( const int2& tile ) const
     {
-        return VectorUtil::findBy<&Villager::_tile>( _listVillager, tile );
+        return VectorUtil::findBy<&Villager::_tile>( _villagers, tile );
     }
 
     const PawnComponent* OverworldGameModeComponent::findHeroPawn() const
@@ -273,7 +273,7 @@ namespace sw
     void OverworldGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "OverworldGameMode.TownReadyWASDArrows", "[Overworld] town is ready - WASD / arrows walk one tile, Space / E talk to the villager you face (%# villager(s))",
-                        static_cast<uint32>( _listVillager.size() ) );
+                        static_cast<uint32>( _villagers.size() ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -360,7 +360,7 @@ namespace sw
     void OverworldGameModeComponent::relinkOpenTalk()
     {
         _pendingTalk = TalkRequest::None;
-        for ( const Villager& villager : _listVillager )
+        for ( const Villager& villager : _villagers )
         {
             // 러너는 플러시(게임 스레드)에서만 바뀐다 — 규칙 걸음이 읽어도 쓰는 쪽과 겹치지 않는다(주인공 의도를 읽는 것과 같다).
             const DialogueRunnerComponent* pRunner = findOn<DialogueRunnerComponent>( villager._object );
@@ -433,10 +433,10 @@ namespace sw
         }
         // 이 판은 씬과 함께 내려간다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
         // 맵 경로(글)를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
-        const shared_ptr<const string>                pMapPath = sw::make_shared<const string>( mapPath );
+        const shared_ptr<const string>                pPathMap = sw::make_shared<const string>( mapPath );
         const int2                                    tile     = _pendingWarpTile;
-        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
-        { OverworldGameModeComponentInternal::arriveInScene( pScene, *pMapPath, tile ); } );
+        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pPathMap, tile]( Scene* pScene )
+        { OverworldGameModeComponentInternal::arriveInScene( pScene, *pPathMap, tile ); } );
         if ( pSceneFlow->requestSceneLoad( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
     }

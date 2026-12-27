@@ -63,11 +63,11 @@ namespace sw
                 vector<uint8> _bytes{};
             };
 
-            static void writeEachProperty( const Component& component, vector<PropertyBytes>& outListProperty )
+            static void writeEachProperty( const Component& component, vector<PropertyBytes>& outProperties )
             {
                 const TypeInfo&         typeInfo = *component.getTypeInfo();
                 const SerializeContext& context  = SerializeContext::getDefault( SerializePurpose::Snapshot );
-                outListProperty.clear();
+                outProperties.clear();
                 typeInfo.forEachProperty( [&]( const PropertyInfo& prop )
                 {
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
@@ -75,7 +75,7 @@ namespace sw
                     PropertyBytes property{ prop._name, {} };
                     // 못 쓰는 칸은 `writeProperties` 가 먼저 거른다
                     if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ &component }, property._bytes, context ) )
-                        outListProperty.push_back( std::move( property ) );
+                        outProperties.push_back( std::move( property ) );
                 } );
             }
         };
@@ -122,8 +122,8 @@ namespace sw
     {
         _bRetired    = SW_TRUE;
         _retiredTime = Duration::zero();
-        _listRetiredComponent.clear();
-        _listRetiredChild.clear();
+        _retiredComponents.clear();
+        _retiredChildren.clear();
         GameObject& owner = getOwner();
         owner.forEachComponent( [this]( Component* pComponent )
         {
@@ -131,17 +131,17 @@ namespace sw
             const bool bKeepsRunning = pComponent == this || castTo<TimeClockComponent>( pComponent ) != nullptr;
             if ( bKeepsRunning == false && pComponent->isActiveSelf() )
             {
-                _listRetiredComponent.push_back( pComponent->getComponentID() );
+                _retiredComponents.push_back( pComponent->getComponentID() );
                 pComponent->setActive( false );
             }
         } );
-        vector<GameObject*> listChild;
-        owner.getChildren( listChild );
-        for ( GameObject* pChild : listChild )
+        vector<GameObject*> children;
+        owner.getChildren( children );
+        for ( GameObject* pChild : children )
         {
             if ( pChild->isKeptWhenParentDestroyed() || pChild->isActiveSelf() == false )
                 continue;
-            _listRetiredChild.push_back( pChild->getObjectID() );
+            _retiredChildren.push_back( pChild->getObjectID() );
             pChild->setActive( false );
         }
     }
@@ -151,17 +151,17 @@ namespace sw
         _bRetired = SW_FALSE;
         getOwner().forEachComponent( [this]( Component* pComponent )
         {
-            if ( VectorUtil::contains( _listRetiredComponent, pComponent->getComponentID() ) )
+            if ( VectorUtil::contains( _retiredComponents, pComponent->getComponentID() ) )
                 pComponent->setActive( true );
         } );
-        for ( const uint64 childID : _listRetiredChild )
+        for ( const uint64 childID : _retiredChildren )
         {
             GameObject* pChild = _pManager->findGameObjectByID( childID );
             if ( pChild != nullptr )
                 pChild->setActive( true );
         }
-        _listRetiredComponent.clear();
-        _listRetiredChild.clear();
+        _retiredComponents.clear();
+        _retiredChildren.clear();
     }
 
     void RewindComponent::onRegister( GameObjectManager& manager )
@@ -415,14 +415,14 @@ namespace sw
         const float3       target = position + ( pose._position - pRoot->getZeroOriginPosition() );
         PhysicsQueryFilter filter{};
         filter._ignoreBody = pBody->getBodyHandle();
-        vector<PhysicsBodyHandle> listBody;
+        vector<PhysicsBodyHandle> bodies;
         for ( const PhysicsShapeDesc3D& shape : pBody->getShapes() )
         {
             if ( shape._type == PhysicsShapeType3D::TriangleMesh )
                 continue;
-            (void)pScene->overlapShape( PhysicsComponent::makeScaledShape( shape, scale ), target, rotation, filter, listBody );
+            (void)pScene->overlapShape( PhysicsComponent::makeScaledShape( shape, scale ), target, rotation, filter, bodies );
         }
-        for ( const PhysicsBodyHandle body : listBody )
+        for ( const PhysicsBodyHandle body : bodies )
         {
             // 정적 바디는 기록할 때도 거기 있었다. 되감는 물체끼리는 서로의 기록을 따라 비킨다.
             if ( pScene->getBodyType( body ) == PhysicsBodyType::Static )
@@ -482,8 +482,8 @@ namespace sw
     void RewindComponent::applyProperties( const uint8* pData, size_t size )
     {
         vector<uint8>                                  current;
-        vector<RewindComponentInternal::PropertyBytes> listBefore;
-        vector<RewindComponentInternal::PropertyBytes> listAfter;
+        vector<RewindComponentInternal::PropertyBytes> beforeList;
+        vector<RewindComponentInternal::PropertyBytes> afterList;
         size_t                                         offset = 0;
         while ( offset + sizeof( RewindComponentInternal::PropertyEntry ) <= size )
         {
@@ -504,7 +504,7 @@ namespace sw
             if ( current.size() == byteCount && Memory::compare( current.data(), pBytes, byteCount ) == 0 )
                 continue;
             const bool bWasActive = pTarget->isActiveSelf();
-            RewindComponentInternal::writeEachProperty( *pTarget, listBefore );
+            RewindComponentInternal::writeEachProperty( *pTarget, beforeList );
             if ( BinarySerializer::deserialize( pTarget, *pTarget->getTypeInfo(), pBytes, byteCount, SerializeReadParams{},
                                                 SerializeContext::getDefault( SerializePurpose::Snapshot ) )
                      .isRead() == false )
@@ -516,11 +516,11 @@ namespace sw
                 pTarget->setActive( bActive );
             }
             // 되감기 걸음마다 지나는 길이라 `notifyStateWritten`(모든 칸 + `onPostLoad`)을 부르지 않는다
-            RewindComponentInternal::writeEachProperty( *pTarget, listAfter );
-            for ( size_t index = 0; index < listAfter.size() && index < listBefore.size(); ++index )
+            RewindComponentInternal::writeEachProperty( *pTarget, afterList );
+            for ( size_t index = 0; index < afterList.size() && index < beforeList.size(); ++index )
             {
-                if ( listAfter[index]._bytes != listBefore[index]._bytes )
-                    pTarget->onPropertyChanged( PropertyName::fromData( listAfter[index]._name ) );
+                if ( afterList[index]._bytes != beforeList[index]._bytes )
+                    pTarget->onPropertyChanged( PropertyName::fromData( afterList[index]._name ) );
             }
         }
     }

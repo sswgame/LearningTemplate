@@ -4,10 +4,10 @@
  *        키트의 파티(`JRPGParty`) · 걸음 조우(`JRPGRandomEncounter`) · 전투(`JRPGBattle`)를 씬 데이터로 열고 명령으로 돌립니다.
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
  *          (`Game_Client_ClassicJRPG` 의 `JRPGViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
- *          전투는 살아 있는 멤버마다 명령을 하나씩 받는다(`submitCommand`). 판정 창(`_listTimingWindow`)을 적은 판은 마지막 명령 뒤에 타이밍 단계가 열려 공격하는 멤버마다 한 번,
+ *          전투는 살아 있는 멤버마다 명령을 하나씩 받는다(`submitCommand`). 판정 창(`_timingWindows`)을 적은 판은 마지막 명령 뒤에 타이밍 단계가 열려 공격하는 멤버마다 한 번,
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.
- *          장소(`_listPlace`)를 적은 판은 마을 · 던전을 세계 지도로 오간다 — 문에서 지도를 열고(`submitWorldMap`) 장소를 골라 간다(`submitTravel`). 장소마다 걷는 네모와 조우 지역이 다르다.
+ *          장소(`_places`)를 적은 판은 마을 · 던전을 세계 지도로 오간다 — 문에서 지도를 열고(`submitWorldMap`) 장소를 골라 간다(`submitTravel`). 장소마다 걷는 네모와 조우 지역이 다르다.
  *          보스를 이기면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 번 돈을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `dev/game/automation/classic_jrpg/classic_jrpg_slice.scenario.xml`.
  */
@@ -56,7 +56,7 @@ namespace sw
 
     /**
      * @brief 세계 지도의 장소 하나입니다(마을 · 던전). 장소마다 걷는 네모와 조우 지역이 다르고, 문에서 세계 지도를 열어 다른 장소로 갑니다.
-     * @details 쉼터 · 목표 · 던전 문 · NPC 는 판의 자리 그대로다 — 그 자리가 든 장소에서만 닿는다. 장소를 더하는 곳은 판의 `_listPlace` 한 줄이다.
+     * @details 쉼터 · 목표 · 던전 문 · NPC 는 판의 자리 그대로다 — 그 자리가 든 장소에서만 닿는다. 장소를 더하는 곳은 판의 `_places` 한 줄이다.
      */
     REFLECT()
     struct SW_KIT_API JRPGPlaceDef
@@ -90,7 +90,7 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
+        vector<CatalogKey<JRPGEnemyDef>> _bosses{};
     };
 
     /** @brief 길가의 사람 하나입니다. 겨루기 상대(`_duelEnemy`)나 캐묻기 보상(`_item` · `_gold`)을 적은 커맨드만 받고, 한 번 끝내면 사라진다. */
@@ -121,7 +121,7 @@ namespace sw
         }
     };
 
-    /** @brief 파티 대화 하나의 글입니다. id 는 `StoryRules::_listChat` 의 것입니다. */
+    /** @brief 파티 대화 하나의 글입니다. id 는 `StoryRules::_chats` 의 것입니다. */
     REFLECT()
     struct SW_KIT_API JRPGChatLineDef
     {
@@ -244,7 +244,7 @@ namespace sw
         [[nodiscard]] bool submitWorldMap();
         /** @brief 세계 지도에서 @p placeID 로 갑니다 — 그 장소의 도착 자리에 서고 조우 거리를 처음부터 셉니다. 지도가 닫혀 있거나 모르는 장소 · 지금 있는 장소면 false 입니다. */
         [[nodiscard]] bool          submitTravel( const hashed_string& placeID );
-        const vector<JRPGPlaceDef>& getPlaceList() const { return _listPlace; }
+        const vector<JRPGPlaceDef>& getPlaceList() const { return _places; }
         /** @brief 지금 있는 장소입니다. 장소가 없는 판이면 nullptr 입니다. */
         const JRPGPlaceDef* findPlace() const;
         /** @brief 장소 목록에서 지금 있는 장소의 번호입니다. 장소가 없는 판이면 -1 입니다. */
@@ -260,8 +260,8 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.partyChat", Tooltip = "Play the next party chat at the inn" ) bool submitPartyChat();
         /** @brief 커맨드를 끝낸 NPC 수입니다. */
         FUNCTION( Watch = "JRPG.FieldDone", Tooltip = "NPCs whose field command is finished" )
-        int32                          getFieldDoneCount() const { return static_cast<int32>( _progress._listNPCDone.size() ); }
-        const vector<JRPGFieldNPCDef>& getNPCList() const { return _listNPC; }
+        int32                          getFieldDoneCount() const { return static_cast<int32>( _progress._npcDoneList.size() ); }
+        const vector<JRPGFieldNPCDef>& getNPCList() const { return _npcs; }
         bool                           isNPCDone( const hashed_string& npcID ) const;
         /** @brief 마지막 필드 커맨드 · 파티 대화의 글입니다. 전투가 열리면 비운다. */
         const string& getMessage() const { return _message; }
@@ -333,7 +333,7 @@ namespace sw
 
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 번 돈(지갑 - 시작 돈 - 이 판의 필드 커맨드 돈)을 냅니다. 패배한 판은 내지 않습니다. 필드 커맨드 돈은 계정에 한 번뿐이라 승패와 무관하게 지금까지의 합으로 냅니다. */
-        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -392,7 +392,7 @@ namespace sw
         void updateTiming( float32 deltaTime );
         void resolveRound();
         /** @brief 적 무리로 전투를 열고 첫 멤버의 명령을 기다립니다. */
-        void startBattle( const vector<hashed_string>& listEnemyID, bool bBoss );
+        void startBattle( const vector<hashed_string>& enemyIDs, bool bBoss );
         /** @brief @p firstMember 부터 살아 있는 첫 멤버입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findLivingMember( int32 firstMember ) const;
         /** @brief 전투 알림의 소리를 쌓습니다 — 멤버의 공격 · 주문은 직업 · 주문 표의 소리, 나머지는 이 판의 이벤트다. */
@@ -406,25 +406,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Party", DisplayName = "Heroes", Tooltip = "Class ids (catalog) of the party, one member each" )
-        vector<CatalogKey<JRPGClassDef>> _listHero{};
+        vector<CatalogKey<JRPGClassDef>> _heroes{};
         PROPERTY( Category = "Trail", DisplayName = "Area", Tooltip = "Encounter area (catalog) rolled on every step" )
         CatalogKey<JRPGAreaDef> _area{};
         PROPERTY( Category = "Trail", DisplayName = "Boss", Tooltip = "Enemy ids (catalog) waiting at the goal" )
-        vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
+        vector<CatalogKey<JRPGEnemyDef>> _bosses{};
         PROPERTY( Category = "Story", DisplayName = "Story", Tooltip = "Chapters of each hero (class id); empty = every trail ends at Boss" )
         StoryRules _storyRules{};
         PROPERTY( Category = "Story", DisplayName = "Chapter Bosses", Tooltip = "Boss waiting at the goal for each story chapter" )
-        vector<JRPGChapterDef> _listChapter{};
+        vector<JRPGChapterDef> _chapters{};
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Enemies", Tooltip = "Enemy ids of the instance dungeon; empty = no dungeon gate" )
-        vector<CatalogKey<JRPGEnemyDef>> _listDungeon{};
+        vector<CatalogKey<JRPGEnemyDef>> _dungeons{};
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Gate", Tooltip = "Absolute ground-plane position (X, Z) of the dungeon gate" )
         float2 _dungeonPosition{ 0.0f, -2.0f };
         PROPERTY( Category = "Dungeon", DisplayName = "Entry Rules", Tooltip = "Allowance 'jrpg_dungeon' limits how often the dungeon opens in a day or week" )
         PeriodicProgressRules _dungeonRules{};
         PROPERTY( Category = "Story", DisplayName = "Party Chat Lines", Tooltip = "Text of each party chat of Story" )
-        vector<JRPGChatLineDef> _listChatLine{};
+        vector<JRPGChatLineDef> _chatLines{};
         PROPERTY( Category = "Trail", DisplayName = "NPCs", Tooltip = "People on the trail that answer a field command" )
-        vector<JRPGFieldNPCDef> _listNPC{};
+        vector<JRPGFieldNPCDef> _npcs{};
         PROPERTY( Category = "Trail", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the party starts at" )
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Goal", Tooltip = "Absolute ground-plane position (X, Z) of the boss" )
@@ -441,13 +441,13 @@ namespace sw
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "World Map", DisplayName = "Places", Tooltip = "Places of the world map, the party starts in the first; empty = one trail that uses Area, Start and the Walk box" )
-        vector<JRPGPlaceDef> _listPlace{};
+        vector<JRPGPlaceDef> _places{};
         PROPERTY( Category = "Battle", DisplayName = "Element Chart", Tooltip = "Affinity table that decides enemy weakness and resistance (required)" )
         AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )
         JRPGBattleRules _battleSettings{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
-        vector<TimingWindow> _listTimingWindow{};
+        vector<TimingWindow> _timingWindows{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0, Units = s )
         Duration _timingTarget{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1, Units = s )
@@ -459,7 +459,7 @@ namespace sw
         PROPERTY( Category = "Economy", DisplayName = "Revive Price", Tooltip = "Gold per level to revive a fallen member", Min = 0 )
         int32 _revivePrice{ 10 };
         PROPERTY( Category = "Equipment", DisplayName = "Start Items", Tooltip = "Item ids (item catalog) in the bag at the start; gear is equipped from here and a class change may need one" )
-        vector<CatalogKey<ItemDef>> _listStartItem{};
+        vector<CatalogKey<ItemDef>> _startItems{};
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1 )
         int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Class", DisplayName = "Rest Class", Tooltip = "Class (catalog) taught at the inn; empty = no class change" )
@@ -471,7 +471,7 @@ namespace sw
         PROPERTY( Category = "Class", DisplayName = "Passive Budget", Tooltip = "Cost points a member may spend on learned passives", Min = 0 )
         int32 _passiveBudget{ 6 };
         PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventType Sounds", Tooltip = "Sound event per JRPGBattleEventType; an empty value is silent (every key must be written)" )
-        EnumArray<JRPGBattleEventType, hashed_string> _arrEventSound;
+        EnumArray<JRPGBattleEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
         hashed_string _hurtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
@@ -501,9 +501,9 @@ namespace sw
         PROPERTY( CustomState )
         optional<JRPGGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( Transient )
-        vector<JRPGBattleEvent> _listBattleEvent;
+        vector<JRPGBattleEvent> _battleEvents;
         PROPERTY( Transient )
-        vector<JRPGPartyEvent> _listPartyEvent;
+        vector<JRPGPartyEvent> _partyEvents;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( Transient )
@@ -519,11 +519,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.BattleCount", Tooltip = "Battles opened in this run" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
-        vector<float32> _listTimingOffset{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
+        vector<float32> _timingOffsets{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<uint8> _listTimingPressed{}; ///< 그 차례에 눌렀다
+        vector<uint8> _timingPressedList{}; ///< 그 차례에 눌렀다
         PROPERTY( RuntimeState, Min = 0, Max = 2 )
-        vector<uint8> _listTimingResponse{}; ///< 그 차례에 누른 `JRPGDefenseResponse`
+        vector<uint8> _timingResponseBytes{}; ///< 그 차례에 누른 `JRPGDefenseResponse`
         PROPERTY( RuntimeState, Min = 0.0, Watch = "JRPG.TimingElapsed", Tooltip = "Seconds since the awaited swing started" )
         float32 _timingElapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

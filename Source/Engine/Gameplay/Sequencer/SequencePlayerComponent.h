@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @class SequencePlayerComponent
-     * @brief 시퀀스 하나를 재생합니다. 시퀀스의 바인딩 id 마다 이 씬의 오브젝트를 `_listBinding` 으로 묶는다(유니티 PlayableDirector 의 바인딩, 언리얼 Level Sequence Actor 의 Binding Overrides).
+     * @brief 시퀀스 하나를 재생합니다. 시퀀스의 바인딩 id 마다 이 씬의 오브젝트를 `_bindingList` 으로 묶는다(유니티 PlayableDirector 의 바인딩, 언리얼 Level Sequence Actor 의 Binding Overrides).
      * @details 재생 계약: 시작할 때 재생에 필요한 바인딩이 모두 묶였는지 보고, 하나라도 비면 오류를 남기고 틀지 않는다(이름 찾기 폴백 없음).
      *          끝(반복이 아닐 때 진행 방향의 끝 프레임) · 끝으로 건너뛰기(`skipToEnd`) · `stop` · 씬 나감(`onEndPlay`) · 재생 중 다시 틀기(먼저 멈춘다) · 시퀀스 바꾸기는 모두 같은 끝내기(`endPlayback`)를 지난다 —
      *          덮던 컷이 있으면 시네마틱 끝을 알리고, 구간 동작(소리 · 애니메이션 덮어쓰기)을 나가고, 스폰을 지우고, 컷을 풀고, 시퀀스의 `_whenFinished` 가
@@ -164,7 +164,7 @@ namespace sw
         /** @brief 바인딩 @p bindingID 를 @p object 에 묶습니다(이미 칸이 있으면 바꾼다, 무효 핸들이면 칸을 지운다). `kSequenceNoBinding` 은 오류를 남기고 무시한다. 코드 · 테스트 · 에디터가 쓴다 — 씬 파일은 PROPERTY 로 든다. */
         void setBinding( uint32 bindingID, GameObjectHandle object );
         /** @brief 씬의 바인딩 표입니다. */
-        const vector<SequenceBindingSlot>& getBindings() const { return _listBinding; }
+        const vector<SequenceBindingSlot>& getBindings() const { return _bindingList; }
         /** @brief 바인딩을 오브젝트로 푸는 창입니다(스폰한 오브젝트 포함). 에디터 미리보기도 이 표로 푼다. */
         SequenceBindingView makeBindingView() const;
         /** @brief 바인딩 @p bindingID 가 묶인 살아 있는 오브젝트입니다. 없으면 nullptr 입니다. */
@@ -211,7 +211,7 @@ namespace sw
         /** @brief 재생을 끝냅니다(클래스 머리말의 재생 계약). @p type 는 기록에 남길 끝의 종류입니다. 쥔 것이 없으면 아무것도 하지 않는다. */
         void endPlayback( SequenceHistoryType type );
         /** @brief 카메라 신호의 초 단위 값과 대상을 채워 알리고 기록합니다. */
-        void broadcastCameraSignals( vector<SequenceCameraSignal>& inoutListSignal );
+        void broadcastCameraSignals( vector<SequenceCameraSignal>& inoutSignals );
         /** @brief `_sequencePath` 의 시퀀스를 플레이어에 엽니다. 경로가 비었으면 아무것도 하지 않고, 열지 못하면 경고합니다. */
         void loadSequenceFromPath();
         /** @brief 재생에 필요한 바인딩이 모두 묶였으면 true 입니다. 아니면 비어 있는 바인딩마다 오류와 기록을 남긴다. */
@@ -232,7 +232,7 @@ namespace sw
         AssetRef<SequenceAsset> _sequencePath;
         /** @brief 시퀀스의 바인딩 id 마다 이 씬의 오브젝트입니다. 같은 시퀀스를 다른 씬에서 다른 오브젝트에 묶어 다시 쓴다. */
         PROPERTY( Category = "Sequence", DisplayName = "Bindings", Tooltip = "Scene object for each binding id of the sequence" )
-        vector<SequenceBindingSlot> _listBinding{};
+        vector<SequenceBindingSlot> _bindingList{};
         PROPERTY( Category = "Playback", DisplayName = "Frames Per Second", Min = 1.0, Max = 120.0 )
         float32 _framesPerSecond{ 30.0f };
         /** @brief 재생 속도의 크기입니다. 방향은 `play` 의 `PlayDirection` 이다. 0 이하면 시작에서 오류로 틀지 않는다. */

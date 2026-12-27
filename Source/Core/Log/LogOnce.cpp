@@ -11,35 +11,35 @@ namespace sw
     {
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            if ( _uniqueClaimed.find( key ) != _uniqueClaimed.end() )
+            if ( _claimedSet.find( key ) != _claimedSet.end() )
                 return false;
         }
         ScopedLock<shared_mutex> lock{ _mutex };
-        return _uniqueClaimed.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
+        return _claimedSet.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
     }
 
     void OnceKeySet::clear()
     {
         ScopedLock<shared_mutex> lock{ _mutex };
-        _uniqueClaimed.clear();
+        _claimedSet.clear();
     }
 
     size_t OnceKeySet::getCount() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _uniqueClaimed.size();
+        return _claimedSet.size();
     }
 
     bool LogOnceClaims::tryClaim( LogOnceType type, uint64 key )
     {
         const size_t typeIndex = static_cast<size_t>( type );
         SW_ASSERT( typeIndex < kTypeCount );
-        return _arrClaimed[typeIndex].tryClaim( key );
+        return _claimedArray[typeIndex].tryClaim( key );
     }
 
     void LogOnceClaims::clear()
     {
-        for ( OnceKeySet& claimed : _arrClaimed )
+        for ( OnceKeySet& claimed : _claimedArray )
         {
             claimed.clear();
         }

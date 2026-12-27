@@ -18,44 +18,44 @@ namespace sw
         };
     } // namespace
 
-    expected<void> OutfitAtlasLayout::pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect )
+    expected<void> OutfitAtlasLayout::pack( vector_reference<const OutfitAtlasSource> sources, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outRects )
     {
-        outListRect.clear();
+        outRects.clear();
         if ( atlasSize == 0 || atlasSize > kMaxAtlasSize )
             return unexpected( Error{ ErrorType::InvalidArgument, "the atlas size must be 1..kMaxAtlasSize", to_string( atlasSize ) } );
-        for ( size_t index = 0; index < listSource.size(); ++index )
+        for ( size_t index = 0; index < sources.size(); ++index )
         {
-            const OutfitAtlasSource& source    = listSource[index];
+            const OutfitAtlasSource& source    = sources[index];
             const bool               bNoPixels = source._width == 0 || source._height == 0;
             if ( source._part.empty() || bNoPixels )
                 return unexpected( Error{ ErrorType::InvalidArgument, "an atlas texture has no part name or no pixels", "atlas texture " }.appendDetail( to_string( static_cast<uint64>( index ) ) ) );
             for ( size_t other = 0; other < index; ++other )
             {
-                if ( listSource[other]._part == source._part )
+                if ( sources[other]._part == source._part )
                     return unexpected( Error{ ErrorType::AlreadyExists, "an atlas part is listed twice", source._part.c_str() } );
             }
         }
 
         // 키가 큰 것(같으면 넓은 것, 같으면 입력 순서)부터 줄에 채운다 — 결정적이다.
-        vector<uint32> listOrder( listSource.size() );
-        for ( size_t index = 0; index < listOrder.size(); ++index )
+        vector<uint32> orders( sources.size() );
+        for ( size_t index = 0; index < orders.size(); ++index )
         {
-            listOrder[index] = static_cast<uint32>( index );
+            orders[index] = static_cast<uint32>( index );
         }
-        VectorUtil::sort<SortStability::Stable>( listOrder, [&listSource]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( orders, [&sources]( uint32 left, uint32 right )
         {
-            if ( listSource[left]._height != listSource[right]._height )
-                return listSource[left]._height > listSource[right]._height;
-            return listSource[left]._width > listSource[right]._width;
+            if ( sources[left]._height != sources[right]._height )
+                return sources[left]._height > sources[right]._height;
+            return sources[left]._width > sources[right]._width;
         } );
 
-        outListRect.assign( listSource.size(), OutfitAtlasRect{} );
+        outRects.assign( sources.size(), OutfitAtlasRect{} );
         uint32 cursorX   = 0;
         uint32 cursorY   = 0;
         uint32 shelfSize = 0; // 지금 줄의 칸 높이(패딩 포함)
-        for ( const uint32 index : listOrder )
+        for ( const uint32 index : orders )
         {
-            const OutfitAtlasSource& source = listSource[index];
+            const OutfitAtlasSource& source = sources[index];
             const uint32             cellW  = source._width + 2 * padding;
             const uint32             cellH  = source._height + 2 * padding;
             if ( cellW > atlasSize )
@@ -69,29 +69,29 @@ namespace sw
             if ( cursorY + cellH > atlasSize )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the atlas is too small - a part does not fit", source._part.c_str() } );
             OutfitAtlasRect rect;
-            rect._part         = source._part;
-            rect._x            = cursorX + padding;
-            rect._y            = cursorY + padding;
-            rect._width        = source._width;
-            rect._height       = source._height;
-            outListRect[index] = rect;
+            rect._part      = source._part;
+            rect._x         = cursorX + padding;
+            rect._y         = cursorY + padding;
+            rect._width     = source._width;
+            rect._height    = source._height;
+            outRects[index] = rect;
             cursorX += cellW;
             shelfSize = MathUtil::max( shelfSize, cellH );
         }
         return {};
     }
 
-    OutfitAtlasMergeHook::OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect )
+    OutfitAtlasMergeHook::OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> rects )
         : _groupName{ groupName }
         , _atlasSize{ static_cast<float32>( atlasSize ) }
-        , _listRect{ std::move( listRect ) }
+        , _rects{ std::move( rects ) }
         , _clampedUVCount{ 0 }
     {
     }
 
     const OutfitAtlasRect* OutfitAtlasMergeHook::findRect( const hashed_string& part ) const
     {
-        return VectorUtil::findBy<&OutfitAtlasRect::_part>( _listRect, part );
+        return VectorUtil::findBy<&OutfitAtlasRect::_part>( _rects, part );
     }
 
     hashed_string OutfitAtlasMergeHook::getMaterialGroup( const MeshMergeSource& source ) const
@@ -112,9 +112,9 @@ namespace sw
                        ( static_cast<float32>( pRect->_y ) + clampedV * static_cast<float32>( pRect->_height ) ) / _atlasSize };
     }
 
-    void OutfitAtlasComposer::initialize( uint32 atlasSize, vector<uint8>& outListPixel )
+    void OutfitAtlasComposer::initialize( uint32 atlasSize, vector<uint8>& outPixels )
     {
-        outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasComposerInternal::kChannelCount, 0 );
+        outPixels.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasComposerInternal::kChannelCount, 0 );
     }
 
     expected<void> OutfitAtlasComposer::blit( uint32 atlasSize, const OutfitAtlasRect& rect, uint32 padding, const vector<uint8>& textureRGBA, uint32 textureWidth, uint32 textureHeight,

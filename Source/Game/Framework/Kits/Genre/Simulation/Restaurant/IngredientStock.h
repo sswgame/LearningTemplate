@@ -72,7 +72,7 @@ namespace sw
         /** @brief 목록의 재료 x @p times 가 다 있으면 모두 뺍니다(전부 빼거나 아무것도 빼지 않습니다). */
         [[nodiscard]] bool consumeItems( const ItemStackList& items, int32 times, int64& outCost );
         /** @brief 하루를 넘깁니다. 남은 날을 줄이고 0 이 된 배치를 인벤토리에서 버립니다. */
-        void advanceDay( vector<IngredientSpoilage>& outListSpoilage );
+        void advanceDay( vector<IngredientSpoilage>& outSpoilages );
 
         /** @brief 그 재료의 가장 가까운 남은 날을 반환합니다. 상하는 배치가 없으면 비어 있습니다. */
         optional<int32> findEarliestExpiry( const hashed_string& itemID ) const;
@@ -93,7 +93,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<IngredientBatch> _listBatch{}; ///< 남은 날이 적은 것부터 정렬한다(상하지 않는 것은 뒤)
+        vector<IngredientBatch> _batches{}; ///< 남은 날이 적은 것부터 정렬한다(상하지 않는 것은 뒤)
         Inventory*              _pInventory;
     };
 } // namespace sw

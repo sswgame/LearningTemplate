@@ -45,9 +45,9 @@ SW_TEST_CASE( NetConnectionTest, ConnectionsResendReliableMessagesInOrderAndDrop
     }
 
     // 세 패킷 중 하나를 잃고, 받는 쪽은 매번 확인을 돌려준다.
-    vector<int32>        listReceived;
+    vector<int32>        receivedList;
     MonotonicNanoseconds time = kStart;
-    for ( int32 round = 0; round < 200 && static_cast<int32>( listReceived.size() ) < 40; ++round )
+    for ( int32 round = 0; round < 200 && static_cast<int32>( receivedList.size() ) < 40; ++round )
     {
         time += Duration::fromMilliseconds( 50 );
         BitWriter writer;
@@ -67,13 +67,13 @@ SW_TEST_CASE( NetConnectionTest, ConnectionsResendReliableMessagesInOrderAndDrop
         SecretBuffer buffer;
         while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) )
         {
-            listReceived.push_back( NetTestUtil::readMessageValue( buffer ) );
+            receivedList.push_back( NetTestUtil::readMessageValue( buffer ) );
         }
     }
-    SW_REQUIRE_TRUE( listReceived.size() == 40 );
+    SW_REQUIRE_TRUE( receivedList.size() == 40 );
     for ( int32 index = 0; index < 40; ++index )
     {
-        SW_EXPECT_EQUAL( index, listReceived[static_cast<size_t>( index )] );
+        SW_EXPECT_EQUAL( index, receivedList[static_cast<size_t>( index )] );
     }
     SW_EXPECT_TRUE( sender.getStats()._resentMessageCount > 0 );
     SW_EXPECT_EQUAL( 0, sender.getPendingReliableCount() );
@@ -117,8 +117,8 @@ SW_TEST_CASE( NetConnectionTest, NotifiedMessagesReportDeliveredOrLostExactlyOnc
     for ( uint32 round = 0; round < 8; ++round )
     {
         time += Duration::fromMilliseconds( 50 );
-        const uint8 arrMessage[3] = { kType, static_cast<uint8>( round ), 7 };
-        SW_REQUIRE_TRUE( sender.sendNotifiedMessage( arrMessage, 3, 100 + round ) );
+        const uint8 messages[3] = { kType, static_cast<uint8>( round ), 7 };
+        SW_REQUIRE_TRUE( sender.sendNotifiedMessage( messages, 3, 100 + round ) );
         BitWriter writer;
         sender.writePacket( time, writer, 300 );
         if ( round != 1 ) // 둘째 패킷(값 101)만 잃는다
@@ -131,11 +131,11 @@ SW_TEST_CASE( NetConnectionTest, NotifiedMessagesReportDeliveredOrLostExactlyOnc
         BitReader ackReader( ackWriter.getBytes().data(), ackWriter.getByteCount() );
         (void)sender.readPacket( time + Duration::fromMilliseconds( 20 ), ackReader ); // 확인만 받으면 된다 — 결과는 아래 통지로 본다
     }
-    vector<NetDeliveryNotification> listNotification;
-    sender.pollDeliveryNotifications( listNotification );
+    vector<NetDeliveryNotification> notifications;
+    sender.pollDeliveryNotifications( notifications );
     int32 lostCount      = 0;
     int32 deliveredCount = 0;
-    for ( const NetDeliveryNotification& notification : listNotification )
+    for ( const NetDeliveryNotification& notification : notifications )
     {
         SW_EXPECT_EQUAL( int32( kType ), int32( notification._type ) );
         SW_EXPECT_EQUAL( -1, notification._connectionID ); // 연결 하나는 자기 ID 를 모른다 — 호스트가 채운다
@@ -152,25 +152,25 @@ SW_TEST_CASE( NetConnectionTest, NotifiedMessagesReportDeliveredOrLostExactlyOnc
     }
     SW_EXPECT_EQUAL( 1, lostCount );
     SW_EXPECT_EQUAL( 7, deliveredCount );
-    listNotification.clear();
-    sender.pollDeliveryNotifications( listNotification );
-    SW_EXPECT_TRUE( listNotification.empty() ); // 한 번만 낸다
+    notifications.clear();
+    sender.pollDeliveryNotifications( notifications );
+    SW_EXPECT_TRUE( notifications.empty() ); // 한 번만 낸다
 
     // 싣지 못한 채 나이 상한을 넘기면 잃은 것이다.
     NetConnection saturated;
-    const uint8   arrBig[40] = { kType };
-    SW_REQUIRE_TRUE( saturated.sendNotifiedMessage( arrBig, 40, 9 ) );
+    const uint8   bigArray[40] = { kType };
+    SW_REQUIRE_TRUE( saturated.sendNotifiedMessage( bigArray, 40, 9 ) );
     BitWriter tinyPacket;
     saturated.writePacket( kStart, tinyPacket, 12 ); // 머리만 들어가는 크기라 메시지는 남는다
     BitWriter latePacket;
     saturated.writePacket( kStart + Duration::fromSeconds( 1 ), latePacket, 300 );
-    saturated.pollDeliveryNotifications( listNotification );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_EQUAL( uint32( 9 ), listNotification[0]._tag );
-    SW_EXPECT_TRUE( listNotification[0]._result == NetDeliveryResult::Lost );
+    saturated.pollDeliveryNotifications( notifications );
+    SW_REQUIRE_EQUAL( size_t( 1 ), notifications.size() );
+    SW_EXPECT_EQUAL( uint32( 9 ), notifications[0]._tag );
+    SW_EXPECT_TRUE( notifications[0]._result == NetDeliveryResult::Lost );
 
     SW_EXPECT_LOG( "Net.NotifiedMessageSize" ); // 빈 통지 메시지는 오류와 함께 거절한다
-    SW_EXPECT_FALSE( saturated.sendNotifiedMessage( arrBig, 0, 1 ) );
+    SW_EXPECT_FALSE( saturated.sendNotifiedMessage( bigArray, 0, 1 ) );
 }
 
 /**
@@ -212,15 +212,15 @@ SW_TEST_CASE( NetConnectionTest, SequencedChannelKeepsOneStreamPerMessageType )
     BitReader firstReader( firstPacket.getBytes().data(), firstPacket.getByteCount() );
     SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 200 ), secondReader ) );
     SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 300 ), firstReader ) );
-    vector<vector<uint8>> listReceived;
+    vector<vector<uint8>> receivedList;
     SecretBuffer          buffer;
     while ( receiver.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) )
     {
-        listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
+        receivedList.push_back( NetTestUtil::copyBytes( buffer ) );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listReceived.size() );
-    SW_EXPECT_TRUE( listReceived[0] == poseNew );     // 새 자세
-    SW_EXPECT_TRUE( listReceived[1] == snapshotNew ); // 옛 패킷이지만 스냅샷 흐름에서는 처음이자 가장 새 것 — 옛 자세(2)는 버렸다
+    SW_REQUIRE_EQUAL( size_t{ 2 }, receivedList.size() );
+    SW_EXPECT_TRUE( receivedList[0] == poseNew );     // 새 자세
+    SW_EXPECT_TRUE( receivedList[1] == snapshotNew ); // 옛 패킷이지만 스냅샷 흐름에서는 처음이자 가장 새 것 — 옛 자세(2)는 버렸다
 }
 
 SW_TEST_CASE( NetConnectionTest, SequencedReplacementTakesNewSizeAndAppendReceiveConcatenates )
@@ -690,17 +690,17 @@ SW_TEST_CASE( NetConnectionTest, LargeReliableMessageDoesNotStarveSequencedMessa
     SW_EXPECT_TRUE_MSG( fragmentCount - sender.getPendingReliableCount() >= 9, "the reliable transfer keeps going too" );
 
     // 스냅샷이 그치면 조각만 — 메시지는 바이트 그대로 끝난다.
-    vector<vector<uint8>> listReceived;
-    for ( int32 frame = 20; frame < 80 && listReceived.empty(); ++frame )
+    vector<vector<uint8>> receivedList;
+    for ( int32 frame = 20; frame < 80 && receivedList.empty(); ++frame )
     {
         exchange( kStart + Duration::fromMilliseconds( 50 ) * frame );
         while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) )
         {
-            listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
+            receivedList.push_back( NetTestUtil::copyBytes( buffer ) );
         }
     }
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
-    SW_EXPECT_TRUE( listReceived[0] == large );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, receivedList.size() );
+    SW_EXPECT_TRUE( receivedList[0] == large );
 }
 
 /**
@@ -719,20 +719,20 @@ SW_TEST_CASE( NetConnectionTest, ReliableUnorderedSkipsTheHeadOfLineButStaysReli
         sender.writePacket( time, packet, 300 );
         return vector<uint8>( packet.getBytes().data(), packet.getBytes().data() + packet.getByteCount() );
     };
-    const auto deliver = [&receiver]( const vector<uint8>& listPacket, MonotonicNanoseconds time ) -> bool
+    const auto deliver = [&receiver]( const vector<uint8>& packets, MonotonicNanoseconds time ) -> bool
     {
-        BitReader reader( listPacket.data(), static_cast<int32>( listPacket.size() ) );
+        BitReader reader( packets.data(), static_cast<int32>( packets.size() ) );
         return receiver.readPacket( time, reader );
     };
     const auto pollAll = [&receiver]( NetChannelType channel ) -> vector<int32>
     {
-        vector<int32> listValue;
+        vector<int32> values;
         SecretBuffer  buffer;
         while ( receiver.receiveMessage( channel, buffer ) )
         {
-            listValue.push_back( NetTestUtil::readMessageValue( buffer ) );
+            values.push_back( NetTestUtil::readMessageValue( buffer ) );
         }
-        return listValue;
+        return values;
     };
 
     // 패킷마다 메시지 하나 — 순서 1 · 없음 2 · 순서 3 · 없음 4. 첫 패킷(순서 1)을 잃고, 나머지는 뒤바뀌어 온다.
@@ -818,7 +818,7 @@ SW_TEST_CASE( NetConnectionTest, SequencedTypeIdleForHalfTheSequenceSpaceStillDe
     const vector<uint8> snapshot{ 0x10, 2 };
     const vector<uint8> poseNew{ 0x15, 3 };
 
-    vector<vector<uint8>> listReceived; // 자세 종류만 모은다
+    vector<vector<uint8>> receivedList; // 자세 종류만 모은다
     SecretBuffer          buffer;
     const auto            deliver = [&]( BitWriter& packet )
     {
@@ -827,7 +827,7 @@ SW_TEST_CASE( NetConnectionTest, SequencedTypeIdleForHalfTheSequenceSpaceStillDe
         while ( receiver.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) )
         {
             if ( buffer.data()[0] == poseOld[0] )
-                listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
+                receivedList.push_back( NetTestUtil::copyBytes( buffer ) );
         }
     };
     SW_REQUIRE_TRUE( sender.sendMessage( NetChannelType::UnreliableSequenced, poseOld.data(), 2 ) );
@@ -845,9 +845,9 @@ SW_TEST_CASE( NetConnectionTest, SequencedTypeIdleForHalfTheSequenceSpaceStillDe
     BitWriter lastPacket;
     sender.writePacket( kStart, lastPacket, 300 );
     deliver( lastPacket );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listReceived.size() );
-    SW_EXPECT_TRUE( listReceived[0] == poseOld );
-    SW_EXPECT_TRUE( listReceived[1] == poseNew );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, receivedList.size() );
+    SW_EXPECT_TRUE( receivedList[0] == poseOld );
+    SW_EXPECT_TRUE( receivedList[1] == poseNew );
 }
 
 /**

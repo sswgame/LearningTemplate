@@ -26,20 +26,20 @@ namespace sw::editor
             }
 
             /**
-             * @brief @p source 의 그리기 목록을 복사해 @p outDrawData 뒤에 붙입니다. 목록 객체와 버퍼는 프레임마다 다시 쓴다(풀 `outListOwned`, 앞 `inoutUsedCount` 개는 이미 쓰였다).
+             * @brief @p source 의 그리기 목록을 복사해 @p outDrawData 뒤에 붙입니다. 목록 객체와 버퍼는 프레임마다 다시 쓴다(풀 `outOwnedList`, 앞 `inoutUsedCount` 개는 이미 쓰였다).
              * @details `ImDrawList::CloneOutput` 으로 매 프레임 새로 만들면 목록 수 × 버퍼 넷을 프레임마다 잡고 놓아 에디터 할당의 대부분을 차지한다
              *          (프레임당 ~260 KB, 6 분에 20 GB). 버퍼 크기는 거의 그대로라 한 번 자란 뒤로는 할당이 없다.
              */
-            static void appendClonedLists( const ImDrawData& source, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned, size_t& inoutUsedCount )
+            static void appendClonedLists( const ImDrawData& source, ImDrawData& outDrawData, vector<ImDrawList*>& outOwnedList, size_t& inoutUsedCount )
             {
                 for ( int32 listIndex = 0; listIndex < source.CmdLists.Size; ++listIndex )
                 {
                     ImDrawList* pSourceList = source.CmdLists[listIndex];
                     if ( pSourceList == nullptr )
                         continue;
-                    if ( inoutUsedCount == outListOwned.size() )
-                        outListOwned.push_back( IM_NEW( ImDrawList )( pSourceList->_Data ) );
-                    ImDrawList* pClone = outListOwned[inoutUsedCount++];
+                    if ( inoutUsedCount == outOwnedList.size() )
+                        outOwnedList.push_back( IM_NEW( ImDrawList )( pSourceList->_Data ) );
+                    ImDrawList* pClone = outOwnedList[inoutUsedCount++];
                     pClone->_Data      = pSourceList->_Data;
                     pClone->Flags      = pSourceList->Flags;
                     copyVector( pSourceList->CmdBuffer, pClone->CmdBuffer );
@@ -58,7 +58,7 @@ namespace sw::editor
             }
 
             /** @brief 그리기 데이터를 스냅샷에 복사합니다. 목록 풀은 `appendClonedLists` 를 봅니다. */
-            static void cloneDrawData( const ImDrawData* pSource, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned )
+            static void cloneDrawData( const ImDrawData* pSource, ImDrawData& outDrawData, vector<ImDrawList*>& outOwnedList )
             {
                 outDrawData.Clear();
 
@@ -77,7 +77,7 @@ namespace sw::editor
                 outDrawData.OwnerViewport = pSource->OwnerViewport;
 
                 size_t usedCount = 0;
-                appendClonedLists( *pSource, outDrawData, outListOwned, usedCount );
+                appendClonedLists( *pSource, outDrawData, outOwnedList, usedCount );
 
                 outDrawData.TotalIdxCount = pSource->TotalIdxCount;
                 outDrawData.TotalVtxCount = pSource->TotalVtxCount;
@@ -94,7 +94,7 @@ namespace sw::editor
              * @details 멀티 뷰포트에서는 모든 목록의 정점이 OS 화면 좌표라 목록을 그대로 이어 붙이고 `DisplayPos` 만 감싸는 사각형의 왼쪽 위로 두면 된다.
              *          주인 뷰포트는 메인이다. 렌더러 백엔드는 주인의 정점 버퍼를 쓰는데, 플로팅 뷰포트의 버퍼는 UI 스레드가 그 창을 그릴 때 쓰고 있다.
              */
-            static void composeAllViewports( ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned )
+            static void composeAllViewports( ImDrawData& outDrawData, vector<ImDrawList*>& outOwnedList )
             {
                 outDrawData.Clear();
                 const ImGuiPlatformIO& platformIO      = ImGui::GetPlatformIO();
@@ -103,8 +103,8 @@ namespace sw::editor
                 if ( bNoMainDrawData )
                     return;
 
-                vector<ImGuiViewportP*> listViewport;
-                listViewport.push_back( pMain );
+                vector<ImGuiViewportP*> viewports;
+                viewports.push_back( pMain );
                 if ( ( ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable ) != 0 )
                 {
                     for ( int32 viewportIndex = 0; viewportIndex < platformIO.Viewports.Size; ++viewportIndex )
@@ -115,14 +115,14 @@ namespace sw::editor
                             continue;
                         const bool bMinimized = ( pViewport->Flags & ImGuiViewportFlags_IsMinimized ) != 0;
                         if ( pViewport->DrawData->Valid && bMinimized == false )
-                            listViewport.push_back( pViewport );
+                            viewports.push_back( pViewport );
                     }
                 }
-                VectorUtil::sortRange( listViewport.begin() + 1, listViewport.end(), &EditorDrawDataSnapshotInternal::isFocusedEarlier );
+                VectorUtil::sortRange( viewports.begin() + 1, viewports.end(), &EditorDrawDataSnapshotInternal::isFocusedEarlier );
 
                 ImVec2 minPosition = pMain->DrawData->DisplayPos;
                 ImVec2 maxPosition{ minPosition.x + pMain->DrawData->DisplaySize.x, minPosition.y + pMain->DrawData->DisplaySize.y };
-                for ( const ImGuiViewportP* pViewport : listViewport )
+                for ( const ImGuiViewportP* pViewport : viewports )
                 {
                     const ImDrawData& drawData = *pViewport->DrawData;
                     const ImVec2      endPosition{ drawData.DisplayPos.x + drawData.DisplaySize.x, drawData.DisplayPos.y + drawData.DisplaySize.y };
@@ -138,9 +138,9 @@ namespace sw::editor
                 outDrawData.OwnerViewport    = pMain;
 
                 size_t usedCount = 0;
-                for ( const ImGuiViewportP* pViewport : listViewport )
+                for ( const ImGuiViewportP* pViewport : viewports )
                 {
-                    appendClonedLists( *pViewport->DrawData, outDrawData, outListOwned, usedCount );
+                    appendClonedLists( *pViewport->DrawData, outDrawData, outOwnedList, usedCount );
                 }
             }
 
@@ -148,18 +148,18 @@ namespace sw::editor
             struct PlatformWindowClone
             {
                 ImDrawData          _drawData;
-                vector<ImDrawList*> _listOwned;
+                vector<ImDrawList*> _ownedList;
                 void*               _pRendererData{ nullptr };
             };
 
-            static void destroyOwnedLists( ImDrawData& drawData, vector<ImDrawList*>& listOwned )
+            static void destroyOwnedLists( ImDrawData& drawData, vector<ImDrawList*>& ownedList )
             {
                 drawData.Clear();
-                for ( ImDrawList* pOwned : listOwned )
+                for ( ImDrawList* pOwned : ownedList )
                 {
                     IM_DELETE( pOwned );
                 }
-                listOwned.clear();
+                ownedList.clear();
             }
         };
     } // namespace
@@ -167,11 +167,11 @@ namespace sw::editor
     struct EditorDrawDataSnapshot::Impl
     {
         ImDrawData                                                              _mainDrawData;
-        vector<ImDrawList*>                                                     _listMainOwned;
+        vector<ImDrawList*>                                                     _mainOwnedList;
         ImDrawData                                                              _captureDrawData; ///< 에디터 UI 캡처를 요청한 프레임에만 채우는 모든 뷰포트 합본입니다.
-        vector<ImDrawList*>                                                     _listCaptureOwned;
+        vector<ImDrawList*>                                                     _captureOwnedList;
         EditorUICaptureJob                                                      _captureJob;
-        vector<unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>> _listPlatformWindow; ///< 칸 풀 — 앞 `_platformWindowCount` 개가 이번 스냅샷이다
+        vector<unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>> _platformWindows; ///< 칸 풀 — 앞 `_platformWindowCount` 개가 이번 스냅샷이다
         uint32                                                                  _platformWindowCount;
         uint8                                                                   _bValid   : 1;
         uint8                                                                   _bCapture : 1;
@@ -179,11 +179,11 @@ namespace sw::editor
 
         Impl()
             : _mainDrawData{}
-            , _listMainOwned{}
+            , _mainOwnedList{}
             , _captureDrawData{}
-            , _listCaptureOwned{}
+            , _captureOwnedList{}
             , _captureJob{}
-            , _listPlatformWindow{}
+            , _platformWindows{}
             , _platformWindowCount{ 0 }
             , _bValid{ SW_FALSE }
             , _bCapture{ SW_FALSE }
@@ -208,13 +208,13 @@ namespace sw::editor
         if ( _pImpl == nullptr )
             return;
 
-        EditorDrawDataSnapshotInternal::destroyOwnedLists( _pImpl->_mainDrawData, _pImpl->_listMainOwned );
-        EditorDrawDataSnapshotInternal::destroyOwnedLists( _pImpl->_captureDrawData, _pImpl->_listCaptureOwned );
-        for ( const unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>& pWindow : _pImpl->_listPlatformWindow )
+        EditorDrawDataSnapshotInternal::destroyOwnedLists( _pImpl->_mainDrawData, _pImpl->_mainOwnedList );
+        EditorDrawDataSnapshotInternal::destroyOwnedLists( _pImpl->_captureDrawData, _pImpl->_captureOwnedList );
+        for ( const unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>& pWindow : _pImpl->_platformWindows )
         {
-            EditorDrawDataSnapshotInternal::destroyOwnedLists( pWindow->_drawData, pWindow->_listOwned );
+            EditorDrawDataSnapshotInternal::destroyOwnedLists( pWindow->_drawData, pWindow->_ownedList );
         }
-        _pImpl->_listPlatformWindow.clear();
+        _pImpl->_platformWindows.clear();
         _pImpl->_platformWindowCount = 0;
         _pImpl->_bValid              = SW_FALSE;
         _pImpl->_bCapture            = SW_FALSE;
@@ -237,7 +237,7 @@ namespace sw::editor
         }
 
         _sequence = sequence;
-        EditorDrawDataSnapshotInternal::cloneDrawData( ImGui::GetDrawData(), _pImpl->_mainDrawData, _pImpl->_listMainOwned );
+        EditorDrawDataSnapshotInternal::cloneDrawData( ImGui::GetDrawData(), _pImpl->_mainDrawData, _pImpl->_mainOwnedList );
         _pImpl->_bValid = _pImpl->_mainDrawData.Valid ? SW_TRUE : SW_FALSE;
 
         // 보조 창 — 0 은 메인 창이다(위에서 복사했다). 스왑체인이 없거나(만들지 못한 창) 최소화한 창은 그리지 않는다.
@@ -251,17 +251,17 @@ namespace sw::editor
                                                        pViewport->DrawData->Valid;
                 if ( bDrawable == false )
                     continue;
-                if ( _pImpl->_platformWindowCount == _pImpl->_listPlatformWindow.size() )
-                    _pImpl->_listPlatformWindow.push_back( make_unique<EditorDrawDataSnapshotInternal::PlatformWindowClone>() );
-                EditorDrawDataSnapshotInternal::PlatformWindowClone& window = *_pImpl->_listPlatformWindow[_pImpl->_platformWindowCount++];
-                EditorDrawDataSnapshotInternal::cloneDrawData( pViewport->DrawData, window._drawData, window._listOwned );
+                if ( _pImpl->_platformWindowCount == _pImpl->_platformWindows.size() )
+                    _pImpl->_platformWindows.push_back( make_unique<EditorDrawDataSnapshotInternal::PlatformWindowClone>() );
+                EditorDrawDataSnapshotInternal::PlatformWindowClone& window = *_pImpl->_platformWindows[_pImpl->_platformWindowCount++];
+                EditorDrawDataSnapshotInternal::cloneDrawData( pViewport->DrawData, window._drawData, window._ownedList );
                 window._pRendererData = pViewport->RendererUserData;
             }
         }
 
         if ( pCaptureJob != nullptr )
         {
-            EditorDrawDataSnapshotInternal::composeAllViewports( _pImpl->_captureDrawData, _pImpl->_listCaptureOwned );
+            EditorDrawDataSnapshotInternal::composeAllViewports( _pImpl->_captureDrawData, _pImpl->_captureOwnedList );
             _pImpl->_captureJob = *pCaptureJob;
             _pImpl->_bCapture   = _pImpl->_captureDrawData.Valid ? SW_TRUE : SW_FALSE;
         }
@@ -299,12 +299,12 @@ namespace sw::editor
     ImDrawData* EditorDrawDataSnapshot::getPlatformWindowDrawData( uint32 index )
     {
         SW_ASSERT( index < getPlatformWindowCount() );
-        return &_pImpl->_listPlatformWindow[index]->_drawData;
+        return &_pImpl->_platformWindows[index]->_drawData;
     }
 
     void* EditorDrawDataSnapshot::getPlatformWindowRendererData( uint32 index ) const
     {
         SW_ASSERT( index < getPlatformWindowCount() );
-        return _pImpl->_listPlatformWindow[index]->_pRendererData;
+        return _pImpl->_platformWindows[index]->_pRendererData;
     }
 } // namespace sw::editor

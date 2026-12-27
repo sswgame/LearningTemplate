@@ -49,10 +49,10 @@ namespace sw
         /**
          * @brief 클라이언트 TLS 컨텍스트 — @p trustFile(CA 번들 또는 서버 인증서 그 자체)로 서버를 검증하고, @p serverName 이 있으면 이름도 본다.
          *        @p trustFile 을 비우면 개발 인증서를 신뢰 + 고정(SHA-256)한다(DevOnline 단위가 없는 구성은 오류).
-         * @param listALPNProtocol 제시할 ALPN 이름을 좋아하는 순서로(`TLSContextDesc::_listALPNProtocol`). 비우면 ALPN 을 보내지 않는다.
+         * @param alpnProtocols 제시할 ALPN 이름을 좋아하는 순서로(`TLSContextDesc::_alpnProtocols`). 비우면 ALPN 을 보내지 않는다.
          */
         [[nodiscard]] static expected<unique_ptr<ITLSContext>> createClientTLSContext( INetSecurityProvider& provider, string_view trustFile, string_view serverName,
-                                                                                       const vector<string>& listALPNProtocol = {} );
+                                                                                       const vector<string>& alpnProtocols = {} );
         /**
          * @brief `createClientTLSContext` 와 같되 믿을 인증서를 팩 안의 에셋 @p trustAsset(`AssetIO`)에서 읽습니다. 게임 클라이언트(`GameSettings::_onlineTrustFile`)의 길이다.
          * @details 칸이 비면 경로를 비운 `createClientTLSContext` 와 같다(개발 구성만 개발 인증서, 배포 구성은 오류). 에셋을 읽지 못하면 NotFound 다.

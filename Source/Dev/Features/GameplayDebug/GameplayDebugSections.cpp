@@ -81,12 +81,12 @@ namespace sw
             template <typename TComponent>
             static void writeObjects( DebugHUDSectionWriter& writer, const GameObjectManager& manager, string_view type )
             {
-                vector<const GameObject*> listObject;
-                manager.forEachComponentOfType<TComponent>( writer.getSceneIterationKey(), [&listObject]( const TComponent* pComponent )
-                { listObject.push_back( &pComponent->getOwner() ); } );
-                VectorUtil::sort( listObject, []( const GameObject* pLhs, const GameObject* pRhs )
+                vector<const GameObject*> objects;
+                manager.forEachComponentOfType<TComponent>( writer.getSceneIterationKey(), [&objects]( const TComponent* pComponent )
+                { objects.push_back( &pComponent->getOwner() ); } );
+                VectorUtil::sort( objects, []( const GameObject* pLhs, const GameObject* pRhs )
                 { return pLhs->getObjectID() < pRhs->getObjectID(); } );
-                for ( const GameObject* const pObject : listObject )
+                for ( const GameObject* const pObject : objects )
                 {
                     writer.addObjectLine( pObject->getName().c_str(), type, pObject->getHandle() );
                 }

@@ -34,17 +34,17 @@ namespace sw::editor
         const EditorJobPoll  poll = _job.take( data );
         if ( poll == EditorJobPoll::Ready )
         {
-            SW_LOG_INFO_ID( "AssetReferenceTracker.ReferenceIndexReady", "Asset index ready: %# file(s), %# text asset(s), %# referenced target(s) in %# ms", data._mapEntry.size(), data._scannedFileCount,
-                            data._mapReferrer.size(), data._scanTime.toMilliseconds() );
+            SW_LOG_INFO_ID( "AssetReferenceTracker.ReferenceIndexReady", "Asset index ready: %# file(s), %# text asset(s), %# referenced target(s) in %# ms", data._entryMap.size(), data._scannedFileCount,
+                            data._referrerMap.size(), data._scanTime.toMilliseconds() );
             _index.assign( std::move( data ) );
             _bScanInFlight = SW_FALSE;
         }
         // 바뀐 파일은 워커가 읽었다 — 여기서는 읽은 줄을 넣기만 한다(파일을 열지 않는다).
-        vector<EditorAssetIndexChange> listChange;
-        const EditorJobPoll            changePoll = _changeJob.take( listChange );
+        vector<EditorAssetIndexChange> changes;
+        const EditorJobPoll            changePoll = _changeJob.take( changes );
         if ( changePoll == EditorJobPoll::Ready && _bDiscardChange == SW_FALSE )
         {
-            _index.applyReadChanges( std::move( listChange ) );
+            _index.applyReadChanges( std::move( changes ) );
             _scanSerial = _changeSerial;
         }
         if ( changePoll != EditorJobPoll::Running )
@@ -60,14 +60,14 @@ namespace sw::editor
         // 색인이 있고 스캔이 돌지 않으면 바뀐 파일만 워커가 다시 읽는다. 목록은 여기서만 꺼낸다 — 스캔이 도는 동안은 쌓아 두었다가 끝난 뒤 쓴다.
         if ( _index.isReady() && _bScanInFlight == SW_FALSE )
         {
-            vector<string> listChangedPath;
-            if ( changeSource.takeChangedPaths( listChangedPath ) )
+            vector<string> changedPaths;
+            if ( changeSource.takeChangedPaths( changedPaths ) )
             {
-                vector<EditorAssetIndexChangeRequest> listRequest;
-                _index.makeChangeRequests( listChangedPath, listRequest );
+                vector<EditorAssetIndexChangeRequest> requests;
+                _index.makeChangeRequests( changedPaths, requests );
                 _changeSerial    = contentChangeSerial;
                 _bChangeInFlight = SW_TRUE;
-                _changeJob.start<&EditorAssetIndexChangeInput::read>( "EditorAssetIndexChange", EditorAssetIndexChangeInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( listRequest ) } );
+                _changeJob.start<&EditorAssetIndexChangeInput::read>( "EditorAssetIndexChange", EditorAssetIndexChangeInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( requests ) } );
                 return;
             }
         }

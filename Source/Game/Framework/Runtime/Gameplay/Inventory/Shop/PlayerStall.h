@@ -79,8 +79,8 @@ namespace sw
         /** @brief 하루를 넘깁니다. 손님이 사고, 기한이 지난 것은 돌려받을 목록으로 옮깁니다. */
         void advanceDay();
 
-        const vector<StallListing>&  getListings() const { return _listListing; }
-        const vector<InventorySlot>& getExpired() const { return _listExpired; }
+        const vector<StallListing>&  getListings() const { return _listings; }
+        const vector<InventorySlot>& getExpired() const { return _expiredList; }
         int64                        getEarnings() const { return _earnings; }
         int32                        getSoldCount() const { return _soldCount; }
 
@@ -91,8 +91,8 @@ namespace sw
         float32 computeSaleChance( const InventorySlot& piece, int64 askPrice ) const;
 
     private:
-        vector<StallListing>  _listListing;
-        vector<InventorySlot> _listExpired;
+        vector<StallListing>  _listings;
+        vector<InventorySlot> _expiredList;
         StallRules            _desc;
         const ItemCatalog*    _pCatalog;
         int64                 _earnings;

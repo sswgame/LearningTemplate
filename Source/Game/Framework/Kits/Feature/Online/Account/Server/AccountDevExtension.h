@@ -1,9 +1,9 @@
 /**
  * @file AccountDevExtension.h
- * @brief 계정 키트(서버)의 개발 대체물 확장점입니다 — 개발 티켓 키(티켓 키 환경 변수를 비웠을 때)와 가벼운 비밀번호 해시(`_bLightPasswordHash`)의 값. 테스트 계정 시드(`_listSeedTestAccount`)도 이 칸이 있어야 쓴다.
+ * @brief 계정 키트(서버)의 개발 대체물 확장점입니다 — 개발 티켓 키(티켓 키 환경 변수를 비웠을 때)와 가벼운 비밀번호 해시(`_bLightPasswordHash`)의 값. 테스트 계정 시드(`_seedTestAccounts`)도 이 칸이 있어야 쓴다.
  * @details 개발 기능 DLL `DevFeature_Server_Account`(`Source/Dev/Features/Account/Server`)가 값을 올리고(`DevOnlineExtension.h`), 확장점은 `AccountOnlineServerKit.cpp` 가 정의한다.
  *          그 DLL 을 짓지 않는 구성(배포)에는 공개된 티켓 키 바이트와 가벼운 해시 매개변수가 바이너리에 없고, 칸이 비어 이 설정을 쓰면 기동 오류다 —
- *          비밀번호를 설정 파일에 적는 길 · 공개된 티켓 키를 운영에 남기지 않는다. 설정 칸 둘(`_bLightPasswordHash` · `_listSeedTestAccount`)은 `AccountKitConfig` 에 남는다(허브 `_base` 상속 의미가 걸려 있다).
+ *          비밀번호를 설정 파일에 적는 길 · 공개된 티켓 키를 운영에 남기지 않는다. 설정 칸 둘(`_bLightPasswordHash` · `_seedTestAccounts`)은 `AccountKitConfig` 에 남는다(허브 `_base` 상속 의미가 걸려 있다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

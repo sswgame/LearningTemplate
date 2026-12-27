@@ -103,19 +103,19 @@ namespace sw
             const_iterator& operator++()
             {
                 assertGeneration();
-                _index = _pMap->_listDenseData[_index]._newer;
+                _index = _pMap->_denseDataList[_index]._newer;
                 return *this;
             }
 
             reference operator*() const
             {
                 assertGeneration();
-                return _pMap->_listDenseData[_index];
+                return _pMap->_denseDataList[_index];
             }
             pointer operator->() const
             {
                 assertGeneration();
-                return &_pMap->_listDenseData[_index];
+                return &_pMap->_denseDataList[_index];
             }
             bool operator==( const const_iterator& other ) const { return _index == other._index; }
             bool operator!=( const const_iterator& other ) const { return _index != other._index; }
@@ -186,7 +186,7 @@ namespace sw
         {
             SW_SCOPED_RACE_READ();
             const uint32 index = findIndex( key );
-            return index != kNoEntry ? &this->_listDenseData[index]._value : nullptr;
+            return index != kNoEntry ? &this->_denseDataList[index]._value : nullptr;
         }
 
         /** @brief 키의 값을 찾습니다(순서는 그대로). 없으면 nullptr 입니다. */
@@ -194,7 +194,7 @@ namespace sw
         {
             SW_SCOPED_RACE_READ();
             const uint32 index = findIndex( key );
-            return index != kNoEntry ? &this->_listDenseData[index]._value : nullptr;
+            return index != kNoEntry ? &this->_denseDataList[index]._value : nullptr;
         }
 
         /** @brief 키의 값을 찾아 가장 최근에 쓴 것으로 옮깁니다. 없으면 nullptr 입니다. 순서를 고치므로 쓰기다. */
@@ -205,7 +205,7 @@ namespace sw
             if ( index == kNoEntry )
                 return nullptr;
             markNewest( index );
-            return &this->_listDenseData[index]._value;
+            return &this->_denseDataList[index]._value;
         }
 
         /** @brief 키가 없으면 @p value 를 넣고, 있으면 값을 바꿉니다. 어느 쪽이든 가장 최근에 쓴 것이 됩니다. */
@@ -217,11 +217,11 @@ namespace sw
             if ( slot.second )
             {
                 linkNewest( slot.first );
-                return this->_listDenseData[slot.first]._value;
+                return this->_denseDataList[slot.first]._value;
             }
             markNewest( slot.first );
-            this->_listDenseData[slot.first]._value = std::move( value );
-            return this->_listDenseData[slot.first]._value;
+            this->_denseDataList[slot.first]._value = std::move( value );
+            return this->_denseDataList[slot.first]._value;
         }
 
         /** @brief 키의 엔트리를 지웁니다. 있었으면 true 입니다. */
@@ -240,7 +240,7 @@ namespace sw
         {
             SW_SCOPED_RACE_READ(); // 원소 하나를 고치는 접근이라 `vector::operator[]` 처럼 읽기 가드다
             it.assertGeneration();
-            return this->_listDenseData[it._index]._value;
+            return this->_denseDataList[it._index]._value;
         }
 
         /** @brief 반복자가 가리키는 엔트리를 지우고 쓴 순서의 다음을 돌려줍니다. */
@@ -249,8 +249,8 @@ namespace sw
             SW_SCOPED_RACE_WRITE();
             it.assertGeneration();
             const uint32 index     = it._index;
-            const uint32 lastIndex = static_cast<uint32>( this->_listDenseData.size() - 1 );
-            uint32       newer     = this->_listDenseData[index]._newer;
+            const uint32 lastIndex = static_cast<uint32>( this->_denseDataList.size() - 1 );
+            uint32       newer     = this->_denseDataList[index]._newer;
             removeEntry( index );
             if ( newer == lastIndex )
                 newer = index; // 다음 엔트리가 배열 끝에 있었다 — 지운 자리로 옮겨 왔다
@@ -273,14 +273,14 @@ namespace sw
         uint32 findIndex( const Key& key ) const
         {
             const size_t index = this->findDenseIndex( key );
-            return index != this->_listDenseData.size() ? static_cast<uint32>( index ) : kNoEntry;
+            return index != this->_denseDataList.size() ? static_cast<uint32>( index ) : kNoEntry;
         }
 
         /** @brief 순서에서 뗍니다(배열 자리는 그대로). */
         void unlink( uint32 index )
         {
-            const uint32 older = this->_listDenseData[index]._older;
-            const uint32 newer = this->_listDenseData[index]._newer;
+            const uint32 older = this->_denseDataList[index]._older;
+            const uint32 newer = this->_denseDataList[index]._newer;
             // 뗄 때는 두 이웃을 서로에게 잇는다
             relinkNeighbors( older, newer, newer, older );
         }
@@ -288,8 +288,8 @@ namespace sw
         /** @brief 순서의 끝(가장 최근)에 겁니다. */
         void linkNewest( uint32 index )
         {
-            this->_listDenseData[index]._older = _newest;
-            this->_listDenseData[index]._newer = kNoEntry;
+            this->_denseDataList[index]._older = _newest;
+            this->_denseDataList[index]._newer = kNoEntry;
             relinkNeighbors( _newest, kNoEntry, index, index );
         }
 
@@ -305,11 +305,11 @@ namespace sw
         void relinkNeighbors( uint32 older, uint32 newer, uint32 nextOfOlder, uint32 previousOfNewer )
         {
             if ( older != kNoEntry )
-                this->_listDenseData[older]._newer = nextOfOlder;
+                this->_denseDataList[older]._newer = nextOfOlder;
             else
                 _oldest = nextOfOlder;
             if ( newer != kNoEntry )
-                this->_listDenseData[newer]._older = previousOfNewer;
+                this->_denseDataList[newer]._older = previousOfNewer;
             else
                 _newest = previousOfNewer;
         }
@@ -318,11 +318,11 @@ namespace sw
         void removeEntry( uint32 index )
         {
             unlink( index );
-            const uint32 lastIndex = static_cast<uint32>( this->_listDenseData.size() - 1 );
+            const uint32 lastIndex = static_cast<uint32>( this->_denseDataList.size() - 1 );
             Base::eraseAt( index );
             if ( index != lastIndex )
             {
-                const Entry& moved = this->_listDenseData[index];
+                const Entry& moved = this->_denseDataList[index];
                 relinkNeighbors( moved._older, moved._newer, index, index );
             }
         }

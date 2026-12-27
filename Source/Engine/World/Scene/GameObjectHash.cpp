@@ -83,15 +83,15 @@ namespace sw
 
             /** @brief 틱 @p fromTick 이상인 표본을 오래된 것부터 @p count 개까지 모읍니다. */
             template <typename TRing>
-            static void collect( const TRing& ring, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample )
+            static void collect( const TRing& ring, uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples )
             {
-                outListSample.clear();
+                outSamples.clear();
                 for ( const StateHashSample& sample : ring )
                 {
-                    if ( outListSample.size() >= count )
+                    if ( outSamples.size() >= count )
                         break;
                     if ( sample._tick >= fromTick )
-                        outListSample.push_back( sample );
+                        outSamples.push_back( sample );
                 }
             }
         };
@@ -103,15 +103,15 @@ namespace sw
     uint64 GameObjectHash::compute( const SceneIterationKey& key, const GameObjectManager& manager )
     {
         // 오브젝트 해시를 (이름, 해시) 정수 순으로 접는다 — 실수 비교로 정렬하면 NaN 에서 순서가 깨진다(std::sort 미정의 동작).
-        vector<GameObjectHash> listObject;
-        collectObjects( key, manager, listObject );
-        return fold( listObject );
+        vector<GameObjectHash> objects;
+        collectObjects( key, manager, objects );
+        return fold( objects );
     }
 
-    uint64 GameObjectHash::fold( const vector<GameObjectHash>& listObject )
+    uint64 GameObjectHash::fold( const vector<GameObjectHash>& objects )
     {
         Hasher builder;
-        for ( const GameObjectHash& object : listObject )
+        for ( const GameObjectHash& object : objects )
         {
             builder.add( object._name, TextCase::IgnoreCase ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
             builder.add( object._hash );
@@ -119,32 +119,32 @@ namespace sw
         return builder.finish();
     }
 
-    void GameObjectHash::collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<GameObjectHash>& outListObject )
+    void GameObjectHash::collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<GameObjectHash>& outObjects )
     {
         // 비용은 이름 있는 오브젝트 × 컴포넌트 수의 가상 호출이다 — 이력이 켜진 틱에만 돈다. 측정은 이 구간과 오브젝트 수 카운터로 본다.
         SW_PROFILE_SCOPE( "GT.StateHash.collect" );
         // 리플레이 기록은 틱마다 같은 목록으로 부른다. 비우고 새로 넣으면 짧은 문자열 칸을 넘는 이름마다 틱마다 힙에 다시 잡으므로, 있는 칸의 문자열 버퍼에 덮어쓴다.
         size_t objectCount = 0;
-        manager.forEachGameObject( key, [&outListObject, &objectCount]( const GameObject* pObject )
+        manager.forEachGameObject( key, [&outObjects, &objectCount]( const GameObject* pObject )
         {
             if ( pObject->getName().empty() || pObject->isTransient() ) // 세운 쪽이 상태에서 다시 세우는 파생 오브젝트는 상태가 아니다
                 return;
-            GameObjectHash& object = objectCount < outListObject.size() ? outListObject[objectCount] : outListObject.emplace_back();
+            GameObjectHash& object = objectCount < outObjects.size() ? outObjects[objectCount] : outObjects.emplace_back();
             ++objectCount;
             object._name = pObject->getName().c_str();
             object._hash = SceneStateHashInternal::hashObject( *pObject );
         } );
-        outListObject.resize( objectCount );
-        SW_PROFILE_COUNT( "GT.StateHash.objects", static_cast<uint32>( outListObject.size() ) );
-        VectorUtil::sort( outListObject, []( const GameObjectHash& left, const GameObjectHash& right )
+        outObjects.resize( objectCount );
+        SW_PROFILE_COUNT( "GT.StateHash.objects", static_cast<uint32>( outObjects.size() ) );
+        VectorUtil::sort( outObjects, []( const GameObjectHash& left, const GameObjectHash& right )
         {
             return left._name != right._name ? left._name < right._name : left._hash < right._hash;
         } );
     }
 
-    void GameObjectHash::writeObjectReport( const vector<GameObjectHash>& listObject, string& outText )
+    void GameObjectHash::writeObjectReport( const vector<GameObjectHash>& objects, string& outText )
     {
-        for ( const GameObjectHash& object : listObject )
+        for ( const GameObjectHash& object : objects )
         {
             HexUtil::appendUint64( outText, object._hash );
             outText += ' ';
@@ -153,11 +153,11 @@ namespace sw
         }
     }
 
-    bool GameObjectHash::parseObjectReport( string_view text, vector<GameObjectHash>& outListObject )
+    bool GameObjectHash::parseObjectReport( string_view text, vector<GameObjectHash>& outObjects )
     {
-        outListObject.clear();
+        outObjects.clear();
         bool bValid = true;
-        StringUtil::forEachLine( text, [&outListObject, &bValid]( const string_view line )
+        StringUtil::forEachLine( text, [&outObjects, &bValid]( const string_view line )
         {
             if ( line.empty() )
                 return true;
@@ -166,26 +166,26 @@ namespace sw
             if ( bValid )
             {
                 object._name = string( line.substr( SceneStateHashInternal::kHashTextSize + 1 ) );
-                outListObject.push_back( std::move( object ) );
+                outObjects.push_back( std::move( object ) );
             }
             return bValid;
         } );
         if ( bValid == false )
-            outListObject.clear();
+            outObjects.clear();
         return bValid;
     }
 
-    void GameObjectHash::writeTickedObjectReport( uint64 tick, const vector<GameObjectHash>& listObject, string& outText )
+    void GameObjectHash::writeTickedObjectReport( uint64 tick, const vector<GameObjectHash>& objects, string& outText )
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "tick %#\n", tick );
         outText = textBuilder.toString();
-        writeObjectReport( listObject, outText );
+        writeObjectReport( objects, outText );
     }
 
-    bool GameObjectHash::parseTickedObjectReport( string_view text, uint64& outTick, vector<GameObjectHash>& outListObject )
+    bool GameObjectHash::parseTickedObjectReport( string_view text, uint64& outTick, vector<GameObjectHash>& outObjects )
     {
-        outListObject.clear();
+        outObjects.clear();
         constexpr string_view kPrefix = "tick ";
         size_t                cursor{ 0 };
         string_view           tickLine;
@@ -194,43 +194,43 @@ namespace sw
         uint64 tick = 0;
         if ( StringUtil::parseUint64( tickLine.substr( kPrefix.size() ), tick ) == false )
             return false;
-        if ( parseObjectReport( text.substr( cursor < text.size() ? cursor : text.size() ), outListObject ) == false )
+        if ( parseObjectReport( text.substr( cursor < text.size() ? cursor : text.size() ), outObjects ) == false )
             return false;
         outTick = tick;
         return true;
     }
 
-    bool GameObjectHash::writeObjectReportLine( uint64 tick, const vector<GameObjectHash>& listObject, string& outLine )
+    bool GameObjectHash::writeObjectReportLine( uint64 tick, const vector<GameObjectHash>& objects, string& outLine )
     {
         outLine = kObjectReportLinePrefix;
         outLine += ' ';
         StringUtil::appendNumber( outLine, tick );
         outLine += ' ';
-        if ( listObject.empty() )
+        if ( objects.empty() )
         {
             outLine += '-';
             return true;
         }
-        for ( size_t index = 0; index < listObject.size(); ++index )
+        for ( size_t index = 0; index < objects.size(); ++index )
         {
             if ( index > 0 )
                 outLine += ',';
-            HexUtil::appendUint64( outLine, listObject[index]._hash );
+            HexUtil::appendUint64( outLine, objects[index]._hash );
             outLine += ':';
-            PercentUtil::appendEncoded( outLine, listObject[index]._name, &SceneStateHashInternal::isKeptNameChar );
+            PercentUtil::appendEncoded( outLine, objects[index]._name, &SceneStateHashInternal::isKeptNameChar );
         }
         if ( DebugReplyLine::canFit( outLine.size() ) == false )
         {
-            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "SceneStateHash: the object report line is %# bytes for %# objects, over the %# byte line limit - not written", outLine.size(), listObject.size(), DebugReplyLine::kMaxBytes );
+            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "SceneStateHash: the object report line is %# bytes for %# objects, over the %# byte line limit - not written", outLine.size(), objects.size(), DebugReplyLine::kMaxBytes );
             outLine.clear();
             return false;
         }
         return true;
     }
 
-    bool GameObjectHash::tryParseObjectReportLine( string_view line, uint64& outTick, vector<GameObjectHash>& outListObject )
+    bool GameObjectHash::tryParseObjectReportLine( string_view line, uint64& outTick, vector<GameObjectHash>& outObjects )
     {
-        outListObject.clear();
+        outObjects.clear();
         const size_t prefixAt = line.find( kObjectReportLinePrefix );
         if ( prefixAt == string_view::npos )
             return false;
@@ -253,40 +253,40 @@ namespace sw
                 const bool     bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {
-                    outListObject.clear();
+                    outObjects.clear();
                     return false;
                 }
-                outListObject.push_back( std::move( object ) );
+                outObjects.push_back( std::move( object ) );
             }
         }
         outTick = tick;
         return true;
     }
 
-    bool GameObjectHash::findDifferingObjects( const vector<GameObjectHash>& listLeft, const vector<GameObjectHash>& listRight, vector<string>& outListName )
+    bool GameObjectHash::findDifferingObjects( const vector<GameObjectHash>& leftList, const vector<GameObjectHash>& rightList, vector<string>& outNames )
     {
-        outListName.clear();
+        outNames.clear();
         const auto less = []( const GameObjectHash& first, const GameObjectHash& second )
         {
             return first._name != second._name ? first._name < second._name : first._hash < second._hash;
         };
-        vector<GameObjectHash> listSortedLeft  = listLeft;
-        vector<GameObjectHash> listSortedRight = listRight;
-        VectorUtil::sort( listSortedLeft, less );
-        VectorUtil::sort( listSortedRight, less );
+        vector<GameObjectHash> sortedLeftList  = leftList;
+        vector<GameObjectHash> sortedRightList = rightList;
+        VectorUtil::sort( sortedLeftList, less );
+        VectorUtil::sort( sortedRightList, less );
         size_t leftIndex  = 0;
         size_t rightIndex = 0;
-        while ( leftIndex < listSortedLeft.size() || rightIndex < listSortedRight.size() )
+        while ( leftIndex < sortedLeftList.size() || rightIndex < sortedRightList.size() )
         {
-            const bool bLeftOnly  = rightIndex >= listSortedRight.size() || ( leftIndex < listSortedLeft.size() && less( listSortedLeft[leftIndex], listSortedRight[rightIndex] ) );
-            const bool bRightOnly = leftIndex >= listSortedLeft.size() || ( rightIndex < listSortedRight.size() && less( listSortedRight[rightIndex], listSortedLeft[leftIndex] ) );
+            const bool bLeftOnly  = rightIndex >= sortedRightList.size() || ( leftIndex < sortedLeftList.size() && less( sortedLeftList[leftIndex], sortedRightList[rightIndex] ) );
+            const bool bRightOnly = leftIndex >= sortedLeftList.size() || ( rightIndex < sortedRightList.size() && less( sortedRightList[rightIndex], sortedLeftList[leftIndex] ) );
             if ( bLeftOnly )
             {
-                outListName.push_back( listSortedLeft[leftIndex++]._name );
+                outNames.push_back( sortedLeftList[leftIndex++]._name );
             }
             else if ( bRightOnly )
             {
-                outListName.push_back( listSortedRight[rightIndex++]._name );
+                outNames.push_back( sortedRightList[rightIndex++]._name );
             }
             else
             {
@@ -294,48 +294,48 @@ namespace sw
                 ++rightIndex;
             }
         }
-        VectorUtil::sortUnique( outListName ); // 병합 순서라 이미 오름차순이다
-        return outListName.empty() == false;
+        VectorUtil::sortUnique( outNames ); // 병합 순서라 이미 오름차순이다
+        return outNames.empty() == false;
     }
 
-    void GameObjectHash::appendDigest( const vector<GameObjectHash>& listObject, vector<uint8>& outBytes )
+    void GameObjectHash::appendDigest( const vector<GameObjectHash>& objects, vector<uint8>& outBytes )
     {
-        for ( const GameObjectHash& object : listObject )
+        for ( const GameObjectHash& object : objects )
         {
             ByteOrderCodec::appendUint32( outBytes, SceneStateHashInternal::hashDigestName( object._name ) );
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( object._hash ) );
         }
     }
 
-    bool GameObjectHash::findDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& listObject, vector<string>& outListName )
+    bool GameObjectHash::findDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames )
     {
-        outListName.clear();
+        outNames.clear();
         if ( digest.size() % kDigestEntryBytes != 0 )
             return false;
         // 두 쪽을 (이름, 해시 아래 32 비트) 목록으로 맞춘 뒤 `findDifferingObjects` 로 견준다. 기록 쪽 이름은 재생 쪽에서 이름 해시가 같은 오브젝트의 이름이다.
-        vector<GameObjectHash>        listReplayed;
-        unordered_map<uint32, size_t> mapNameHashToIndex; // 이름 해시가 겹치면 먼저 나온 것을 쓴다(`emplace` 가 뒤의 것을 버린다)
-        listReplayed.reserve( listObject.size() );
-        mapNameHashToIndex.reserve( listObject.size() );
-        for ( const GameObjectHash& object : listObject )
+        vector<GameObjectHash>        replayedList;
+        unordered_map<uint32, size_t> nameHashToIndex; // 이름 해시가 겹치면 먼저 나온 것을 쓴다(`emplace` 가 뒤의 것을 버린다)
+        replayedList.reserve( objects.size() );
+        nameHashToIndex.reserve( objects.size() );
+        for ( const GameObjectHash& object : objects )
         {
-            GameObjectHash& replayed = listReplayed.emplace_back();
+            GameObjectHash& replayed = replayedList.emplace_back();
             replayed._name           = object._name;
             replayed._hash           = static_cast<uint32>( object._hash );
-            mapNameHashToIndex.emplace( SceneStateHashInternal::hashDigestName( object._name ), listReplayed.size() - 1 );
+            nameHashToIndex.emplace( SceneStateHashInternal::hashDigestName( object._name ), replayedList.size() - 1 );
         }
-        vector<GameObjectHash> listRecorded;
-        listRecorded.reserve( digest.size() / kDigestEntryBytes );
+        vector<GameObjectHash> recordedList;
+        recordedList.reserve( digest.size() / kDigestEntryBytes );
         ByteReader reader( digest.data(), digest.size() );
         while ( reader.getRemainingByteCount() > 0 )
         {
             const uint32    nameHash = reader.readUint32();
-            GameObjectHash& recorded = listRecorded.emplace_back();
+            GameObjectHash& recorded = recordedList.emplace_back();
             recorded._hash           = reader.readUint32();
-            const auto found         = mapNameHashToIndex.find( nameHash );
-            if ( found != mapNameHashToIndex.end() )
+            const auto found         = nameHashToIndex.find( nameHash );
+            if ( found != nameHashToIndex.end() )
             {
-                recorded._name = listReplayed[found->second]._name;
+                recorded._name = replayedList[found->second]._name;
             }
             else
             {
@@ -343,8 +343,8 @@ namespace sw
                 HexUtil::appendUint64( recorded._name, nameHash, 8 );
             }
         }
-        // 반환 값은 요약을 읽었는지다. 다른 것이 있는지는 부르는 쪽이 @p outListName 으로 본다.
-        (void)findDifferingObjects( listRecorded, listReplayed, outListName );
+        // 반환 값은 요약을 읽었는지다. 다른 것이 있는지는 부르는 쪽이 @p outNames 으로 본다.
+        (void)findDifferingObjects( recordedList, replayedList, outNames );
         return true;
     }
 
@@ -358,8 +358,8 @@ namespace sw
         const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        GameObjectHash::collectObjects( SceneIterationKey{}, *pScene->getObjectManager(), _listGameObject );
-        record( tick, GameObjectHash::fold( _listGameObject ) );
+        GameObjectHash::collectObjects( SceneIterationKey{}, *pScene->getObjectManager(), _gameObjects );
+        record( tick, GameObjectHash::fold( _gameObjects ) );
         recordChannels( tick );
     }
 
@@ -368,7 +368,7 @@ namespace sw
         if ( isRecording() == false )
             return;
         // 키트의 줄은 같은 호스트 틱에 남긴다. 제공자가 바꾼 틱이 그 줄의 가장 최근 틱과 같으면 두 번 남기지 않는다(비교가 같은 틱의 두 값을 보지 않게).
-        for ( Channel& channel : _listChannel )
+        for ( Channel& channel : _channelList )
         {
             StateHashSample sample;
             if ( channel._pProvider == nullptr || channel._pProvider->trySampleStateHash( hostTick, sample ) == false )
@@ -396,7 +396,7 @@ namespace sw
     {
         _capacity = capacity;
         _scene.initialize( capacity );
-        for ( Channel& channel : _listChannel )
+        for ( Channel& channel : _channelList )
         {
             channel._ring.initialize( capacity );
         }
@@ -412,9 +412,9 @@ namespace sw
         return StateHashHistoryInternal::tryGetLatest( _scene, outSample );
     }
 
-    void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collect( uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const
     {
-        StateHashHistoryInternal::collect( _scene, fromTick, count, outListSample );
+        StateHashHistoryInternal::collect( _scene, fromTick, count, outSamples );
     }
 
     bool StateHashHistorySubsystem::isValidChannelName( string_view name )
@@ -436,7 +436,7 @@ namespace sw
     {
         if ( name == kSceneChannelName )
             return &_scene;
-        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
+        const Channel* const pChannel = VectorUtil::findBy<&Channel::_name>( _channelList, name );
         return pChannel != nullptr ? &pChannel->_ring : nullptr;
     }
 
@@ -447,7 +447,7 @@ namespace sw
             SW_LOG_ERROR_ID( "State.ChannelInvalid", "StateHashHistorySubsystem: channel '%#' not registered - the name must be [a-z0-9_.-] (1-32, not 'scene') and the provider must exist", name );
             return Subscription{};
         }
-        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _listChannel, name );
+        Channel* pChannel = VectorUtil::findBy<&Channel::_name>( _channelList, name );
         if ( pChannel != nullptr && pChannel->_pProvider != nullptr )
         {
             SW_LOG_ERROR_ID( "State.ChannelTaken", "StateHashHistorySubsystem: channel '%#' is already provided by another owner - not registered", name );
@@ -455,12 +455,12 @@ namespace sw
         }
         if ( pChannel == nullptr )
         {
-            if ( _listChannel.size() >= kMaxChannels )
+            if ( _channelList.size() >= kMaxChannels )
             {
                 SW_LOG_ERROR_ID( "State.ChannelLimit", "StateHashHistorySubsystem: more than %# channels - '%#' not registered", static_cast<int32>( kMaxChannels ), name );
                 return Subscription{};
             }
-            Channel& added = _listChannel.emplace_back();
+            Channel& added = _channelList.emplace_back();
             added._name    = string( name );
             added._ring.initialize( _capacity );
             pChannel = &added;
@@ -471,18 +471,18 @@ namespace sw
 
     void StateHashHistorySubsystem::releaseProvider( const IStateHashProvider* pProvider )
     {
-        for ( Channel& channel : _listChannel )
+        for ( Channel& channel : _channelList )
         {
             channel._pProvider = channel._pProvider == pProvider ? nullptr : channel._pProvider; // 이력은 남긴다
         }
     }
 
-    void StateHashHistorySubsystem::collectChannelNames( vector<string>& outListName ) const
+    void StateHashHistorySubsystem::collectChannelNames( vector<string>& outNames ) const
     {
-        outListName.clear();
-        for ( const Channel& channel : _listChannel )
+        outNames.clear();
+        for ( const Channel& channel : _channelList )
         {
-            outListName.push_back( channel._name );
+            outNames.push_back( channel._name );
         }
     }
 
@@ -497,17 +497,17 @@ namespace sw
         return pRing != nullptr && StateHashHistoryInternal::tryGetLatest( *pRing, outSample );
     }
 
-    void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample ) const
+    void StateHashHistorySubsystem::collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const
     {
-        outListSample.clear();
+        outSamples.clear();
         const Ring* const pRing = findRing( name );
         if ( pRing != nullptr )
-            StateHashHistoryInternal::collect( *pRing, fromTick, count, outListSample );
+            StateHashHistoryInternal::collect( *pRing, fromTick, count, outSamples );
     }
 
-    void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& listSample, string& outText )
+    void StateHashHistorySubsystem::writeReport( const vector<StateHashSample>& samples, string& outText )
     {
-        for ( const StateHashSample& sample : listSample )
+        for ( const StateHashSample& sample : samples )
         {
             StringUtil::appendNumber( outText, sample._tick );
             outText += ' ';
@@ -516,17 +516,17 @@ namespace sw
         }
     }
 
-    bool StateHashHistorySubsystem::writeReportLine( const vector<StateHashSample>& listSample, string& outText )
+    bool StateHashHistorySubsystem::writeReportLine( const vector<StateHashSample>& samples, string& outText )
     {
         outText = kReportLinePrefix;
         outText += ' ';
-        if ( listSample.empty() )
+        if ( samples.empty() )
         {
             outText += '-';
             return true;
         }
         string block;
-        writeReport( listSample, block ); // `<tick> <hash>\n` 줄들 — 한 줄 판은 공백을 ':' 로, 줄 끝을 ',' 로 바꾼다
+        writeReport( samples, block ); // `<tick> <hash>\n` 줄들 — 한 줄 판은 공백을 ':' 로, 줄 끝을 ',' 로 바꾼다
         for ( utf8& ch : block )
         {
             if ( ch == ' ' )
@@ -538,7 +538,7 @@ namespace sw
         outText += block;
         if ( DebugReplyLine::canFit( outText.size() ) == false )
         {
-            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "StateHashHistorySubsystem: the hash line is %# bytes for %# samples, over the %# byte line limit - not written", outText.size(), listSample.size(),
+            SW_LOG_ERROR_ID( "State.ReportLineTooLong", "StateHashHistorySubsystem: the hash line is %# bytes for %# samples, over the %# byte line limit - not written", outText.size(), samples.size(),
                              DebugReplyLine::kMaxBytes );
             outText.clear();
             return false;
@@ -546,12 +546,12 @@ namespace sw
         return true;
     }
 
-    bool StateHashHistorySubsystem::tryParseReportLine( string_view line, vector<StateHashSample>& outListSample )
+    bool StateHashHistorySubsystem::tryParseReportLine( string_view line, vector<StateHashSample>& outSamples )
     {
         const size_t prefixAt = line.find( kReportLinePrefix );
         if ( prefixAt == string_view::npos )
             return false;
-        outListSample.clear();
+        outSamples.clear();
         string_view body = StringUtil::trim( line.substr( prefixAt + string_view( kReportLinePrefix ).size() ) );
         body             = body.substr( 0, body.find_first_of( " \t" ) ); // 로그 꼬리는 읽지 않는다
         if ( DebugReplyLine::canFit( static_cast<size_t>( body.data() + body.size() - ( line.data() + prefixAt ) ) ) == false )
@@ -566,17 +566,17 @@ namespace sw
             const bool      bHasHash = bHasTick && Hash::tryParseText( item.substr( colon + 1 ), sample._hash );
             if ( bHasHash == false )
             {
-                outListSample.clear();
+                outSamples.clear();
                 return false;
             }
-            outListSample.push_back( sample );
+            outSamples.push_back( sample );
         }
         return true;
     }
 
-    bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outListSample )
+    bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outSamples )
     {
-        outListSample.clear();
+        outSamples.clear();
         for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             const size_t    space = line.find( ' ' );
@@ -586,20 +586,20 @@ namespace sw
             // 읽지 못한 줄을 건너뛰면 그 틱이 비교에서 조용히 빠진다 — 다른 글(오류 답 · 다른 파일)을 이력으로 받지 않는다.
             if ( bHasHash == false )
             {
-                outListSample.clear();
+                outSamples.clear();
                 return false;
             }
-            outListSample.push_back( sample );
+            outSamples.push_back( sample );
         }
         return true;
     }
 
-    bool StateHashHistorySubsystem::findFirstDivergence( const vector<StateHashSample>& listLeft, const vector<StateHashSample>& listRight, uint64& outTick )
+    bool StateHashHistorySubsystem::findFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick )
     {
         bool bFound = false;
-        for ( const StateHashSample& left : listLeft )
+        for ( const StateHashSample& left : leftList )
         {
-            for ( const StateHashSample& right : listRight )
+            for ( const StateHashSample& right : rightList )
             {
                 const bool bDiffers = left._tick == right._tick && left._hash != right._hash;
                 const bool bEarlier = bFound == false || left._tick < outTick;

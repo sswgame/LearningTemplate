@@ -1,8 +1,8 @@
 <AssetMeta _guid="f648b86c67b77b33624fe85669d40de7" _source="kaykit_furniture.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="9ae013684727ac8049338f891147c337" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

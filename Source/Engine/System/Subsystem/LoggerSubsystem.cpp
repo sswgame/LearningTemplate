@@ -43,7 +43,7 @@ namespace sw
     span<const utf8* const> LoggerSubsystem::getSubsystemDependencies() const
     {
         // 로그 파일이 명령줄로 정해진다. 이름 풀은 명령줄이 먼저 기댄다(CommandLineSubsystem).
-        static constexpr const utf8* kArrDependency[] = { CommandLineSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { CommandLineSubsystem::kSubsystemName };
+        return kDependencies;
     }
 } // namespace sw

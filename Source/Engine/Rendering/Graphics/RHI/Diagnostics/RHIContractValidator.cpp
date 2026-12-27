@@ -11,7 +11,7 @@ namespace sw
     void RHIContractValidator::beginConstantBufferFrame()
     {
         ScopedLock<mutex> lock{ _constantBufferMutex };
-        _uniqueConstantBufferWrites.clear();
+        _constantBufferWritesSet.clear();
     }
 
     bool RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
@@ -21,7 +21,7 @@ namespace sw
         bool bFirstWrite = false;
         {
             ScopedLock<mutex> lock{ _constantBufferMutex };
-            bFirstWrite = _uniqueConstantBufferWrites.insert( RHIBufferOffsetKey{ buffer, offset } ).second;
+            bFirstWrite = _constantBufferWritesSet.insert( RHIBufferOffsetKey{ buffer, offset } ).second;
         }
         if ( bFirstWrite == false )
             diagnostics.reportConstantBufferRewrite( buffer, offset );

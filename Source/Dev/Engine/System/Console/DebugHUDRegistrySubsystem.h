@@ -80,15 +80,15 @@ namespace sw
         /** @brief 오브젝트 @p object 를 가리키는 줄을 더합니다. 상한을 넘어 적지 않은 줄에는 걸지 않는다. */
         void addObjectLine( string_view label, string_view value, GameObjectHandle object );
         /** @brief 이번 갱신의 @p index 번 줄을 경고색으로 바꿉니다(예산 초과 — `DebugHUDRegistrySubsystem::isOverBudget`). */
-        void markWarning( uint32 index ) { _listLine[index]._style = DebugHUDLineStyle::Warning; }
+        void markWarning( uint32 index ) { _lines[index]._style = DebugHUDLineStyle::Warning; }
         /** @brief 막대 그래프를 겁니다(섹션마다 하나 — 다시 부르면 바꾼다). 값은 복사합니다. @p maxValue 가 막대 높이의 끝입니다. */
         void addGraph( const float32* pValue, uint32 count, float32 maxValue );
 
         /** @brief 이번 갱신에 적힌 줄입니다(`getLineCount` 개만 유효). */
-        const DebugHUDLine&    getLineAt( uint32 index ) const { return _listLine[index]; }
+        const DebugHUDLine&    getLineAt( uint32 index ) const { return _lines[index]; }
         uint32                 getLineCount() const { return _lineCount; }
-        bool                   hasGraph() const { return _listGraph.empty() == false; }
-        const vector<float32>& getGraph() const { return _listGraph; }
+        bool                   hasGraph() const { return _graphs.empty() == false; }
+        const vector<float32>& getGraph() const { return _graphs; }
         float32                getGraphMax() const { return _graphMax; }
         /**
          * @brief 씬 전체를 도는 섹션이 쓰는 순회 열쇠입니다(`GameplayDebugTarget::findTargetOrLowestIDComponent`).
@@ -104,8 +104,8 @@ namespace sw
         void storeLine( string_view label, string_view value, DebugHUDLineStyle style );
 
     private:
-        vector<DebugHUDLine> _listLine;
-        vector<float32>      _listGraph;
+        vector<DebugHUDLine> _lines;
+        vector<float32>      _graphs;
         float32              _graphMax;
         uint32               _lineCount;
         uint32               _lineLimit;        ///< 이 수 이상의 줄은 남은 수로만 센다(`setRemainingLineLimit`)
@@ -184,8 +184,8 @@ namespace sw
 
         /** @brief 프레임 시간 하나를 기록합니다(게임 HUD 가 프레임마다 부른다). 30 FPS 보다 느린 프레임은 끊김 기록에도 남습니다. */
         void recordFrameSeconds( float32 seconds );
-        /** @brief 지난 프레임 시간(초, 오래된 것부터)을 @p arrSecond 에 채우고 수를 돌려줍니다. */
-        uint32 copyFrameHistory( float32 ( &arrSecond )[kFrameHistoryCount] ) const;
+        /** @brief 지난 프레임 시간(초, 오래된 것부터)을 @p secondArray 에 채우고 수를 돌려줍니다. */
+        uint32 copyFrameHistory( float32 ( &secondArray )[kFrameHistoryCount] ) const;
         /** @brief 끊김 기록(오래된 것부터)의 복사본입니다. */
         vector<FrameHitch> getHitches() const;
 
@@ -243,13 +243,13 @@ namespace sw
         void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex                    _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
-        uint64 _revision                 SW_GUARDED_BY( _mutex );
-        GameObjectHandle _target         SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
-        vector<Budget> _listBudget       SW_GUARDED_BY( _mutex );
-        vector<float32> _listFrameSecond SW_GUARDED_BY( _mutex );
-        vector<FrameHitch> _listHitch    SW_GUARDED_BY( _mutex );
-        uint64 _frameNumber              SW_GUARDED_BY( _mutex );
+        mutable mutex                 _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
+        uint64 _revision              SW_GUARDED_BY( _mutex );
+        GameObjectHandle _target      SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        vector<Budget> _budgets       SW_GUARDED_BY( _mutex );
+        vector<float32> _frameSeconds SW_GUARDED_BY( _mutex );
+        vector<FrameHitch> _hitches   SW_GUARDED_BY( _mutex );
+        uint64 _frameNumber           SW_GUARDED_BY( _mutex );
         /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
         RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 

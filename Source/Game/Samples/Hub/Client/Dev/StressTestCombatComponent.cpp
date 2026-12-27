@@ -89,7 +89,7 @@ namespace sw
         return pEnemy;
     }
 
-    void StressTestCombatComponent::spawnScene( Scene& scene, const StressTestSceneSettings& settings, vector<GameObjectHandle>& outListObject )
+    void StressTestCombatComponent::spawnScene( Scene& scene, const StressTestSceneSettings& settings, vector<GameObjectHandle>& outObjects )
     {
         GameObjectManager* pObjects = scene.getObjectManager();
         if ( pObjects == nullptr )
@@ -108,12 +108,12 @@ namespace sw
         pFloorBody->setMaterial( hashed_string( "Stone" ) );
         pFloorMesh->setMesh( PrimitiveMeshBuilder::createBuiltinPlane( StressTestCombatComponentInternal::kFloorPlaneSegments ) );
         pFloorMesh->setLocalScale( float3{ StressTestCombatComponentInternal::kFloorMeshScale, 1.0f, StressTestCombatComponentInternal::kFloorMeshScale } );
-        outListObject.push_back( pFloor->getHandle() );
+        outObjects.push_back( pFloor->getHandle() );
 
         GameObject* pEnemy = spawnEnemy( *pObjects, settings, hashed_string( "CombatEnemy" ), float3{} );
         if ( pEnemy == nullptr )
             return;
-        outListObject.push_back( pEnemy->getHandle() );
+        outObjects.push_back( pEnemy->getHandle() );
 
         // 칼은 강체(손을 따라갈 때는 키네마틱, 손에서 떨어지면 동적)와 메시, 소켓 부착으로 구성합니다.
         GameObject*         pSword     = pObjects->createGameObject( hashed_string( "CombatSword" ) );
@@ -129,7 +129,7 @@ namespace sw
         pSwordBody->setMaterial( hashed_string( "Metal" ) );
         pSwordMesh->setMeshID( settings._combatSwordMesh );
         pSwordMesh->setMaterialPath( settings._combatSwordMaterial );
-        outListObject.push_back( pSword->getHandle() );
+        outObjects.push_back( pSword->getHandle() );
 
         // 연출 오브젝트가 프레임 순서대로 전투 연출을 진행합니다.
         GameObject*                pGameMode = pObjects->createGameObject( hashed_string( "CombatDirector" ) );
@@ -137,7 +137,7 @@ namespace sw
         pCombat->_enemy                      = pEnemy->getHandle();
         pCombat->_sword                      = pSword->getHandle();
         pCombat->_shooterRange               = settings._combatShooterRange;
-        outListObject.push_back( pGameMode->getHandle() );
+        outObjects.push_back( pGameMode->getHandle() );
     }
 
     void StressTestCombatComponent::followHandSocket( GameObject& enemy, GameObject& sword ) const

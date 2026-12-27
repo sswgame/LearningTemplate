@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="6718243905117720431" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,22,-14"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="2981034771562880914" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,12 +42,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<!-- 넷 세션이 열려 있으면 호스트의 판을 원격 사람과 함께 본다(혼자 하면 키트의 디렉터 그대로다) -->
 					<NetBossRaidGameModeComponent _localID="4470912386215094772" _componentName="NetBossRaidGameModeComponent" _bActive="true"
 					                              _progressFile="bossraid.progress"
@@ -84,7 +84,7 @@
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 					<InstancedMeshComponent _localID="5609113782046627318" _componentName="Telegraph" _bActive="true"
 					                        _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

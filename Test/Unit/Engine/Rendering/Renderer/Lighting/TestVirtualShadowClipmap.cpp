@@ -98,10 +98,10 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PagesStayFixedInTheWorldWhenTheCameraMov
     using Internal = VirtualShadowClipmapTestInternal;
     sw::VirtualShadowClipmap first;
     first.update( Internal::makeInput( sw::float3{ 0.0f, 5.0f, 0.0f } ) );
-    sw::unordered_map<uint64, sw::float4x4> mapViewProj;
+    sw::unordered_map<uint64, sw::float4x4> viewProjMap;
     for ( const sw::VirtualShadowPageDraw& draw : first.getPageDraws() )
     {
-        mapViewProj.emplace( Internal::makeName( draw ), draw._viewProj );
+        viewProjMap.emplace( Internal::makeName( draw ), draw._viewProj );
     }
 
     sw::VirtualShadowClipmap second;
@@ -111,8 +111,8 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PagesStayFixedInTheWorldWhenTheCameraMov
     SW_REQUIRE_TRUE( second.tryMakeLevelCullViewProj( Internal::kCoarsest, cullViewProj ) );
     for ( const sw::VirtualShadowPageDraw& draw : second.getPageDraws() )
     {
-        const auto it = mapViewProj.find( Internal::makeName( draw ) );
-        if ( it != mapViewProj.end() )
+        const auto it = viewProjMap.find( Internal::makeName( draw ) );
+        if ( it != viewProjMap.end() )
         {
             SW_EXPECT_TRUE( sw::Memory::compare( &it->second, &draw._viewProj, sizeof( sw::float4x4 ) ) == 0 );
             ++shared;
@@ -202,14 +202,14 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PageTableListsResidentPages )
     using Internal = VirtualShadowClipmapTestInternal;
     sw::VirtualShadowClipmap clipmap;
     clipmap.update( Internal::makeInput( sw::float3{ 0.0f, 5.0f, 0.0f } ) );
-    sw::vector<sw::GPULight> listElement;
-    clipmap.appendElements( listElement );
-    SW_REQUIRE_EQUAL( listElement.size(), static_cast<size_t>( sw::VirtualShadowClipmap::kElementCount ) );
+    sw::vector<sw::GPULight> elements;
+    clipmap.appendElements( elements );
+    SW_REQUIRE_EQUAL( elements.size(), static_cast<size_t>( sw::VirtualShadowClipmap::kElementCount ) );
 
     uint32 entryCount = 0;
-    for ( size_t index = sw::VirtualShadowClipmap::kHeaderElements; index < listElement.size(); ++index )
+    for ( size_t index = sw::VirtualShadowClipmap::kHeaderElements; index < elements.size(); ++index )
     {
-        const sw::GPULight& element = listElement[index];
+        const sw::GPULight& element = elements[index];
         for ( const sw::float4* pVector : { &element._positionRadius, &element._colorIntensity, &element._directionType, &element._params, &element._extra } )
         {
             entryCount += pVector->_x > 0.0f ? 1u : 0u;
@@ -251,8 +251,8 @@ SW_TEST_CASE( VirtualShadowClipmapTest, DepthTilesKeepOnlyVisibleFinePages )
     tiles._tileSize         = 16;
     tiles._depthWidth       = 16.0f;
     tiles._depthHeight      = 16.0f;
-    tiles._listTileDepth    = { 1.0f };
-    tiles._listTileMinDepth = { 1.0f };
+    tiles._tileDepths    = { 1.0f };
+    tiles._tileMinDepths = { 1.0f };
     input._pDepthTiles      = &tiles;
 
     sw::VirtualShadowClipmap sky;
@@ -261,8 +261,8 @@ SW_TEST_CASE( VirtualShadowClipmapTest, DepthTilesKeepOnlyVisibleFinePages )
     SW_EXPECT_EQUAL( Internal::countDraws( sky, false ), 0u );
 
     const sw::float4 ahead  = sw::float4::transform( sw::float4{ 0.0f, 3.5f, 5.0f, 1.0f }, input._cameraViewProj );
-    tiles._listTileDepth    = { ahead._z / ahead._w };
-    tiles._listTileMinDepth = tiles._listTileDepth;
+    tiles._tileDepths    = { ahead._z / ahead._w };
+    tiles._tileMinDepths = tiles._tileDepths;
     sw::VirtualShadowClipmap marked;
     SW_REQUIRE_TRUE( Internal::updateUntilResident( marked, input ) );
     input._pDepthTiles = nullptr;

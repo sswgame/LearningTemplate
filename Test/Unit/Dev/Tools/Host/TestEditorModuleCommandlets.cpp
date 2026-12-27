@@ -41,7 +41,7 @@ namespace
 SW_TEST_CASE( EditorModuleCommandletsTest, FailureRunsTheRestAndFails )
 {
     using Util                                  = EditorModuleCommandletsTestUtil;
-    constexpr EditorModuleCommandlet kArrTask[] = {
+    constexpr EditorModuleCommandlet kTasks[] = {
         {&Util::isRequested<true>,       SubsystemHostMask::All, &Util::countAndReturn<false>},
         {&Util::isRequested<true>, EngineSubsystemHost::kClient,  &Util::countAndReturn<true>},
     };
@@ -49,7 +49,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, FailureRunsTheRestAndFails )
     Util::reset();
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule; // 모듈을 찾는 작업이 없으면 아무것도 올리지 않는다
-    SW_EXPECT_FALSE( EditorModuleCommandlet::runTable( kArrTask, commandLine, editorModule ) );
+    SW_EXPECT_FALSE( EditorModuleCommandlet::runTable( kTasks, commandLine, editorModule ) );
     SW_EXPECT_EQUAL( 2u, Util::s_runCount );
 }
 
@@ -57,7 +57,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, FailureRunsTheRestAndFails )
 SW_TEST_CASE( EditorModuleCommandletsTest, RunsOnlyRequestedRows )
 {
     using Util                                  = EditorModuleCommandletsTestUtil;
-    constexpr EditorModuleCommandlet kArrTask[] = {
+    constexpr EditorModuleCommandlet kTasks[] = {
         {&Util::isRequested<false>,       SubsystemHostMask::All, &Util::countAndReturn<false>},
         { &Util::isRequested<true>,       SubsystemHostMask::All,  &Util::countAndReturn<true>},
         {&Util::isRequested<false>, EngineSubsystemHost::kClient, &Util::countAndReturn<false>},
@@ -66,7 +66,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, RunsOnlyRequestedRows )
     Util::reset();
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule;
-    SW_EXPECT_TRUE( EditorModuleCommandlet::runTable( kArrTask, commandLine, editorModule ) );
+    SW_EXPECT_TRUE( EditorModuleCommandlet::runTable( kTasks, commandLine, editorModule ) );
     SW_EXPECT_EQUAL( 1u, Util::s_runCount );
 }
 

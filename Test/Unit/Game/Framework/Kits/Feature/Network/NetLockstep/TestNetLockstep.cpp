@@ -30,8 +30,8 @@ namespace
     struct NetLockstepTestInternal
     {
         static constexpr const utf8* kLocalPlayerField    = "_localPlayer";
-        static constexpr const utf8* kTickInputField      = "_listTickInput";
-        static constexpr const utf8* kTickChecksumField   = "_listTickChecksum";
+        static constexpr const utf8* kTickInputField      = "_tickInputs";
+        static constexpr const utf8* kTickChecksumField   = "_tickChecksums";
         static constexpr const utf8* kRollbackCountField  = "_rollbackCount";
         static constexpr const utf8* kStallCountField      = "_stallCount";
 
@@ -56,11 +56,11 @@ namespace
             cluster.setConditions( conditions );
         }
 
-        static uint32 mixHash( uint32 hash, const vector<vector<uint8>>& listInput )
+        static uint32 mixHash( uint32 hash, const vector<vector<uint8>>& inputs )
         {
             Hasher hasher;
             hasher.add( hash );
-            for ( const vector<uint8>& input : listInput )
+            for ( const vector<uint8>& input : inputs )
             {
                 hasher.add( input.data(), input.size() ).add( static_cast<uint8>( 0xFFu ) );
             }
@@ -71,29 +71,29 @@ namespace
         class DuelGame final : public IRollbackGame
         {
         public:
-            int32             _arrPosition[2] = { 1, 2 };
+            int32             _positionArray[2] = { 1, 2 };
             int32             _frame{ 0 };
-            map<int32, int64> _mapHistory{}; ///< 프레임 → 그 프레임 뒤 상태(되감기가 덮어쓴다)
+            map<int32, int64> _historyMap{}; ///< 프레임 → 그 프레임 뒤 상태(되감기가 덮어쓴다)
             void              saveState( vector<uint8>& outStateBuffer ) override
             {
-                outStateBuffer.resize( sizeof( _arrPosition ) );
-                Memory::copy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
+                outStateBuffer.resize( sizeof( _positionArray ) );
+                Memory::copy( outStateBuffer.data(), _positionArray, sizeof( _positionArray ) );
             }
 
-            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
+            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _positionArray, stateBuffer.data(), sizeof( _positionArray ) ); }
 
-            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
+            void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override
             {
                 (void)bResimulating;
                 for ( size_t player = 0; player < 2; ++player )
                 {
-                    if ( listInput[player] & 1u )
-                        _arrPosition[player] += 3;
-                    if ( listInput[player] & 2u )
-                        _arrPosition[player] -= 2;
-                    _arrPosition[player] = _arrPosition[player] * 31 % 100003; // 순서에 민감하게
+                    if ( inputs[player] & 1u )
+                        _positionArray[player] += 3;
+                    if ( inputs[player] & 2u )
+                        _positionArray[player] -= 2;
+                    _positionArray[player] = _positionArray[player] * 31 % 100003; // 순서에 민감하게
                 }
-                _mapHistory[_frame++] = static_cast<int64>( _arrPosition[0] ) * 1000003 + _arrPosition[1];
+                _historyMap[_frame++] = static_cast<int64>( _positionArray[0] ) * 1000003 + _positionArray[1];
             }
         };
 
@@ -116,11 +116,11 @@ namespace
                 _game._frame = stateBuffer[stateBuffer.size() - 2] | ( stateBuffer[stateBuffer.size() - 1] << 8 );
             }
 
-            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
+            void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override
             {
                 if ( _game._frame == _faultFrame )
-                    ++_game._arrPosition[0];
-                _game.advanceFrame( listInput, bResimulating );
+                    ++_game._positionArray[0];
+                _game.advanceFrame( inputs, bResimulating );
             }
         };
 
@@ -136,15 +136,15 @@ namespace
         {
         public:
             int32                     _frame{ 0 };
-            map<int32, vector<uint8>> _mapInput{};
+            map<int32, vector<uint8>> _inputMap{};
             void                      saveState( vector<uint8>& outStateBuffer ) override { outStateBuffer.assign( 1, static_cast<uint8>( _frame ) ); }
 
             void loadState( const vector<uint8>& stateBuffer ) override { _frame = stateBuffer[0]; }
 
-            void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
+            void advanceFrame( const vector<uint8>& inputs, bool bResimulating ) override
             {
                 (void)bResimulating;
-                _mapInput[_frame++] = listInput;
+                _inputMap[_frame++] = inputs;
             }
         };
 
@@ -154,18 +154,18 @@ namespace
         public:
             void saveState( vector<uint8>& outStateBuffer ) override { outStateBuffer.assign( RollbackSession::kMaxStateBytes + 1, uint8{ 0 } ); }
             void loadState( const vector<uint8>& /*stateBuffer*/ ) override {}
-            void advanceFrame( const vector<uint8>& /*listInput*/, bool /*bResimulating*/ ) override {}
+            void advanceFrame( const vector<uint8>& /*inputs*/, bool /*bResimulating*/ ) override {}
         };
 
         /** @brief 플레이어 1 의 롤백 입력 메시지 — 확인 · 이점은 비우고 [@p first, @p first + 입력 수) 프레임을 싣는다. */
-        static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& listInput, uint32 matchID = 0 )
+        static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& inputs, uint32 matchID = 0 )
         {
             RollbackInputBody body;
             body._matchID         = matchID;
             body._player          = 1;
-            body._listPeer        = vector<RollbackPeerBody>( 2 );
+            body._peers        = vector<RollbackPeerBody>( 2 );
             body._firstInputFrame = static_cast<uint32>( first );
-            body._listInput       = listInput;
+            body._inputs       = inputs;
             SW_EXPECT_TRUE( NetHandleResult::Handled == deliver<NetLockstepMessage::RollbackInput>( session, body ) );
         }
 
@@ -190,13 +190,13 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     NetLockstepTestInternal::connectLockstepCluster( cluster, 2, conditions );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    vector<LockstepSession>     listSession( 3 );
-    vector<uint32>              listHash( 3, Hash::kSeed32 );
-    vector<map<uint32, uint32>> listHashByTick( 3 );
+    vector<LockstepSession>     sessionList( 3 );
+    vector<uint32>              hashes( 3, Hash::kSeed32 );
+    vector<map<uint32, uint32>> hashesByTick( 3 );
     for ( int32 index = 0; index < 3; ++index )
     {
         const int32 player = index == 0 ? 0 : cluster.getEndpoint( index ).getClientIndex().value() + 1;
-        SW_REQUIRE_TRUE( listSession[static_cast<size_t>( index )].initialize( &cluster.getEndpoint( index ), 3, player, LockstepDesc{ 4 } ) );
+        SW_REQUIRE_TRUE( sessionList[static_cast<size_t>( index )].initialize( &cluster.getEndpoint( index ), 3, player, LockstepDesc{ 4 } ) );
     }
     SecretBuffer buffer;
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
@@ -209,48 +209,48 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( host.receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == sessionList[static_cast<size_t>( index )].handleMessage( connectionID, buffer ) );
             }
         }
         if ( frame % 2 != 0 || frame > 60 * 5 )
             continue; // 마지막 1 초는 입력 없이 남은 것을 비운다
         for ( int32 index = 0; index < 3; ++index )
         {
-            LockstepSession& session = listSession[static_cast<size_t>( index )];
+            LockstepSession& session = sessionList[static_cast<size_t>( index )];
             (void)session.submitLocalInput( vector<uint8>{ static_cast<uint8>( test::ReflectedFieldRead::read<int32>( session, NetLockstepTestInternal::kLocalPlayerField ) * 50 + frame / 2 ) } ); // 예약이 찼으면 이 틱의 입력만 빠진다 — 테스트는 양쪽이 같은 입력을 받는지만 본다
-            vector<vector<uint8>> listInput;
-            while ( session.tryAdvance( listInput ) )
+            vector<vector<uint8>> inputs;
+            while ( session.tryAdvance( inputs ) )
             {
                 const uint32 tick                                  = session.getCurrentTick() - 1;
-                listHash[static_cast<size_t>( index )]             = NetLockstepTestInternal::mixHash( listHash[static_cast<size_t>( index )], listInput );
-                listHashByTick[static_cast<size_t>( index )][tick] = listHash[static_cast<size_t>( index )];
+                hashes[static_cast<size_t>( index )]             = NetLockstepTestInternal::mixHash( hashes[static_cast<size_t>( index )], inputs );
+                hashesByTick[static_cast<size_t>( index )][tick] = hashes[static_cast<size_t>( index )];
                 if ( tick % 10 == 0 )
-                    session.reportChecksum( tick, listHash[static_cast<size_t>( index )] );
+                    session.reportChecksum( tick, hashes[static_cast<size_t>( index )] );
             }
         }
     }
     // 셋 모두 많이 나갔고, 함께 지난 틱마다 상태가 같다.
     uint32 commonTick = 0xFFFFFFFFu;
-    for ( const LockstepSession& session : listSession )
+    for ( const LockstepSession& session : sessionList )
     {
         commonTick = MathUtil::min( commonTick, session.getCurrentTick() );
     }
     SW_EXPECT_TRUE( commonTick > 120 );
     for ( uint32 tick = 0; tick < commonTick; ++tick )
     {
-        SW_EXPECT_TRUE( listHashByTick[0][tick] == listHashByTick[1][tick] );
-        SW_EXPECT_TRUE( listHashByTick[0][tick] == listHashByTick[2][tick] );
+        SW_EXPECT_TRUE( hashesByTick[0][tick] == hashesByTick[1][tick] );
+        SW_EXPECT_TRUE( hashesByTick[0][tick] == hashesByTick[2][tick] );
     }
-    for ( const LockstepSession& session : listSession )
+    for ( const LockstepSession& session : sessionList )
     {
         SW_EXPECT_FALSE( session.isDesynced() );
     }
 
     // 비동기 — 한 사람이 다른 체크섬을 내면 모두 안다.
     const uint32 badTick = commonTick + 100;
-    listSession[0].reportChecksum( badTick, 1 );
-    listSession[1].reportChecksum( badTick, 1 );
-    listSession[2].reportChecksum( badTick, 2 );
+    sessionList[0].reportChecksum( badTick, 1 );
+    sessionList[1].reportChecksum( badTick, 1 );
+    sessionList[2].reportChecksum( badTick, 2 );
     for ( int32 frame = 0; frame < 60; ++frame )
     {
         cluster.step();
@@ -260,11 +260,11 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                (void)listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer );
+                (void)sessionList[static_cast<size_t>( index )].handleMessage( connectionID, buffer );
             }
         }
     }
-    for ( const LockstepSession& session : listSession )
+    for ( const LockstepSession& session : sessionList )
     {
         SW_EXPECT_TRUE( session.isDesynced() );
         SW_EXPECT_EQUAL( static_cast<int32>( badTick ), static_cast<int32>( session.getDesyncTick() ) );
@@ -281,17 +281,17 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, conditions );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    NetLockstepTestInternal::TrackedDuel arrGame[2];
-    RollbackSession                      arrSession[2];
+    NetLockstepTestInternal::TrackedDuel games[2];
+    RollbackSession                      sessionArray[2];
     RollbackDesc                         settings;
     settings._inputDelay = 2;
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, settings ) );
+        SW_REQUIRE_TRUE( sessionArray[index].initialize( &cluster.getEndpoint( index ), &games[index], 2, index, settings ) );
     }
 
     SecretBuffer buffer;
-    int32        arrLocalFrame[2] = { 0, 0 };
+    int32        localFrames[2] = { 0, 0 };
     for ( int32 frame = 0; frame < 60 * 8; ++frame )
     {
         cluster.step();
@@ -301,22 +301,22 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == sessionArray[index].handleMessage( connectionID, buffer ) );
             }
-            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
-                ++arrLocalFrame[index];
+            if ( sessionArray[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, localFrames[index] ) ) )
+                ++localFrames[index];
         }
     }
     // 예측이 틀린 적이 있고, 되감아 고쳤다.
-    SW_EXPECT_TRUE( NetLockstepTestInternal::getRollbackCount( arrSession[0] ) > 0 && NetLockstepTestInternal::getRollbackCount( arrSession[1] ) > 0 );
-    SW_EXPECT_TRUE( arrSession[0].getFrame() > 400 && arrSession[1].getFrame() > 400 );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getRollbackCount( sessionArray[0] ) > 0 && NetLockstepTestInternal::getRollbackCount( sessionArray[1] ) > 0 );
+    SW_EXPECT_TRUE( sessionArray[0].getFrame() > 400 && sessionArray[1].getFrame() > 400 );
     // 둘 다 확정한 프레임까지는 상태가 같다.
-    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    const int32 confirmed = MathUtil::min( sessionArray[0].getConfirmedFrame(), sessionArray[1].getConfirmedFrame() );
     SW_EXPECT_TRUE( confirmed > 350 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = 0; checkFrame < confirmed; ++checkFrame )
     {
-        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+        mismatchCount += games[0]._game._historyMap[checkFrame] == games[1]._game._historyMap[checkFrame] ? 0 : 1;
     }
     SW_EXPECT_EQUAL( 0, mismatchCount );
 
@@ -324,21 +324,21 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     for ( int32 index = 0; index < 2; ++index )
     {
         StateHashSample sample;
-        SW_REQUIRE_TRUE( arrSession[index].trySampleStateHash( 0, sample ) );
-        SW_EXPECT_EQUAL( static_cast<uint64>( arrSession[index].getConfirmedFrame() ), sample._tick );
+        SW_REQUIRE_TRUE( sessionArray[index].trySampleStateHash( 0, sample ) );
+        SW_EXPECT_EQUAL( static_cast<uint64>( sessionArray[index].getConfirmedFrame() ), sample._tick );
     }
     RollbackSession idleSession;
     StateHashSample idleSample;
     SW_EXPECT_FALSE( idleSession.trySampleStateHash( 0, idleSample ) );
 
     // 상대가 멈추면(끊긴 것처럼) 최대 예측만큼 가고 멈춘다.
-    const int32 before = arrSession[0].getFrame();
+    const int32 before = sessionArray[0].getFrame();
     for ( int32 frame = 0; frame < 30; ++frame )
     {
-        (void)arrSession[0].advanceFrame( 0 );
+        (void)sessionArray[0].advanceFrame( 0 );
     }
-    SW_EXPECT_TRUE( arrSession[0].getFrame() - before <= settings._maxPrediction + 2 );
-    SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( arrSession[0] ) > 0 );
+    SW_EXPECT_TRUE( sessionArray[0].getFrame() - before <= settings._maxPrediction + 2 );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( sessionArray[0] ) > 0 );
 }
 
 /** @brief [NetLockstepTest] 클라이언트의 판정이 서버와 갈리면 서버의 확정 상태를 받아 그 값으로 돌아온다 */
@@ -349,16 +349,16 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    NetLockstepTestInternal::TrackedDuel arrGame[2];
-    RollbackSession                      arrSession[2];
-    arrGame[1]._faultFrame = 100; // 클라이언트만 이 프레임에서 다른 값을 낸다(다시 돌려도 같다)
+    NetLockstepTestInternal::TrackedDuel games[2];
+    RollbackSession                      sessionArray[2];
+    games[1]._faultFrame = 100; // 클라이언트만 이 프레임에서 다른 값을 낸다(다시 돌려도 같다)
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+        SW_REQUIRE_TRUE( sessionArray[index].initialize( &cluster.getEndpoint( index ), &games[index], 2, index, RollbackDesc{} ) );
     }
 
     SecretBuffer buffer;
-    int32        arrLocalFrame[2] = { 0, 0 };
+    int32        localFrames[2] = { 0, 0 };
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
     {
         cluster.step();
@@ -368,20 +368,20 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == sessionArray[index].handleMessage( connectionID, buffer ) );
             }
-            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
-                ++arrLocalFrame[index];
+            if ( sessionArray[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, localFrames[index] ) ) )
+                ++localFrames[index];
         }
     }
-    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
-    SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) > 0 );
-    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( sessionArray[0] ) );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( sessionArray[1] ) > 0 );
+    const int32 confirmed = MathUtil::min( sessionArray[0].getConfirmedFrame(), sessionArray[1].getConfirmedFrame() );
     SW_REQUIRE_TRUE( confirmed > 250 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
     {
-        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+        mismatchCount += games[0]._game._historyMap[checkFrame] == games[1]._game._historyMap[checkFrame] ? 0 : 1;
     }
     SW_EXPECT_EQUAL( 0, mismatchCount );
 }
@@ -394,24 +394,24 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    NetLockstepTestInternal::TrackedDuel arrGame[2];
-    RollbackSession                      arrSession[2];
+    NetLockstepTestInternal::TrackedDuel games[2];
+    RollbackSession                      sessionArray[2];
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+        SW_REQUIRE_TRUE( sessionArray[index].initialize( &cluster.getEndpoint( index ), &games[index], 2, index, RollbackDesc{} ) );
     }
 
     SecretBuffer buffer;
-    int32        arrLocalFrame[2] = { 0, 0 };
-    SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 1 ) ); // 아직 확정된 프레임이 없다
+    int32        localFrames[2] = { 0, 0 };
+    SW_EXPECT_FALSE( sessionArray[1].corruptConfirmedFrame( 1 ) ); // 아직 확정된 프레임이 없다
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
     {
         cluster.step();
         if ( frame == 100 )
         {
-            SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
-            SW_EXPECT_FALSE( arrSession[1].corruptConfirmedFrame( 0 ) ); // 뒤집은 것이 없으면 상태도 그대로다
-            SW_EXPECT_TRUE( arrSession[1].corruptConfirmedFrame( 1 ) );
+            SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( sessionArray[1] ) );
+            SW_EXPECT_FALSE( sessionArray[1].corruptConfirmedFrame( 0 ) ); // 뒤집은 것이 없으면 상태도 그대로다
+            SW_EXPECT_TRUE( sessionArray[1].corruptConfirmedFrame( 1 ) );
         }
         for ( int32 index = 0; index < 2; ++index )
         {
@@ -419,20 +419,20 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == sessionArray[index].handleMessage( connectionID, buffer ) );
             }
-            if ( arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, arrLocalFrame[index] ) ) )
-                ++arrLocalFrame[index];
+            if ( sessionArray[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, localFrames[index] ) ) )
+                ++localFrames[index];
         }
     }
-    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
-    SW_EXPECT_EQUAL( 1ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
-    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( sessionArray[0] ) );
+    SW_EXPECT_EQUAL( 1ull, NetLockstepTestInternal::getCorrectionCount( sessionArray[1] ) );
+    const int32 confirmed = MathUtil::min( sessionArray[0].getConfirmedFrame(), sessionArray[1].getConfirmedFrame() );
     SW_REQUIRE_TRUE( confirmed > 250 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )
     {
-        mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
+        mismatchCount += games[0]._game._historyMap[checkFrame] == games[1]._game._historyMap[checkFrame] ? 0 : 1;
     }
     SW_EXPECT_EQUAL( 0, mismatchCount );
 }
@@ -445,11 +445,11 @@ SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
     NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
     SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
 
-    NetLockstepTestInternal::OversizedStateGame arrGame[2];
-    RollbackSession                             arrSession[2];
+    NetLockstepTestInternal::OversizedStateGame games[2];
+    RollbackSession                             sessionArray[2];
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+        SW_REQUIRE_TRUE( sessionArray[index].initialize( &cluster.getEndpoint( index ), &games[index], 2, index, RollbackDesc{} ) );
     }
     SecretBuffer buffer;
     for ( int32 frame = 0; frame < 60 * 4; ++frame )
@@ -461,13 +461,13 @@ SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
             NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
-                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+                SW_EXPECT_TRUE( NetHandleResult::Handled == sessionArray[index].handleMessage( connectionID, buffer ) );
             }
-            (void)arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
+            (void)sessionArray[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
         }
     }
-    SW_EXPECT_TRUE( arrSession[0].getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
-    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
+    SW_EXPECT_TRUE( sessionArray[0].getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( sessionArray[1] ) );
 }
 
 /**
@@ -487,7 +487,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackIgnoresInputsOutsideTheFrameWindow )
     SW_EXPECT_EQUAL( 5, session.getConfirmedFrame() );
     for ( int32 frame = 2; frame < 6; ++frame )
     {
-        SW_EXPECT_EQUAL( frame, static_cast<int32>( game._mapInput[frame][1] ) );
+        SW_EXPECT_EQUAL( frame, static_cast<int32>( game._inputMap[frame][1] ) );
     }
 }
 
@@ -549,9 +549,9 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     SW_REQUIRE_TRUE( session.submitLocalInput( vector<uint8>{ 0x22 } ) );
-    vector<vector<uint8>> listInput;
-    SW_REQUIRE_TRUE( session.tryAdvance( listInput ) );
-    SW_EXPECT_TRUE( listInput[1] == vector<uint8>{ 0x11 } );
+    vector<vector<uint8>> inputs;
+    SW_REQUIRE_TRUE( session.tryAdvance( inputs ) );
+    SW_EXPECT_TRUE( inputs[1] == vector<uint8>{ 0x11 } );
 
     NetLockstepTestInternal::InputRecordingGame game;
     RollbackSession                             rollback;
@@ -609,15 +609,15 @@ SW_TEST_CASE( NetLockstepTest, RematchFollowsTheServerWorldAndResendsLostInputs 
     SW_REQUIRE_TRUE( server.submitLocalInput( vector<uint8>{ 0x22 } ) );
     pollAll();
 
-    vector<vector<uint8>> listServerInput;
-    vector<vector<uint8>> listClientInput;
+    vector<vector<uint8>> serverInputs;
+    vector<vector<uint8>> clientInputs;
     for ( int32 tick = 0; tick <= settings._inputDelay; ++tick )
     {
-        SW_REQUIRE_TRUE( server.tryAdvance( listServerInput ) );
-        SW_REQUIRE_TRUE( client.tryAdvance( listClientInput ) );
+        SW_REQUIRE_TRUE( server.tryAdvance( serverInputs ) );
+        SW_REQUIRE_TRUE( client.tryAdvance( clientInputs ) );
     }
-    SW_EXPECT_TRUE( listServerInput[1] == vector<uint8>{ 0x11 } );
-    SW_EXPECT_TRUE( listServerInput == listClientInput );
+    SW_EXPECT_TRUE( serverInputs[1] == vector<uint8>{ 0x11 } );
+    SW_EXPECT_TRUE( serverInputs == clientInputs );
 
     // 진행한 판은 서버가 또 새 월드를 열어도 지난 판이다 — 새 판의 입력을 받지 않는다.
     const uint32 tickBefore = client.getCurrentTick();
@@ -630,7 +630,7 @@ SW_TEST_CASE( NetLockstepTest, RematchFollowsTheServerWorldAndResendsLostInputs 
     }
     SW_REQUIRE_TRUE( client.submitLocalInput( vector<uint8>{ 0x44 } ) );
     pollAll();
-    SW_EXPECT_FALSE( client.tryAdvance( listClientInput ) );
+    SW_EXPECT_FALSE( client.tryAdvance( clientInputs ) );
     SW_EXPECT_EQUAL( tickBefore, client.getCurrentTick() );
 }
 
@@ -684,8 +684,8 @@ SW_TEST_CASE( NetLockstepTest, LockstepRefusesOutOfRangeSettings )
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ LockstepSession::kMaxInputDelay + 1 } ) );
     SW_EXPECT_FALSE( session.isStarted() );
     SW_EXPECT_FALSE( session.submitLocalInput( vector<uint8>{} ) );
-    vector<vector<uint8>> listInput;
-    SW_EXPECT_FALSE( session.tryAdvance( listInput ) );
+    vector<vector<uint8>> inputs;
+    SW_EXPECT_FALSE( session.tryAdvance( inputs ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 0, LockstepDesc{ -1 } ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, 0, 0, LockstepDesc{} ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, 2, 2, LockstepDesc{} ) ); // 내 번호가 플레이어 수 밖
@@ -734,14 +734,14 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
         acceptedCount += session.submitLocalInput( vector<uint8>{ 0x33 } ) ? 1 : 0;
     }
     SW_EXPECT_EQUAL( static_cast<int32>( LockstepSession::kMaxInputLead ) - 2, acceptedCount );
-    vector<vector<uint8>> listInput;
+    vector<vector<uint8>> inputs;
     for ( int32 tick = 0; tick < 3; ++tick )
     {
-        SW_EXPECT_TRUE( session.tryAdvance( listInput ) );
+        SW_EXPECT_TRUE( session.tryAdvance( inputs ) );
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listInput.size() );
-    SW_EXPECT_TRUE( listInput[0] == vector<uint8>{ 0x22 } && listInput[1] == vector<uint8>{ 0x11 } );
-    SW_EXPECT_FALSE( session.tryAdvance( listInput ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, inputs.size() );
+    SW_EXPECT_TRUE( inputs[0] == vector<uint8>{ 0x22 } && inputs[1] == vector<uint8>{ 0x11 } );
+    SW_EXPECT_FALSE( session.tryAdvance( inputs ) );
 }
 
 /**
@@ -768,11 +768,11 @@ SW_TEST_CASE( NetLockstepTest, OversizeInputIsRefusedOnBothEnds )
     BitWriter writer;
     writer.writeBits( NetLockstepMessage::kInput, 8 );
     SW_REQUIRE_TRUE( NetLockstepMessage::Input::writeBody( input, writer ) );
-    const vector<uint8> listExact = writer.getBytes();
+    const vector<uint8> exactBytes = writer.getBytes();
     writer.writeBits( 0x5A, 8 );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, writer.getBytes() ) );
-    const vector<uint8> listTruncated( listExact.begin(), listExact.begin() + static_cast<std::ptrdiff_t>( listExact.size() / 2 ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, listTruncated ) );
+    const vector<uint8> truncatedBytes( exactBytes.begin(), exactBytes.begin() + static_cast<std::ptrdiff_t>( exactBytes.size() / 2 ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == session.handleMessage( 0, truncatedBytes ) );
 }
 
 /**
@@ -788,17 +788,17 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
     }
     SW_EXPECT_EQUAL( 10, NetLockstepTestInternal::getPendingChecksumCount( session ) );
     NetMessageWriter      writer;
-    vector<vector<uint8>> listInput;
-    const vector<uint8>   listEmpty;
+    vector<vector<uint8>> inputs;
+    const vector<uint8>   emptyList;
     LockstepInputBody     input; // 빈 입력
     input._player = 1;
     for ( uint32 tick = 0; tick < LockstepSession::kChecksumWindow + 10u; ++tick )
     {
-        SW_REQUIRE_TRUE( session.submitLocalInput( listEmpty ) );
+        SW_REQUIRE_TRUE( session.submitLocalInput( emptyList ) );
         input._tick = tick;
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
         SW_REQUIRE_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-        SW_REQUIRE_TRUE( session.tryAdvance( listInput ) );
+        SW_REQUIRE_TRUE( session.tryAdvance( inputs ) );
         const uint32 currentTick = session.getCurrentTick();
         const int32  expired     = currentTick > LockstepSession::kChecksumWindow ? static_cast<int32>( currentTick - LockstepSession::kChecksumWindow ) : 0;
         SW_EXPECT_EQUAL( 10 - expired, NetLockstepTestInternal::getPendingChecksumCount( session ) );
@@ -817,13 +817,13 @@ SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
     input._player          = 1;
     input._frame           = 1000;
     input._firstInputFrame = 990;
-    input._listPeer.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
-    input._listInput.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
+    input._peers.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
+    input._inputs.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
     test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackInput>( input );
     test::NetBodyTestUtil::expectStrict<NetLockstepMessage::RollbackState>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
-    input._listInput.push_back( 0 );
+    input._inputs.push_back( 0 );
     test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackInput>( input );
     test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::RollbackState>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
 }
@@ -839,11 +839,11 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputWithAForeignShapeIsMalformed )
     RollbackInputBody body;
     body._player          = 1;
     body._firstInputFrame = 2;
-    body._listInput       = vector<uint8>{ 0x11 };
-    body._listPeer        = vector<RollbackPeerBody>( 3 );
+    body._inputs       = vector<uint8>{ 0x11 };
+    body._peers        = vector<RollbackPeerBody>( 3 );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
-    body._listPeer                    = vector<RollbackPeerBody>( 2 );
-    body._listPeer[0]._localAdvantage = RollbackSession::kFrameWindow + 1;
+    body._peers                    = vector<RollbackPeerBody>( 2 );
+    body._peers[0]._localAdvantage = RollbackSession::kFrameWindow + 1;
     SW_EXPECT_TRUE( NetHandleResult::Malformed == NetLockstepTestInternal::deliver<NetLockstepMessage::RollbackInput>( session, body ) );
     for ( int32 frame = 0; frame < 4; ++frame )
     {

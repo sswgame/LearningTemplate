@@ -46,13 +46,13 @@ namespace sw
         PROPERTY( Category = "Voice Log", DisplayName = "Speaker", Tooltip = "Localization key or plain text", Meta = "Localizable" )
         string _speaker{};
         PROPERTY( Category = "Voice Log", DisplayName = "Lines", Tooltip = "Localization keys or plain text, shown in order", Meta = "Localizable" )
-        vector<string> _listLine{};
+        vector<string> _lines{};
         PROPERTY( Category = "Voice Log", DisplayName = "Recording" )
         AssetRef<AudioPlayableAsset> _voice{};
         PROPERTY( RuntimeState, Category = "Voice Log", DisplayName = "Play Count", Tooltip = "Runtime" )
         uint32 _playCount{ 0 };
         PROPERTY( Transient )
-        vector<uint32> _listPostedLine; ///< 자막 창구가 준 id — 실행 중에만 뜻이 있다
+        vector<uint32> _postedLines; ///< 자막 창구가 준 id — 실행 중에만 뜻이 있다
         Subscription   _usedSubscription;
     };
 } // namespace sw

@@ -39,7 +39,7 @@ namespace sw::editor
         /** @brief 지금 탭입니다. */
         RenderDebuggerTab getTab() const { return _pState != nullptr ? _pState->_tab : RenderDebuggerTab::FrameDebugger; }
         /** @brief 프레임 디버거 기록 수입니다. */
-        uint32 getEventCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_listEvent.size() ) : 0u; }
+        uint32 getEventCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_events.size() ) : 0u; }
         /** @brief 멈춤 지점의 기록 번호입니다(없으면 -1 — 전체 프레임 · 꺼짐). */
         int32 getStopEventIndex() const;
         /** @brief 고른 그래프의 패스 수입니다. */
@@ -47,12 +47,12 @@ namespace sw::editor
         /** @brief 지난 프레임에 캔버스에 그린 패스 노드 수입니다. */
         uint32 getDrawnGraphNodeCount() const { return _drawnGraphNodeCount; }
         /** @brief 버퍼 목록 수입니다. */
-        uint32 getBufferCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_listBuffer.size() ) : 0u; }
+        uint32 getBufferCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_buffers.size() ) : 0u; }
         /** @brief 고른 버퍼를 읽어 표가 있으면 행 수, 아니면 0 입니다. */
         uint32 getBufferRowCount() const;
 
         /** @brief 보이는 메시 · 머티리얼 표의 줄 수입니다. */
-        uint32 getVisibleBatchCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_stats._listMesh.size() + _pState->_stats._listMaterial.size() ) : 0u; }
+        uint32 getVisibleBatchCount() const { return _pState != nullptr ? static_cast<uint32>( _pState->_stats._meshes.size() + _pState->_stats._materials.size() ) : 0u; }
 
     protected:
         void drawContent() override;
@@ -82,6 +82,6 @@ namespace sw::editor
         uint32                     _placedLayoutSerial;  ///< 노드를 마지막으로 놓은 배치 번호(`RenderDebuggerState::_layoutSerial`) — 바뀌면 다시 놓는다
         uint32                     _drawnGraphNodeCount; ///< 지난 프레임에 그린 노드 수
         ListSelection              _selectedEvent;       ///< 자세히 보는 기록 번호
-        vector<string>             _listBufferCell;      ///< 버퍼 표 한 줄의 칸 글(`BufferViewLayout::formatRow`). 프레임 사이에 저장 공간을 다시 쓴다
+        vector<string>             _bufferCells;         ///< 버퍼 표 한 줄의 칸 글(`BufferViewLayout::formatRow`). 프레임 사이에 저장 공간을 다시 쓴다
     };
 } // namespace sw::editor

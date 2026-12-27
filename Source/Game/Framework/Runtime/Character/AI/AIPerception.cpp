@@ -25,10 +25,10 @@ namespace sw
 {
     AIPerception::AIPerception()
         : _settings{}
-        , _listTarget{}
-        , _listCandidate{}
-        , _listThroughLink{}
-        , _listQueryKey{}
+        , _targets{}
+        , _candidates{}
+        , _throughLinks{}
+        , _queryKeys{}
         , _worldOrigin{}
         , _sightScale{ 1.0f }
         , _bBlinded{ SW_FALSE }
@@ -41,7 +41,7 @@ namespace sw
         // 감지는 오브젝트의 새 자리로 하므로 기억도 같은 원점으로 맞춘다(처음 부를 때는 기억이 비어 있다).
         const double3& origin = manager.getWorldOrigin()._position;
         const float3   moved{ static_cast<float32>( _worldOrigin._x - origin._x ), static_cast<float32>( _worldOrigin._y - origin._y ), static_cast<float32>( _worldOrigin._z - origin._z ) };
-        for ( AIPerceivedTarget& target : _listTarget )
+        for ( AIPerceivedTarget& target : _targets )
         {
             target._lastKnownPosition = target._lastKnownPosition + moved;
         }
@@ -50,10 +50,10 @@ namespace sw
         const FogComponent* pFog = manager.getComponentRegistry().findUniqueActive<FogComponent>();
         _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
         const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
-        AIStimulusSourceComponent::collectStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        AIStimulusSourceComponent::collectStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _candidates, _queryKeys );
         reachThroughLinks( manager, ownTeam, eyePosition, range );
         // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다. 연막 · 소음원을 도는 값이 크므로 거리 · 각만으로 못 느낄 것을 먼저 뺀다(아래 판정과 같은 조건)
-        VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition, &forward]( const AIStimulus& stimulus )
+        VectorUtil::removeIf( _candidates, [this, &manager, &eyePosition, &forward]( const AIStimulus& stimulus )
         {
             const float3& position = stimulus.getPosition();
             if ( stimulus.getType() == AIStimulusType::Hearing )
@@ -66,7 +66,7 @@ namespace sw
             const bool               bInView      = _bBlinded == SW_FALSE && canSee( eyePosition, forward, position, nullptr, bAlreadySeen );
             return bInView == false || SmokeCloudComponent::computeTransmittance( manager, eyePosition, position ) < _settings._minSightTransmittance;
         } );
-        sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
+        sense( eyePosition, forward, _candidates, pGrid, deltaTime );
     }
 
     bool AIPerception::canSee( const float3& eyePosition, const float3& forward, const float3& target, const NavGrid* pGrid, bool bAlreadySeen ) const
@@ -96,9 +96,9 @@ namespace sw
 
     void AIPerception::reachThroughLinks( const GameObjectManager& manager, uint8 ownTeam, const float3& eyePosition, float32 range )
     {
-        const auto listLink = manager.getComponentRegistry().getAll<SceneLinkComponent>();
+        const auto links    = manager.getComponentRegistry().getAll<SceneLinkComponent>();
         bool       bAnyOpen = false;
-        for ( const SceneLinkComponent* pLink : listLink )
+        for ( const SceneLinkComponent* pLink : links )
         {
             if ( pLink->getState() != SceneLinkState::Open || pLink->isActiveInHierarchy() == false )
                 continue;
@@ -107,12 +107,12 @@ namespace sw
             if ( through.has_value() == false || float3::getDistance( eyePosition, through->_entryPosition ) > range )
                 continue;
             // 건너편의 원천은 눈을 둔 상자에 없다 — 눈을 출구로 옮긴 자리 둘레에서 고른다. 겹쳐 고른 것은 같은 id 라 기억이 하나다
-            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, through->transformPoint( eyePosition ), range, _settings._hearingScale, _listThroughLink, _listQueryKey );
-            _listCandidate.insert( _listCandidate.end(), _listThroughLink.begin(), _listThroughLink.end() );
+            AIStimulusSourceComponent::collectStimuli( manager, ownTeam, through->transformPoint( eyePosition ), range, _settings._hearingScale, _throughLinks, _queryKeys );
+            _candidates.insert( _candidates.end(), _throughLinks.begin(), _throughLinks.end() );
         }
         if ( bAnyOpen == false )
             return; // 링크가 없거나 모두 닫힌 씬은 후보마다 경로를 찾을 까닭이 없다
-        for ( AIStimulus& stimulus : _listCandidate )
+        for ( AIStimulus& stimulus : _candidates )
         {
             const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, eyePosition, stimulus.getPosition() );
             if ( path.has_value() )
@@ -120,18 +120,18 @@ namespace sw
         }
     }
 
-    void AIPerception::sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime )
+    void AIPerception::sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& candidates, const NavGrid* pGrid, float32 deltaTime )
     {
-        for ( AIPerceivedTarget& target : _listTarget )
+        for ( AIPerceivedTarget& target : _targets )
         {
             target._age += deltaTime;
             target._bWasSeen = target._bSeen;
             target._bSeen    = SW_FALSE; // 이번에 시각이 다시 잡지 않으면 안 보이는 것이다(후보에 없거나 소리만 난 대상)
             target._bHeard   = SW_FALSE;
         }
-        for ( const AIStimulus& stimulus : listCandidate )
+        for ( const AIStimulus& stimulus : candidates )
         {
-            AIPerceivedTarget* pTarget = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
+            AIPerceivedTarget* pTarget = VectorUtil::findBy<&AIPerceivedTarget::_id>( _targets, stimulus.getID() );
             const bool         bSight  = stimulus.getType() == AIStimulusType::Sight;
             if ( ( bSight ? _bBlinded : _bDeafened ) == SW_TRUE )
                 continue;
@@ -142,8 +142,8 @@ namespace sw
                 continue;
             if ( pTarget == nullptr )
             {
-                _listTarget.push_back( AIPerceivedTarget{} );
-                pTarget      = &_listTarget.back();
+                _targets.push_back( AIPerceivedTarget{} );
+                pTarget      = &_targets.back();
                 pTarget->_id = stimulus.getID();
             }
             pTarget->_lastKnownPosition = stimulus.getPosition();
@@ -154,20 +154,20 @@ namespace sw
                 pTarget->_bHeard = SW_TRUE;
         }
         // 오래된 기억은 잊는다.
-        VectorUtil::removeIf( _listTarget, [this]( const AIPerceivedTarget& target )
+        VectorUtil::removeIf( _targets, [this]( const AIPerceivedTarget& target )
         { return target._age > _settings._memoryDuration.toSecondsFloat32(); } );
     }
 
     const AIPerceivedTarget* AIPerception::findTarget( uint64 id ) const
     {
-        return VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, id );
+        return VectorUtil::findBy<&AIPerceivedTarget::_id>( _targets, id );
     }
 
     const AIPerceivedTarget* AIPerception::findNearestSeen( const float3& origin ) const
     {
         const AIPerceivedTarget* pNearest = nullptr;
         float32                  best     = MathUtil::kMaxFloat;
-        for ( const AIPerceivedTarget& target : _listTarget )
+        for ( const AIPerceivedTarget& target : _targets )
         {
             const float32 distance = float3::getDistance( origin, target._lastKnownPosition );
             if ( target._bSeen != SW_FALSE && distance < best )
@@ -181,7 +181,7 @@ namespace sw
 
     void AIPerception::remapObjectIDs( const StateIO& io )
     {
-        for ( AIPerceivedTarget& target : _listTarget )
+        for ( AIPerceivedTarget& target : _targets )
         {
             io.remapObjectID( target._id );
         }
@@ -191,7 +191,7 @@ namespace sw
     {
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 절대로 싣고, 읽은 기억은 원점 0 기준이다(다음 감지가 지금 원점으로 옮긴다).
         const WorldOrigin origin{ _worldOrigin };
-        io.list( _listTarget, static_cast<uint32>( sizeof( float3 ) + sizeof( uint64 ) + sizeof( float32 ) + 3 ), [&io, &origin]( AIPerceivedTarget& target )
+        io.list( _targets, static_cast<uint32>( sizeof( float3 ) + sizeof( uint64 ) + sizeof( float32 ) + 3 ), [&io, &origin]( AIPerceivedTarget& target )
         {
             float3 position = origin.toAbsolute( target._lastKnownPosition );
             io.value( position );

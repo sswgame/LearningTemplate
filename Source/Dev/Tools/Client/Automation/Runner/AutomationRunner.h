@@ -44,22 +44,22 @@ namespace sw
     class SW_DEV_TOOLS_API AutomationStepTimeline
     {
     public:
-        vector<PacketScreenshotRequest> _listPendingScreenshot; ///< 아직 렌더 패킷에 싣지 않은 스크린샷입니다.
-        string                          _currentStepType;       ///< 마지막으로 시작한 실행 단계(입력 단계는 제외)
-        string                          _clockHolderName;       ///< 시계를 붙잡은 조건의 이름(로그)
-        string                          _waitingFor;            ///< 지금 붙잡은 단계가 기다리는 것(`waitUntilReady` 의 까닭). 놓이면 비운다
-        optional<MonotonicNanoseconds>  _exitDeadline;          ///< `ExpectExitWithin` 이 정한 벽시계 시한(단조 시각)입니다. 비어 있으면 기다리지 않습니다.
-        int32                           _expectedExitCode;      ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
-        MonotonicNanoseconds            _wallStart;             ///< 시나리오를 읽기 시작한 단조 시각(벽시계 감시의 기준)
-        const BusyTimeAccumulator*      _pCompileBusy;          ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 시작(`markWallStart`) 전에는 nullptr
-        Duration                        _compileBusyAtStart;    ///< 시작 때 `_pCompileBusy` 의 값
-        optional<MonotonicNanoseconds>  _wallEnd;               ///< 끝맺은 단조 시각(끝나기 전에는 비어 있다)
-        MonotonicNanoseconds            _lastFrameEnd;          ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시각(프레임 시간을 더하는 기준, 처음엔 `_wallStart`)
-        MonotonicNanoseconds            _clockHoldStart;        ///< 시계 잡기가 시작된 컴파일을 뺀 시각(`readNowWithoutCompile`)
-        size_t                          _nextStepIndex;         ///< 다음에 돌 단계의 순번
-        uint32                          _frameIndex;            ///< 지금 시나리오 프레임(시작 전이면 0) — 단계 시점과 시한(`timeoutFrames`)의 축. 단계가 시계를 붙잡는 동안은 서 있다
-        uint32                          _currentStepNumber;     ///< `_currentStepType` 의 파일 순번
-        uint32                          _waitFrameCount;        ///< 시작 조건을 기다린 프레임 수입니다.
+        vector<PacketScreenshotRequest> _pendingScreenshots; ///< 아직 렌더 패킷에 싣지 않은 스크린샷입니다.
+        string                          _currentStepType;    ///< 마지막으로 시작한 실행 단계(입력 단계는 제외)
+        string                          _clockHolderName;    ///< 시계를 붙잡은 조건의 이름(로그)
+        string                          _waitingFor;         ///< 지금 붙잡은 단계가 기다리는 것(`waitUntilReady` 의 까닭). 놓이면 비운다
+        optional<MonotonicNanoseconds>  _exitDeadline;       ///< `ExpectExitWithin` 이 정한 벽시계 시한(단조 시각)입니다. 비어 있으면 기다리지 않습니다.
+        int32                           _expectedExitCode;   ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
+        MonotonicNanoseconds            _wallStart;          ///< 시나리오를 읽기 시작한 단조 시각(벽시계 감시의 기준)
+        const BusyTimeAccumulator*      _pCompileBusy;       ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 시작(`markWallStart`) 전에는 nullptr
+        Duration                        _compileBusyAtStart; ///< 시작 때 `_pCompileBusy` 의 값
+        optional<MonotonicNanoseconds>  _wallEnd;            ///< 끝맺은 단조 시각(끝나기 전에는 비어 있다)
+        MonotonicNanoseconds            _lastFrameEnd;       ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시각(프레임 시간을 더하는 기준, 처음엔 `_wallStart`)
+        MonotonicNanoseconds            _clockHoldStart;     ///< 시계 잡기가 시작된 컴파일을 뺀 시각(`readNowWithoutCompile`)
+        size_t                          _nextStepIndex;      ///< 다음에 돌 단계의 순번
+        uint32                          _frameIndex;         ///< 지금 시나리오 프레임(시작 전이면 0) — 단계 시점과 시한(`timeoutFrames`)의 축. 단계가 시계를 붙잡는 동안은 서 있다
+        uint32                          _currentStepNumber;  ///< `_currentStepType` 의 파일 순번
+        uint32                          _waitFrameCount;     ///< 시작 조건을 기다린 프레임 수입니다.
         uint32                          _screenshotRequestedCount;
         uint32                          _screenshotCompletedCount;
         uint32                          _advanceSimulationFrameCount; ///< `<AdvanceSimulation>` 으로 그리지 않게 맡긴 프레임 수(그리는 끝 프레임은 빼고 — `AutomationRunner::advanceSimulation`)
@@ -195,7 +195,7 @@ namespace sw
         /** @brief 아직 렌더 패킷에 싣지 않은 사진 하나를 꺼냅니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<PacketScreenshotRequest> takePendingScreenshot();
         /** @brief 요청했지만 아직 우편함(렌더 패킷)에 맡기지 않은 사진이 있으면 true 입니다 — 렌더 스레드가 다 썼는지는 `hasPendingScreenshot` 이 본다. */
-        [[nodiscard]] bool hasQueuedScreenshot() const { return _listPendingScreenshot.empty() == false; }
+        [[nodiscard]] bool hasQueuedScreenshot() const { return _pendingScreenshots.empty() == false; }
         /** @brief 요청한 스크린샷이 아직 다 써지지 않았으면 true 입니다(대기열에 남았거나 렌더 스레드가 덜 썼다). */
         [[nodiscard]] bool hasPendingScreenshot() const { return hasQueuedScreenshot() || _screenshotCompletedCount < _screenshotRequestedCount; }
     };
@@ -555,6 +555,6 @@ namespace sw
         optional<AutomationRunPolicy> _runPolicy{};
         AutomationLoadRequest         _loadRequest{}; ///< 띄운 쪽이 정한 부하 실행(`startFromPath`)
         /// 단계가 덮어쓰기 전에 맡긴 (절대 경로, 원본 글) — 끝(`endRun` · 소멸자)이나 `<RestoreOverwrites/>` 가 되돌린다(`restoreFileAtEnd`)
-        vector<pair<AbsolutePath, string>> _listFileRestore{};
+        vector<pair<AbsolutePath, string>> _fileRestores{};
     };
 } // namespace sw

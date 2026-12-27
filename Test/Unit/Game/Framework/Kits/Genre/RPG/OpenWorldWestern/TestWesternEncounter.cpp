@@ -84,19 +84,19 @@ SW_TEST_CASE( WesternEncounterTest, DirectorAnswersTheEntryOfALiveSpawn )
     SpawnDirector    director;
     director.initialize( &rig._table, 7 );
     (void)director.update( 0.5f );
-    vector<uint32> listAlive;
-    director.collectAliveSpawnIDs( listAlive );
-    SW_REQUIRE_TRUE( listAlive.size() == 3 );
+    vector<uint32> aliveList;
+    director.collectAliveSpawnIDs( aliveList );
+    SW_REQUIRE_TRUE( aliveList.size() == 3 );
     int32 cheapEntryCount = 0;
-    for ( const uint32 spawnID : listAlive )
+    for ( const uint32 spawnID : aliveList )
     {
         const SpawnEntryDef* const pEntry = director.findAliveEntry( spawnID );
         SW_REQUIRE_TRUE( pEntry != nullptr );
         cheapEntryCount += pEntry->_id == hashed_string( "rustler" ) ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 2, cheapEntryCount );
-    SW_REQUIRE_TRUE( director.notifyDespawned( listAlive.front() ) );
-    SW_EXPECT_TRUE( director.findAliveEntry( listAlive.front() ) == nullptr );
+    SW_REQUIRE_TRUE( director.notifyDespawned( aliveList.front() ) );
+    SW_EXPECT_TRUE( director.findAliveEntry( aliveList.front() ) == nullptr );
 }
 
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */

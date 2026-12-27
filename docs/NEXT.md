@@ -55,7 +55,7 @@
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
 - 에셋 캐시 껍데기 `SharedAssetCache` · `MeshCache` 를 `AssetCache<정책>` 으로 합치고 `PrefabCache` · `UITextAssetCache` 의 강한 참조 표를 같은 정책으로 올린다(`w-baseline` 에서 도는 중. 병합할 때 `SharedAssetCacheSubsystem.h` 의 `acquireRetained` · `RetainedTable` 을 함께 옮긴다).
-- 현지화의 손 해시(`LocalizationSubsystem::isGameProjectUnchanged` · `_listFilePath` · `_contentHash`)를 `AssetReadTrace` 로 옮긴다(읽은 파일이 그대로인지 답하는 구현이 둘이다).
+- 현지화의 손 해시(`LocalizationSubsystem::isGameProjectUnchanged` · `_filePaths` · `_contentHash`)를 `AssetReadTrace` 로 옮긴다(읽은 파일이 그대로인지 답하는 구현이 둘이다).
 - 쥐어 둔 카탈로그(`SharedAssetCache::acquireRetained`)에 상한이나 유예를 두거나 `dropRetention` 을 부를 자리를 정한다(들어갔던 미니게임의 카탈로그가 프로세스 끝까지 남는다).
 - `AudioSoundPlayer::loadEvents` 의 적중 갈래에 단위 케이스를 둔다(선 오디오 서비스를 세우는 테스트 바탕 먼저).
 - 린트 기준선의 남은 파일을 줄인다: `MagicLiteralsBaseline` 558 · `NamingContractsBaseline` 282 · `DevMacrosBaseline` 62 · `FolderLayoutBaseline` 51 · `HeaderIncludeLimitsBaseline` 41(`w-baseline` 에서 도는 중).
@@ -112,7 +112,7 @@
 - 빈 캐시 셰이더 굽기 시간을 줄인다(다음 후보: 리플렉션용 레이아웃 변형을 조명 없이 컴파일 — appearance_lit DX11 픽셀 시간의 18 %. 리플렉션 결과가 같은지 실행으로 본다).
 - 표지만 다른 퍼뮤테이션이 같은 서술의 PSO 객체를 키마다 만드는 것을 하나로 나눠 쓴다.
 - 그림자 패스가 없는 파이프라인에서는 그림자의 엔진 슬롯을 만들지 않는다.
-- 깊이 프리패스 뒤의 불투명 슬롯(`ForwardOpaqueNoDepthWrite`)이 대신 그리는 패스의 `_listPermutation` 을 물려받게 한다.
+- 깊이 프리패스 뒤의 불투명 슬롯(`ForwardOpaqueNoDepthWrite`)이 대신 그리는 패스의 `_permutations` 을 물려받게 한다.
 - 옛 표지 이름을 적은 `.material` 을 오류로 거절한다(지금은 표지 없는 머티리얼로 읽힌다).
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
 - clang-tidy 진단을 고친다. (`w-tidy` 에서 도는 중)

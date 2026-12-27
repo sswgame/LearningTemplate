@@ -749,8 +749,8 @@ static float4 ViewMode::computeMipColor( float lod )
 {
     if ( lod < -0.5f )
         return float4( 0.2f, 0.4f, 1.0f, 1.0f );
-    const float4 arrColor[4] = { float4( 0.2f, 0.9f, 0.2f, 1.0f ), float4( 1.0f, 0.95f, 0.2f, 1.0f ), float4( 1.0f, 0.55f, 0.1f, 1.0f ), float4( 1.0f, 0.15f, 0.1f, 1.0f ) };
-    return arrColor[min( uint( lod + 0.5f ), 3u )];
+    const float4 colors[4] = { float4( 0.2f, 0.9f, 0.2f, 1.0f ), float4( 1.0f, 0.95f, 0.2f, 1.0f ), float4( 1.0f, 0.55f, 0.1f, 1.0f ), float4( 1.0f, 0.15f, 0.1f, 1.0f ) };
+    return colors[min( uint( lod + 0.5f ), 3u )];
 }
     #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
 static float4 MaterialTexture::sampleMipColor( uint taggedIndex, float2 uv )

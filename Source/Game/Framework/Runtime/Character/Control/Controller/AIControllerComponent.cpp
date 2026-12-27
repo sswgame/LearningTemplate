@@ -99,7 +99,7 @@ namespace sw
     void AIControllerComponent::onPostLoad()
     {
         ControllerComponent::onPostLoad();
-        for ( const BlackboardKeyDeclaration& key : _listBlackboardKey )
+        for ( const BlackboardKeyDeclaration& key : _blackboardKeys )
         {
             _blackboard.declareByName( key._name, key._type );
         }
@@ -288,7 +288,7 @@ namespace sw
         BehaviorTreeRunnerState runnerState;
         if ( io.isWriting() )
             _runner.captureState( runnerState );
-        for ( float3& target : runnerState._listMoveTarget )
+        for ( float3& target : runnerState._moveTargets )
         {
             target = origin.toAbsolute( target );
         }
@@ -296,7 +296,7 @@ namespace sw
         float3        destination  = origin.toAbsolute( _destination );
         float3        focusPoint   = origin.toAbsolute( _focusPoint );
         float32       thinkElapsed = _thinkSchedule._elapsed.count();
-        float32       arrAnalog[ControlIntent::kAnalogCount]{};
+        float32       analogArray[ControlIntent::kAnalogCount]{};
         uint32        heldButtonMask    = _heldButtonMask;
         uint32        pressedButtonMask = _pressedButtonMask;
         NavMoveStatus moveStatus        = _moveStatus;
@@ -314,8 +314,8 @@ namespace sw
         // 틱 사이(판단 밖)에 부른 setAnalog · pressButton 은 다음 의도에 실린다 — 키가 그 사이에서 찍히면 함께 싣는다.
         for ( int32 analogIndex = 0; analogIndex < ControlIntent::kAnalogCount; ++analogIndex )
         {
-            arrAnalog[analogIndex] = _pending._arrAnalog[analogIndex];
-            io.value( arrAnalog[analogIndex] );
+            analogArray[analogIndex] = _pending._analogArray[analogIndex];
+            io.value( analogArray[analogIndex] );
         }
         io.value( heldButtonMask );
         io.value( pressedButtonMask );
@@ -328,14 +328,14 @@ namespace sw
             return;
         io.end();
         bool bAnalogInRange = true;
-        for ( const float32 analog : arrAnalog )
+        for ( const float32 analog : analogArray )
         {
             bAnalogInRange = bAnalogInRange && -1.0f <= analog && analog <= 1.0f; // NaN 도 거절한다
         }
         const bool bElapsedValid = 0.0f <= thinkElapsed && MathUtil::isFinite( thinkElapsed );
         if ( io.validate( bAnalogInRange && bElapsedValid ) == false )
             return;
-        for ( float3& target : runnerState._listMoveTarget )
+        for ( float3& target : runnerState._moveTargets )
         {
             target = origin.toLocal( target );
         }
@@ -359,7 +359,7 @@ namespace sw
         _pending       = ControlIntent{};
         for ( int32 analogIndex = 0; analogIndex < ControlIntent::kAnalogCount; ++analogIndex )
         {
-            _pending._arrAnalog[analogIndex] = arrAnalog[analogIndex];
+            _pending._analogArray[analogIndex] = analogArray[analogIndex];
         }
         _heldButtonMask    = heldButtonMask;
         _pressedButtonMask = pressedButtonMask;
@@ -438,7 +438,7 @@ namespace sw
         const optional<int32> analogIndex  = pPawn != nullptr ? pPawn->findAnalog( name ) : nullopt;
         const bool            bKnownAnalog = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
         if ( bKnownAnalog )
-            _pending._arrAnalog[*analogIndex] = MathUtil::clamp( value, -1.0f, 1.0f );
+            _pending._analogArray[*analogIndex] = MathUtil::clamp( value, -1.0f, 1.0f );
     }
 
     NavMoveStatus AIControllerComponent::getMoveStatus() const

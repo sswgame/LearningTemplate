@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief 겹친 메시지를 건너뛰며 구분 문자로 나눕니다. */
-            static void split( string_view body, vector<string_view>& outListField )
+            static void split( string_view body, vector<string_view>& outFieldList )
             {
                 uint32 depth = 0;
                 size_t start = 0;
@@ -72,11 +72,11 @@ namespace sw
                     }
                     else if ( character == kSeparator && depth == 0 )
                     {
-                        outListField.push_back( body.substr( start, index - start ) );
+                        outFieldList.push_back( body.substr( start, index - start ) );
                         start = index + 1;
                     }
                 }
-                outListField.push_back( body.substr( start ) );
+                outFieldList.push_back( body.substr( start ) );
             }
 
             static string resolveText( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
@@ -124,23 +124,23 @@ namespace sw
             static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
             {
                 const utf8          type = text[1];
-                vector<string_view> listField;
-                split( text.substr( 2, text.size() - 3 ), listField );
+                vector<string_view> fieldList;
+                split( text.substr( 2, text.size() - 3 ), fieldList );
                 if ( type == kTypeLiteral )
-                    return string( listField[0] );
+                    return string( fieldList[0] );
                 if ( type == kTypeList )
                 {
                     string joined;
-                    StringUtil::appendJoined( joined, span<const string_view>( listField ).subspan( 1 ), listField[0], [pLocalization, depth]( string_view field )
+                    StringUtil::appendJoined( joined, span<const string_view>( fieldList ).subspan( 1 ), fieldList[0], [pLocalization, depth]( string_view field )
                     { return resolveText( pLocalization, field, depth + 1 ); } );
                     return joined;
                 }
                 TextArgumentList arguments;
-                for ( size_t index = 1; index + 1 < listField.size(); index += 2 )
+                for ( size_t index = 1; index + 1 < fieldList.size(); index += 2 )
                 {
-                    addArgument( pLocalization, arguments, listField[index], listField[index + 1], depth );
+                    addArgument( pLocalization, arguments, fieldList[index], fieldList[index + 1], depth );
                 }
-                const string_view key = listField[0];
+                const string_view key = fieldList[0];
                 if ( pLocalization == nullptr )
                 {
                     string formatted;
@@ -150,7 +150,7 @@ namespace sw
                 const utf8* pPattern = pLocalization->findStringByText( key );
                 if ( pPattern == nullptr )
                     pLocalization->reportMissingKey( key );
-                if ( listField.size() == 1 )
+                if ( fieldList.size() == 1 )
                     return pPattern != nullptr ? string( pPattern ) : string( key ); // 인자가 없으면 패턴이 아니라 글이다(중괄호 · 따옴표가 그대로 보인다)
                 return pLocalization->formatText( pPattern != nullptr ? string_view( pPattern ) : key, arguments );
             }
@@ -283,7 +283,7 @@ namespace sw
         return text;
     }
 
-    string LocalizedMessage::join( string_view separator, const vector<string>& listText )
+    string LocalizedMessage::join( string_view separator, const vector<string>& texts )
     {
         string text;
         text.push_back( LocalizedTextInternal::kBegin );
@@ -291,7 +291,7 @@ namespace sw
         LocalizedTextInternal::appendPlain( text, separator );
         size_t        partCount = 0;
         const string* pLast     = nullptr;
-        for ( const string& part : listText )
+        for ( const string& part : texts )
         {
             if ( part.empty() )
                 continue;

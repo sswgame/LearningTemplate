@@ -78,8 +78,8 @@ namespace sw
         /** @brief 52장(무늬 순, 숫자 순, 번호 0..51)과 조커 @p jokerCount 장(번호 52부터)을 @p outPile 에 채웁니다. 섞지는 않습니다. */
         static void makeStandardDeck( CardPile& outPile, int32 jokerCount = 0 );
         static bool isRedSuit( uint8 suit ) { return suit == StandardSuit::kDiamonds || suit == StandardSuit::kHearts; }
-        /** @brief @p listCardInDrawOrder 의 첫 카드가 가장 먼저 뽑히는 더미를 만듭니다(테스트와 리플레이용 덱). */
-        static void makePileInDrawOrder( const vector<Card>& listCardInDrawOrder, CardPile& outPile );
+        /** @brief @p cardsInDrawOrder 의 첫 카드가 가장 먼저 뽑히는 더미를 만듭니다(테스트와 리플레이용 덱). */
+        static void makePileInDrawOrder( const vector<Card>& cardsInDrawOrder, CardPile& outPile );
         /** @brief 조커를 뺀 트럼프 덱(`makeStandardDeck`)의 카드인지 반환합니다. 번호, 무늬, 숫자가 덱의 정의와 모두 같아야 합니다. */
         static bool isStandardCard( const Card& card );
         /**
@@ -88,15 +88,15 @@ namespace sw
          */
         [[nodiscard]] static string makeStandardCardText( const Card& card );
         /** @brief 더미 여럿을 통틀어 같은 번호의 카드가 두 번 나오면 true 입니다. 판 하나의 더미들은 한 덱을 나눠 가지므로 겹치면 카드가 복제된 것입니다. */
-        [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& listPile );
+        [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& piles );
         /**
          * @brief 상태 바이트로 읽은 더미들이 한 판의 더미로 맞는지 반환합니다. 번호가 겹치지 않고 모든 카드가 @p isCardValid 를 지나야 합니다.
          * @details 카드의 뜻(덱 구성)은 게임마다 달라 판정을 받는다. 게임마다 `readState` 끝에서 같은 모양으로 부른다.
          */
         template <typename TPredicate>
-        [[nodiscard]] static bool isPileSetValid( const vector<const CardPile*>& listPile, TPredicate isCardValid )
+        [[nodiscard]] static bool isPileSetValid( const vector<const CardPile*>& piles, TPredicate isCardValid )
         {
-            for ( const CardPile* pPile : listPile )
+            for ( const CardPile* pPile : piles )
             {
                 for ( const Card& card : pPile->getCards() )
                 {
@@ -104,14 +104,14 @@ namespace sw
                         return false;
                 }
             }
-            return hasDuplicateID( listPile ) == false;
+            return hasDuplicateID( piles ) == false;
         }
 
         CardPile() = default;
 
-        void clear() { _listCard.clear(); }
+        void clear() { _cards.clear(); }
         /** @brief 맨 위에 올립니다. */
-        void push( const Card& card ) { _listCard.push_back( card ); }
+        void push( const Card& card ) { _cards.push_back( card ); }
         /** @brief 맨 아래에 끼웁니다. */
         void pushBottom( const Card& card );
         /** @brief 맨 위 한 장을 뽑습니다. 비었으면 false 를 반환합니다. */
@@ -133,17 +133,17 @@ namespace sw
          */
         void shuffleSecret( const SipHashKey& key, uint64 dealID, uint32 shuffleIndex );
         /**
-         * @brief 맨 위부터 한 장씩 돌아가며 @p inoutListHand 의 손패마다 @p cardsEach 장을 나눕니다(0번 손패가 먼저).
+         * @brief 맨 위부터 한 장씩 돌아가며 @p inoutHands 의 손패마다 @p cardsEach 장을 나눕니다(0번 손패가 먼저).
          * @return 덱이 모자라 덜 나눴으면 false 를 반환한다.
          */
-        [[nodiscard]] bool deal( vector<CardPile>& inoutListHand, int32 cardsEach );
+        [[nodiscard]] bool deal( vector<CardPile>& inoutHands, int32 cardsEach );
 
-        int32       getCount() const { return static_cast<int32>( _listCard.size() ); }
-        bool        isEmpty() const { return _listCard.empty(); }
-        const Card& getAt( int32 index ) const { return _listCard[static_cast<size_t>( index )]; }
+        int32       getCount() const { return static_cast<int32>( _cards.size() ); }
+        bool        isEmpty() const { return _cards.empty(); }
+        const Card& getAt( int32 index ) const { return _cards[static_cast<size_t>( index )]; }
         /** @brief 맨 위 카드를 반환합니다. 비었으면 빈 카드(`isValid() == false`)를 반환합니다. */
-        Card                getTop() const { return _listCard.empty() ? Card{} : _listCard.back(); }
-        const vector<Card>& getCards() const { return _listCard; }
+        Card                getTop() const { return _cards.empty() ? Card{} : _cards.back(); }
+        const vector<Card>& getCards() const { return _cards; }
 
         /**
          * @brief 장수와, 카드마다 번호, 무늬, 숫자를 맨 아래부터 씁니다. 카드 게임 키트 상태에서 더미 하나에 해당합니다.
@@ -155,7 +155,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<Card> _listCard{}; ///< [0] 이 맨 아래이고 끝이 맨 위이다
+        vector<Card> _cards{}; ///< [0] 이 맨 아래이고 끝이 맨 위이다
     };
 
     /**

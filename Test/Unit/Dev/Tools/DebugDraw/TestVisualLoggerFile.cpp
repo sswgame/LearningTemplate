@@ -64,16 +64,16 @@ SW_TEST_CASE( VisualLoggerFileTest, SavedEntriesReadBackTheSame )
     VisualLoggerSubsystem reread;
     SW_REQUIRE_TRUE( reread.loadFromFile( path ) );
     SW_EXPECT_EQUAL( logger.getFrame(), reread.getFrame() );
-    vector<VisualLogEntry> listWritten;
-    vector<VisualLogEntry> listRead;
-    logger.collect( 0, 1, 0, hashed_string{}, listWritten );
-    reread.collect( 0, 1, 0, hashed_string{}, listRead );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listWritten.size() );
-    SW_REQUIRE_EQUAL( listWritten.size(), listRead.size() );
-    for ( size_t index = 0; index < listRead.size(); ++index )
+    vector<VisualLogEntry> writtenList;
+    vector<VisualLogEntry> reads;
+    logger.collect( 0, 1, 0, hashed_string{}, writtenList );
+    reread.collect( 0, 1, 0, hashed_string{}, reads );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, writtenList.size() );
+    SW_REQUIRE_EQUAL( writtenList.size(), reads.size() );
+    for ( size_t index = 0; index < reads.size(); ++index )
     {
-        const VisualLogEntry& written = listWritten[index];
-        const VisualLogEntry& read    = listRead[index];
+        const VisualLogEntry& written = writtenList[index];
+        const VisualLogEntry& read    = reads[index];
         SW_EXPECT_EQUAL( written._frame, read._frame );
         SW_EXPECT_EQUAL( written._objectID, read._objectID );
         SW_EXPECT_TRUE( written._category == read._category );

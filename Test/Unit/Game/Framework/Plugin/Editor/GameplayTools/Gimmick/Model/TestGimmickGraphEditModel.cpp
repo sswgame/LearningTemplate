@@ -32,10 +32,10 @@ SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
     const expected<uint32> moverID = model.addNode( hashed_string( "Mover" ) );
     SW_REQUIRE_TRUE( moverID.has_value() );
     model.getMutableNodes()[1]._params = "mode=pingpong";
-    vector<EditorGraphNodeIssue> listIssue;
-    model.collectNodeIssues( listIssue );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
-    SW_EXPECT_EQUAL( *moverID, listIssue[0]._nodeID );
+    vector<EditorGraphNodeIssue> issues;
+    model.collectNodeIssues( issues );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, issues.size() );
+    SW_EXPECT_EQUAL( *moverID, issues[0]._nodeID );
 }
 
 /** @brief [GimmickGraphEditModelTest] 앞 노드를 지운 뒤에도 번호로 찾고, 복제는 배선과 반전을 새 노드 사이로 옮긴다 */
@@ -55,20 +55,20 @@ SW_TEST_CASE( GimmickGraphEditModelTest, DuplicateRemapsWiresAfterARemoval )
     SW_EXPECT_FALSE( model.findNodeIndex( *removedID ).has_value() );
     SW_EXPECT_EQUAL( 1u, model.findNodeIndex( *doorID ).value() );
 
-    const vector<uint32> listCopy = model.duplicateNodes( vector<uint32>{ *plateID, *doorID }, float2{ 40.0f, 40.0f } );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listCopy.size() );
+    const vector<uint32> copies = model.duplicateNodes( vector<uint32>{ *plateID, *doorID }, float2{ 40.0f, 40.0f } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, copies.size() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, model.getWires().size() );
-    SW_EXPECT_EQUAL( listCopy[0], model.getWires()[1]._fromNode );
-    SW_EXPECT_EQUAL( listCopy[1], model.getWires()[1]._toNode );
+    SW_EXPECT_EQUAL( copies[0], model.getWires()[1]._fromNode );
+    SW_EXPECT_EQUAL( copies[1], model.getWires()[1]._toNode );
     SW_EXPECT_TRUE( model.getWires()[1]._bInvert );
 }
 
 /** @brief [GimmickGraphEditModelTest] 에셋 매개변수는 경로로 넣어도 정체성 참조로 적히고 경로로 보인다. 풀 수 없는 참조는 적힌 글 그대로 보인다(빈 칸으로 보이면 다음 확정이 지운다) */
 SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAsPath )
 {
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e5" ), "game/x/prefabs/barrel.prefab.xml" } } } );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e5" ), "game/x/prefabs/barrel.prefab.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
     GimmickNodeRegistry          registry;
     GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickGraphEditModel  model( registry );
@@ -80,7 +80,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAs
 
     const GimmickNodeType* const pType = model.findTypeByGraphID( *spawnerID );
     SW_REQUIRE_TRUE( pType != nullptr );
-    const GimmickParamInfo& prefabInfo = pType->_listParam[pType->findParam( hashed_string( "prefab" ) ).value()];
+    const GimmickParamInfo& prefabInfo = pType->_paramList[pType->findParam( hashed_string( "prefab" ) ).value()];
     SW_EXPECT_EQUAL( string( "game/x/prefabs/barrel.prefab.xml" ), GimmickGraphEditModel::readParam( model.getNodes()[0]._params, prefabInfo ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), GimmickGraphEditModel::readParam( "prefab=guid:0000000000000000000000000000dead", prefabInfo ) );
 }
@@ -90,13 +90,13 @@ SW_TEST_CASE( GimmickGraphEditModelTest, WireBindsToTheFirstOfDuplicateIDs )
 {
     const GimmickNodeRegistry registry;
     GimmickGraphEditModel     model( registry );
-    vector<GimmickNodeDesc>   listNode( 2 );
-    listNode[0]._id = hashed_string( "a" );
-    listNode[1]._id = hashed_string( "a" );
-    vector<GimmickWireDesc> listWire( 1 );
-    listWire[0]._from = "a.Out";
-    listWire[0]._to   = "a.In";
-    model.populate( listNode, {}, listWire, {} );
+    vector<GimmickNodeDesc>   nodes( 2 );
+    nodes[0]._id = hashed_string( "a" );
+    nodes[1]._id = hashed_string( "a" );
+    vector<GimmickWireDesc> wires( 1 );
+    wires[0]._from = "a.Out";
+    wires[0]._to   = "a.In";
+    model.populate( nodes, {}, wires, {} );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getWires().size() );
     SW_EXPECT_EQUAL( model.getNodes()[0]._graphID, model.getWires()[0]._fromNode );
     SW_EXPECT_EQUAL( model.getNodes()[0]._graphID, model.getWires()[0]._toNode );

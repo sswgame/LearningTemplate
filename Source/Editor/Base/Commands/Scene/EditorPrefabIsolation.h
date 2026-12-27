@@ -29,7 +29,7 @@ namespace sw::editor
     struct PrefabIsolationFrame
     {
         string                              _prefabPath;
-        vector<PrefabIsolationHiddenObject> _listHidden;
+        vector<PrefabIsolationHiddenObject> _hiddenList;
         uint64                              _rootObjectID{ 0 };
         uint8                               _bSpawnedRoot{ SW_FALSE }; ///< 이 단계가 루트를 새로 스폰했다(원래 씬에 있던 중첩 부품이 아니다)
     };
@@ -44,15 +44,15 @@ namespace sw::editor
     class SW_EDITOR_API EditorPrefabIsolation
     {
     public:
-        bool                        isActive() const { return _listFrame.empty() == false; }
-        size_t                      getDepth() const { return _listFrame.size(); }
-        const PrefabIsolationFrame* getFrame() const { return _listFrame.empty() ? nullptr : &_listFrame.back(); }
+        bool                        isActive() const { return _frames.empty() == false; }
+        size_t                      getDepth() const { return _frames.size(); }
+        const PrefabIsolationFrame* getFrame() const { return _frames.empty() ? nullptr : &_frames.back(); }
         /** @brief 지금(맨 위) 단계의 프리팹 경로입니다. 단계가 없으면 빈 문자열입니다. */
-        string_view getPrefabPath() const { return _listFrame.empty() ? string_view{} : string_view{ _listFrame.back()._prefabPath }; }
+        string_view getPrefabPath() const { return _frames.empty() ? string_view{} : string_view{ _frames.back()._prefabPath }; }
         /** @brief 지금 단계의 루트 오브젝트 id 입니다. 단계가 없으면 0 입니다. */
-        uint64 getRootObjectID() const { return _listFrame.empty() ? 0 : _listFrame.back()._rootObjectID; }
+        uint64 getRootObjectID() const { return _frames.empty() ? 0 : _frames.back()._rootObjectID; }
         /** @brief 맨 아래 단계(문서 루트)의 오브젝트 id 입니다. 단계가 없으면 0 입니다. */
-        uint64 getDocumentRootObjectID() const { return _listFrame.empty() ? 0 : _listFrame.front()._rootObjectID; }
+        uint64 getDocumentRootObjectID() const { return _frames.empty() ? 0 : _frames.front()._rootObjectID; }
 
         /**
          * @brief @p manager 의 씬에서 @p prefabPath 의 인스턴스를 찾습니다. @p pPreferred 가 맞으면 그것을 먼저 고릅니다.
@@ -77,9 +77,9 @@ namespace sw::editor
         /** @brief 프리팹 파일이 @p oldPath 에서 @p newPath 로 옮겨졌으면 그것을 고치던 단계의 저장 자리를 새 자리로 바꿉니다. */
         void remapPath( string_view oldPath, string_view newPath );
         /** @brief 모든 단계를 버립니다. 오브젝트는 다시 보이게 하지 않으며, 씬을 비우거나 문서를 바꿀 때 씁니다. */
-        void clear() { _listFrame.clear(); }
+        void clear() { _frames.clear(); }
 
     private:
-        vector<PrefabIsolationFrame> _listFrame;
+        vector<PrefabIsolationFrame> _frames;
     };
 } // namespace sw::editor

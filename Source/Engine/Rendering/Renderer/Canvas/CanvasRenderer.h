@@ -54,10 +54,10 @@ namespace sw
          */
         void prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache );
         /**
-         * @brief 글리프 아틀라스 업로드 @p inoutListUpload 를 거울에 옮기고 비웁니다. 디바이스가 없어도 된다(거울은 CPU 바이트다).
+         * @brief 글리프 아틀라스 업로드 @p inoutUploads 를 거울에 옮기고 비웁니다. 디바이스가 없어도 된다(거울은 CPU 바이트다).
          * @details 업로드는 차분이라 그리지 않고 버리는 패킷의 것도 받아야 한다 — 렌더 스레드가 패킷 차분(`RenderFramePacketDeltas`)을 받자마자 부른다(`RenderThread::executePacket`).
          */
-        void acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource );
+        void acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutUploads, GlyphAtlas* pSource );
         /**
          * @brief 목록 하나를 지금 열린 렌더 패스에 그립니다. 일괄마다 가위, 루트 상수(시작, 텍스처 넷, 대상 크기, 색각 보정, 회전 수), `drawInstanced( 6, n )` 을 기록합니다.
          * @param quadBase       사각형 버퍼에서 이 목록이 시작하는 위치(주 출력 0, 대상은 `CanvasQuadBuffer::getTargetQuadBase`)
@@ -76,7 +76,7 @@ namespace sw
          */
         void drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache );
         /**
-         * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_listMarker`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
+         * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_markers`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
          *        `prepareFrame` 이 사각형 버퍼에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.
          * @param instanceBuffer GPUScene 인스턴스 버퍼와 그 SRV 입니다(`GPUScene::getInstanceBuffer` 의 `_buffer` · `_srv`). 인스턴스 칸을 읽는 마커가 있으면 읽기 상태로 전환해 바인딩한다. 없으면 @p placeholderSRV 를 건다(읽지 않는다).
          * @param pipeline `CanvasMarker` 의 엔진 컴퓨트 PSO 입니다. 비면(셰이더가 쿠킹되지 않았거나 컴퓨트 능력이 없는 백엔드) 오류를 한 번 남기고 아무것도 하지 않습니다 —
@@ -105,9 +105,9 @@ namespace sw
     private:
         /**
          * @brief 일괄 텍스처 하나의 SRV 입니다(직접 텍스처 · 경로 이미지 · 아틀라스 페이지 순). 없으면 kInvalidDescriptorIndex 입니다.
-         * @details 경로 이미지 조회(선형 검색)를 한 번만 하려고 이미지 객체도 @p outImage 로 준다(직접 텍스처 · 경로 이미지, 아틀라스 페이지이거나 아직 없으면 nullptr).
+         * @details 경로 이미지 조회(선형 검색)를 한 번만 하려고 이미지 객체도 @p pOutImage 로 준다(직접 텍스처 · 경로 이미지, 아틀라스 페이지이거나 아직 없으면 nullptr).
          */
-        RHITextureSRVIndex findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& outImage ) const;
+        RHITextureSRVIndex findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& pOutImage ) const;
         /**
          * @brief 목록의 그림이 이대로 굳어도 되면 true 입니다 — 읽는 중인 이미지 · 올리는 중인 글리프 페이지가 없고, 프레임마다 바뀌는 렌더 텍스처를 그리지 않는다.
          * @details 거짓이면 그 대상은 내용 번호가 같아도 다음 프레임에 다시 그린다. 굳히면 월드 위젯의 글 · 그림이 내용이 바뀔 때까지 빈 채 남는다.

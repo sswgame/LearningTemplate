@@ -50,13 +50,13 @@ namespace sw
             /** @brief 아바타 외곽선 색입니다. 복제 객체 id 로 고른다. */
             static float3 pickColor( uint32 netObjectID )
             {
-                static const float3 kArrColor[kPaletteCount] = {
+                static const float3 kColors[kPaletteCount] = {
                     float3{ 1.0f, 0.35f, 0.25f},
                     float3{ 0.3f,  0.7f,  1.0f},
                     float3{0.45f,  0.9f,  0.4f},
                     float3{ 1.0f, 0.85f,  0.2f},
                 };
-                return kArrColor[( netObjectID + kPaletteCount - 1 ) % kPaletteCount];
+                return kColors[( netObjectID + kPaletteCount - 1 ) % kPaletteCount];
             }
 
             /** @brief 아바타 오브젝트 이름(`Avatar<id>`)입니다. */
@@ -128,9 +128,9 @@ namespace sw
         public:
             NetSimulationSampleServerSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
                 : _settings{ settings }
-                , _listAvatar{}
-                , _listPendingMove{}
-                , _listConnectionScratch{}
+                , _avatars{}
+                , _pendingMoves{}
+                , _connectionScratchList{}
                 , _stateBody{}
                 , _stateWriter{}
                 , _messageHandler{ *this }
@@ -168,7 +168,7 @@ namespace sw
             {
                 syncAvatars( world );
                 const float32 limit = _settings._arenaHalfSize - NetSimulationSampleGameInternal::kAvatarHalfSize;
-                for ( Avatar& avatar : _listAvatar )
+                for ( Avatar& avatar : _avatars )
                 {
                     const PendingMove* pPending = findPendingMove( avatar._connectionID );
                     const float2       move     = pPending != nullptr ? pPending->_move : float2{ 0.0f, 0.0f }; // 입력이 한 번도 오지 않은 연결은 서 있다
@@ -191,14 +191,14 @@ namespace sw
                 // 이동은 onTickBegin 에서 끝났다
                 NetSimulationSampleStateBody& body = _stateBody; // 틱마다 새 벡터를 짓지 않고 저장 공간을 다시 쓴다
                 body._serverTick                   = world.getLocalTick();
-                body._listAvatar.clear();
-                for ( const Avatar& avatar : _listAvatar )
+                body._avatars.clear();
+                for ( const Avatar& avatar : _avatars )
                 {
                     NetSimulationSampleAvatarState state;
                     state._netObjectID = avatar._netObjectID;
                     state._x           = avatar._x;
                     state._z           = avatar._z;
-                    body._listAvatar.push_back( state );
+                    body._avatars.push_back( state );
                 }
                 if ( _stateWriter.writeMessage<NetSimulationSampleGameInternal::MessageTable, NetSimulationSampleGameInternal::StateMessage>( body ) )
                     (void)_stateWriter.send( world.getPeers(), NetSendTarget::all() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
@@ -212,7 +212,7 @@ namespace sw
                 if ( key != "MovingAvatars" )
                     return false;
                 uint32 movingCount = 0;
-                for ( const PendingMove& pending : _listPendingMove )
+                for ( const PendingMove& pending : _pendingMoves )
                 {
                     const bool bMoving = pending._move._x != 0.0f || pending._move._y != 0.0f;
                     movingCount += bMoving ? 1u : 0u;
@@ -259,7 +259,7 @@ namespace sw
 
             PendingMove* findPendingMove( int32 connectionID )
             {
-                return VectorUtil::findBy<&PendingMove::_connectionID>( _listPendingMove, connectionID );
+                return VectorUtil::findBy<&PendingMove::_connectionID>( _pendingMoves, connectionID );
             }
 
             PendingMove& getOrCreatePendingMove( int32 connectionID )
@@ -267,48 +267,48 @@ namespace sw
                 PendingMove* pFound = findPendingMove( connectionID );
                 if ( pFound != nullptr )
                     return *pFound;
-                _listPendingMove.push_back( PendingMove{} );
-                _listPendingMove.back()._connectionID = connectionID;
-                return _listPendingMove.back();
+                _pendingMoves.push_back( PendingMove{} );
+                _pendingMoves.back()._connectionID = connectionID;
+                return _pendingMoves.back();
             }
 
             void removePendingMove( int32 connectionID )
             {
-                (void)VectorUtil::removeIf( _listPendingMove, [connectionID]( const PendingMove& pending )
+                (void)VectorUtil::removeIf( _pendingMoves, [connectionID]( const PendingMove& pending )
                 { return pending._connectionID == connectionID; } ); // 지운 수는 쓰지 않는다 — 없으면 할 일이 없다
             }
 
             /** @brief 연결된 클라이언트마다 아바타 하나를 두고, 떠난 연결의 아바타는 지웁니다. */
             void syncAvatars( NetSimulationWorld& world )
             {
-                vector<int32>& listConnection = _listConnectionScratch; // 틱마다 부르므로 저장 공간을 다시 쓴다
-                world.getPeers().collectConnected( listConnection );
+                vector<int32>& connections = _connectionScratchList; // 틱마다 부르므로 저장 공간을 다시 쓴다
+                world.getPeers().collectConnected( connections );
                 GameObjectManager& manager = world.getObjectManager();
-                VectorUtil::removeIf( _listAvatar, [&manager, &listConnection]( const Avatar& avatar )
+                VectorUtil::removeIf( _avatars, [&manager, &connections]( const Avatar& avatar )
                 {
-                    if ( VectorUtil::contains( listConnection, avatar._connectionID ) )
+                    if ( VectorUtil::contains( connections, avatar._connectionID ) )
                         return false;
                     NetSimulationSampleGameInternal::removeAvatar( manager, avatar._netObjectID );
                     return true;
                 } );
-                for ( const int32 connectionID : listConnection )
+                for ( const int32 connectionID : connections )
                 {
-                    if ( VectorUtil::containsBy<&Avatar::_connectionID>( _listAvatar, connectionID ) )
+                    if ( VectorUtil::containsBy<&Avatar::_connectionID>( _avatars, connectionID ) )
                         continue;
                     Avatar avatar;
                     avatar._connectionID = connectionID;
                     avatar._netObjectID  = static_cast<uint32>( connectionID ) + 1u;
                     const int32 slot     = connectionID % NetSimulationSampleGame::kSlotCount;
                     avatar._x            = ( static_cast<float32>( slot ) - 0.5f * static_cast<float32>( NetSimulationSampleGame::kSlotCount - 1 ) ) * NetSimulationSampleGameInternal::kSlotSpacing;
-                    _listAvatar.push_back( avatar );
+                    _avatars.push_back( avatar );
                 }
             }
 
         private:
             NetSimulationSampleSettings  _settings;
-            vector<Avatar>               _listAvatar;
-            vector<PendingMove>          _listPendingMove;
-            vector<int32>                _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
+            vector<Avatar>               _avatars;
+            vector<PendingMove>          _pendingMoves;
+            vector<int32>                _connectionScratchList; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
             NetSimulationSampleStateBody _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
             NetMessageWriter             _stateWriter;
             MessageHandler               _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
@@ -321,8 +321,8 @@ namespace sw
         public:
             NetSimulationSampleClientSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
                 : _settings{ settings }
-                , _listTarget{}
-                , _listShown{}
+                , _targets{}
+                , _shownList{}
                 , _inputWriter{}
                 , _nextInputTick{ 0 }
                 , _lastStateTick{ 0 }
@@ -344,7 +344,7 @@ namespace sw
                     return NetHandleResult::Handled;
                 _bHasState     = SW_TRUE;
                 _lastStateTick = serverTick;
-                _listTarget    = body._listAvatar;
+                _targets       = body._avatars;
                 return NetHandleResult::Handled;
             }
 
@@ -391,14 +391,14 @@ namespace sw
             void showAvatars( NetSimulationWorld& world )
             {
                 GameObjectManager& manager = world.getObjectManager();
-                for ( const NetSimulationSampleAvatarState& target : _listTarget )
+                for ( const NetSimulationSampleAvatarState& target : _targets )
                 {
                     NetSimulationSampleAvatarState* pShown   = findShown( target._netObjectID );
                     bool                            bChanged = pShown == nullptr; // 처음 보이면 씬에 놓아야 한다
                     if ( pShown == nullptr )
                     {
-                        _listShown.push_back( target ); // 처음 보이면 그 위치에 선다
-                        pShown = &_listShown.back();
+                        _shownList.push_back( target ); // 처음 보이면 그 위치에 선다
+                        pShown = &_shownList.back();
                     }
                     const float32 nextX = approach( pShown->_x, target._x );
                     const float32 nextZ = approach( pShown->_z, target._z );
@@ -408,9 +408,9 @@ namespace sw
                     if ( bChanged ) // 멈춘 아바타는 이름 짓기 · 오브젝트 찾기 · 위치 쓰기를 틱마다 되풀이하지 않는다
                         NetSimulationSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
                 }
-                VectorUtil::removeIf( _listShown, [this, &manager]( const NetSimulationSampleAvatarState& shown )
+                VectorUtil::removeIf( _shownList, [this, &manager]( const NetSimulationSampleAvatarState& shown )
                 {
-                    if ( VectorUtil::containsBy<&NetSimulationSampleAvatarState::_netObjectID>( _listTarget, shown._netObjectID ) )
+                    if ( VectorUtil::containsBy<&NetSimulationSampleAvatarState::_netObjectID>( _targets, shown._netObjectID ) )
                         return false;
                     NetSimulationSampleGameInternal::removeAvatar( manager, shown._netObjectID );
                     return true;
@@ -419,7 +419,7 @@ namespace sw
 
             NetSimulationSampleAvatarState* findShown( uint32 netObjectID )
             {
-                return VectorUtil::findBy<&NetSimulationSampleAvatarState::_netObjectID>( _listShown, netObjectID );
+                return VectorUtil::findBy<&NetSimulationSampleAvatarState::_netObjectID>( _shownList, netObjectID );
             }
 
             static float32 approach( float32 current, float32 target )
@@ -430,8 +430,8 @@ namespace sw
 
         private:
             NetSimulationSampleSettings            _settings;
-            vector<NetSimulationSampleAvatarState> _listTarget; ///< 마지막으로 받은 아바타 목록
-            vector<NetSimulationSampleAvatarState> _listShown;  ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
+            vector<NetSimulationSampleAvatarState> _targets;   ///< 마지막으로 받은 아바타 목록
+            vector<NetSimulationSampleAvatarState> _shownList; ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
             NetMessageWriter                       _inputWriter;
             uint32                                 _nextInputTick;
             uint32                                 _lastStateTick;

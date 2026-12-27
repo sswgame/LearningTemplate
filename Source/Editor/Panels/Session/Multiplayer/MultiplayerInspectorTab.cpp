@@ -45,12 +45,12 @@ namespace sw::editor
             const string_view line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
             if ( line.find( ' ' ) != string_view::npos )
                 return 0; // 이름 뒤(인자)는 채우지 않는다
-            vector<string> listName;
-            static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->collectCompletions( line, listName );
-            if ( listName.empty() )
+            vector<string> names;
+            static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->collectCompletions( line, names );
+            if ( names.empty() )
                 return 0;
-            string common = listName.front();
-            for ( const string& name : listName )
+            string common = names.front();
+            for ( const string& name : names )
             {
                 const size_t shorter = MathUtil::min( common.size(), name.size() );
                 size_t       length  = 0;
@@ -60,7 +60,7 @@ namespace sw::editor
                 }
                 common.resize( length );
             }
-            if ( listName.size() == 1 )
+            if ( names.size() == 1 )
                 common += ' ';
             if ( common.size() > line.size() )
             {
@@ -146,12 +146,12 @@ namespace sw::editor
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
                                                                                   ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
             {
-                EditorVirtualList virtualList( static_cast<int32>( _viewState._listObjectRow.size() ) ); // 보이는 줄만 그린다 — 서버 하이어라키는 오브젝트 수천 개다
+                EditorVirtualList virtualList( static_cast<int32>( _viewState._objectRows.size() ) ); // 보이는 줄만 그린다 — 서버 하이어라키는 오브젝트 수천 개다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        drawObjectRow( _viewState._listObjectRow[static_cast<size_t>( rowIndex )], pickedName );
+                        drawObjectRow( _viewState._objectRows[static_cast<size_t>( rowIndex )], pickedName );
                     }
                 }
             }
@@ -192,12 +192,12 @@ namespace sw::editor
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing();
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##InspectorConsole", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
-            EditorVirtualList virtualList( static_cast<int32>( _viewState._listConsoleLine.size() ) );
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._consoleLines.size() ) );
             while ( virtualList.step() )
             {
                 for ( int32 lineIndex = virtualList.getBegin(); lineIndex < virtualList.getEnd(); ++lineIndex )
                 {
-                    ImGui::TextUnformatted( _viewState._listConsoleLine[static_cast<size_t>( lineIndex )].c_str() );
+                    ImGui::TextUnformatted( _viewState._consoleLines[static_cast<size_t>( lineIndex )].c_str() );
                 }
             }
             if ( _bScrollConsoleToEnd )

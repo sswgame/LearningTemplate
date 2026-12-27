@@ -26,8 +26,8 @@ namespace sw
 
         /** @brief @p center 에서 수평 @p radius(m) 안을 지나는 차로를 가까운 순서로 모읍니다. 같은 거리면 오브젝트 id 순서입니다. */
         static vector<const GameObject*> collectLanes( const GameObjectManager& manager, const float3& center, float32 radius );
-        /** @brief @p listLane 가운데 하나를 고르고, 그 차로에서 @p center 에 가장 가까운 곳의 앞뒤 @p radius(m) 안 한 자리를 난수로 고릅니다. @p listLane 은 비어 있지 않아야 합니다. */
-        static TrafficLaneSpot pickNear( const vector<const GameObject*>& listLane, const float3& center, float32 radius, DeterministicRandom32& random );
+        /** @brief @p lanes 가운데 하나를 고르고, 그 차로에서 @p center 에 가장 가까운 곳의 앞뒤 @p radius(m) 안 한 자리를 난수로 고릅니다. @p lanes 은 비어 있지 않아야 합니다. */
+        static TrafficLaneSpot pickNear( const vector<const GameObject*>& lanes, const float3& center, float32 radius, DeterministicRandom32& random );
         /**
          * @brief 차로 @p lane 에서 @p point 에 가장 가까운 곳보다 @p aheadDistance(m) 앞의 자리입니다. 차로가 짧으면 첫 다음 차로로 이어집니다.
          * @return 이어진 차로가 모자라면 비어 있습니다.

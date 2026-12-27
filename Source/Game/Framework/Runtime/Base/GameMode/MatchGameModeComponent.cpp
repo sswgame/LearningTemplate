@@ -51,11 +51,11 @@ namespace sw
         return "";
     }
 
-    void MatchGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    void MatchGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outValues ) const
     {
         if ( _matchResult == MatchResult::Win )
-            MinigameResultValue::addMoney( outListValue, _winReward );
-        collectExtraResult( outListValue );
+            MinigameResultValue::addMoney( outValues, _winReward );
+        collectExtraResult( outValues );
     }
 
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )

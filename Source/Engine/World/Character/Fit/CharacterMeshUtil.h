@@ -63,7 +63,7 @@ namespace sw
         hashed_string                     _name{};     ///< 부품 이름(구간 없는 부품의 조각 이름 — 훅이 없을 때의 구간 이름이자 훅에 넘기는 이름)
         hashed_string                     _material{}; ///< 구간 없는 부품의 머티리얼 경로(훅이 그룹을 고르는 재료)
         const Mesh*                       _pMesh{ nullptr };
-        vector<MeshMergeSectionSelection> _listSection{};   ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
+        vector<MeshMergeSectionSelection> _sections{};      ///< 넣을 구간(조각마다 하나, 고르지 않은 구간의 삼각형은 빠진다). 비우면 메시 전체(LOD 0 — 구간을 가리지 않는다)가 조각 하나다
         optional<uint32>                  _socketBone{};    ///< 있으면 스킨 없는 강체 부품(칼집에 꽂힌 검)이다. 정점을 `_restTransform` 으로 옮기고 모두 이 본(첫 부품의 뼈대 번호)에 가중치 1 로 묶는다
         float4x4                          _restTransform{}; ///< 강체 부품의 쉬는 자리(부품 공간 → 합친 메시의 바인드 공간, 회전 · 이동 · 균등 배율). `_socketBone` 이 없으면 읽지 않는다
     };
@@ -83,14 +83,14 @@ namespace sw
         hashed_string          _name{};
         optional<uint32>       _socketBone{};    ///< 강체 부품의 소켓 본(스킨 부품은 비어 있다)
         float4x4               _restTransform{}; ///< 강체 부품을 옮긴 변환(떼어 낼 때 역으로 되돌린다)
-        vector<MeshMergeRange> _listRange{};     ///< 조각마다 하나(합친 순서)
+        vector<MeshMergeRange> _ranges{};        ///< 조각마다 하나(합친 순서)
     };
 
     /** @brief 메시 병합의 결과입니다. */
     struct SW_API MeshMergeResult
     {
         shared_ptr<Mesh>           _mesh{};
-        vector<MeshMergePartRange> _listPart{}; ///< 입력 부품 순서
+        vector<MeshMergePartRange> _parts{}; ///< 입력 부품 순서
 
         /**
          * @brief 합친 메시에서 부품 하나를 새 메시로 떼어 냅니다(칼집의 검을 뽑을 때). 강체 부품은 쉬는 변환의 역으로 부품 공간에 되돌리고 스킨을 뗍니다.
@@ -109,7 +109,7 @@ namespace sw
     {
         /**
          * @brief 메시의 삼각형을 위치로 이은 형상으로 만듭니다. 위치가 10 마이크로미터 안으로 같은 정점은 한 형상 정점이 됩니다(UV · 노멀 이음매를 넘어 잇는다).
-         * @details 삼각형 i 는 메시의 삼각형 i 이고 `_listIndex[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
+         * @details 삼각형 i 는 메시의 삼각형 i 이고 `_indexList[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
          *          이름마다 형상 정점의 첫 정점 델타다. 피팅 연산이 이음매 양쪽을 같이 움직여 틈이 생기지 않는다. 결과는 결정적이라 보정 조각의 정점 번호가 이 형상을 가리킨다.
          */
         static void makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry );
@@ -117,19 +117,19 @@ namespace sw
          * @brief `makeWeldedGeometry` 로 이은 형상에 체형 모프 가중치를 겁니다(`AppearanceGeometry::applyMorphs`). 피팅 입력이자 `createBakedMesh` 의 형상입니다.
          * @details 형상의 모프 타깃은 가중치가 0 이 아닌 이름만 편다 — 거는 데 쓰지 않는 타깃을 형상 정점 수만큼 펴지 않는다. 위치 · 노멀은 모든 타깃을 편 뒤 건 것과 같다.
          */
-        static void makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const BodyMorphWeight> listMorphWeight, AppearanceGeometry& outGeometry );
+        static void makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const BodyMorphWeight> morphWeights, AppearanceGeometry& outGeometry );
         /**
          * @brief 베이크한 메시 사본을 만듭니다 — 원본 정점에 모프 가중치를 더하고, 피팅 결과가 있으면 형상 정점의 델타를 더하고 보이지 않는 삼각형을 뺍니다.
-         * @param listMorphWeight 구울 모프 가중치입니다. 메시에 없는 이름은 건너뛰고, 가중치가 0 이 아닌 타깃은 사본에서 뺍니다.
+         * @param morphWeights 구울 모프 가중치입니다. 메시에 없는 이름은 건너뛰고, 가중치가 0 이 아닌 타깃은 사본에서 뺍니다.
          * @param pWelded @p source 로 `makeWeldedGeometry` · `makeMorphedWeldedGeometry` 가 만든 형상입니다(번호 · 정점 수만 읽는다). 피팅 결과가 없으면 nullptr 입니다.
          * @param pFit 그 형상의 피팅 결과입니다(삼각형 보임 · 정점 델타, 바인드 공간). nullptr 이면 모프만 베이크합니다.
          * @return 형상 · 결과의 크기가 원본과 맞지 않거나 구간을 옮기지 못하면 오류를 남기고 nullptr 입니다. 남은 스킨 · 모프 · 구간은 남은 정점 번호로 옮깁니다.
          */
-        static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const AppearanceGeometry* pWelded,
+        static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> morphWeights, const AppearanceGeometry* pWelded,
                                                  const FitPartResult* pFit );
         /**
          * @brief 같은 스켈레톤을 따르는 스킨드 부품들(또는 스킨 없는 부품들)을 구간이 있는 메시 하나로 합칩니다 — 유닛 하나가 몸과 옷을 한 번에 스키닝하고, 구간 컴포넌트가 자기 머티리얼로 그립니다.
-         * @details 부품은 조각으로 편다 — 구간 없는 부품은 메시 전체가, 구간 있는 부품은 고른 구간(`MeshMergePart::_listSection`)마다 조각 하나다(언리얼 Skeletal Mesh Merge 가
+         * @details 부품은 조각으로 편다 — 구간 없는 부품은 메시 전체가, 구간 있는 부품은 고른 구간(`MeshMergePart::_sections`)마다 조각 하나다(언리얼 Skeletal Mesh Merge 가
          *          부품의 섹션마다 머티리얼 섹션을 내는 것과 같다). 합친 구간은 머티리얼 그룹마다 하나다. 그룹은 훅이 조각마다 고르고(`IMeshMergeHook::getMaterialGroup` — 아틀라스
          *          하나가 그룹 하나, 훅이 없으면 조각 이름), 같은 그룹의 조각은 구간 안에서 입력 순서로 이어 붙는다. 구간의 시점 가시성은 원본 구간의 것이다.
          *          훅이 UV 를 옮기면(`remapUV`) 탄젠트를 다시 구한다. 훅은 조각의 이름 · 머티리얼만 본다(`MeshMergeSource`).
@@ -141,7 +141,7 @@ namespace sw
          * @return 부품이 없거나, 메시가 nullptr 이거나, 정점 애니메이션을 가졌거나, 고른 구간이 메시에 없거나, 훅 없이 조각 이름이 겹쳤거나, 한 그룹에 시점 가시성이 섞였거나, 스킨 유무 · 본 수가 섞였거나,
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks );
+        [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> parts, const IMeshMergeHook* pHooks );
         /** @brief 메시 정점의 본 영향을 형상의 스킨 가중치로 옮깁니다(슬롯 그대로). */
         [[nodiscard]] static SkinInfluence toSkinInfluence( const MeshSkinVertex& skin );
         /** @brief 형상의 스킨 가중치를 메시 정점의 본 영향으로 옮깁니다(슬롯 그대로). */

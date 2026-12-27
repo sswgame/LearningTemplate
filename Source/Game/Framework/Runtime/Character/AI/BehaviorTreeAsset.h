@@ -46,7 +46,7 @@ namespace sw
     {
         /** @brief 종류 @p type 의 스키마 값을 기본값으로 담습니다(`_type` 도 채운다). 칸이 있던 작업 동작은 비웁니다. */
         static void resetNodeProperties( BehaviorNodeType type, BehaviorTreeNodeData& inoutData );
-        /** @brief 원소 @p node(종류 @p type)의 속성을 @p inoutData 에 읽습니다. 틀린 속성이 하나라도 있으면 false 입니다(오류는 로그에 남는다). 등록되지 않은 동작의 칸은 글로 듭니다(`_listRawParam`). */
+        /** @brief 원소 @p node(종류 @p type)의 속성을 @p inoutData 에 읽습니다. 틀린 속성이 하나라도 있으면 false 입니다(오류는 로그에 남는다). 등록되지 않은 동작의 칸은 글로 듭니다(`_rawParams`). */
         [[nodiscard]] static bool readNodeProperties( const XMLNode& node, BehaviorNodeType type, ValidationContext& context, BehaviorTreeNodeData& inoutData );
         /** @brief @p data 의 칸을 @p node 에 속성으로 씁니다(기본값은 생략 — 손으로 쓴 파일과 같은 모양). */
         static void writeNodeProperties( const XMLNode& node, const BehaviorTreeNodeData& data );
@@ -94,11 +94,11 @@ namespace sw
         /** @brief 파일 접미입니다. */
         static constexpr string_view kExtension = ".bt.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 경로 규칙이 아니라 접미사라 카탈로그 편집기에는 나오지 않는다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BehaviorTreeAsset.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<BehaviorTreeAsset>` 가 접미사로 가른다. */
-        static constexpr AssetTypeDesc kAssetType{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         BehaviorTreeAsset();
 

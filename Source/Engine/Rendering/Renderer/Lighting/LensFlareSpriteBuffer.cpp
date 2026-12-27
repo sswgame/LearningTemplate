@@ -53,15 +53,15 @@ namespace sw
         return lightNdc * ( 1.0f - axisPosition );
     }
 
-    void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
-                                                vector<LensFlareDrawRange>& outListRange, vector<LensFlareImageSprite>& inoutListImage )
+    void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& requests, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outSprites,
+                                                vector<LensFlareDrawRange>& outRanges, vector<LensFlareImageSprite>& inoutImages )
     {
-        outListSprite.clear();
-        outListRange.clear();
+        outSprites.clear();
+        outRanges.clear();
         // Image 원소는 따로 모았다가 텍스처 경로 차례로 묶는다(텍스처 바꿈을 구간 수로 줄인다).
-        inoutListImage.clear();
+        inoutImages.clear();
         const float32 safeAspect = MathUtil::max( aspect, LensFlareSpriteBufferInternal::kMinAspect );
-        for ( const LensFlareRequest& request : listRequest )
+        for ( const LensFlareRequest& request : requests )
         {
             float3 ndcDepth{};
             if ( request._pAsset == nullptr || projectLight( request, viewProj, ndcDepth ) == false )
@@ -73,7 +73,7 @@ namespace sw
                 continue;
             // NDC → UV(셰이더 Transform::computeWorldPositionFromDepth 의 역): u = x / 2 + 1/2, v = 1/2 - y / 2.
             const float4 lightUVKernel{ lightNdc._x * 0.5f + 0.5f, 0.5f - lightNdc._y * 0.5f, asset._occlusionRadius / safeAspect, asset._occlusionRadius };
-            for ( const LensFlareElement& element : asset._listElement )
+            for ( const LensFlareElement& element : asset._elements )
             {
                 const float2    center = computeElementCenter( lightNdc, element._axisPosition );
                 const float32   halfY  = element._size * 2.0f; // 화면 높이 비율 → NDC(높이 2)
@@ -84,48 +84,48 @@ namespace sw
                 sprite._lightUVKernel  = lightUVKernel;
                 sprite._depthFade      = float4{ ndcDepth._z, fade, 0.0f, 0.0f };
                 if ( element._shape == LensFlareShape::Image )
-                    inoutListImage.push_back( LensFlareImageSprite{ &element._texture, sprite } );
+                    inoutImages.push_back( LensFlareImageSprite{ &element._texture, sprite } );
                 else
-                    outListSprite.push_back( sprite );
+                    outSprites.push_back( sprite );
             }
         }
-        if ( outListSprite.empty() == false )
-            outListRange.push_back( LensFlareDrawRange{ 0u, static_cast<uint32>( outListSprite.size() ), nullptr } );
-        VectorUtil::sort<SortStability::Stable>( inoutListImage, []( const LensFlareImageSprite& lhs, const LensFlareImageSprite& rhs )
+        if ( outSprites.empty() == false )
+            outRanges.push_back( LensFlareDrawRange{ 0u, static_cast<uint32>( outSprites.size() ), nullptr } );
+        VectorUtil::sort<SortStability::Stable>( inoutImages, []( const LensFlareImageSprite& lhs, const LensFlareImageSprite& rhs )
         { return lhs._pTexturePath->get() < rhs._pTexturePath->get(); } );
-        for ( const LensFlareImageSprite& image : inoutListImage )
+        for ( const LensFlareImageSprite& image : inoutImages )
         {
-            const bool bSameTexture = outListRange.empty() == false && outListRange.back()._pTexturePath != nullptr && outListRange.back()._pTexturePath->get() == image._pTexturePath->get();
+            const bool bSameTexture = outRanges.empty() == false && outRanges.back()._pTexturePath != nullptr && outRanges.back()._pTexturePath->get() == image._pTexturePath->get();
             if ( bSameTexture == false )
-                outListRange.push_back( LensFlareDrawRange{ static_cast<uint32>( outListSprite.size() ), 0u, image._pTexturePath } );
-            outListSprite.push_back( image._sprite );
-            ++outListRange.back()._spriteCount;
+                outRanges.push_back( LensFlareDrawRange{ static_cast<uint32>( outSprites.size() ), 0u, image._pTexturePath } );
+            outSprites.push_back( image._sprite );
+            ++outRanges.back()._spriteCount;
         }
     }
 
-    void LensFlareSpriteBuffer::prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect )
+    void LensFlareSpriteBuffer::prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& requests, const float4x4& viewProj, float32 aspect )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         _spriteCount              = 0;
-        _listRange.clear();
-        if ( listRequest.empty() )
+        _ranges.clear();
+        if ( requests.empty() )
             return;
-        computeSprites( listRequest, viewProj, aspect, _listSpriteScratch, _listRange, _listImageScratch );
-        if ( _listSpriteScratch.empty() )
+        computeSprites( requests, viewProj, aspect, _spriteScratchList, _ranges, _imageScratchList );
+        if ( _spriteScratchList.empty() )
             return;
         const uint32 stride = static_cast<uint32>( sizeof( LensFlareSprite ) );
-        const uint32 count  = static_cast<uint32>( _listSpriteScratch.size() );
+        const uint32 count  = static_cast<uint32>( _spriteScratchList.size() );
         if ( _buffer.ensureCapacity( pDevice, stride, count, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             // 다른 모양으로 대신 그리지 않는다 — 이번 프레임의 플레어가 빠지고 까닭은 한 번만 남긴다.
             SW_LOG_ERROR_ONCE_ID( "LensFlareSpriteBuffer.CreateFailed", "Failed to create the lens flare sprite buffer (%# sprites) - lens flares are not drawn", count );
-            _listRange.clear();
+            _ranges.clear();
             return;
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임의 플레어만 빠진다.
-        if ( _buffer.upload( phase, _listSpriteScratch.data(), count * stride ) != RHISubmitResult::Accepted )
+        if ( _buffer.upload( phase, _spriteScratchList.data(), count * stride ) != RHISubmitResult::Accepted )
         {
-            _listRange.clear();
+            _ranges.clear();
             return;
         }
         _spriteCount = count;
@@ -135,6 +135,6 @@ namespace sw
     {
         _buffer.release( pDevice );
         _spriteCount = 0;
-        _listRange.clear();
+        _ranges.clear();
     }
 } // namespace sw

@@ -21,16 +21,16 @@ namespace sw
     class SeaCrewRoster
     {
     public:
-        void clear() { _listSeat.clear(); }
+        void clear() { _seats.clear(); }
 
         /** @brief 선원 @p crewID(부른 쪽이 정한 번호, 허브는 연결 번호)의 축과 예측 틱을 받습니다. 처음 보는 번호면 명단 끝에 넣습니다. 축은 다음 입력까지 유지합니다. */
         void receiveInput( int32 crewID, const SeaCrewInput& input )
         {
-            Seat* pSeat = VectorUtil::findBy<&Seat::_crewID>( _listSeat, crewID );
+            Seat* pSeat = VectorUtil::findBy<&Seat::_crewID>( _seats, crewID );
             if ( pSeat == nullptr )
             {
-                _listSeat.push_back( Seat{} );
-                pSeat          = &_listSeat.back();
+                _seats.push_back( Seat{} );
+                pSeat          = &_seats.back();
                 pSeat->_crewID = crewID;
             }
             pSeat->_walk = input.computeWalk();
@@ -38,11 +38,11 @@ namespace sw
             pSeat->_ack.receive( input._tick );
         }
         /** @brief 떠난 선원의 축을 놓습니다. 남은 선원의 것은 그대로입니다. */
-        void release( int32 crewID ) { (void)VectorUtil::removeSingleBy<&Seat::_crewID>( _listSeat, crewID ); }
+        void release( int32 crewID ) { (void)VectorUtil::removeSingleBy<&Seat::_crewID>( _seats, crewID ); }
         /** @brief 걸린 조작으로 판이 @p frameTime 만큼 흘렀습니다. */
         void advance( GameSeconds frameTime )
         {
-            for ( Seat& seat : _listSeat )
+            for ( Seat& seat : _seats )
             {
                 seat._ack.advance( frameTime );
             }
@@ -57,7 +57,7 @@ namespace sw
         /** @brief 조타를 잡은 첫 선원의 조타입니다. 없으면 0 입니다. */
         float2 computeHelm() const
         {
-            for ( const Seat& seat : _listSeat )
+            for ( const Seat& seat : _seats )
             {
                 if ( SeaCrewInput::isStickHeld( seat._helm ) )
                     return seat._helm;
@@ -67,7 +67,7 @@ namespace sw
         /** @brief 선원 @p crewID 의 조작이 치른 예측 틱(`NetInputAck::computeTick`)입니다. 조작을 받지 않았으면 0 입니다. */
         uint32 computeInputAck( int32 crewID ) const
         {
-            const Seat* const pSeat = VectorUtil::findBy<&Seat::_crewID>( _listSeat, crewID );
+            const Seat* const pSeat = VectorUtil::findBy<&Seat::_crewID>( _seats, crewID );
             return pSeat != nullptr ? pSeat->_ack.computeTick() : 0u;
         }
         /** @brief 선원 @p crewID 가 아닌 선원의 걷기가 플레이어를 움직이면 true 입니다. */
@@ -88,7 +88,7 @@ namespace sw
 
         const Seat* findWalking() const
         {
-            for ( const Seat& seat : _listSeat )
+            for ( const Seat& seat : _seats )
             {
                 if ( SeaCrewInput::isStickHeld( seat._walk ) )
                     return &seat;
@@ -97,6 +97,6 @@ namespace sw
         }
 
     private:
-        vector<Seat> _listSeat{};
+        vector<Seat> _seats{};
     };
 } // namespace sw

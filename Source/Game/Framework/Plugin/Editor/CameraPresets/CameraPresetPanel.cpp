@@ -169,7 +169,7 @@ namespace sw::editor
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * kListRowCount;
-        if ( const ScopedEditorMenu listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
+        if ( const ScopedEditorMenu boxes = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
             for ( uint32 index = 0; index < _model.getPresetCount(); ++index )
@@ -222,12 +222,12 @@ namespace sw::editor
             float32     _value{ 0.0f };
             const utf8* _pMark{ nullptr };
         };
-        const ViewNumber arrNumber[] = {
+        const ViewNumber numbers[] = {
             {CameraPresetViewModel::kDistanceAttribute,        preset._view._distance, "camerapreset.distance"},
             {   CameraPresetViewModel::kPitchAttribute, preset._view._pitch.degrees(),    "camerapreset.pitch"},
             {     CameraPresetViewModel::kYawAttribute,   preset._view._yaw.degrees(),      "camerapreset.yaw"},
         };
-        for ( const ViewNumber& number : arrNumber )
+        for ( const ViewNumber& number : numbers )
         {
             const ScopedEditorID idScope( number._pAttribute );
             float32              value = number._value;

@@ -19,7 +19,7 @@ using namespace sw;
 /** @brief 후처리 덧칠 목록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
 struct CameraDirectorTestAccess
 {
-    static constexpr const utf8* kOverlayListField = "_listPostProcessOverlay";
+    static constexpr const utf8* kOverlayListField = "_postProcessOverlays";
 
     static uint32 getPostProcessOverlayCount( const CameraDirector& director )
     {
@@ -89,13 +89,13 @@ SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayKeepsOtherBlendables )
     PostProcessBlendable entry;
     entry._materialPath = AssetRef<Material>( "engine/materials/post_process/lens_blood.material" );
     entry._weight       = 1.0f;
-    blood._listBlendable.push_back( entry );
+    blood._blendableList.push_back( entry );
     director.setPostProcessOverlay( ComponentHandle::makeOwned( 1, 1 ), blood, 1.0f );
     director.setPostProcessOverlay( ComponentHandle::makeOwned( 2, 1 ), PostProcessSettings{}, 1.0f );
 
     const CameraPose& pose = director.step( 1.0f / 60.0f, CameraTarget{} );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pose._postProcess._listBlendable.size() );
-    SW_EXPECT_NEAR( 1.0f, pose._postProcess._listBlendable[0]._weight, 1.0e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pose._postProcess._blendableList.size() );
+    SW_EXPECT_NEAR( 1.0f, pose._postProcess._blendableList[0]._weight, 1.0e-5f );
 }
 
 namespace CameraDirectorTestUtil
@@ -242,7 +242,7 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
                                                    "test.cameras.xml" ) );
     const CameraPresetDef* pLayered = catalog.find( hashed_string( "layered" ) );
     SW_REQUIRE_NOT_NULL( pLayered );
-    SW_EXPECT_EQUAL( size_t( 2 ), pLayered->_collision._listLayer.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pLayered->_collision._layers.size() );
 }
 
 /** @brief [CameraPresetCatalogTest] 결함: 축 하나라도 boundsMin 이 boundsMax 보다 크거나 zoomMax 가 zoomMin 보다 작은 `<Confiner>` 를 받아 카메라가 상자 밖 모서리에 박혔다. 이제 파일째 거절한다 */

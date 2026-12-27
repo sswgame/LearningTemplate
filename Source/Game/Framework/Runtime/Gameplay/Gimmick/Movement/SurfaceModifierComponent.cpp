@@ -15,7 +15,7 @@ namespace sw
 {
     SurfaceModifierComponent::SurfaceModifierComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server )
-        , _listRider{}
+        , _riders{}
     {
         setOnce( false ); // 젤은 들어올 때마다 듣는다
     }
@@ -43,7 +43,7 @@ namespace sw
         // 가속 젤의 캐릭터는 한 번 밀지 않고 안에 있는 동안 틱마다 면 속도를 받는다(걷기가 속도를 다시 정한다).
         if ( pBody == nullptr && _type == GelType::Speed )
         {
-            (void)VectorUtil::addUnique( _listRider, pTarget->getHandle() );
+            (void)VectorUtil::addUnique( _riders, pTarget->getHandle() );
             ++_applyCount;
             return true;
         }
@@ -60,19 +60,19 @@ namespace sw
 
     void SurfaceModifierComponent::onBodyExited( const GameObject& other )
     {
-        (void)VectorUtil::removeSingleSwap( _listRider, other.getHandle() );
+        (void)VectorUtil::removeSingleSwap( _riders, other.getHandle() );
     }
 
     void SurfaceModifierComponent::onOwnerActiveInHierarchyChanged()
     {
         TriggerComponent::onOwnerActiveInHierarchyChanged();
-        _listRider.clear();
+        _riders.clear();
     }
 
     void SurfaceModifierComponent::onTick( TickContext& context )
     {
         TriggerComponent::onTick( context );
-        if ( _listRider.empty() )
+        if ( _riders.empty() )
             return;
         context.deferPostTickOnComponent( *this, []( SurfaceModifierComponent& gel )
         { gel.boostRiders(); } );
@@ -84,7 +84,7 @@ namespace sw
         if ( pManager == nullptr )
             return;
         const float3 normal = float3{ _normal }.normalized();
-        for ( const GameObjectHandle& rider : _listRider )
+        for ( const GameObjectHandle& rider : _riders )
         {
             GameObject* const                   pRider     = pManager->resolveGameObject( rider );
             CharacterControllerComponent* const pCharacter = pRider != nullptr ? pRider->getComponent<CharacterControllerComponent>() : nullptr;

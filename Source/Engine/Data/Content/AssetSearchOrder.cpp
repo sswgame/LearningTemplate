@@ -9,33 +9,33 @@
 
 namespace sw
 {
-    AssetSearchOrder::AssetSearchOrder( vector<string> listDomain )
-        : _listDomain{ std::move( listDomain ) }
+    AssetSearchOrder::AssetSearchOrder( vector<string> domains )
+        : _domains{ std::move( domains ) }
     {
     }
 
-    expected<AssetSearchOrder> AssetSearchOrder::make( const vector<string>& listDomain )
+    expected<AssetSearchOrder> AssetSearchOrder::make( const vector<string>& domains )
     {
-        if ( listDomain.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority is empty - no asset can be found", {} } );
-        vector<string> listLowered;
-        listLowered.reserve( listDomain.size() );
-        for ( const string& domain : listDomain )
+        if ( domains.empty() )
+            return unexpected( Error{ ErrorType::InvalidArgument, "_assetSearchPriorities is empty - no asset can be found", {} } );
+        vector<string> loweredList;
+        loweredList.reserve( domains.size() );
+        for ( const string& domain : domains )
         {
             string lowered = StringUtil::toLower( string_view{ domain } );
             if ( AssetPaths::isSearchDomain( lowered ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority names an unknown domain (ContentFolders.json _domains, dlc, each optionally after dev/)", domain } );
-            if ( VectorUtil::contains( listLowered, lowered ) )
-                return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority names a domain twice", domain } );
-            listLowered.push_back( std::move( lowered ) );
+                return unexpected( Error{ ErrorType::InvalidArgument, "_assetSearchPriorities names an unknown domain (ContentFolders.json _domains, dlc, each optionally after dev/)", domain } );
+            if ( VectorUtil::contains( loweredList, lowered ) )
+                return unexpected( Error{ ErrorType::InvalidArgument, "_assetSearchPriorities names a domain twice", domain } );
+            loweredList.push_back( std::move( lowered ) );
         }
-        return AssetSearchOrder{ std::move( listLowered ) };
+        return AssetSearchOrder{ std::move( loweredList ) };
     }
 
     optional<int32> AssetSearchOrder::findPriority( string_view domain ) const
     {
-        const optional<size_t> index = VectorUtil::findIndexIf( _listDomain, [domain]( const string& listed )
+        const optional<size_t> index = VectorUtil::findIndexIf( _domains, [domain]( const string& listed )
         { return StringUtil::equals( domain, listed, TextCase::IgnoreCase ) || AssetPaths::isUnderDomain( domain, listed ); } );
-        return index.has_value() ? optional<int32>{ static_cast<int32>( _listDomain.size() - *index ) * kStep } : nullopt;
+        return index.has_value() ? optional<int32>{ static_cast<int32>( _domains.size() - *index ) * kStep } : nullopt;
     }
 } // namespace sw

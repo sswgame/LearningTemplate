@@ -37,7 +37,7 @@ static const uint kVFXSortYoungestFirst = 3u;
 static const uint kVFXSortIndexBits     = 9u; // 입자 번호 칸 — SW_SORT_MAX_ELEMENTS(512) 미만
 static const uint kVFXSortIndexMask     = ( 1u << kVFXSortIndexBits ) - 1u;
 
-groupshared uint s_arrKey[SW_SORT_MAX_ELEMENTS];
+groupshared uint s_keys[SW_SORT_MAX_ELEMENTS];
 
 uint4 loadSortRow( uint row )
 {
@@ -90,14 +90,14 @@ void CSMain( uint3 groupThreadID : SV_GroupThreadID )
         uint key = 0xFFFFFFFFu;
         if ( loadIndex < count )
             key = ( ( computeSortValue( g_VFXParticles[loadIndex], mode ) >> kVFXSortIndexBits ) << kVFXSortIndexBits ) | loadIndex;
-        s_arrKey[loadIndex] = key;
+        s_keys[loadIndex] = key;
     }
     GroupMemoryBarrierWithGroupSync();
 
-    SW_BITONIC_SORT_ASCENDING( s_arrKey, sortLength, groupThreadID.x )
+    SW_BITONIC_SORT_ASCENDING( s_keys, sortLength, groupThreadID.x )
 
     for ( uint storeIndex = groupThreadID.x; storeIndex < count; storeIndex += SW_SORT_THREADS )
     {
-        g_VFXOrderRW[orderFirst + storeIndex] = s_arrKey[storeIndex] & kVFXSortIndexMask;
+        g_VFXOrderRW[orderFirst + storeIndex] = s_keys[storeIndex] & kVFXSortIndexMask;
     }
 }

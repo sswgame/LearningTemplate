@@ -11,7 +11,7 @@ namespace sw
 {
     VFXEmitterClock::VFXEmitterClock( shared_ptr<const VFXEmitterDef> pDef, float32 spawnScale )
         : _pDef{ std::move( pDef ) }
-        , _listBurstFired{}
+        , _burstFiredList{}
         , _spawnedCount{ 0 }
         , _stepCount{ 0 }
         , _pendingRewind{}
@@ -24,7 +24,7 @@ namespace sw
     {
         const VFXEmitterDef& def = ::sw::internal::LowLevelReportUtil::requireNonNull( _pDef.get(), SW_FUNCTION_SIGNATURE ); // 이 뒤의 `*_pDef` 는 널이 아니다
         SW_ASSERT( _spawnScale >= 0.0f );
-        _listBurstFired.resize( def._listBurst.size(), 0 );
+        _burstFiredList.resize( def._bursts.size(), 0 );
     }
 
     uint32 VFXEmitterClock::takeDueSteps( float32 deltaSeconds )
@@ -74,14 +74,14 @@ namespace sw
                 // 바퀴가 단계보다 짧으면 한 단계에 여러 바퀴가 돈다 — 통째로 지난 바퀴의 버스트 · 생성률을 바퀴 수만큼 센다.
                 const uint64 loopCount      = duration > 0.0 ? static_cast<uint64>( _emitterSeconds / duration ) : 1u;
                 const uint64 extraLoopCount = loopCount > 0u ? loopCount - 1u : 0u;
-                for ( const VFXBurstDef& burst : def._listBurst )
+                for ( const VFXBurstDef& burst : def._bursts )
                 {
                     if ( extraLoopCount > 0u && static_cast<float64>( burst._time ) <= duration )
                         _spawnCarry += static_cast<float32>( burst._count ) * _spawnScale * static_cast<float32>( extraLoopCount );
                 }
                 accumulateEmission( duration * static_cast<float64>( extraLoopCount ) );
                 _emitterSeconds = MathUtil::max( 0.0, _emitterSeconds - duration * static_cast<float64>( extraLoopCount + 1u ) );
-                _listBurstFired.assign( def._listBurst.size(), 0 );
+                _burstFiredList.assign( def._bursts.size(), 0 );
                 accumulateDueBurst();
                 accumulateEmission( _emitterSeconds );
             }
@@ -102,12 +102,12 @@ namespace sw
     void VFXEmitterClock::accumulateDueBurst()
     {
         const VFXEmitterDef& def = *_pDef;
-        for ( size_t burstIndex = 0; burstIndex < def._listBurst.size(); ++burstIndex )
+        for ( size_t burstIndex = 0; burstIndex < def._bursts.size(); ++burstIndex )
         {
-            const VFXBurstDef& burst = def._listBurst[burstIndex];
-            if ( _listBurstFired[burstIndex] == 0 && static_cast<float64>( burst._time ) <= _emitterSeconds )
+            const VFXBurstDef& burst = def._bursts[burstIndex];
+            if ( _burstFiredList[burstIndex] == 0 && static_cast<float64>( burst._time ) <= _emitterSeconds )
             {
-                _listBurstFired[burstIndex] = 1;
+                _burstFiredList[burstIndex] = 1;
                 _spawnCarry += static_cast<float32>( burst._count ) * _spawnScale;
             }
         }
@@ -141,7 +141,7 @@ namespace sw
 
     void VFXEmitterClock::restart()
     {
-        _listBurstFired.assign( _pDef->_listBurst.size(), 0 );
+        _burstFiredList.assign( _pDef->_bursts.size(), 0 );
         _spawnedCount   = 0;
         _stepCount      = 0;
         _pendingRewind  = Duration::zero();

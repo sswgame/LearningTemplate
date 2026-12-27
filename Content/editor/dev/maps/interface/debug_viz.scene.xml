@@ -7,99 +7,99 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,10,-14" _localRotation="0.52,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="300" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0" _localRotation="0.356582,-2.138715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.2" _ambient="0.5" _shadowExtent="30" _shadowDistance="60" _bCastShadow="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="40,0.5,40" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="80,1,80" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="60" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="GuardA">
 			<GameObject _schemaVersion="0" _name="GuardA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-2,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.2" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
-						<_listButton />
-						<_listAnalog />
+						<_buttons />
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="None" _walkSpeed="0.2" _sprintSpeed="0.2" _facingMode="MoveDirection" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="BrainA">
 			<GameObject _schemaVersion="0" _name="BrainA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="4" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6">
 						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
 					</PerceptionAIControllerComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="GuardB">
 			<GameObject _schemaVersion="0" _name="GuardB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="2,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.6,0.9,0.6" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="Capsule" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="1.2" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
-						<_listButton />
-						<_listAnalog />
+						<_buttons />
+						<_analogList />
 					</PawnComponent>
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="None" _walkSpeed="0.2" _sprintSpeed="0.2" _facingMode="MoveDirection" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="7" name="BrainB">
 			<GameObject _schemaVersion="0" _name="BrainB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="6" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6">
 						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
 					</PerceptionAIControllerComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="8" name="Target">
 			<GameObject _schemaVersion="0" _name="Target" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="9" name="KnightA">
 			<GameObject _schemaVersion="0" _name="KnightA" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="-4,0,3" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
 					<SocketSetComponent _localID="7203911658842047713" _socketSetPath="guid:88459ede77129d62f7781de030072fad" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="10" name="KnightB">
 			<GameObject _schemaVersion="0" _name="KnightB" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="4,0,3" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
 					<SocketSetComponent _localID="7203911658842047713" _socketSetPath="guid:88459ede77129d62f7781de030072fad" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

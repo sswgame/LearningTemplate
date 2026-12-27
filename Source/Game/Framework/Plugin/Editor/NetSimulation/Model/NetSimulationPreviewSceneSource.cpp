@@ -12,15 +12,15 @@ namespace sw
 {
     NetSimulationPreviewSceneSource::NetSimulationPreviewSceneSource( SceneSubsystem& sceneManager )
         : _pSceneManager{ &sceneManager }
-        , _listBorrowed{}
+        , _borrowedList{}
     {
     }
 
     NetSimulationPreviewSceneSource::~NetSimulationPreviewSceneSource()
     {
         // 하니스가 먼저 내려가 모두 돌려받았어야 한다. 남았으면 씬 매니저에서 내린다(씬이 남아 렌더되지 않게).
-        SW_ASSERT( _listBorrowed.empty() && "NetSimulationPreviewSceneSource destroyed before the harness returned its scenes" );
-        for ( const BorrowedScene& borrowed : _listBorrowed )
+        SW_ASSERT( _borrowedList.empty() && "NetSimulationPreviewSceneSource destroyed before the harness returned its scenes" );
+        for ( const BorrowedScene& borrowed : _borrowedList )
         {
             (void)_pSceneManager->destroyPreviewScene( borrowed._pScene );
         }
@@ -38,25 +38,25 @@ namespace sw
         Scene* pScene = _pSceneManager->createPreviewScene( name.view(), policy );
         if ( pScene == nullptr )
             return nullptr;
-        _listBorrowed.push_back( BorrowedScene{ pScene, worldIndex, _pSceneManager->getPreviewSceneKey( pScene ).value() } ); // 방금 만든 미리보기 씬이라 키가 있다
+        _borrowedList.push_back( BorrowedScene{ pScene, worldIndex, _pSceneManager->getPreviewSceneKey( pScene ).value() } ); // 방금 만든 미리보기 씬이라 키가 있다
         return pScene;
     }
 
     void NetSimulationPreviewSceneSource::releaseScene( Scene& scene )
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&BorrowedScene::_pScene>( _listBorrowed, &scene );
+        const optional<size_t> index = VectorUtil::findIndexBy<&BorrowedScene::_pScene>( _borrowedList, &scene );
         if ( index.has_value() == false )
         {
             SW_ASSERT( false && "NetSimulationPreviewSceneSource::releaseScene got a scene it did not lend" );
             return;
         }
         (void)_pSceneManager->destroyPreviewScene( &scene );
-        VectorUtil::removeAt( _listBorrowed, *index );
+        VectorUtil::removeAt( _borrowedList, *index );
     }
 
     optional<SceneKey> NetSimulationPreviewSceneSource::findSceneKey( int32 worldIndex ) const
     {
-        const BorrowedScene* pBorrowed = VectorUtil::findBy<&BorrowedScene::_worldIndex>( _listBorrowed, worldIndex );
+        const BorrowedScene* pBorrowed = VectorUtil::findBy<&BorrowedScene::_worldIndex>( _borrowedList, worldIndex );
         if ( pBorrowed == nullptr )
             return nullopt;
         return pBorrowed->_sceneKey;

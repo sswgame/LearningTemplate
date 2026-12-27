@@ -33,27 +33,27 @@ namespace sw
             {
                 if ( pInstance == nullptr || root.isObject() == false )
                     return StrictReadResult( typeInfo, SerializeReadResult::NotParsed, {}, {} );
-                vector<SchemaOrphanValue> listOrphan;
-                const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
+                vector<SchemaOrphanValue> orphans;
+                const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &orphans, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
                 // 필수 칸은 초기값으로 대신하지 않는다.
-                vector<string> listMissing;
-                JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                return StrictReadResult( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+                vector<string> missingList;
+                JSONSerializer::collectMissingRequired( root, typeInfo, missingList );
+                return StrictReadResult( typeInfo, result, std::move( orphans ), std::move( missingList ) );
             }
 
             /**
              * @brief 본문을 소프트로 읽습니다. 본문이 JSON 객체가 아니면 `NotParsed`, 객체를 읽은 뒤의 실패(범위 밖 · orphan 목록 없이 읽지 못한 칸)는 `Rejected` 입니다.
              * @details `readObject` 는 실패해도 모든 키를 지난 뒤 돌아온다. @p pOutVersion 에는 `_schemaVersion` 을 적는다(없으면 0).
              */
-            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, vector<SchemaOrphanValue>* pOutListOrphan,
+            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, vector<SchemaOrphanValue>* pOutOrphans,
                                                                uint32* pOutVersion, const SerializeContext& context )
             {
                 JSONDocument doc;
                 const bool   bNotObject = pInstance == nullptr || doc.parse( jsonString ) == false || doc.getRoot().isObject() == false;
                 if ( bNotObject )
                     return SerializeReadResult::NotParsed;
-                return JSONSerializer::readObject( doc.getRoot(), pInstance, typeInfo, pOutListOrphan, pOutVersion, context ) == FieldReadResult::Read ? SerializeReadResult::Read
-                                                                                                                                                       : SerializeReadResult::Rejected;
+                return JSONSerializer::readObject( doc.getRoot(), pInstance, typeInfo, pOutOrphans, pOutVersion, context ) == FieldReadResult::Read ? SerializeReadResult::Read
+                                                                                                                                                    : SerializeReadResult::Rejected;
             }
 
             /**
@@ -177,16 +177,16 @@ namespace sw
             {
             public:
                 ContainerWriter( const JSONValue& root, const SerializeContext& context, const NestedContainerInfo& shape )
-                    : _listSlot{}
+                    : _slots{}
                     , _context{ context }
                     , _shape{ shape }
                 {
-                    _listSlot.push_back( root );
+                    _slots.push_back( root );
                 }
 
-                void beginSequence( size_t ) override { _listSlot.back().setArray(); }
+                void beginSequence( size_t ) override { _slots.back().setArray(); }
                 void endSequence() override {}
-                void beginMap( size_t ) override { _listSlot.back().setObject(); }
+                void beginMap( size_t ) override { _slots.back().setObject(); }
                 void endMap() override {}
 
                 // `JSONValue` 는 빌린 포인터다 — 같은 부모에 새 키 · 원소를 더하면 앞서 꺼낸 형제 핸들이 죽으므로, 꺼낸 자리는 다 채운 뒤 버린다(스택).
@@ -194,25 +194,25 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax8192> keyText;
                     ValueSerializer::valueToText( keyText, key, keyTypeName, _context, _shape.findBinding( keyTypeName ) );
-                    const JSONValue entry = _listSlot.back().set( keyText.view() );
-                    _listSlot.push_back( entry );
+                    const JSONValue entry = _slots.back().set( keyText.view() );
+                    _slots.push_back( entry );
                 }
 
-                void endMapEntry() override { _listSlot.pop_back(); }
+                void endMapEntry() override { _slots.pop_back(); }
 
                 void beginNestedContainer( const ContainerSlot slot ) override
                 {
                     if ( slot == ContainerSlot::SequenceElement )
                     {
-                        const JSONValue element = _listSlot.back().pushBack();
-                        _listSlot.push_back( element );
+                        const JSONValue element = _slots.back().pushBack();
+                        _slots.push_back( element );
                     }
                 }
 
                 void endNestedContainer( const ContainerSlot slot ) override
                 {
                     if ( slot == ContainerSlot::SequenceElement )
-                        _listSlot.pop_back();
+                        _slots.pop_back();
                 }
 
                 void writeOwnedPointer( const ObjectAddress object ) override
@@ -227,14 +227,14 @@ namespace sw
                         JSONDocument rawDoc;
                         if ( rawDoc.tryParse( opaque._text ) )
                         {
-                            _listSlot.back().pushBack().assignFrom( rawDoc.getRoot() );
+                            _slots.back().pushBack().assignFrom( rawDoc.getRoot() );
                             return;
                         }
                     }
                     const TypeInfo* pRuntimeType = _context.findRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return; // 쓰지 않는 원소는 XML 처럼 자리도 남기지 않는다
-                    const JSONValue destination = _listSlot.back().pushBack();
+                    const JSONValue destination = _slots.back().pushBack();
                     destination.setObject();
                     const JSONValue body = destination.set( pRuntimeType->_name.c_str() );
                     JSONSerializer::writeObject( body, pObject, *pRuntimeType, _context );
@@ -257,12 +257,12 @@ namespace sw
                 JSONValue openElementSlot( const ContainerSlot slot ) const
                 {
                     if ( slot == ContainerSlot::SequenceElement )
-                        return _listSlot.back().pushBack();
-                    return _listSlot.back();
+                        return _slots.back().pushBack();
+                    return _slots.back();
                 }
 
             private:
-                small_vector<JSONValue, 4> _listSlot;
+                small_vector<JSONValue, 4> _slots;
                 const SerializeContext&    _context;
                 NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
@@ -271,21 +271,21 @@ namespace sw
             class ContainerReader final : public IContainerReader
             {
             public:
-                ContainerReader( const JSONValue& root, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,
+                ContainerReader( const JSONValue& root, const SerializeContext& context, vector<SchemaOrphanValue>* pOutOrphans,
                                  const PropertyInfo& propForOrphan )
-                    : _listCursor{}
+                    : _cursors{}
                     , _pCurrentKey{ nullptr }
                     , _context{ context }
-                    , _pOutListOrphan{ pOutListOrphan }
+                    , _pOutOrphans{ pOutOrphans }
                     , _propForOrphan{ propForOrphan }
                     , _shape{ propForOrphan._container }
                 {
-                    _listCursor.push_back( root );
+                    _cursors.push_back( root );
                 }
 
                 ContainerReadResult beginSequence( size_t& outCountHint ) override
                 {
-                    const JSONValue& current = _listCursor.back();
+                    const JSONValue& current = _cursors.back();
                     if ( current.isArray() == false )
                         return ContainerReadResult::FieldFailed;
                     outCountHint = current.size();
@@ -295,30 +295,30 @@ namespace sw
                 ContainerReadResult beginMap( size_t& outCountHint ) override
                 {
                     outCountHint = 0;
-                    return _listCursor.back().isObject() ? ContainerReadResult::Read : ContainerReadResult::FieldFailed;
+                    return _cursors.back().isObject() ? ContainerReadResult::Read : ContainerReadResult::FieldFailed;
                 }
 
                 ContainerReadResult forEachElement( const ContainerElementVisitDelegate& visit ) override
                 {
-                    const JSONValue     container = _listCursor.back();
+                    const JSONValue     container = _cursors.back();
                     ContainerReadResult total{ ContainerReadResult::Read };
                     if ( container.isArray() )
                     {
                         for ( size_t elementIndex = 0; elementIndex < container.size() && ContainerVisitor::shouldStopReading( total ) == false; ++elementIndex )
                         {
-                            _listCursor.push_back( container.at( elementIndex ) );
+                            _cursors.push_back( container.at( elementIndex ) );
                             total = ContainerVisitor::mergeResult( total, visit( elementIndex ) );
-                            _listCursor.pop_back();
+                            _cursors.pop_back();
                         }
                         return total;
                     }
-                    const vector<string> listKey = container.getMemberNames();
-                    for ( size_t entryIndex = 0; entryIndex < listKey.size() && ContainerVisitor::shouldStopReading( total ) == false; ++entryIndex )
+                    const vector<string> keys = container.getMemberNames();
+                    for ( size_t entryIndex = 0; entryIndex < keys.size() && ContainerVisitor::shouldStopReading( total ) == false; ++entryIndex )
                     {
-                        _pCurrentKey = &listKey[entryIndex];
-                        _listCursor.push_back( container.get( listKey[entryIndex] ) );
+                        _pCurrentKey = &keys[entryIndex];
+                        _cursors.push_back( container.get( keys[entryIndex] ) );
                         total = ContainerVisitor::mergeResult( total, visit( entryIndex ) );
-                        _listCursor.pop_back();
+                        _cursors.pop_back();
                     }
                     _pCurrentKey = nullptr;
                     return total;
@@ -334,14 +334,14 @@ namespace sw
                 ContainerReadResult readOwnedPointer() override
                 {
                     // `{ "타입이름": {...} }` 꼴이 아니면 원소로 읽을 수 없다 - 그 원소만 orphan 으로 남긴다(XML 의 못 읽은 원소와 같다).
-                    const JSONValue& element = _listCursor.back();
+                    const JSONValue& element = _cursors.back();
                     if ( element.isObject() == false )
                         return rejectElement( element );
-                    const vector<string> listKey = element.getMemberNames();
-                    if ( listKey.size() != 1 )
+                    const vector<string> keys = element.getMemberNames();
+                    if ( keys.size() != 1 )
                         return rejectElement( element );
                     const TypeInfo* pType   = nullptr;
-                    void* const     pObject = _context.createOwnedPointer( listKey[0], pType );
+                    void* const     pObject = _context.createOwnedPointer( keys[0], pType );
                     if ( pObject == nullptr )
                     {
                         // 모르는(만들 수 없는) 타입이다 — 원문을 맡긴다(다음 저장이 그대로 다시 쓴다). 맡을 곳이 없으면 건너뛴다.
@@ -349,21 +349,21 @@ namespace sw
                         if ( rawJSON.has_value() == false )
                             return ContainerReadResult::FieldFailed; // 원문을 그대로 맡을 수 없다(잘못된 UTF-8) — 바꾼 바이트를 다음 저장에 쓰지 않는다
                         SerializeContext::OpaqueElementView opaque{};
-                        opaque._typeName = listKey[0];
+                        opaque._typeName = keys[0];
                         opaque._format   = SerializeFormat::JSON;
                         opaque._text     = *rawJSON;
                         (void)_context.keepOpaqueElement( opaque ); // 맡지 못하면 건너뛴다
                         return ContainerReadResult::Read;
                     }
-                    // 원소 안의 못 읽은 칸은 바깥 orphan 목록으로(XML 과 같다) — 엄격하게 읽으면 칸 하나가 `_listComponent` 칸 전체를 실패로 만든다.
+                    // 원소 안의 못 읽은 칸은 바깥 orphan 목록으로(XML 과 같다) — 엄격하게 읽으면 칸 하나가 `_components` 칸 전체를 실패로 만든다.
                     // 금지된 필드 · 되돌리지 못한 필드는 ObjectRejected 로 올라간다(칸 실패로 낮추지 않는다).
-                    return ContainerVisitor::toElementResult( JSONSerializer::readObject( element.get( listKey[0] ), pObject, *pType, _pOutListOrphan, nullptr, _context ) );
+                    return ContainerVisitor::toElementResult( JSONSerializer::readObject( element.get( keys[0] ), pObject, *pType, _pOutOrphans, nullptr, _context ) );
                 }
 
                 // 값 구조체 원소는 본문 그대로다(쓰는 쪽이 타입 이름으로 감싸지 않는다). 감싼 원소는 모르는 키 하나로 읽힌다.
                 ContainerReadResult readValueObject( const MutableValueAddress value, const hashed_string&, const TypeInfo& typeInfo, ContainerSlot ) override
                 {
-                    const JSONValue& element = _listCursor.back();
+                    const JSONValue& element = _cursors.back();
                     if ( element.isObject() == false )
                         return ContainerReadResult::FieldFailed;
                     return ContainerVisitor::toElementResult( JSONSerializer::readObject( element, value.get(), typeInfo, nullptr, nullptr, _context ) );
@@ -371,7 +371,7 @@ namespace sw
 
                 ContainerReadResult readScalar( const MutableValueAddress value, const hashed_string& typeName, ContainerSlot ) override
                 {
-                    return ContainerVisitor::toElementResult( readJSONValue( value, typeName, _shape.findBinding( typeName ), _listCursor.back(), _context ) );
+                    return ContainerVisitor::toElementResult( readJSONValue( value, typeName, _shape.findBinding( typeName ), _cursors.back(), _context ) );
                 }
 
                 ContainerReadResult skipElement( size_t ) override { return ContainerReadResult::FieldFailed; }
@@ -379,25 +379,25 @@ namespace sw
             private:
                 /**
                  * @brief 모양이 틀린 소유 포인터 원소를 알리고 orphan 으로 남깁니다.
-                 * @details orphan 목록이 있으면 원소 하나만 거기 남고 Read 다 - 돌려주는 실패가 `_listComponent` 칸 전체를 orphan 으로 만들지 않게 한다.
+                 * @details orphan 목록이 있으면 원소 하나만 거기 남고 Read 다 - 돌려주는 실패가 `_components` 칸 전체를 orphan 으로 만들지 않게 한다.
                  *          엄격 읽기(목록 없음)면 FieldFailed 다.
                  */
                 ContainerReadResult rejectElement( const JSONValue& element ) const
                 {
                     SW_LOG_WARNING_ID( "Serialization.MalformedOwnedPointerElement", "'%#' has an owned-pointer element that is not a single-key type object - element dropped", _propForOrphan._name.c_str() );
-                    if ( _pOutListOrphan == nullptr )
+                    if ( _pOutOrphans == nullptr )
                         return ContainerReadResult::FieldFailed;
                     optional<string> text = JSONSerializerInternal::dumpOrphanText( element, _propForOrphan._name.c_str() );
-                    if ( text.has_value() && ObjectReadSession::appendOrphan( *_pOutListOrphan, SchemaOrphanValue::makeUnreadableText( _propForOrphan, _context, std::move( *text ) ) ) == false )
+                    if ( text.has_value() && ObjectReadSession::appendOrphan( *_pOutOrphans, SchemaOrphanValue::makeUnreadableText( _propForOrphan, _context, std::move( *text ) ) ) == false )
                         return ContainerReadResult::ObjectRejected;
                     return ContainerReadResult::Read;
                 }
 
             private:
-                small_vector<JSONValue, 4> _listCursor;
+                small_vector<JSONValue, 4> _cursors;
                 const string*              _pCurrentKey;
                 const SerializeContext&    _context;
-                vector<SchemaOrphanValue>* _pOutListOrphan;
+                vector<SchemaOrphanValue>* _pOutOrphans;
                 const PropertyInfo&        _propForOrphan;
                 NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
@@ -556,7 +556,7 @@ namespace sw
             }
 
             [[nodiscard]] static FieldReadResult readProperty( const JSONValue& field, const PropertyInfo& prop, const MutableObjectAddress instance, const SerializeContext& context,
-                                                               vector<SchemaOrphanValue>* pOutListOrphan = nullptr )
+                                                               vector<SchemaOrphanValue>* pOutOrphans = nullptr )
             {
                 const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 switch ( PropertySerializer::classifyProperty( prop ) )
@@ -596,7 +596,7 @@ namespace sw
                     }
                     case PropertyFieldCategory::Container:
                     {
-                        ContainerReader reader( field, context, pOutListOrphan, prop );
+                        ContainerReader reader( field, context, pOutOrphans, prop );
                         return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop._container, reader, context ) );
                     }
                     case PropertyFieldCategory::KeyUnitDuration:
@@ -637,9 +637,9 @@ namespace sw
             // 절차는 세 형식이 공통이다(`SchemaReadUtil::runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
             return SchemaReadUtil::runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
                                                             SW_DELEGATE_LAMBDA( PayloadSoftReadFunction,
-                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
+                                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& orphans, uint32& outVersion )
             {
-                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &listOrphan, &outVersion, context );
+                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &orphans, &outVersion, context );
             } ) );
         }
         if ( params.getStrictness() == ReadStrictness::Soft )
@@ -655,20 +655,20 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
         struct JSONRequiredSource
         {
-            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
+            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& bOutText )
             {
                 outValue = object.get( prop._name.c_str() );
-                outbText = outValue.isValid() && outValue.isString();
-                outText  = outbText ? outValue.asString() : string();
+                bOutText = outValue.isValid() && outValue.isString();
+                outText  = bOutText ? outValue.asString() : string();
                 return outValue.isValid();
             }
             static bool hasBody( const JSONValue& value ) { return value.isValid(); }
             static bool isObject( const JSONValue& value ) { return value.isObject(); }
             /** @brief 맵은 객체이고 멤버 이름이 키다(`readMapKey`). 객체가 아니면 적힌 키가 없다. */
-            static void collectKeys( const JSONValue& value, vector<string>& outListKey )
+            static void collectKeys( const JSONValue& value, vector<string>& outKeys )
             {
                 if ( value.isObject() )
-                    outListKey = value.getMemberNames();
+                    outKeys = value.getMemberNames();
             }
             /** @brief 소유 포인터 원소(컴포넌트 목록)는 `{ "타입이름": {...} }` 다 — 그 런타임 타입의 칸으로 본다(XML 은 태그 이름, 같은 규칙). */
             template <typename TVisit>
@@ -682,14 +682,14 @@ namespace sw
                     const JSONValue element = value.at( elementIndex );
                     if ( element.isObject() == false )
                         continue;
-                    const vector<string> listMember = bOwnedPointer ? element.getMemberNames() : vector<string>{};
-                    if ( listMember.size() != 1 )
+                    const vector<string> members = bOwnedPointer ? element.getMemberNames() : vector<string>{};
+                    if ( members.size() != 1 )
                     {
                         visit( elementIndex, element, nullptr );
                         continue;
                     }
-                    const TypeInfo* const pMember = PropertyConstraints::findWrittenType( listMember[0] );
-                    const JSONValue       body    = element.get( listMember[0] );
+                    const TypeInfo* const pMember = PropertyConstraints::findWrittenType( members[0] );
+                    const JSONValue       body    = element.get( members[0] );
                     if ( pMember != nullptr && body.isObject() )
                         visit( elementIndex, body, pMember );
                 }
@@ -697,9 +697,9 @@ namespace sw
         };
     } // namespace
 
-    void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
+    void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outPaths, const string& prefix )
     {
-        PropertyConstraints::collectMissingRequiredIn<JSONRequiredSource>( object, typeInfo, outListPath, prefix );
+        PropertyConstraints::collectMissingRequiredIn<JSONRequiredSource>( object, typeInfo, outPaths, prefix );
     }
 
     bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
@@ -725,15 +725,15 @@ namespace sw
     }
 
     FieldReadResult JSONSerializer::readObject( JSONValue source, void* pInstance, const TypeInfo& typeInfo,
-                                                vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion,
+                                                vector<SchemaOrphanValue>* pOutOrphans, uint32* pOutVersion,
                                                 const SerializeContext& context )
     {
         if ( pInstance == nullptr || source.isObject() == false )
             return FieldReadResult::FieldFailed;
 
-        const PropertyListView listProp = typeInfo.getProperties();
+        const PropertyListView props = typeInfo.getProperties();
         // 소프트 읽기(orphan 목록이 있음)는 읽지 못한 필드를 orphan 으로 넘기고 이어 읽는다. 그 필드는 읽기 전 값이다(바이너리 · XML 과 같다).
-        ObjectReadSession session{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutListOrphan, pOutListOrphan != nullptr };
+        ObjectReadSession session{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutOrphans, pOutOrphans != nullptr };
 
         if ( pOutVersion != nullptr )
             *pOutVersion = 0;
@@ -753,12 +753,12 @@ namespace sw
                 continue;
             }
             // 키는 대소문자를 무시해 맞춘다 — 대소문자만 다른 키(`_Width`)는 그 칸으로 읽고 경고한다(같은 객체에 두 철자가 함께 있으면 파싱이 막는다).
-            const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( listProp, keyRaw );
-            const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &listProp[*matchedIndex] : nullptr;
+            const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( props, keyRaw );
+            const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &props[*matchedIndex] : nullptr;
 
             if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::kTransient ) )
             {
-                if ( pOutListOrphan == nullptr )
+                if ( pOutOrphans == nullptr )
                 {
                     session.markFieldError();
                     continue;
@@ -781,7 +781,7 @@ namespace sw
             if ( session.beginField( *pMatched ) == false )
                 return FieldReadResult::ObjectRejected;
             // 읽다 만 값(원소를 채우다 만 컨테이너, 필드를 채우다 만 구조체)은 세션이 읽기 전 값으로 되돌린다. 안쪽의 금지된 필드 · 되돌리지 못한 필드는 객체째 실패다.
-            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutListOrphan ), [&]
+            session.finishField( JSONSerializerInternal::readProperty( field, *pMatched, MutableObjectAddress{ pInstance }, context, pOutOrphans ), [&]
             {
                 optional<string> text = JSONSerializerInternal::dumpOrphanText( field, pMatched->_name.c_str() );
                 return text.has_value() == false || session.keepOrphan( SchemaOrphanValue::makeUnreadableText( *pMatched, context, std::move( *text ) ) );

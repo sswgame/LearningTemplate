@@ -53,19 +53,19 @@ namespace sw
 
 #if defined( SW_DO_CHECKS )
             /** @brief 로컬 포즈와 모프 가중치의 바이트 지문입니다 — `ReadsOnly` 를 선언한 작업이 단계 뒤에도 이 값을 그대로 두었는지 `runTasks` 가 본다. */
-            static uint64 computePoseDigest( const Pose& pose, const vector<float32>& listMorphWeight )
+            static uint64 computePoseDigest( const Pose& pose, const vector<float32>& morphWeights )
             {
                 // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다. 배열마다 개수를 앞에 두어 이웃 배열과 경계가 섞이지 않게 한다
                 Hasher     hasher;
-                const auto addArray = [&hasher]( const auto& listValue )
+                const auto addArray = [&hasher]( const auto& values )
                 {
-                    hasher.add( static_cast<uint64>( listValue.size() ) );
-                    hasher.add( reinterpret_cast<const uint8*>( listValue.data() ), listValue.size() * sizeof( *listValue.data() ) );
+                    hasher.add( static_cast<uint64>( values.size() ) );
+                    hasher.add( reinterpret_cast<const uint8*>( values.data() ), values.size() * sizeof( *values.data() ) );
                 };
                 addArray( pose.getTranslations() );
                 addArray( pose.getRotations() );
                 addArray( pose.getScales() );
-                addArray( listMorphWeight );
+                addArray( morphWeights );
                 return hasher.finish();
             }
 
@@ -94,10 +94,10 @@ namespace sw
             }
 
             /** @brief 스킨 팔레트(본 행렬)에 NaN · 무한대가 든 첫 본을 한 번 알립니다. 포즈가 유한한데 걸리면 메시의 역 바인드 행렬이 깨진 것이다. */
-            static void reportNonFinitePalette( const SkeletalMeshComponent& component, const vector<float4x4>& listPalette )
+            static void reportNonFinitePalette( const SkeletalMeshComponent& component, const vector<float4x4>& palettes )
             {
-                const size_t firstBone = NanDiagnostic::findFirstNonFinite( listPalette.data(), listPalette.size() );
-                if ( firstBone >= listPalette.size() )
+                const size_t firstBone = NanDiagnostic::findFirstNonFinite( palettes.data(), palettes.size() );
+                if ( firstBone >= palettes.size() )
                     return;
                 const uint32 boneIndex = static_cast<uint32>( firstBone );
                 SW_LOG_ERROR_ONCE_FOR_ID( "SkeletalMeshComponent.NonFiniteSkinPalette", component.getOwnerName().view(),
@@ -167,13 +167,13 @@ namespace sw
         , _skinSourceMesh{}
         , _skinSourceContentID{}
         , _localPose{}
-        , _listModelSpace{}
-        , _listSkinPalette{}
-        , _listDependency{}
-        , _listTask{}
+        , _modelSpaces{}
+        , _skinPalettes{}
+        , _dependencies{}
+        , _tasks{}
         , _phaseTaskIDAllocator{}
         , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
-        , _listLeaderBone{}
+        , _leaderBones{}
         , _leader{}
         , _leaderMapSkeletonID{}
         , _skinBindingContentID{}
@@ -187,19 +187,19 @@ namespace sw
         , _boneLODRevision{}
         , _boneLODSkeletonID{}
         , _boneLODMeshContentID{}
-        , _listBoneRequirement{}
-        , _listBoneLODUserBone{}
+        , _boneRequirements{}
+        , _boneLODUserBones{}
         , _mirrorBoneMap{}
         , _boneRequirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::releaseBoneRequirement, this ) }
         , _boneRequirementIDAllocator{}
         , _interpolationFrom{}
         , _interpolationTarget{}
-        , _listInterpolationTargetModel{}
+        , _interpolationTargetModels{}
         , _updatePhase{ 0 }
         , _framesSinceEvaluation{ 0 }
         , _effectiveDivisor{ 1 }
         , _modelSpaceRevision{ 0 }
-        , _listMorphWeight{}
+        , _morphWeights{}
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
         , _crowdMode{ AnimationCrowdMode::Own }
@@ -223,11 +223,11 @@ namespace sw
     {
         leaveCrowd();
         // 등록된 일에 알린다 — 일이 이 유닛 포인터를 들고 있으면 놓게 한다.
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             task.onAnimationMeshDetached( *this );
         }
-        _listTask.clear();
+        _tasks.clear();
     }
 
     void SkeletalMeshComponent::onBeginPlay()
@@ -274,7 +274,7 @@ namespace sw
     {
         // 모든 작업에 묻는다(하나가 거짓이어도 나머지가 마무리할 기회를 갖게 끝까지 돈다).
         bool bReady = true;
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             bReady = task.pollAnimationAssetsReady() && bReady;
         }
@@ -304,7 +304,7 @@ namespace sw
 
     void SkeletalMeshComponent::applyExternalPose()
     {
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         ++_modelSpaceRevision;
         refreshSkinPalette();
         _bPoseDirty = SW_FALSE;
@@ -421,15 +421,15 @@ namespace sw
         // 차림 교체 200 명에서 교체 프레임마다 200 번 다시 지었다(load/appearance_churn, `Task.Animation.boneLODMasks`).
         if ( _bBoneLODDirty == SW_TRUE )
         {
-            vector<hashed_string> listUserBone;
-            for ( const BoneRequirement& requirement : _listBoneRequirement )
+            vector<hashed_string> userBones;
+            for ( const BoneRequirement& requirement : _boneRequirements )
             {
-                listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
+                userBones.insert( userBones.end(), requirement._boneList.begin(), requirement._boneList.end() );
             }
             _bBoneLODDirty = SW_FALSE;
-            if ( bSameAssets && listUserBone == _listBoneLODUserBone )
+            if ( bSameAssets && userBones == _boneLODUserBones )
                 return;
-            _listBoneLODUserBone = std::move( listUserBone );
+            _boneLODUserBones = std::move( userBones );
         }
         SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
         _boneLODRevision      = revision;
@@ -441,13 +441,13 @@ namespace sw
             return;
         // 매니저에 붙기 전의 유닛은 시스템이 없어 혼자 짓는다.
         _boneLODMaskSet = _pAnimationSystem != nullptr
-                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath )
-                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _listBoneLODUserBone, _skeletonPath );
+                            ? _pAnimationSystem->getBoneLODMaskCache().acquire( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath )
+                            : SkeletonBoneLODMaskCache::build( *_skeleton, _boneLOD.get(), _skinSourceMesh.get(), _boneLODUserBones, _skeletonPath );
     }
 
     uint32 SkeletalMeshComponent::getBoneLODMaskCount() const
     {
-        return _boneLODMaskSet != nullptr ? static_cast<uint32>( _boneLODMaskSet->_listMask.size() ) : 0u;
+        return _boneLODMaskSet != nullptr ? static_cast<uint32>( _boneLODMaskSet->_masks.size() ) : 0u;
     }
 
     const uint8* SkeletalMeshComponent::findBoneLODMask() const
@@ -457,19 +457,19 @@ namespace sw
         const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getBoneLODMaskCount() || ( _boneLODMaskSet->_bAuto == SW_TRUE && _bHasDependents == SW_TRUE );
         if ( bOff )
             return nullptr;
-        const vector<uint8>& mask = _boneLODMaskSet->_listMask[level - 1];
+        const vector<uint8>& mask = _boneLODMaskSet->_masks[level - 1];
         return mask.size() == _skeleton->getBoneCount() ? mask.data() : nullptr;
     }
 
     uint32 SkeletalMeshComponent::getEvaluatedBoneCount() const
     {
-        return findBoneLODMask() != nullptr ? _boneLODMaskSet->_listBoneCount[_lodState._boneLODLevel - 1u] : _skeleton->getBoneCount();
+        return findBoneLODMask() != nullptr ? _boneLODMaskSet->_boneCounts[_lodState._boneLODLevel - 1u] : _skeleton->getBoneCount();
     }
 
-    Subscription SkeletalMeshComponent::requireBones( vector<hashed_string> listBone )
+    Subscription SkeletalMeshComponent::requireBones( vector<hashed_string> bones )
     {
         const uint64 id = _boneRequirementIDAllocator.allocate();
-        _listBoneRequirement.push_back( BoneRequirement{ id, std::move( listBone ) } );
+        _boneRequirements.push_back( BoneRequirement{ id, std::move( bones ) } );
         _bBoneLODDirty = SW_TRUE;
         return _boneRequirementSubscriptions.issue( id );
     }
@@ -487,7 +487,7 @@ namespace sw
 
     void SkeletalMeshComponent::releaseBoneRequirement( uint64 id )
     {
-        if ( VectorUtil::removeIf( _listBoneRequirement, [id]( const BoneRequirement& requirement )
+        if ( VectorUtil::removeIf( _boneRequirements, [id]( const BoneRequirement& requirement )
         { return requirement._id == id; } ) > 0 )
             _bBoneLODDirty = SW_TRUE;
     }
@@ -588,7 +588,7 @@ namespace sw
     void SkeletalMeshComponent::resetPoseBuffers()
     {
         _localPose.setToReference( *_skeleton );
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         ++_modelSpaceRevision;
         refreshSkinPalette();
         _leaderMapSkeletonID.reset();
@@ -603,9 +603,9 @@ namespace sw
         const shared_ptr<Mesh>& mesh = getMesh();
         if ( mesh == nullptr || mesh->hasSkin() == false )
             return;
-        Pose::computeSkinPalette( mesh->getSkinBinding()._listInverseBind, _listModelSpace, _listSkinPalette );
+        Pose::computeSkinPalette( mesh->getSkinBinding()._inverseBinds, _modelSpaces, _skinPalettes );
 #if defined( SW_DO_CHECKS )
-        SkeletalMeshComponentInternal::reportNonFinitePalette( *this, _listSkinPalette );
+        SkeletalMeshComponentInternal::reportNonFinitePalette( *this, _skinPalettes );
 #endif
     }
 
@@ -630,11 +630,11 @@ namespace sw
 
     bool SkeletalMeshComponent::findBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const
     {
-        const optional<uint32>  boneIndex      = _skeleton->findBoneIndex( boneName );
-        const vector<float4x4>& listModelSpace = getModelSpaceTransforms();
-        if ( boneIndex.has_value() == false || *boneIndex >= listModelSpace.size() )
+        const optional<uint32>  boneIndex   = _skeleton->findBoneIndex( boneName );
+        const vector<float4x4>& modelSpaces = getModelSpaceTransforms();
+        if ( boneIndex.has_value() == false || *boneIndex >= modelSpaces.size() )
             return false;
-        outTransform = listModelSpace[*boneIndex];
+        outTransform = modelSpaces[*boneIndex];
         return true;
     }
 
@@ -674,7 +674,7 @@ namespace sw
         if ( pUpstream == nullptr || pUpstream == this )
             return;
         const TComponentHandle<SkeletalMeshComponent> handle{ pUpstream };
-        if ( VectorUtil::addUnique( _listDependency, handle ) == false )
+        if ( VectorUtil::addUnique( _dependencies, handle ) == false )
             return;
         notifyOrderChanged();
     }
@@ -683,7 +683,7 @@ namespace sw
     {
         if ( pUpstream == nullptr )
             return;
-        if ( VectorUtil::removeSingle( _listDependency, TComponentHandle<SkeletalMeshComponent>{ pUpstream } ) == 0 )
+        if ( VectorUtil::removeSingle( _dependencies, TComponentHandle<SkeletalMeshComponent>{ pUpstream } ) == 0 )
             return;
         notifyOrderChanged();
     }
@@ -693,14 +693,14 @@ namespace sw
         // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다. 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
         SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr ); // `make` 가 채우는 필수 칸
         const uint64 registrationID = _phaseTaskIDAllocator.allocate();
-        _listTask.emplace_back( table, pOwner, registrationID );
+        _tasks.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
         return _phaseTaskSubscriptions.issue( registrationID );
     }
 
     void SkeletalMeshComponent::unregisterAnimationPhaseTask( uint64 registrationID )
     {
-        const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _listTask, registrationID );
+        const optional<AnimationPhaseTask> task = VectorUtil::extractBy<&AnimationPhaseTask::getRegistrationID>( _tasks, registrationID );
         if ( task.has_value() == false )
             return;
         task->onAnimationMeshDetached( *this );
@@ -753,26 +753,26 @@ namespace sw
 
     void SkeletalMeshComponent::setMorphWeight( uint32 targetIndex, float32 weight )
     {
-        if ( targetIndex < _listMorphWeight.size() )
-            _listMorphWeight[targetIndex] = weight;
+        if ( targetIndex < _morphWeights.size() )
+            _morphWeights[targetIndex] = weight;
     }
 
     void SkeletalMeshComponent::addMorphWeight( uint32 targetIndex, float32 weight )
     {
-        if ( targetIndex < _listMorphWeight.size() )
-            _listMorphWeight[targetIndex] += weight;
+        if ( targetIndex < _morphWeights.size() )
+            _morphWeights[targetIndex] += weight;
     }
 
     bool SkeletalMeshComponent::hasActiveMorphWeights() const
     {
-        return ContainerUtil::containsIf( _listMorphWeight, []( float32 weight )
+        return ContainerUtil::containsIf( _morphWeights, []( float32 weight )
         { return weight != 0.0f; } );
     }
 
     const AnimationPhaseTask* SkeletalMeshComponent::findSolePoseWriter() const
     {
         const AnimationPhaseTask* pWriter = nullptr;
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             if ( task.getPoseAccess() != AnimationPoseAccess::Writes )
                 continue;
@@ -785,7 +785,7 @@ namespace sw
 
     bool SkeletalMeshComponent::hasPoseWriter() const
     {
-        return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        return ContainerUtil::containsIf( _tasks, []( const AnimationPhaseTask& task )
         { return task.getPoseAccess() == AnimationPoseAccess::Writes; } );
     }
 
@@ -970,12 +970,12 @@ namespace sw
         refreshSkinBinding();
         // 그리는 메시의 모프 타깃 수에 가중치 칸을 맞춘다(메시가 바뀌었을 수 있다 — 핫 리로드 · 군중 묶음 · 사본).
         const uint32 morphTargetCount = getMorphTargetCount();
-        if ( _listMorphWeight.size() != morphTargetCount )
-            _listMorphWeight.assign( morphTargetCount, 0.0f );
+        if ( _morphWeights.size() != morphTargetCount )
+            _morphWeights.assign( morphTargetCount, 0.0f );
         // 본 LOD 표를 다시 받았거나(핫 리로드) 스킨 원본 · 핵심 본이 바뀌었으면 마스크를 다시 짓는다(열쇠가 같으면 비교만 한다).
         refreshBoneLODMasks();
         bool bActive = _bPoseDirty == SW_TRUE || _leader.isValid();
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             bActive = bActive || task.isAnimationActive();
         }
@@ -1006,7 +1006,7 @@ namespace sw
 
     void SkeletalMeshComponent::prepareAnimationTasks()
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             task.prepareAnimationFrame( *this, _frameContext );
         }
@@ -1014,7 +1014,7 @@ namespace sw
 
     bool SkeletalMeshComponent::hasSyncPlayer() const
     {
-        return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        return ContainerUtil::containsIf( _tasks, []( const AnimationPhaseTask& task )
         {
             hashed_string groupName{};
             float32       weight = 0.0f;
@@ -1034,9 +1034,9 @@ namespace sw
                 _bInterpolationReady = SW_FALSE;
                 return;
             }
-            _interpolationTarget          = _localPose;
-            _listInterpolationTargetModel = _listModelSpace; // 포즈 단계가 방금 이 포즈로 구한 것이다(보간하지 않는 유닛은 이것으로 팔레트를 만든다)
-            _bInterpolationReady          = SW_TRUE;
+            _interpolationTarget       = _localPose;
+            _interpolationTargetModels = _modelSpaces; // 포즈 단계가 방금 이 포즈로 구한 것이다(보간하지 않는 유닛은 이것으로 팔레트를 만든다)
+            _bInterpolationReady       = SW_TRUE;
         }
         else
         {
@@ -1049,20 +1049,20 @@ namespace sw
         const bool bReachedTarget = _framesSinceEvaluation + 1 >= _effectiveDivisor;
         if ( bReachedTarget )
         {
-            _localPose      = _interpolationTarget;
-            _listModelSpace = _listInterpolationTargetModel;
+            _localPose   = _interpolationTarget;
+            _modelSpaces = _interpolationTargetModels;
             ++_modelSpaceRevision;
             return;
         }
         const float32 alpha = static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor );
         Pose::blend( _interpolationFrom, _interpolationTarget, alpha, _localPose );
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         ++_modelSpaceRevision;
     }
 
     void SkeletalMeshComponent::runTasks( AnimationPhase phase )
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             if ( task.hasPhaseFunction() == false )
                 continue;
@@ -1070,13 +1070,13 @@ namespace sw
             // 포즈 접근 선언은 군중 공유가 믿는 계약이다 — 읽기만 한다고 선언한 작업이 포즈나 모프 가중치를 쓰면 묶음의 포즈를 덮거나(공유 유닛은 이 단계를 돌지 않아
             // 쓰기가 사라지거나) 한다. 반대 방향(쓴다고 선언하고 안 쓴다)은 값이 같은 쓰기가 있을 수 있어 단언할 수 없으므로 작업마다 선언과 쓰기가 같은 판정을 쓰게 하고 테스트로 막는다.
             const bool   bDeclaredReadsOnly = task.getPoseAccess() == AnimationPoseAccess::ReadsOnly;
-            const uint64 before             = bDeclaredReadsOnly ? SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ) : 0ull;
+            const uint64 before             = bDeclaredReadsOnly ? SkeletalMeshComponentInternal::computePoseDigest( _localPose, _morphWeights ) : 0ull;
 #endif
             task.runAnimationPhase( phase, *this, _frameContext );
 #if defined( SW_DO_CHECKS )
             if ( bDeclaredReadsOnly )
             {
-                SW_LOG_ASSERT( before == SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ),
+                SW_LOG_ASSERT( before == SkeletalMeshComponentInternal::computePoseDigest( _localPose, _morphWeights ),
                                "An animation phase task declared AnimationPoseAccess::ReadsOnly changed the pose or morph weights (phase %#)", static_cast<uint32>( phase ) );
             }
 #endif
@@ -1089,12 +1089,12 @@ namespace sw
         if ( _leaderMapSkeletonID != leaderSkeleton.getContentID() )
         {
             // 리더 스켈레톤이 바뀌었을 때만 이름 표를 다시 짓는다(본 수십 개의 이름 찾기).
-            _listLeaderBone.resize( _skeleton->getBoneCount() );
+            _leaderBones.resize( _skeleton->getBoneCount() );
             for ( uint32 boneIndex = 0; boneIndex < _skeleton->getBoneCount(); ++boneIndex )
             {
-                _listLeaderBone[boneIndex] = leaderSkeleton.findBoneIndex( _skeleton->getBone( boneIndex )._name );
+                _leaderBones[boneIndex] = leaderSkeleton.findBoneIndex( _skeleton->getBone( boneIndex )._name );
                 // 변형이 뒤에 붙인 본(망토 · 머리카락)과 부품 스켈레톤만 리더에 없어도 된다 — 나머지는 레퍼런스에 얼어 있는 틀린 조합이다.
-                const bool bMissing = _listLeaderBone[boneIndex].has_value() == false && _skeleton->isAddedBone( boneIndex ) == false && _skeleton->isPartial() == false && leaderSkeleton.isPartial() == false;
+                const bool bMissing = _leaderBones[boneIndex].has_value() == false && _skeleton->isAddedBone( boneIndex ) == false && _skeleton->isPartial() == false && leaderSkeleton.isPartial() == false;
                 if ( bMissing )
                 {
                     SW_LOG_ERROR_ID( "SkeletalMeshComponent.LeaderLacksBone", "Skeleton '%#' follows a leader without bone '%#' - the bone stays at its reference pose; add it as a variant bone or declare the skeleton partial", _skeletonPath.c_str(),
@@ -1109,8 +1109,8 @@ namespace sw
         const float3* const           pLeaderTranslation = leaderPose.getTranslations().data();
         const quaternion* const       pLeaderRotation    = leaderPose.getRotations().data();
         const float3* const           pLeaderScale       = leaderPose.getScales().data();
-        const optional<uint32>* const pLeaderBone        = _listLeaderBone.data();
-        const uint32                  boneCount          = MathUtil::min( static_cast<uint32>( _listLeaderBone.size() ), _localPose.getBoneCount() );
+        const optional<uint32>* const pLeaderBone        = _leaderBones.data();
+        const uint32                  boneCount          = MathUtil::min( static_cast<uint32>( _leaderBones.size() ), _localPose.getBoneCount() );
         float3* const                 pTranslation       = _localPose.getTranslationData();
         quaternion* const             pRotation          = _localPose.getRotationData();
         float3* const                 pScale             = _localPose.getScaleData();
@@ -1159,12 +1159,12 @@ namespace sw
                 const bool bWholeLeaderPose = pLeader != nullptr && copyWholeLeaderPose( *pLeader );
                 // 포즈를 만드는 쪽(작업 · 리더)이 없으면 들고 있는 포즈(외부 · 되감기 · 잔상 고정 포즈)가 답이다 — 더러움은 모델 공간 · 팔레트를 다시 구하라는 뜻일 뿐
                 // 레퍼런스로 덮으라는 뜻이 아니다(덮으면 잔상 사본이 바인드 포즈로 보였다). 리셋 직후의 포즈는 이미 레퍼런스다(resetPoseBuffers).
-                if ( pLeader != nullptr || _listTask.empty() == false )
+                if ( pLeader != nullptr || _tasks.empty() == false )
                 {
                     if ( bWholeLeaderPose == false )
                         _localPose.setToReference( *_skeleton );
                     // 모프 가중치도 포즈와 같이 새로 만든다 — 일들(커브 · 얼굴)이 이 단계와 후처리 단계에서 더한다.
-                    std::fill( _listMorphWeight.begin(), _listMorphWeight.end(), 0.0f );
+                    std::fill( _morphWeights.begin(), _morphWeights.end(), 0.0f );
                 }
                 if ( pLeader != nullptr && bWholeLeaderPose == false )
                     copyLeaderPose( *pLeader );
@@ -1178,9 +1178,9 @@ namespace sw
                 const bool bLeaderModelSpace = bWholeLeaderPose && _bModelSpaceStale == SW_FALSE && pLeader->_bModelSpaceStale == SW_FALSE &&
                                                pLeader->getModelSpaceTransforms().size() == _localPose.getBoneCount();
                 if ( bLeaderModelSpace )
-                    _listModelSpace = pLeader->getModelSpaceTransforms();
+                    _modelSpaces = pLeader->getModelSpaceTransforms();
                 else
-                    _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                    _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
                 ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE;
                 break;
@@ -1193,7 +1193,7 @@ namespace sw
             }
             case AnimationPhase::PostProcess:
             {
-                if ( bPoseNeeded == false || _listTask.empty() )
+                if ( bPoseNeeded == false || _tasks.empty() )
                     break;
                 runTasks( phase );
                 // 부착 · 후처리에서 아무도 포즈를 쓰지 않았으면 `BasePose` 의 모델 공간이 그대로 답이다.
@@ -1202,7 +1202,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
                 SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "post-process pose" );
 #endif
-                _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+                _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
                 ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE; // 다시 구했다 — 이 유닛을 따르는 같은 스켈레톤의 유닛이 이 모델 공간을 받는다
                 break;
@@ -1229,7 +1229,7 @@ namespace sw
         if ( _pCrowdBucket != nullptr || pose.getBoneCount() != _skeleton->getBoneCount() )
             return false;
         _localPose = pose;
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _localPose.computeModelSpace( _skeleton->getParentIndices(), _modelSpaces );
         ++_modelSpaceRevision;
         refreshSkinPalette();
         return true;
@@ -1237,7 +1237,7 @@ namespace sw
 
     void SkeletalMeshComponent::collectDebugState( AnimationDebugState& inoutState ) const
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             task.collectDebugState( inoutState );
         }
@@ -1245,7 +1245,7 @@ namespace sw
 
     void SkeletalMeshComponent::captureAnimationResult() const
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             task.captureAnimationResult( *this );
         }
@@ -1253,30 +1253,30 @@ namespace sw
 
     bool SkeletalMeshComponent::isFinishNeeded() const
     {
-        return ContainerUtil::containsIf( _listTask, [this]( const AnimationPhaseTask& task )
+        return ContainerUtil::containsIf( _tasks, [this]( const AnimationPhaseTask& task )
         { return task.isFinishNeeded( *this ); } );
     }
 
     void SkeletalMeshComponent::finishAnimationFrame()
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             task.finishAnimationFrame( *this );
         }
     }
 
-    void SkeletalMeshComponent::collectSyncPlayers( vector<AnimationPlayer*>& inoutListPlayer, vector<float32>& inoutListWeight, vector<hashed_string>& inoutListGroup )
+    void SkeletalMeshComponent::collectSyncPlayers( vector<AnimationPlayer*>& inoutPlayers, vector<float32>& inoutWeights, vector<hashed_string>& inoutGroups )
     {
-        for ( const AnimationPhaseTask& task : _listTask )
+        for ( const AnimationPhaseTask& task : _tasks )
         {
             hashed_string    groupName{};
             float32          weight  = 0.0f;
             AnimationPlayer* pPlayer = task.findSyncPlayer( groupName, weight );
             if ( pPlayer == nullptr )
                 continue;
-            inoutListPlayer.push_back( pPlayer );
-            inoutListWeight.push_back( weight );
-            inoutListGroup.push_back( groupName );
+            inoutPlayers.push_back( pPlayer );
+            inoutWeights.push_back( weight );
+            inoutGroups.push_back( groupName );
         }
     }
 } // namespace sw

@@ -43,7 +43,7 @@ namespace sw
     }
 
     ReplayFile::ReplayFile( uint64 buildID )
-        : _listChunk{}
+        : _chunkList{}
         , _buildID{ buildID }
     {
     }
@@ -52,7 +52,7 @@ namespace sw
     {
         SW_CHECK_INDEX( static_cast<size_t>( track ), kEnumCount<ReplayTrack> );
         SW_ASSERT( bytes.size() <= std::numeric_limits<uint32>::max() ); // 바이트 수 칸이 uint32 다
-        _listChunk.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
+        _chunkList.push_back( ReplayChunk{ std::move( bytes ), tick, track } );
     }
 
     void ReplayFile::write( vector<uint8>& outBytes ) const
@@ -61,7 +61,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint64( outBytes, _buildID );
         ReplayFileInternal::appendCRC( outBytes, 0 );
-        for ( const ReplayChunk& chunk : _listChunk )
+        for ( const ReplayChunk& chunk : _chunkList )
         {
             const size_t recordStart = outBytes.size();
             ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( chunk._track ) );
@@ -72,7 +72,7 @@ namespace sw
         }
         const size_t endStart = outBytes.size();
         ByteOrderCodec::appendUint32( outBytes, ReplayFileInternal::kEndTag );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _listChunk.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _chunkList.size() ) );
         ReplayFileInternal::appendCRC( outBytes, endStart );
     }
 
@@ -123,7 +123,7 @@ namespace sw
             return false;
         }
 
-        vector<ReplayChunk> listChunk;
+        vector<ReplayChunk> chunks;
         while ( true )
         {
             const size_t recordStart = reader.getOffset();
@@ -135,7 +135,7 @@ namespace sw
                 const uint32 chunkCount = reader.readUint32();
                 if ( ReplayFileInternal::readCRC( reader, pData, recordStart ) == false )
                     return ReplayFileInternal::rejectTruncated( sourceName, "the end mark is cut or its CRC does not match" );
-                if ( chunkCount != listChunk.size() )
+                if ( chunkCount != chunks.size() )
                     return ReplayFileInternal::rejectTruncated( sourceName, "the end mark counts another number of chunks" );
                 if ( reader.getRemainingByteCount() != 0 )
                     return ReplayFileInternal::rejectTruncated( sourceName, "there are bytes after the end mark" );
@@ -150,10 +150,10 @@ namespace sw
                 return ReplayFileInternal::rejectTruncated( sourceName, "a chunk is cut or its CRC does not match" );
             if ( first >= static_cast<uint32>( ReplayTrack::Count ) )
                 return ReplayFileInternal::rejectTruncated( sourceName, "a chunk names an unknown track" );
-            listChunk.push_back( ReplayChunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
+            chunks.push_back( ReplayChunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
         }
 
-        _listChunk = std::move( listChunk );
+        _chunkList = std::move( chunks );
         _buildID   = buildID;
         return true;
     }

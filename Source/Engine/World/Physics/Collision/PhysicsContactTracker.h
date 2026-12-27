@@ -106,10 +106,10 @@ namespace sw
         using Event  = PhysicsContactEvent<TDimension>;
 
         PhysicsContactTracker()
-            : _mapPair{}
-            , _listRestartEnd{}
-            , _uniqueStayUserData{}
-            , _uniqueRemovedScratch{}
+            : _pairMap{}
+            , _restartEnds{}
+            , _stayUserDataSet{}
+            , _removedScratchSet{}
             , _bStayDirty{ SW_FALSE }
         {
         }
@@ -120,7 +120,7 @@ namespace sw
          */
         void setStayListener( uint64 userData, bool bListen )
         {
-            const bool bChanged = bListen ? _uniqueStayUserData.insert( userData ).second : _uniqueStayUserData.erase( userData ) > 0;
+            const bool bChanged = bListen ? _stayUserDataSet.insert( userData ).second : _stayUserDataSet.erase( userData ) > 0;
             if ( bChanged )
                 _bStayDirty = SW_TRUE;
         }
@@ -131,7 +131,7 @@ namespace sw
             if ( _bStayDirty == SW_FALSE )
                 return;
             _bStayDirty = SW_FALSE;
-            for ( auto& [key, state] : _mapPair )
+            for ( auto& [key, state] : _pairMap )
             {
                 state._bReportStay = isStayListener( state._first ) || isStayListener( state._second );
             }
@@ -143,15 +143,15 @@ namespace sw
          */
         bool isStayReported( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
         {
-            typename PairMap::const_iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            return iter != _mapPair.end() && iter->second._bReportStay;
+            typename PairMap::const_iterator iter = _pairMap.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
+            return iter != _pairMap.end() && iter->second._bReportStay;
         }
 
         /** @brief 셰이프 쌍 하나가 닿기 시작했습니다. @p normal 은 @p bodyA 에서 @p bodyB 쪽입니다. */
         void beginSubContact( const PhysicsContactBody& bodyA, const PhysicsContactBody& bodyB, const Vector& point, const Vector& normal, float32 impulse )
         {
             const bool bSwap = bodyB._body < bodyA._body;
-            PairState& state = _mapPair[PhysicsBodyPairKey::make( bodyA._body, bodyB._body )];
+            PairState& state = _pairMap[PhysicsBodyPairKey::make( bodyA._body, bodyB._body )];
             if ( state._bBodyRemoved )
             {
                 // 지운 바디가 같은 step 간격 안에서 다시 켜져 닿았다 — 옛 접촉은 끝내고 새로 시작한다. 지운 표시가 남으면 이 쌍을 끝내고 잊어
@@ -176,8 +176,8 @@ namespace sw
         /** @brief 계속 닿아 있는 셰이프 쌍의 이번 step 값입니다. 모르는 쌍이면 무시합니다. */
         void persistSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, const Vector& point, const Vector& normal, float32 impulse )
         {
-            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            if ( iter == _mapPair.end() )
+            typename PairMap::iterator iter = _pairMap.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
+            if ( iter == _pairMap.end() )
                 return;
             PairState& state = iter->second;
             const bool bSwap = bodyB < bodyA;
@@ -189,8 +189,8 @@ namespace sw
         /** @brief 셰이프 쌍 하나가 떨어졌습니다. 모르는 쌍(이미 끝낸 쌍)이면 무시합니다. */
         void endSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
-            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
+            typename PairMap::iterator iter = _pairMap.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
+            if ( iter == _pairMap.end() || iter->second._subContactCount <= 0 )
                 return;
             --iter->second._subContactCount;
         }
@@ -202,8 +202,8 @@ namespace sw
          */
         void suspendSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
-            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
+            typename PairMap::iterator iter = _pairMap.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
+            if ( iter == _pairMap.end() || iter->second._subContactCount <= 0 )
                 return;
             --iter->second._subContactCount;
             ++iter->second._suspendedCount;
@@ -216,7 +216,7 @@ namespace sw
         template <typename TPredicate>
         void resumeSubContacts( const TPredicate& isAsleep )
         {
-            for ( auto& [key, state] : _mapPair )
+            for ( auto& [key, state] : _pairMap )
             {
                 if ( state._suspendedCount > 0 && isAsleep( state._first._body, state._second._body ) == false )
                     state._suspendedCount = 0;
@@ -224,20 +224,20 @@ namespace sw
         }
 
         /** @brief 바디들이 사라졌습니다. 그 바디가 낀 쌍은 다음 `flushEvents` 에서 끝납니다. 한 번 훑습니다(대량 파괴에 바디마다 훑지 않는다). */
-        void removeBodies( span<const PhysicsBodyHandle> listBody )
+        void removeBodies( span<const PhysicsBodyHandle> bodies )
         {
-            if ( listBody.empty() || _mapPair.empty() )
+            if ( bodies.empty() || _pairMap.empty() )
                 return;
             // 집합은 멤버 스크래치라 용량을 다시 쓴다(바디 하나짜리 호출도 할당하지 않고, 바디 수에 따른 갈래도 없다).
-            _uniqueRemovedScratch.clear();
-            for ( const PhysicsBodyHandle& body : listBody )
+            _removedScratchSet.clear();
+            for ( const PhysicsBodyHandle& body : bodies )
             {
-                _uniqueRemovedScratch.insert( body.getPacked() );
+                _removedScratchSet.insert( body.getPacked() );
             }
-            for ( auto& [key, state] : _mapPair )
+            for ( auto& [key, state] : _pairMap )
             {
-                const bool bFirstGone  = _uniqueRemovedScratch.find( state._first._body.getPacked() ) != _uniqueRemovedScratch.end();
-                const bool bSecondGone = _uniqueRemovedScratch.find( state._second._body.getPacked() ) != _uniqueRemovedScratch.end();
+                const bool bFirstGone  = _removedScratchSet.find( state._first._body.getPacked() ) != _removedScratchSet.end();
+                const bool bSecondGone = _removedScratchSet.find( state._second._body.getPacked() ) != _removedScratchSet.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -255,7 +255,7 @@ namespace sw
          */
         void resetSubContacts( PhysicsBodyHandle body )
         {
-            for ( auto& [key, state] : _mapPair )
+            for ( auto& [key, state] : _pairMap )
             {
                 if ( state._first._body == body || state._second._body == body )
                 {
@@ -266,55 +266,55 @@ namespace sw
         }
 
         /**
-         * @brief 이번 step 의 이벤트를 @p outListEvent 끝에 붙입니다. 끝난 쌍은 잊습니다.
+         * @brief 이번 step 의 이벤트를 @p outEvents 끝에 붙입니다. 끝난 쌍은 잊습니다.
          * @details 유지는 @p isStepped( first, second ) 가 참인 쌍만 냅니다 — 일부만 흐른 걸음에서 서 있던 쌍은 걸음을 지나지 않았습니다(`IPhysicsScene::beginPartialStep`).
          */
-        void flushEvents( vector<Event>& outListEvent )
+        void flushEvents( vector<Event>& outEvents )
         {
-            flushEvents( outListEvent, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
+            flushEvents( outEvents, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
             { return true; } );
         }
 
         /** @brief 위와 같고 유지를 거릅니다. */
         template <typename TPredicate>
-        void flushEvents( vector<Event>& outListEvent, const TPredicate& isStepped )
+        void flushEvents( vector<Event>& outEvents, const TPredicate& isStepped )
         {
-            const size_t firstNew = outListEvent.size();
-            _listRestartEnd.clear();
+            const size_t firstNew = outEvents.size();
+            _restartEnds.clear();
             refreshStayPairs();
-            for ( typename PairMap::iterator iter = _mapPair.begin(); iter != _mapPair.end(); )
+            for ( typename PairMap::iterator iter = _pairMap.begin(); iter != _pairMap.end(); )
             {
                 PairState& state        = iter->second;
                 const bool bActive      = ( state._subContactCount > 0 || state._suspendedCount > 0 ) && state._bBodyRemoved == false;
                 const bool bStillActive = state._bWasActive && bActive;
                 if ( bStillActive && state._bRestarted )
                 {
-                    _listRestartEnd.push_back( makeEvent( state, PhysicsContactPhase::End ) ); // 옛 생애의 끝 — 아래 정렬 묶음 앞에 둔다
-                    outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
+                    _restartEnds.push_back( makeEvent( state, PhysicsContactPhase::End ) ); // 옛 생애의 끝 — 아래 정렬 묶음 앞에 둔다
+                    outEvents.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
                 }
                 else if ( state._bWasActive && bActive )
                 {
                     const bool bHeld = state._bReportStay && state._subContactCount > 0; // 모두 쉬는(잠든) 쌍은 유지를 내지 않는다
                     if ( bHeld && isStepped( state._first._body, state._second._body ) )
-                        outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Stay ) );
+                        outEvents.push_back( makeEvent( state, PhysicsContactPhase::Stay ) );
                 }
                 else if ( state._bWasActive == false && bActive )
                 {
-                    outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
+                    outEvents.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
                 }
                 else if ( state._bWasActive && bActive == false )
                 {
-                    outListEvent.push_back( makeEvent( state, PhysicsContactPhase::End ) );
+                    outEvents.push_back( makeEvent( state, PhysicsContactPhase::End ) );
                 }
                 else if ( state._bTouchedThisStep )
                 {
                     // 한 step 안에 닿았다 떨어졌다. 시작과 끝을 둘 다 낸다(빠른 공이 트리거를 스치고 지나간 경우).
-                    outListEvent.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
-                    outListEvent.push_back( makeEvent( state, PhysicsContactPhase::End ) );
+                    outEvents.push_back( makeEvent( state, PhysicsContactPhase::Begin ) );
+                    outEvents.push_back( makeEvent( state, PhysicsContactPhase::End ) );
                 }
                 if ( bActive == false )
                 {
-                    iter = _mapPair.erase( iter );
+                    iter = _pairMap.erase( iter );
                     continue;
                 }
                 state._bWasActive       = true;
@@ -323,16 +323,16 @@ namespace sw
                 state._impulse          = 0.0f;
                 ++iter;
             }
-            VectorUtil::sortRange( outListEvent.begin() + static_cast<std::ptrdiff_t>( firstNew ), outListEvent.end(), &isEarlierEvent );
+            VectorUtil::sortRange( outEvents.begin() + static_cast<std::ptrdiff_t>( firstNew ), outEvents.end(), &isEarlierEvent );
             // 재시작한 쌍의 끝은 이번 step 의 어떤 이벤트보다 앞선다 — 정렬(쌍 · 단계 순)에 넣으면 같은 쌍의 새 시작 뒤로 간다.
-            VectorUtil::sort( _listRestartEnd, &isEarlierEvent );
-            outListEvent.insert( outListEvent.begin() + static_cast<std::ptrdiff_t>( firstNew ), _listRestartEnd.begin(), _listRestartEnd.end() );
+            VectorUtil::sort( _restartEnds, &isEarlierEvent );
+            outEvents.insert( outEvents.begin() + static_cast<std::ptrdiff_t>( firstNew ), _restartEnds.begin(), _restartEnds.end() );
         }
 
         /** @brief 모든 쌍을 잊습니다(끝 이벤트 없이). */
-        void clear() { _mapPair.clear(); }
+        void clear() { _pairMap.clear(); }
         /** @brief 지금 닿아 있다고 아는 바디 쌍의 수입니다. */
-        uint32 getActivePairCount() const { return static_cast<uint32>( _mapPair.size() ); }
+        uint32 getActivePairCount() const { return static_cast<uint32>( _pairMap.size() ); }
 
         /** @brief `collectSavedPairs` 의 바디 자리 찾기가 짝 표에 없는 바디에 돌려주는 값입니다. */
         static constexpr uint32 kNoBodyIndex = ~0u;
@@ -360,16 +360,16 @@ namespace sw
         };
 
         /**
-         * @brief 닿아 있는 쌍을 @p outListPair 에 채웁니다(비우고 채운다). 되돌린 뒤 이어지는 접촉이 시작으로 다시 나오지 않고, 떨어지면 끝이 나오게 한다.
+         * @brief 닿아 있는 쌍을 @p outPairs 에 채웁니다(비우고 채운다). 되돌린 뒤 이어지는 접촉이 시작으로 다시 나오지 않고, 떨어지면 끝이 나오게 한다.
          * @details 바디는 @p findBodyIndex( handle ) 이 준 짝 표 자리(uint32)로 적는다. 자리가 없는(`kNoBodyIndex`) 바디가 낀 쌍과 지운 바디의 쌍은 뺀다.
          *          되돌린 씬에는 그 바디가 없다. step 사이에만 부른다. 쌍은 (자리, 자리) 순이라 같은 상태면 같은 목록이다.
          */
         template <typename TFindBodyIndex>
-        void collectSavedPairs( vector<SavedPair>& outListPair, const TFindBodyIndex& findBodyIndex ) const
+        void collectSavedPairs( vector<SavedPair>& outPairs, const TFindBodyIndex& findBodyIndex ) const
         {
-            outListPair.clear();
-            outListPair.reserve( _mapPair.size() );
-            for ( const auto& [key, state] : _mapPair )
+            outPairs.clear();
+            outPairs.reserve( _pairMap.size() );
+            for ( const auto& [key, state] : _pairMap )
             {
                 const uint32 first        = findBodyIndex( state._first._body );
                 const uint32 second       = findBodyIndex( state._second._body );
@@ -383,9 +383,9 @@ namespace sw
                 pair._normal          = state._normal;
                 pair._subContactCount = state._subContactCount;
                 pair._suspendedCount  = state._suspendedCount;
-                outListPair.push_back( pair );
+                outPairs.push_back( pair );
             }
-            VectorUtil::sort( outListPair, []( const SavedPair& lhs, const SavedPair& rhs )
+            VectorUtil::sort( outPairs, []( const SavedPair& lhs, const SavedPair& rhs )
             { return lhs._first._index != rhs._first._index ? lhs._first._index < rhs._first._index : lhs._second._index < rhs._second._index; } );
         }
 
@@ -395,10 +395,10 @@ namespace sw
          * @return 없는 자리 · 셰이프 쌍 수가 틀린 쌍(음수, 합 0) · 겹친 쌍이 있으면 false 이고 추적기는 빈 채입니다(까닭은 부르는 쪽이 남긴다).
          */
         template <typename TResolveBody>
-        [[nodiscard]] bool restoreSavedPairs( const vector<SavedPair>& listPair, const TResolveBody& resolveBody )
+        [[nodiscard]] bool restoreSavedPairs( const vector<SavedPair>& pairs, const TResolveBody& resolveBody )
         {
-            _mapPair.clear();
-            for ( const SavedPair& pair : listPair )
+            _pairMap.clear();
+            for ( const SavedPair& pair : pairs )
             {
                 PhysicsContactBody first;
                 PhysicsContactBody second;
@@ -408,7 +408,7 @@ namespace sw
                     break;
                 // A · B 는 지금 씬의 핸들 차례로 다시 정한다. 다시 지은 씬은 핸들 크기 차례가 뜰 때와 다를 수 있다.
                 const bool bSwap       = second._body < first._body;
-                PairState& state       = _mapPair[PhysicsBodyPairKey::make( first._body, second._body )];
+                PairState& state       = _pairMap[PhysicsBodyPairKey::make( first._body, second._body )];
                 state._first           = bSwap ? second : first;
                 state._second          = bSwap ? first : second;
                 state._point           = pair._point;
@@ -418,9 +418,9 @@ namespace sw
                 state._bWasActive      = true;
                 state._bReportStay     = isStayListener( state._first ) || isStayListener( state._second );
             }
-            if ( _mapPair.size() != listPair.size() )
+            if ( _pairMap.size() != pairs.size() )
             {
-                _mapPair.clear();
+                _pairMap.clear();
                 return false;
             }
             return true;
@@ -454,7 +454,7 @@ namespace sw
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
 
-        bool isStayListener( const PhysicsContactBody& body ) const { return _uniqueStayUserData.find( body._userData ) != _uniqueStayUserData.end(); }
+        bool isStayListener( const PhysicsContactBody& body ) const { return _stayUserDataSet.find( body._userData ) != _stayUserDataSet.end(); }
 
         static Event makeEvent( const PairState& state, PhysicsContactPhase phase )
         {
@@ -487,10 +487,10 @@ namespace sw
         }
 
     private:
-        PairMap               _mapPair;
-        vector<Event>         _listRestartEnd;       ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
-        unordered_set<uint64> _uniqueStayUserData;   ///< 유지를 듣는 사용자 값(`setStayListener`)
-        unordered_set<uint64> _uniqueRemovedScratch; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
-        uint8                 _bStayDirty : 1;       ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
+        PairMap               _pairMap;
+        vector<Event>         _restartEnds;       ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
+        unordered_set<uint64> _stayUserDataSet;   ///< 유지를 듣는 사용자 값(`setStayListener`)
+        unordered_set<uint64> _removedScratchSet; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
+        uint8                 _bStayDirty : 1;    ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
     };
 } // namespace sw

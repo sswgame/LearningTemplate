@@ -22,10 +22,10 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorNamingTest, LongBaseNameStillFindsFreeNumber )
 {
     const string   base( 200, 'a' );
-    vector<string> listTaken;
-    const auto     isTaken = [&listTaken]( string_view candidate )
+    vector<string> takenList;
+    const auto     isTaken = [&takenList]( string_view candidate )
     {
-        for ( const string& taken : listTaken )
+        for ( const string& taken : takenList )
         {
             if ( string_view{ taken } == candidate )
                 return true;
@@ -34,15 +34,15 @@ SW_TEST_CASE( EditorNamingTest, LongBaseNameStillFindsFreeNumber )
     };
     for ( uint32 copyIndex = 0; copyIndex < 3; ++copyIndex )
     {
-        listTaken.push_back( EditorNaming::makeUnique( base, "_", isTaken ) );
+        takenList.push_back( EditorNaming::makeUnique( base, "_", isTaken ) );
     }
     string third{ base };
     third += "_3";
-    SW_EXPECT_TRUE( listTaken[0] == base );
-    SW_EXPECT_TRUE( listTaken[2] == third );
+    SW_EXPECT_TRUE( takenList[0] == base );
+    SW_EXPECT_TRUE( takenList[2] == third );
 
-    listTaken.clear();
-    listTaken.push_back( EditorNaming::makeNumbered( base, "", 1, isTaken ) );
+    takenList.clear();
+    takenList.push_back( EditorNaming::makeNumbered( base, "", 1, isTaken ) );
     string second{ base };
     second += "2";
     SW_EXPECT_TRUE( EditorNaming::makeNumbered( base, "", 1, isTaken ) == second );

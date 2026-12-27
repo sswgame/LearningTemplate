@@ -53,7 +53,7 @@ namespace sw
             /// @brief 맞춘 볼륨의 먼 쪽 깊이에 더하는 여유(m) — 띠 경계에 걸친 면이 원평면에 잘리지 않게.
             static constexpr float32 kShadowFitDepthMargin{ 1.0f };
             /// @brief 절두체 모서리 열둘. 꼭짓점 번호의 비트 0 = x, 1 = y, 2 = 먼 면.
-            static constexpr uint32 kArrFrustumEdge[12][2] = {
+            static constexpr uint32 kFrustumEdges[12][2] = {
                 {0, 1},
                 {2, 3},
                 {0, 2},
@@ -84,30 +84,30 @@ namespace sw
              * @brief 절두체 조각(꼭짓점 여덟) ∩ 받는 높이 띠의 꼭짓점을 모읍니다. 띠가 없으면 꼭짓점 여덟 그대로입니다.
              * @details 절두체 ∩ 띠는 볼록 다면체이고, 꼭짓점은 띠 안의 꼭짓점과 모서리 열둘이 띠의 두 경계면을 지나는 점이다.
              */
-            static uint32 collectBandPoints( const float3 ( &arrCorner )[8], bool bHeightBand, float32 minHeight, float32 maxHeight, float3 ( &outArrPoint )[kMaxFitPoint] )
+            static uint32 collectBandPoints( const float3 ( &corners )[8], bool bHeightBand, float32 minHeight, float32 maxHeight, float3 ( &outPoints )[kMaxFitPoint] )
             {
                 uint32 pointCount = 0;
-                for ( const float3& corner : arrCorner )
+                for ( const float3& corner : corners )
                 {
                     const bool bInBand = minHeight <= corner._y && corner._y <= maxHeight;
                     if ( bHeightBand == false || bInBand )
-                        outArrPoint[pointCount++] = corner;
+                        outPoints[pointCount++] = corner;
                 }
                 if ( bHeightBand == false )
                     return pointCount;
-                const float32 arrPlaneHeight[2] = { minHeight, maxHeight };
-                for ( const auto& edge : kArrFrustumEdge )
+                const float32 planeHeights[2] = { minHeight, maxHeight };
+                for ( const auto& edge : kFrustumEdges )
                 {
-                    const float3& from = arrCorner[edge[0]];
-                    const float3& to   = arrCorner[edge[1]];
+                    const float3& from = corners[edge[0]];
+                    const float3& to   = corners[edge[1]];
                     const float32 rise = to._y - from._y;
                     if ( MathUtil::abs( rise ) <= MathUtil::kEpsilon )
                         continue;
-                    for ( const float32 planeHeight : arrPlaneHeight )
+                    for ( const float32 planeHeight : planeHeights )
                     {
                         const float32 t = ( planeHeight - from._y ) / rise;
                         if ( 0.0f < t && t < 1.0f )
-                            outArrPoint[pointCount++] = from + ( to - from ) * t;
+                            outPoints[pointCount++] = from + ( to - from ) * t;
                     }
                 }
                 return pointCount;
@@ -164,15 +164,15 @@ namespace sw
             static float3 computeLightUp( const float3& lightDir ) { return MathUtil::abs( lightDir._y ) > kNearVerticalDot ? float3::Forward : float3::Up; }
 
             /** @brief 카메라 절두체의 꼭짓점 여덟 — NDC 상자(x · y ∈ [-1, 1], z ∈ [0, 1])를 역행렬로 되돌린다. 직교 · 원근이 같은 식이다. */
-            static void computeFrustumCorners( const float4x4& cameraViewProj, float3 ( &outArrCorner )[8] )
+            static void computeFrustumCorners( const float4x4& cameraViewProj, float3 ( &outCorners )[8] )
             {
                 const float4x4 invViewProj = cameraViewProj.inverse();
                 for ( uint32 cornerIndex = 0; cornerIndex < 8; ++cornerIndex )
                 {
                     const float4  ndc{ ( cornerIndex & 1u ) != 0 ? 1.0f : -1.0f, ( cornerIndex & 2u ) != 0 ? 1.0f : -1.0f, ( cornerIndex & 4u ) != 0 ? 1.0f : 0.0f, 1.0f };
-                    const float4  world       = float4::transform( ndc, invViewProj );
-                    const float32 inverseW    = MathUtil::abs( world._w ) > MathUtil::kEpsilon ? 1.0f / world._w : 1.0f;
-                    outArrCorner[cornerIndex] = float3{ world._x * inverseW, world._y * inverseW, world._z * inverseW };
+                    const float4  world     = float4::transform( ndc, invViewProj );
+                    const float32 inverseW  = MathUtil::abs( world._w ) > MathUtil::kEpsilon ? 1.0f / world._w : 1.0f;
+                    outCorners[cornerIndex] = float3{ world._x * inverseW, world._y * inverseW, world._z * inverseW };
                 }
             }
 
@@ -188,11 +188,11 @@ namespace sw
              * @brief 먼 면을 그림자 거리(@p shadowViewDistance)까지 당깁니다. 원근 카메라는 클립 w 가 곧 뷰 깊이라 가까운 · 먼 꼭짓점의 w 로 깊이를 재고 먼 면을 그림자 거리까지 당긴다(유니티 Shadow Distance).
              *        직교 카메라는 w 가 늘 1 이다 — 먼 꼭짓점을 모서리 광선을 따라 가까운 꼭짓점에서 @p shadowViewDistance 까지로 당긴다.
              */
-            static ShadowDepthRange limitFrustumToShadowDistance( const float4x4& cameraViewProj, float32 shadowViewDistance, float3 ( &inoutArrCorner )[8] )
+            static ShadowDepthRange limitFrustumToShadowDistance( const float4x4& cameraViewProj, float32 shadowViewDistance, float3 ( &inoutCorners )[8] )
             {
                 ShadowDepthRange range{};
-                range._nearDepth       = float4::transform( float4{ inoutArrCorner[0]._x, inoutArrCorner[0]._y, inoutArrCorner[0]._z, 1.0f }, cameraViewProj )._w;
-                const float32 farDepth = float4::transform( float4{ inoutArrCorner[4]._x, inoutArrCorner[4]._y, inoutArrCorner[4]._z, 1.0f }, cameraViewProj )._w;
+                range._nearDepth       = float4::transform( float4{ inoutCorners[0]._x, inoutCorners[0]._y, inoutCorners[0]._z, 1.0f }, cameraViewProj )._w;
+                const float32 farDepth = float4::transform( float4{ inoutCorners[4]._x, inoutCorners[4]._y, inoutCorners[4]._z, 1.0f }, cameraViewProj )._w;
                 range._bPerspective    = MathUtil::abs( farDepth - range._nearDepth ) > MathUtil::kEpsilon;
                 range._maxDepth        = farDepth;
                 if ( range._bPerspective )
@@ -201,17 +201,17 @@ namespace sw
                     const float32 farFraction = ( range._maxDepth - range._nearDepth ) / ( farDepth - range._nearDepth );
                     for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                     {
-                        inoutArrCorner[cornerIndex + 4] = inoutArrCorner[cornerIndex] + ( inoutArrCorner[cornerIndex + 4] - inoutArrCorner[cornerIndex] ) * farFraction;
+                        inoutCorners[cornerIndex + 4] = inoutCorners[cornerIndex] + ( inoutCorners[cornerIndex + 4] - inoutCorners[cornerIndex] ) * farFraction;
                     }
                 }
                 else
                 {
                     for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                     {
-                        const float3  ray    = inoutArrCorner[cornerIndex + 4] - inoutArrCorner[cornerIndex];
+                        const float3  ray    = inoutCorners[cornerIndex + 4] - inoutCorners[cornerIndex];
                         const float32 length = ray.getLength();
                         if ( length > shadowViewDistance )
-                            inoutArrCorner[cornerIndex + 4] = inoutArrCorner[cornerIndex] + ray * ( shadowViewDistance / length );
+                            inoutCorners[cornerIndex + 4] = inoutCorners[cornerIndex] + ray * ( shadowViewDistance / length );
                     }
                 }
                 return range;
@@ -308,7 +308,7 @@ namespace sw
     {
         if ( cascadeIndex >= _cascadeCount || cascadeIndex >= kMaxCascade )
             return float4{ 1.0f, 0.0f, 0.0f, -DirectionalShadowCascade::kUnboundedDepth }; // 쓰지 않는 칸 — 어떤 깊이도 고르지 않는다
-        const DirectionalShadowCascade& cascade = _arrCascade[cascadeIndex];
+        const DirectionalShadowCascade& cascade = _cascades[cascadeIndex];
         return float4{ cascade._scale, cascade._offsetX, cascade._offsetY, cascade._splitDepth };
     }
 
@@ -403,16 +403,16 @@ namespace sw
     {
         const float3                lightDir = getLightDirection();
         DirectionalShadowProjection projection{};
-        projection._viewProj                      = computeShadowViewProj();
-        projection._lightView                     = float4x4::makeLookAt( lightDir * -_shadowDistance, float3::Zero, DirectionalLightComponentInternal::computeLightUp( lightDir ) );
-        projection._lightSpaceMin                 = float3{ -_shadowExtent, -_shadowExtent, _shadowDistance - _shadowExtent }; // computeShadowViewProj 의 상자
-        projection._lightSpaceMax                 = float3{ _shadowExtent, _shadowExtent, _shadowDistance + _shadowExtent };
-        projection._resolution                    = MathUtil::max( shadowMapResolution, 1u );
-        projection._texelWorldSize                = _shadowExtent * 2.0f / static_cast<float32>( projection._resolution );
-        projection._depthRange                    = _shadowExtent * 2.0f; // computeShadowViewProj 의 [거리 - 반경, 거리 + 반경]
-        projection._cascadeCount                  = 1;
-        projection._sourceAngle                   = MathUtil::toRadian( getShadowSettings()._sourceSize );
-        projection._arrCascade[0]._texelWorldSize = projection._texelWorldSize;
+        projection._viewProj                    = computeShadowViewProj();
+        projection._lightView                   = float4x4::makeLookAt( lightDir * -_shadowDistance, float3::Zero, DirectionalLightComponentInternal::computeLightUp( lightDir ) );
+        projection._lightSpaceMin               = float3{ -_shadowExtent, -_shadowExtent, _shadowDistance - _shadowExtent }; // computeShadowViewProj 의 상자
+        projection._lightSpaceMax               = float3{ _shadowExtent, _shadowExtent, _shadowDistance + _shadowExtent };
+        projection._resolution                  = MathUtil::max( shadowMapResolution, 1u );
+        projection._texelWorldSize              = _shadowExtent * 2.0f / static_cast<float32>( projection._resolution );
+        projection._depthRange                  = _shadowExtent * 2.0f; // computeShadowViewProj 의 [거리 - 반경, 거리 + 반경]
+        projection._cascadeCount                = 1;
+        projection._sourceAngle                 = MathUtil::toRadian( getShadowSettings()._sourceSize );
+        projection._cascades[0]._texelWorldSize = projection._texelWorldSize;
         return projection;
     }
 
@@ -424,9 +424,9 @@ namespace sw
             return computeShadowProjection( shadowMapResolution );
 
         // (1) 카메라 절두체의 꼭짓점 여덟, (2) 그림자 거리까지 자른 깊이 구간.
-        float3 arrCorner[8];
-        Internal::computeFrustumCorners( cameraViewProj, arrCorner );
-        const Internal::ShadowDepthRange depthRange   = Internal::limitFrustumToShadowDistance( cameraViewProj, _shadowViewDistance, arrCorner );
+        float3 corners[8];
+        Internal::computeFrustumCorners( cameraViewProj, corners );
+        const Internal::ShadowDepthRange depthRange   = Internal::limitFrustumToShadowDistance( cameraViewProj, _shadowViewDistance, corners );
         const float32                    nearDepth    = depthRange._nearDepth;
         const float32                    maxDepth     = depthRange._maxDepth;
         const bool                       bPerspective = depthRange._bPerspective;
@@ -440,28 +440,28 @@ namespace sw
         const bool     bHeightBand    = _shadowReceiverMaxHeight > _shadowReceiverMinHeight;
 
         DirectionalShadowProjection projection{};
-        Internal::FittedBox         arrBox[DirectionalShadowProjection::kMaxCascade];
+        Internal::FittedBox         boxes[DirectionalShadowProjection::kMaxCascade];
         uint32                      fittedCount   = 0;
         float32                     startFraction = 0.0f;
         for ( uint32 cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex )
         {
             const float32 endFraction = ( cascadeIndex + 1 == cascadeCount ) ? 1.0f : Internal::computeSplitFraction( cascadeIndex + 1, cascadeCount, nearDepth, maxDepth, renderConfig._shadowCascadeSplitLambda );
-            float3        arrSlice[8];
+            float3        slices[8];
             for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
             {
-                const float3 edge         = arrCorner[cornerIndex + 4] - arrCorner[cornerIndex];
-                arrSlice[cornerIndex]     = arrCorner[cornerIndex] + edge * startFraction;
-                arrSlice[cornerIndex + 4] = arrCorner[cornerIndex] + edge * endFraction;
+                const float3 edge       = corners[cornerIndex + 4] - corners[cornerIndex];
+                slices[cornerIndex]     = corners[cornerIndex] + edge * startFraction;
+                slices[cornerIndex + 4] = corners[cornerIndex] + edge * endFraction;
             }
-            float3       arrPoint[Internal::kMaxFitPoint];
-            const uint32 pointCount = Internal::collectBandPoints( arrSlice, bHeightBand, _shadowReceiverMinHeight, _shadowReceiverMaxHeight, arrPoint );
+            float3       points[Internal::kMaxFitPoint];
+            const uint32 pointCount = Internal::collectBandPoints( slices, bHeightBand, _shadowReceiverMinHeight, _shadowReceiverMaxHeight, points );
             // 띠를 보지 않는 조각(하늘만 본다)에는 받는 면이 없다. 조각은 깊이 순서라 뒤의 조각도 대개 같다 — 여기서 멈춘다.
             if ( pointCount == 0 )
                 break;
-            arrBox[fittedCount]               = Internal::fitStableBox( arrPoint, pointCount, lightView, resolution );
-            DirectionalShadowCascade& cascade = projection._arrCascade[fittedCount];
+            boxes[fittedCount]                = Internal::fitStableBox( points, pointCount, lightView, resolution );
+            DirectionalShadowCascade& cascade = projection._cascades[fittedCount];
             cascade._splitDepth               = bPerspective ? nearDepth + ( maxDepth - nearDepth ) * endFraction : DirectionalShadowCascade::kUnboundedDepth;
-            cascade._texelWorldSize           = arrBox[fittedCount]._size / static_cast<float32>( resolution );
+            cascade._texelWorldSize           = boxes[fittedCount]._size / static_cast<float32>( resolution );
             ++fittedCount;
             startFraction = endFraction;
         }
@@ -470,7 +470,7 @@ namespace sw
             return computeShadowProjection( shadowMapResolution );
 
         // (4) 기준 볼륨 — 캐스케이드 정사각형들을 덮는 정사각형.
-        const Internal::BaseVolume base       = Internal::coverBoxes( arrBox, fittedCount, _shadowDistance );
+        const Internal::BaseVolume base       = Internal::coverBoxes( boxes, fittedCount, _shadowDistance );
         const float32              side       = base._side;
         const float32              baseLeft   = base._left;
         const float32              baseBottom = base._bottom;
@@ -487,7 +487,7 @@ namespace sw
         projection._cascadeCount   = fittedCount;
         projection._sourceAngle    = MathUtil::toRadian( getShadowSettings()._sourceSize );
         // 그림자 거리 끝 — 마지막으로 맞춘 캐스케이드의 깊이 끝이다(띠를 벗어나 일찍 멈췄으면 거기가 끝이다). 직교 카메라는 끝이 없어 옅어지지 않는다.
-        projection._fadeStartDepth = DirectionalShadowProjection::computeFadeStartDepth( nearDepth, projection._arrCascade[fittedCount - 1]._splitDepth, _shadowFadeFraction );
+        projection._fadeStartDepth = DirectionalShadowProjection::computeFadeStartDepth( nearDepth, projection._cascades[fittedCount - 1]._splitDepth, _shadowFadeFraction );
 
         // (5) 캐스케이드 c 의 NDC = 기준 NDC · (기준 폭 / c 폭) + 2 (기준 중심 − c 중심) / c 폭. 하나뿐이면 정확히 배율 1 · 이동 0 이다(행렬이 같다).
         if ( fittedCount > 1 )
@@ -496,8 +496,8 @@ namespace sw
             const float32 baseCenterY = baseBottom + side * 0.5f;
             for ( uint32 cascadeIndex = 0; cascadeIndex < fittedCount; ++cascadeIndex )
             {
-                const Internal::FittedBox& box     = arrBox[cascadeIndex];
-                DirectionalShadowCascade&  cascade = projection._arrCascade[cascadeIndex];
+                const Internal::FittedBox& box     = boxes[cascadeIndex];
+                DirectionalShadowCascade&  cascade = projection._cascades[cascadeIndex];
                 cascade._scale                     = side / box._size;
                 cascade._offsetX                   = 2.0f * ( baseCenterX - ( box._left + box._size * 0.5f ) ) / box._size;
                 cascade._offsetY                   = 2.0f * ( baseCenterY - ( box._bottom + box._size * 0.5f ) ) / box._size;

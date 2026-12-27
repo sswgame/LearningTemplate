@@ -78,7 +78,7 @@ namespace sw::editor
         /** @brief 그 파일(절대 경로)의 잠금 정보를 반환합니다. 잠겨 있지 않으면 nullptr 입니다. */
         const SourceControlLock* findLock( const AbsolutePath& absolutePath ) const;
         /** @brief 지금 아는 잠금 수입니다(마지막으로 읽은 목록). */
-        uint32 getLockCount() const { return static_cast<uint32>( _listLock.size() ); }
+        uint32 getLockCount() const { return static_cast<uint32>( _locks.size() ); }
         /** @brief 현재 공급자를 반환합니다. */
         const ISourceControlProvider& getProvider() const { return *_pProvider; }
         /** @brief 작업이 실행 중이거나 대기 중이면 true 입니다. */
@@ -95,7 +95,7 @@ namespace sw::editor
         /** @brief 공급자를 바꿉니다. 테스트와 공급자 탐지 결과가 씁니다. 잠금 목록은 비웁니다. */
         void setProvider( unique_ptr<ISourceControlProvider> pProvider );
         /** @brief 잠금 목록을 바꿉니다(갱신 답 `Refresh` 를 거치지 않고 목록을 정한다 — 서버 없이 `findLock` · `describeStatus` 를 확인할 때). */
-        void setLocks( vector<SourceControlLock>&& listLock ) { assignLocks( std::move( listLock ) ); }
+        void setLocks( vector<SourceControlLock>&& locks ) { assignLocks( std::move( locks ) ); }
 
         // ------------------------------------------------------------------------------
         // 변경 목록 · diff · 이력 · 되돌리기(git 공급자만 — `ISourceControlProvider::canTrackChanges`)
@@ -112,7 +112,7 @@ namespace sw::editor
          */
         bool requestRevert( const SourceControlChange& change );
         /** @brief 지난 변경 목록입니다. */
-        const vector<SourceControlChange>& getChanges() const { return _listChange; }
+        const vector<SourceControlChange>& getChanges() const { return _changes; }
         /** @brief 변경 목록을 한 번이라도 읽었으면 true 입니다(빈 목록과 "아직 모름" 을 가른다). */
         bool hasStatus() const { return _bStatusKnown == SW_TRUE; }
         /** @brief 지난 diff · 이력 결과의 파일입니다. */
@@ -120,7 +120,7 @@ namespace sw::editor
         /** @brief 지난 diff · 이력의 종류입니다(`Diff` · `History`, 없으면 `None`). */
         SourceControlOperation getDetailOperation() const { return _detailOperation; }
         /** @brief 지난 diff · 이력의 줄입니다. */
-        const vector<string>& getDetailLines() const { return _listDetailLine; }
+        const vector<string>& getDetailLines() const { return _detailLines; }
         /** @brief 마지막으로 실패한 변경 작업의 이유입니다(창이 보인다). 성공하면 비운다. */
         const string& getLastError() const { return _lastError; }
 
@@ -132,24 +132,24 @@ namespace sw::editor
             string                 _repositoryPath;
         };
 
-        void applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine );
+        void applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& lines );
         void enqueue( SourceControlOperation operation, string_view repositoryPath );
         /** @brief 공급자가 @p bSupported 이고 경로가 있으면 @p operation 을 줄에 넣고 true 입니다(diff · 이력 · 잠금 · 풀기 요청의 같은 조건). */
         bool enqueueIfSupported( bool bSupported, SourceControlOperation operation, string_view repositoryPath );
-        /** @brief 잠금 목록과 경로 색인(`_mapLockIndex`)을 함께 바꿉니다. 목록은 이 함수로만 바꾼다. */
-        void assignLocks( vector<SourceControlLock>&& listLock );
+        /** @brief 잠금 목록과 경로 색인(`_lockIndexMap`)을 함께 바꿉니다. 목록은 이 함수로만 바꾼다. */
+        void assignLocks( vector<SourceControlLock>&& locks );
 
     private:
         string                             _repositoryRoot;
         unique_ptr<ISourceControlProvider> _pProvider;
         unique_ptr<EditorExternalToolJob>  _pJob;
-        vector<SourceControlLock>          _listLock;
-        unordered_map<string, uint32>      _mapLockIndex; ///< 비교 키(`makeComparableDiskPath`) → `_listLock` 번호. 같은 경로가 겹치면 앞 잠금이 이긴다
-        vector<PendingOperation>           _listPending;
+        vector<SourceControlLock>          _locks;
+        unordered_map<string, uint32>      _lockIndexMap; ///< 비교 키(`makeComparableDiskPath`) → `_locks` 번호. 같은 경로가 겹치면 앞 잠금이 이긴다
+        vector<PendingOperation>           _pendingList;
         PendingOperation                   _running;
-        vector<SourceControlChange>        _listChange;
+        vector<SourceControlChange>        _changes;
         string                             _detailPath;
-        vector<string>                     _listDetailLine;
+        vector<string>                     _detailLines;
         string                             _lastError;
         SourceControlOperation             _detailOperation;
         uint8                              _bStatusKnown : 1;

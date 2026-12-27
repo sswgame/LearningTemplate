@@ -143,27 +143,27 @@ namespace sw
         void sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal );
         /** @brief 항해의 상태는 받는 선원마다 다른 칸(`_inputAck` · `_bOtherWalking`)이 있어 연결 하나(@p connectionID)에 보냅니다. 받을 연결은 `collectInWorld` 가 준다. */
         void sendSea( int32 connectionID, const SeaVoyageSnapshot& snapshot, bool bFinal );
-        /** @brief 서버: 월드에 든 연결을 @p outListConnection 에 모읍니다. 보낼 수 없으면 비웁니다. */
-        void collectInWorld( vector<int32>& outListConnection ) const;
+        /** @brief 서버: 월드에 든 연결을 @p outConnections 에 모읍니다. 보낼 수 없으면 비웁니다. */
+        void collectInWorld( vector<int32>& outConnections ) const;
         /** @brief 서버가 아닌 쪽(붙은 클라이언트)이면 true 입니다. */
         bool isClient() const;
         /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
         [[nodiscard]] bool sendSeaInput( const SeaCrewInput& input );
-        /** @brief 서버: 지난 번 뒤에 받은 선원의 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeSeaInputs( vector<HubSeaCrewInput>& outListInput );
+        /** @brief 서버: 지난 번 뒤에 받은 선원의 조작과 떠났다는 알림을 온 차례대로 @p outInputs 에 옮깁니다. */
+        void takeSeaInputs( vector<HubSeaCrewInput>& outInputs );
 
         /**
          * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터, 0 은 호스트)을 온 차례대로 맡기고 그 번호와 확인 틱을 함께 싣습니다.
-         * @param listInputAck 공격대원마다의 확인 틱(`BossRaidGameModeComponent::makeInputAcks`)입니다. 길이가 공격대원 수입니다.
+         * @param inputAcks 공격대원마다의 확인 틱(`BossRaidGameModeComponent::makeInputAcks`)입니다. 길이가 공격대원 수입니다.
          * @details 자리가 다 찼으면 `BossRaidSnapshot::kNoMember` 를 실어 구경만 하게 한다. 떠난 연결의 자리는 `onPeerLeftWorld` 가 비운다.
          */
-        void sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& listInputAck, bool bFinal );
+        void sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& inputAcks, bool bFinal );
         /** @brief 서버: 공격대원 @p member 를 원격 연결이 맡고 있으면 true 입니다. */
         bool isRaidMemberSeated( int32 member ) const;
         /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. false 의 뜻은 `sendSeaInput` 과 같습니다. */
         [[nodiscard]] bool sendRaidInput( const BossRaidMemberInput& input );
-        /** @brief 서버: 지난 번 뒤에 받은 공격대원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeRaidInputs( vector<HubRaidMemberInput>& outListInput );
+        /** @brief 서버: 지난 번 뒤에 받은 공격대원의 조작을 온 차례대로 @p outInputs 에 옮깁니다. */
+        void takeRaidInputs( vector<HubRaidMemberInput>& outInputs );
 
         /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
         const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
@@ -201,9 +201,9 @@ namespace sw
         optional<AsymmetricHorrorSnapshot> _remoteHorror;
         optional<SeaVoyageSnapshot>        _remoteSea;
         optional<BossRaidSnapshot>         _remoteRaid;
-        vector<HubSeaCrewInput>            _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
-        vector<HubRaidMemberInput>         _listRaidInput; ///< 서버가 아직 꺼내지 않은 공격대원 조작
-        vector<RaidSeat>                   _listRaidSeat;  ///< 서버: 원격 연결이 맡은 공격대원
+        vector<HubSeaCrewInput>            _seaInputs;  ///< 서버가 아직 꺼내지 않은 선원 조작
+        vector<HubRaidMemberInput>         _raidInputs; ///< 서버가 아직 꺼내지 않은 공격대원 조작
+        vector<RaidSeat>                   _raidSeats;  ///< 서버: 원격 연결이 맡은 공격대원
         float32                            _sinceSend;
         uint8                              _bZoneReceived;
     };

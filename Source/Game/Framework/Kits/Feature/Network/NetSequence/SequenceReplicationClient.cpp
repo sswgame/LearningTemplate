@@ -21,7 +21,7 @@
 namespace sw
 {
     SequenceReplicationClient::SequenceReplicationClient()
-        : _listPlay{}
+        : _plays{}
         , _writer{}
         , _pHost{ nullptr }
         , _pManager{ nullptr }
@@ -32,7 +32,7 @@ namespace sw
     {
         _pHost    = pHost;
         _pManager = pManager;
-        _listPlay.clear();
+        _plays.clear();
         if ( pManager != nullptr )
             pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
@@ -41,7 +41,7 @@ namespace sw
     {
         if ( _pHost == nullptr || _pManager == nullptr )
             return;
-        for ( Play& play : _listPlay )
+        for ( Play& play : _plays )
         {
             SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, play._director );
             if ( pPlayer == nullptr || pPlayer->consumeSkipRequest() == false )
@@ -60,7 +60,7 @@ namespace sw
 
     void SequenceReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        _listPlay.clear();
+        _plays.clear();
     }
 
     NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& /*context*/, const SequenceNetStartBody& body )
@@ -90,12 +90,12 @@ namespace sw
             }
         }
         // 같은 디렉터의 옛 재생은 서버가 끝을 먼저 보냈다 — 번호가 같으면 늦은 참가의 다시 보냄이라 바꾼다.
-        VectorUtil::removeIf( _listPlay, [&body]( const Play& play )
+        VectorUtil::removeIf( _plays, [&body]( const Play& play )
         { return play._playID == body._playID; } );
         // 원격 재생이라 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
         if ( pPlayer->playRemote( static_cast<int32>( body._frame ) ) == false )
             return NetHandleResult::Handled; // 데이터 결함 — 플레이어가 오류를 남겼다
-        _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
+        _plays.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
         pPlayer->advance( _pManager->getSubsystem<SceneNetContextSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
         return NetHandleResult::Handled;
     }
@@ -104,14 +104,14 @@ namespace sw
     {
         if ( _pManager == nullptr )
             return NetHandleResult::Handled;
-        for ( size_t index = 0; index < _listPlay.size(); ++index )
+        for ( size_t index = 0; index < _plays.size(); ++index )
         {
-            if ( _listPlay[index]._playID != body._playID )
+            if ( _plays[index]._playID != body._playID )
                 continue;
-            SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
+            SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _plays[index]._director );
             if ( pPlayer != nullptr )
                 (void)pPlayer->skipToEnd(); // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다. 원격 표지는 끝내기가 푼다
-            VectorUtil::removeAt( _listPlay, index );
+            VectorUtil::removeAt( _plays, index );
             break;
         }
         return NetHandleResult::Handled; // 모르는 번호(이 연결 전의 재생 · 거절한 시작)는 할 일이 없다

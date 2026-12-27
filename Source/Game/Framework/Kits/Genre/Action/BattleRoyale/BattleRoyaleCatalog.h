@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<BattleRoyaleZonePhaseDef> _listPhase{};
+        vector<BattleRoyaleZonePhaseDef> _phases{};
         PROPERTY( Min = 0.0 )
         float32 _startRadius{ 0.0f }; ///< 첫 원 반지름(0이면 맵을 덮는 반 대각선)
         PROPERTY( Min = 1 )
@@ -162,7 +162,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "times", Min = 0 )
-        vector<float32> _listTime{}; ///< 판이 시작된 뒤 상자가 떨어지는 시각(초, 오름차순, 속성 `times`)
+        vector<float32> _times{}; ///< 판이 시작된 뒤 상자가 떨어지는 시각(초, 오름차순, 속성 `times`)
         PROPERTY( Name = "table", Required )
         CatalogKey<LootTableDef> _tableID{};
     };
@@ -249,7 +249,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "times", Min = 0 )
-        vector<float32> _listTime{}; ///< 전투 시작 뒤 구역이 잡히는 시각(초, 오름차순)
+        vector<float32> _times{}; ///< 전투 시작 뒤 구역이 잡히는 시각(초, 오름차순)
         PROPERTY( Min = 0.0, Units = s )
         Duration _warning{ Duration::fromSeconds( 4 ) };
         PROPERTY( Min = 0.1, Units = s )
@@ -348,7 +348,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<BattleRoyaleSeasonRewardDef> _listReward{};
+        vector<BattleRoyaleSeasonRewardDef> _rewards{};
         PROPERTY( Required )
         hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
         PROPERTY( Required )
@@ -400,12 +400,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "battleroyale";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<BattleRoyaleCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".battleroyale.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BattleRoyaleCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.battleroyale.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         BattleRoyaleCatalog();
 

@@ -42,15 +42,15 @@ namespace
             return entry;
         }
 
-        static const BoneMaskBoneRow& findRow( const vector<BoneMaskBoneRow>& listRow, const utf8* pBone )
+        static const BoneMaskBoneRow& findRow( const vector<BoneMaskBoneRow>& rows, const utf8* pBone )
         {
-            for ( const BoneMaskBoneRow& row : listRow )
+            for ( const BoneMaskBoneRow& row : rows )
             {
                 if ( row._bone == hashed_string( pBone ) )
                     return row;
             }
             SW_ASSERT( false );
-            return listRow[0];
+            return rows[0];
         }
     };
     using Util = BoneMaskHierarchyTestUtil;
@@ -61,28 +61,28 @@ SW_TEST_CASE( BoneMaskHierarchyTest, RowsShowRuntimeWeightsAndSources )
 {
     const Skeleton       skeleton = Util::makeSkeleton();
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "spine", 0.5f, true ) );
-    mask._listEntry.push_back( Util::makeEntry( "arm", 1.0f, false ) );
+    mask._entryList.push_back( Util::makeEntry( "spine", 0.5f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "arm", 1.0f, false ) );
 
-    vector<BoneMaskBoneRow> listRow;
-    vector<hashed_string>   listMissing;
-    BoneMaskHierarchy::build( skeleton, mask, listRow, listMissing );
-    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( listRow.size() ) );
-    SW_EXPECT_TRUE( listMissing.empty() );
+    vector<BoneMaskBoneRow> rows;
+    vector<hashed_string>   missingList;
+    BoneMaskHierarchy::build( skeleton, mask, rows, missingList );
+    SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( rows.size() ) );
+    SW_EXPECT_TRUE( missingList.empty() );
 
-    vector<float32> listRuntime;
-    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, listRuntime ) );
+    vector<float32> runtimes;
+    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, runtimes ) );
     for ( uint32 boneIndex = 0; boneIndex < 5; ++boneIndex )
     {
-        SW_EXPECT_EQUAL( listRuntime[boneIndex], listRow[boneIndex]._weight );
+        SW_EXPECT_EQUAL( runtimes[boneIndex], rows[boneIndex]._weight );
     }
-    SW_EXPECT_TRUE( Util::findRow( listRow, "root" )._source == BoneMaskWeightSource::None );
-    SW_EXPECT_TRUE( Util::findRow( listRow, "spine" )._source == BoneMaskWeightSource::Subtree );
-    SW_EXPECT_TRUE( Util::findRow( listRow, "arm" )._source == BoneMaskWeightSource::Bone );
+    SW_EXPECT_TRUE( Util::findRow( rows, "root" )._source == BoneMaskWeightSource::None );
+    SW_EXPECT_TRUE( Util::findRow( rows, "spine" )._source == BoneMaskWeightSource::Subtree );
+    SW_EXPECT_TRUE( Util::findRow( rows, "arm" )._source == BoneMaskWeightSource::Bone );
     // 팔의 "bones" 항목은 퍼지지 않는다 — 손은 척추의 값을 물려받는다.
-    SW_EXPECT_TRUE( Util::findRow( listRow, "hand" )._source == BoneMaskWeightSource::Inherited );
-    SW_EXPECT_EQUAL( 0.5f, Util::findRow( listRow, "hand" )._weight );
-    SW_EXPECT_EQUAL( 3u, Util::findRow( listRow, "hand" )._depth );
+    SW_EXPECT_TRUE( Util::findRow( rows, "hand" )._source == BoneMaskWeightSource::Inherited );
+    SW_EXPECT_EQUAL( 0.5f, Util::findRow( rows, "hand" )._weight );
+    SW_EXPECT_EQUAL( 3u, Util::findRow( rows, "hand" )._depth );
 }
 
 // 스켈레톤에 없는 본은 조용히 지우지 않고 이름으로 알린다. 나머지 항목의 가중치는 그대로 보인다.
@@ -90,46 +90,46 @@ SW_TEST_CASE( BoneMaskHierarchyTest, MissingBonesAreListedNotDropped )
 {
     const Skeleton       skeleton = Util::makeSkeleton();
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "tail", 1.0f, true ) );
-    mask._listEntry.push_back( Util::makeEntry( "tail", 0.5f, false ) );
-    mask._listEntry.push_back( Util::makeEntry( "head", 0.25f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "tail", 1.0f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "tail", 0.5f, false ) );
+    mask._entryList.push_back( Util::makeEntry( "head", 0.25f, true ) );
 
-    vector<BoneMaskBoneRow> listRow;
-    vector<hashed_string>   listMissing;
-    BoneMaskHierarchy::build( skeleton, mask, listRow, listMissing );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listMissing.size() ) );
-    SW_EXPECT_TRUE( listMissing[0] == hashed_string( "tail" ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( mask._listEntry.size() ) );
-    SW_EXPECT_EQUAL( 0.25f, Util::findRow( listRow, "head" )._weight );
+    vector<BoneMaskBoneRow> rows;
+    vector<hashed_string>   missingList;
+    BoneMaskHierarchy::build( skeleton, mask, rows, missingList );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( missingList.size() ) );
+    SW_EXPECT_TRUE( missingList[0] == hashed_string( "tail" ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( mask._entryList.size() ) );
+    SW_EXPECT_EQUAL( 0.25f, Util::findRow( rows, "head" )._weight );
 }
 
 // 자손까지 칠하면 그 본의 "bones" 항목을 지우고 "roots" 하나를 둔다. 같은 값을 다시 칠하면 바뀐 것이 없다.
 SW_TEST_CASE( BoneMaskHierarchyTest, PaintSubtreeReplacesTheBoneEntry )
 {
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "arm", 0.2f, false ) );
+    mask._entryList.push_back( Util::makeEntry( "arm", 0.2f, false ) );
     SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, BoneMaskPaintScope::Subtree ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
-    SW_EXPECT_TRUE( mask._listEntry[0]._bPropagate == SW_TRUE );
-    SW_EXPECT_EQUAL( 0.8f, mask._listEntry[0]._weight );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._entryList.size() ) );
+    SW_EXPECT_TRUE( mask._entryList[0]._bPropagate == SW_TRUE );
+    SW_EXPECT_EQUAL( 0.8f, mask._entryList[0]._weight );
     SW_EXPECT_FALSE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, BoneMaskPaintScope::Subtree ) );
     // 범위 밖 값은 묶는다(읽기가 거절하는 값을 저장하지 않는다).
     SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "hand" ), 3.0f, BoneMaskPaintScope::Bone ) );
-    SW_EXPECT_EQUAL( 1.0f, mask._listEntry[1]._weight );
+    SW_EXPECT_EQUAL( 1.0f, mask._entryList[1]._weight );
 }
 
 // 초기화는 그 본의 항목을 모두 지운다. 항목이 하나도 남지 않게 되면 거절한다(로드 오류).
 SW_TEST_CASE( BoneMaskHierarchyTest, ResetKeepsAtLeastOneEntry )
 {
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "spine", 1.0f, true ) );
-    mask._listEntry.push_back( Util::makeEntry( "arm", 0.0f, true ) );
-    mask._listEntry.push_back( Util::makeEntry( "arm", 0.5f, false ) );
+    mask._entryList.push_back( Util::makeEntry( "spine", 1.0f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "arm", 0.0f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "arm", 0.5f, false ) );
     SW_EXPECT_FALSE( BoneMaskHierarchy::resetBone( mask, hashed_string( "head" ) ) );
     SW_EXPECT_TRUE( BoneMaskHierarchy::resetBone( mask, hashed_string( "arm" ) ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._entryList.size() ) );
     SW_EXPECT_FALSE( BoneMaskHierarchy::resetBone( mask, hashed_string( "spine" ) ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( mask._entryList.size() ) );
 }
 
 // 칠한 마스크는 그래프 형식으로 쓰고 다시 읽어도 같은 가중치다(저장 왕복).
@@ -137,7 +137,7 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
 {
     const Skeleton       skeleton = Util::makeSkeleton();
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "spine", 1.0f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "spine", 1.0f, true ) );
     SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "head" ), 0.0f, BoneMaskPaintScope::Subtree ) );
     SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.5f, BoneMaskPaintScope::Bone ) );
 
@@ -152,11 +152,11 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     SW_REQUIRE_TRUE( loaded.assignEntries( params, context ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
-    vector<float32> listBefore;
-    vector<float32> listAfter;
-    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, listBefore ) );
-    SW_REQUIRE_TRUE( loaded.computeBoneWeights( skeleton, listAfter ) );
-    SW_EXPECT_TRUE( listBefore == listAfter );
+    vector<float32> beforeList;
+    vector<float32> afterList;
+    SW_REQUIRE_TRUE( mask.computeBoneWeights( skeleton, beforeList ) );
+    SW_REQUIRE_TRUE( loaded.computeBoneWeights( skeleton, afterList ) );
+    SW_EXPECT_TRUE( beforeList == afterList );
 }
 
 // 파일에서 다시 읽기가 실패해도 지금 항목은 남는다.
@@ -164,10 +164,10 @@ SW_TEST_CASE( BoneMaskHierarchyTest, FailedReloadKeepsTheMask )
 {
     SW_EXPECT_LOG( "AnimationBoneMask.BoneMaskFileCould" );
     AnimationBoneMaskDef mask{};
-    mask._listEntry.push_back( Util::makeEntry( "spine", 1.0f, true ) );
+    mask._entryList.push_back( Util::makeEntry( "spine", 1.0f, true ) );
     SW_EXPECT_FALSE( mask.loadFromAsset( AssetID{ "animation/missing.bonemask.xml" } ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
-    SW_EXPECT_TRUE( mask._listEntry[0]._bone == hashed_string( "spine" ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._entryList.size() ) );
+    SW_EXPECT_TRUE( mask._entryList[0]._bone == hashed_string( "spine" ) );
 }
 
 SW_TEST_FILE_END()

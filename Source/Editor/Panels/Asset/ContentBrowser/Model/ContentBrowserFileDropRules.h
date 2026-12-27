@@ -35,9 +35,9 @@ namespace sw::editor
     /** @brief 받는 규칙입니다. 값은 설정(`EditorToolDefaults`)과 임포트 종류 표에서 온다 — 대신 쓰는 기본값은 없다. */
     struct ContentBrowserFileDropRules
     {
-        vector<string> _listExtension{}; ///< 받는 확장자(`.png` — 대소문자 무시)
-        uint64         _maxBytes{ 0 };   ///< 한 파일의 최대 바이트
-        uint32         _maxCount{ 0 };   ///< 한 번에 받는 최대 파일 수
+        vector<string> _extensions{};  ///< 받는 확장자(`.png` — 대소문자 무시)
+        uint64         _maxBytes{ 0 }; ///< 한 파일의 최대 바이트
+        uint32         _maxCount{ 0 }; ///< 한 번에 받는 최대 파일 수
     };
 
     /** @brief 거른 파일 하나입니다. */
@@ -53,16 +53,16 @@ namespace sw::editor
      */
     struct ContentBrowserFileDropPlan
     {
-        vector<AbsolutePath>               _listImport{};
-        vector<ContentBrowserRejectedFile> _listRejected{};
+        vector<AbsolutePath>               _imports{};
+        vector<ContentBrowserRejectedFile> _rejectedList{};
 
         /**
-         * @brief @p listFile 을 @p rules 로 판정해 @p outPlan 을 채웁니다(비우고 채운다). 디스크를 보지 않는다.
+         * @brief @p files 을 @p rules 로 판정해 @p outPlan 을 채웁니다(비우고 채운다). 디스크를 보지 않는다.
          * @details 검사 순서: 절대 경로 → `..` 성분 → 일반 파일 → 확장자 → 크기 → 개수(받은 수가 한도에 닿으면 뒤는 `TooMany`). 같은 경로가 두 번 오면 한 번만 받는다.
          */
-        static void make( const vector<ContentBrowserDroppedFile>& listFile, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan );
+        static void make( const vector<ContentBrowserDroppedFile>& files, const ContentBrowserFileDropRules& rules, ContentBrowserFileDropPlan& outPlan );
         /** @brief 경로들의 디스크 정보를 모읍니다(구분자를 `/` 로 맞추고 일반 파일인지 · 크기를 읽는다). 판정은 `make` 가 한다. */
-        static void collectDroppedFiles( const vector<string>& listPath, vector<ContentBrowserDroppedFile>& outListFile );
+        static void collectDroppedFiles( const vector<string>& paths, vector<ContentBrowserDroppedFile>& outFiles );
         /** @brief 거른 까닭의 영어 한 줄입니다(로그 · 상태 줄). */
         static const utf8* describeRejection( ContentBrowserFileDropRejection reason );
     };

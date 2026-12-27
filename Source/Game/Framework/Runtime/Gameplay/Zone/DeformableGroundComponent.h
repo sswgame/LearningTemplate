@@ -41,9 +41,9 @@ namespace sw
         [[nodiscard]] uint32 findCell( float32 x, float32 z ) const;
         uint32               getCellCount() const { return _columnCount * _rowCount; }
         /** @brief 반지름 @p radius 안의 칸을 @p carveDepth (cm) 까지 팝니다(더 깊은 칸은 그대로). 덜 파였던(절반 미만) 칸을 판 수를 돌려줍니다 — 새 눈을 헤칠 때만 가루가 인다. */
-        uint32 carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const;
+        uint32 carve( vector<uint8>& inoutCellDepths, float32 x, float32 z, float32 radius, uint8 carveDepth ) const;
         /** @brief 모든 칸을 @p amount (cm) 만큼 되메웁니다. */
-        static void refill( vector<uint8>& inoutListCellDepth, uint8 amount );
+        static void refill( vector<uint8>& inoutCellDepths, uint8 amount );
         /** @brief 남은 깊이 @p remaining (m) 의 걷는 속도 계수입니다. 0 이면 1, @p fullDepth 이상이면 @p minScale. */
         [[nodiscard]] static float32 computeMoveScale( float32 remaining, float32 fullDepth, float32 minScale );
     };
@@ -113,11 +113,11 @@ namespace sw
         TimeCatchUpPort<DeformableGroundComponent> _catchUpPort{ *this };
 
         PROPERTY( RuntimeState, Category = "Deep Ground", DisplayName = "Cell Depth", Tooltip = "Runtime: dug depth per cell in centimetres" )
-        vector<uint8> _listCellDepth;
+        vector<uint8> _cellDepths;
         PROPERTY( RuntimeState, Category = "Deep Ground", DisplayName = "Refill Carry", Tooltip = "Runtime: refill not yet applied", Units = m )
         float32 _refillCarry{ 0.0f };
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged; ///< 틱마다 태그 색인의 답을 받는 버퍼(용량 재사용)
+        vector<GameObject*> _taggedList; ///< 틱마다 태그 색인의 답을 받는 버퍼(용량 재사용)
         PROPERTY( Transient )
         float32 _pendingStep{ 0.0f };
         PROPERTY( Transient )

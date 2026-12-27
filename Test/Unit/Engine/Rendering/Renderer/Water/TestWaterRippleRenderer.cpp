@@ -28,10 +28,10 @@ namespace
         static constexpr float32 kStep     = 1.0f / 60.0f;
 
         /** @brief 격자 밖은 0 인 높이입니다(셰이더의 loadPrevious 와 같다). */
-        static float32 load( const vector<float32>& listHeight, int32 x, int32 z )
+        static float32 load( const vector<float32>& heights, int32 x, int32 z )
         {
             const bool bInside = x >= 0 && z >= 0 && x < kGridSize && z < kGridSize;
-            return bInside ? listHeight[static_cast<size_t>( z * kGridSize + x )] : 0.0f;
+            return bInside ? heights[static_cast<size_t>( z * kGridSize + x )] : 0.0f;
         }
 
         /** @brief 항적 원천 하나입니다. */
@@ -67,11 +67,11 @@ namespace
             const float32     keep        = MathUtil::exp( -WaterRippleRenderer::kHeightDamping * deltaTime );
             const int32       pressSteps  = static_cast<int32>( rate );
             const size_t      texelCount  = static_cast<size_t>( kPressGridSize * kPressGridSize );
-            vector<float32>   listHeight( texelCount, 0.0f );
-            vector<float32>   listVelocity( texelCount, 0.0f );
-            vector<float32>   listNext( texelCount, 0.0f );
-            const auto        loadHeight = [&listHeight]( int32 x, int32 z )
-            { return x >= 0 && z >= 0 && x < kPressGridSize && z < kPressGridSize ? listHeight[static_cast<size_t>( z * kPressGridSize + x )] : 0.0f; };
+            vector<float32>   heights( texelCount, 0.0f );
+            vector<float32>   velocities( texelCount, 0.0f );
+            vector<float32>   nextList( texelCount, 0.0f );
+            const auto        loadHeight = [&heights]( int32 x, int32 z )
+            { return x >= 0 && z >= 0 && x < kPressGridSize && z < kPressGridSize ? heights[static_cast<size_t>( z * kPressGridSize + x )] : 0.0f; };
             PressResult result;
             for ( int32 step = 1; step <= pressSteps + pressSteps / 2; ++step )
             {
@@ -82,8 +82,8 @@ namespace
                     {
                         const size_t  index       = static_cast<size_t>( z * kPressGridSize + x );
                         const float32 neighborSum = loadHeight( x + 1, z ) + loadHeight( x - 1, z ) + loadHeight( x, z + 1 ) + loadHeight( x, z - 1 );
-                        float32       velocity    = WaterRippleMath::stepVelocity( listVelocity[index], listHeight[index], neighborSum, propagation, deltaTime, keep );
-                        float32       height      = WaterRippleMath::stepHeight( listHeight[index], velocity, deltaTime, keep );
+                        float32       velocity    = WaterRippleMath::stepVelocity( velocities[index], heights[index], neighborSum, propagation, deltaTime, keep );
+                        float32       height      = WaterRippleMath::stepHeight( heights[index], velocity, deltaTime, keep );
                         if ( step <= pressSteps )
                         {
                             const float32 offsetX       = ( static_cast<float32>( x - kPressGridSize / 2 ) + 0.5f ) * kTexel - sourceX;
@@ -95,14 +95,14 @@ namespace
                         }
                         const float32 edgeFade = WaterRippleMath::computeEdgeFade( static_cast<float32>( x ), static_cast<float32>( z ), static_cast<float32>( kPressGridSize ) );
                         const float32 edgeKeep = MathUtil::pow( edgeFade, deltaTime * shadermath::kWaterRippleEdgeReferenceRate );
-                        listNext[index]        = height * edgeKeep;
-                        listVelocity[index]    = velocity * edgeKeep; // 이웃은 높이만 읽으므로 속도는 제자리에 쓴다
-                        result._lowest         = MathUtil::min( result._lowest, listNext[index] );
+                        nextList[index]        = height * edgeKeep;
+                        velocities[index]    = velocity * edgeKeep; // 이웃은 높이만 읽으므로 속도는 제자리에 쓴다
+                        result._lowest         = MathUtil::min( result._lowest, nextList[index] );
                     }
                 }
-                listHeight = listNext;
+                heights = nextList;
             }
-            for ( const float32 height : listHeight )
+            for ( const float32 height : heights )
             {
                 result._leftover = MathUtil::max( result._leftover, MathUtil::abs( height ) );
             }
@@ -121,8 +121,8 @@ namespace
         /** @brief 렌더러의 한 프레임(걸음 정하기 → 올리기 → 디스패치)입니다. 무효 @p pipeline 은 PSO 준비 전이다. */
         static void runFrame( WaterRippleRenderer& renderer, test::FakeRHIDevice& device, const ComputePipeline& pipeline, const IdentityToken& scene, float32 sourceX, float32 time )
         {
-            const vector<WaterWakeDrawData> listSource{ makeSource( sourceX ) };
-            renderer.beginFrame( listSource, scene, float3{}, time, true );
+            const vector<WaterWakeDrawData> sources{ makeSource( sourceX ) };
+            renderer.beginFrame( sources, scene, float3{}, time, true );
             {
                 const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
                 renderer.prepareFrame( phase );
@@ -170,11 +170,11 @@ SW_TEST_CASE( WaterRippleMathTest, StepKeepsFlatWaterFlatAndStaysBounded )
     SW_EXPECT_NEAR( 0.0f, WaterRippleMath::stepHeight( 1.0f, fallVelocity, Util::kStep, 1.0f ), 1.0e-5f );
 
     const size_t    texelCount = static_cast<size_t>( Util::kGridSize * Util::kGridSize );
-    vector<float32> listHeight( texelCount, 0.0f );
-    vector<float32> listVelocity( texelCount, 0.0f );
-    vector<float32> listNext( texelCount, 0.0f );
+    vector<float32> heights( texelCount, 0.0f );
+    vector<float32> velocities( texelCount, 0.0f );
+    vector<float32> nextList( texelCount, 0.0f );
     const size_t    center  = static_cast<size_t>( ( Util::kGridSize / 2 ) * Util::kGridSize + Util::kGridSize / 2 );
-    listHeight[center]      = -1.0f;
+    heights[center]      = -1.0f;
     float32 largestEver     = 0.0f;
     for ( int32 step = 0; step < 240; ++step )
     {
@@ -183,18 +183,18 @@ SW_TEST_CASE( WaterRippleMathTest, StepKeepsFlatWaterFlatAndStaysBounded )
             for ( int32 x = 0; x < Util::kGridSize; ++x )
             {
                 const size_t  index       = static_cast<size_t>( z * Util::kGridSize + x );
-                const float32 neighborSum = Util::load( listHeight, x + 1, z ) + Util::load( listHeight, x - 1, z ) + Util::load( listHeight, x, z + 1 ) + Util::load( listHeight, x, z - 1 );
-                listVelocity[index]       = WaterRippleMath::stepVelocity( listVelocity[index], listHeight[index], neighborSum, shadermath::kWaterRippleMaxPropagation, Util::kStep, 0.99f );
-                listNext[index]           = WaterRippleMath::stepHeight( listHeight[index], listVelocity[index], Util::kStep, 0.99f );
-                largestEver               = MathUtil::max( largestEver, MathUtil::abs( listNext[index] ) );
+                const float32 neighborSum = Util::load( heights, x + 1, z ) + Util::load( heights, x - 1, z ) + Util::load( heights, x, z + 1 ) + Util::load( heights, x, z - 1 );
+                velocities[index]       = WaterRippleMath::stepVelocity( velocities[index], heights[index], neighborSum, shadermath::kWaterRippleMaxPropagation, Util::kStep, 0.99f );
+                nextList[index]           = WaterRippleMath::stepHeight( heights[index], velocities[index], Util::kStep, 0.99f );
+                largestEver               = MathUtil::max( largestEver, MathUtil::abs( nextList[index] ) );
             }
         }
-        listHeight = listNext;
+        heights = nextList;
     }
     SW_EXPECT_TRUE( largestEver <= 1.0f + 1.0e-4f );
     // 감쇠(걸음마다 0.99)로 가라앉는다.
     float32 largestLast = 0.0f;
-    for ( const float32 height : listHeight )
+    for ( const float32 height : heights )
     {
         largestLast = MathUtil::max( largestLast, MathUtil::abs( height ) );
     }
@@ -242,20 +242,20 @@ SW_TEST_CASE( WaterRippleRendererTest, StepIsPlannedOnlyForMovingSources )
 {
     WaterRippleRenderer       renderer;
     const IdentityToken       scene = IdentityToken::make();
-    vector<WaterWakeDrawData> listSource{ Util::makeSource( 0.0f ) };
-    renderer.beginFrame( listSource, scene, float3{}, Util::kStep, true );
+    vector<WaterWakeDrawData> sources{ Util::makeSource( 0.0f ) };
+    renderer.beginFrame( sources, scene, float3{}, Util::kStep, true );
     SW_EXPECT_EQUAL( 0u, renderer.getSourceCount() ); // 지난 자리가 없다
 
-    listSource[0] = Util::makeSource( 0.05f ); // 한 걸음에 0.05 m = 3 m/s
-    renderer.beginFrame( listSource, scene, float3{}, 2.0f * Util::kStep, true );
+    sources[0] = Util::makeSource( 0.05f ); // 한 걸음에 0.05 m = 3 m/s
+    renderer.beginFrame( sources, scene, float3{}, 2.0f * Util::kStep, true );
     SW_EXPECT_EQUAL( 1u, renderer.getSourceCount() );
     // 텍스처에 아직 값이 없다 — 물 셰이더가 읽지 않게 창이 0 이다.
     SW_EXPECT_NEAR( 0.0f, renderer.makeShaderParams()._w, 1.0e-6f );
     SW_EXPECT_NULL( renderer.findLayerTexture() );
     SW_EXPECT_EQUAL( uint64{ 0 }, renderer.getStepCount().get() );
 
-    listSource[0] = Util::makeSource( 0.1f );
-    renderer.beginFrame( listSource, scene, float3{}, 3.0f * Util::kStep, false );
+    sources[0] = Util::makeSource( 0.1f );
+    renderer.beginFrame( sources, scene, float3{}, 3.0f * Util::kStep, false );
     SW_EXPECT_EQUAL( 0u, renderer.getSourceCount() );
 }
 
@@ -324,8 +324,8 @@ SW_TEST_CASE( WaterRippleRendererTest, DroppedStepRestartsTheLayer )
     SW_REQUIRE_TRUE( renderer.makeShaderParams()._w == 1.0f );
 
     Util::runFrame( renderer, device, ComputePipeline{}, scene, 0.1f, 3.0f * Util::kStep );
-    const vector<WaterWakeDrawData> listSource{ Util::makeSource( 0.15f ) };
-    renderer.beginFrame( listSource, scene, float3{}, 4.0f * Util::kStep, true );
+    const vector<WaterWakeDrawData> sources{ Util::makeSource( 0.15f ) };
+    renderer.beginFrame( sources, scene, float3{}, 4.0f * Util::kStep, true );
     SW_EXPECT_NEAR( 0.0f, renderer.makeShaderParams()._w, 1.0e-6f );
     renderer.release( &device );
 }

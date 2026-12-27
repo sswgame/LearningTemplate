@@ -193,10 +193,10 @@ namespace
         ServerDirectoryServiceResult finishOne()
         {
             poll();
-            vector<ServerDirectoryCompletion> listCompletion;
-            _service.takeCompletions( listCompletion );
-            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
-            return listCompletion.empty() ? ServerDirectoryResult::Count : listCompletion.back()._result;
+            vector<ServerDirectoryCompletion> completions;
+            _service.takeCompletions( completions );
+            SW_EXPECT_EQUAL( size_t( 1 ), completions.size() );
+            return completions.empty() ? ServerDirectoryResult::Count : completions.back()._result;
         }
 
         ServerDirectoryServiceResult setMaintenance( const MaintenanceSpan& window )
@@ -255,16 +255,16 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ListServersSkipsStale )
     DirectoryServiceFixture rig;
     rig.startServer( ServerState::Open, 25 );
 
-    vector<ServerListEntry> listEntry;
-    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryError::kUnknownType ) );
-    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow, listEntry ) == ServerDirectoryResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( uint8( 25 ), listEntry[0]._fillPercent );
-    SW_EXPECT_EQUAL( string( "kr" ), listEntry[0]._region );
+    vector<ServerListEntry> entries;
+    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, entries ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow, entries ) == ServerDirectoryResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
+    SW_EXPECT_EQUAL( uint8( 25 ), entries[0]._fillPercent );
+    SW_EXPECT_EQUAL( string( "kr" ), entries[0]._region );
 
-    listEntry.clear();
-    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow + Duration::fromMilliseconds( 60000 ), listEntry ) == ServerDirectoryResult::Ok );
-    SW_EXPECT_TRUE( listEntry.empty() );
+    entries.clear();
+    SW_EXPECT_TRUE( rig._service.listServers( "game", kNow + Duration::fromMilliseconds( 60000 ), entries ) == ServerDirectoryResult::Ok );
+    SW_EXPECT_TRUE( entries.empty() );
 }
 
 /** @brief [ServerDirectoryLogicTest] 점검: 쓰기 뒤 다시 읽어 막는다. 끝 시각과 안내 키를 주고, 범위 밖 종류와 기간 밖은 막지 않으며, 지우면 풀린다 */
@@ -304,7 +304,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AllowedAccountPassesMaintenance )
     SW_EXPECT_TRUE( rig.assign( kTester, makeAssignment() ) == ServerDirectoryResult::NoServer ); // 점검이 걸리지 않았으면 점검 서버는 후보가 아니다
 
     MaintenanceSpan window = makeSpan( MaintenanceSpan::kScopeAll );
-    window._listAllowedAccount.push_back( kTester );
+    window._allowedAccounts.push_back( kTester );
     SW_REQUIRE_TRUE( rig.setMaintenance( window ) == ServerDirectoryResult::Ok );
     rig.update( kNow );
 
@@ -321,7 +321,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, InvalidChangesTouchNothing )
     SW_EXPECT_TRUE( rig.setMaintenance( makeSpan( "Bad.Scope" ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.setMaintenance( makeSpan( "game", UnixMilliseconds{ 10 }, UnixMilliseconds{ 10 } ) ).hasError( OnlineError::kInvalidRequest ) );
     MaintenanceSpan tooMany = makeSpan();
-    tooMany._listAllowedAccount.assign( static_cast<size_t>( ServerDirectoryLimit::kMaxAllowedAccountCount ) + 1, kPlayer );
+    tooMany._allowedAccounts.assign( static_cast<size_t>( ServerDirectoryLimit::kMaxAllowedAccountCount ) + 1, kPlayer );
     SW_EXPECT_TRUE( rig.setMaintenance( tooMany ).hasError( OnlineError::kInvalidRequest ) );
     rig._service.clearMaintenance( "Bad.Scope", makeGM(), "memo", kNow, 1 );
     SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kInvalidRequest ) );
@@ -348,10 +348,10 @@ SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
     rig._service.removeAnnouncement( 9, makeGM(), kNow, 3 );
     SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
 
-    vector<ServiceAuditEntry> listEntry;
+    vector<ServiceAuditEntry> entries;
     string                    nextCursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( size_t( 2 ), listEntry.size() ); // 찾지 못한 지우기는 기록하지 않는다
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 2 ), entries.size() ); // 찾지 못한 지우기는 기록하지 않는다
 }
 
 /** @brief [ServerDirectoryLogicTest] 운영자 권한: 가드가 거절하거나 없는 변경은 Forbidden 이고 표를 건드리지 않으며 거절 감사 줄(`<동작>.denied`)을 남긴다. 운영자는 통과한다 */
@@ -374,10 +374,10 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     control.removeAnnouncement( 4, stranger, now, 4 );
     control.removeAnnouncement( 5, stranger, now, ServiceControlCompletion::kUntrackedRequest ); // 답할 호출이 없으니 완료로 나오지 않는다
     rig.poll();
-    vector<ServiceControlCompletion> listCompletion;
-    control.pollControlCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    for ( const ServiceControlCompletion& completion : listCompletion )
+    vector<ServiceControlCompletion> completions;
+    control.pollControlCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 2 ), completions.size() );
+    for ( const ServiceControlCompletion& completion : completions )
     {
         SW_EXPECT_EQUAL( OnlineError::kForbidden, completion._errorCode );
     }
@@ -386,14 +386,14 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getMaintenanceTable(), "game", record ) == ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getAnnouncementTable(), ServiceKeyUtil::makeHex64( 4 ), record ) == ServiceStoreResult::NotFound );
 
-    vector<ServiceAuditEntry> listEntry;
+    vector<ServiceAuditEntry> entries;
     string                    nextCursor;
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 5 ), listEntry.size() );
-    const auto countAction = [&listEntry]( string_view action )
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 5 ), entries.size() );
+    const auto countAction = [&entries]( string_view action )
     {
         int32 count = 0;
-        for ( const ServiceAuditEntry& entry : listEntry )
+        for ( const ServiceAuditEntry& entry : entries )
         {
             if ( entry._action == action )
                 ++count;
@@ -404,7 +404,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_EQUAL( 1, countAction( "sd.notice.post.denied" ) );
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.clear.denied" ) );
     SW_EXPECT_EQUAL( 2, countAction( "sd.notice.remove.denied" ) );
-    for ( const ServiceAuditEntry& entry : listEntry )
+    for ( const ServiceAuditEntry& entry : entries )
     {
         SW_EXPECT_EQUAL( ServiceAuditLog::makeOperatorInstigator( kStranger ), entry._instigator );
     }
@@ -413,9 +413,9 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_REQUIRE_TRUE( rig.setMaintenance( makeSpan() ) == ServerDirectoryResult::Ok );
     rig.update( kNow );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
-    listEntry.clear();
-    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 6 ), listEntry.size() ); // 거절 다섯에 이 쓰기 하나
+    entries.clear();
+    SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, entries, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 6 ), entries.size() ); // 거절 다섯에 이 쓰기 하나
     SW_EXPECT_EQUAL( 1, countAction( "sd.maintenance.set" ) );
 }
 
@@ -493,7 +493,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceRejectsDirectGameConnects )
     SW_EXPECT_TRUE( admission.isAccepted( kPlayer ) ); // 다른 종류의 점검이다
 
     MaintenanceSpan window = makeSpan( "game" );
-    window._listAllowedAccount.push_back( kTester );
+    window._allowedAccounts.push_back( kTester );
     rig.writeMaintenanceDirectly( window );
     rig._service.notifyChanged();
     rig.update( kNow + Duration::fromMilliseconds( 2 ) );
@@ -519,7 +519,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
     {
         DirectoryServiceFixture rig;
         MaintenanceSpan         window = makeSpan( "game" );
-        window._listAllowedAccount.push_back( kTester );
+        window._allowedAccounts.push_back( kTester );
         rig.writeMaintenanceDirectly( window );
         SW_REQUIRE_TRUE( rig._service.loadNow( kNow, Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 10000 ) ) ) );
         const IConnectAdmission& admission = rig._service.getConnectAdmission();
@@ -564,11 +564,11 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StatusShowsActiveByPriority )
     rig.update( kNow );
 
     const ServerDirectoryStatus status = rig._service.makeStatus( kNow );
-    SW_REQUIRE_EQUAL( size_t( 2 ), status._listAnnouncement.size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), status._listAnnouncement[0]._announcementID );
-    SW_EXPECT_EQUAL( uint64( 1 ), status._listAnnouncement[1]._announcementID );
-    SW_REQUIRE_EQUAL( size_t( 1 ), status._listMaintenance.size() );
-    SW_EXPECT_EQUAL( string( "game" ), status._listMaintenance[0]._scope );
+    SW_REQUIRE_EQUAL( size_t( 2 ), status._announcements.size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), status._announcements[0]._announcementID );
+    SW_EXPECT_EQUAL( uint64( 1 ), status._announcements[1]._announcementID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), status._maintenances.size() );
+    SW_EXPECT_EQUAL( string( "game" ), status._maintenances[0]._scope );
 }
 
 /** @brief [ServerDirectoryLogicTest] 바뀜 표시: 처음 읽은 빈 상태는 알리지 않고, 변경과 기간 경계에서 한 번씩 켜지며 읽으면 꺼진다 */
@@ -647,12 +647,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     control.clearMaintenance( "game", makeGM(), "memo", now, 15 );
     rig.poll();
 
-    vector<ServiceControlCompletion> listCompletion;
-    control.pollControlCompletions( listCompletion );
-    SW_REQUIRE_EQUAL( size_t( 5 ), listCompletion.size() );
-    const auto getErrorOf = [&listCompletion]( uint64 requestTag ) -> uint16
+    vector<ServiceControlCompletion> completions;
+    control.pollControlCompletions( completions );
+    SW_REQUIRE_EQUAL( size_t( 5 ), completions.size() );
+    const auto getErrorOf = [&completions]( uint64 requestTag ) -> uint16
     {
-        for ( const ServiceControlCompletion& completion : listCompletion )
+        for ( const ServiceControlCompletion& completion : completions )
         {
             if ( completion._requestTag == requestTag )
                 return completion._errorCode;
@@ -667,10 +667,10 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
 
     rig.update( kNow );
     const ServerDirectoryStatus status = rig._service.makeStatus( now );
-    SW_REQUIRE_EQUAL( size_t( 1 ), status._listAnnouncement.size() );
-    SW_EXPECT_EQUAL( string( "literal" ), status._listAnnouncement[0]._text );
-    SW_EXPECT_EQUAL( 2, status._listAnnouncement[0]._priority );
-    SW_EXPECT_EQUAL( SW_TRUE, status._listAnnouncement[0]._bLiteralText );
+    SW_REQUIRE_EQUAL( size_t( 1 ), status._announcements.size() );
+    SW_EXPECT_EQUAL( string( "literal" ), status._announcements[0]._text );
+    SW_EXPECT_EQUAL( 2, status._announcements[0]._priority );
+    SW_EXPECT_EQUAL( SW_TRUE, status._announcements[0]._bLiteralText );
     SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 

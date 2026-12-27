@@ -90,7 +90,7 @@ namespace sw
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 절대 자리(m, 비트 그대로 — `MMONetObject::_position`)
 
         PROPERTY( MaxCount = NetMMOLimit::kMaxStateBytes, Min = 0, Max = 255 )
-        vector<uint8> _listState{}; ///< `MMONetObject::_listState`
+        vector<uint8> _states{}; ///< `MMONetObject::_states`
     };
 
     /** @brief 새로 보임 메시지(`NetMMOMessage::Enter`)의 복제 객체 하나입니다 — 갱신 항목에 타입 · 정적 id 가 붙는다. */
@@ -118,7 +118,7 @@ namespace sw
         uint32 _tick{ 0 }; ///< 서버 틱
 
         PROPERTY( MaxCount = NetMMOLimit::kMaxEnterCount )
-        vector<MMONetObjectEnterEntry> _listNetObject{};
+        vector<MMONetObjectEnterEntry> _netObjects{};
     };
 
     REFLECT()
@@ -127,7 +127,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( MaxCount = NetMMOLimit::kMaxLeaveCount )
-        vector<uint32> _listNetObjectID{};
+        vector<uint32> _netObjectIDs{};
     };
 
     REFLECT()
@@ -139,7 +139,7 @@ namespace sw
         uint32 _tick{ 0 }; ///< 서버 틱
 
         PROPERTY( MaxCount = NetMMOLimit::kMaxUpdateCount )
-        vector<MMONetObjectUpdateEntry> _listNetObject{};
+        vector<MMONetObjectUpdateEntry> _netObjects{};
     };
 
     /** @brief MMO 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
@@ -164,7 +164,7 @@ namespace sw
     struct MMONetObject
     {
         NetObjectTypeID  _typeID;
-        vector<uint8>    _listState{};
+        vector<uint8>    _states{};
         AbsolutePosition _position{}; ///< 절대 — 서버와 클라이언트의 월드 원점이 다르다. 씬에 놓을 때 `WorldOrigin::toLocal` 로 옮긴다
         uint32           _netObjectID{ 0 };
         float32          _importance{ 1.0f };          ///< 보스와 다른 플레이어는 크게 잡는다
@@ -286,9 +286,9 @@ namespace sw
 
         /**
          * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
-         * @param outListSource 비우고 채웁니다.
+         * @param outSources 비우고 채웁니다.
          */
-        void collectStreamingSources( vector<StreamingSource>& outListSource ) const;
+        void collectStreamingSources( vector<StreamingSource>& outSources ) const;
         /**
          * @brief 서버의 월드 스트리밍 원점을 관찰자 소스로 정합니다(`collectStreamingSources` → `SceneStreamingSubsystem::setExternalSources`). 서버 게임 코드가 틱마다 `update` 뒤에 부릅니다.
          * @details 원점은 이번 틱의 관찰자 위치(`update` 가 반영한 뒤)여야 한다. 관찰자가 없으면 빈 목록을 넣는다 — 아무 셀도 원하지 않는다(카메라 원점으로 돌아가지 않는다).
@@ -305,15 +305,15 @@ namespace sw
     private:
         struct VisibleEntry
         {
-            vector<uint8> _listSentState{};     ///< 클라이언트가 가진 것으로 확인된 상태. 새로 보임과 확인된 갱신이 해당한다
-            vector<uint8> _listInFlightState{}; ///< 보냈지만 아직 확인되지 않은 갱신의 상태
+            vector<uint8> _sentStates{};     ///< 클라이언트가 가진 것으로 확인된 상태. 새로 보임과 확인된 갱신이 해당한다
+            vector<uint8> _inFlightStates{}; ///< 보냈지만 아직 확인되지 않은 갱신의 상태
             uint32        _inFlightTick{ 0 };
             uint8         _bInFlight{ SW_FALSE };
         };
 
         struct Observer
         {
-            unordered_map<uint32, VisibleEntry> _mapVisible{};
+            unordered_map<uint32, VisibleEntry> _visibleMap{};
             NetPrioritizer                      _prioritizer{};  ///< 보이는 복제 객체마다 쌓인 우선도
             KeyedRingBuffer<uint8>              _updateResult{}; ///< 판정이 난 갱신 틱. 값이 `SW_TRUE` 면 전달, `SW_FALSE` 면 잃음이다. 항목이 없으면 아직 판정이 없다
             uint32                              _netObjectID{ 0 };
@@ -334,12 +334,12 @@ namespace sw
                 const MMONetObject* _pNetObject{ nullptr };
             };
 
-            vector<uint32>              _listLeave{};
-            vector<SlotHandle>          _listNear{};    ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
-            vector<EnterCandidate>      _listRank{};    ///< (거리, id) 순
-            vector<uint32>              _listOrder{};   ///< 쌓인 우선도 순서
-            vector<const MMONetObject*> _listSent{};    ///< 이번 갱신 메시지에 실은 복제 객체
-            vector<const MMONetObject*> _listEnter{};   ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
+            vector<uint32>              _leaves{};
+            vector<SlotHandle>          _nearList{};    ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
+            vector<EnterCandidate>      _ranks{};       ///< (거리, id) 순
+            vector<uint32>              _orders{};      ///< 쌓인 우선도 순서
+            vector<const MMONetObject*> _sentList{};    ///< 이번 갱신 메시지에 실은 복제 객체
+            vector<const MMONetObject*> _enters{};      ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
             MMONetObjectUpdateEntry     _updateEntry{}; ///< 갱신 후보를 예산에 대 보는 항목. 못 실은 후보마다 상태 버퍼를 할당하지 않는다
             NetMessageWriter            _messageWriter{};
             uint64                      _sentUpdateCount{ 0 }; ///< 이번 update 에서 이 스크래치를 쓴 스레드가 보낸 갱신 수. update 가 끝나면 합산한다
@@ -349,25 +349,25 @@ namespace sw
         /** @brief 그 관찰자가 본 것 · 보낸 것을 잊습니다. */
         void clearVisible( int32 connectionID );
         void updateObserver( int32 connectionID, Observer& observer, float32 deltaTime, ObserverScratch& scratch );
-        /** @brief 보이지 않게 된 복제 객체를 조각나지 않는 크기(`NetConnection::kMaxSingleMessageSize`)로 쪼개 보내고, 보낸 것만 보이는 목록에서 뺍니다. 못 보낸 복제 객체가 시작하는 `_listLeave` 의 인덱스를 반환합니다. */
+        /** @brief 보이지 않게 된 복제 객체를 조각나지 않는 크기(`NetConnection::kMaxSingleMessageSize`)로 쪼개 보내고, 보낸 것만 보이는 목록에서 뺍니다. 못 보낸 복제 객체가 시작하는 `_leaves` 의 인덱스를 반환합니다. */
         size_t sendLeaves( int32 connectionID, Observer& observer, ObserverScratch& scratch );
         /**
          * @brief 들어오는 반경 안(과 항상 보이는) 복제 객체 중 아직 안 보이는 것을 가까운 것부터 신뢰 메시지 하나로 묶어 보냅니다.
          * @details 틱마다 `_maxEnterPerTick` 과 신뢰 메시지 크기가 상한이다. 전송이 받아들여진 것만 보이는 목록에 넣는다.
          */
         void sendEnters( int32 connectionID, Observer& observer, const float3& center, ObserverScratch& scratch );
-        /** @brief 보이는 복제 객체의 우선도를 쌓고 틱 예산 안에서 큰 것부터 비신뢰 갱신으로 보냅니다. `_listLeave` 의 @p pendingLeaveIndex 뒤(못 보낸 사라짐)는 건너뜁니다. */
+        /** @brief 보이는 복제 객체의 우선도를 쌓고 틱 예산 안에서 큰 것부터 비신뢰 갱신으로 보냅니다. `_leaves` 의 @p pendingLeaveIndex 뒤(못 보낸 사라짐)는 건너뜁니다. */
         void sendUpdates( int32 connectionID, Observer& observer, const float3& center, size_t pendingLeaveIndex, float32 deltaTime, ObserverScratch& scratch );
         /** @brief 판정을 기다리는 갱신을 판정 테이블로 정리합니다. 전달됐으면 확인된 상태로 옮기고, 잃었으면 우선도를 되돌립니다(`NetPrioritizer::resolveSend`). */
         void                resolveInFlightUpdates( Observer& observer ) const;
         const MMONetObject& getNetObject( uint32 netObjectID ) const;
 
     private:
-        unordered_map<uint32, MMONetObject> _mapNetObject;
-        unordered_set<uint32>               _uniqueAlwaysRelevant; ///< `_bAlwaysRelevant` 인 복제 객체 id. `setNetObject` · `removeNetObject` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
+        unordered_map<uint32, MMONetObject> _netObjectMap;
+        unordered_set<uint32>               _alwaysRelevantSet; ///< `_bAlwaysRelevant` 인 복제 객체 id. `setNetObject` · `removeNetObject` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
         NetConnectionTable<Observer>        _observerTable;
-        NetInterestGrid                     _interest;          ///< 복제 객체 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
-        vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
+        NetInterestGrid                     _interest;       ///< 복제 객체 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
+        vector<StreamingSource>             _scratchSources; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
         MMOReplicatorDesc                   _settings;
         IMMOInterestPolicy                  _defaultPolicy;
         INetPeers*                          _pHost;
@@ -478,7 +478,7 @@ namespace sw
         NetHandleResult receive( NetMMOMessage::Update, const NetMessageContext& context, const MMOUpdateBody& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 보이던 복제 객체와 보류한 복제 객체를 비우며, 새로 보임부터 다시 받습니다. */
         void onWorldOpened( uint32 generation ) override;
-        void pollEvents( vector<MMOClientEvent>& outListEvent );
+        void pollEvents( vector<MMOClientEvent>& outEvents );
 
         /**
          * @brief 클라이언트 월드를 겁니다. 건 뒤로 새로 보인 복제 객체는 제 셀이 다 오르고(동적) 셀 오브젝트가 드러날 때까지(정적) 보류합니다(언리얼은 레벨 가시성으로 서버가 미루는 자리).
@@ -498,7 +498,7 @@ namespace sw
         /** @brief 보이는 복제 객체를 찾습니다. 보류 중이면 nullptr 입니다. */
         const MMONetObject* findNetObject( uint32 netObjectID ) const;
         /** @brief 보이는 복제 객체 수입니다(보류 제외). */
-        int32 getNetObjectCount() const { return static_cast<int32>( _mapNetObject.size() ) - _heldCount; }
+        int32 getNetObjectCount() const { return static_cast<int32>( _netObjectMap.size() ) - _heldCount; }
 
     private:
         /** @brief 클라이언트 복제 객체의 단계 — 한 id 는 둘 중 하나다(한 표에 들어 두 단계에 동시에 있을 수 없다). */
@@ -522,17 +522,17 @@ namespace sw
         bool tryResolve( uint32 netObjectID, const MMONetObject& netObject, uint64& outStaticObjectID ) const;
         /** @brief 보류한 복제 객체를 보이게 하고 `Entered` · `Bound` 를 알립니다. */
         void makeVisible( uint32 netObjectID, ClientNetObject& entry, uint64 staticObjectID );
-        /** @brief 보류한 복제 객체 id 를 오름차순으로 `_listScratchHeld` 에 모읍니다. */
+        /** @brief 보류한 복제 객체 id 를 오름차순으로 `_scratchHeldList` 에 모읍니다. */
         void collectHeldIDs();
 
     private:
-        unordered_map<uint32, ClientNetObject> _mapNetObject{};    ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
-        unordered_map<uint64, uint32>          _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
-        vector<uint32>                         _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
+        unordered_map<uint32, ClientNetObject> _netObjectMap{};    ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
+        unordered_map<uint64, uint32>          _boundObjectMap{};  ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
+        vector<uint32>                         _scratchHeldList{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
         MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
         PROPERTY( Transient )
-        int32                              _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held`(셀을 기다리며 보류 중인) 수
+        int32                              _heldCount{ 0 }; ///< `_netObjectMap` 가운데 `Held`(셀을 기다리며 보류 중인) 수
         NotificationBuffer<MMOClientEvent> _eventBuffer{};  ///< 갱신마다 객체당 하나씩 쌓이므로 꺼내지 않는 게임에도 상한이 있어야 한다
         PROPERTY( Transient )
         DevCounter       _staleUpdateCount; ///< 순서가 뒤바뀌어 마지막으로 적용한 틱보다 오래돼서 버린 갱신 수

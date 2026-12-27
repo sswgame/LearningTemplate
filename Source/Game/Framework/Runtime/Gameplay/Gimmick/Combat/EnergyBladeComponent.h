@@ -99,11 +99,11 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged{};
+        vector<GameObject*> _taggedList{};
         PROPERTY( Transient )
-        vector<ComponentHandle> _listTurretScratch{};
+        vector<ComponentHandle> _turretScratchList{};
         PROPERTY( Transient )
-        vector<ProjectileState> _listCaught{};
+        vector<ProjectileState> _caughtList{};
 
         PROPERTY( Interface = IHittable )
         HitReceiverPort<EnergyBladeComponent> _hitReceiverPort{ *this };

@@ -22,10 +22,10 @@ namespace sw
         /** @brief 처음 찾은 것이면 적고 true 입니다. 빈 id 는 적지 않습니다. */
         [[nodiscard]] bool add( const hashed_string& id );
         bool               contains( const hashed_string& id ) const;
-        uint32             getCount() const { return static_cast<uint32>( _listFound.size() ); }
+        uint32             getCount() const { return static_cast<uint32>( _foundList.size() ); }
 
     private:
         PROPERTY()
-        vector<hashed_string> _listFound{};
+        vector<hashed_string> _foundList{};
     };
 } // namespace sw

@@ -16,7 +16,7 @@ namespace sw
     uint32 CollectionCodex::countFound( const PlayerStats& stats ) const
     {
         uint32 found = 0;
-        for ( const CodexEntry& entry : _listEntry )
+        for ( const CodexEntry& entry : _entryList )
         {
             found += isFound( stats, entry._statID ) ? 1u : 0u;
         }
@@ -40,17 +40,17 @@ namespace sw
     string CollectionCodex::composePage( const PlayerStats& stats, string_view regionName ) const
     {
         // 지역 · 수집품 이름은 데이터의 현지화 원문(키)이다. 한 글로 이어 붙이면 키가 아니게 되어 풀리지 않으므로 메시지와 `join` 으로 넣는다.
-        vector<string> listText;
-        listText.reserve( _listEntry.size() + 1 );
-        listText.push_back( SW_LOCALIZED_MESSAGE( "CollectionCodex", "RegionCount" )
-                                .addKey( "region", regionName )
-                                .addInteger( "found", countFound( stats ) )
-                                .addInteger( "total", static_cast<int64>( _listEntry.size() ) )
-                                .str() );
-        for ( const CodexEntry& entry : _listEntry )
+        vector<string> texts;
+        texts.reserve( _entryList.size() + 1 );
+        texts.push_back( SW_LOCALIZED_MESSAGE( "CollectionCodex", "RegionCount" )
+                             .addKey( "region", regionName )
+                             .addInteger( "found", countFound( stats ) )
+                             .addInteger( "total", static_cast<int64>( _entryList.size() ) )
+                             .str() );
+        for ( const CodexEntry& entry : _entryList )
         {
-            listText.push_back( isFound( stats, entry._statID ) ? entry._name : LocalizedMessage::literal( kHiddenName ) );
+            texts.push_back( isFound( stats, entry._statID ) ? entry._name : LocalizedMessage::literal( kHiddenName ) );
         }
-        return LocalizedMessage::join( "  ", listText );
+        return LocalizedMessage::join( "  ", texts );
     }
 } // namespace sw

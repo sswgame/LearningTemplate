@@ -64,10 +64,10 @@ namespace sw
         /** @brief 굳힌 노드 하나입니다(처리 순서). */
         struct Node
         {
-            float32            _arrParameter[AudioGraphRegistry::kMaxParameterCount]{}; ///< 상수 값(종류 표 순서, 범위로 묶었다)이다.
-            vector<uint32>     _listInput{};                                            ///< 입력 노드의 번호(처리 순서)다.
-            vector<float32>    _listSourceSample{};                                     ///< 그래뉼러 소스의 모노 샘플이다(다른 종류는 비어 있다).
-            float64            _sourceRate{ 1.0 };                                      ///< 그래뉼러 소스의 샘플레이트 / 출력 샘플레이트다.
+            float32            _parameterArray[AudioGraphRegistry::kMaxParameterCount]{}; ///< 상수 값(종류 표 순서, 범위로 묶었다)이다.
+            vector<uint32>     _inputs{};                                                 ///< 입력 노드의 번호(처리 순서)다.
+            vector<float32>    _sourceSamples{};                                          ///< 그래뉼러 소스의 모노 샘플이다(다른 종류는 비어 있다).
+            float64            _sourceRate{ 1.0 };                                        ///< 그래뉼러 소스의 샘플레이트 / 출력 샘플레이트다.
             AudioGraphNodeType _type{ AudioGraphNodeType::Sine };
         };
 
@@ -82,26 +82,26 @@ namespace sw
 
         /**
          * @brief 검사를 통과한 @p def 를 굳힙니다.
-         * @param listNodeClip 데이터 노드 순서대로의 그래뉼러 소스 클립입니다(그래뉼러가 아닌 노드는 nullptr). 메모리에 푼 클립이어야 합니다.
+         * @param nodeClips 데이터 노드 순서대로의 그래뉼러 소스 클립입니다(그래뉼러가 아닌 노드는 nullptr). 메모리에 푼 클립이어야 합니다.
          * @return 검사 실패 · 클립이 없거나 스트리밍 클립이면 오류를 남기고 nullptr 입니다.
          */
-        static shared_ptr<const AudioGraph> create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& listNodeClip, string_view sourceName );
+        static shared_ptr<const AudioGraph> create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& nodeClips, string_view sourceName );
 
         /** @brief 노드입니다(처리 순서). */
-        const vector<Node>& getNodes() const { return _listNode; }
+        const vector<Node>& getNodes() const { return _nodes; }
         /** @brief 출력 노드의 번호(처리 순서)입니다. */
         uint32 getOutputIndex() const { return _outputIndex; }
         /** @brief 소리 하나의 길이(48 kHz 프레임)입니다. */
         uint32 getFrameCount() const { return _frameCount; }
         /** @brief 게임 파라미터 연결입니다. */
-        const vector<Binding>& getBindings() const { return _listBinding; }
+        const vector<Binding>& getBindings() const { return _bindingList; }
         /** @brief 그래프가 읽는 게임 파라미터 이름입니다(겹치지 않음). 엔진이 블록마다 이 순서로 값을 넣습니다. */
-        const vector<hashed_string>& getParameterNames() const { return _listParameterName; }
+        const vector<hashed_string>& getParameterNames() const { return _parameterNames; }
 
     private:
-        vector<Node>          _listNode{};
-        vector<Binding>       _listBinding{};
-        vector<hashed_string> _listParameterName{};
+        vector<Node>          _nodes{};
+        vector<Binding>       _bindingList{};
+        vector<hashed_string> _parameterNames{};
         uint32                _outputIndex{ 0 };
         uint32                _frameCount{ 0 };
     };
@@ -143,7 +143,7 @@ namespace sw
         struct NodeState
         {
             AudioBiquadFilter _filter{};
-            Grain             _arrGrain[kMaxGrainCount]{};
+            Grain             _grains[kMaxGrainCount]{};
             float64           _phase{ 0.0 };             ///< 오실레이터 위상([0, 1))이다.
             float64           _framesToNextGrain{ 0.0 }; ///< 다음 알갱이까지 남은 출력 프레임이다.
             float32           _gain{ 0.0f };             ///< 지난 블록 끝의 게인(램프 시작점)이다.
@@ -171,18 +171,18 @@ namespace sw
         /** @brief 노드 상태와 난수를 처음으로 되돌립니다. */
         void resetState();
         /** @brief 노드 @p nodeIndex 의 이번 블록 값 배열입니다. */
-        float32* getBlockParameters( uint32 nodeIndex ) { return _listBlockParameter.data() + static_cast<size_t>( nodeIndex ) * AudioGraphRegistry::kMaxParameterCount; }
+        float32* getBlockParameters( uint32 nodeIndex ) { return _blockParameters.data() + static_cast<size_t>( nodeIndex ) * AudioGraphRegistry::kMaxParameterCount; }
         /** @brief 노드 @p nodeIndex 의 출력 블록입니다. */
-        float32* getNodeBuffer( uint32 nodeIndex ) { return _listBuffer.data() + static_cast<size_t>( nodeIndex ) * AudioBlockView::kBlockFrameCount; }
+        float32* getNodeBuffer( uint32 nodeIndex ) { return _buffers.data() + static_cast<size_t>( nodeIndex ) * AudioBlockView::kBlockFrameCount; }
 
     private:
-        shared_ptr<const AudioGraph> _pGraph;             /**< 재생하는 그래프입니다. */
-        vector<float32>              _listBuffer;         /**< 노드마다 블록 하나의 출력입니다(노드 수 × 블록 길이). */
-        vector<float32>              _listBlockParameter; /**< 노드마다 이번 블록 값입니다(노드 수 × `kMaxParameterCount`). */
-        vector<float32>              _listParameterValue; /**< 게임 파라미터마다 엔진이 넣은 값입니다. */
-        vector<NodeState>            _listState;          /**< 노드마다의 실행 상태입니다. */
-        DeterministicRandom64        _random;             /**< 잡음 · 그래뉼러가 쓰는 난수입니다. */
-        uint64                       _randomSeed;         /**< 처음으로 되감을 때 다시 쓰는 시드입니다. */
-        uint32                       _frame;              /**< 다음에 렌더할 프레임(그래프 시각)입니다. */
+        shared_ptr<const AudioGraph> _pGraph;          /**< 재생하는 그래프입니다. */
+        vector<float32>              _buffers;         /**< 노드마다 블록 하나의 출력입니다(노드 수 × 블록 길이). */
+        vector<float32>              _blockParameters; /**< 노드마다 이번 블록 값입니다(노드 수 × `kMaxParameterCount`). */
+        vector<float32>              _parameterValues; /**< 게임 파라미터마다 엔진이 넣은 값입니다. */
+        vector<NodeState>            _states;          /**< 노드마다의 실행 상태입니다. */
+        DeterministicRandom64        _random;          /**< 잡음 · 그래뉼러가 쓰는 난수입니다. */
+        uint64                       _randomSeed;      /**< 처음으로 되감을 때 다시 쓰는 시드입니다. */
+        uint32                       _frame;           /**< 다음에 렌더할 프레임(그래프 시각)입니다. */
     };
 } // namespace sw

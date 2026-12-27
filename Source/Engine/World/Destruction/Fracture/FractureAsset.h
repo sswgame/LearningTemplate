@@ -42,9 +42,9 @@ namespace sw
     {
         float3 _boundsMin{}; ///< 메시 공간 경계다.
         float3 _boundsMax{};
-        uint32 _firstVertex{ 0 };    ///< `FractureAsset::_listVertex` 안의 첫 정점이다(3 의 배수).
+        uint32 _firstVertex{ 0 };    ///< `FractureAsset::_vertexList` 안의 첫 정점이다(3 의 배수).
         uint32 _vertexCount{ 0 };    ///< 정점 수다(3 의 배수).
-        uint32 _firstHullPoint{ 0 }; ///< `FractureAsset::_listHullPoint` 안의 첫 점이다.
+        uint32 _firstHullPoint{ 0 }; ///< `FractureAsset::_hullPoints` 안의 첫 점이다.
         uint32 _hullPointCount{ 0 };
     };
 
@@ -59,23 +59,23 @@ namespace sw
         /** @brief 확장자입니다. */
         static constexpr string_view kExtension = ".fracture";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `FractureAsset.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "FractureAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FractureAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         FractureGraph         _graph;
-        vector<FracturePiece> _listPiece;        ///< 잎마다 하나다.
-        vector<MeshVertex>    _listVertex;       ///< 모든 조각의 삼각형 목록이다(조각 순서).
-        vector<uint8>         _listTriangleSlot; ///< 삼각형마다 `FractureSurfaceSlot` 값이다.
-        vector<float3>        _listHullPoint;    ///< 조각 무게 중심 기준 볼록 껍질 점이다.
-        float3                _boundsMin{};      ///< 전체 경계다(메시 공간).
+        vector<FracturePiece> _pieces;        ///< 잎마다 하나다.
+        vector<MeshVertex>    _vertexList;    ///< 모든 조각의 삼각형 목록이다(조각 순서).
+        vector<uint8>         _triangleSlots; ///< 삼각형마다 `FractureSurfaceSlot` 값이다.
+        vector<float3>        _hullPoints;    ///< 조각 무게 중심 기준 볼록 껍질 점이다.
+        float3                _boundsMin{};   ///< 전체 경계다(메시 공간).
         float3                _boundsMax{};
         uint64                _seed{ 0 }; ///< 쪼갤 때 쓴 시드다. 같은 원본, 규칙, 시드면 같은 조각이 나온다.
 
         /** @brief 조각 수(잎 수)입니다. */
-        uint32 getPieceCount() const { return static_cast<uint32>( _listPiece.size() ); }
+        uint32 getPieceCount() const { return static_cast<uint32>( _pieces.size() ); }
         /** @brief 조각의 정점들입니다. */
         vector_reference<const MeshVertex> getPieceVertices( uint32 piece ) const;
         /** @brief 조각의 껍질 점들(무게 중심 기준)입니다. */

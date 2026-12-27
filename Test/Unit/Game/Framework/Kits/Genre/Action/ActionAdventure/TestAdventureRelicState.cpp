@@ -85,7 +85,7 @@ SW_TEST_CASE( AdventureRelicStateTest, MagnetCarriesMetalOntoThePlate )
 {
     RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
-    const AdventurePuzzleDef& plate = bench._regions.getAll().front()._listPlate.front();
+    const AdventurePuzzleDef& plate = bench._regions.getAll().front()._plates.front();
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Grabbed );
     bench._position = float2{ -1.5f, 0.0f };
     bench._forward  = float2{ -1.0f, 0.0f };
@@ -427,9 +427,9 @@ SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime
                                                    "<Cell at=\"1.5,2.5\" material=\"Water\"/></Region></AdventureRegionCatalog>",
                                                    "AdventureRelicStateTest" ) );
     const AdventureRegionDef& region = regions.getAll().front();
-    SW_REQUIRE_TRUE( region._listCell.size() == 1 );
-    SW_EXPECT_TRUE( region._listCell.front()._material == AdventureMaterial::Water );
-    SW_EXPECT_NEAR( 2.5f, region._listCell.front()._position._y, 0.001f );
+    SW_REQUIRE_TRUE( region._cellList.size() == 1 );
+    SW_EXPECT_TRUE( region._cellList.front()._material == AdventureMaterial::Water );
+    SW_EXPECT_NEAR( 2.5f, region._cellList.front()._position._y, 0.001f );
     SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;

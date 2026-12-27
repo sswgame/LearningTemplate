@@ -22,13 +22,13 @@ namespace
             part._keyAttribute = "name";
             DataInheritanceSchema visual{ "Visual" };
             visual._keyAttribute = "id";
-            visual._listField.push_back( std::move( part ) );
-            visual._listField.emplace_back( "Stats" );
+            visual._fieldList.push_back( std::move( part ) );
+            visual._fieldList.emplace_back( "Stats" );
             DataInheritanceSchema other{ "Other" };
             other._keyAttribute = "id";
             DataInheritanceSchema schema{ "Catalog" };
-            schema._listField.push_back( std::move( visual ) );
-            schema._listField.push_back( std::move( other ) );
+            schema._fieldList.push_back( std::move( visual ) );
+            schema._fieldList.push_back( std::move( other ) );
             return schema;
         }
 

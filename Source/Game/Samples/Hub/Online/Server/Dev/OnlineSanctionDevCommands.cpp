@@ -57,8 +57,8 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanctionStore::readState( connection, identity._accountID, state ) != ServiceStoreResult::Ok )
                     return;
-                state._arrUntil[ServiceSanctionType::Suspend] = ServiceSanctionState::kPermanent;
-                state._reasonCode                             = "dev.suspend";
+                state._untilArray[ServiceSanctionType::Suspend] = ServiceSanctionState::kPermanent;
+                state._reasonCode                               = "dev.suspend";
                 ServiceTransaction transaction;
                 ServiceSanctionStore::stageWrite( transaction, identity._accountID, state );
                 _bSuspended = ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
@@ -108,7 +108,7 @@ namespace sw
                 uint64                       version = 0;
                 if ( ServiceSanctionStore::readOperator( connection, instigator._accountID, record, version ) != ServiceStoreResult::Ok )
                     return;
-                record._listChannel = { _channelNumber };
+                record._channelList = { _channelNumber };
                 ServiceTransaction transaction;
                 ServiceSanctionStore::stageOperator( transaction, instigator._accountID, record, version );
                 _targetID  = target._accountID;
@@ -127,25 +127,25 @@ namespace sw
         /** @brief 개발 명령 `hub.online.suspend` · `hub.online.channeloperator` 입니다. */
         struct OnlineSanctionDevCommandsInternal
         {
-            static DevCommandResult runSuspend( const vector<string>& listArgument )
+            static DevCommandResult runSuspend( const vector<string>& arguments )
             {
                 const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 if ( kits.has_value() == false )
                     return DevCommandFailure::make( "hub.online.suspend: needs a dedicated server with the account kit" );
-                kits->get<ServiceStore>().submit( make_unique<OnlineSuspendJob>( kits->get<IAccountNameIndex>(), listArgument[0] ) );
+                kits->get<ServiceStore>().submit( make_unique<OnlineSuspendJob>( kits->get<IAccountNameIndex>(), arguments[0] ) );
                 return DevCommandReply::ok( "hub.online.suspend: queued" );
             }
 
-            static DevCommandResult runChannelOperator( const vector<string>& listArgument )
+            static DevCommandResult runChannelOperator( const vector<string>& arguments )
             {
                 const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 if ( kits.has_value() == false )
                     return DevCommandFailure::make( "hub.online.channeloperator: needs a dedicated server with the account kit" );
                 int32 number = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, kMaxChannelNumber, number ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, kMaxChannelNumber, number ) == false )
                     return DevCommandFailure::invalidArguments();
                 kits->get<ServiceStore>().submit(
-                    make_unique<OnlineChannelOperatorJob>( kits->get<IAccountNameIndex>(), listArgument[0], listArgument[2], static_cast<uint32>( number ) ) );
+                    make_unique<OnlineChannelOperatorJob>( kits->get<IAccountNameIndex>(), arguments[0], arguments[2], static_cast<uint32>( number ) ) );
                 return DevCommandReply::ok( "hub.online.channeloperator: queued" );
             }
 

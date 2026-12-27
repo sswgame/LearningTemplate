@@ -6,70 +6,70 @@
 		<!-- 화면 카메라 — 디렉터가 답하는 초점(플레이어)을 비스듬히 위에서 따라간다. -->
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,10,-9" _localRotation="0.85,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                 _fovY="40.107045" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 					<FollowCameraComponent _localID="15357652970512560881" _gameMode="10" _offset="1,10,-9" _minFarPlane="120" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.448254,-2.121679,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
 					                           _color="1,0.94,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="6,0,0" _localRotation="0,0,0" _localScale="28,1,10" _attachOwner="None" _attachComponent="None"
 					               _meshID="Plane" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="0.866" _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="TreeWest">
 			<GameObject _schemaVersion="0" _name="TreeWest" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="2,0.75,3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<!-- 모델은 바닥 가운데가 원점이라 몸(상자) 밑면으로 내리고, 부모 배율을 나눠 실제 배율 0.4 로 맞춘다 -->
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="common/models/quaternius/nature/common_tree_1.mesh" _materialPath="common/materials/quaternius/nature/common_tree_1/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.6" _bVisible="true" />
 					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree_1/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.6" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="TreeEast">
 			<GameObject _schemaVersion="0" _name="TreeEast" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,0.75,-3.4" _localRotation="0,0,0" _localScale="0.8,1.5,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="0.5,0.266667,0.5" _attachOwner="None" _attachComponent="#63e709ac676dd304"
 					               _meshID="common/models/quaternius/nature/common_tree_2.mesh" _materialPath="common/materials/quaternius/nature/common_tree_2/bark_normaltree.material" _sectionName="bark_normaltree" _boundsRadius="7.9" _bVisible="true" />
 					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/nature/common_tree_2/leaves_normaltree.material" _sectionName="leaves_normaltree" _boundsRadius="7.9" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 걸음(1 m) 네 번마다 야생을 만난다(rate 1 · grace 3). 시작 자리가 쉼터다. -->
 		<node id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MonsterCollectorGameModeComponent _localID="10936037393071947912"
 					                                   _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                                   _starterLevel="10"
@@ -102,7 +102,7 @@
 					                                   _seed="7"
 					                                   _resultHold="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
 						<_walkSettings _moveSpeed="4" _min="-6,-3" _max="16,3" />
-						<_arrEventSound>
+						<_eventSounds>
 							<entry key="MoveUsed"></entry>
 							<entry key="NoPp">MonsterCollectorRefused</entry>
 							<entry key="Missed">MonsterCollectorMissed</entry>
@@ -132,21 +132,21 @@
 							<entry key="Escaped">MonsterCollectorEscaped</entry>
 							<entry key="EscapeFailed">MonsterCollectorRefused</entry>
 								<entry key="TraitTriggered">MonsterCollectorStat</entry>
-						</_arrEventSound>
-						<_listStarter>
+						</_eventSounds>
+						<_starters>
 							<item>fernling</item>
-						</_listStarter>
-						<_listTrainerFoe>
+						</_starters>
+						<_trainerFoes>
 							<item>ripplet</item>
-						</_listTrainerFoe>
-						<_listHeldItem>
+						</_trainerFoes>
+						<_heldItems>
 							<item>glade_charm</item>
 							<item>glade_berry</item>
-						</_listHeldItem>
-						<_listTwinFoe>
+						</_heldItems>
+						<_twinFoes>
 							<item>glintbug</item>
 							<item>ripplet</item>
-						</_listTwinFoe>
+						</_twinFoes>
 					</MonsterCollectorGameModeComponent>
 					<MonsterCollectorViewComponent _localID="3541121106675105712"
 					                                 _moveAction="Move"
@@ -174,7 +174,7 @@
 					                                 _foeColor="1,0.5,0.2,1"
 					                                 _restColor="0.95,0.6,0.15,1" />
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:af5b51be6fb8e4fc09855060dfdf8027" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

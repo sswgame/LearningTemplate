@@ -33,11 +33,11 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
         SW_REQUIRE_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, tag ) );
     }
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 100 ) ); // 칸이 모두 날아가는 중
-    const vector<RHIFrameCompletionDelegate> listCompletion = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listCompletion.size(), static_cast<size_t>( AsyncBufferReadback::kSlotCount ) );
+    const vector<RHIFrameCompletionDelegate> completions = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( completions.size(), static_cast<size_t>( AsyncBufferReadback::kSlotCount ) );
 
     // 못 기다린 비우기: 읽지 않고, 칸도 풀지 않는다(GPU 복사 · 매핑이 아직 걸려 있을 수 있다).
-    listCompletion[0]( RHIFrameCompletion::Abandoned );
+    completions[0]( RHIFrameCompletion::Abandoned );
     SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 101 ) );
     vector<uint8> bytes;
@@ -45,7 +45,7 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
     SW_EXPECT_FALSE( readback.takeLatest( bytes, tag ) );
 
     // 뒤 요청이 끝났다 — 그 앞의 GPU 일도 끝났으니(큐 순서) 격리한 칸과 그 칸이 함께 풀린다.
-    listCompletion[1]( RHIFrameCompletion::Completed );
+    completions[1]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 1u, device._readbackReadCount );
     SW_REQUIRE_TRUE( readback.takeLatest( bytes, tag ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), tag );
@@ -101,9 +101,9 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AllSlotsBlockedRecoverThroughProbeComplet
 
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 10 ) );
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 11 ) ); // 통지는 하나만 건다
-    const vector<RHIFrameCompletionDelegate> listProbe = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listProbe.size(), static_cast<size_t>( 1 ) );
-    listProbe[0]( RHIFrameCompletion::Completed );
+    const vector<RHIFrameCompletionDelegate> probes = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( probes.size(), static_cast<size_t>( 1 ) );
+    probes[0]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
     SW_EXPECT_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 12 ) );
     readback.shutdown();
@@ -201,9 +201,9 @@ SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, LatestValueOlderThanTheMetaRingIs
             completion( RHIFrameCompletion::Abandoned );
         }
         SW_REQUIRE_FALSE( requestMeta( readback, commands, 999 ) );
-        const vector<RHIFrameCompletionDelegate> listProbe = RHIDeviceTestAccess::takeFrameCompletions( device );
-        SW_REQUIRE_EQUAL( listProbe.size(), static_cast<size_t>( 1 ) );
-        listProbe[0]( RHIFrameCompletion::Completed );
+        const vector<RHIFrameCompletionDelegate> probes = RHIDeviceTestAccess::takeFrameCompletions( device );
+        SW_REQUIRE_EQUAL( probes.size(), static_cast<size_t>( 1 ) );
+        probes[0]( RHIFrameCompletion::Completed );
     }
     static_assert( MetaReadback::kMetaCount == 8, "요청 9 가 요청 1 의 칸을 덮는다고 보고 짠 테스트다" );
 
@@ -227,17 +227,17 @@ SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, RequestBeyondTheSlotsIsRejectedWi
         SW_REQUIRE_TRUE( requestMeta( readback, commands, meta ) );
     }
     SW_EXPECT_FALSE( requestMeta( readback, commands, 50 ) );
-    const vector<RHIFrameCompletionDelegate> listCompletion = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listCompletion.size(), static_cast<size_t>( AsyncBufferReadback::kSlotCount ) );
+    const vector<RHIFrameCompletionDelegate> completions = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( completions.size(), static_cast<size_t>( AsyncBufferReadback::kSlotCount ) );
 
     uint64 serial = 0;
-    listCompletion[0]( RHIFrameCompletion::Completed );
+    completions[0]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 10u, takeMeta( readback, serial ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), serial );
     SW_REQUIRE_TRUE( requestMeta( readback, commands, 60 ) );
-    for ( size_t index = 1; index < listCompletion.size(); ++index )
+    for ( size_t index = 1; index < completions.size(); ++index )
     {
-        listCompletion[index]( RHIFrameCompletion::Completed );
+        completions[index]( RHIFrameCompletion::Completed );
     }
     SW_EXPECT_EQUAL( 40u, takeMeta( readback, serial ) );
     RHIDeviceTestAccess::takeFrameCompletions( device )[0]( RHIFrameCompletion::Completed );
@@ -258,14 +258,14 @@ SW_TEST_CASE( AsyncBufferReadbackWithMetaTest, OlderArrivalAfterNewerIsNotTaken 
     SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
     SW_REQUIRE_TRUE( requestMeta( readback, commands, 10 ) );
     SW_REQUIRE_TRUE( requestMeta( readback, commands, 20 ) );
-    const vector<RHIFrameCompletionDelegate> listCompletion = RHIDeviceTestAccess::takeFrameCompletions( device );
-    SW_REQUIRE_EQUAL( listCompletion.size(), static_cast<size_t>( 2 ) );
+    const vector<RHIFrameCompletionDelegate> completions = RHIDeviceTestAccess::takeFrameCompletions( device );
+    SW_REQUIRE_EQUAL( completions.size(), static_cast<size_t>( 2 ) );
 
     uint64 serial = 0;
-    listCompletion[1]( RHIFrameCompletion::Completed );
+    completions[1]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 20u, takeMeta( readback, serial ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), serial );
-    listCompletion[0]( RHIFrameCompletion::Completed );
+    completions[0]( RHIFrameCompletion::Completed );
     SW_EXPECT_EQUAL( 0u, takeMeta( readback, serial ) );
     readback.shutdown();
 }

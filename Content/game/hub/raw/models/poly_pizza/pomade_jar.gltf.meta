@@ -1,5 +1,5 @@
 <AssetMeta _guid="aa890d8b6256403299927ee107eda499" _source="pomade_jar.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="2bb85db6c61b4deca986aa3adaf88bb0" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

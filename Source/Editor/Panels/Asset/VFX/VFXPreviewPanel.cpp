@@ -204,10 +204,10 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedCPUAlive", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ).addInteger( "subject", static_cast<int64>( stats._cpuAliveCount ) ) ).c_str() );
 
         // 방출기 줄마다 격리(Solo) 토글 — 켜면 그 방출기만 돈다(언리얼 Niagara 의 Isolate). 저장되는 효과는 바뀌지 않는다.
-        const vector<VFXPreviewEmitterRow>& listRow = _model.getEmitterRows();
-        for ( size_t rowIndex = 0; rowIndex < listRow.size(); ++rowIndex )
+        const vector<VFXPreviewEmitterRow>& rows = _model.getEmitterRows();
+        for ( size_t rowIndex = 0; rowIndex < rows.size(); ++rowIndex )
         {
-            const VFXPreviewEmitterRow& row = listRow[rowIndex];
+            const VFXPreviewEmitterRow& row = rows[rowIndex];
             const ScopedEditorID        idScope( static_cast<int32>( rowIndex ) );
             const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
             if ( EditorWidgets::drawButton( { EditorButtonType::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )

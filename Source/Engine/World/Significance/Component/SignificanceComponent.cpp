@@ -12,7 +12,7 @@ namespace sw
     uint32 SignificanceTierCatalog::findTier( float32 distance ) const
     {
         uint32 tier = 0;
-        while ( tier + 1 < _listTier.size() && distance > _listTier[tier]._maxDistance )
+        while ( tier + 1 < _tiers.size() && distance > _tiers[tier]._maxDistance )
         {
             ++tier;
         }
@@ -21,7 +21,7 @@ namespace sw
 
     uint32 SignificanceTierCatalog::classify( float32 distance, uint32 previousTier ) const
     {
-        if ( _listTier.empty() )
+        if ( _tiers.empty() )
             return 0;
         const uint32 farther = findTier( distance - _hysteresis );
         if ( farther > previousTier )
@@ -29,7 +29,7 @@ namespace sw
         const uint32 nearer = findTier( distance + _hysteresis );
         if ( nearer < previousTier )
             return nearer;
-        return MathUtil::min( previousTier, static_cast<uint32>( _listTier.size() - 1 ) );
+        return MathUtil::min( previousTier, static_cast<uint32>( _tiers.size() - 1 ) );
     }
 
     SignificanceComponent::SignificanceComponent( GameObject& owner )

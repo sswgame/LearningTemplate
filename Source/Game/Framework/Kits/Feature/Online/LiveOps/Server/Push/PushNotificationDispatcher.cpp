@@ -73,10 +73,10 @@ namespace sw
             }
 
             /** @brief 계정의 기기 레코드를 모두 읽습니다. 한도보다 하나 더 읽어서 넘친 것도 보이게 합니다. */
-            static ServiceStoreResult listDevices( IServiceStoreConnection& connection, AccountID accountID, vector<ServiceRecord>& outListRecord )
+            static ServiceStoreResult listDevices( IServiceStoreConnection& connection, AccountID accountID, vector<ServiceRecord>& outRecords )
             {
                 return ServiceRecordReader::readPage( connection, PushNotificationDispatcher::getDeviceTable(), PushNotificationDispatcher::makeAccountPrefix( accountID ), "", PushLimit::kMaxDevicePerAccount + 1, SortOrder::Ascending,
-                                                      outListRecord )
+                                                      outRecords )
                     ._result;
             }
         };
@@ -87,21 +87,21 @@ namespace sw
             /** @brief 계정의 기기 목록을 읽습니다. 저장소에 문제가 있거나 손상된 레코드가 있으면 빈 목록이다 — 이 알림은 버린다(배달은 최대 한 번이다). */
             static vector<PushDeviceRegistration> readDevices( IServiceStoreConnection& connection, AccountID accountID )
             {
-                vector<PushDeviceRegistration> listDevice;
-                vector<ServiceRecord>          listRecord;
-                if ( PushNotificationDispatcherInternal::listDevices( connection, accountID, listRecord ) != ServiceStoreResult::Ok )
-                    return listDevice;
-                for ( const ServiceRecord& record : listRecord )
+                vector<PushDeviceRegistration> devices;
+                vector<ServiceRecord>          records;
+                if ( PushNotificationDispatcherInternal::listDevices( connection, accountID, records ) != ServiceStoreResult::Ok )
+                    return devices;
+                for ( const ServiceRecord& record : records )
                 {
                     PushDeviceRegistration registration;
                     if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                     {
-                        listDevice.clear();
-                        return listDevice;
+                        devices.clear();
+                        return devices;
                     }
-                    listDevice.push_back( std::move( registration ) );
+                    devices.push_back( std::move( registration ) );
                 }
-                return listDevice;
+                return devices;
             }
 
             /** @brief 토픽 알림의 표를 "없어야 한다" 조건으로 씁니다. 쓰면 이 서버가 보낼 차례이고, 이미 있으면(Conflict) 다른 서버가 보냈다. */
@@ -132,13 +132,13 @@ namespace sw
                 }
                 else
                 {
-                    vector<ServiceRecord> listRecord;
-                    if ( Internal::listDevices( connection, accountID, listRecord ) != ServiceStoreResult::Ok )
+                    vector<ServiceRecord> records;
+                    if ( Internal::listDevices( connection, accountID, records ) != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     bool                   bReplacing = false;
                     const string*          pOldestKey = nullptr;
                     PushDeviceRegistration oldest;
-                    for ( const ServiceRecord& record : listRecord )
+                    for ( const ServiceRecord& record : records )
                     {
                         bReplacing = bReplacing || record._key == key;
                         PushDeviceRegistration registration;
@@ -151,7 +151,7 @@ namespace sw
                             oldest     = std::move( registration );
                         }
                     }
-                    const bool bAtLimit           = static_cast<int32>( listRecord.size() ) >= maxDevicePerAccount;
+                    const bool bAtLimit           = static_cast<int32>( records.size() ) >= maxDevicePerAccount;
                     const bool bEvictOldestDevice = bReplacing == false && bAtLimit && pOldestKey != nullptr;
                     if ( bEvictOldestDevice )
                     {
@@ -204,9 +204,9 @@ namespace sw
     } // namespace
 
     PushNotificationDispatcher::PushNotificationDispatcher()
-        : _mapDelivery{}
-        , _listProvider{}
-        , _listResultScratch{}
+        : _deliveryMap{}
+        , _providers{}
+        , _resultScratchList{}
         , _completionBuffer{}
         , _accountWindow{}
         , _settings{}
@@ -248,7 +248,7 @@ namespace sw
             RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Push notification provider", pProvider->getProviderID(), nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
-        _listProvider.push_back( pProvider );
+        _providers.push_back( pProvider );
         return true;
     }
 
@@ -269,12 +269,12 @@ namespace sw
     ServiceStoreResult PushNotificationDispatcher::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
         using Internal = PushNotificationDispatcherInternal;
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = Internal::listDevices( connection, accountID, listRecord );
+        vector<ServiceRecord>    records;
+        const ServiceStoreResult listed = Internal::listDevices( connection, accountID, records );
         if ( listed != ServiceStoreResult::Ok )
             return listed;
         ServiceTransaction transaction; // 이 계정을 가리키는 토큰 역색인을 지운다. 읽지 못하는 옛 레코드는 역색인이 없다
-        for ( const ServiceRecord& record : listRecord )
+        for ( const ServiceRecord& record : records )
         {
             PushDeviceRegistration registration;
             if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
@@ -303,7 +303,7 @@ namespace sw
 
     IPushNotificationProvider* PushNotificationDispatcher::findProvider( string_view providerID ) const
     {
-        for ( IPushNotificationProvider* pProvider : _listProvider )
+        for ( IPushNotificationProvider* pProvider : _providers )
         {
             if ( pProvider->getProviderID() == providerID )
                 return pProvider;
@@ -327,20 +327,20 @@ namespace sw
             }
             _store.submit( [accountID]( IServiceStoreConnection& connection )
             { return PushStoreJobs::readDevices( connection, accountID ); },
-                           [this, accountID, message, now]( vector<PushDeviceRegistration>& listDevice )
-            { applyDevices( accountID, message, std::move( listDevice ), now ); } );
+                           [this, accountID, message, now]( vector<PushDeviceRegistration>& devices )
+            { applyDevices( accountID, message, std::move( devices ), now ); } );
         } );
     }
 
     int32 PushNotificationDispatcher::notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         int32 handedCount = 0;
-        for ( IPushNotificationProvider* pProvider : _listProvider )
+        for ( IPushNotificationProvider* pProvider : _providers )
         {
             if ( pProvider->supportsTopics() == false )
                 continue;
             const uint64 deliveryID      = _deliveryIDAllocator.allocate();
-            Delivery&    delivery        = _mapDelivery[deliveryID];
+            Delivery&    delivery        = _deliveryMap[deliveryID];
             delivery._pProvider          = pProvider;
             delivery._message            = message;
             delivery._topic              = string( topic );
@@ -377,15 +377,15 @@ namespace sw
         (void)notifyTopic( topic, message, now );
     }
 
-    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> listDevice, UnixMilliseconds now )
+    void PushNotificationDispatcher::applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> devices, UnixMilliseconds now )
     {
-        for ( PushDeviceRegistration& device : listDevice )
+        for ( PushDeviceRegistration& device : devices )
         {
             IPushNotificationProvider* const pProvider = findProvider( device._providerID );
             if ( pProvider == nullptr )
                 continue; // 이 서버 빌드에 없는 제공자이다
             const uint64 deliveryID = _deliveryIDAllocator.allocate();
-            Delivery&    delivery   = _mapDelivery[deliveryID];
+            Delivery&    delivery   = _deliveryMap[deliveryID];
             delivery._pProvider     = pProvider;
             delivery._message       = message;
             delivery._device        = std::move( device );
@@ -408,22 +408,22 @@ namespace sw
 
     void PushNotificationDispatcher::update( UnixMilliseconds now )
     {
-        vector<AccountID> listDeletedAccount;
-        _deletedAccountQueue.takeAll( listDeletedAccount );
-        if ( listDeletedAccount.empty() == false ) // 보내는 중인 배달도 뺀다. 늦게 온 결과는 배달 id 를 찾지 못해 버려진다
+        vector<AccountID> deletedAccounts;
+        _deletedAccountQueue.takeAll( deletedAccounts );
+        if ( deletedAccounts.empty() == false ) // 보내는 중인 배달도 뺀다. 늦게 온 결과는 배달 id 를 찾지 못해 버려진다
         {
-            ContainerUtil::removeIf( _mapDelivery, [&listDeletedAccount]( const auto& entry )
-            { return entry.second._bTopic == SW_FALSE && VectorUtil::contains( listDeletedAccount, entry.second._accountID ); } );
+            ContainerUtil::removeIf( _deliveryMap, [&deletedAccounts]( const auto& entry )
+            { return entry.second._bTopic == SW_FALSE && VectorUtil::contains( deletedAccounts, entry.second._accountID ); } );
         }
-        for ( IPushNotificationProvider* pProvider : _listProvider )
+        for ( IPushNotificationProvider* pProvider : _providers )
         {
             pProvider->update( now );
-            _listResultScratch.clear();
-            (void)pProvider->pollResults( _listResultScratch );
-            for ( const PushDeliveryResult& result : _listResultScratch )
+            _resultScratchList.clear();
+            (void)pProvider->pollResults( _resultScratchList );
+            for ( const PushDeliveryResult& result : _resultScratchList )
             {
-                const auto deliveryIt = _mapDelivery.find( result._deliveryID );
-                if ( deliveryIt == _mapDelivery.end() )
+                const auto deliveryIt = _deliveryMap.find( result._deliveryID );
+                if ( deliveryIt == _deliveryMap.end() )
                     continue;
                 Delivery& delivery  = deliveryIt->second;
                 delivery._bInFlight = SW_FALSE;
@@ -432,7 +432,7 @@ namespace sw
                     case PushDeliveryStatus::Delivered:
                     {
                         ++_stats._deliveredCount;
-                        _mapDelivery.erase( deliveryIt );
+                        _deliveryMap.erase( deliveryIt );
                         break;
                     }
                     case PushDeliveryStatus::InvalidToken:
@@ -440,7 +440,7 @@ namespace sw
                         ++_stats._invalidTokenCount;
                         if ( delivery._bTopic == SW_FALSE )
                             unregisterDevice( delivery._accountID, delivery._device._providerID, delivery._device._token, 0 ); // 요청 태그 0은 완료가 없다
-                        _mapDelivery.erase( deliveryIt );
+                        _deliveryMap.erase( deliveryIt );
                         break;
                     }
                     case PushDeliveryStatus::Transient:
@@ -449,7 +449,7 @@ namespace sw
                         if ( ++delivery._attempt >= _settings._pushMaxRetry )
                         {
                             ++_stats._droppedCount;
-                            _mapDelivery.erase( deliveryIt );
+                            _deliveryMap.erase( deliveryIt );
                             break;
                         }
                         if ( delivery._attempt == 1 )
@@ -464,13 +464,13 @@ namespace sw
                         ++_stats._droppedCount;
                         SW_LOG_WARNING_ID( "PushNotificationDispatcher.PushDispatcherProviderRejectedNotification", "PushDispatcher: provider '%#' rejected a notification (account %#, topic '%#')", delivery._device._providerID.c_str(), delivery._accountID,
                                            delivery._topic.c_str() );
-                        _mapDelivery.erase( deliveryIt );
+                        _deliveryMap.erase( deliveryIt );
                         break;
                     }
                 }
             }
         }
-        for ( auto& [deliveryID, delivery] : _mapDelivery ) // 백오프가 끝난 배달을 다시 보낸다
+        for ( auto& [deliveryID, delivery] : _deliveryMap ) // 백오프가 끝난 배달을 다시 보낸다
         {
             if ( delivery._bInFlight == SW_FALSE && now.count() >= delivery._nextAttemptMs )
                 sendDelivery( deliveryID, delivery, now );

@@ -167,12 +167,12 @@ SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
     const float3 exactWorld{ 3.0f, 1.5f, 0.75f };
     const auto   isSameBits = []( const float3& lhs, const float3& rhs ) // float3 의 == 는 허용치 비교라 성분을 그대로 견준다
     { return lhs._x == rhs._x && lhs._y == rhs._y && lhs._z == rhs._z; };
-    const float3 arrRotation[] = {
+    const float3 rotations[] = {
         float3{ 0.3f,  0.7f, 1.1f},
         float3{-2.0f,  0.4f, 2.9f},
         float3{ 1.3f, -0.9f, 0.2f}
     };
-    for ( const float3& euler : arrRotation )
+    for ( const float3& euler : rotations )
     {
         const float3 childRotation{ euler._z, euler._x, euler._y };
         pParent->setLocalRotation( euler );
@@ -229,10 +229,10 @@ SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
     const uint64 before = GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
     pPart->setWorldPosition( float3{ 0.3f, 1.7f, 0.1f } );
     SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), before );
-    vector<GameObjectHash> listObject;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listObject );
-    SW_REQUIRE_EQUAL( listObject.size(), static_cast<size_t>( 1 ) );
-    SW_EXPECT_TRUE( listObject[0]._name == "Player" );
+    vector<GameObjectHash> objects;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, objects );
+    SW_REQUIRE_EQUAL( objects.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_TRUE( objects[0]._name == "Player" );
 }
 
 /**
@@ -246,22 +246,22 @@ SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
     SceneComponent* pDoor = addStateHashTestObject( manager, "ReplayDoorObjectWithALongName", float3{ 1.0f, 0.0f, 0.0f } );
     (void)addStateHashTestObject( manager, "ReplayCrateObjectWithALongName", float3{ 2.0f, 0.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pDoor );
-    vector<GameObjectHash> listReused;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listReused.size() );
+    vector<GameObjectHash> reusedList;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, reusedList.size() );
 
     pDoor->getOwner().setTransient( true ); // 다음 틱에는 오브젝트가 하나 적다
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listReused );
-    vector<GameObjectHash> listFresh;
-    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, listFresh );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listReused.size() );
-    SW_REQUIRE_EQUAL( listFresh.size(), listReused.size() );
-    for ( size_t index = 0; index < listFresh.size(); ++index )
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, reusedList );
+    vector<GameObjectHash> freshList;
+    GameObjectHash::collectObjects( SceneIterationTestAccess::getKey(), manager, freshList );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, reusedList.size() );
+    SW_REQUIRE_EQUAL( freshList.size(), reusedList.size() );
+    for ( size_t index = 0; index < freshList.size(); ++index )
     {
-        SW_EXPECT_TRUE( listReused[index]._name == listFresh[index]._name );
-        SW_EXPECT_EQUAL( listFresh[index]._hash, listReused[index]._hash );
+        SW_EXPECT_TRUE( reusedList[index]._name == freshList[index]._name );
+        SW_EXPECT_EQUAL( freshList[index]._hash, reusedList[index]._hash );
     }
-    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), GameObjectHash::fold( listReused ) );
+    SW_EXPECT_EQUAL( GameObjectHash::compute( SceneIterationTestAccess::getKey(), manager ), GameObjectHash::fold( reusedList ) );
 }
 
 namespace
@@ -436,7 +436,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
 {
     const TypeRegistry&   registry   = engine::getSubsystem<TypeRegistry>();
     const TypeInfo*       pComponent = registry.findType( hashed_string( "sw::Component" ) );
-    vector<hashed_string> listStateType;
+    vector<hashed_string> stateTypes;
     SW_REQUIRE_NOT_NULL( pComponent );
     registry.forEachType( [&]( const TypeInfo& type )
     {
@@ -447,14 +447,14 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
         {
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) )
             {
-                listStateType.push_back( type._fullyQualifiedName );
+                stateTypes.push_back( type._fullyQualifiedName );
                 return;
             }
         }
     } );
-    SW_REQUIRE_TRUE( VectorUtil::contains( listStateType, hashed_string( "sw::StateHashTestComponent" ) ) );
+    SW_REQUIRE_TRUE( VectorUtil::contains( stateTypes, hashed_string( "sw::StateHashTestComponent" ) ) );
 
-    for ( const hashed_string& typeName : listStateType )
+    for ( const hashed_string& typeName : stateTypes )
     {
         const TypeInfo& type = *registry.findType( typeName );
         for ( const PropertyInfo& prop : type.getProperties() )

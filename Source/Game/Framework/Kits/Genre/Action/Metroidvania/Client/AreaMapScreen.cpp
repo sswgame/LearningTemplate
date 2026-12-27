@@ -61,13 +61,13 @@ namespace sw
         };
     } // namespace
 
-    optional<AreaMapProjection> AreaMapProjection::make( const vector<AreaMapRoom>& listRoom, const float2& panelSize )
+    optional<AreaMapProjection> AreaMapProjection::make( const vector<AreaMapRoom>& rooms, const float2& panelSize )
     {
-        if ( listRoom.empty() )
+        if ( rooms.empty() )
             return nullopt;
-        float2 boundsMin = listRoom.front()._min;
-        float2 boundsMax = listRoom.front()._max;
-        for ( const AreaMapRoom& room : listRoom )
+        float2 boundsMin = rooms.front()._min;
+        float2 boundsMax = rooms.front()._max;
+        for ( const AreaMapRoom& room : rooms )
         {
             boundsMin = float2{ MathUtil::min( boundsMin._x, room._min._x ), MathUtil::min( boundsMin._y, room._min._y ) };
             boundsMax = float2{ MathUtil::max( boundsMax._x, room._max._x ), MathUtil::max( boundsMax._y, room._max._y ) };
@@ -116,13 +116,13 @@ namespace sw
 
     vector<AreaMapRoom> AreaMapRoom::collect( const AreaGraph& graph, const hashed_string& currentAreaID )
     {
-        vector<AreaMapRoom> listRoom;
+        vector<AreaMapRoom> rooms;
         for ( const AreaDef& area : graph.getAreas() )
         {
             if ( graph.isDiscovered( area._id ) )
-                listRoom.push_back( make( graph, area, currentAreaID ) );
+                rooms.push_back( make( graph, area, currentAreaID ) );
         }
-        return listRoom;
+        return rooms;
     }
 
     bool AreaMapDesc::populateMap( PanelWidget& map ) const
@@ -137,10 +137,10 @@ namespace sw
         }
         map.clearChildren();
         map.setFlowDirection( TextDirection::LeftToRight ); // 오른쪽에서 왼쪽으로 쓰는 언어에서도 지도는 뒤집지 않는다
-        const optional<AreaMapProjection> projection = AreaMapProjection::make( _listRoom, float2{ mapSlot._widthOverride, mapSlot._heightOverride } );
+        const optional<AreaMapProjection> projection = AreaMapProjection::make( _rooms, float2{ mapSlot._widthOverride, mapSlot._heightOverride } );
         if ( projection.has_value() == false )
             return true;
-        for ( const AreaMapRoom& room : _listRoom )
+        for ( const AreaMapRoom& room : _rooms )
         {
             // 화면은 아래가 +y 라 방의 위 변이 사각형의 시작이다.
             const float2            topLeft     = projection->computePanelPosition( float2{ room._min._x, room._max._y } );
@@ -150,7 +150,7 @@ namespace sw
             Internal::placeWidget( *cell, topLeft, bottomRight, false );
             (void)map.addChild( std::move( cell ) );
         }
-        for ( const AreaMapMarker& marker : _listMarker )
+        for ( const AreaMapMarker& marker : _markers )
         {
             const float2           position = projection->computePanelPosition( marker._position );
             unique_ptr<TextWidget> label    = make_unique<TextWidget>();

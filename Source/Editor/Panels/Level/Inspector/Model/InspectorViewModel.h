@@ -111,16 +111,16 @@ namespace sw::editor
         uint64           _lockedObjectID;
         string           _objectName;
         string           _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
-        vector<string>   _listTag;
+        vector<string>   _tagList;
         // 프리팹 · 씬 인스턴스
         string                        _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
         string                        _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
         string                        _outerPrefabPath; ///< 그 바깥 인스턴스의 프리팹 경로
         string                        _instanceLabel;   ///< 씬 인스턴스 앵커 이름(없으면 인스턴스 경로)
-        vector<InspectorDataLayerRow> _listDataLayer;   ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
+        vector<InspectorDataLayerRow> _dataLayerList;   ///< 씬이 선언한 데이터 레이어(앵커 멤버는 비운다)
         // 컴포넌트
-        vector<InspectorComponentCard>   _listComponent;          ///< 단일 · 미리보기: 오브젝트의 컴포넌트, 다중: 공통 컴포넌트(주 선택의 것)
-        vector<EditorPropertyGridTarget> _listFavorite;           ///< 즐겨찾기 구역에 그릴 대상(즐겨찾기가 있는 것만)
+        vector<InspectorComponentCard>   _components;             ///< 단일 · 미리보기: 오브젝트의 컴포넌트, 다중: 공통 컴포넌트(주 선택의 것)
+        vector<EditorPropertyGridTarget> _favoriteList;           ///< 즐겨찾기 구역에 그릴 대상(즐겨찾기가 있는 것만)
         string                           _previewSceneName;       ///< 미리보기 창 씬 이름
         uint32                           _selectedCount;          ///< 다중 선택 수
         uint32                           _unsharedCount;          ///< 다중 선택에서 공통이 아니라 빠진 컴포넌트 수
@@ -191,8 +191,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 공통 컴포넌트 @p index 를 이번에 그리는 것으로 둡니다. `kNoMultiComponent` 이면 풉니다. */
         void setCurrentMultiComponent( uint32 index ) { _currentMultiComponent = index; }
-        /** @brief 이번에 그리는 공통 컴포넌트의 오브젝트마다의 컴포넌트(주 선택 먼저)를 @p outListComponent 에 더합니다 — 편집 구간이 되돌리기 대상으로 찍는다. */
-        void collectMultiEditTargets( vector<Component*>& outListComponent );
+        /** @brief 이번에 그리는 공통 컴포넌트의 오브젝트마다의 컴포넌트(주 선택 먼저)를 @p outComponents 에 더합니다 — 편집 구간이 되돌리기 대상으로 찍는다. */
+        void collectMultiEditTargets( vector<Component*>& outComponents );
         /** @brief 그 프로퍼티 값이 오브젝트마다 다르면 true 입니다. */
         bool                    isMultiEditMixed( const PropertyInfo& prop );
         static constexpr uint32 kNoMultiComponent = 0xFFFFFFFFu;
@@ -202,7 +202,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 프리셋 하위 메뉴는 계층 창의 컴포넌트 행에서도 열린다 — 컴포넌트는 보이는 오브젝트가 아니라 맥락 명령 대상(값)이 가리킨다.
         /** @brief 대상 컴포넌트에 맞는 프리셋 줄을 채웁니다. 파일 목록은 배경 작업으로 모으고, 다 모이기 전에는 지난 목록을 씁니다. */
-        void gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outListPreset );
+        void gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outPresets );
         /** @brief 대상 컴포넌트를 이름 붙인 프리셋으로 저장합니다. 성공하면 true 이고 목록을 다시 모읍니다. */
         bool saveComponentPreset( const EditorCommandTarget& target, string_view presetName );
         /** @brief 프리셋 파일을 대상 컴포넌트에 입힙니다. */

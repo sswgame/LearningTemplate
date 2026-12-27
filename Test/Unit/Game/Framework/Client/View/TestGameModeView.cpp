@@ -92,7 +92,7 @@ namespace
             float3     point{};
             const bool bPlace = input.wasActionTriggered( hashed_string( "Place" ) );
             if ( input.tryGetCursorPoint( nullptr, point ) && bPlace )
-                _pGameMode->_listScore.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
+                _pGameMode->_scoreList.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
             _manager.update( GameSeconds{ 1.0f / 60.0f } );
         }
     };
@@ -243,8 +243,8 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
         idleWorld.step( GameModeInput( idle, idleAnswered, nullptr, idleWorld._manager, 0 ) );
         SW_EXPECT_FALSE( idleAnswered._cursorPoint.has_value() ); // 가리킨 땅이 없으면 커서도 없다
     }
-    SW_EXPECT_EQUAL( size_t{ 3 }, recordedWorld._pGameMode->_listScore.size() - idleWorld._pGameMode->_listScore.size() );
-    SW_EXPECT_TRUE( recordedWorld._pGameMode->_listScore == replayedWorld._pGameMode->_listScore );
+    SW_EXPECT_EQUAL( size_t{ 3 }, recordedWorld._pGameMode->_scoreList.size() - idleWorld._pGameMode->_scoreList.size() );
+    SW_EXPECT_TRUE( recordedWorld._pGameMode->_scoreList == replayedWorld._pGameMode->_scoreList );
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
 }

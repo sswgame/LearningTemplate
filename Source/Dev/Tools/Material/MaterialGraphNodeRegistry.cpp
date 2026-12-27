@@ -33,12 +33,12 @@ namespace sw
             static constexpr size_t kHLSLTypeRowCount = 4;
 
             /** @brief 정점 단계 입력 표입니다. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다. 표 차례가 시맨틱 차례다. */
-            static constexpr MaterialGraphVaryingInfo kArrVarying[] = {
+            static constexpr MaterialGraphVaryingInfo kVaryings[] = {
                 {"_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz"}, // 행 벡터 규약이라 넷째 행이 이동이다
                 { "_localPosition",                 "float3",          "context._localPosition"}, // 모프 · 스킨이 끝난 로컬 위치
                 {   "_localNormal",                 "float3",            "context._localNormal"},
             };
-            static_assert( SW_COUNT_OF( kArrVarying ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
+            static_assert( SW_COUNT_OF( kVaryings ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
 
             /** @brief @p text 에서 다음 `|` 앞까지를 떼어 냅니다. 남은 글이 없으면 false 입니다. */
             static bool takeEntry( string_view& inoutText, string_view& outEntry )
@@ -78,9 +78,9 @@ namespace sw
         , _include{ pInclude }
         , _source{ pSource }
         , _parameterPropertyType{ MaterialPropertyType::Unknown }
-        , _arrInput{}
-        , _arrOutput{}
-        , _arrSetting{}
+        , _inputs{}
+        , _outputs{}
+        , _settings{}
         , _inputCount{ 0 }
         , _outputCount{ 0 }
         , _settingCount{ 0 }
@@ -101,7 +101,7 @@ namespace sw
                 _pProblem = "too many inputs or an input without name:type";
                 break;
             }
-            if ( MaterialGraphNodeRegistry::parseInputInfo( entry, _arrInput[_inputCount++] ) == false )
+            if ( MaterialGraphNodeRegistry::parseInputInfo( entry, _inputs[_inputCount++] ) == false )
                 _pProblem = "an input has an unknown type";
         }
         text = pOutputs;
@@ -112,8 +112,8 @@ namespace sw
                 _pProblem = "too many outputs or an output without name:type";
                 break;
             }
-            _arrOutput[_outputCount++] = MaterialGraphOutputInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
-            if ( _arrOutput[_outputCount - 1]._type == MaterialGraphValueType::Invalid )
+            _outputs[_outputCount++] = MaterialGraphOutputInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            if ( _outputs[_outputCount - 1]._type == MaterialGraphValueType::Invalid )
                 _pProblem = "an output has an unknown type";
         }
         text = pSettings;
@@ -124,8 +124,8 @@ namespace sw
                 _pProblem = "too many settings or a setting without name:type";
                 break;
             }
-            _arrSetting[_settingCount++] = MaterialGraphSettingInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
-            if ( _arrSetting[_settingCount - 1]._type == MaterialGraphValueType::Invalid )
+            _settings[_settingCount++] = MaterialGraphSettingInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            if ( _settings[_settingCount - 1]._type == MaterialGraphValueType::Invalid )
                 _pProblem = "a setting has an unknown type";
         }
         const string_view parameter{ pParameter };
@@ -152,30 +152,30 @@ namespace sw
 
     optional<uint32> MaterialGraphNodeType::findInputIndex( string_view name ) const
     {
-        return VectorUtil::findIndexBy<&MaterialGraphInputInfo::_name, uint32>( span<const MaterialGraphInputInfo>{ _arrInput, _inputCount }, name );
+        return VectorUtil::findIndexBy<&MaterialGraphInputInfo::_name, uint32>( span<const MaterialGraphInputInfo>{ _inputs, _inputCount }, name );
     }
 
     const MaterialGraphSettingInfo* MaterialGraphNodeType::findSetting( string_view name ) const
     {
-        const span<const MaterialGraphSettingInfo> listSetting{ _arrSetting, _settingCount };
-        return VectorUtil::findBy<&MaterialGraphSettingInfo::_name>( listSetting, name );
+        const span<const MaterialGraphSettingInfo> settings{ _settings, _settingCount };
+        return VectorUtil::findBy<&MaterialGraphSettingInfo::_name>( settings, name );
     }
 
     span<const MaterialGraphVaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
     {
-        return MaterialGraphNodeRegistryInternal::kArrVarying;
+        return MaterialGraphNodeRegistryInternal::kVaryings;
     }
 
-    void MaterialGraphNodeRegistry::collectTypes( vector<const MaterialGraphNodeType*>& outListType )
+    void MaterialGraphNodeRegistry::collectTypes( vector<const MaterialGraphNodeType*>& outTypes )
     {
-        outListType.clear();
+        outTypes.clear();
         for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
         {
-            outListType.push_back( pType );
+            outTypes.push_back( pType );
         }
     }
 
-    void MaterialGraphNodeRegistry::collectProblems( vector<string>& outListProblem )
+    void MaterialGraphNodeRegistry::collectProblems( vector<string>& outProblems )
     {
         for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
         {
@@ -183,7 +183,7 @@ namespace sw
             {
                 string problem{ pType->getName() };
                 problem.append( ": " ).append( pType->findProblem() );
-                outListProblem.push_back( std::move( problem ) );
+                outProblems.push_back( std::move( problem ) );
             }
         }
     }

@@ -84,8 +84,8 @@ namespace sw
         void sendReply( uint64 packedHandle, bool bOk, string_view body ) const;
 
     private:
-        vector<Connection> _listConnection    SW_GUARDED_BY( _mutex );
-        vector<Request> _listRequest          SW_GUARDED_BY( _mutex );
+        vector<Connection> _connections       SW_GUARDED_BY( _mutex );
+        vector<Request> _requests             SW_GUARDED_BY( _mutex );
         OnceInit<DebugChannelDesc>            _settings;
         OnceInit<DebugChannelExecuteDelegate> _execute;
         mutex                                 _mutex;

@@ -23,22 +23,22 @@ namespace sw
     struct StreamingCellPreviewCell
     {
         StreamingCellCoord _cell{};
-        vector<uint64>     _listObjectID;
+        vector<uint64>     _objectIDs;
     };
 
     /** @brief 열린 씬을 쿠커처럼 셀로 나눠 본 결과입니다. id 는 모두 미리 본 씬의 런타임 오브젝트 id 입니다. */
     struct StreamingCellPreview
     {
-        vector<StreamingCellPreviewCell> _listCell;           ///< z, x 오름차순(쿠킹본과 같다)
-        vector<uint64>                   _listAlwaysLoadedID; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
-        vector<StreamingCellReference>   _listViolation;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
+        vector<StreamingCellPreviewCell> _cellList;        ///< z, x 오름차순(쿠킹본과 같다)
+        vector<uint64>                   _alwaysLoadedIDs; ///< 기본 목록(늘 올라 있거나 자리가 없는 씬 오브젝트)
+        vector<StreamingCellReference>   _violations;      ///< 셀을 넘는 참조. 비어 있지 않으면 쿠킹이 실패한다. 씬에 없는 쪽(되돌릴 수 없는 파일 id)은 0 이다
 
         /**
          * @brief 열린 씬 @p scene 을 쿠커처럼 셀로 나눠 본 결과를 그 씬의 오브젝트 id 로 채웁니다(에디터 Streaming Cells 창 · 개발 명령 `world.cells`).
          * @details 씬을 문서로 쓰고(`Scene::serializeToDocument`) `SceneCellSplitter::split` 로 나눈 뒤, 파일 id 를 씬의 런타임 id 로 되돌린다
          *          (`Scene::collectSavedIDMap`) — 쿠킹이 실패할 참조를 쿠킹 전에 그 오브젝트로 짚게.
          * @return 셀을 넘는 참조 말고 다른 이유로 나누지 못했으면(스트리밍하지 않는 씬 · 문서로 쓰지 못함 · 격자 · 프리팹) false 이고 오류를 남긴다.
-         *         셀을 넘는 참조가 있으면 true 이고 `_listViolation` 이 찬다(셀 목록은 비어 있다).
+         *         셀을 넘는 참조가 있으면 true 이고 `_violations` 이 찬다(셀 목록은 비어 있다).
          */
         [[nodiscard]] SW_API static bool build( Scene& scene, StreamingCellPreview& outPreview );
     };
@@ -74,11 +74,11 @@ namespace sw
         static constexpr const utf8* kLocalPosition = "_localPosition";
         static constexpr const utf8* kLocalRotation = "_localRotation";
         static constexpr const utf8* kLocalScale    = "_localScale";
-        static constexpr const utf8* kInstanceList  = "_listInstance"; ///< `InstancedMeshComponent` 의 자리 목록
-        static constexpr const utf8* kPartList      = "_listPart";     ///< `InstancedMeshComponent` 의 합칠 부품 목록
-        static constexpr const utf8* kPosition      = "_position";     ///< `InstancedMeshTransform` · `HLODMeshPart`
-        static constexpr const utf8* kRotation      = "_rotation";     ///< `InstancedMeshTransform` · `HLODMeshPart`
-        static constexpr const utf8* kScale         = "_scale";        ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kInstanceList  = "_instances"; ///< `InstancedMeshComponent` 의 자리 목록
+        static constexpr const utf8* kPartList      = "_parts";     ///< `InstancedMeshComponent` 의 합칠 부품 목록
+        static constexpr const utf8* kPosition      = "_position";  ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kRotation      = "_rotation";  ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kScale         = "_scale";     ///< `InstancedMeshTransform` · `HLODMeshPart`
     };
 
     /**
@@ -88,14 +88,14 @@ namespace sw
     struct SceneCellSplitter
     {
         /**
-         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_listGameObjectNode` 에 남고 나머지는 `_listStreamingCell` 로 갑니다.
+         * @brief 스트리밍하는 씬의 씬 오브젝트를 격자로 셀에 나눕니다. 늘 올라 있는 씬 오브젝트는 `_gameObjectNodes` 에 남고 나머지는 `_streamingCells` 로 갑니다.
          * @details 문서를 한 번 지어 씬 오브젝트마다 자리(계층 루트의 primary 씬 컴포넌트) · 늘 올라 있음 · 다른 씬 오브젝트로의 참조(부착 · 핸들)를 읽는다.
          *          셀을 넘는 참조(`StreamingCellGrid::findCrossCellReferences`)나 프리팹을 찾지 못한 씬 오브젝트가 있으면 씬 오브젝트마다 오류를 남기고 false 이며 문서는 그대로다.
          *          스트리밍하지 않는 문서면 아무것도 하지 않고 true 입니다.
-         * @param pOutListViolation 주면 셀을 넘는 참조를 파일 id 로 채웁니다(먼저 비운다). 다른 이유로 실패하면 빈 채로 false 다.
+         * @param pOutViolations 주면 셀을 넘는 참조를 파일 id 로 채웁니다(먼저 비운다). 다른 이유로 실패하면 빈 채로 false 다.
          */
         [[nodiscard]] SW_API static bool split( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view sceneName,
-                                                vector<StreamingCellReference>* pOutListViolation = nullptr );
+                                                vector<StreamingCellReference>* pOutViolations = nullptr );
         /**
          * @brief 쿠커가 만든 메시 컴포넌트 노드 @p component 에 원본의 패스 · 레이어 값 @p renderFlags 를 `_renderFlags` 자식으로 씁니다.
          * @details HLOD 대리와 정적 메시 묶기(`SceneCooker::packStaticMeshes`)가 같은 함수로 쓴다. 원본 값을 버리면 그림자를 끈 메시가 합쳐진 뒤 그림자를 드리운다.

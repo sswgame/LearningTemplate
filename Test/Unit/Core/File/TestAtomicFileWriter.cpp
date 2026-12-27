@@ -17,9 +17,9 @@ namespace
     /** @brief @p folder 안의 파일 수입니다(임시 파일이 남았는지 본다). */
     size_t countFiles( const sw::AbsolutePath& folder )
     {
-        sw::vector<sw::AbsolutePath> listFile;
-        (void)sw::FileUtil::collectFiles( folder, "", listFile, sw::ScanDepth::TopOnly ); // 비었으면 빈 목록
-        return listFile.size();
+        sw::vector<sw::AbsolutePath> files;
+        (void)sw::FileUtil::collectFiles( folder, "", files, sw::ScanDepth::TopOnly ); // 비었으면 빈 목록
+        return files.size();
     }
 } // namespace
 
@@ -30,14 +30,14 @@ SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "old" ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
-    const uint8 arrHeader[4]{ 0, 0, 0, 0 };
-    const uint8 arrBody[3]{ 'a', 'b', 'c' };
-    SW_REQUIRE_TRUE( writer.append( arrHeader, sizeof( arrHeader ) ).has_value() );
-    SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
-    SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
-    const uint8 arrPatched[4]{ 'H', 'E', 'A', 'D' };
-    SW_REQUIRE_TRUE( writer.writeAt( 0, arrPatched, sizeof( arrPatched ) ).has_value() );
-    SW_EXPECT_FALSE( writer.writeAt( 8, arrPatched, sizeof( arrPatched ) ).has_value() ); // 쓴 끝(10)을 넘는다
+    const uint8 headers[4]{ 0, 0, 0, 0 };
+    const uint8 bodies[3]{ 'a', 'b', 'c' };
+    SW_REQUIRE_TRUE( writer.append( headers, sizeof( headers ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.append( bodies, sizeof( bodies ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.append( bodies, sizeof( bodies ) ).has_value() );
+    const uint8 patchedArray[4]{ 'H', 'E', 'A', 'D' };
+    SW_REQUIRE_TRUE( writer.writeAt( 0, patchedArray, sizeof( patchedArray ) ).has_value() );
+    SW_EXPECT_FALSE( writer.writeAt( 8, patchedArray, sizeof( patchedArray ) ).has_value() ); // 쓴 끝(10)을 넘는다
     SW_EXPECT_EQUAL( writer.getSize(), static_cast<uint64>( 10 ) );
     SW_REQUIRE_TRUE( writer.commit().has_value() );
 
@@ -55,8 +55,8 @@ SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
     {
         sw::AtomicFileWriter writer;
         SW_REQUIRE_TRUE( writer.open( path ).has_value() );
-        const uint8 arrBody[3]{ 'x', 'y', 'z' };
-        SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
+        const uint8 bodies[3]{ 'x', 'y', 'z' };
+        SW_REQUIRE_TRUE( writer.append( bodies, sizeof( bodies ) ).has_value() );
     }
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
@@ -70,8 +70,8 @@ SW_TEST_CASE( AtomicFileWriterTest, ZeroRunPastTheOffsetLimitIsRejected )
     const sw::AbsolutePath path = sw::test::makeScratchPath( "zeros.bin" );
     sw::AtomicFileWriter   writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
-    const uint8 arrBody[3]{ 'a', 'b', 'c' };
-    SW_REQUIRE_TRUE( writer.append( arrBody, sizeof( arrBody ) ).has_value() );
+    const uint8 bodies[3]{ 'a', 'b', 'c' };
+    SW_REQUIRE_TRUE( writer.append( bodies, sizeof( bodies ) ).has_value() );
     const sw::expected<void> rejected = writer.appendZeros( std::numeric_limits<uint64>::max() );
     SW_REQUIRE_FALSE( rejected.has_value() );
     SW_EXPECT_TRUE( rejected.error().type() == sw::ErrorType::InvalidArgument );

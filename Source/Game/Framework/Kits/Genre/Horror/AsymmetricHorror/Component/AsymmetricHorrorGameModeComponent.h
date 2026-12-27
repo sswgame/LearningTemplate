@@ -45,7 +45,7 @@ namespace sw
         explicit AsymmetricHorrorGameModeComponent( GameObject& owner );
         ~AsymmetricHorrorGameModeComponent() override;
 
-        void               collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
+        void               collectExtraResult( vector<MinigameResultValue>& outValues ) const override;
         [[nodiscard]] bool tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
@@ -164,7 +164,7 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )
         int32 _escapeReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventType Sounds", Tooltip = "Sound event per AsymmetricHorrorEventType; an empty value is silent (every key must be written)" )
-        EnumArray<AsymmetricHorrorEventType, hashed_string> _arrEventSound;
+        EnumArray<AsymmetricHorrorEventType, hashed_string> _eventSounds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Passed Sound" )
         hashed_string _checkPassedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
@@ -174,13 +174,13 @@ namespace sw
         PROPERTY( CustomState )
         optional<AsymmetricHorrorMatch> _match; ///< 같은 카탈로그 · 설정으로 새로 연 판에 읽는다(`initializeMatch`)
         PROPERTY( Transient )
-        vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
+        vector<AsymmetricHorrorEvent> _events; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
         AsymmetricHorrorBot _bot{}; ///< 살인마의 기억(본 자리)은 다음 걸음의 추격이 읽는다. 자기 상태 코덱으로 실리고 수치는 `startGame` 이 넣었다
         PROPERTY( RuntimeState )
-        vector<AsymmetricHorrorCommand> _listCommand{}; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다). 수는 판의 생존자 수와 같다(손 본문이 본다)
+        vector<AsymmetricHorrorCommand> _commands{}; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다). 수는 판의 생존자 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState )
         Countdown _killerRelease{};
         PROPERTY( Transient )

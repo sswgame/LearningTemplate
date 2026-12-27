@@ -53,7 +53,7 @@ namespace sw::editor
     private:
         string                    _gmAddressText;
         string                    _loginNameText;
-        utf8                      _arrPassword[kPasswordCapacity]; ///< 입력 중인 GM 비밀번호. 연결을 누르면 지운다
+        utf8                      _passwords[kPasswordCapacity]; ///< 입력 중인 GM 비밀번호. 연결을 누르면 지운다
         string                    _accountText;
         string                    _assetText;
         string                    _memoText;

@@ -19,7 +19,7 @@ namespace
         static bool hasChord( const InputMap& map, const utf8* pAction, uint32 bindIndex, Key key, uint8 modifierMask )
         {
             const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), bindIndex );
-            return pBinding != nullptr && pBinding->_arrSlot[0] == InputKey::fromKey( key ) && pBinding->_modifierMask == modifierMask;
+            return pBinding != nullptr && pBinding->_slots[0] == InputKey::fromKey( key ) && pBinding->_modifierMask == modifierMask;
         }
     };
     using Util = InputMapRebindTestUtil;
@@ -71,7 +71,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
     SW_EXPECT_TRUE( Util::hasChord( map, "B", 0, Key::B, ctrl ) );
     const ActionBinding* pPad = map.getBinding( hashed_string( "Pad" ), 0 );
     SW_REQUIRE_NOT_NULL( pPad );
-    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceType == InputDeviceType::Gamepad );
+    SW_EXPECT_TRUE( pPad->_slots[0]._deviceType == InputDeviceType::Gamepad );
 }
 
 // 지우기는 세 목록(현재 · 기본 · 상태)에서 함께 지운다. 기본 목록이 어긋나면 되돌리기가 다른 바인딩을 살린다.
@@ -91,7 +91,7 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::C, 0 ) );
     const ActionBinding* pDefault = map.getDefaultBinding( action, 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
-    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::C ) );
+    SW_EXPECT_TRUE( pDefault->_slots[0] == InputKey::fromKey( Key::C ) );
 }
 
 // 지운 액션의 핸들은 무효이고, 같은 이름을 다시 만들면 비어 있는 새 액션이다. 남은 액션의 순서(저장 순서)는 그대로다.
@@ -160,7 +160,7 @@ SW_TEST_CASE( InputMapRebindTest, AddSecondaryKeepsTheListsAligned )
     SW_EXPECT_TRUE( Util::hasChord( map, "Jump", 1, Key::B, 0 ) );
     const ActionBinding* pDefault = map.getDefaultBinding( hashed_string( "Jump" ), 1 );
     SW_REQUIRE_NOT_NULL( pDefault );
-    SW_EXPECT_TRUE( pDefault->_arrSlot[0] == InputKey::fromKey( Key::B ) );
+    SW_EXPECT_TRUE( pDefault->_slots[0] == InputKey::fromKey( Key::B ) );
 }
 
 // 트리거 바꾸기도 다른 속성 편집처럼 기본 목록에 쓴다. 쓰지 않으면 되돌리기가 트리거만 옛 값으로 돌린다.
@@ -215,10 +215,10 @@ SW_TEST_CASE( InputMapRebindTest, FindFirstBindingFollowsOrderAndDevice )
 
     const ActionBinding* pAny = map.findFirstBinding( action, &ActionBinding::isButton, nullopt );
     SW_REQUIRE_NOT_NULL( pAny );
-    SW_EXPECT_TRUE( pAny->_arrSlot[0] == InputKey::fromKey( Key::A ) );
+    SW_EXPECT_TRUE( pAny->_slots[0] == InputKey::fromKey( Key::A ) );
     const ActionBinding* pPad = map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceType::Gamepad );
     SW_REQUIRE_NOT_NULL( pPad );
-    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceType == InputDeviceType::Gamepad );
+    SW_EXPECT_TRUE( pPad->_slots[0]._deviceType == InputDeviceType::Gamepad );
     SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceType::Mouse ) );
     SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isAxis, nullopt ) );
     SW_EXPECT_NULL( map.findFirstBinding( hashed_string( "Nobody" ), &ActionBinding::isButton, nullopt ) );

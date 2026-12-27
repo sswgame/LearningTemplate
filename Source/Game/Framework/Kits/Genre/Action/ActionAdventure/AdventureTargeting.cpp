@@ -24,12 +24,12 @@ namespace sw
         _state = AdventureTargetingState::Free;
     }
 
-    bool AdventureTargeting::press( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
+    bool AdventureTargeting::press( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates )
     {
         _bHeld             = SW_TRUE;
-        const bool bPicked = _selector.pickBest( eye, forward, listCandidate ) != 0;
+        const bool bPicked = _selector.pickBest( eye, forward, candidates ) != 0;
         if ( bPicked )
-            refreshTargetPosition( listCandidate );
+            refreshTargetPosition( candidates );
         if ( _evade.isActive() == false ) // 회피 중이면 몸놀림 상태는 회피가 끝난 뒤 `update` 가 정한다
             _state = bPicked ? AdventureTargetingState::Locked : AdventureTargetingState::Parallel;
         return bPicked;
@@ -44,22 +44,22 @@ namespace sw
             _state = AdventureTargetingState::Free;
     }
 
-    uint64 AdventureTargeting::cycleTarget( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate, int32 direction )
+    uint64 AdventureTargeting::cycleTarget( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates, int32 direction )
     {
         if ( _selector.hasTarget() == false )
             return 0;
-        const uint64 target = _selector.cycle( eye, forward, listCandidate, direction );
-        refreshTargetPosition( listCandidate );
+        const uint64 target = _selector.cycle( eye, forward, candidates, direction );
+        refreshTargetPosition( candidates );
         return target;
     }
 
-    AdventureTargetingState AdventureTargeting::update( const float3& eye, const vector<LockOnCandidate>& listCandidate, const float2& moveInput, bool bJumpPressed,
+    AdventureTargetingState AdventureTargeting::update( const float3& eye, const vector<LockOnCandidate>& candidates, const float2& moveInput, bool bJumpPressed,
                                                         GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
         _invulnerable.update( frameTime );
-        if ( _selector.hasTarget() && _selector.update( eye, listCandidate, deltaTime ) )
-            refreshTargetPosition( listCandidate );
+        if ( _selector.hasTarget() && _selector.update( eye, candidates, deltaTime ) )
+            refreshTargetPosition( candidates );
         // 회피 동작은 끝날 때까지 입력을 받지 않는다(공중에서 방향을 바꿀 수 없다).
         if ( _evade.isActive() && _evade.update( frameTime ) == false )
             return _state;
@@ -107,9 +107,9 @@ namespace sw
         return float3{ right._x * moveInput._x + forward._x * moveInput._y, 0.0f, right._z * moveInput._x + forward._z * moveInput._y };
     }
 
-    void AdventureTargeting::refreshTargetPosition( const vector<LockOnCandidate>& listCandidate )
+    void AdventureTargeting::refreshTargetPosition( const vector<LockOnCandidate>& candidates )
     {
-        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
+        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( candidates, _selector.getTarget() );
         if ( pTarget != nullptr )
             _targetPosition = pTarget->_position;
     }

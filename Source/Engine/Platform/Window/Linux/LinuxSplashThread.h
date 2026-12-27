@@ -41,7 +41,7 @@ namespace sw
     struct LinuxSplashFrame
     {
         string        _title;
-        vector<uint8> _listScaledPixel; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
+        vector<uint8> _scaledPixels; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
 
@@ -99,10 +99,10 @@ namespace sw
         /** @brief 요청 비트(`Redraw` · `Quit`)를 더하고 스레드를 깨웁니다. @p pState 가 있으면 그릴 상태로 적는다. */
         void request( LinuxSplashWakeReason reason, const PaintState* pState );
         /**
-         * @brief 창이 섰는지 · 못 섰는지 최대 @p timeout 동안 기다립니다. 알림이 왔으면 true 이고 @p outbReady 가 창이 섰는지다.
+         * @brief 창이 섰는지 · 못 섰는지 최대 @p timeout 동안 기다립니다. 알림이 왔으면 true 이고 @p bOutReady 가 창이 섰는지다.
          *        시한을 넘기면 실패로 적고(뒤늦은 `markReady` 는 바꾸지 않는다) `Quit` 을 청한 뒤 false 다.
          */
-        [[nodiscard]] bool waitUntilReported( Duration timeout, bool& outbReady );
+        [[nodiscard]] bool waitUntilReported( Duration timeout, bool& bOutReady );
 
     private:
         mutex                  _mutex;

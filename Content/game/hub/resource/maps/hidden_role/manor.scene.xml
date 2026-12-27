@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="14418093650227718201" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,26,-16"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="8830164972510337402" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,12 +42,12 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<HiddenRoleGameModeComponent _localID="2956403817745120913" _componentName="HiddenRoleGameModeComponent" _bActive="true"
 					                             _seed="23"
 					                             _resultHold="3"
@@ -57,24 +57,24 @@
 						        _emergencyCount="1" _halfExtent="12" _moveSpeed="4" _interactRange="1.4" _killRange="1.2" _visionRange="9"
 						        _darkVisionScale="0.35" _voiceRange="5" _killCooldown="20" _sabotageCooldown="30" _discussionTime="2"
 						        _votingTime="20" _taskTime="2" _speechTime="1" _buttonPosition="0,0" _lightPanelPosition="10,0">
-							<_listTaskPosition>
+							<_taskPositions>
 								<item>-8,6</item>
 								<item>8,6</item>
 								<item>-8,-6</item>
 								<item>8,-6</item>
 								<item>0,8</item>
 								<item>0,-8</item>
-							</_listTaskPosition>
-							<_listVentPosition>
+							</_taskPositions>
+							<_ventPositions>
 								<item>-10,0</item>
 								<item>6,-9</item>
-							</_listVentPosition>
-							<_listWall>
+							</_ventPositions>
+							<_walls>
 								<HiddenRoleWall _center="-4,3" _half="2,0.3" />
 								<HiddenRoleWall _center="4,-3" _half="2,0.3" />
 								<HiddenRoleWall _center="4,4" _half="0.3,1.5" />
 								<HiddenRoleWall _center="-4,-4" _half="0.3,1.5" />
-							</_listWall>
+							</_walls>
 						</_rules>
 					</HiddenRoleGameModeComponent>
 					<HiddenRoleNetSessionComponent _localID="6201883340977115021" _componentName="HiddenRoleNetSessionComponent" _bActive="true" />
@@ -93,7 +93,7 @@
 					                         _bodyColor="0.75,0.15,0.2,1"
 					                         _wallColor="0.45,0.4,0.38,1"
 					                         _taskColor="0.3,0.85,0.45,1" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

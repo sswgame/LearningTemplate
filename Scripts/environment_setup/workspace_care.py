@@ -223,10 +223,10 @@ def _read_policy_table(section: Mapping[str, Any], key: str) -> dict[str, Evicti
 
 
 def _list_writable_layer_roots(config: Mapping[str, Any], derived_root: Path, environment: Mapping[str, str]) -> list[tuple[Path, bool]]:
-    """`_derivedData._listLayer` 의 쓰기 가능 층 (루트, `Cache` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
+    """`_derivedData._layers` 의 쓰기 가능 층 (루트, `Cache` 아래 층인가). 환경 변수 층은 변수가 비었으면 없는 층이다(엔진 `DerivedDataCache::open` 과 같다)."""
     layer_field = ScriptMember.DerivedDataLayerSettings
     list_root: list[tuple[Path, bool]] = []
-    for entry in require_value(require_value(config, DevConfigSection._derivedData, dict, DEV_CONFIG_PATH), ScriptMember.DerivedDataSettings._listLayer, list, DEV_CONFIG_PATH):
+    for entry in require_value(require_value(config, DevConfigSection._derivedData, dict, DEV_CONFIG_PATH), ScriptMember.DerivedDataSettings._layers, list, DEV_CONFIG_PATH):
         if require_value(entry, layer_field._access, str, DEV_CONFIG_PATH) != "ReadWrite":
             continue
         root = require_value(entry, layer_field._root, str, DEV_CONFIG_PATH)
@@ -243,8 +243,8 @@ def _is_legacy_entry_folder(path: Path) -> bool:
 
 def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_run: bool, environment: Mapping[str, str]) -> EvictionResult:
     section = require_value(config, "_cacheEviction", dict, DEV_CONFIG_PATH)
-    map_bucket = _read_policy_table(section, "_listDerivedDataBucket")
-    map_folder = _read_policy_table(section, "_listCacheFolder")
+    map_bucket = _read_policy_table(section, "_derivedDataBuckets")
+    map_folder = _read_policy_table(section, "_cacheFolders")
     total = EvictionResult()
     for layer_root, is_local_layer in _list_writable_layer_roots(config, derived_root, environment):
         # 통째로 지우는 것은 이 도구가 아는 옛 배치(`Cache` 아래 층의 키 앞 두 글자 폴더)뿐이다. 환경 변수 층은 사람이 고른 폴더라 다른 것이 들 수 있다 — 버킷만 정리한다.
@@ -264,7 +264,7 @@ def evict_caches(config: Mapping[str, Any], derived_root: Path, now: float, dry_
 class CacheEvictCommand(Command):
     """
     개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`build/Cache/DDC/<버킷>`)과 결과 캐시(`build/Cache/TidyCache` · `build/Cache/ShaderSyntaxCache` · `build/Cache/IncludeIndexCache`)다.
-    정책(폴더마다 정리 나이 · 크기 상한)은 `Config/Dev/DevConfig.json:_cacheEviction` 이고, DDC 층 자리는 엔진이 읽는 `_derivedData._listLayer` 를 같이 읽는다. 칸이 없거나 틀리면 멈춘다.
+    정책(폴더마다 정리 나이 · 크기 상한)은 `Config/Dev/DevConfig.json:_cacheEviction` 이고, DDC 층 자리는 엔진이 읽는 `_derivedData._layers` 를 같이 읽는다. 칸이 없거나 틀리면 멈춘다.
 
     폴더마다 파일을 쓰기 시각이 오래된 것부터 지운다. 나이를 넘었거나 합계가 상한을 넘는 동안 지우고, 둘 다 아니면 멈춘다. 찾기 히트가 쓰기 시각을 올리므로
     (엔진 `DerivedDataCache` 의 touch, `ResultCache` 의 적중) 시각 순이 곧 LRU 이고, 지문이 바뀐 옛 항목이 먼저 지워진다. 다른 프로세스가 연 파일은 지우기가 져서

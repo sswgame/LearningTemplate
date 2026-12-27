@@ -30,7 +30,7 @@ namespace sw
             thread             _thread{};
             atomic<bool>       _bDone{ false };
             FileDialogDelegate _delegate{};
-            vector<string>     _listPath{};
+            vector<string>     _paths{};
         };
 
         /** @brief 열린 대화상자입니다. 메인 스레드만 만들고 없앤다. */
@@ -51,12 +51,12 @@ namespace sw
         OpenFileDialog* const pDialog = s_pOpenDialog.get();
         pDialog->_thread              = thread( EditorThreadAccess::getKey(), "FileDialog", [pDialog, params]
         {
-            vector<string> listResult;
+            vector<string> results;
             bool           bSuccess{ false };
 #if defined( SW_PLATFORM_WINDOWS )
-            bSuccess = WindowsFileDialog::open( params, listResult );
+            bSuccess = WindowsFileDialog::open( params, results );
 #elif defined( SW_PLATFORM_LINUX )
-            bSuccess = LinuxFileDialog::open( params, listResult );
+            bSuccess = LinuxFileDialog::open( params, results );
 #else
             SW_LOG_WARNING_ID( "FileDialog.FileDialogNotSupported", "The file dialog is not supported on this platform." );
 #endif
@@ -64,7 +64,7 @@ namespace sw
             // 대문자 새 파일을 거절한다. 사람이 대화상자에 `MyLevel` 이라 적어도 저장은 된다(언리얼도 새 애셋 이름을 패키지 규칙으로 맞춘다).
             if ( bSuccess && params._type == FileDialogParams::Type::Save )
             {
-                for ( string& path : listResult )
+                for ( string& path : results )
                 {
                     string relative;
                     if ( PathUtil::tryMakePathUnderRoot( ProcessRoots::get()._content.str(), path, relative ) )
@@ -73,7 +73,7 @@ namespace sw
             }
             // 여기서 델리게이트를 부르지 않는다 — 콜백은 메인 스레드가 매 프레임 만지는 상태(씬 · 컴포넌트)를 고친다.
             if ( bSuccess )
-                pDialog->_listPath = std::move( listResult );
+                pDialog->_paths = std::move( results );
             pDialog->_bDone.store( true, std::memory_order_release );
         } );
     }
@@ -87,8 +87,8 @@ namespace sw
             s_pOpenDialog->_thread.join();
         const unique_ptr<OpenFileDialog> pDialog = std::move( s_pOpenDialog );
         // 델리게이트는 대화상자를 비운 뒤에 부른다 — 콜백이 다시 대화상자를 열 수 있다.
-        if ( pDialog->_delegate.isBound() && pDialog->_listPath.empty() == false )
-            pDialog->_delegate( pDialog->_listPath );
+        if ( pDialog->_delegate.isBound() && pDialog->_paths.empty() == false )
+            pDialog->_delegate( pDialog->_paths );
     }
 
     void FileDialog::cancelResults()

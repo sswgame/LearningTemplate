@@ -139,12 +139,12 @@ namespace sw
 
     bool Secret32::isEqual( const Secret32& other ) const
     {
-        return SecureUtil::equalsConstantTime( _arrByte, other._arrByte, sizeof( _arrByte ) );
+        return SecureUtil::equalsConstantTime( _byteArray, other._byteArray, sizeof( _byteArray ) );
     }
 
     void Secret32::secureZero()
     {
-        Memory::secureZero( _arrByte, sizeof( _arrByte ) );
+        Memory::secureZero( _byteArray, sizeof( _byteArray ) );
     }
 
     SecretText::SecretText( string_view text )

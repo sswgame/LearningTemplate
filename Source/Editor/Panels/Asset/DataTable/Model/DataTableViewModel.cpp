@@ -39,8 +39,8 @@ namespace sw::editor
         , _runningTool{ LocalizationTool::CheckText }
         , _pRecorder{ &recorder }
         , _localizationSheet{}
-        , _listLocalizationProject{}
-        , _listGameDataFile{}
+        , _localizationProjects{}
+        , _gameDataFiles{}
         , _gameDataPath{}
         , _selectedGameDataRawText{}
         , _savedGameDataRawText{}
@@ -86,16 +86,16 @@ namespace sw::editor
             return;
         const optional<size_t> recordIndex = findRecordIndex( _pendingRecord->_key );
         if ( _pendingRecordLabel.empty() == false && recordIndex.has_value() )
-            pushRecordStep( _pendingRecordLabel, _pendingRecord, _localizationSheet._listRecord[*recordIndex], *recordIndex );
+            pushRecordStep( _pendingRecordLabel, _pendingRecord, _localizationSheet._records[*recordIndex], *recordIndex );
         _pendingRecord = nullopt;
         _pendingRecordLabel.clear();
     }
 
     optional<size_t> DataTableViewModel::findRecordIndex( string_view key ) const
     {
-        for ( size_t index = 0; index < _localizationSheet._listRecord.size(); ++index )
+        for ( size_t index = 0; index < _localizationSheet._records.size(); ++index )
         {
-            if ( string_view{ _localizationSheet._listRecord[index]._key } == key )
+            if ( string_view{ _localizationSheet._records[index]._key } == key )
                 return index;
         }
         return nullopt;
@@ -114,7 +114,7 @@ namespace sw::editor
             if ( pRecord == nullptr )
                 continue;
             bytes += pRecord->_source.size();
-            for ( const string& translation : pRecord->_listTranslation )
+            for ( const string& translation : pRecord->_translations )
             {
                 bytes += translation.size();
             }
@@ -144,26 +144,26 @@ namespace sw::editor
 
     void DataTableViewModel::applyRecord( const string& key, const shared_ptr<const LocalizationRecord>& pRecord, size_t recordIndex )
     {
-        vector<LocalizationRecord>& listRecord = _localizationSheet._listRecord;
-        const optional<size_t>      existing   = findRecordIndex( key );
-        _bLocalizationDirty                    = SW_TRUE;
+        vector<LocalizationRecord>& records  = _localizationSheet._records;
+        const optional<size_t>      existing = findRecordIndex( key );
+        _bLocalizationDirty                  = SW_TRUE;
         markSheetChanged();
         if ( pRecord == nullptr )
         {
             if ( existing.has_value() == false )
                 return;
-            _localizationSheet._listRemovedKey.push_back( key );
-            VectorUtil::removeAt( listRecord, *existing );
+            _localizationSheet._removedKeys.push_back( key );
+            VectorUtil::removeAt( records, *existing );
             return;
         }
-        (void)VectorUtil::removeIf( _localizationSheet._listRemovedKey, [&key]( const string& removed )
+        (void)VectorUtil::removeIf( _localizationSheet._removedKeys, [&key]( const string& removed )
         { return removed == key; } );
         LocalizationRecord restored = *pRecord;
         restored._bModified         = true; // 되돌린 값도 저장이 써야 한다 — 편집한 값이 이미 저장됐을 수 있다
         if ( existing.has_value() )
-            listRecord[*existing] = std::move( restored );
+            records[*existing] = std::move( restored );
         else
-            listRecord.insert( listRecord.begin() + static_cast<ptrdiff_t>( MathUtil::min( recordIndex, listRecord.size() ) ), std::move( restored ) );
+            records.insert( records.begin() + static_cast<ptrdiff_t>( MathUtil::min( recordIndex, records.size() ) ), std::move( restored ) );
     }
 
     void DataTableViewModel::clearLocalizationHistory()
@@ -173,16 +173,16 @@ namespace sw::editor
         _pLocalizationHistory->clear();
     }
 
-    void DataTableViewModel::collectCultureProgress( vector<LocalizationCultureProgress>& outListProgress ) const
+    void DataTableViewModel::collectCultureProgress( vector<LocalizationCultureProgress>& outProgressList ) const
     {
-        const size_t cultureCount = _localizationSheet._listCulture.size();
-        outListProgress.assign( cultureCount, LocalizationCultureProgress{} );
-        for ( const LocalizationRecord& record : _localizationSheet._listRecord )
+        const size_t cultureCount = _localizationSheet._cultures.size();
+        outProgressList.assign( cultureCount, LocalizationCultureProgress{} );
+        for ( const LocalizationRecord& record : _localizationSheet._records )
         {
             for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
             {
-                LocalizationCultureProgress& progress = outListProgress[cultureIndex];
-                switch ( record._listState[cultureIndex] )
+                LocalizationCultureProgress& progress = outProgressList[cultureIndex];
+                switch ( record._states[cultureIndex] )
                 {
                     case TranslationState::Current:
                         ++progress._currentCount;
@@ -217,39 +217,39 @@ namespace sw::editor
     {
         if ( canStartLocalizationTool() == false )
             return false;
-        vector<string> listArgument;
+        vector<string> arguments;
         switch ( tool )
         {
             case LocalizationTool::GatherText:
             {
-                listArgument.push_back( "--gather-text" );
+                arguments.push_back( "--gather-text" );
                 break;
             }
             case LocalizationTool::CheckText:
             {
-                listArgument.push_back( "--check-text" );
+                arguments.push_back( "--check-text" );
                 break;
             }
             case LocalizationTool::ExportPo:
             {
-                listArgument.push_back( "--export-po" );
+                arguments.push_back( "--export-po" );
                 break;
             }
             case LocalizationTool::ImportPo:
             {
-                if ( cultureIndex >= _localizationSheet._listCulture.size() )
+                if ( cultureIndex >= _localizationSheet._cultures.size() )
                     return false;
                 // 내보내기가 쓰는 자리다(`LocalizationTools::exportProjectPo` — 프로젝트 곁의 `po/<문화권>.po`)
                 StringBuilder<constant::buffer::kMax1024> argument;
-                argument.appendFormat( "--import-po=%#/po/%#.po", _localizationSheet._projectPath.getParent().str(), _localizationSheet._listCulture[cultureIndex] );
-                listArgument.push_back( argument.toString() );
+                argument.appendFormat( "--import-po=%#/po/%#.po", _localizationSheet._projectPath.getParent().str(), _localizationSheet._cultures[cultureIndex] );
+                arguments.push_back( argument.toString() );
                 break;
             }
         }
         StringBuilder<constant::buffer::kMax1024> project;
         project.appendFormat( "-loc-project=%#", _localizationSheet._projectPath.str() );
-        listArgument.push_back( project.toString() );
-        ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( listArgument ) );
+        arguments.push_back( project.toString() );
+        ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( arguments ) );
         if ( _pLocalizationToolJob->request( std::move( command ), ProcessRoots::get()._project.str() ) == false )
             return false;
         _runningTool            = tool;
@@ -264,7 +264,7 @@ namespace sw::editor
             return;
         const bool bSucceeded = result._exitCode.has_value() && *result._exitCode == 0;
         string     lastLine;
-        for ( const string& line : result._listLine )
+        for ( const string& line : result._lines )
         {
             if ( StringUtil::trim( line ).empty() == false )
                 lastLine = line;
@@ -316,26 +316,26 @@ namespace sw::editor
         }
         else if ( _bLocalizationLoaded == false && localizationPoll == EditorJobPoll::Idle )
         {
-            vector<string> listProject;
-            LocalizationTools::collectProjectPaths( listProject ); // 현지화 도구와 같은 목록(엔진 · 에디터 UI · 활성 게임)
-            setLocalizationProjects( std::move( listProject ) );
-            if ( _listLocalizationProject.empty() )
+            vector<string> projects;
+            LocalizationTools::collectProjectPaths( projects ); // 현지화 도구와 같은 목록(엔진 · 에디터 UI · 활성 게임)
+            setLocalizationProjects( std::move( projects ) );
+            if ( _localizationProjects.empty() )
             {
                 _bLocalizationLoaded = SW_TRUE; // 프로젝트가 없다 — 빈 안내를 보인다
             }
             else
             {
                 _requestedProjectIndex    = _selectedProjectIndex.get();
-                const string& projectPath = _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )];
+                const string& projectPath = _localizationProjects[static_cast<size_t>( _selectedProjectIndex.get() )];
                 EditorLocalizationCommands::captureLocalizationBaseline( writer, projectPath ); // 워커가 읽기 바로 앞이다
                 _localizationJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", projectPath );
             }
         }
 
-        vector<GameDataFileEntry> listGameData;
-        const EditorJobPoll       gameDataPoll = _gameDataJob.take( listGameData );
+        vector<GameDataFileEntry> gameDataList;
+        const EditorJobPoll       gameDataPoll = _gameDataJob.take( gameDataList );
         if ( gameDataPoll == EditorJobPoll::Ready )
-            setGameDataFiles( std::move( listGameData ) );
+            setGameDataFiles( std::move( gameDataList ) );
         else if ( _bGameDataLoaded == false && gameDataPoll == EditorJobPoll::Idle )
             reloadGameDataFiles();
     }
@@ -347,12 +347,12 @@ namespace sw::editor
         return bGameDataSaved && isAnyDirty() == false;
     }
 
-    void DataTableViewModel::collectFilesToSave( vector<DiskPath>& outListPath ) const
+    void DataTableViewModel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
         if ( _bLocalizationDirty )
-            EditorLocalizationCommands::collectLocalizationFiles( _localizationSheet, outListPath );
+            EditorLocalizationCommands::collectLocalizationFiles( _localizationSheet, outPaths );
         if ( _gameDataPath.empty() == false )
-            outListPath.push_back( _gameDataPath );
+            outPaths.push_back( _gameDataPath );
     }
 
     void DataTableViewModel::revertLocalization( AssetWriter& writer )
@@ -369,16 +369,16 @@ namespace sw::editor
         markSheetChanged();
     }
 
-    void DataTableViewModel::setLocalizationProjects( vector<string> listProject )
+    void DataTableViewModel::setLocalizationProjects( vector<string> projects )
     {
-        _listLocalizationProject = std::move( listProject );
-        if ( _selectedProjectIndex.isActiveInRange( _listLocalizationProject.size() ) == false )
+        _localizationProjects = std::move( projects );
+        if ( _selectedProjectIndex.isActiveInRange( _localizationProjects.size() ) == false )
             _selectedProjectIndex.select( 0 );
     }
 
     void DataTableViewModel::selectProject( size_t projectIndex )
     {
-        if ( projectIndex >= _listLocalizationProject.size() || _bLocalizationDirty )
+        if ( projectIndex >= _localizationProjects.size() || _bLocalizationDirty )
             return;
         _selectedProjectIndex.select( static_cast<int32>( projectIndex ) );
         reloadLocalization();
@@ -397,7 +397,7 @@ namespace sw::editor
     void DataTableViewModel::markSourceEdited( LocalizationRecord& record )
     {
         // 검토 표시는 원문과 상관없이 남는다(`TranslationTable::computeState` 가 검토를 먼저 본다).
-        for ( TranslationState& state : record._listState )
+        for ( TranslationState& state : record._states )
         {
             if ( state == TranslationState::Current )
                 state = TranslationState::Stale;
@@ -410,20 +410,20 @@ namespace sw::editor
 
     void DataTableViewModel::markTranslationEdited( LocalizationRecord& record, size_t cultureIndex )
     {
-        record._listState[cultureIndex] = record._listTranslation[cultureIndex].empty() ? TranslationState::Missing : TranslationState::Current;
-        record._bModified               = true;
-        _bLocalizationDirty             = SW_TRUE;
-        _pendingRecordLabel             = "Edit Translation";
+        record._states[cultureIndex] = record._translations[cultureIndex].empty() ? TranslationState::Missing : TranslationState::Current;
+        record._bModified            = true;
+        _bLocalizationDirty          = SW_TRUE;
+        _pendingRecordLabel          = "Edit Translation";
         markSheetChanged();
     }
 
     void DataTableViewModel::confirmTranslation( LocalizationRecord& record, size_t cultureIndex )
     {
-        const TranslationState state = record._listState[cultureIndex];
+        const TranslationState state = record._states[cultureIndex];
         if ( state != TranslationState::Stale && state != TranslationState::Review )
             return;
         const LocalizationRecord before = record;
-        record._listState[cultureIndex] = TranslationState::Current;
+        record._states[cultureIndex]    = TranslationState::Current;
         record._bModified               = true;
         _bLocalizationDirty             = SW_TRUE;
         markSheetChanged();
@@ -432,55 +432,55 @@ namespace sw::editor
 
     bool DataTableViewModel::addKey( string_view key )
     {
-        const bool bCanAdd = key.empty() == false && _localizationSheet._listTablePath.empty() == false && isLocalizationToolRunning() == false;
+        const bool bCanAdd = key.empty() == false && _localizationSheet._tablePaths.empty() == false && isLocalizationToolRunning() == false;
         if ( bCanAdd == false || findRecordIndex( key ).has_value() )
             return false;
         LocalizationRecord newRecord{};
         newRecord._key       = key;
         newRecord._bModified = true;
-        newRecord._listTranslation.resize( _localizationSheet._listCulture.size() );
-        newRecord._listState.resize( _localizationSheet._listCulture.size(), TranslationState::Missing );
-        _localizationSheet._listRecord.push_back( std::move( newRecord ) );
+        newRecord._translations.resize( _localizationSheet._cultures.size() );
+        newRecord._states.resize( _localizationSheet._cultures.size(), TranslationState::Missing );
+        _localizationSheet._records.push_back( std::move( newRecord ) );
         _bLocalizationDirty = SW_TRUE;
         markSheetChanged();
-        pushRecordStep( "Add Key", nullopt, _localizationSheet._listRecord.back(), _localizationSheet._listRecord.size() - 1 );
+        pushRecordStep( "Add Key", nullopt, _localizationSheet._records.back(), _localizationSheet._records.size() - 1 );
         return true;
     }
 
     void DataTableViewModel::deleteRecord( size_t recordIndex )
     {
-        if ( recordIndex >= _localizationSheet._listRecord.size() || isLocalizationToolRunning() )
+        if ( recordIndex >= _localizationSheet._records.size() || isLocalizationToolRunning() )
             return;
-        pushRecordStep( "Delete Key", _localizationSheet._listRecord[recordIndex], nullopt, recordIndex );
-        _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
-        VectorUtil::removeAt( _localizationSheet._listRecord, recordIndex );
+        pushRecordStep( "Delete Key", _localizationSheet._records[recordIndex], nullopt, recordIndex );
+        _localizationSheet._removedKeys.push_back( _localizationSheet._records[recordIndex]._key );
+        VectorUtil::removeAt( _localizationSheet._records, recordIndex );
         _bLocalizationDirty = SW_TRUE;
         markSheetChanged();
     }
 
-    void DataTableViewModel::collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outListVisibleIndex, LocalizationRowFilter rowFilter ) const
+    void DataTableViewModel::collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outVisibleIndices, LocalizationRowFilter rowFilter ) const
     {
         // 호출한 쪽이 멤버 버퍼를 다시 쓴다 — 지역 `vector` 면 프레임마다 할당하고 해제한다.
-        outListVisibleIndex.clear();
-        outListVisibleIndex.reserve( _localizationSheet._listRecord.size() );
-        for ( size_t recordIndex = 0; recordIndex < _localizationSheet._listRecord.size(); ++recordIndex )
+        outVisibleIndices.clear();
+        outVisibleIndices.reserve( _localizationSheet._records.size() );
+        for ( size_t recordIndex = 0; recordIndex < _localizationSheet._records.size(); ++recordIndex )
         {
-            const LocalizationRecord& record = _localizationSheet._listRecord[recordIndex];
+            const LocalizationRecord& record = _localizationSheet._records[recordIndex];
             // 치는 중인 줄은 조건을 벗어나도 남긴다 — 첫 글자에 "번역됨" 이 되어 줄이 빠지면 입력칸을 잃는다
             if ( _pendingRecord.has_value() && _pendingRecord->_key == record._key )
             {
-                outListVisibleIndex.push_back( recordIndex );
+                outVisibleIndices.push_back( recordIndex );
                 continue;
             }
             if ( rowFilter == LocalizationRowFilter::NeedsWork && record.needsWork() == false )
                 continue;
             bool bMatches = filter.matchesAny( { record._key, record._source } );
-            for ( const string& translation : record._listTranslation )
+            for ( const string& translation : record._translations )
             {
                 bMatches = bMatches || filter.matchesAny( { translation } );
             }
             if ( bMatches )
-                outListVisibleIndex.push_back( recordIndex );
+                outVisibleIndices.push_back( recordIndex );
         }
     }
 
@@ -510,10 +510,10 @@ namespace sw::editor
         markSheetChanged(); // 저장이 레코드의 수정 표시를 걷는다
     }
 
-    void DataTableViewModel::setGameDataFiles( vector<GameDataFileEntry> listFile )
+    void DataTableViewModel::setGameDataFiles( vector<GameDataFileEntry> files )
     {
-        _listGameDataFile = std::move( listFile );
-        _bGameDataLoaded  = SW_TRUE;
+        _gameDataFiles   = std::move( files );
+        _bGameDataLoaded = SW_TRUE;
     }
 
     string DataTableViewModel::makeGameDataAssetID( const DiskPath& absolutePath )

@@ -41,10 +41,10 @@ namespace sw
 
         /**
          * @brief 머티리얼의 불리언 글(`true` · `false` · `1` · `0` · `yes` · `no` · `on` · `off`)을 읽습니다. 머티리얼의 불리언 글은 모두 여기를 지납니다.
-         * @details 비었거나 불리언이 아닌 글이면 `name`(파라미터 · 필드 이름)과 함께 오류를 남기고 false 이며 @p outbValue 는 그대로입니다.
+         * @details 비었거나 불리언이 아닌 글이면 `name`(파라미터 · 필드 이름)과 함께 오류를 남기고 false 이며 @p bOutValue 는 그대로입니다.
          *          대신할 값을 받지 않습니다 — 읽지 못한 글을 어떤 값으로 읽든 `bSrgb="ture"` 가 데이터와 다른 값이 됩니다.
          */
-        [[nodiscard]] static bool parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outbValue );
+        [[nodiscard]] static bool parseBoolToken( string_view token, string_view name, const utf8* pID, bool& bOutValue );
 
         static bool packPropertyIntoBuffer( MaterialProperty& prop, vector<uint8>& buffer );
 
@@ -57,10 +57,10 @@ namespace sw
          */
         static bool packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer );
         /**
-         * @brief 선형 RGB · 알파 @p arrLinear 를 Color 칸에 sRGB 풀기 없이 묶습니다. 1 넘는 HDR 값도 그대로 간다(언리얼 `FLinearColor` 벡터 파라미터).
+         * @brief 선형 RGB · 알파 @p linearArray 를 Color 칸에 sRGB 풀기 없이 묶습니다. 1 넘는 HDR 값도 그대로 간다(언리얼 `FLinearColor` 벡터 파라미터).
          * @details Color 가 아닌 칸이면 오류를 남기고 false 입니다.
          */
-        static bool packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &arrLinear )[4], vector<uint8>& buffer );
+        static bool packLinearColorIntoBuffer( const MaterialProperty& prop, const float32 ( &linearArray )[4], vector<uint8>& buffer );
 
         /** @brief float 값을 저장 · 표시용 글로 만듭니다(공백으로 나눈 최단 왕복 표현). */
         static string formatFloats( const float32* pValue, uint32 count );

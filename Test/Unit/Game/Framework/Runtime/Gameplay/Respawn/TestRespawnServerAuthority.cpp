@@ -28,7 +28,7 @@ namespace
         sw::RespawnFlow                   _flow{};
         sw::RespawnTestWorld              _world{};
         sw::CheckpointState               _checkpoints{};
-        sw::vector<sw::RespawnSpawnPoint> _listPoint{};
+        sw::vector<sw::RespawnSpawnPoint> _pointList{};
         sw::Wallet                        _wallet{};
         sw::RespawnRemoteTarget           _target{};
         int32                             _notifiedCount{ 0 };
@@ -47,21 +47,21 @@ namespace
             inPlace._bRequestOnly = true;
             sw::RespawnPolicyEntry town;
             town._type = sw::RespawnPolicyType::NearestSpawnPoint;
-            _rules._listPolicy.push_back( choice );
-            _rules._listPolicy.push_back( inPlace );
-            _rules._listPolicy.push_back( town );
+            _rules._policies.push_back( choice );
+            _rules._policies.push_back( inPlace );
+            _rules._policies.push_back( town );
 
-            _world._listGround.push_back( sw::RespawnTestGround{ 0.0f, 10.0f } );
+            _world._grounds.push_back( sw::RespawnTestGround{ 0.0f, 10.0f } );
             _world._groundY = 1.0f;
-            _listPoint.push_back( sw::RespawnSpawnPoint{
+            _pointList.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "town" ), sw::float3{ 0.0f, 1.0f, 0.0f },
                 0.0f, -1
             } );
-            _listPoint.push_back( sw::RespawnSpawnPoint{
+            _pointList.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "redBase" ), sw::float3{ 50.0f, 1.0f, 0.0f },
                 0.0f, 1
             } );
-            _listPoint.push_back( sw::RespawnSpawnPoint{
+            _pointList.push_back( sw::RespawnSpawnPoint{
                 sw::hashed_string( "blueBase" ), sw::float3{ -50.0f, 1.0f, 0.0f },
                 0.0f, 2
             } );
@@ -74,7 +74,7 @@ namespace
                 return false;
             _target._pFlow                 = &_flow;
             _target._context._pCheckpoints = &_checkpoints;
-            _target._context._pSpawnPoints = &_listPoint;
+            _target._context._pSpawnPoints = &_pointList;
             _target._context._pWorld       = &_world;
             _target._context._pWallet      = &_wallet;
             _target._context._team         = 1;
@@ -183,10 +183,10 @@ SW_TEST_CASE( RespawnServerAuthorityTest, PointChoiceAcceptsOnlyServerKnownPoint
     SW_REQUIRE_TRUE( server.start() );
     server.dieAt( sw::float3{ 5.0f, 1.0f, 0.0f } );
 
-    sw::vector<sw::hashed_string> listChoice;
-    server._flow.collectChoices( server._target._context, listChoice );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listChoice.size() ); // shrine · town · redBase(내 팀) — blueBase 는 남의 팀
-    SW_EXPECT_EQUAL( sw::hashed_string( "shrine" ), listChoice[0] );
+    sw::vector<sw::hashed_string> choices;
+    server._flow.collectChoices( server._target._context, choices );
+    SW_REQUIRE_EQUAL( size_t( 3 ), choices.size() ); // shrine · town · redBase(내 팀) — blueBase 는 남의 팀
+    SW_EXPECT_EQUAL( sw::hashed_string( "shrine" ), choices[0] );
 
     server._target.requestRespawn( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "redBase" ).getHash() );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::Accepted );

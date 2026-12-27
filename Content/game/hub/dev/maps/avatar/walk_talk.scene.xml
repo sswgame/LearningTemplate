@@ -5,49 +5,49 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,6,-14" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Guide">
 			<GameObject _schemaVersion="0" _name="Guide" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="6811245390127734001" _localPosition="-6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_listLine><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_listLine></WalkAndTalkComponent>
-				</_listComponent>
+					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_lines><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_lines></WalkAndTalkComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Path">
 			<GameObject _schemaVersion="0" _name="Path" _bActive="true">
-				<_listComponent>
-					<SplineComponent _localID="1299529188794216424" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _samplesPerSegment="16" _type="Linear" _bClosed="false"><_listControlPoint><item>-6,1,0</item><item>6,1,0</item></_listControlPoint></SplineComponent>
-				</_listComponent>
+				<_components>
+					<SplineComponent _localID="1299529188794216424" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _samplesPerSegment="16" _type="Linear" _bClosed="false"><_controlPoints><item>-6,1,0</item><item>6,1,0</item></_controlPoints></SplineComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="Waiting">
 			<GameObject _schemaVersion="0" _name="Waiting" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="6811245390127734001" _localPosition="-6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _listener="5" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_listLine><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_listLine></WalkAndTalkComponent>
-				</_listComponent>
+					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _listener="5" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_lines><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_lines></WalkAndTalkComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="5" name="FarListener">
 			<GameObject _schemaVersion="0" _name="FarListener" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="6811245390127734001" _localPosition="0,1,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="6" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.5,4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>
+				<_components>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0"><_shapeList><PhysicsShapeDesc3D _type="Box" _halfExtents="10,0.5,4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default"><_pointList /><_indexList /></PhysicsShapeDesc3D></_shapeList></RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,1,8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

@@ -80,7 +80,7 @@ namespace sw
         const GameObject* pPrevious = _previousSpeaker.isValid() ? manager.resolveGameObject( _previousSpeaker ) : nullptr;
         if ( pPrevious != nullptr )
             return pPrevious;
-        for ( const DialogueSpeaker& entry : runner.getGraph()._listSpeaker )
+        for ( const DialogueSpeaker& entry : runner.getGraph()._speakers )
         {
             const GameObject* pOther = runner.findSpeakerObject( entry._id );
             if ( pOther != nullptr && pOther != &speaker )

@@ -60,14 +60,14 @@ namespace sw
         if ( _sensor == nullptr )
             return false;
         const ScopedAndroidJNI jni;
-        const jfloatArray      arrValue = static_cast<jfloatArray>( jni.callObject( _sensor, _readMethod ) );
-        if ( arrValue == nullptr )
+        const jfloatArray      values = static_cast<jfloatArray>( jni.callObject( _sensor, _readMethod ) );
+        if ( values == nullptr )
             return false;
-        jfloat arrRate[AndroidPadGyroInternal::kAxisCount]{};
-        jni.getEnv()->GetFloatArrayRegion( arrValue, 0, AndroidPadGyroInternal::kAxisCount, arrRate );
+        jfloat rates[AndroidPadGyroInternal::kAxisCount]{};
+        jni.getEnv()->GetFloatArrayRegion( values, 0, AndroidPadGyroInternal::kAxisCount, rates );
         if ( jni.takeException() )
             return false;
-        outRate = float3{ arrRate[0], arrRate[1], arrRate[2] };
+        outRate = float3{ rates[0], rates[1], rates[2] };
         return true;
     }
 } // namespace sw

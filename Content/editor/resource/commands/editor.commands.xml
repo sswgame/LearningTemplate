@@ -1,6 +1,6 @@
 <!-- 에디터 명령의 표시 · 배치(editor) — 코드는 id 와 동작만 든다(SW_EDITOR_COMMAND · 명령 표). 칸은 모두 적는다, 빈 글은 "없음". -->
 <EditorCommandInfoTable>
-	<_listCommand>
+	<_commands>
 		<EditorCommandInfo _id="scene.new" _label="New Scene" _icon="File" _category="Scene" _tooltip="Creates a new empty scene" _detail="Replace the active scene with an empty one" _inputAction="" _menuPath="MainMenu/File" _menuOrder="1100" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
 		<EditorCommandInfo _id="scene.open" _label="Open Scene..." _icon="FolderOpen" _category="Scene" _tooltip="Opens an existing scene file (.scene.xml) from disk" _detail="Open a .scene.xml from disk" _inputAction="scene.open" _menuPath="MainMenu/File" _menuOrder="1110" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
 		<EditorCommandInfo _id="asset.save" _label="Save" _icon="Save" _category="Scene" _tooltip="Saves the focused asset or the active scene" _detail="Save the focused asset, or the active scene" _inputAction="asset.save" _menuPath="MainMenu/File" _menuOrder="1120" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
@@ -86,12 +86,12 @@
 		<EditorCommandInfo _id="scene.view.isolateSelection" _label="Show Only Selected" _icon="Eye" _category="Scene" _tooltip="Hides everything but the selection; run again to restore" _detail="Show only the selection (editor visibility, not saved)" _inputAction="" _menuPath="MainMenu/Edit" _menuOrder="2423" _contextMenu="GameObject" _contextMenuOrder="420" _bPaletteVisible="true" />
 		<EditorCommandInfo _id="editor.preferences" _label="Preferences..." _icon="Settings" _category="Editor" _tooltip="Opens the editor preferences window" _detail="Open editor preferences" _inputAction="" _menuPath="MainMenu/Edit" _menuOrder="2210" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
 		<EditorCommandInfo _id="selftest.ping" _label="Self Test Ping" _icon="Bug" _category="SelfTest" _tooltip="A command used by self-tests and scenarios - writes one log line" _detail="Write one log line (self-test)" _inputAction="" _menuPath="" _menuOrder="0" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
-	</_listCommand>
-	<_listMenu>
+	</_commands>
+	<_menus>
 		<EditorMenuText _path="MainMenu/File" _label="File" />
 		<EditorMenuText _path="MainMenu/Edit" _label="Edit" />
 		<EditorMenuText _path="MainMenu/Window" _label="Window" />
 		<EditorMenuText _path="MainMenu/Build" _label="Build" />
 		<EditorMenuText _path="MainMenu/Play" _label="Play" />
-	</_listMenu>
+	</_menus>
 </EditorCommandInfoTable>

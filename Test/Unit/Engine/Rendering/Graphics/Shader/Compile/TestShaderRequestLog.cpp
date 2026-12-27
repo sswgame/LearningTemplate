@@ -65,9 +65,9 @@ SW_TEST_CASE( ShaderRequestLogTest, DedupesPerFormatAndKeepsDefineOrder )
     SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::DirectX11 ), kDependencyKey ) );
 
     ShaderCompileDesc first   = makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::DirectX11 );
-    first._listDefine         = { makeDefine( "SW_A", "1" ), makeDefine( "SW_B", "2" ) };
+    first._defines         = { makeDefine( "SW_A", "1" ), makeDefine( "SW_B", "2" ) };
     ShaderCompileDesc swapped = first;
-    swapped._listDefine       = { makeDefine( "SW_B", "2" ), makeDefine( "SW_A", "1" ) };
+    swapped._defines       = { makeDefine( "SW_B", "2" ), makeDefine( "SW_A", "1" ) };
     SW_EXPECT_TRUE( requestLog.add( first, kDependencyKey ) );
     SW_EXPECT_TRUE( requestLog.add( swapped, kDependencyKey ) );
     SW_EXPECT_EQUAL( size_t( 4 ), requestLog.size() );
@@ -81,7 +81,7 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
     ShaderCompileDesc withDefine = makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::DirectX12 );
     withDefine._stage            = ShaderStage::Compute;
     withDefine._entryPoint       = "CSMain";
-    withDefine._listDefine       = { makeDefine( "SW_SKINNED", "1" ), makeDefine( "SW_LAYERS", "4" ) };
+    withDefine._defines       = { makeDefine( "SW_SKINNED", "1" ), makeDefine( "SW_LAYERS", "4" ) };
 
     ShaderRequestLog first;
     (void)first.add( withDefine, kDependencyKey );
@@ -107,9 +107,9 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
         SW_EXPECT_EQUAL( withDefine._source.str(), desc._source.str() );
         SW_EXPECT_EQUAL( withDefine._entryPoint, desc._entryPoint );
         SW_EXPECT_TRUE( desc._stage == ShaderStage::Compute );
-        SW_REQUIRE_TRUE( desc._listDefine.size() == 2 );
-        SW_EXPECT_EQUAL( string( "SW_SKINNED" ), desc._listDefine[0]._name );
-        SW_EXPECT_EQUAL( string( "4" ), desc._listDefine[1]._value );
+        SW_REQUIRE_TRUE( desc._defines.size() == 2 );
+        SW_EXPECT_EQUAL( string( "SW_SKINNED" ), desc._defines[0]._name );
+        SW_EXPECT_EQUAL( string( "4" ), desc._defines[1]._value );
         SW_EXPECT_FALSE( desc._enginePolicy.has_value() );
     }
     SW_EXPECT_TRUE( bFound );
@@ -175,11 +175,11 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
-    vector<AbsolutePath>             listFile;
-    const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder, &listFile );
+    vector<AbsolutePath>             files;
+    const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder, &files );
     SW_REQUIRE_TRUE( merged.has_value() );
     SW_EXPECT_EQUAL( size_t( 2 ), merged->size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), listFile.size() ); // 굽기가 합친 뒤 지울 파일이다 — 기록이 아닌 파일은 들지 않는다
+    SW_EXPECT_EQUAL( size_t( 2 ), files.size() ); // 굽기가 합친 뒤 지울 파일이다 — 기록이 아닌 파일은 들지 않는다
 }
 
 /**
@@ -188,18 +188,18 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
  */
 SW_TEST_CASE( ShaderRequestLogTest, RequestSpreadsToEveryScenarioBackend )
 {
-    const span<const RHIBackend> listBackend = RHIAvailability::getScenarioBackends();
+    const span<const RHIBackend> backends = RHIAvailability::getScenarioBackends();
     ShaderRequestLog             requestLog;
-    for ( const RHIBackend backend : listBackend )
+    for ( const RHIBackend backend : backends )
     {
         (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", backend ), kDependencyKey );
     }
-    (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", listBackend.front() ), kDependencyKey );
+    (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", backends.front() ), kDependencyKey );
 
-    vector<ShaderCompileDesc> listDesc = requestLog.collectDescs();
-    SW_REQUIRE_EQUAL( listBackend.size() + 1, listDesc.size() );
-    requestLog.appendOtherBackends( listDesc );
-    SW_EXPECT_EQUAL( listBackend.size() * 2, listDesc.size() );
+    vector<ShaderCompileDesc> descs = requestLog.collectDescs();
+    SW_REQUIRE_EQUAL( backends.size() + 1, descs.size() );
+    requestLog.appendOtherBackends( descs );
+    SW_EXPECT_EQUAL( backends.size() * 2, descs.size() );
 }
 
 /**
@@ -209,17 +209,17 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
 {
     const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
     SW_REQUIRE_TRUE( resolver.has_value() );
-    vector<ShaderCompileDesc> listDesc = {
+    vector<ShaderCompileDesc> descs = {
         makeRequestDesc( "engine/shaders/gpu/gpu_nan_check.hlsl", RHIBackend::DirectX12 ),
         makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::DirectX12 ),
         makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::Vulkan ),
     };
-    vector<string> listMissing;
-    ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
-    SW_REQUIRE_TRUE( listDesc.size() == 1 );
-    SW_EXPECT_EQUAL( string( "engine/shaders/gpu/gpu_nan_check.hlsl" ), listDesc[0]._source.str() );
-    SW_REQUIRE_TRUE( listMissing.size() == 1 );
-    SW_EXPECT_EQUAL( string( "engine/shaders/removed_since_last_run.hlsl" ), listMissing[0] );
+    vector<string> missingList;
+    ShaderRequestLog::removeMissingSources( descs, *resolver, missingList );
+    SW_REQUIRE_TRUE( descs.size() == 1 );
+    SW_EXPECT_EQUAL( string( "engine/shaders/gpu/gpu_nan_check.hlsl" ), descs[0]._source.str() );
+    SW_REQUIRE_TRUE( missingList.size() == 1 );
+    SW_EXPECT_EQUAL( string( "engine/shaders/removed_since_last_run.hlsl" ), missingList[0] );
 }
 
 /**

@@ -1,5 +1,5 @@
 <AssetMeta _guid="93e837e635df0147478a27905922dc00" _source="machine_wireless.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="926106397615ab451a341c7361381600" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

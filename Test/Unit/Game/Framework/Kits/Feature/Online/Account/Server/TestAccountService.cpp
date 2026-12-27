@@ -91,14 +91,14 @@ namespace
         test::FakeLoginCrypto               _crypto{};
         test::FakeWorkerHasher              _hasher{};
         LoginLogic                          _loginLogic{};
-        vector<unique_ptr<AccountClient>>   _listAccount{};
+        vector<unique_ptr<AccountClient>>   _accounts{};
         unique_ptr<test::OnlineTestFixture> _pRig{ make_unique<test::OnlineTestFixture>( false ) };
         AccountService                      _accountService{ _pRig->_server._metricRegistry }; // 서버의 지표 레지스트리를 쓴다(`_pRig` 뒤에 선언)
 
         explicit AccountServiceFixture( const LoginLogicDesc& settings = makeAccountServiceLoginSettings() )
         {
-            const uint8 arrMasterKey[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
-            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, arrMasterKey ).has_value() );
+            const uint8 masterKeys[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
+            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, masterKeys ).has_value() );
             _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
@@ -115,7 +115,7 @@ namespace
         /** @brief 새 연결과 그 계정 클라이언트를 만듭니다. @p pToken 이 있으면 Hello 뒤에 자동 재접속을 보낸다. */
         int32 addClient( const LoginSessionToken* pToken = nullptr, const AccountClientInfo& clientInfo = AccountClientInfo{} )
         {
-            unique_ptr<AccountClient>& account = _listAccount.emplace_back( make_unique<AccountClient>() );
+            unique_ptr<AccountClient>& account = _accounts.emplace_back( make_unique<AccountClient>() );
             const int32                index   = _pRig->_clients.connect( _pRig->_server._port, { account.get() } );
             account->initialize( &_pRig->_clients.getClient( index ), clientInfo );
             if ( pToken != nullptr )
@@ -124,7 +124,7 @@ namespace
             return index;
         }
 
-        AccountClient&       getAccount( int32 index ) { return *_listAccount[static_cast<size_t>( index )]; }
+        AccountClient&       getAccount( int32 index ) { return *_accounts[static_cast<size_t>( index )]; }
         OnlineServiceClient& getClient( int32 index ) const { return _pRig->_clients.getClient( index ); }
         OnlineServiceHost&   getHost() const { return _pRig->_server._host; }
 
@@ -142,23 +142,23 @@ namespace
         vector<AccountClientReply> takeAll( int32 index )
         {
             poll();
-            vector<AccountClientReply> listReply;
-            (void)getAccount( index ).pollReplies( listReply );
-            return listReply;
+            vector<AccountClientReply> replies;
+            (void)getAccount( index ).pollReplies( replies );
+            return replies;
         }
 
         AccountClientReply take( int32 index )
         {
-            vector<AccountClientReply> listReply = takeAll( index );
-            return test::OnlineCompletionTestUtil::takeOnly( listReply );
+            vector<AccountClientReply> replies = takeAll( index );
+            return test::OnlineCompletionTestUtil::takeOnly( replies );
         }
 
         vector<AccountRevokedPush> takeEvents( int32 index )
         {
             poll();
-            vector<AccountRevokedPush> listEvent;
-            (void)getAccount( index ).pollEvents( listEvent );
-            return listEvent;
+            vector<AccountRevokedPush> events;
+            (void)getAccount( index ).pollEvents( events );
+            return events;
         }
 
         /** @brief 가입합니다(계정 id). */
@@ -200,7 +200,7 @@ namespace
         {
             ServiceSanctionState state;
             SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-            state._arrUntil[ServiceSanctionType::Suspend] = until;
+            state._untilArray[ServiceSanctionType::Suspend] = until;
             ServiceTransaction transaction;
             ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -385,9 +385,9 @@ SW_TEST_CASE( AccountServiceTest, PipelinedLoginsOnOneConnection )
 
     const uint64                     firstRequest  = rig.getAccount( client ).login( "alice_01", kPassword );
     const uint64                     secondRequest = rig.getAccount( client ).login( "bob_0001", kPassword );
-    const vector<AccountClientReply> listReply     = rig.takeAll( client );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listReply.size() );
-    for ( const AccountClientReply& reply : listReply )
+    const vector<AccountClientReply> replies     = rig.takeAll( client );
+    SW_REQUIRE_EQUAL( size_t( 2 ), replies.size() );
+    for ( const AccountClientReply& reply : replies )
     {
         if ( reply._requestID == firstRequest )
             SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
@@ -415,9 +415,9 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     SW_EXPECT_EQUAL( reply._grant._token._sessionID, rig._accountService.findSessionID( accountID ) );
     SW_EXPECT_NOT_EQUAL( oldSession, reply._grant._token._sessionID );
 
-    const vector<AccountRevokedPush> listEvent = rig.takeEvents( first );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::DuplicateLogin );
+    const vector<AccountRevokedPush> events = rig.takeEvents( first );
+    SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
+    SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::DuplicateLogin );
     SW_EXPECT_TRUE( rig.getAccount( first ).getToken().isEmpty() );
     SW_EXPECT_FALSE( rig.getAccount( first ).isLoggedIn() );
     SW_EXPECT_TRUE( rig.getAccount( second ).isLoggedIn() );
@@ -516,10 +516,10 @@ SW_TEST_CASE( AccountServiceTest, AdministrativeRevokeCarriesTheReasonCode )
     const LoginSessionToken token     = rig.getAccount( client ).getToken();
 
     rig._accountService.getSessionControl().revokeAccountSessions( accountID, "gm.kick", kNow );
-    const vector<AccountRevokedPush> listEvent = rig.takeEvents( client );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_EQUAL( string( "gm.kick" ), listEvent[0]._reasonCode );
-    SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Administrative );
+    const vector<AccountRevokedPush> events = rig.takeEvents( client );
+    SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
+    SW_EXPECT_EQUAL( string( "gm.kick" ), events[0]._reasonCode );
+    SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Administrative );
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
     SW_EXPECT_TRUE( rig.getAccount( client ).getToken().isEmpty() );
 
@@ -560,10 +560,10 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
     SW_EXPECT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
-    vector<AccountRevokedPush> listEvent;
-    SW_REQUIRE_EQUAL( 1, rig.getAccount( client ).pollEvents( listEvent ) );
-    SW_EXPECT_EQUAL( string( "gm.kick" ), listEvent[0]._reasonCode );
-    SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Administrative );
+    vector<AccountRevokedPush> events;
+    SW_REQUIRE_EQUAL( 1, rig.getAccount( client ).pollEvents( events ) );
+    SW_EXPECT_EQUAL( string( "gm.kick" ), events[0]._reasonCode );
+    SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Administrative );
 }
 
 /** @brief [AccountServiceTest] 시도 제한은 공통 오류 kRateLimited 와 기다릴 시간으로 간다 */
@@ -641,8 +641,8 @@ SW_TEST_CASE( AccountServiceTest, GuestLinksACredential )
 {
     AccountServiceFixture rig;
     const int32           client = rig.addClient();
-    const uint8           arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 7, 7, 7 };
-    (void)rig.getAccount( client ).guestLogin( arrDeviceSecret );
+    const uint8           deviceSecrets[LoginConstant::kDeviceSecretSize]{ 7, 7, 7 };
+    (void)rig.getAccount( client ).guestLogin( deviceSecrets );
     const AccountClientReply guest = rig.take( client );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
     SW_EXPECT_TRUE( guest._grant._identity._bGuest == SW_TRUE );
@@ -714,24 +714,24 @@ SW_TEST_CASE( AccountServiceTest, SuspendedAccountCanOnlyAppeal )
     (void)rig.getAccount( client ).readSanctions();
     const AccountClientReply read = rig.take( client );
     SW_REQUIRE_TRUE( read._result == LoginResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), read._listSanction.size() );
-    SW_EXPECT_TRUE( read._listSanction[0]._type == ServiceSanctionType::Suspend );
-    SW_EXPECT_EQUAL( 0, read._listSanction[0]._appealCount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), read._sanctions.size() );
+    SW_EXPECT_TRUE( read._sanctions[0]._type == ServiceSanctionType::Suspend );
+    SW_EXPECT_EQUAL( 0, read._sanctions[0]._appealCount );
     SW_EXPECT_EQUAL( 2, read._maxAppealCount );
 
     (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "please review" );
     const AccountClientReply submitted = rig.take( client );
     SW_REQUIRE_TRUE( submitted._result == LoginResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), submitted._listSanction.size() );
-    SW_EXPECT_EQUAL( 1, submitted._listSanction[0]._appealCount );
+    SW_REQUIRE_EQUAL( size_t( 1 ), submitted._sanctions.size() );
+    SW_EXPECT_EQUAL( 1, submitted._sanctions[0]._appealCount );
 
-    vector<ServiceReport> listReport;
+    vector<ServiceReport> reports;
     string                nextCursor;
-    SW_REQUIRE_TRUE( ServiceReportStore::listReports( rig._pRig->_database, true, string_view{}, 8, listReport, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listReport.size() );
-    SW_EXPECT_EQUAL( string( "appeal" ), listReport[0]._category );
-    SW_EXPECT_EQUAL( string( "suspend" ), listReport[0]._reason );
-    SW_EXPECT_EQUAL( accountID, listReport[0]._targetID );
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( rig._pRig->_database, true, string_view{}, 8, reports, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), reports.size() );
+    SW_EXPECT_EQUAL( string( "appeal" ), reports[0]._category );
+    SW_EXPECT_EQUAL( string( "suspend" ), reports[0]._reason );
+    SW_EXPECT_EQUAL( accountID, reports[0]._targetID );
 }
 
 /** @brief [AccountServiceTest] 이의 신청은 제재마다 상한까지다 — 다시 접속해도 센 값이 남는다. 걸려 있지 않은 종류는 `NotSanctioned` 다 */

@@ -24,7 +24,7 @@ namespace sw
     } // namespace
 
     HousingFurnitureState::HousingFurnitureState()
-        : _listChest{}
+        : _chests{}
         , _seatPlacementID{ 0 }
         , _openPlacementID{ 0 }
         , _restedUntilDay{ 0 }
@@ -33,7 +33,7 @@ namespace sw
 
     void HousingFurnitureState::clear()
     {
-        _listChest.clear();
+        _chests.clear();
         _seatPlacementID = 0;
         _openPlacementID = 0;
         _restedUntilDay  = 0;
@@ -59,11 +59,11 @@ namespace sw
             }
             case HousingFurnitureFunction::Bed:
             {
-                vector<HousingRoom> listRoom;
-                layout.computeRooms( listRoom );
-                for ( const HousingRoom& room : listRoom )
+                vector<HousingRoom> rooms;
+                layout.computeRooms( rooms );
+                for ( const HousingRoom& room : rooms )
                 {
-                    if ( VectorUtil::contains( room._listPlacementID, placementID ) == false )
+                    if ( VectorUtil::contains( room._placementIDs, placementID ) == false )
                         continue;
                     const HousingPartCatalogRootDef& root = layout.getCatalog()->getRoot();
                     _restedUntilDay                       = today + root._restBaseDays + room._decor / root._restDecorPerDay;
@@ -99,8 +99,8 @@ namespace sw
         Chest* pChest = findChest( placementID );
         if ( pChest == nullptr )
         {
-            _listChest.push_back( makeChest( items, layout, *pPart, placementID ) );
-            pChest = &_listChest.back();
+            _chests.push_back( makeChest( items, layout, *pPart, placementID ) );
+            pChest = &_chests.back();
         }
         if ( pChest->_vault.deposit( bag, *bagSlot, count ) != StorageResult::Ok )
             return HousingUseResult::Refused;
@@ -123,7 +123,7 @@ namespace sw
     int32 HousingFurnitureState::getStoredItemCount() const
     {
         int32 total = 0;
-        for ( const Chest& chest : _listChest )
+        for ( const Chest& chest : _chests )
         {
             const Inventory& tab = chest._vault.getTab( 0 );
             for ( int32 slot = 0; slot < tab.getSlotCount(); ++slot )
@@ -139,14 +139,14 @@ namespace sw
         io.value( _restedUntilDay );
         // 빈 보관함은 싣지 않는다 — 치운 배치의 빈 보관함이 남아도 읽기가 없는 배치를 만나지 않는다(내용 있는 것은 잠겨 있다).
         uint32 chestCount = 0;
-        for ( const Chest& chest : _listChest )
+        for ( const Chest& chest : _chests )
         {
             chestCount += isEmpty( chest ) ? 0 : 1;
         }
         io.count( sizeof( uint32 ), chestCount );
         if ( io.isWriting() )
         {
-            for ( Chest& chest : _listChest )
+            for ( Chest& chest : _chests )
             {
                 if ( isEmpty( chest ) )
                     continue;
@@ -155,7 +155,7 @@ namespace sw
             }
             return;
         }
-        _listChest.clear();
+        _chests.clear();
         _seatPlacementID = 0;
         _openPlacementID = 0;
         for ( uint32 index = 0; index < chestCount && io.isOk(); ++index )
@@ -170,15 +170,15 @@ namespace sw
                 io.fail();
                 return;
             }
-            _listChest.push_back( makeChest( *pItems, layout, *pPart, placementID ) );
-            io.value( _listChest.back()._vault );
+            _chests.push_back( makeChest( *pItems, layout, *pPart, placementID ) );
+            io.value( _chests.back()._vault );
         }
         syncLocks( layout );
     }
 
     HousingFurnitureState::Chest* HousingFurnitureState::findChest( uint32 placementID )
     {
-        return VectorUtil::findBy<&Chest::_placementID>( _listChest, placementID );
+        return VectorUtil::findBy<&Chest::_placementID>( _chests, placementID );
     }
 
     bool HousingFurnitureState::isEmpty( const Chest& chest )
@@ -198,14 +198,14 @@ namespace sw
 
     void HousingFurnitureState::syncLocks( HousingLayout& layout ) const
     {
-        vector<uint32> listLocked;
+        vector<uint32> lockedList;
         if ( _seatPlacementID != 0 )
-            listLocked.push_back( _seatPlacementID );
-        for ( const Chest& chest : _listChest )
+            lockedList.push_back( _seatPlacementID );
+        for ( const Chest& chest : _chests )
         {
             if ( isEmpty( chest ) == false )
-                listLocked.push_back( chest._placementID );
+                lockedList.push_back( chest._placementID );
         }
-        layout.setLockedPlacements( std::move( listLocked ) );
+        layout.setLockedPlacements( std::move( lockedList ) );
     }
 } // namespace sw

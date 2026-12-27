@@ -93,13 +93,13 @@ namespace sw
         static constexpr bool kStateBytesRoot = true;
 
         PROPERTY( Category = "Investigation", Tooltip = "Places; the first is where the investigation starts" )
-        vector<InvestigationLocation> _listLocation{};
+        vector<InvestigationLocation> _locations{};
         PROPERTY( Category = "Investigation", Tooltip = "Spots and people" )
-        vector<InvestigationSpot> _listSpot{};
+        vector<InvestigationSpot> _spots{};
         PROPERTY( Category = "Investigation", Tooltip = "What people say when shown evidence" )
-        vector<InvestigationReaction> _listReaction{};
+        vector<InvestigationReaction> _reactions{};
         PROPERTY( Category = "Investigation", Tooltip = "Pairs of evidence that lead to a conclusion" )
-        vector<InvestigationDeduction> _listLogic{};
+        vector<InvestigationDeduction> _logics{};
 
         explicit InvestigationComponent( GameObject& owner );
         ~InvestigationComponent() override = default;
@@ -128,7 +128,7 @@ namespace sw
         FUNCTION( Watch = "Investigation.Remaining", Tooltip = "Spots open at this location and not examined yet" )
         uint32 countRemaining() const;
         /** @brief 지금 장소에서 보이는 지점입니다(필요 증거를 가진 것). */
-        void collectOpenSpots( vector<const InvestigationSpot*>& outListSpot ) const;
+        void collectOpenSpots( vector<const InvestigationSpot*>& outSpots ) const;
 
     private:
         /** @brief 사람을 기다리는 줄이 없는 러너입니다. 없거나 대화 중이면 nullptr 입니다. */

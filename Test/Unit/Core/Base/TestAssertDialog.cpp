@@ -17,33 +17,33 @@ namespace
 {
     struct AssertDialogTestInternal
     {
-        inline static uint32 _s_callCount = 0;
+        inline static uint32 s_callCount = 0;
 
         static internal::AssertAction answerIgnoreOnce( const utf8*, const utf8*, source_location )
         {
-            ++_s_callCount;
+            ++s_callCount;
             return internal::AssertAction::IgnoreOnce;
         }
 
         static internal::AssertAction answerIgnoreAlways( const utf8*, const utf8*, source_location )
         {
-            ++_s_callCount;
+            ++s_callCount;
             return internal::AssertAction::IgnoreAlways;
         }
 
         static internal::AssertAction answerBreak( const utf8*, const utf8*, source_location )
         {
-            ++_s_callCount;
+            ++s_callCount;
             return internal::AssertAction::Break;
         }
 
-        inline static bool _s_bNestedAnswer = false;
+        inline static bool s_bNestedAnswer = false;
 
         /** @brief 대화상자 안에서 단언이 또 난 경우를 흉내 낸다. 같은 스레드가 잠금을 다시 잡으면 여기서 멈춰 끝나지 않는다. */
         static internal::AssertAction answerAfterNestedAssert( const utf8*, const utf8*, source_location )
         {
-            ++_s_callCount;
-            _s_bNestedAnswer = internal::AssertUtil::shouldBreakOnAssert( "nested", nullptr, sw::source_location::current() );
+            ++s_callCount;
+            s_bNestedAnswer = internal::AssertUtil::shouldBreakOnAssert( "nested", nullptr, sw::source_location::current() );
             return internal::AssertAction::IgnoreOnce;
         }
 
@@ -59,7 +59,7 @@ namespace
         explicit ScopedAssertDialogForTest( internal::AssertDialogFunction pfnDialog )
             : _registration{ internal::LowLevelObserverUtil::registerAssertDialog( pfnDialog ) }
         {
-            AssertDialogTestInternal::_s_callCount = 0;
+            AssertDialogTestInternal::s_callCount = 0;
         }
         ~ScopedAssertDialogForTest()                                             = default;
         ScopedAssertDialogForTest( const ScopedAssertDialogForTest& )            = delete;
@@ -72,7 +72,7 @@ SW_TEST_CASE( AssertDialogTest, IgnoreAlwaysAsksOncePerSite )
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerIgnoreAlways );
     AssertDialogTestInternal::failAtOneSite( false );
     AssertDialogTestInternal::failAtOneSite( false );
-    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::s_callCount );
     SW_EXPECT_TRUE( internal::AssertUtil::hasAssertDialog() );
 }
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( AssertDialogTest, IgnoreOnceAsksEveryTime )
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerIgnoreOnce );
     AssertDialogTestInternal::failAtOneSite( false );
     AssertDialogTestInternal::failAtOneSite( false );
-    SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::s_callCount );
 }
 
 /**
@@ -94,7 +94,7 @@ SW_TEST_CASE( AssertDialogTest, BreakWithoutDialogOrWhenChosen )
 
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerBreak );
     SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", "message", sw::source_location::current() ) );
-    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::s_callCount );
 }
 
 /**
@@ -106,7 +106,7 @@ SW_TEST_CASE( AssertDialogTest, CaptureComesBeforeTheDialog )
     const test::ScopedAssertCapture capture;
     AssertDialogTestInternal::failAtOneSite( false );
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
-    SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::s_callCount );
 }
 
 /** @brief 대화상자를 끄는 설정이면 묻지 않고 멈춰야 한다고 답한다(대화상자를 걸지 않은 실행과 같다). */
@@ -117,7 +117,7 @@ SW_TEST_CASE( AssertDialogTest, HiddenDialogBreaksWithoutAsking )
     const ScopeExit restoreParams{ []() { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
     SW_EXPECT_FALSE( internal::AssertUtil::isAssertDialogShown() );
     SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
-    SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::s_callCount );
 }
 
 /** @brief "늘 무시" 를 기억하지 않는 설정이면 같은 자리에서 다시 묻고, 기억한 자리는 지우면 다시 묻는다. */
@@ -129,17 +129,17 @@ SW_TEST_CASE( AssertDialogTest, IgnoreAlwaysRespectsRememberOptionAndClear )
         const ScopeExit restoreParams{ []() { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
         AssertDialogTestInternal::failAtOneSite( false );
         AssertDialogTestInternal::failAtOneSite( false );
-        SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::_s_callCount );
+        SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::s_callCount );
         SW_EXPECT_EQUAL( 0u, internal::AssertUtil::getIgnoredAssertSiteCount() );
     }
     AssertDialogTestInternal::failAtOneSite( false );
     AssertDialogTestInternal::failAtOneSite( false );
-    SW_EXPECT_EQUAL( 3u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 3u, AssertDialogTestInternal::s_callCount );
     SW_EXPECT_EQUAL( 1u, internal::AssertUtil::getIgnoredAssertSiteCount() );
     internal::AssertUtil::clearIgnoredAssertSites();
     SW_EXPECT_EQUAL( 0u, internal::AssertUtil::getIgnoredAssertSiteCount() );
     AssertDialogTestInternal::failAtOneSite( false );
-    SW_EXPECT_EQUAL( 4u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_EQUAL( 4u, AssertDialogTestInternal::s_callCount );
 }
 /** @brief 대화상자는 하나다 — 걸린 동안 둘째 등록은 단언(가로채기로 센다)하고 앞 대화상자를 덮지 않으며, 토큰이 사라지면 떨어진다. */
 SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
@@ -155,7 +155,7 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
         }
         SW_EXPECT_TRUE( internal::AssertUtil::hasAssertDialog() );
         SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) ); // 앞 대화상자(이번만 무시)가 답한다
-        SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
+        SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::s_callCount );
     }
     SW_EXPECT_FALSE( internal::AssertUtil::hasAssertDialog() );
 }
@@ -164,10 +164,10 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
 SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
 {
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerAfterNestedAssert );
-    AssertDialogTestInternal::_s_bNestedAnswer = false;
+    AssertDialogTestInternal::s_bNestedAnswer = false;
     SW_EXPECT_FALSE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
-    SW_EXPECT_TRUE( AssertDialogTestInternal::_s_bNestedAnswer );
-    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
+    SW_EXPECT_TRUE( AssertDialogTestInternal::s_bNestedAnswer );
+    SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::s_callCount );
 }
 
 

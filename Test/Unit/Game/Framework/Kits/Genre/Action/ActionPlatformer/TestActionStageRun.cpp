@@ -65,16 +65,16 @@ namespace
          * @details 리플렉션 머리(타입 판 + 칸 배치 해시)는 정상 `writeState` 바이트에서 그대로 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
          */
         static void writeRunBytes( sw::Archive& outArchive, const sw::ActionPlatformerCatalog& catalog, const sw::hashed_string& stageID, sw::ActionStageState state, sw::MatchResult result,
-                                   int32 checkpointIndex, const sw::vector<sw::hashed_string>& listCommitted, const sw::vector<sw::hashed_string>& listPending )
+                                   int32 checkpointIndex, const sw::vector<sw::hashed_string>& committedList, const sw::vector<sw::hashed_string>& pendingList )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, sw::ActionStageRun{ catalog } );
-            outArchive << static_cast<uint32>( listCommitted.size() ); // 비밀 두 목록은 리플렉션 칸의 맨 앞이다(선언 차례)
-            for ( const sw::hashed_string& secretID : listCommitted )
+            outArchive << static_cast<uint32>( committedList.size() ); // 비밀 두 목록은 리플렉션 칸의 맨 앞이다(선언 차례)
+            for ( const sw::hashed_string& secretID : committedList )
             {
                 sw::StateIO::writeName( outArchive, secretID );
             }
-            outArchive << static_cast<uint32>( listPending.size() );
-            for ( const sw::hashed_string& secretID : listPending )
+            outArchive << static_cast<uint32>( pendingList.size() );
+            for ( const sw::hashed_string& secretID : pendingList )
             {
                 sw::StateIO::writeName( outArchive, secretID );
             }
@@ -331,12 +331,12 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
         sw::ActionStageState _state;
         sw::MatchResult      _result;
     };
-    const RunPair arrPair[] = {
+    const RunPair pairs[] = {
         { sw::ActionStageState::Playing, sw::MatchResult::Ongoing},
         {sw::ActionStageState::Finished,     sw::MatchResult::Win},
         {sw::ActionStageState::Finished,    sw::MatchResult::Lose}
     };
-    for ( const RunPair& pair : arrPair )
+    for ( const RunPair& pair : pairs )
     {
         sw::Archive written;
         ActionStageRunTestUtil::writeRunBytes( written, catalog, sw::hashed_string{}, pair._state, pair._result, -1, {}, {} );
@@ -450,11 +450,11 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), catalog.getGrading()._listGrade.size() );
-    const sw::GradeThreshold* pTop = sw::GradeThreshold::find( catalog.getGrading()._listGrade, 100.0f );
+    SW_REQUIRE_EQUAL( size_t( 2 ), catalog.getGrading()._grades.size() );
+    const sw::GradeThreshold* pTop = sw::GradeThreshold::find( catalog.getGrading()._grades, 100.0f );
     SW_REQUIRE_TRUE( pTop != nullptr );
     SW_EXPECT_EQUAL( kGradeS, pTop->_grade );
-    SW_EXPECT_TRUE( sw::GradeThreshold::find( catalog.getGrading()._listGrade, -1.0f ) == nullptr );
+    SW_EXPECT_TRUE( sw::GradeThreshold::find( catalog.getGrading()._grades, -1.0f ) == nullptr );
 }
 
 /**

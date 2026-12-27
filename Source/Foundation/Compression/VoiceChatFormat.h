@@ -66,11 +66,11 @@ namespace sw
         VoiceChatDecoder( const VoiceChatDecoder& )            = delete;
         VoiceChatDecoder& operator=( const VoiceChatDecoder& ) = delete;
 
-        /** @brief 패킷 하나를 풀어 @p outListSample 끝에 붙입니다(은닉한 프레임 포함). */
-        [[nodiscard]] Result decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outListSample );
+        /** @brief 패킷 하나를 풀어 @p outSamples 끝에 붙입니다(은닉한 프레임 포함). */
+        [[nodiscard]] Result decode( uint32 epoch, uint32 sequence, const vector<uint8>& packet, vector<int16>& outSamples );
 
     private:
-        [[nodiscard]] bool decodeFrame( const uint8* pData, int32 length, vector<int16>& outListSample );
+        [[nodiscard]] bool decodeFrame( const uint8* pData, int32 length, vector<int16>& outSamples );
 
     private:
         OpusDecoder* _pDecoder;

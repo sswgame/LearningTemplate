@@ -59,7 +59,7 @@ namespace sw
          * @param cursor 앞 호출의 @p outNextCursor(처음은 빈 글)
          */
         [[nodiscard]] static ServiceStoreResult listReports( IServiceStoreConnection& connection, bool bOpen, string_view cursor, int32 maxCount,
-                                                             vector<ServiceReport>& outListReport, string& outNextCursor );
+                                                             vector<ServiceReport>& outReports, string& outNextCursor );
         /**
          * @brief 열린 신고 @p reportKey 를 처리해 닫힌 쪽으로 옮기는 쓰기를 @p inoutTransaction 에 넣습니다. 열린 키를 읽은 버전으로 지우고 닫힌 키를 씁니다.
          * @details 커밋은 부르는 쪽이 감사 기록, 멱등 기록과 함께 합니다. 그사이 다른 GM 이 처리했으면 커밋이 Conflict 입니다.

@@ -45,10 +45,10 @@ namespace sw
             return;
 
         // 같은 그룹의 다른 손님과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
-        const vector<ParkGuest>& listGuest = pGameMode->getSimulation().getGuests();
-        const bool               bInRange  = VectorUtil::isValidIndex( listGuest, _guestIndex );
-        const ParkGuest*         pGuest    = bInRange ? listGuest.data() + _guestIndex : nullptr;
-        const bool               bShown    = pGuest != nullptr && pGuest->_state != ParkGuestState::Riding && pGuest->_state != ParkGuestState::Left;
+        const vector<ParkGuest>& guests   = pGameMode->getSimulation().getGuests();
+        const bool               bInRange = VectorUtil::isValidIndex( guests, _guestIndex );
+        const ParkGuest*         pGuest   = bInRange ? guests.data() + _guestIndex : nullptr;
+        const bool               bShown   = pGuest != nullptr && pGuest->_state != ParkGuestState::Riding && pGuest->_state != ParkGuestState::Left;
         pMesh->setVisible( bShown );
         if ( bShown == false )
             return;

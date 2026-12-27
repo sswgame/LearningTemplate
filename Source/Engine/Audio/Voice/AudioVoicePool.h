@@ -68,7 +68,7 @@ namespace sw
         void reset( uint32 count, uint32 spareCount );
         /** @brief 슬롯을 늘립니다(줄이지 않는다 — 살아 있는 보이스가 있다). */
         void growTo( uint32 count, uint32 spareCount );
-        void clear() { _listSlot.clear(); }
+        void clear() { _slots.clear(); }
 
         /**
          * @brief 우선순위 @p priority 의 새 보이스에 슬롯을 비운 채로 잡습니다. 빈 슬롯이 없으면 그보다 우선순위가 낮은 보이스 하나를 뺏습니다
@@ -86,21 +86,21 @@ namespace sw
          */
         void selectRealVoices( float32 inaudible, uint32 maxRealCount );
 
-        uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _slots.size() ); }
         /** @brief 지금까지 새 보이스에 자리를 주려고 뺏은 보이스 수입니다. */
         uint64 getStolenCount() const { return _stolenCount; }
         /** @brief 뺏은 보이스 가운데 여분 슬롯이 없어 페이드 없이 바로 끊은 수입니다(클릭 가능 — 0 이 아니면 믹서의 `_maxStealFadeVoiceCount` 를 늘린다). */
         uint64 getHardStolenCount() const { return _hardStolenCount; }
         /** @brief 지금까지 자리가 없어(빈 슬롯도, 더 낮은 우선순위도 없어) 버린 새 보이스 수입니다. */
         uint64                getDroppedCount() const { return _droppedCount; }
-        AudioVoiceSlot*       begin() { return _listSlot.data(); }
-        AudioVoiceSlot*       end() { return _listSlot.data() + _listSlot.size(); }
-        const AudioVoiceSlot* begin() const { return _listSlot.data(); }
-        const AudioVoiceSlot* end() const { return _listSlot.data() + _listSlot.size(); }
+        AudioVoiceSlot*       begin() { return _slots.data(); }
+        AudioVoiceSlot*       end() { return _slots.data() + _slots.size(); }
+        const AudioVoiceSlot* begin() const { return _slots.data(); }
+        const AudioVoiceSlot* end() const { return _slots.data() + _slots.size(); }
 
     private:
-        vector<AudioVoiceSlot> _listSlot;
-        vector<uint32>         _listOrder;         ///< 고르기의 작업 목록(블록마다 다시 쓴다)
+        vector<AudioVoiceSlot> _slots;
+        vector<uint32>         _orders;            ///< 고르기의 작업 목록(블록마다 다시 쓴다)
         uint32                 _liveCapacity{ 0 }; ///< 동시에 살아 있을 수 있는 보이스 수(뺏겨 줄어드는 보이스는 세지 않는다)
         uint64                 _stolenCount{ 0 };
         uint64                 _hardStolenCount{ 0 };

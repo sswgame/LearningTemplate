@@ -120,7 +120,7 @@ namespace sw::editor
             static void writeCurve( const JSONValue& array, const FloatCurve& curve )
             {
                 array.setArray();
-                for ( const FloatCurveKey& key : curve._listKey )
+                for ( const FloatCurveKey& key : curve._keys )
                 {
                     writeCurveKey( array, key );
                 }
@@ -132,7 +132,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readCurve( const JSONValue& source, FloatCurve& outCurve )
             {
-                outCurve._listKey.clear();
+                outCurve._keys.clear();
                 for ( size_t index = 0; index < source.size(); ++index )
                 {
                     const JSONValue pair     = source.at( index );
@@ -157,7 +157,7 @@ namespace sw::editor
                         key._arriveTangent = *arrive;
                         key._leaveTangent  = *leave;
                     }
-                    outCurve._listKey.push_back( key );
+                    outCurve._keys.push_back( key );
                 }
                 return true;
             }
@@ -190,7 +190,7 @@ namespace sw::editor
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
-                        for ( const FloatCurve& curve : value._listCurve )
+                        for ( const FloatCurve& curve : value._curves )
                         {
                             writeCurve( array.pushBack(), curve );
                         }
@@ -200,7 +200,7 @@ namespace sw::editor
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
-                        for ( const string& text : value._listText )
+                        for ( const string& text : value._texts )
                         {
                             array.pushBack().setString( text );
                         }
@@ -210,7 +210,7 @@ namespace sw::editor
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
-                        for ( const float32 number : value._listNumber )
+                        for ( const float32 number : value._numbers )
                         {
                             array.pushBack().setFloat( static_cast<float64>( number ) );
                         }
@@ -264,11 +264,11 @@ namespace sw::editor
                         if ( source.isArray() == false )
                             return false;
                         MeshModifierParamValue value{};
-                        value._listCurve.resize( source.size() );
+                        value._curves.resize( source.size() );
                         for ( size_t index = 0; index < source.size(); ++index )
                         {
                             const JSONValue item = source.at( index );
-                            if ( item.isArray() == false || readCurve( item, value._listCurve[index] ) == false )
+                            if ( item.isArray() == false || readCurve( item, value._curves[index] ) == false )
                                 return false;
                         }
                         modifier.setParamValue( paramIndex, value );
@@ -284,7 +284,7 @@ namespace sw::editor
                             const JSONValue item = source.at( index );
                             if ( item.isString() == false )
                                 return false;
-                            value._listText.push_back( item.asString() );
+                            value._texts.push_back( item.asString() );
                         }
                         modifier.setParamValue( paramIndex, value );
                         return true;
@@ -293,16 +293,16 @@ namespace sw::editor
                     {
                         if ( source.isArray() == false )
                             return false;
-                        vector<float32> listNumber;
-                        listNumber.reserve( source.size() );
+                        vector<float32> numbers;
+                        numbers.reserve( source.size() );
                         for ( size_t index = 0; index < source.size(); ++index )
                         {
                             const optional<float32> number = source.at( index ).read<float32>();
                             if ( number.has_value() == false )
                                 return false;
-                            listNumber.push_back( *number );
+                            numbers.push_back( *number );
                         }
-                        modifier.setNumberList( paramIndex, listNumber );
+                        modifier.setNumberList( paramIndex, numbers );
                         return true;
                     }
                     case MeshModifierParamType::Reference:
@@ -350,11 +350,11 @@ namespace sw::editor
             }
 
             /** @brief 앞의 @p count 개를 배열 @p array 뒤에 씁니다. */
-            [[nodiscard]] static expected<void> writeModifiers( const vector<unique_ptr<MeshModifier>>& listModifier, int32 count, const JSONValue& array )
+            [[nodiscard]] static expected<void> writeModifiers( const vector<unique_ptr<MeshModifier>>& modifierList, int32 count, const JSONValue& array )
             {
                 for ( int32 index = 0; index < count; ++index )
                 {
-                    const expected<void> written = writeModifier( *listModifier[static_cast<size_t>( index )], array.pushBack() );
+                    const expected<void> written = writeModifier( *modifierList[static_cast<size_t>( index )], array.pushBack() );
                     if ( written.has_value() == false )
                         return unexpected( written.error() );
                 }
@@ -424,7 +424,7 @@ namespace sw::editor
     } // namespace
 
     MeshModifierStack::MeshModifierStack()
-        : _listModifier{}
+        : _modifiers{}
         , _bRecomputeNormals{ SW_FALSE }
     {
     }
@@ -441,39 +441,39 @@ namespace sw::editor
     {
         if ( modifier == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier is null" } );
-        _listModifier.push_back( std::move( modifier ) );
-        return static_cast<int32>( _listModifier.size() - 1 );
+        _modifiers.push_back( std::move( modifier ) );
+        return static_cast<int32>( _modifiers.size() - 1 );
     }
 
     bool MeshModifierStack::removeModifier( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::removeItem( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::removeItem( _modifiers, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveUp( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::moveItemUp( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemUp( _modifiers, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveDown( int32 index )
     {
-        return index >= 0 && MeshModifierParamUtil::moveItemDown( _listModifier, static_cast<size_t>( index ) );
+        return index >= 0 && MeshModifierParamUtil::moveItemDown( _modifiers, static_cast<size_t>( index ) );
     }
 
     void MeshModifierStack::clear()
     {
-        _listModifier.clear();
+        _modifiers.clear();
     }
 
     void MeshModifierStack::apply( MeshModifierMesh& inoutMesh, const MeshModifierEvaluation& evaluation ) const
     {
         // 원본 위치가 필요한 모디파이어가 있을 때만 스택 입력을 복사해 넘긴다(바깥 스택이 이미 넘겼으면 그것을 쓴다)
-        vector<float3>         listStackInputPosition;
+        vector<float3>         stackInputPositions;
         MeshModifierEvaluation stackEvaluation = evaluation;
-        if ( needsStackInputPosition() && stackEvaluation._pListStackInputPosition == nullptr )
+        if ( needsStackInputPosition() && stackEvaluation._pStackInputPositions == nullptr )
         {
-            listStackInputPosition                   = inoutMesh._listPosition;
-            stackEvaluation._pListStackInputPosition = &listStackInputPosition;
+            stackInputPositions                   = inoutMesh._positionList;
+            stackEvaluation._pStackInputPositions = &stackInputPositions;
         }
         applyRange( inoutMesh, stackEvaluation, 0, getModifierCount() );
         finishApply( inoutMesh );
@@ -485,13 +485,13 @@ namespace sw::editor
         const int32 end   = MathUtil::min( endIndex, getModifierCount() );
         for ( int32 index = first; index < end; ++index )
         {
-            _listModifier[static_cast<size_t>( index )]->apply( inoutMesh, evaluation );
+            _modifiers[static_cast<size_t>( index )]->apply( inoutMesh, evaluation );
         }
     }
 
     bool MeshModifierStack::needsStackInputPosition() const
     {
-        for ( const unique_ptr<MeshModifier>& modifier : _listModifier )
+        for ( const unique_ptr<MeshModifier>& modifier : _modifiers )
         {
             if ( modifier->isEnabled() && modifier->needsOriginalPosition() )
                 return true;
@@ -502,7 +502,7 @@ namespace sw::editor
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const
     {
         if ( _bRecomputeNormals )
-            MeshModifier::computeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+            MeshModifier::computeFaceNormals( inoutMesh._positionList, inoutMesh._normalList );
     }
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const
@@ -515,7 +515,7 @@ namespace sw::editor
         JSONFields::writeEveryField( root, head );
         const JSONValue modifiers = root.set( MeshModifierStackInternal::kModifiersKey );
         modifiers.setArray();
-        const expected<void> written = MeshModifierStackInternal::writeModifiers( _listModifier, getModifierCount(), modifiers );
+        const expected<void> written = MeshModifierStackInternal::writeModifiers( _modifiers, getModifierCount(), modifiers );
         if ( written.has_value() == false )
             return unexpected( written.error() );
         return document.dump( indent );
@@ -525,7 +525,7 @@ namespace sw::editor
     {
         JSONDocument         document;
         const JSONValue      modifiers = document.makeArray();
-        const expected<void> written   = MeshModifierStackInternal::writeModifiers( _listModifier, MathUtil::min( endIndex, getModifierCount() ), modifiers );
+        const expected<void> written   = MeshModifierStackInternal::writeModifiers( _modifiers, MathUtil::min( endIndex, getModifierCount() ), modifiers );
         if ( written.has_value() == false )
             return unexpected( written.error() );
         return document.dump( JSONValue::kCompactIndent );
@@ -598,14 +598,14 @@ namespace sw::editor
     {
         if ( index < 0 || getModifierCount() <= index )
             return nullptr;
-        return _listModifier[static_cast<size_t>( index )].get();
+        return _modifiers[static_cast<size_t>( index )].get();
     }
 
     const MeshModifier* MeshModifierStack::findModifier( int32 index ) const
     {
         if ( index < 0 || getModifierCount() <= index )
             return nullptr;
-        return _listModifier[static_cast<size_t>( index )].get();
+        return _modifiers[static_cast<size_t>( index )].get();
     }
 } // namespace sw::editor
 

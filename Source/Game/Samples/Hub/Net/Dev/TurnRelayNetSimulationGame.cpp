@@ -55,7 +55,7 @@ namespace sw
             explicit TurnRelayServerSession( NetSimulationWorld& world )
                 : _turnGame{}
                 , _relay{}
-                , _listEvent{}
+                , _events{}
                 , _now{}
                 , _routerSubscription{}
             {
@@ -72,15 +72,15 @@ namespace sw
                 // 하니스의 시각은 틱 수에서 나온다 — 벽시계를 읽지 않는다(방 되돌림 시한이 실행마다 같다).
                 _now = _now + Duration::fromSeconds( deltaTime );
                 _relay.update( _now );
-                _relay.pollEvents( _listEvent ); // 이 게임은 서버 사건을 쓰지 않는다 — 꺼내 버린다
-                _listEvent.clear();
+                _relay.pollEvents( _events ); // 이 게임은 서버 사건을 쓰지 않는다 — 꺼내 버린다
+                _events.clear();
             }
 
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
                 const TurnRoom* const pRoom = _relay.findRoom( TurnRelayNetSimulationGame::kRoomID );
                 if ( key == "Actions" )
-                    outValue.setNumber( pRoom != nullptr ? pRoom->_listAction.size() : size_t{ 0 } );
+                    outValue.setNumber( pRoom != nullptr ? pRoom->_actions.size() : size_t{ 0 } );
                 else if ( key == "Started" )
                     outValue.setNumber( pRoom != nullptr && pRoom->_bStarted != SW_FALSE );
                 else
@@ -91,7 +91,7 @@ namespace sw
         private:
             TurnRelaySampleGame    _turnGame;
             TurnRelayServer        _relay;
-            vector<TurnRelayEvent> _listEvent;
+            vector<TurnRelayEvent> _events;
             MonotonicNanoseconds   _now;                ///< 틱 간격을 더해 온 시각
             Subscription           _routerSubscription; ///< 월드 라우터에 단 중계기의 등록. 중계기보다 뒤에 두어 먼저 떨어진다
         };
@@ -102,7 +102,7 @@ namespace sw
         public:
             explicit TurnRelayClientSession( NetSimulationWorld& world )
                 : _relay{}
-                , _listEvent{}
+                , _events{}
                 , _action{}
                 , _currentSeat{ TurnRelayEvent::kNoSeat }
                 , _bReplyPending{ SW_FALSE }
@@ -119,12 +119,12 @@ namespace sw
             void onTickBegin( NetSimulationWorld& world, float32 /*deltaTime*/ ) override
             {
                 _relay.update();
-                _relay.pollEvents( _listEvent );
-                for ( const TurnRelayEvent& event : _listEvent )
+                _relay.pollEvents( _events );
+                for ( const TurnRelayEvent& event : _events )
                 {
                     applyEvent( event );
                 }
-                _listEvent.clear();
+                _events.clear();
 
                 const bool bMyTurn  = _relay.isStarted() && _relay.getSeat() == _currentSeat;
                 const bool bMaySend = _bReplyPending == SW_FALSE && _bStopped == SW_FALSE && world.getLocalTick() % TurnRelayNetSimulationGame::kTurnInterval == 0;
@@ -175,7 +175,7 @@ namespace sw
 
         private:
             TurnRelayClient        _relay;
-            vector<TurnRelayEvent> _listEvent;
+            vector<TurnRelayEvent> _events;
             vector<uint8>          _action;             ///< 보낼 행동. 틱마다 새로 잡지 않는다
             int32                  _currentSeat;        ///< 지금 차례인 자리. 시작 전이면 `TurnRelayEvent::kNoSeat`
             uint8                  _bReplyPending;      ///< 낸 행동의 적용 · 거절을 기다린다(늦은 회선에서 같은 차례에 두 번 내지 않게)

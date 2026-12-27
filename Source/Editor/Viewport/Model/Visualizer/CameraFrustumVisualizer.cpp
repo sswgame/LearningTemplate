@@ -40,21 +40,21 @@ namespace sw::editor
                 const float3   up       = float3{ camWorld._21, camWorld._22, camWorld._23 };
                 const float3   fwd      = float3{ camWorld._31, camWorld._32, camWorld._33 };
 
-                const float3 nearCenter = eye + fwd * 1.0f;
-                const float3 arrNear[4] = {
+                const float3 nearCenter   = eye + fwd * 1.0f;
+                const float3 nearArray[4] = {
                     nearCenter - rgt * kCameraIconHalfWidth - up * kCameraIconHalfHeight,
                     nearCenter + rgt * kCameraIconHalfWidth - up * kCameraIconHalfHeight,
                     nearCenter + rgt * kCameraIconHalfWidth + up * kCameraIconHalfHeight,
                     nearCenter - rgt * kCameraIconHalfWidth + up * kCameraIconHalfHeight,
                 };
-                for ( const float3& corner : arrNear )
+                for ( const float3& corner : nearArray )
                 {
                     EditorVisualizerLine line = prototype;
                     line._from                = eye;
                     line._to                  = corner;
                     outDrawList.addLine( line );
                 }
-                outDrawList.addLoop( arrNear, 4, prototype );
+                outDrawList.addLoop( nearArray, 4, prototype );
             }
         }
     } // namespace

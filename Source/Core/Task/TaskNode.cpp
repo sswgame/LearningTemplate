@@ -10,11 +10,11 @@ namespace sw
     void InlineSuccessorList::clearAndRelease()
     {
         lock();
-        for ( TaskNode* pNode : _listNode )
+        for ( TaskNode* pNode : _nodes )
         {
             pNode->release(); // `tryPushBack` 이 널을 받지 않는다(`runBefore` 가 대상을 거른다)
         }
-        _listNode.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
+        _nodes.clear(); // 넘쳐 늘린 힙 칸은 풀에서 다시 쓰는 노드가 그대로 든다(언리얼 `TArray::Reset`)
         _bClosed = false;
         unlock();
     }
@@ -51,11 +51,11 @@ namespace sw
     TaskNodePool::TaskNodePool( TaskSubsystem* pOwner )
         : _pOwner{ pOwner }
         , _freeQueue{}
-        , _listOverflowFree{}
-        , _listSlab{}
+        , _overflowFreeList{}
+        , _slabs{}
         , _slabMutex{}
-        , _listStageFree{}
-        , _listStageAll{}
+        , _stageFreeList{}
+        , _stageAllList{}
         , _stageMutex{}
         , _groupPool{}
         , _liveCount{ 0 }
@@ -66,7 +66,7 @@ namespace sw
     TaskNodePool::~TaskNodePool()
     {
         ScopedLock<mutex> lock{ _slabMutex };
-        for ( const MemoryBlock& slab : _listSlab )
+        for ( const MemoryBlock& slab : _slabs )
         {
             TaskNode* pSlab = slab.getAs<TaskNode>();
             for ( uint32 index = 0; index < kSlabSize; ++index )
@@ -74,7 +74,7 @@ namespace sw
                 pSlab[index].~TaskNode();
             }
         }
-        _listSlab.clear(); // 노드를 소멸시킨 뒤 블록을 푼다
+        _slabs.clear(); // 노드를 소멸시킨 뒤 블록을 푼다
     }
 
     TaskNode* TaskNodePool::allocate()
@@ -84,10 +84,10 @@ namespace sw
         {
             {
                 ScopedLock<mutex> lock{ _slabMutex };
-                if ( _listOverflowFree.empty() == false )
+                if ( _overflowFreeList.empty() == false )
                 {
-                    pMemory = _listOverflowFree.back();
-                    _listOverflowFree.pop_back();
+                    pMemory = _overflowFreeList.back();
+                    _overflowFreeList.pop_back();
                 }
             }
             if ( pMemory == nullptr )
@@ -102,14 +102,14 @@ namespace sw
                 }
                 {
                     ScopedLock<mutex> lock{ _slabMutex };
-                    _listSlab.push_back( std::move( slab ) ); // pSlab 은 블록 주소라 이동해도 그대로다
+                    _slabs.push_back( std::move( slab ) ); // pSlab 은 블록 주소라 이동해도 그대로다
                 }
                 for ( uint32 index = 1; index < kSlabSize; ++index )
                 {
                     if ( _freeQueue.enqueue( &pSlab[index] ) == false )
                     {
                         ScopedLock<mutex> lock{ _slabMutex };
-                        _listOverflowFree.push_back( &pSlab[index] );
+                        _overflowFreeList.push_back( &pSlab[index] );
                     }
                 }
                 pMemory = &pSlab[0];
@@ -149,7 +149,7 @@ namespace sw
         if ( _freeQueue.enqueue( pNode ) == false )
         {
             ScopedLock<mutex> lock{ _slabMutex };
-            _listOverflowFree.push_back( pNode );
+            _overflowFreeList.push_back( pNode );
         }
         releaseLiveReference(); // 자유 목록에 넣은 뒤에 내린다. 이것이 마지막이면 풀이 지워져 그 뒤로는 풀을 만질 수 없다
     }
@@ -161,10 +161,10 @@ namespace sw
         // 참조를 잡은 뒤에 다시 확인한다 — 잡기 전에 노드가 돌아가 새 태스크로 다시 만들어졌다면 아직 제출 전이라 걸러지고, 제출된 것이면 이름은 이미 확정이다.
         TaskNode*         pHeld{ nullptr };
         string            name;
-        vector<TaskNode*> listRejected; // 잡았다가 거른 노드. 잠금 밖에서 놓는다
+        vector<TaskNode*> rejectedList; // 잡았다가 거른 노드. 잠금 밖에서 놓는다
         {
             ScopedLock<mutex> lock{ _slabMutex };
-            for ( const MemoryBlock& slab : _listSlab )
+            for ( const MemoryBlock& slab : _slabs )
             {
                 TaskNode* pSlab = slab.getAs<TaskNode>();
                 for ( uint32 index = 0; index < kSlabSize && pHeld == nullptr; ++index )
@@ -184,7 +184,7 @@ namespace sw
                     }
                     else
                     {
-                        listRejected.push_back( &node );
+                        rejectedList.push_back( &node );
                     }
                 }
                 if ( pHeld != nullptr )
@@ -192,7 +192,7 @@ namespace sw
             }
         }
         // 잠금 밖에서 놓는다 — 마지막 참조면 풀로 돌려주며 같은 잠금을 잡을 수 있다(비재귀 뮤텍스).
-        for ( TaskNode* pRejected : listRejected )
+        for ( TaskNode* pRejected : rejectedList )
         {
             pRejected->release();
         }
@@ -209,10 +209,10 @@ namespace sw
         TaskGroup* pStage{ nullptr };
         {
             ScopedLock<mutex> lock{ _stageMutex };
-            if ( _listStageFree.empty() == false )
+            if ( _stageFreeList.empty() == false )
             {
-                pStage = _listStageFree.back();
-                _listStageFree.pop_back();
+                pStage = _stageFreeList.back();
+                _stageFreeList.pop_back();
             }
         }
         if ( pStage == nullptr )
@@ -220,7 +220,7 @@ namespace sw
             unique_ptr<TaskGroup> uniqueStage = make_unique<TaskGroup>();
             pStage                            = uniqueStage.get();
             ScopedLock<mutex> lock{ _stageMutex };
-            _listStageAll.push_back( std::move( uniqueStage ) );
+            _stageAllList.push_back( std::move( uniqueStage ) );
         }
         pStage->_join.reset();
         pStage->_refCount.store( 1, std::memory_order_relaxed );
@@ -233,7 +233,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _stageMutex };
-            _listStageFree.push_back( pStage );
+            _stageFreeList.push_back( pStage );
         }
         releaseLiveReference();
     }
@@ -242,16 +242,16 @@ namespace sw
     {
         // 남은 태스크가 있는 스테이지만 그 참조(스테이지가 스스로 잡은 참조 하나)을 놓는다. 핸들이 쥔 참조는 그대로 둔다 —
         // 0 으로 덮으면 그 핸들이 나중에 놓을 때 이미 재사용된 스테이지의 수를 내린다.
-        vector<TaskGroup*> listPending;
+        vector<TaskGroup*> pendingList;
         {
             ScopedLock<mutex> lock{ _stageMutex };
-            for ( const unique_ptr<TaskGroup>& uniqueStage : _listStageAll )
+            for ( const unique_ptr<TaskGroup>& uniqueStage : _stageAllList )
             {
                 if ( uniqueStage != nullptr && uniqueStage->_join.getPending() > 0 )
-                    listPending.push_back( uniqueStage.get() );
+                    pendingList.push_back( uniqueStage.get() );
             }
         }
-        for ( TaskGroup* pStage : listPending )
+        for ( TaskGroup* pStage : pendingList )
         {
             pStage->_join.reset();
             pStage->release();

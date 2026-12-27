@@ -26,7 +26,7 @@ namespace
     class FakeGMAccountService final : public IOnlineServerService
     {
     public:
-        vector<uint16>     _listMethod{};
+        vector<uint16>     _methods{};
         LoginServiceResult _result{ LoginResult::Ok };
 
         const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
@@ -39,7 +39,7 @@ namespace
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
         {
             (void)body;
-            _listMethod.push_back( context._method );
+            _methods.push_back( context._method );
             if ( _result.isFailed() )
             {
                 (void)host.respondError( context._token, _result._errorCode ); // 공통 범주는 오류 코드로만 간다
@@ -59,7 +59,7 @@ namespace
         int32 countLogins() const
         {
             int32 count = 0;
-            for ( const uint16 method : _listMethod )
+            for ( const uint16 method : _methods )
             {
                 count += method == AccountMethod::Login::kID ? 1 : 0;
             }

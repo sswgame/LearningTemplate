@@ -32,10 +32,10 @@ namespace
             uint64        _modifiedNanos{ 1 };
         };
 
-        unordered_map<string, File> _mapFile;
-        vector<string>              _listExtraName; ///< `/list` 에 덧붙일 이름(서버가 보낸 나쁜 이름)
+        unordered_map<string, File> _fileMap;
+        vector<string>              _extraNames; ///< `/list` 에 덧붙일 이름(서버가 보낸 나쁜 이름)
         uint32                      _requestCount{ 0 };
-        vector<thread::id>     _listFileThreadID;        ///< `/file` 을 보낸 스레드
+        vector<thread::id>     _fileThreadIDs;        ///< `/file` 을 보낸 스레드
         uint32                      _pendingRebakeCount{ 0 }; ///< 0 이 아니면 다음 `/file` 뒤에 그 파일의 수정 시각을 하나 올린다(받는 사이 다시 굽기)
 
         HTTPClientResponse send( const HTTPClientRequest& request ) override
@@ -49,12 +49,12 @@ namespace
             const string      path     = findQuery( url, "path" );
             if ( endpoint == "/stat" )
             {
-                const auto it = _mapFile.find( path );
+                const auto it = _fileMap.find( path );
                 if ( path.empty() )
                 {
                     setBody( response, "folder" );
                 }
-                else if ( it != _mapFile.end() )
+                else if ( it != _fileMap.end() )
                 {
                     string text = "file ";
                     StringUtil::appendNumber( text, static_cast<uint64>( it->second._bytes.size() ) );
@@ -71,33 +71,33 @@ namespace
             if ( endpoint == "/list" )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                for ( const auto& [name, file] : _mapFile )
+                for ( const auto& [name, file] : _fileMap )
                 {
                     text.appendFormat( "%#\n", name );
                 }
-                for ( const string& name : _listExtraName )
+                for ( const string& name : _extraNames )
                 {
                     text.appendFormat( "%#\n", name );
                 }
                 setBody( response, text.view() );
                 return response;
             }
-            const auto it     = _mapFile.find( path );
+            const auto it     = _fileMap.find( path );
             uint64     offset = 0;
             uint64     size   = 0;
-            const bool bRangeRead = endpoint == "/file" && it != _mapFile.end() && StringUtil::parseUint64( findQuery( url, "offset" ), offset ) && StringUtil::parseUint64( findQuery( url, "size" ), size );
+            const bool bRangeRead = endpoint == "/file" && it != _fileMap.end() && StringUtil::parseUint64( findQuery( url, "offset" ), offset ) && StringUtil::parseUint64( findQuery( url, "size" ), size );
             if ( bRangeRead == false || offset + size > it->second._bytes.size() )
             {
                 response.setStatusCode( HTTPConstant::kStatusNotFound );
                 return response;
             }
-            _listFileThreadID.push_back( ThreadUtil::getCurrentThreadID() );
+            _fileThreadIDs.push_back( ThreadUtil::getCurrentThreadID() );
             response.setStatusCode( HTTPConstant::kStatusOk );
             response._bodyBytes.append( it->second._bytes.data() + offset, static_cast<size_t>( size ) );
             if ( _pendingRebakeCount > 0 )
             {
                 --_pendingRebakeCount;
-                ++_mapFile[path]._modifiedNanos;
+                ++_fileMap[path]._modifiedNanos;
             }
             return response;
         }
@@ -150,7 +150,7 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
 {
     FakeFileServeClient client;
     const vector<uint8> pattern                         = makePattern( FileServeContentSource::kChunkBytes * 2 + FileServeContentSource::kChunkBytes / 2 );
-    client._mapFile["game.pack"]                        = FakeFileServeClient::File{ pattern, 7 };
+    client._fileMap["game.pack"]                        = FakeFileServeClient::File{ pattern, 7 };
     const AbsolutePath                       mountRoot  = test::makeScratchPath( "FileServe/Packs" );
     const AbsolutePath                       mirrorRoot = test::makeScratchPath( "FileServe/Mirror" );
     StringBuilder<constant::buffer::kMax512> packPathBuilder;
@@ -174,7 +174,7 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
         SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath ), ByteRange::whole(), bytes ) );
         SW_EXPECT_EQUAL( uint64{ 0 }, source.getReceivedChunkCount().get() );
     }
-    client._mapFile["game.pack"]._modifiedNanos = 8;
+    client._fileMap["game.pack"]._modifiedNanos = 8;
     {
         const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mountRoot, mirrorRoot };
         vector<uint8>                bytes;
@@ -190,7 +190,7 @@ SW_TEST_CASE( FileServeContentSourceTest, MirrorsInChunksAndReusesFreshStamp )
 SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
 {
     FakeFileServeClient client;
-    client._mapFile["live.pack"]                       = FakeFileServeClient::File{ makePattern( 64 ), 1 };
+    client._fileMap["live.pack"]                       = FakeFileServeClient::File{ makePattern( 64 ), 1 };
     const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
     const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::makeScratchPath( "FileServe/Rebake" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
@@ -200,12 +200,12 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
     SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
     SW_EXPECT_EQUAL( size_t{ 64 }, bytes.size() );
 
-    client._mapFile["live.pack"] = FakeFileServeClient::File{ makePattern( 128 ), 2 };
+    client._fileMap["live.pack"] = FakeFileServeClient::File{ makePattern( 128 ), 2 };
     SW_REQUIRE_TRUE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == makePattern( 128 ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, source.getReceivedChunkCount().get() );
 
-    client._mapFile["live.pack"] = FakeFileServeClient::File{ makePattern( 32 ), 3 };
+    client._fileMap["live.pack"] = FakeFileServeClient::File{ makePattern( 32 ), 3 };
     client._pendingRebakeCount   = 1;
     SW_EXPECT_LOG( "FileServe.DownloadFailed" );
     SW_EXPECT_FALSE( source.readFile( FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), bytes ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( FileServeContentSourceTest, ReceivesRebakedFileDuringOneRun )
 SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread )
 {
     FakeFileServeClient client;
-    client._mapFile["async.pack"]                      = FakeFileServeClient::File{ makePattern( FileServeContentSource::kChunkBytes + 100 ), 1 };
+    client._fileMap["async.pack"]                      = FakeFileServeClient::File{ makePattern( FileServeContentSource::kChunkBytes + 100 ), 1 };
     const AbsolutePath                       mountRoot = test::makeScratchPath( "FileServe/Packs" );
     const FileServeContentSource             source{ client, FakeFileServeClient::makeBase(), mountRoot, test::makeScratchPath( "FileServe/Async" ) };
     StringBuilder<constant::buffer::kMax512> packPath;
@@ -245,8 +245,8 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     SW_EXPECT_TRUE( whole.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( range.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( missing.getStatus() == AsyncIOStatus::FileNotFound );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, client._listFileThreadID.size() );
-    for ( const thread::id threadID : client._listFileThreadID )
+    SW_REQUIRE_EQUAL( size_t{ 2 }, client._fileThreadIDs.size() );
+    for ( const thread::id threadID : client._fileThreadIDs )
     {
         SW_EXPECT_TRUE( threadID != ThreadUtil::getCurrentThreadID() );
     }
@@ -259,7 +259,7 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
 SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscapingNames )
 {
     FakeFileServeClient client;
-    client._mapFile["a.pack"]          = FakeFileServeClient::File{ makePattern( 16 ), 1 };
+    client._fileMap["a.pack"]          = FakeFileServeClient::File{ makePattern( 16 ), 1 };
     const AbsolutePath           mount = test::makeScratchPath( "FileServe/Packs" );
     const FileServeContentSource source{ client, FakeFileServeClient::makeBase(), mount, test::makeScratchPath( "FileServe/Mirror" ) };
 
@@ -275,18 +275,18 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_EXPECT_TRUE( FileUtil::toDiskPath( outsidePath.view() ).str() == mount.join( "a.pack" ).str() ); // 경로 형식이 `..` 를 접어 소스에 닿지 않는다
     SW_EXPECT_EQUAL( 0u, client._requestCount );
 
-    vector<DiskPath> listPath;
-    SW_REQUIRE_TRUE( source.collectFiles( mount, listPath ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
+    vector<DiskPath> paths;
+    SW_REQUIRE_TRUE( source.collectFiles( mount, paths ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
     StringBuilder<constant::buffer::kMax512> expectedPath;
     expectedPath.appendFormat( "%#/a.pack", PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( mount.str() ) ) );
-    SW_EXPECT_TRUE( listPath[0].str() == expectedPath.view() );
+    SW_EXPECT_TRUE( paths[0].str() == expectedPath.view() );
 
-    client._listExtraName.push_back( "../escape.pack" );
-    listPath.clear();
+    client._extraNames.push_back( "../escape.pack" );
+    paths.clear();
     SW_EXPECT_LOG( "FileServe.BadListName" );
-    SW_EXPECT_FALSE( source.collectFiles( mount, listPath ) );
-    SW_EXPECT_TRUE( listPath.empty() );
+    SW_EXPECT_FALSE( source.collectFiles( mount, paths ) );
+    SW_EXPECT_TRUE( paths.empty() );
 }
 
 SW_TEST_FILE_END()

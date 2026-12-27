@@ -25,31 +25,31 @@ namespace sw
         /** @brief @p pText 를 담고 그 주소를 돌려줍니다. nullptr 는 빈 문자열로 담습니다. 자리가 없으면 nullptr 입니다. */
         [[nodiscard]] const utf8* intern( const utf8* pText )
         {
-            const utf8* const arrText[] = { pText };
-            const utf8*       arrOut[]  = { nullptr };
-            return internAll( arrText, arrOut ) ? arrOut[0] : nullptr;
+            const utf8* const textArray[] = { pText };
+            const utf8*       outArray[]  = { nullptr };
+            return internAll( textArray, outArray ) ? outArray[0] : nullptr;
         }
 
         /**
-         * @brief @p listText 를 모두 담고 주소를 @p listOut 의 같은 자리에 적습니다. 모두 담을 자리가 없으면 아무것도 담지 않고 false 입니다.
+         * @brief @p textList 를 모두 담고 주소를 @p outList 의 같은 자리에 적습니다. 모두 담을 자리가 없으면 아무것도 담지 않고 false 입니다.
          * @details nullptr 는 빈 문자열로 담는다.
          */
-        [[nodiscard]] bool internAll( span<const utf8* const> listText, span<const utf8*> listOut )
+        [[nodiscard]] bool internAll( span<const utf8* const> textList, span<const utf8*> outList )
         {
-            SW_ASSERT( listText.size() == listOut.size() );
+            SW_ASSERT( textList.size() == outList.size() );
             size_t needBytes = 0;
-            for ( size_t index = 0; index < listText.size(); ++index )
+            for ( size_t index = 0; index < textList.size(); ++index )
             {
-                const utf8* const pText = orEmpty( listText[index] );
-                if ( find( pText ) != nullptr || isEarlierInBatch( listText, index ) )
+                const utf8* const pText = orEmpty( textList[index] );
+                if ( find( pText ) != nullptr || isEarlierInBatch( textList, index ) )
                     continue;
                 needBytes += std::strlen( pText ) + 1u;
             }
             if ( _usedBytes + needBytes > kBytes )
                 return false;
-            for ( size_t index = 0; index < listText.size(); ++index )
+            for ( size_t index = 0; index < textList.size(); ++index )
             {
-                listOut[index] = append( orEmpty( listText[index] ) );
+                outList[index] = append( orEmpty( textList[index] ) );
             }
             return true;
         }
@@ -60,11 +60,11 @@ namespace sw
     private:
         static const utf8* orEmpty( const utf8* pText ) { return pText != nullptr ? pText : ""; }
 
-        static bool isEarlierInBatch( span<const utf8* const> listText, size_t index )
+        static bool isEarlierInBatch( span<const utf8* const> textList, size_t index )
         {
             for ( size_t earlier = 0; earlier < index; ++earlier )
             {
-                if ( std::strcmp( orEmpty( listText[earlier] ), orEmpty( listText[index] ) ) == 0 )
+                if ( std::strcmp( orEmpty( textList[earlier] ), orEmpty( textList[index] ) ) == 0 )
                     return true;
             }
             return false;
@@ -76,7 +76,7 @@ namespace sw
             uint32       cursor = 0;
             while ( cursor < _usedBytes )
             {
-                const utf8*  pExisting      = &_arrByte[cursor];
+                const utf8*  pExisting      = &_byteArray[cursor];
                 const size_t existingLength = std::strlen( pExisting );
                 if ( existingLength == length && Memory::compare( pExisting, pText, length ) == 0 )
                     return pExisting;
@@ -92,7 +92,7 @@ namespace sw
             if ( pExisting != nullptr )
                 return pExisting;
             const size_t length = std::strlen( pText );
-            utf8* const  pCopy  = &_arrByte[_usedBytes];
+            utf8* const  pCopy  = &_byteArray[_usedBytes];
             Memory::copy( pCopy, pText, length );
             pCopy[length] = '\0';
             _usedBytes += static_cast<uint32>( length ) + 1u;
@@ -100,7 +100,7 @@ namespace sw
         }
 
     private:
-        utf8   _arrByte[kBytes]{};
+        utf8   _byteArray[kBytes]{};
         uint32 _usedBytes{ 0 };
     };
 } // namespace sw

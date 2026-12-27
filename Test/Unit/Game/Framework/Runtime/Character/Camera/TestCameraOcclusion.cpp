@@ -36,10 +36,10 @@ namespace CameraOcclusionTestUtil
         uint64 _objectID{ 0 };
 
         bool sweepSphere( const float3&, const float3&, float32, const vector<hashed_string>&, float32& ) const override { return false; }
-        void collectOccluders( const float3&, const float3&, float32, const vector<hashed_string>&, vector<uint64>& inoutListObjectID ) const override
+        void collectOccluders( const float3&, const float3&, float32, const vector<hashed_string>&, vector<uint64>& inoutObjectIDs ) const override
         {
             if ( _objectID != 0 )
-                inoutListObjectID.push_back( _objectID );
+                inoutObjectIDs.push_back( _objectID );
         }
     };
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
     const CameraPresetDef* pHole = catalog.find( hashed_string( "hole" ) );
     SW_REQUIRE_NOT_NULL( pHole );
     SW_EXPECT_TRUE( pHole->_occlusion._mode == CameraOcclusionMode::Hole );
-    SW_EXPECT_EQUAL( size_t( 2 ), pHole->_occlusion._listLayer.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), pHole->_occlusion._layers.size() );
     SW_EXPECT_NEAR( 0.25f, pHole->_occlusion._holeRadius, 1.0e-6f );
     const CameraPresetDef* pFade = catalog.find( hashed_string( "fade" ) );
     SW_REQUIRE_NOT_NULL( pFade );
@@ -112,24 +112,24 @@ SW_TEST_CASE( CameraOcclusionTest, NearFadeRampsFromFullToHalfDistance )
 SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
 {
     const CameraOcclusionDef def = CameraOcclusionTestUtil::makeFadeDef( CameraOcclusionMode::Fade );
-    const vector<uint64>     listWall{ 7u };
-    const vector<uint64>     listClear{};
+    const vector<uint64>     walls{ 7u };
+    const vector<uint64>     clearList{};
     CameraOcclusionFader     fader;
-    fader.step( def, listWall, 0.25f ); // 0.75 의 절반을 내려갔다
+    fader.step( def, walls, 0.25f ); // 0.75 의 절반을 내려갔다
     SW_EXPECT_NEAR( 0.625f, fader.findOpacity( 7u ), 1.0e-5f );
     SW_EXPECT_TRUE( fader.makeFade( fader.getOccluders()[0] )._mode == CameraOcclusionMode::Fade );
     const uint32 enteredVersion = fader.getSetVersion();
     SW_EXPECT_NOT_EQUAL( uint32( 0 ), enteredVersion ); // 들어온 물체가 집합 번호를 올린다
-    fader.step( def, listWall, 1.0f );
+    fader.step( def, walls, 1.0f );
     SW_EXPECT_NEAR( 0.25f, fader.findOpacity( 7u ), 1.0e-5f ); // 바닥에서 멈춘다
     SW_EXPECT_EQUAL( enteredVersion, fader.getSetVersion() );  // 집합이 그대로면 번호도 그대로다(디렉터가 계층을 다시 걷지 않는다)
 
-    fader.step( def, listClear, 0.25f );
+    fader.step( def, clearList, 0.25f );
     SW_EXPECT_NEAR( 0.625f, fader.findOpacity( 7u ), 1.0e-5f );
-    fader.step( def, listClear, 1.0f );
+    fader.step( def, clearList, 1.0f );
     SW_REQUIRE_EQUAL( size_t( 1 ), fader.getOccluders().size() ); // 1 로 돌아온 걸음에는 남아 부르는 쪽이 1 을 쓴다
     SW_EXPECT_TRUE( fader.makeFade( fader.getOccluders()[0] )._mode == CameraOcclusionMode::None );
-    fader.step( def, listClear, 0.0f );
+    fader.step( def, clearList, 0.0f );
     SW_EXPECT_TRUE( fader.getOccluders().empty() );
     SW_EXPECT_NOT_EQUAL( enteredVersion, fader.getSetVersion() );
 }

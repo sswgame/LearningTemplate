@@ -66,11 +66,11 @@ namespace sw
         const KillcamComponent* pKillcam = getOwner().getComponent<KillcamComponent>();
         if ( pKillcam == nullptr || _wantedHit < 0 )
             return;
-        const vector<KillcamHit>& listHit = pKillcam->getPlayingShot().getHits();
-        const size_t              index   = static_cast<size_t>( _wantedHit );
-        if ( index >= listHit.size() || listHit[index]._listBoneSegment.empty() )
+        const vector<KillcamHit>& hits  = pKillcam->getPlayingShot().getHits();
+        const size_t              index = static_cast<size_t>( _wantedHit );
+        if ( index >= hits.size() || hits[index]._boneSegments.empty() )
             return;
-        show( *pManager, listHit[index], pKillcam->getPlayingShot().getDirection(), pKillcam->getSettings()._hitHold );
+        show( *pManager, hits[index], pKillcam->getPlayingShot().getDirection(), pKillcam->getSettings()._hitHold );
     }
 
     void ShooterXrayComponent::show( GameObjectManager& manager, const KillcamHit& hit, const float3& direction, Duration lifetime )
@@ -85,12 +85,12 @@ namespace sw
             Internal::showBody( *pTarget, false );
             _hiddenBody = hit._target;
         }
-        const vector<float3>& listPoint = hit._listBoneSegment;
-        const float3          exit      = hit._position + direction * _breakDepth;
-        for ( size_t index = 0; index + 1 < listPoint.size(); index += 2 )
+        const vector<float3>& points = hit._boneSegments;
+        const float3          exit   = hit._position + direction * _breakDepth;
+        for ( size_t index = 0; index + 1 < points.size(); index += 2 )
         {
-            const float3& from = listPoint[index];
-            const float3& to   = listPoint[index + 1];
+            const float3& from = points[index];
+            const float3& to   = points[index + 1];
             if ( float3::getDistance( from, to ) < Internal::kMinBoneLength )
                 continue;
             const bool bBroken = isBroken( hit._position, exit, from, to, _breakRadius );
@@ -98,7 +98,7 @@ namespace sw
             ++_boneCount;
             _brokenCount += bBroken ? 1 : 0;
         }
-        for ( const ShooterXrayOrgan& organ : _listOrgan )
+        for ( const ShooterXrayOrgan& organ : _organs )
         {
             if ( organ._zone == hit._zone )
                 pGameMode->spawnEffect( hit._position, organ._radius * 2.0f, organ._color, lifetime ); // 구 메시의 배율은 지름이다

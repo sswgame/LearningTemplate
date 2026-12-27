@@ -28,7 +28,7 @@ namespace sw
     /**
      * @brief HD-2D 오버월드 타일 그리드입니다.
      * @details 맵 데이터는 파일 스키마 `TileMapData` 를 그대로 가지고 있으므로 플래그 레이어, 비주얼, 워프를 필드마다 복사하지 않습니다.
-     *          타일 속성은 Engine 레이어 테이블(`kArrTileFlagLayerInfo`)의 레이어로 조회합니다(`isFlagSet`).
+     *          타일 속성은 Engine 레이어 테이블(`kTileFlagLayerInfos`)의 레이어로 조회합니다(`isFlagSet`).
      *          조우가 일어나는 타일은 `TileFlagLayer::Encounter` 이고, 무엇을 만나는지는 장르 키트의 지역 테이블이 정합니다.
      */
     class SW_KIT_API TileMap
@@ -122,8 +122,8 @@ namespace sw
 
     private:
         TileMapData                           _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다
-        vector<uint8>                         _listTileSolid; ///< 셀마다 단단한 브러시가 칠해졌으면 1 이다(`addSolidLayer`). 저장하지 않는다
-        mutable unordered_map<uint64, size_t> _mapWarpIndex;
+        vector<uint8>                         _tileSolidList; ///< 셀마다 단단한 브러시가 칠해졌으면 1 이다(`addSolidLayer`). 저장하지 않는다
+        mutable unordered_map<uint64, size_t> _warpIndexMap;
     };
 
 } // namespace sw

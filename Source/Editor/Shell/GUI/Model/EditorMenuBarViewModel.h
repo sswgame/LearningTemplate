@@ -23,7 +23,7 @@ namespace sw::editor
     struct EditorMenuBarUIState
     {
         string         _layoutName{};                               ///< 이름 붙인 레이아웃 저장 칸의 글
-        vector<string> _listLayoutName{};                           ///< Layouts 메뉴가 연 때 읽은 레이아웃 이름(`collectLayoutNames`)
+        vector<string> _layoutNames{};                              ///< Layouts 메뉴가 연 때 읽은 레이아웃 이름(`collectLayoutNames`)
         bool           _bLayoutNamesStale{ false };                 ///< 저장 · 지우기 뒤 — 다음 그리기에서 이름을 다시 읽는다
         BuildState     _lastObservedBuildState{ BuildState::Idle }; ///< 지난 프레임에 본 빌드 상태(컴파일이 끝나는 순간을 잡는다)
         float32        _statusAreaWidth{ 0.0f };                    ///< 지난 프레임에 측정한 상태 영역 너비(0 = 아직 모름)
@@ -43,7 +43,7 @@ namespace sw::editor
         /** @brief 종류 @p type 의 문서를 여는 도구 패널을 다음 프레임에 엽니다. */
         static void requestOpenDocumentPanel( const EditorAssetType& type );
         /** @brief 쌓인 패널 열기 요청을 요청한 순서대로 꺼냅니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest );
+        [[nodiscard]] static bool takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outRequests );
         /** @brief 패널 @p panelID 를 띄우는 요청을 다음 프레임으로 넘깁니다(도킹을 푸는 일이 다음 NewFrame 에 끝난다). */
         static void requestFloatPanelByID( string_view panelID );
 
@@ -55,7 +55,7 @@ namespace sw::editor
         static void requestUnsavedSceneChoice( EditorUnsavedChoice choice );
 
         /** @brief 저장한 이름 붙인 레이아웃 이름들입니다(먼저 비운다). */
-        static void collectLayoutNames( vector<string>& outListName );
+        static void collectLayoutNames( vector<string>& outNames );
         /** @brief 이름 붙인 레이아웃 파일 하나를 지웁니다. 못 지우면 false 입니다. */
         [[nodiscard]] static bool removeLayout( string_view name );
 

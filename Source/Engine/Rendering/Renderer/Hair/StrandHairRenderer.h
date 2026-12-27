@@ -48,10 +48,10 @@ namespace sw
         StrandHairRenderer( const StrandHairRenderer& )            = delete;
         StrandHairRenderer& operator=( const StrandHairRenderer& ) = delete;
 
-        /** @brief 불투명 패스와 @p listPass 의 깊이 프리패스 · 그림자 패스 PSO 에 맞춰 그리기 PSO 를 갖춥니다. @p bHasHair 가 거짓이면 잊습니다. */
-        void ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair );
+        /** @brief 불투명 패스와 @p passes 의 깊이 프리패스 · 그림자 패스 PSO 에 맞춰 그리기 PSO 를 갖춥니다. @p bHasHair 가 거짓이면 잊습니다. */
+        void ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& passes, bool bHasHair );
         /** @brief 그룸의 버퍼와 이번 걸음의 매개변수를 갖춥니다. 목록에 없는 그룸의 버퍼는 놓습니다. 기록 시작 전에 부릅니다. */
-        void prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind );
+        void prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& draws, float32 time, const float4& wind );
         /** @brief 그룸마다 한 걸음을 디스패치합니다(프레임 시작, 렌더 패스 밖). */
         void simulate( IRHICommandList& cmd, const ComputePipeline& pipeline );
         /** @brief 열린 렌더 패스에 그룸마다 드로우 하나를 냅니다. PSO 와 PassCB 는 부르는 쪽이 걸어 둔다. */
@@ -78,7 +78,7 @@ namespace sw
             RHIStructuredBuffer                _state{};
             RHIStructuredBuffer                _density{};
             /// @brief 디스패치 종류(SW_STRAND_HAIR_MODE_*)마다 상수 버퍼 하나입니다. 한 커맨드 목록에서 값을 다시 쓰면 앞 디스패치가 뒤 값을 읽습니다.
-            RHIConstantBuffer _arrParamsCb[SW_STRAND_HAIR_MODE_SOLVE + 1]{};
+            RHIConstantBuffer _paramsCbs[SW_STRAND_HAIR_MODE_SOLVE + 1]{};
             uint64            _key{ 0 };
             float32           _restReach{ 0.0f }; ///< 컴포넌트 원점에서 가장 먼 쉬는 점까지(로컬). 밀도 격자의 반폭
             float32           _previousDelta{ 0.0f };
@@ -102,8 +102,8 @@ namespace sw
         static void               releaseBuffers( IRHIDevice* pDevice, Instance& instance );
 
     private:
-        vector<Instance>       _listInstance;
-        vector<DepthPSO>       _listDepthPSO;
+        vector<Instance>       _instances;
+        vector<DepthPSO>       _depthPSOs;
         atomic<uint32>         _shadowDrawCount;
         RHIPipelineStateHandle _psoSource;
         uint64                 _psoDescHash;

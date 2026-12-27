@@ -31,8 +31,8 @@ namespace sw
         [[nodiscard]] bool isBodyDevOnly() const noexcept { return _bBodyDevOnly == SW_TRUE; }
 
         static bool isDerivedFromComponent( CXCursor cursor, const ParserConfig& config );
-        /** @brief @p cursor 가 @p listBaseType(FQN · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
-        static bool isDerivedFromAny( CXCursor cursor, const vector<string>& listBaseType );
+        /** @brief @p cursor 가 @p baseTypes(FQN · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
+        static bool isDerivedFromAny( CXCursor cursor, const vector<string>& baseTypes );
 
         /**
          * @brief 생성자를 하나도 선언하지 않은 타입(집합체 등)에 `$ctor()` 를 더합니다.
@@ -71,7 +71,7 @@ namespace sw
         /** @brief FUNCTION 이 붙은 메서드를 수집합니다. */
         void collectMethod( CXCursor cursor, const string& functionSpelling );
         /**
-         * @brief `FUNCTION( DevOnly )` 메서드를 개발 구성 목록(`ParsedTypeInfo::_listDevMethod`)에 모읍니다. 인자 · 반환 형식은 읽지 않는다(반사하지 않는다).
+         * @brief `FUNCTION( DevOnly )` 메서드를 개발 구성 목록(`ParsedTypeInfo::_devMethods`)에 모읍니다. 인자 · 반환 형식은 읽지 않는다(반사하지 않는다).
          * @details 비공개여도 된다 — 생성 코드는 `REFLECT_BODY()` 가 연 `DescProvider` 안에서 `&Self::이름` 으로 서명을 읽고 부른다.
          */
         void collectDevMethod( CXCursor cursor );
@@ -121,10 +121,10 @@ namespace sw
          *          (`classifyDevProperty`), 단독 `CustomState` 는 적지 않는다(뜻이 없는 선언이 남지 않게).
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
-        /** @brief 단독 상태 선언 멤버 @p field 가 개발 구성 칸이 되는 꼴입니다. @p listBaseFieldName 은 기반 클래스들의 데이터 멤버 이름입니다. 오류를 내지 않는다. */
-        DevPropertyCategory classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const;
+        /** @brief 단독 상태 선언 멤버 @p field 가 개발 구성 칸이 되는 꼴입니다. @p baseFieldNames 은 기반 클래스들의 데이터 멤버 이름입니다. 오류를 내지 않는다. */
+        DevPropertyCategory classifyDevProperty( const CollectedField& field, const vector<string>& baseFieldNames ) const;
         /**
-         * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독)를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
+         * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독)를 개발 구성 칸(`ParsedTypeInfo::_devProperties`)으로 모읍니다.
          * @details 판정은 `classifyDevProperty` 하나다. 평범한 값은 형식 · 컨테이너 정보까지, 그 밖의 형식은 자리(오프셋)와 형식 이름만 든 칸이 된다.
          *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireCodeProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
          *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 Transient 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20:
@@ -143,8 +143,8 @@ namespace sw
     private:
         ParsedTypeInfo*               _pType;
         const ParserSession*          _pSession;
-        vector<ParsedMethodSignature> _listMethodSignature;   ///< FUNCTION 여부와 무관하게 이 타입이 선언한 메서드(애노테이션이 이름으로 가리킬 때 대조)
-        vector<CollectedField>        _listField;             ///< PROPERTY 여부와 무관하게 이 타입이 선언한 데이터 멤버 — 인터페이스 상태 검사 · 포트 형식 찾기 · 상태 선언 검사
+        vector<ParsedMethodSignature> _methodSignatures;      ///< FUNCTION 여부와 무관하게 이 타입이 선언한 메서드(애노테이션이 이름으로 가리킬 때 대조)
+        vector<CollectedField>        _fieldList;             ///< PROPERTY 여부와 무관하게 이 타입이 선언한 데이터 멤버 — 인터페이스 상태 검사 · 포트 형식 찾기 · 상태 선언 검사
         uint8                         _bSkipConstructors : 1; ///< Abstract / Static 타입은 생성할 수 없다(Unreal UCLASS(Abstract))
         uint8                         _bBodyFound        : 1;
         uint8                         _bHasError         : 1;

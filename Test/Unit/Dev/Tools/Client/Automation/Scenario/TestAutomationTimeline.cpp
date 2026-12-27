@@ -57,32 +57,32 @@ SW_TEST_CASE( AutomationTimelineTest, OnlyWaitFramesAccumulateBeforeAStep )
 /** @brief [AutomationTimelineTest] 단계 앞 대기는 긴 순으로 `kSlowestWaitKeep` 개만 남는다 — 가장 짧은 것이 빠지고, 길이가 같으면 먼저 온 것이 앞에 남는다 */
 SW_TEST_CASE( AutomationTimelineTest, KeepsTheLongestWaitsInOrder )
 {
-    static constexpr int64 kArrWaitMilliseconds[] = { 10, 50, 30, 50, 20, 40, 5, 20 }; // 단계 순번은 1 부터
+    static constexpr int64 kWaitMillisecondsArray[] = { 10, 50, 30, 50, 20, 40, 5, 20 }; // 단계 순번은 1 부터
     AutomationTimeline     timeline;
     uint32                 stepNumber = 0;
-    for ( const int64 waitMilliseconds : kArrWaitMilliseconds )
+    for ( const int64 waitMilliseconds : kWaitMillisecondsArray )
     {
         ++stepNumber;
         timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( waitMilliseconds ) );
         timeline.closeWait( "WaitUntil", stepNumber, stepNumber );
     }
-    const vector<AutomationSlowWait>& listWait = timeline.getSlowestWaits();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestWaitKeep ), listWait.size() );
+    const vector<AutomationSlowWait>& waits = timeline.getSlowestWaits();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestWaitKeep ), waits.size() );
     // 50(2 번) · 50(4 번) · 40(6 번) · 30(3 번) · 20(5 번) — 10 은 밀려났고 5 와 뒤의 20 은 들지 못했다
-    static constexpr uint32 kArrExpectedStepNumber[] = { 2, 4, 6, 3, 5 };
-    for ( size_t index = 0; index < listWait.size(); ++index )
+    static constexpr uint32 kExpectedStepNumbers[] = { 2, 4, 6, 3, 5 };
+    for ( size_t index = 0; index < waits.size(); ++index )
     {
-        SW_EXPECT_EQUAL( kArrExpectedStepNumber[index], listWait[index]._stepNumber );
+        SW_EXPECT_EQUAL( kExpectedStepNumbers[index], waits[index]._stepNumber );
     }
 }
 
 /** @brief [AutomationTimelineTest] 가장 긴 프레임은 종류를 가리지 않고 긴 순으로 남고, 그 프레임에서 로그가 끊긴 구간의 앞뒤 줄이 요약에 적힌다 */
 SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
 {
-    static constexpr int64 kArrFrameMilliseconds[] = { 10, 50, 30, 20, 40, 5 }; // 단계 순번은 1 부터
+    static constexpr int64 kFrameMillisecondsArray[] = { 10, 50, 30, 20, 40, 5 }; // 단계 순번은 1 부터
     AutomationTimeline     timeline;
     uint32                 stepNumber = 0;
-    for ( const int64 frameMilliseconds : kArrFrameMilliseconds )
+    for ( const int64 frameMilliseconds : kFrameMillisecondsArray )
     {
         ++stepNumber;
         AutomationSlowFrame frame;
@@ -96,12 +96,12 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
     SW_EXPECT_FALSE( timeline.isAmongSlowestFrames( makeMilliseconds( 10 ) ) ); // 다섯째(10)보다 길지 않다
     SW_EXPECT_TRUE( timeline.isAmongSlowestFrames( makeMilliseconds( 11 ) ) );
 
-    const vector<AutomationSlowFrame>& listFrame = timeline.getSlowestFrames();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestFrameKeep ), listFrame.size() );
-    static constexpr uint32 kArrExpectedStepNumber[] = { 2, 5, 3, 4, 1 }; // 50 · 40 · 30 · 20 · 10
-    for ( size_t index = 0; index < listFrame.size(); ++index )
+    const vector<AutomationSlowFrame>& frames = timeline.getSlowestFrames();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( AutomationTimeline::kSlowestFrameKeep ), frames.size() );
+    static constexpr uint32 kExpectedStepNumbers[] = { 2, 5, 3, 4, 1 }; // 50 · 40 · 30 · 20 · 10
+    for ( size_t index = 0; index < frames.size(); ++index )
     {
-        SW_EXPECT_EQUAL( kArrExpectedStepNumber[index], listFrame[index]._stepNumber );
+        SW_EXPECT_EQUAL( kExpectedStepNumbers[index], frames[index]._stepNumber );
     }
     const string line = timeline.describe();
     SW_EXPECT_TRUE_MSG( StringUtil::endsWith( line, "; slowest frame 50ms held WaitUntil #2 (no log for 49ms after 'Test.Before' before 'Test.After')" ), line );
@@ -163,12 +163,12 @@ SW_TEST_CASE( AutomationTimelineTest, DescribeNamesTypesStepsAndTheLongestWait )
     timeline.recordFrame( AutomationFrameType::ScheduledWait, makeMilliseconds( 10 ) );
     timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( 20 ) );
     timeline.closeWait( "Expect", 5, 2 );
-    static constexpr const utf8* kArrStepType[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
-    static constexpr int64       kArrStepFrameMilliseconds[] = { 40, 30, 20, 10, 1 };
-    for ( size_t index = 0; index < std::size( kArrStepType ); ++index )
+    static constexpr const utf8* kStepTypes[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
+    static constexpr int64       kStepFrameMillisecondsArray[] = { 40, 30, 20, 10, 1 };
+    for ( size_t index = 0; index < std::size( kStepTypes ); ++index )
     {
-        timeline.recordFrame( AutomationFrameType::StepRan, makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
-        timeline.recordStepFrame( kArrStepType[index], makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
+        timeline.recordFrame( AutomationFrameType::StepRan, makeMilliseconds( kStepFrameMillisecondsArray[index] ) );
+        timeline.recordStepFrame( kStepTypes[index], makeMilliseconds( kStepFrameMillisecondsArray[index] ) );
     }
     timeline.recordStepFrame( "Expect", makeMilliseconds( 15 ) ); // 같은 종류는 한 칸에 더한다 — 35 ms 로 둘째가 된다
 

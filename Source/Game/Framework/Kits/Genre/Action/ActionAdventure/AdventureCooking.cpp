@@ -29,27 +29,27 @@ namespace sw
         auto [rules, bRulesRead] = root.readProperties<AdventureCookingRulesDef>( context );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
-        _rules                                 = rules;
-        using Element                          = XMLCatalogElement<AdventureCooking>;
-        static constexpr Element kArrElement[] = {
+        _rules                               = rules;
+        using Element                        = XMLCatalogElement<AdventureCooking>;
+        static constexpr Element kElements[] = {
             Element::of<&AdventureCooking::_effectCatalog>( "Effect" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInTableOrder( *this, root, context, kElements );
     }
 
-    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const
+    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& ingredients, AdventureDish& outDish ) const
     {
         outDish = AdventureDish{};
-        if ( listIngredient.empty() )
+        if ( ingredients.empty() )
             return AdventureCookResult::EmptyPot;
-        if ( static_cast<int32>( listIngredient.size() ) > _rules._maxIngredientCount )
+        if ( static_cast<int32>( ingredients.size() ) > _rules._maxIngredientCount )
             return AdventureCookResult::TooManyIngredients;
         int32         heartQuarters = 0;
         float32       potency       = 0.0f;
         Duration      duration{};
         hashed_string effect{};
         bool          bMixed = false;
-        for ( const hashed_string& ingredientID : listIngredient )
+        for ( const hashed_string& ingredientID : ingredients )
         {
             const AdventureIngredientFragment* pIngredient = items.findFragment<AdventureIngredientFragment>( ingredientID );
             if ( pIngredient == nullptr )
@@ -90,19 +90,19 @@ namespace sw
             outDish._effectTier = 3;
         else if ( potency >= effectDef._tier2Potency )
             outDish._effectTier = 2;
-        const Duration totalDuration = duration + _rules._durationPerIngredient * static_cast<int64>( listIngredient.size() );
+        const Duration totalDuration = duration + _rules._durationPerIngredient * static_cast<int64>( ingredients.size() );
         outDish._duration            = totalDuration < effectDef._maxDuration ? totalDuration : effectDef._maxDuration;
         return AdventureCookResult::Ok;
     }
 
-    AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
+    AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& ingredients, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
                                                 int32 level, AdventureDish& outDish ) const
     {
-        const AdventureCookResult result = evaluate( inventory.getCatalog(), listIngredient, outDish );
+        const AdventureCookResult result = evaluate( inventory.getCatalog(), ingredients, outDish );
         if ( result != AdventureCookResult::Ok )
             return result;
         ItemStackList pot;
-        for ( const hashed_string& ingredientID : listIngredient )
+        for ( const hashed_string& ingredientID : ingredients )
         {
             pot.addItem( ingredientID, 1 );
         }
@@ -115,7 +115,7 @@ namespace sw
             for ( const RecipeDef& recipe : recipes.getAll() )
             {
                 const bool bSingleOutput   = recipe._outputs.getItems().size() == 1;
-                const bool bExactInputs    = recipe._listTagInput.empty() && recipe._inputs.hasSameItems( pot ); // 태그 재료는 제작이 가방에서 고르므로 냄비에 없는 것을 쓴다
+                const bool bExactInputs    = recipe._tagInputs.empty() && recipe._inputs.hasSameItems( pot ); // 태그 재료는 제작이 가방에서 고르므로 냄비에 없는 것을 쓴다
                 const bool bRecipeMismatch = ( recipe._station == _rules._station ) == false || bSingleOutput == false || bExactInputs == false;
                 if ( bRecipeMismatch )
                     continue;

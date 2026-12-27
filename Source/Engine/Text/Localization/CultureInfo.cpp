@@ -72,11 +72,11 @@ namespace sw
              * @details 키가 범주 키워드이고 값이 CLDR 규칙 글(보기 `@integer` · `@decimal` 까지, other 는 보기만)이다. 빈 맵은 "모든 수가 other" 다.
              *          모르는 범주 · 틀린 글 · 보기 없는 규칙 · other 가 빠진 묶음 · 보기와 어긋난 규칙(CLDR 과 다르게 고친 글)이면 오류입니다.
              */
-            [[nodiscard]] static expected<void> compileRuleSet( const map<string, string>& mapRule, const utf8* pFieldName, PluralRuleSet& outRules )
+            [[nodiscard]] static expected<void> compileRuleSet( const map<string, string>& ruleMap, const utf8* pFieldName, PluralRuleSet& outRules )
             {
                 PluralRuleSet ruleSet;
                 bool          bHasOther = false;
-                for ( const auto& [keyword, ruleText] : mapRule )
+                for ( const auto& [keyword, ruleText] : ruleMap )
                 {
                     const expected<void> compiled = ruleSet.compileRule( keyword, ruleText );
                     if ( compiled.has_value() == false )
@@ -93,7 +93,7 @@ namespace sw
                     }
                     bHasOther = bHasOther || category == PluralCategory::Other;
                 }
-                if ( mapRule.empty() == false && bHasOther == false )
+                if ( ruleMap.empty() == false && bHasOther == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
                 const expected<void> samplesMatch = ruleSet.verifySamples();
                 if ( samplesMatch.has_value() == false )
@@ -110,27 +110,27 @@ namespace sw
                 const utf8*                   _pError;
             };
 
-            static constexpr ListFieldRow kArrListField[] = {
-                {        &CultureInfo::_listMonthName, 12,         "_listMonthName must be 12 strings"},
-                {&CultureInfo::_listMonthAbbreviation, 12, "_listMonthAbbreviation must be 12 strings"},
-                {        &CultureInfo::_listDayPeriod,  2,          "_listDayPeriod must be 2 strings"},
+            static constexpr ListFieldRow kListFieldRows[] = {
+                {        &CultureInfo::_monthNames, 12,         "_monthNames must be 12 strings"},
+                {&CultureInfo::_monthAbbreviations, 12, "_monthAbbreviations must be 12 strings"},
+                {        &CultureInfo::_dayPeriods,  2,          "_dayPeriods must be 2 strings"},
             };
 
             /**
              * @brief 합친(부모 없는) `<CultureInfo>` 원소 하나를 리플렉션으로 읽고, 규칙 글 · 숫자 체계 · 목록 개수를 확인합니다.
              * @details 표 읽기는 까닭을 오류 값으로 돌려주는 API 라 엄격한 읽기 결과를 로그 대신 글로 옮긴다(`StrictReadResult::describe`).
              */
-            [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& mapNumberingSystem )
+            [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& numberingSystemMap )
             {
                 const TypeInfo& type = *CultureInfo::StaticType();
                 CultureInfo     info;
                 // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 필수 칸을 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
-                vector<SchemaOrphanValue> listOrphan;
-                const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadParams::soft( listOrphan ) )._result;
-                vector<string>            listMissing;
+                vector<SchemaOrphanValue> orphans;
+                const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadParams::soft( orphans ) )._result;
+                vector<string>            missingList;
                 if ( softResult != SerializeReadResult::NotParsed )
-                    XMLSerializer::collectMissingRequired( element, type, listMissing );
-                const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
+                    XMLSerializer::collectMissingRequired( element, type, missingList );
+                const StrictReadResult read( type, softResult, std::move( orphans ), std::move( missingList ) );
                 if ( read.isRead() == false )
                 {
                     return unexpected( Error{ ErrorType::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
@@ -145,11 +145,11 @@ namespace sw
                     checked = compileRuleSet( info._ordinalRules, "_ordinalRules", info._ordinalRuleSet );
                 if ( checked.has_value() == false )
                     return unexpected( Error{ checked.error() }.prependDetail( ": " ).prependDetail( code ) );
-                const auto systemIt = mapNumberingSystem.find( info._numberingSystem );
-                if ( systemIt == mapNumberingSystem.end() )
+                const auto systemIt = numberingSystemMap.find( info._numberingSystem );
+                if ( systemIt == numberingSystemMap.end() )
                     return unexpected( Error{ ErrorType::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
-                info._listDigit = systemIt->second;
-                for ( const ListFieldRow& row : kArrListField )
+                info._digitList = systemIt->second;
+                for ( const ListFieldRow& row : kListFieldRows )
                 {
                     const vector<string>& list = info.*row._pMember;
                     if ( list.empty() == false && list.size() != row._expectedCount )
@@ -165,11 +165,11 @@ namespace sw
             struct TableReader
             {
                 XMLSourceText               _source;
-                map<string, vector<string>> _mapNumberingSystem;
-                vector<CurrencyInfo>        _listCurrency;
-                map<string, CultureInfo>    _mapCulture;
-                vector<string>              _listFileID;   ///< 이 파일이 적은 숫자 체계 id(파일 안에서 겹치면 오류)
-                vector<string>              _listFileCode; ///< 이 파일이 적은 통화 코드(파일 안에서 겹치면 오류)
+                map<string, vector<string>> _numberingSystemMap;
+                vector<CurrencyInfo>        _currencies;
+                map<string, CultureInfo>    _cultureMap;
+                vector<string>              _fileIDs;   ///< 이 파일이 적은 숫자 체계 id(파일 안에서 겹치면 오류)
+                vector<string>              _fileCodes; ///< 이 파일이 적은 통화 코드(파일 안에서 겹치면 오류)
 
                 /** @brief @p node 에서 난 읽기 오류를 `경로:줄: 까닭` 으로 @p context 에 적고 false 입니다. */
                 template <typename... Args>
@@ -181,9 +181,9 @@ namespace sw
                 /** @brief `<numberingSystems>` 의 `<numberingSystem>` 을 모두 읽습니다. */
                 [[nodiscard]] bool readNumberingSystems( const XMLNode& systems, ValidationContext& context )
                 {
-                    using Element                          = XMLElementRow<TableReader>;
-                    static constexpr Element kArrElement[] = { Element::of<&TableReader::readNumberingSystem>( "numberingSystem" ) };
-                    return XMLElementReadResult::readChildren( *this, systems, context, kArrElement, _source ).isClean();
+                    using Element                        = XMLElementRow<TableReader>;
+                    static constexpr Element kElements[] = { Element::of<&TableReader::readNumberingSystem>( "numberingSystem" ) };
+                    return XMLElementReadResult::readChildren( *this, systems, context, kElements, _source ).isClean();
                 }
 
                 /**
@@ -197,28 +197,28 @@ namespace sw
                         return false;
                     if ( def._id.empty() )
                         return fail( context, system, "<numberingSystem> needs a non-empty id" );
-                    if ( VectorUtil::addUnique( _listFileID, def._id ) == false )
+                    if ( VectorUtil::addUnique( _fileIDs, def._id ) == false )
                         return fail( context, system, "numbering system '%#' is written twice", def._id );
-                    vector<string> listDigit;
+                    vector<string> digitList;
                     size_t         offset = 0;
                     while ( offset < def._digits.size() )
                     {
                         const size_t start = offset;
                         (void)StringUtil::decodeUTF8( def._digits, offset ); // 글자 하나만큼 옮긴다(값은 쓰지 않는다)
-                        listDigit.push_back( def._digits.substr( start, offset - start ) );
+                        digitList.push_back( def._digits.substr( start, offset - start ) );
                     }
-                    if ( listDigit.size() != CultureInfo::kDigitCount )
+                    if ( digitList.size() != CultureInfo::kDigitCount )
                         return fail( context, system, "numbering system '%#' must have exactly 10 digits", def._id );
-                    _mapNumberingSystem[def._id] = std::move( listDigit );
+                    _numberingSystemMap[def._id] = std::move( digitList );
                     return true;
                 }
 
                 /** @brief `<currencies>` 의 `<currency>` 를 모두 읽습니다. */
                 [[nodiscard]] bool readCurrencies( const XMLNode& currencies, ValidationContext& context )
                 {
-                    using Element                          = XMLElementRow<TableReader>;
-                    static constexpr Element kArrElement[] = { Element::of<&TableReader::readCurrency>( "currency" ) };
-                    return XMLElementReadResult::readChildren( *this, currencies, context, kArrElement, _source ).isClean();
+                    using Element                        = XMLElementRow<TableReader>;
+                    static constexpr Element kElements[] = { Element::of<&TableReader::readCurrency>( "currency" ) };
+                    return XMLElementReadResult::readChildren( *this, currencies, context, kElements, _source ).isClean();
                 }
 
                 /** @brief `<currency code="KRW" symbol="₩" digits="0"/>` 하나를 얹습니다. 세 속성은 모두 필수입니다. */
@@ -229,30 +229,30 @@ namespace sw
                         return false;
                     if ( def._code.empty() || def._symbol.empty() )
                         return fail( context, entry, "<currency> needs a non-empty code and symbol" );
-                    if ( VectorUtil::addUnique( _listFileCode, def._code ) == false )
+                    if ( VectorUtil::addUnique( _fileCodes, def._code ) == false )
                         return fail( context, entry, "currency '%#' is written twice", def._code );
                     CurrencyInfo currency;
                     currency._code                = def._code;
                     currency._symbol              = def._symbol;
                     currency._minorDigitCount     = static_cast<uint8>( def._digits );
-                    CurrencyInfo* const pExisting = VectorUtil::findBy<&CurrencyInfo::_code>( _listCurrency, currency._code );
+                    CurrencyInfo* const pExisting = VectorUtil::findBy<&CurrencyInfo::_code>( _currencies, currency._code );
                     if ( pExisting != nullptr )
                         *pExisting = std::move( currency );
                     else
-                        _listCurrency.push_back( std::move( currency ) );
+                        _currencies.push_back( std::move( currency ) );
                     return true;
                 }
 
                 /** @brief 합친 표 루트의 `<CultureInfo>` 하나를 읽습니다. 겹친 코드는 오류입니다. */
                 [[nodiscard]] bool readCultureElement( const XMLNode& element, ValidationContext& context )
                 {
-                    expected<CultureInfo> read = readCulture( element, _mapNumberingSystem );
+                    expected<CultureInfo> read = readCulture( element, _numberingSystemMap );
                     if ( read.has_value() == false )
                         return fail( context, element, "%#", read.error() );
-                    if ( _mapCulture.find( read->_code ) != _mapCulture.end() )
+                    if ( _cultureMap.find( read->_code ) != _cultureMap.end() )
                         return fail( context, element, "culture '%#' is written twice", read->_code );
                     string code = read->_code;
-                    _mapCulture.emplace( std::move( code ), std::move( *read ) );
+                    _cultureMap.emplace( std::move( code ), std::move( *read ) );
                     return true;
                 }
             };
@@ -273,7 +273,7 @@ namespace sw
     }
 
     CultureInfo::CultureInfo()
-        : _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
+        : _digitList{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}
         , _pCurrencyList{}
@@ -298,11 +298,11 @@ namespace sw
 
     void CultureInfo::appendDigits( string& inoutText, string_view asciiDigits ) const
     {
-        SW_ASSERT( _listDigit.size() == kDigitCount && "the culture table reads exactly ten digits per numbering system" );
+        SW_ASSERT( _digitList.size() == kDigitCount && "the culture table reads exactly ten digits per numbering system" );
         for ( const utf8 character : asciiDigits )
         {
             if ( CharUtil::isDigit( character ) )
-                inoutText.append( _listDigit[static_cast<size_t>( character - '0' )] );
+                inoutText.append( _digitList[static_cast<size_t>( character - '0' )] );
             else
                 inoutText.push_back( character );
         }
@@ -310,13 +310,13 @@ namespace sw
 
     string CultureInfo::formatInteger( int64 value ) const
     {
-        utf8         arrBuffer[constant::buffer::kMax32]{};
+        utf8         buffers[constant::buffer::kMax32]{};
         const uint64 magnitude = MathUtil::absAsUnsigned( value );
-        const uint32 length    = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, magnitude );
+        const uint32 length    = StringUtil::formatNumber( buffers, constant::buffer::kMax32, magnitude );
         string       text;
         if ( value < 0 )
             text.push_back( '-' );
-        appendGroupedDigits( text, string_view( arrBuffer, length ) );
+        appendGroupedDigits( text, string_view( buffers, length ) );
         return text;
     }
 
@@ -335,9 +335,9 @@ namespace sw
     uint32 CultureInfo::countVisibleFraction( float64 value, uint32 minFraction, uint32 maxFraction )
     {
         // 고정 소수 표기는 정수부를 모두 쓴다(1e308 은 309 자리). 64 바이트로는 큰 값이 잘려 빈 텍스트가 된다.
-        utf8         arrBuffer[constant::buffer::kMax512]{};
-        const uint32 length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax512, value < 0.0 ? -value : value, static_cast<int32>( maxFraction ) );
-        string_view  text( arrBuffer, length );
+        utf8         buffers[constant::buffer::kMax512]{};
+        const uint32 length = StringUtil::formatNumber( buffers, constant::buffer::kMax512, value < 0.0 ? -value : value, static_cast<int32>( maxFraction ) );
+        string_view  text( buffers, length );
         const size_t dotPosition = text.find( '.' );
         if ( dotPosition == string_view::npos )
             return 0;
@@ -353,9 +353,9 @@ namespace sw
     {
         const uint32      visible   = countVisibleFraction( value, minFraction, maxFraction );
         const float64     magnitude = value < 0.0 ? -value : value;
-        utf8              arrBuffer[constant::buffer::kMax512]{};
-        const uint32      length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax512, magnitude, static_cast<int32>( maxFraction ) );
-        string_view       digits( arrBuffer, length );
+        utf8              buffers[constant::buffer::kMax512]{};
+        const uint32      length = StringUtil::formatNumber( buffers, constant::buffer::kMax512, magnitude, static_cast<int32>( maxFraction ) );
+        string_view       digits( buffers, length );
         const size_t      dotPosition = digits.find( '.' );
         const string_view integerPart = dotPosition == string_view::npos ? digits : digits.substr( 0, dotPosition );
 
@@ -488,10 +488,10 @@ namespace sw
                 }
                 case 'M':
                 {
-                    if ( runLength >= 4 && _listMonthName.size() == CultureInfoInternal::kMonthsPerYear )
-                        text.append( _listMonthName[monthIndex] );
-                    else if ( runLength == 3 && _listMonthAbbreviation.size() == CultureInfoInternal::kMonthsPerYear )
-                        text.append( _listMonthAbbreviation[monthIndex] );
+                    if ( runLength >= 4 && _monthNames.size() == CultureInfoInternal::kMonthsPerYear )
+                        text.append( _monthNames[monthIndex] );
+                    else if ( runLength == 3 && _monthAbbreviations.size() == CultureInfoInternal::kMonthsPerYear )
+                        text.append( _monthAbbreviations[monthIndex] );
                     else
                         appendDigits( text, CultureInfoInternal::makePadded( value._month, runLength >= 2 ? 2u : 1u ) );
                     break;
@@ -524,8 +524,8 @@ namespace sw
                 }
                 case 'a':
                 {
-                    if ( _listDayPeriod.size() == 2 )
-                        text.append( _listDayPeriod[value._hour < CultureInfoInternal::kHoursPerHalfDay ? 0 : 1] );
+                    if ( _dayPeriods.size() == 2 )
+                        text.append( _dayPeriods[value._hour < CultureInfoInternal::kHoursPerHalfDay ? 0 : 1] );
                     break;
                 }
                 case 'z':
@@ -578,9 +578,9 @@ namespace sw
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
         // 숫자 체계 · 통화 줄을 먼저 다 읽는다(표 순서 읽기). 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
-        using Reader                           = CultureInfoInternal::TableReader;
-        using Element                          = XMLElementRow<Reader>;
-        static constexpr Element kArrElement[] = {
+        using Reader                         = CultureInfoInternal::TableReader;
+        using Element                        = XMLElementRow<Reader>;
+        static constexpr Element kElements[] = {
             Element::of<&Reader::readNumberingSystems>( "numberingSystems" ).once(),
             Element::of<&Reader::readCurrencies>( "currencies" ).once(),
             Element::of<&Reader::readCultureElement>( "CultureInfo" ),
@@ -588,22 +588,22 @@ namespace sw
         ValidationContext context;
         Reader            reader;
         reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
-        reader._mapNumberingSystem = _mapNumberingSystem;
-        reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
+        reader._numberingSystemMap = _numberingSystemMap;
+        reader._currencies         = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
         // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 모르는 이름만 알린다(오류는 context 에 있다).
-        static constexpr const utf8* kArrRootAttribute[] = { AssetXMLFormat::kXMLAttributeName };
-        (void)root.reportUnknownAttributes( kArrRootAttribute, context );
-        XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ).relayTo( context );
+        static constexpr const utf8* kRootAttributes[] = { AssetXMLFormat::kXMLAttributeName };
+        (void)root.reportUnknownAttributes( kRootAttributes, context );
+        XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kElements, reader._source ).relayTo( context );
         expected<void> read = context.toExpected();
         if ( read.has_value() == false )
             return read;
-        _mapNumberingSystem = std::move( reader._mapNumberingSystem );
-        _pCurrencyList      = make_shared<const vector<CurrencyInfo>>( std::move( reader._listCurrency ) );
-        for ( auto& [code, info] : reader._mapCulture )
+        _numberingSystemMap = std::move( reader._numberingSystemMap );
+        _pCurrencyList      = make_shared<const vector<CurrencyInfo>>( std::move( reader._currencies ) );
+        for ( auto& [code, info] : reader._cultureMap )
         {
-            _mapCulture[code] = std::move( info );
+            _cultureMap[code] = std::move( info );
         }
-        for ( auto& [code, info] : _mapCulture )
+        for ( auto& [code, info] : _cultureMap )
         {
             info._pCurrencyList = _pCurrencyList; // 앞서 읽은 문화권도 새 통화를 본다
         }
@@ -630,8 +630,8 @@ namespace sw
 
     const CultureInfo* CultureTable::findCulture( string_view code ) const
     {
-        const auto it = _mapCulture.find( normalizeCode( code ) );
-        return it != _mapCulture.end() ? &it->second : nullptr;
+        const auto it = _cultureMap.find( normalizeCode( code ) );
+        return it != _cultureMap.end() ? &it->second : nullptr;
     }
 
     const CultureInfo* CultureTable::resolveCulture( string_view code ) const
@@ -639,8 +639,8 @@ namespace sw
         string candidate = normalizeCode( code );
         while ( candidate.empty() == false )
         {
-            const auto it = _mapCulture.find( candidate );
-            if ( it != _mapCulture.end() )
+            const auto it = _cultureMap.find( candidate );
+            if ( it != _cultureMap.end() )
                 return &it->second;
             candidate = makeParentCode( candidate );
         }
@@ -656,17 +656,17 @@ namespace sw
 
     void CultureTable::clear()
     {
-        _mapCulture.clear();
-        _mapNumberingSystem.clear();
+        _cultureMap.clear();
+        _numberingSystemMap.clear();
         _pCurrencyList.reset();
     }
 
-    void CultureTable::collectCultureCodes( vector<string>& outListCode ) const
+    void CultureTable::collectCultureCodes( vector<string>& outCodes ) const
     {
-        outListCode.clear();
-        for ( const auto& [code, info] : _mapCulture )
+        outCodes.clear();
+        for ( const auto& [code, info] : _cultureMap )
         {
-            outListCode.push_back( code );
+            outCodes.push_back( code );
         }
     }
 

@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @class CaptureFieldComponent
-     * @brief 반지름 `_radius` 에 든 것을 `_capacity` 개까지 붙잡아, 소유자를 따라 움직이는 궤도(`_listPathPoint`, 소유자 로컬)를 돌립니다.
+     * @brief 반지름 `_radius` 에 든 것을 `_capacity` 개까지 붙잡아, 소유자를 따라 움직이는 궤도(`_pathPoints`, 소유자 로컬)를 돌립니다.
      * @details 시전자에 붙이면(자식 오브젝트) 궤도가 손 · 몸을 따라간다. 판정은 CPU 의 고정 스텝(60 Hz)이 정본이다. 붙잡은 탄은 포탑에서 빼 오고(걷지 않으니 유도도 멈춘다)
      *          놓을 때 편 · 유도 대상을 바꿔 이 힘장이 걷는다. 붙잡은 강체는 키네마틱이고 놓을 때 종류를 되돌리고 속도를 준다. 쥔 지 `_holdDuration` 이 지나면 하나씩 놓고,
      *          `_bBurstOnOverflow` 면 넘치는 하나가 들어올 때 모두 밖으로 터뜨린다. 파티클 · 군집은 `ICaptureSource` 를 더해 붙인다.
@@ -82,7 +82,7 @@ namespace sw
         /** @brief 쥔 것 하나를 @p mode 로 놓습니다. 목록에서 빼는 것은 부르는 쪽입니다. */
         void releaseSeat( GameObjectManager& manager, const CaptureSeat& seat, CaptureReleaseMode mode );
         void releaseAll( GameObjectManager& manager, CaptureReleaseMode mode );
-        void captureNew( GameObjectManager& manager, const vector<float3>& listOrbit );
+        void captureNew( GameObjectManager& manager, const vector<float3>& orbits );
         void stepReleased( GameObjectManager& manager );
         /** @brief 쥔 것이 있으면 소용돌이 · 당김 힘장을 게시하고 없으면 거둡니다. 파티클 · 군집(`_fieldScale`)이 궤도를 따라 돕니다. */
         void publishForceField( GameObjectManager& manager );
@@ -105,7 +105,7 @@ namespace sw
         PROPERTY( Category = "Capture", DisplayName = "Orbit Speed", Min = 0.0, Units = "m/s" )
         float32 _orbitSpeed{ 8.0f };
         PROPERTY( Category = "Capture", DisplayName = "Path Points", Tooltip = "Closed orbit curve around the anchor in the owner's local space", Units = m )
-        vector<float3> _listPathPoint{};
+        vector<float3> _pathPoints{};
         PROPERTY( Category = "Capture", DisplayName = "Anchor Offset", Units = m )
         float3 _anchorOffset{};
         PROPERTY( Category = "Capture", DisplayName = "Release Mode" )
@@ -154,7 +154,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
         PROPERTY( CustomState )
-        vector<CaptureSeat> _listSeat{}; ///< 쥔 것
+        vector<CaptureSeat> _seats{}; ///< 쥔 것
         PROPERTY( CustomState )
         ProjectileCaptureSource _projectileSource{};
         PROPERTY( CustomState )
@@ -162,12 +162,12 @@ namespace sw
         PROPERTY( Transient )
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTableRef{};
         PROPERTY( Transient )
-        vector<CapturedObject> _listTakenScratch{};
+        vector<CapturedObject> _takenScratchList{};
         PROPERTY( Transient )
-        vector<float3> _listOrbitScratch{};
+        vector<float3> _orbitScratchList{};
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged{};
+        vector<GameObject*> _taggedList{};
         PROPERTY( Transient )
-        vector<TurretShotTarget> _listShotTarget{};
+        vector<TurretShotTarget> _shotTargets{};
     };
 } // namespace sw

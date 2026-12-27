@@ -17,7 +17,7 @@ namespace sw
 {
     ParkLayout::ParkLayout()
         : _rules{}
-        , _listPlacement{}
+        , _placements{}
         , _gatePosition{}
         , _entryFee{ 0 }
         , _startingCash{ 0 }
@@ -58,7 +58,7 @@ namespace sw
         _entryFee             = rootDef._entryFee;
         _startingCash         = rootDef._startingCash;
 
-        _listPlacement.clear();
+        _placements.clear();
         /** 코스터는 설계 카탈로그를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
         struct ParkElementReader
         {
@@ -70,15 +70,15 @@ namespace sw
             bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
             bool loadExhibit( const XMLNode& node, ValidationContext& context ) { return _layout.loadExhibit( node, context ); }
         };
-        using Element                          = XMLCatalogElement<ParkElementReader>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<ParkElementReader>;
+        static constexpr Element kElements[] = {
             Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ),
             Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
             Element::of<&ParkElementReader::loadExhibit>( "Exhibit" ),
             Element::of<&ParkElementReader::_rules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
         ParkElementReader          reader{ *this, layouts, _rules };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kElements ); // 놀이기구가 하나도 없는 배치는 실패다
         _rules                            = reader._rules;
         return bRoot ? result : XMLElementReadResult::makeFailed();
     }
@@ -88,7 +88,7 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<ParkFlatRideDef>( node, context );
         if ( bDefRead == false )
             return false;
-        _listPlacement.push_back( makeFlatPlacement( def ) );
+        _placements.push_back( makeFlatPlacement( def ) );
         return true;
     }
 
@@ -110,7 +110,7 @@ namespace sw
         exhibit._spacePerAnimal     = def._spacePerAnimal;
         exhibit._animalCount        = def._animals;
         exhibit._maxAnimals         = def._maxAnimals;
-        _listPlacement.push_back( placement );
+        _placements.push_back( placement );
         return true;
     }
 
@@ -161,7 +161,7 @@ namespace sw
         placement._loadTime       = def._loadTime;
         placement._buildCost      = def._cost;
         placement._color          = def._color;
-        _listPlacement.push_back( placement );
+        _placements.push_back( placement );
         return true;
     }
 } // namespace sw

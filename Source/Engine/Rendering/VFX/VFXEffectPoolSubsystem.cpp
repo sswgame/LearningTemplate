@@ -26,13 +26,13 @@ namespace sw
 
     VFXEffectPoolSubsystem::VFXEffectPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
-        , _mapPool{}
+        , _poolMap{}
     {
     }
 
     void VFXEffectPoolSubsystem::onSceneCleared()
     {
-        _mapPool.clear();
+        _poolMap.clear();
     }
 
     bool VFXEffectPoolSubsystem::play( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock ) const
@@ -49,7 +49,7 @@ namespace sw
     void VFXEffectPoolSubsystem::playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 풀의 효과는 여러 호출자가 돌려 쓴다 — 처음 튼 쪽의 용도로 세지 않는다
-        EffectPool&           pool    = _mapPool[effectPath];
+        EffectPool&           pool    = _poolMap[effectPath];
         VFXComponent*         pEffect = acquireEffect( pool, effectPath, poolLimit );
         if ( pEffect == nullptr )
             return;
@@ -61,39 +61,39 @@ namespace sw
 
     uint32 VFXEffectPoolSubsystem::getPlayCount( const hashed_string& effectPath ) const
     {
-        const auto found = _mapPool.find( effectPath );
-        return found != _mapPool.end() ? found->second._playCount : 0;
+        const auto found = _poolMap.find( effectPath );
+        return found != _poolMap.end() ? found->second._playCount : 0;
     }
 
     uint32 VFXEffectPoolSubsystem::getPoolSize( const hashed_string& effectPath ) const
     {
-        const auto found = _mapPool.find( effectPath );
-        return found != _mapPool.end() ? static_cast<uint32>( found->second._listEffect.size() ) : 0;
+        const auto found = _poolMap.find( effectPath );
+        return found != _poolMap.end() ? static_cast<uint32>( found->second._effectList.size() ) : 0;
     }
 
     VFXComponent* VFXEffectPoolSubsystem::acquireEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit )
     {
-        for ( const TComponentHandle<VFXComponent>& handle : pool._listEffect )
+        for ( const TComponentHandle<VFXComponent>& handle : pool._effectList )
         {
             VFXComponent* pEffect = _pManager->resolveComponent( handle );
             if ( pEffect != nullptr && pEffect->isPlaying() == false )
                 return pEffect;
         }
-        if ( pool._listEffect.size() < poolLimit )
+        if ( pool._effectList.size() < poolLimit )
         {
             VFXComponent* pEffect = createEffect( effectPath );
             if ( pEffect != nullptr )
-                pool._listEffect.push_back( TComponentHandle<VFXComponent>{ pEffect } );
+                pool._effectList.push_back( TComponentHandle<VFXComponent>{ pEffect } );
             return pEffect;
         }
         // 모두 재생 중이고 상한이다 — 가장 오래 전에 튼 칸을 새 자리에서 다시 튼다.
-        const uint32  slot    = pool._nextSlot % static_cast<uint32>( pool._listEffect.size() );
-        VFXComponent* pEffect = _pManager->resolveComponent( pool._listEffect[slot] );
+        const uint32  slot    = pool._nextSlot % static_cast<uint32>( pool._effectList.size() );
+        VFXComponent* pEffect = _pManager->resolveComponent( pool._effectList[slot] );
         pool._nextSlot        = slot + 1;
         if ( pEffect == nullptr )
         {
             pEffect                = createEffect( effectPath ); // 누가 지운 칸 — 그 자리에 다시 만든다
-            pool._listEffect[slot] = TComponentHandle<VFXComponent>{ pEffect };
+            pool._effectList[slot] = TComponentHandle<VFXComponent>{ pEffect };
         }
         return pEffect;
     }

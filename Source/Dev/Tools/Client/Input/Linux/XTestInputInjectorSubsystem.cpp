@@ -162,34 +162,34 @@ namespace sw
     // 등록 · 명령은 두 갈래(XTest 있음 · 없음)가 함께 쓴다. 서브시스템 칸은 위 클래스 선언 바로 뒤다.
     namespace
     {
-        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outbPress · @p outbRelease 는 누름 · 뗌이 필요한지입니다.
-        bool parseAction( const string& action, bool& outbPress, bool& outbRelease )
+        /// 동작 이름(down · up · tap · click)을 읽습니다. @p bOutPress · @p bOutRelease 는 누름 · 뗌이 필요한지입니다.
+        bool parseAction( const string& action, bool& bOutPress, bool& bOutRelease )
         {
             const string lower = StringUtil::toLower( action.c_str() );
             if ( lower == "down" )
             {
-                outbPress   = true;
-                outbRelease = false;
+                bOutPress   = true;
+                bOutRelease = false;
                 return true;
             }
             if ( lower == "up" )
             {
-                outbPress   = false;
-                outbRelease = true;
+                bOutPress   = false;
+                bOutRelease = true;
                 return true;
             }
             if ( lower == "tap" || lower == "click" )
             {
-                outbPress   = true;
-                outbRelease = true;
+                bOutPress   = true;
+                bOutRelease = true;
                 return true;
             }
             return false;
         }
 
-        DevCommandResult runXTest( const vector<string>& listArgument )
+        DevCommandResult runXTest( const vector<string>& arguments )
         {
-            const string verb = StringUtil::toLower( listArgument[0].c_str() );
+            const string verb = StringUtil::toLower( arguments[0].c_str() );
 
             // 인자부터 읽고(사용법 거절) 그다음에 서버에 닿는다.
             int32 x        = 0;
@@ -200,20 +200,20 @@ namespace sw
             if ( verb == "move" )
             {
                 // 루트 창 좌표라 음수가 없다.
-                const bool bPointRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, x ) &&
-                                        DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, y );
+                const bool bPointRead = DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, MathUtil::kMaxInt32, x ) &&
+                                        DevCommandRegistrySubsystem::readIntArgument( arguments[2], 0, MathUtil::kMaxInt32, y );
                 if ( bPointRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "button" )
             {
-                const bool bButtonRead = DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, 9, button ) && parseAction( listArgument[2], bPress, bRelease );
+                const bool bButtonRead = DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, 9, button ) && parseAction( arguments[2], bPress, bRelease );
                 if ( bButtonRead == false )
                     return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )
             {
-                if ( parseAction( listArgument[2], bPress, bRelease ) == false )
+                if ( parseAction( arguments[2], bPress, bRelease ) == false )
                     return DevCommandFailure::invalidArguments();
             }
             else
@@ -245,9 +245,9 @@ namespace sw
             else
             {
                 if ( bPress )
-                    bOk = injector.setKey( listArgument[1], true );
+                    bOk = injector.setKey( arguments[1], true );
                 if ( bOk && bRelease )
-                    bOk = injector.setKey( listArgument[1], false );
+                    bOk = injector.setKey( arguments[1], false );
             }
             if ( bOk == false )
                 return DevCommandFailure::make( "failed (unknown key name or injection rejected)" );

@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="QuadShell">
 	<GameObject _schemaVersion="0" _name="QuadShell" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 			                       _bActive="true"
 			                       _localPosition="0,0,0"
@@ -104,10 +104,10 @@
 			               _maxPitch="80.21409"
 			               _autoPossess="AI"
 			               _bLockMouse="false">
-				<_listButton>
+				<_buttons>
 					<item>Attack</item>
-				</_listButton>
-				<_listAnalog />
+				</_buttons>
+				<_analogList />
 			</PawnComponent>
 			<ShooterBodyMovementComponent _localID="10555112802505069990" _componentName="ShooterBodyMovementComponent"
 			                              _bActive="true"
@@ -119,6 +119,6 @@
 			                              _gravity="18"
 			                              _radius="1.39" />
 			<PoolableComponent _localID="5210987134600000008" _componentName="PoolableComponent" _bActive="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

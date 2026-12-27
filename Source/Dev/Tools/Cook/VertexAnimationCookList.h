@@ -41,11 +41,11 @@ namespace sw
         /** @brief 목록 파일의 확장자입니다. */
         static constexpr string_view kExtension = ".vertexanimation.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `VertexAnimationCookList.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "VertexAnimationCookList", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "VertexAnimationCookList", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 굽는 메시입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 경로 글 칸이었을 때는 다른 칸의 `AssetRef<MeshAssetFormat>` `mesh` 와 이름이 같아 GUID 이전 도구가 칸 꼴을 가르지 못했다. */
         PROPERTY( Name = "mesh", Required )
@@ -56,7 +56,7 @@ namespace sw
         AssetRef<AnimationSet> _animationSetPath;
         /** @brief 굽는 클립 이름입니다(`<clips><item>` 자식). */
         PROPERTY( Name = "clips", Required, ChildElement, NonEmpty )
-        vector<hashed_string> _listClip;
+        vector<hashed_string> _clips;
         AnimationSet          _animationSet; ///< 읽기가 채운다(칸이 아니다)
 
         /** @brief XML 을 읽습니다(가리키는 파일이 있는지도 봅니다). 틀리면 오류를 남기고 false 입니다. */

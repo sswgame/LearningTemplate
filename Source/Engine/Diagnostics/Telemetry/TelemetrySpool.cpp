@@ -51,7 +51,7 @@ namespace sw
         , _folder{}
         , _context{}
         , _stats{}
-        , _listClosedFile{}
+        , _closedFiles{}
         , _currentFile{}
         , _nullUploader{}
         , _pUploader{ &_nullUploader }
@@ -81,25 +81,25 @@ namespace sw
         const AbsolutePath folderPath = folder.join( {} );
 
         // 지난 실행이 닫지 못하고 남긴 파일까지 이어 받는다 — 동의가 켜지면 올리고, 동의가 꺼지면 지우기 일이 지운다. 폴더 읽기는 잠금 밖이다.
-        vector<AbsolutePath> listLeftover;
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
+        vector<AbsolutePath> leftovers;
+        vector<AbsolutePath> files;
+        if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", files, ScanDepth::TopOnly ) )
         {
-            vector<Internal::LeftoverFile> listSorted;
-            for ( const AbsolutePath& path : listFile )
+            vector<Internal::LeftoverFile> sortedList;
+            for ( const AbsolutePath& path : files )
             {
                 // 폴더 안 링크가 밖 파일을 가리키면 이어 받지 않는다 — 올리기는 이 목록의 파일을 읽어 보낸다.
                 if ( Internal::isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
                     continue;
                 FileStat     stat{};
                 const uint64 writeSeconds = FileUtil::getFileStat( path, stat, FileStatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
-                listSorted.push_back( Internal::LeftoverFile{ writeSeconds, path } );
+                sortedList.push_back( Internal::LeftoverFile{ writeSeconds, path } );
             }
-            VectorUtil::sort( listSorted, &Internal::LeftoverFile::less );
-            listLeftover.reserve( listSorted.size() );
-            for ( Internal::LeftoverFile& leftover : listSorted )
+            VectorUtil::sort( sortedList, &Internal::LeftoverFile::less );
+            leftovers.reserve( sortedList.size() );
+            for ( Internal::LeftoverFile& leftover : sortedList )
             {
-                listLeftover.push_back( std::move( leftover._path ) );
+                leftovers.push_back( std::move( leftover._path ) );
             }
         }
 
@@ -107,7 +107,7 @@ namespace sw
         _folder  = folderPath;
         _context = context;
         _stats   = TelemetrySpoolStats{};
-        _listClosedFile.swap( listLeftover );
+        _closedFiles.swap( leftovers );
         _currentFile       = {};
         _currentFileBytes  = 0;
         _currentFileEvents = 0;
@@ -161,12 +161,12 @@ namespace sw
         _buildID = std::move( buildID );
     }
 
-    void TelemetrySpool::collectFiles( vector<AbsolutePath>& outListFilePath ) const
+    void TelemetrySpool::collectFiles( vector<AbsolutePath>& outFilePaths ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outListFilePath = _listClosedFile;
+        outFilePaths = _closedFiles;
         if ( _currentFile.empty() == false )
-            outListFilePath.push_back( _currentFile );
+            outFilePaths.push_back( _currentFile );
     }
 
     TelemetrySpoolStats TelemetrySpool::readStats() const
@@ -227,11 +227,11 @@ namespace sw
 
     void TelemetrySpool::writeLinesLocked( const TelemetrySpoolJob& job )
     {
-        if ( job._listLine.empty() )
+        if ( job._lines.empty() )
             return;
         if ( FileUtil::ensureFolderExists( _folder ).has_value() == false )
         {
-            SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFolderCannot", "Telemetry spool folder '%#' cannot be created - %# events dropped", _folder.c_str(), static_cast<uint32>( job._listLine.size() ) );
+            SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFolderCannot", "Telemetry spool folder '%#' cannot be created - %# events dropped", _folder.c_str(), static_cast<uint32>( job._lines.size() ) );
             return;
         }
         const uint64 maxFileBytes = job._settings._maxFileBytes;
@@ -254,7 +254,7 @@ namespace sw
             }
             chunk.clear();
         };
-        for ( const string& line : job._listLine )
+        for ( const string& line : job._lines )
         {
             const uint64 lineBytes = line.size() + 1;
             const bool   bFull     = _currentFileEvents > 0 && _currentFileBytes + chunk.size() + lineBytes > maxFileBytes;
@@ -283,7 +283,7 @@ namespace sw
     {
         if ( _currentFile.empty() )
             return;
-        _listClosedFile.push_back( _currentFile );
+        _closedFiles.push_back( _currentFile );
         _currentFile       = {};
         _currentFileBytes  = 0;
         _currentFileEvents = 0;
@@ -293,7 +293,7 @@ namespace sw
     void TelemetrySpool::enforceLimitsLocked( const TelemetryPipelineSettings& settings )
     {
         uint64 totalBytes = _currentFileBytes;
-        for ( const AbsolutePath& path : _listClosedFile )
+        for ( const AbsolutePath& path : _closedFiles )
         {
             uint64   byteCount = 0;
             FileStat pathStat{};
@@ -304,24 +304,24 @@ namespace sw
         // 지금 파일은 지우지 않는다 — 상한을 넘는 만큼 가장 오래된 닫힌 파일부터(보내지 못한 채) 버린다.
         // 버릴 앞쪽 개수를 먼저 정한 뒤 한꺼번에 지우고 한 번에 목록에서 뺀다(맨 앞을 하나씩 빼면 개수의 제곱으로 옮긴다).
         size_t dropCount = 0;
-        while ( dropCount < _listClosedFile.size() )
+        while ( dropCount < _closedFiles.size() )
         {
-            const uint32 fileCount = static_cast<uint32>( _listClosedFile.size() - dropCount ) + ( _currentFile.empty() ? 0u : 1u );
+            const uint32 fileCount = static_cast<uint32>( _closedFiles.size() - dropCount ) + ( _currentFile.empty() ? 0u : 1u );
             const bool   bOver     = fileCount > settings._maxFiles || totalBytes > settings._maxTotalBytes;
             if ( bOver == false )
                 break;
             uint64   oldestBytes = 0;
             FileStat oldestStat{};
-            if ( FileUtil::getFileStat( _listClosedFile[dropCount], oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
+            if ( FileUtil::getFileStat( _closedFiles[dropCount], oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
                 oldestBytes = oldestStat._sizeBytes;
             totalBytes -= MathUtil::min( totalBytes, oldestBytes );
             ++dropCount;
         }
         if ( dropCount == 0 )
             return;
-        vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
-        (void)engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalType::File, listRemoved );
-        _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
+        vector<uint8> removedList; // 실패는 removeFile 이 경고로 남긴다
+        (void)engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( _closedFiles.data(), dropCount ), engine::PathRemovalType::File, removedList );
+        _closedFiles.erase( _closedFiles.begin(), _closedFiles.begin() + static_cast<ptrdiff_t>( dropCount ) );
     }
 
     void TelemetrySpool::uploadClosedFiles( const TelemetrySpoolJob& job )
@@ -332,9 +332,9 @@ namespace sw
             ITelemetryUploader*  pUploader = nullptr;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _listClosedFile.empty() || job._nowSeconds < _uploadRetryAtSeconds )
+                if ( _closedFiles.empty() || job._nowSeconds < _uploadRetryAtSeconds )
                     return; // 보낼 것이 없거나 물러서는 중이다
-                batch._filePath  = _listClosedFile.front();
+                batch._filePath  = _closedFiles.front();
                 batch._sessionID = _context._sessionID;
                 pUploader        = _pUploader;
                 _pUploadingWith  = pUploader; // 업로더를 떼는 쪽(`wait`)이 이 보내기가 끝나길 기다린다
@@ -362,14 +362,14 @@ namespace sw
                 _pUploadingWith = nullptr;
                 if ( bRead == false )
                 {
-                    _listClosedFile.erase( _listClosedFile.begin() ); // 지워졌거나 상한을 넘는 파일 — 목록에서만 뺀다(남은 파일은 다음 실행의 상한 정리가 지운다)
+                    _closedFiles.erase( _closedFiles.begin() ); // 지워졌거나 상한을 넘는 파일 — 목록에서만 뺀다(남은 파일은 다음 실행의 상한 정리가 지운다)
                     bNext = true;
                 }
                 else if ( result == TelemetryUploadResult::Sent )
                 {
                     _uploadBackoff.reset();
                     (void)FileUtil::removeFile( batch._filePath ); // 실패는 removeFile 이 경고로 남긴다
-                    _listClosedFile.erase( _listClosedFile.begin() );
+                    _closedFiles.erase( _closedFiles.begin() );
                     ++_stats._uploadedFiles;
                     bNext = true;
                 }
@@ -390,14 +390,14 @@ namespace sw
 
     void TelemetrySpool::removeFilesLocked()
     {
-        vector<AbsolutePath> listFile = _listClosedFile;
+        vector<AbsolutePath> files = _closedFiles;
         if ( _currentFile.empty() == false )
-            listFile.push_back( _currentFile );
-        VectorUtil::removeIf( listFile, []( const AbsolutePath& path )
+            files.push_back( _currentFile );
+        VectorUtil::removeIf( files, []( const AbsolutePath& path )
         { return FileUtil::exists( path ) == false; } );
-        vector<uint8> listRemoved;
-        _stats._removedFiles += engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalType::File, listRemoved );
-        _listClosedFile.clear();
+        vector<uint8> removedList;
+        _stats._removedFiles += engine::PathRemovalUtil::removePaths( files, engine::PathRemovalType::File, removedList );
+        _closedFiles.clear();
         if ( _currentFile.empty() == false )
             ++_fileIndex;
         _currentFile       = {};

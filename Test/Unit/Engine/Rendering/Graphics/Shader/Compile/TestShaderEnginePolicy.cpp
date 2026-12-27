@@ -30,11 +30,11 @@ namespace
     struct ShaderEngineDefinesTestUtil : private PassKeyAccess<ShaderCompileKey>
     {
         using PassKeyAccess<ShaderCompileKey>::makeKey; // 컴파일 자체를 보는 테스트다
-        /** @brief @p listDefine 에서 이름이 @p pName 인 define 의 수를 세고, 하나라도 있으면 마지막 값을 @p outValue 에 둡니다. */
-        static uint32 countDefine( const vector<ShaderMacroDefine>& listDefine, const utf8* pName, string& outValue )
+        /** @brief @p defines 에서 이름이 @p pName 인 define 의 수를 세고, 하나라도 있으면 마지막 값을 @p outValue 에 둡니다. */
+        static uint32 countDefine( const vector<ShaderMacroDefine>& defines, const utf8* pName, string& outValue )
         {
             uint32 foundCount = 0;
-            for ( const ShaderMacroDefine& define : listDefine )
+            for ( const ShaderMacroDefine& define : defines )
             {
                 if ( define._name != pName )
                     continue;
@@ -52,15 +52,15 @@ namespace
             desc._stage        = ShaderStage::Pixel;
             desc._targetFormat = format;
             desc._enginePolicy = ShaderEnginePolicy::capture();
-            desc._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_SURFACE_MODEL_LIT=1" ) );
-            desc._listDefine.push_back( ShaderMacroDefine::parse( pTextureCount ) );
+            desc._defines.push_back( ShaderMacroDefine::parse( "MATERIAL_SURFACE_MODEL_LIT=1" ) );
+            desc._defines.push_back( ShaderMacroDefine::parse( pTextureCount ) );
             return ShaderCompiler::compileHLSL( makeKey(), desc );
         }
         /** @brief 이름이 @p prefix 로 시작하는 텍스처의 수입니다(짝 샘플러는 뺀다). */
         static uint32 countTexture( const ShaderReflectionData& reflection, string_view prefix )
         {
             uint32 count = 0;
-            for ( const ShaderReflectedBinding& resource : reflection._listResource )
+            for ( const ShaderReflectedBinding& resource : reflection._resources )
             {
                 const string_view name = resource._name;
                 if ( StringUtil::startsWith( name, prefix ) && StringUtil::endsWith( name, "Sampler" ) == false )
@@ -74,15 +74,15 @@ namespace
 /** @brief [ShaderEngineDefinesTest] 엔진 define 에 렌더 정책 값(TAA · 자동 노출)이 설정에서 뜬 사본 그대로 한 번씩 든다(셰이더는 기본값 없이 이 define 을 요구한다) */
 SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
 {
-    vector<ShaderMacroDefine> listDefine;
-    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    vector<ShaderMacroDefine> defines;
+    ShaderCompiler::appendEngineDefines( defines, ShaderEnginePolicy::capture() );
     const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
     struct Expected
     {
         const utf8* _pName;
         float32     _value;
     };
-    const Expected arrExpected[] = {
+    const Expected expectedArray[] = {
         {             "SW_TAA_HISTORY_WEIGHT",            render._taaHistoryWeight},
         {         "SW_TAA_MIN_HISTORY_WEIGHT",         render._taaMinHistoryWeight},
         {        "SW_TAA_VARIANCE_CLIP_GAMMA",        render._taaVarianceClipGamma},
@@ -92,10 +92,10 @@ SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
         {"SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", render._autoExposureHistogramLogMin},
         {"SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX", render._autoExposureHistogramLogMax},
     };
-    for ( const Expected& expected : arrExpected )
+    for ( const Expected& expected : expectedArray )
     {
         string value;
-        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, expected._pName, value ) );
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( defines, expected._pName, value ) );
         SW_EXPECT_EQUAL( to_string( expected._value ), value );
     }
 }
@@ -104,22 +104,22 @@ SW_TEST_CASE( ShaderEngineDefinesTest, RenderPolicyDefinesComeFromEngineConfig )
 SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
 {
     const ProbeVisibilitySettings& config = engine::getSubsystem<EngineConfig>()._render._probeVisibility;
-    vector<ShaderMacroDefine>      listDefine;
-    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    vector<ShaderMacroDefine>      defines;
+    ShaderCompiler::appendEngineDefines( defines, ShaderEnginePolicy::capture() );
     const struct
     {
         const utf8* _pName;
         float32     _value;
-    } arrExpected[] = {
+    } expectedArray[] = {
         {       "SW_PROBE_NORMAL_BIAS",        config._normalBias},
         {         "SW_PROBE_VIEW_BIAS",          config._viewBias},
         {    "SW_PROBE_BACKFACE_FLOOR",     config._backfaceFloor},
         {"SW_PROBE_CHEBYSHEV_EXPONENT", config._chebyshevExponent},
     };
-    for ( const auto& expected : arrExpected )
+    for ( const auto& expected : expectedArray )
     {
         uint32 foundCount = 0;
-        for ( const ShaderMacroDefine& define : listDefine )
+        for ( const ShaderMacroDefine& define : defines )
         {
             if ( define._name != expected._pName )
                 continue;
@@ -133,12 +133,12 @@ SW_TEST_CASE( ShaderEngineDefinesTest, ProbeVisibilityComesFromEngineConfig )
 /** @brief [ShaderEngineDefinesTest] 빛 종류의 처리 마스크(light_data.hlsli 가 기본값 없이 요구한다)가 C++ 처리 표(LightTypeTable) 그대로 처리마다 하나씩 든다 */
 SW_TEST_CASE( ShaderEngineDefinesTest, LightTypeMasksComeFromTheTypeTable )
 {
-    vector<ShaderMacroDefine> listDefine;
-    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    vector<ShaderMacroDefine> defines;
+    ShaderCompiler::appendEngineDefines( defines, ShaderEnginePolicy::capture() );
     for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
     {
         string value;
-        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, getEnumText( ability ), value ) );
+        SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( defines, getEnumText( ability ), value ) );
         StringBuilder<constant::buffer::kMax32> expected;
         expected.appendFormat( "%#u", LightTypeTable::computeTypeMask( ability ) );
         SW_EXPECT_EQUAL( string( expected.view() ), value );
@@ -175,10 +175,10 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexNamesMatchDeclaration )
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, MaterialPaddingMacroMatchesDeclaration )
 {
-    vector<ShaderMacroDefine> listDefine;
-    ShaderCompiler::appendEngineDefines( listDefine, ShaderEnginePolicy::capture() );
+    vector<ShaderMacroDefine> defines;
+    ShaderCompiler::appendEngineDefines( defines, ShaderEnginePolicy::capture() );
     string prefix;
-    SW_REQUIRE_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listDefine, shaderslot::kMaterialPaddingMacro, prefix ) );
+    SW_REQUIRE_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( defines, shaderslot::kMaterialPaddingMacro, prefix ) );
     SW_EXPECT_TRUE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( prefix ).append( "0" ) ) );
     SW_EXPECT_TRUE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( string( prefix ).append( "12" ) ) );
     SW_EXPECT_FALSE( shaderslot::ShaderFieldNameUtil::isMaterialPaddingField( prefix ) );                        // 번호가 없다
@@ -193,20 +193,20 @@ SW_TEST_CASE( ShaderEngineDefinesTest, MaterialPaddingMacroMatchesDeclaration )
  */
 SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
 {
-    vector<ShaderMacroDefine> listWeb;
-    ShaderCompiler::appendTargetDefines( listWeb, RHIBackend::WebGPU );
+    vector<ShaderMacroDefine> webs;
+    ShaderCompiler::appendTargetDefines( webs, RHIBackend::WebGPU );
     const optional<uint32> textureLimit = ShaderBindingValidator::findStageTextureUnitLimit( RHIBackend::WebGPU );
     const optional<uint32> storageLimit = ShaderBindingValidator::findStageStorageBufferLimit( RHIBackend::WebGPU );
     SW_REQUIRE_TRUE( textureLimit.has_value() && storageLimit.has_value() );
     string value;
-    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_TEXTURE_UNIT_LIMIT", value ) );
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( webs, "SW_STAGE_TEXTURE_UNIT_LIMIT", value ) );
     SW_EXPECT_EQUAL( to_string( *textureLimit ), value );
-    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_STORAGE_BUFFER_LIMIT", value ) );
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( webs, "SW_STAGE_STORAGE_BUFFER_LIMIT", value ) );
     SW_EXPECT_EQUAL( to_string( *storageLimit ), value );
 
-    vector<ShaderMacroDefine> listD3D12;
-    ShaderCompiler::appendTargetDefines( listD3D12, RHIBackend::DirectX12 );
-    SW_EXPECT_TRUE( listD3D12.empty() );
+    vector<ShaderMacroDefine> d3D12List;
+    ShaderCompiler::appendTargetDefines( d3D12List, RHIBackend::DirectX12 );
+    SW_EXPECT_TRUE( d3D12List.empty() );
 }
 
 /**
@@ -226,14 +226,14 @@ SW_TEST_CASE( ShaderEngineDefinesTest, WebSurfaceSpendsTheLeftoverTextures, ._ti
         uint32      _occlusionCount; ///< SSAO
         uint32      _rainCount;      ///< 비 가림
     };
-    const Expected arrExpected[] = {
+    const Expected expectedArray[] = {
         { "MATERIAL_TEXTURE_COUNT=2",  2, 3, 1, 1},
         { "MATERIAL_TEXTURE_COUNT=9",  9, 3, 0, 0},
         {"MATERIAL_TEXTURE_COUNT=12", 12, 0, 0, 0},
     };
     const optional<uint32> limit = ShaderBindingValidator::findStageTextureUnitLimit( RHIBackend::WebGPU );
     SW_REQUIRE_TRUE( limit.has_value() );
-    for ( const Expected& row : arrExpected )
+    for ( const Expected& row : expectedArray )
     {
         const ShaderCompileResult result = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::WebGPU, row._pTextureCount );
         if ( result._bSuccess == false && StringUtil::contains( result._errorMessage, "is not in Bin/ThirdParty" ) )
@@ -292,22 +292,22 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BatchReportsEveryRequestOnce )
     ShaderCompileDesc desc{};
     desc._entryPoint = "PSMain";
     desc._stage      = ShaderStage::Pixel;
-    const vector<ShaderCompileDesc> listDesc( 3, desc );
+    const vector<ShaderCompileDesc> descs( 3, desc );
     SW_EXPECT_LOG( "ShaderCompiler.EnginePolicyMissing" );
-    const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), listDesc, ShaderRecordScope::Source );
-    SW_REQUIRE_EQUAL( listDesc.size(), listResult.size() );
-    for ( const ShaderCompileResult& result : listResult )
+    const vector<ShaderCompileResult> results = ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), descs, ShaderRecordScope::Source );
+    SW_REQUIRE_EQUAL( descs.size(), results.size() );
+    for ( const ShaderCompileResult& result : results )
     {
         SW_EXPECT_FALSE( result._bSuccess );
     }
     const auto requestNumber = []( uint32 requestIndex, const ShaderCompileResult& /*result*/ )
     { return requestIndex + 1; };
-    const vector<uint32> listNumber =
-        ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), listDesc, ShaderRecordScope::Source, SW_DELEGATE_LAMBDA( ShaderCompileTransform<uint32>, requestNumber ) );
-    SW_REQUIRE_EQUAL( listDesc.size(), listNumber.size() );
-    for ( uint32 index = 0; index < static_cast<uint32>( listNumber.size() ); ++index )
+    const vector<uint32> numbers =
+        ShaderCompiler::compileBatch( ShaderEngineDefinesTestUtil::makeKey(), descs, ShaderRecordScope::Source, SW_DELEGATE_LAMBDA( ShaderCompileTransform<uint32>, requestNumber ) );
+    SW_REQUIRE_EQUAL( descs.size(), numbers.size() );
+    for ( uint32 index = 0; index < static_cast<uint32>( numbers.size() ); ++index )
     {
-        SW_EXPECT_EQUAL( index + 1, listNumber[index] ); // 값은 그 요청의 칸에 든다
+        SW_EXPECT_EQUAL( index + 1, numbers[index] ); // 값은 그 요청의 칸에 든다
     }
 }
 
@@ -348,7 +348,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )
 SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
 {
     ShaderWarningPolicy policy;
-    policy._listAllowed.push_back( ShaderAllowedWarning{ "X3571", "test" } );
+    policy._allowedList.push_back( ShaderAllowedWarning{ "X3571", "test" } );
     const string_view text       = "a.hlsl:3:5: warning: implicit truncation of vector type [-Wconversion]\n"
                                    "    float2 v = f4;\n"
                                    "               ^\n"
@@ -363,7 +363,7 @@ SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
     SW_EXPECT_TRUE( tintDisallowed.find( "unreachable code" ) != string::npos );
     SW_EXPECT_TRUE( tintDisallowed.find( "no source" ) != string::npos );
     SW_EXPECT_TRUE( tintDisallowed.find( "note" ) == string::npos );
-    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
+    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_allowedList": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
 }
 
 /**
@@ -373,15 +373,15 @@ SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
 SW_TEST_CASE( ShaderEngineDefinesTest, TargetFixedNoWaveDefineIsNotPassedTwice )
 {
     ShaderCompileDesc desc;
-    desc._listDefine.push_back( ShaderMacroDefine::parse( "SW_NO_WAVE_OPS" ) );
-    desc._listDefine.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
+    desc._defines.push_back( ShaderMacroDefine::parse( "SW_NO_WAVE_OPS" ) );
+    desc._defines.push_back( ShaderMacroDefine::parse( "MATERIAL_WET" ) );
     for ( const RHIBackend backend : { RHIBackend::DirectX11, RHIBackend::WebGPU, RHIBackend::DirectX12, RHIBackend::Vulkan } )
     {
         desc._targetFormat                          = backend;
-        const vector<ShaderMacroDefine> listRequest = ShaderBackendParams::makeRequestDefines( desc );
+        const vector<ShaderMacroDefine> requests = ShaderBackendParams::makeRequestDefines( desc );
         const bool                      bNoWave     = ShaderTargetFormatTable::find( backend )->_bNoWaveOperations != 0;
-        SW_REQUIRE_EQUAL( bNoWave ? size_t( 1 ) : size_t( 2 ), listRequest.size() );
-        SW_EXPECT_EQUAL( string( "MATERIAL_WET" ), listRequest.back()._name );
+        SW_REQUIRE_EQUAL( bNoWave ? size_t( 1 ) : size_t( 2 ), requests.size() );
+        SW_EXPECT_EQUAL( string( "MATERIAL_WET" ), requests.back()._name );
     }
     SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::WebGPU )->_bNoWaveOperations != 0 );
     SW_EXPECT_TRUE( ShaderTargetFormatTable::find( RHIBackend::DirectX12 )->_bNoWaveOperations == 0 );

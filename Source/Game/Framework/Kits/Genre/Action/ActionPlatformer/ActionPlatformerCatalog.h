@@ -49,9 +49,9 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "checkpoints" )
-        vector<hashed_string> _listCheckpoint{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
+        vector<hashed_string> _checkpointList{}; ///< 지나가는 순서(앞쪽 체크포인트로 되돌아가지 않는다, 속성 `checkpoints`)
         PROPERTY( Name = "secrets" )
-        vector<hashed_string> _listSecret{}; ///< 숨은 수집품(속성 `secrets`)
+        vector<hashed_string> _secrets{}; ///< 숨은 수집품(속성 `secrets`)
         PROPERTY( Min = 0.1, Units = s )
         Duration _parTime{ Duration::fromSeconds( 60 ) }; ///< 이 시간 안에 깨면 시간 점수가 만점이다
         PROPERTY( Min = 1 )
@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<GradeThreshold> _listGrade{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
+        vector<GradeThreshold> _grades{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
         PROPERTY( Name = "hits", Min = 0.0 )
@@ -181,8 +181,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         hashed_string              _pool{};
-        vector<ActionRoomRowDef>   _listRow{};
-        vector<ActionRoomEnemyDef> _listEnemy{};
+        vector<ActionRoomRowDef>   _rows{};
+        vector<ActionRoomEnemyDef> _enemies{};
     };
 
     /** @brief 갈림길의 방 하나(`<Room id type startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
@@ -206,9 +206,9 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _pieceCount{ 0 }; ///< 이어 붙이는 조각 수
         PROPERTY( Name = "foods" )
-        vector<hashed_string>      _listFood{};  ///< 지나면 이 가운데 하나를 받는 `<Food>` id
-        vector<ActionRoomRowDef>   _listRow{};   ///< 자식 `<Row>`, 위 줄부터
-        vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
+        vector<hashed_string>      _foods{};   ///< 지나면 이 가운데 하나를 받는 `<Food>` id
+        vector<ActionRoomRowDef>   _rows{};    ///< 자식 `<Row>`, 위 줄부터
+        vector<ActionRoomEnemyDef> _enemies{}; ///< 자식 `<Enemy>`
     };
 
     /** @brief 컷신의 색 하나(`<Ink key="r" color="0.9,0.2,0.2,1"/>`)입니다. */
@@ -233,7 +233,7 @@ namespace sw
         string _text{};
         PROPERTY( Required, Min = 0.1, Units = s )
         Duration                 _time{ Duration::fromSeconds( 1 ) };
-        vector<ActionRoomRowDef> _listRow{};
+        vector<ActionRoomRowDef> _rows{};
     };
 
     /** @brief 도트 컷신(`<Cutscene id>`)입니다. 그림은 데이터의 글자 격자라 새 에셋이 없다(상용 엔진의 시퀀서 자리를 이 키트의 상자 그리기에 맞춘 것). */
@@ -244,8 +244,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string                         _id{};
-        vector<ActionCutscenePaletteColorDef> _listInk{};
-        vector<ActionCutscenePanelDef>        _listPanel{};
+        vector<ActionCutscenePaletteColorDef> _inks{};
+        vector<ActionCutscenePanelDef>        _panels{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findPanelIndex( float32 elapsed ) const;
@@ -310,7 +310,7 @@ namespace sw
         PROPERTY( Name = "room", Required )
         hashed_string _roomType{}; ///< 이 종류의 방을 지나면 구한다
         PROPERTY( Name = "upgrades", Required )
-        vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
+        vector<CatalogKey<RunUpgradeDef>> _upgrades{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
 
     /**
@@ -350,8 +350,8 @@ namespace sw
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
         int32                     _pathCount{ 1 };
-        vector<RunNodeRule>       _listNodeRule{};
-        vector<RunForcedFloorDef> _listForcedFloor{};
+        vector<RunNodeRule>       _nodeRules{};
+        vector<RunForcedFloorDef> _forcedFloors{};
 
         /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
@@ -370,9 +370,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "combos" )
-        vector<hashed_string> _listCombo{};
+        vector<hashed_string> _combos{};
         PROPERTY( Name = "spells" )
-        vector<hashed_string> _listSpell{};
+        vector<hashed_string> _spells{};
         PROPERTY( Required, Min = 1 )
         int32 _health{ 1 };
         PROPERTY( Required, Min = 0 )
@@ -392,10 +392,10 @@ namespace sw
         PROPERTY()
         hashed_string _startMask{}; ///< 판을 시작하며 쓰는 `<Mask>`(비면 가면 없이 시작해 `combos` · `spells` 에서 뽑는다)
         PROPERTY( Name = "maskRooms" )
-        vector<hashed_string>          _listMaskRoom{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
-        vector<ActionRogueChapterDef>  _listChapter{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
-        vector<ActionRogueFacilityDef> _listFacility{};
-        vector<ActionMaskDef>          _listMask{}; ///< 자식 `<Mask>`
+        vector<hashed_string>          _maskRooms{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
+        vector<ActionRogueChapterDef>  _chapters{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
+        vector<ActionRogueFacilityDef> _facilities{};
+        vector<ActionMaskDef>          _masks{}; ///< 자식 `<Mask>`
 
         /** @brief 이 판의 가면 @p id 입니다. 없으면 nullptr 입니다. */
         const ActionMaskDef* findMask( const hashed_string& id ) const;
@@ -424,12 +424,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.actionplatformer.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "actionplatformer";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ActionPlatformerCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".actionplatformer.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ActionPlatformerCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.actionplatformer.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         ActionPlatformerCatalog();
 

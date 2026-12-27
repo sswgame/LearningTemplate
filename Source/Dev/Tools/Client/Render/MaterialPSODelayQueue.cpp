@@ -28,38 +28,38 @@ namespace sw
                 const uint32 delayFrames = RenderDiagnostics::get()._psoVariantDelayFrames;
                 if ( delayFrames == 0 )
                     return false;
-                (void)VectorUtil::removeIf( _listHeld, [&key]( const HeldMaterialPSORequest& held )
+                (void)VectorUtil::removeIf( _heldList, [&key]( const HeldMaterialPSORequest& held )
                 { return held._key == key; } );
-                _listHeld.push_back( HeldMaterialPSORequest{ key, std::move( inoutDesc ), frameNumber + delayFrames, priority } );
+                _heldList.push_back( HeldMaterialPSORequest{ key, std::move( inoutDesc ), frameNumber + delayFrames, priority } );
                 return true;
             }
 
             [[nodiscard]] bool tryTake( const MaterialPSOKey& key, HeldMaterialPSORequest& outRequest ) override
             {
-                for ( size_t index = 0; index < _listHeld.size(); ++index )
+                for ( size_t index = 0; index < _heldList.size(); ++index )
                 {
-                    if ( ( _listHeld[index]._key == key ) == false )
+                    if ( ( _heldList[index]._key == key ) == false )
                         continue;
-                    outRequest = std::move( _listHeld[index] );
-                    VectorUtil::removeAt( _listHeld, index );
+                    outRequest = std::move( _heldList[index] );
+                    VectorUtil::removeAt( _heldList, index );
                     return true;
                 }
                 return false;
             }
 
-            void takeDue( uint64 frameNumber, vector<HeldMaterialPSORequest>& outListRequest ) override
+            void takeDue( uint64 frameNumber, vector<HeldMaterialPSORequest>& outRequests ) override
             {
-                for ( HeldMaterialPSORequest& held : _listHeld )
+                for ( HeldMaterialPSORequest& held : _heldList )
                 {
                     if ( held._releaseFrame <= frameNumber )
-                        outListRequest.push_back( std::move( held ) );
+                        outRequests.push_back( std::move( held ) );
                 }
-                (void)VectorUtil::removeIf( _listHeld, [frameNumber]( const HeldMaterialPSORequest& held )
+                (void)VectorUtil::removeIf( _heldList, [frameNumber]( const HeldMaterialPSORequest& held )
                 { return held._releaseFrame <= frameNumber; } );
             }
 
         private:
-            vector<HeldMaterialPSORequest> _listHeld;
+            vector<HeldMaterialPSORequest> _heldList;
         };
 
         const IMaterialPSODelayHook::AutoRegister s_materialPSODelayAutoRegister{ &MaterialPSODelayQueue::create };

@@ -94,7 +94,7 @@ namespace sw
                 if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
                 {
                     UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-                    _mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
+                    _structuredStrideMap[buffer] = D3D12RHIDevice::kRawViewStride;
                 }
                 return buffer;
             }
@@ -173,7 +173,7 @@ namespace sw
         {
             // 등록(registerBindlessBufferSRV · registerBindlessBufferUAV)이 같은 배타 락 안에서 읽는다. 다른 스레드의 생성과 겹쳐 재해시되지 않게 한다.
             UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-            _mapStructuredStride[handle] = elementSize;
+            _structuredStrideMap[handle] = elementSize;
         }
         return handle;
     }
@@ -183,7 +183,7 @@ namespace sw
         const bool bNoQueue = _commandQueue == nullptr || _fence == nullptr;
         if ( _device == nullptr || bNoQueue )
             return false;
-        D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];
+        D3D12RHIDevice::StructuredUploadSlot& slot = _structuredUploadSlots[slotIndex];
         // 프레임 스트림에 기록한 복사가 아직 나가지 않았으면 그 구간이 이어진다 — 프레임 도중의 장치 대기가 펜스 값을 올려도 스테이징을 되감지 않는다.
         if ( slot._bFrameCopies != SW_FALSE || slot._resetFence == _frameFenceRing.getRecordingSerial() )
             return true;
@@ -226,7 +226,7 @@ namespace sw
             return true;
         // 다른 칸이 열려 있으면(링이 넘어가기 전에 연 프레임 밖 업로드) 지금 내보낸다 — 열린 리스트는 하나라 기록 순서가 큐 순서다(`_openUploadSlotIndex`).
         flushPendingUploads( true );
-        D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];
+        D3D12RHIDevice::StructuredUploadSlot& slot = _structuredUploadSlots[slotIndex];
         if ( slot._copyAllocator == nullptr )
         {
             if ( isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( slot._copyAllocator.GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
@@ -234,9 +234,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotFailedCreateCopy", "openUploadList: failed to create copy command allocator" );
                 return false;
             }
-            utf16 arrName[constant::buffer::kMax64]{};
-            (void)swprintf_s( arrName, L"StructuredUploadAllocator%u", slotIndex );
-            slot._copyAllocator->SetName( arrName );
+            utf16 names[constant::buffer::kMax64]{};
+            (void)swprintf_s( names, L"StructuredUploadAllocator%u", slotIndex );
+            slot._copyAllocator->SetName( names );
         }
         if ( slot._copyCommandList == nullptr )
         {
@@ -245,9 +245,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotFailedCreateCopy2", "openUploadList: failed to create copy command list" );
                 return false;
             }
-            utf16 arrListName[constant::buffer::kMax64]{};
-            (void)swprintf_s( arrListName, L"StructuredUploadList%u", slotIndex );
-            slot._copyCommandList->SetName( arrListName ); // 디버그 레이어 글이 이 이름으로 업로드 리스트를 가리킨다
+            utf16 listNames[constant::buffer::kMax64]{};
+            (void)swprintf_s( listNames, L"StructuredUploadList%u", slotIndex );
+            slot._copyCommandList->SetName( listNames ); // 디버그 레이어 글이 이 이름으로 업로드 리스트를 가리킨다
         }
         else if ( isHrSuccess( slot._copyCommandList->Reset( slot._copyAllocator.Get(), nullptr ), "Reset" ) == false )
         {
@@ -273,7 +273,7 @@ namespace sw
         const uint32 slotIndex = _frameFenceRing.getRecordingSlot();
         if ( beginUploadPeriod( slotIndex ) == false )
             return false;
-        D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];
+        D3D12RHIDevice::StructuredUploadSlot& slot = _structuredUploadSlots[slotIndex];
 
         const RHIStagingPlacement placement     = RHIStagingPlacement::place( slot._uploadOffset, alignment, sizeBytes, slot._capacity, slot._uploadHeap != nullptr );
         uint64                    stagingOffset = placement._offset;
@@ -356,7 +356,7 @@ namespace sw
 
         regions.packTo( static_cast<uint8*>( pMapped ) + stagingOffset );
 
-        D3D12RHIDevice::StructuredUploadSlot& slot  = _arrStructuredUploadSlot[slotIndex];
+        D3D12RHIDevice::StructuredUploadSlot& slot  = _structuredUploadSlots[slotIndex];
         ID3D12GraphicsCommandList*            pList = _pActiveFrameList;
         if ( order == UploadOrder::FrameStream )
         {
@@ -400,7 +400,7 @@ namespace sw
             uint32                  slotIndex{ 0 };
             if ( acquireUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
                 return RHISubmitResult::Busy;
-            stagingHeap    = _arrStructuredUploadSlot[slotIndex]._uploadHeap;
+            stagingHeap    = _structuredUploadSlots[slotIndex]._uploadHeap;
             reservedSerial = _frameFenceRing.getRecordingSerial();
         }
         write.fill( static_cast<uint8*>( pMapped ) + stagingOffset );
@@ -419,8 +419,8 @@ namespace sw
 
     void D3D12RHIDevice::markFrameStreamCopy( uint32 slotIndex )
     {
-        _frameStreamState._bRecordedAny                   = SW_TRUE;
-        _arrStructuredUploadSlot[slotIndex]._bFrameCopies = SW_TRUE;
+        _frameStreamState._bRecordedAny                 = SW_TRUE;
+        _structuredUploadSlots[slotIndex]._bFrameCopies = SW_TRUE;
     }
 
     void D3D12RHIDevice::recordStagedCopies( ID3D12GraphicsCommandList* pList, RHIBufferHandle buffer, ID3D12Resource* pDestination, ID3D12Resource* pSource, uint64 sourceOffset,
@@ -480,11 +480,11 @@ namespace sw
         const uint32              mipCount         = upload.getMipCount();
 
         // 텍스처 복사는 행 피치 256 · 서브리소스 512 정렬 풋프린트를 요구한다. 빈틈없는 입력을 풋프린트대로 다시 깐다.
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT arrFootprint[constant::render::kMaxTextureMipCount]{};
-        UINT                               arrRowCount[constant::render::kMaxTextureMipCount]{};
-        UINT64                             arrRowSize[constant::render::kMaxTextureMipCount]{};
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprints[constant::render::kMaxTextureMipCount]{};
+        UINT                               rowCounts[constant::render::kMaxTextureMipCount]{};
+        UINT64                             rowSizes[constant::render::kMaxTextureMipCount]{};
         UINT64                             totalBytes{ 0 };
-        _device->GetCopyableFootprints( &resourceDesc, firstSubresource, mipCount, 0, arrFootprint, arrRowCount, arrRowSize, &totalBytes );
+        _device->GetCopyableFootprints( &resourceDesc, firstSubresource, mipCount, 0, footprints, rowCounts, rowSizes, &totalBytes );
 
         D3D12RHIDevice::D3D12StagingRing& ring = _uploadRing;
         RHIStagingSpan                    span{};
@@ -494,7 +494,7 @@ namespace sw
         // 링 안의 실제 위치로 옮긴다. 구간 시작이 배치 오프셋 정렬(512)의 배수라 BaseOffset 을 준 두 번째 질의와 같은 값이다(드라이버 호출 하나를 줄인다).
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            arrFootprint[mip].Offset += span.getOffsetBytes();
+            footprints[mip].Offset += span.getOffsetBytes();
         }
 
         // 소스를 스테이징으로 복사한다(계약 1). 이 뒤로 호출자는 버퍼를 재사용해도 된다. 큐 락 밖의 일이다.
@@ -502,20 +502,20 @@ namespace sw
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
             const RHITextureMipSpan&                  mipSpan          = upload.getMip( mip );
-            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint        = arrFootprint[mip];
+            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint        = footprints[mip];
             uint8*                                    pDestinationBase = pRingBase + footprint.Offset;
-            const uint32                              rowBytes         = MathUtil::min( mipSpan._rowBytes, static_cast<uint32>( arrRowSize[mip] ) );
-            for ( uint32 row = 0; row < arrRowCount[mip]; ++row )
+            const uint32                              rowBytes         = MathUtil::min( mipSpan._rowBytes, static_cast<uint32>( rowSizes[mip] ) );
+            for ( uint32 row = 0; row < rowCounts[mip]; ++row )
             {
                 Memory::copy( pDestinationBase + static_cast<uint64>( row ) * footprint.Footprint.RowPitch, mipSpan._pData + static_cast<uint64>( row ) * mipSpan._rowBytes, rowBytes );
             }
         }
 
         // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`waitForCopyQueue`).
-        const D3D12_COMMAND_LIST_TYPE listType = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
+        const D3D12_COMMAND_LIST_TYPE types = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
         return RHITextureTransferUtil::runJob<D3D12RHIDevice::D3D12TransferJob>(
-            ring, span, _transferSerials, [this, listType]( D3D12RHIDevice::D3D12TransferJob& job )
-        { return beginTransferJob( job, listType ); },
+            ring, span, _transferSerials, [this, types]( D3D12RHIDevice::D3D12TransferJob& job )
+        { return beginTransferJob( job, types ); },
             [&]( D3D12RHIDevice::D3D12TransferJob& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
@@ -526,7 +526,7 @@ namespace sw
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
                 const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::makeSubresourceLocation( pTexture, firstSubresource + upload.getMip( mip )._mip );
-                const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::makeFootprintLocation( ring.getSpanBuffer( span )._resource.Get(), arrFootprint[mip] );
+                const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::makeFootprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprints[mip] );
                 pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
             }
 
@@ -761,7 +761,7 @@ namespace sw
         {
             // 레코드 거두기도 bindless 배타 락 안이다 — 읽기 칸 공개(`publishBindlessReadSlot`)가 그 락 안에서 버퍼 레코드를 읽는다.
             UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
-            _mapStructuredStride.erase( buffer );
+            _structuredStrideMap.erase( buffer );
             _constantBufferMirror.remove( buffer, [&]
             { bTaken = _gpuBuffers.take( buffer, taken ); } );
         }
@@ -956,8 +956,8 @@ namespace sw
                 }
                 else
                 {
-                    record._listExtraRTVIndex.push_back( rtvSlot );
-                    record._listExtraRTVHandle.push_back( rtvHandle );
+                    record._extraRTVIndices.push_back( rtvSlot );
+                    record._extraRTVHandles.push_back( rtvHandle );
                 }
             }
 
@@ -1000,8 +1000,8 @@ namespace sw
                 }
                 else
                 {
-                    record._listExtraDSVIndex.push_back( dsvSlot );
-                    record._listExtraDSVHandle.push_back( dsvHandle );
+                    record._extraDSVIndices.push_back( dsvSlot );
+                    record._extraDSVHandles.push_back( dsvHandle );
                 }
             }
 
@@ -1141,8 +1141,8 @@ namespace sw
 
         // 구조버퍼면 StructuredBuffer SRV, 원시 버퍼면 ByteAddressBuffer SRV(R32_TYPELESS + RAW)다(셰이더가 이 힙 인덱스로 읽는다).
         // 그 밖(상수 버퍼 링)이면 CBV 다.
-        const auto strideIt = _mapStructuredStride.find( buffer );
-        if ( strideIt != _mapStructuredStride.end() )
+        const auto strideIt = _structuredStrideMap.find( buffer );
+        if ( strideIt != _structuredStrideMap.end() )
         {
             const UINT                      stride = strideIt->second;
             const bool                      bRaw   = stride == D3D12RHIDevice::kRawViewStride;
@@ -1306,8 +1306,8 @@ namespace sw
         D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
         uavDesc.ViewDimension       = D3D12_UAV_DIMENSION_BUFFER;
         uavDesc.Buffer.FirstElement = 0;
-        const auto strideIt         = _mapStructuredStride.find( buffer );
-        if ( strideIt != _mapStructuredStride.end() && strideIt->second > 0 )
+        const auto strideIt         = _structuredStrideMap.find( buffer );
+        if ( strideIt != _structuredStrideMap.end() && strideIt->second > 0 )
         {
             uavDesc.Format                     = DXGI_FORMAT_UNKNOWN;
             uavDesc.Buffer.NumElements         = static_cast<UINT>( pResource->GetDesc().Width ) / strideIt->second;
@@ -1371,11 +1371,11 @@ namespace sw
         {
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
             // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
-            D3D12_INPUT_ELEMENT_DESC arrInputElement[constant::render::kVertexAttributeCount]{};
-            const uint32             elementCount = fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, arrInputElement );
+            D3D12_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
+            const uint32             elementCount = fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-            psoDesc.InputLayout    = { elementCount > 0 ? arrInputElement : nullptr, elementCount };
+            psoDesc.InputLayout    = { elementCount > 0 ? inputElements : nullptr, elementCount };
             psoDesc.pRootSignature = _rootSignature.Get();
             psoDesc.VS             = { stages._vertex._bytecode.data(), stages._vertex._bytecode.size() };
             if ( stages._geometry.isPresent() )
@@ -1393,7 +1393,7 @@ namespace sw
             psoDesc.SampleMask            = MathUtil::kMaxUInt32;
             psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
-            psoDesc.NumRenderTargets = stages._numRenderTargets;
+            psoDesc.NumRenderTargets = stages._renderTargetCount;
             if ( psoDesc.NumRenderTargets > D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT )
                 psoDesc.NumRenderTargets = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
             psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
@@ -1403,10 +1403,10 @@ namespace sw
             {
                 D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
                 const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
-                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._arrBlendTarget[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
+                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._blendTargetArray[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
                 target.LogicOp = D3D12_LOGIC_OP_NOOP;
                 if ( bUsed )
-                    psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._arrRTVFormat[targetIndex] );
+                    psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._rtvFormats[targetIndex] );
                 else
                     target.RenderTargetWriteMask = 0;
             }

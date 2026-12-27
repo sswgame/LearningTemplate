@@ -101,13 +101,13 @@ namespace sw
         PROPERTY( Tooltip = "Terrain id every cell starts with" )
         CatalogKey<SRPGTerrainDef> _defaultTerrain{};
         PROPERTY( Tooltip = "Rectangles painted over the default terrain when the battle opens, in order" )
-        vector<SRPGTerrainPatch> _listTerrainPatch{};
+        vector<SRPGTerrainPatch> _terrainPatches{};
         PROPERTY( Tooltip = "Win and loss conditions: objective, turn limit, goal cells, commander loss (default: defeat every enemy)" )
         SRPGMissionRule _missionRule{};
         PROPERTY( Tooltip = "Cells the roster stands on, the first living roster entry first; at least one" )
-        vector<SRPGDeployCell> _listDeployCell{};
+        vector<SRPGDeployCell> _deployCells{};
         PROPERTY( Tooltip = "Unit and starting cell of each enemy unit; at least one" )
-        vector<SRPGUnitPlacement> _listEnemyPlacement{};
+        vector<SRPGUnitPlacement> _enemyPlacements{};
     };
 
     /**
@@ -260,11 +260,11 @@ namespace sw
         PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
         int32 _floorCount{ 2 };
         PROPERTY( Category = "Campaign", DisplayName = "Node Types", Tooltip = "Run map node kinds with the floors they can appear on (minFloor / maxFloor); at least one" )
-        vector<RunNodeRule> _listNodeRule{};
+        vector<RunNodeRule> _nodeRules{};
         PROPERTY( Category = "Campaign", DisplayName = "Roster", Tooltip = "Units the campaign starts with; at least one" )
-        vector<SRPGRosterStart> _listRosterStart{};
+        vector<SRPGRosterStart> _rosterStarts{};
         PROPERTY( Category = "Campaign", DisplayName = "Missions", Tooltip = "Battle of each run map node kind; every node kind needs one" )
-        vector<SRPGMissionLayout> _listMission{};
+        vector<SRPGMissionLayout> _missions{};
         PROPERTY( Category = "Campaign", DisplayName = "Pilot", Tooltip = "Pilot id (catalog) every unit flies with" )
         CatalogKey<SRPGPilotDef> _pilot{};
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
@@ -274,7 +274,7 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale of the AI step pacing and the factor of one step; required when the AI step interval is set" )
         GameSpeedRange _speedRange{};
         PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventType Sounds", Tooltip = "Sound event per SRPGEventType; an empty value is silent (every key must be written)" )
-        EnumArray<SRPGEventType, hashed_string> _arrEventSound;
+        EnumArray<SRPGEventType, hashed_string> _eventSounds;
 
         BoundAssetRef<SRPGCatalog> _pCatalog;
         PROPERTY( CustomState )
@@ -285,7 +285,7 @@ namespace sw
         SRPGCommanderAI _ai; ///< 설정뿐이라 실을 상태가 없다(계획은 부를 때마다 전장에서 세운다)
         ConsumerToken   _eventToken;
         PROPERTY( Transient )
-        vector<SRPGEvent> _listEvent;
+        vector<SRPGEvent> _events;
         PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
         int32 _selectedUnit{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )

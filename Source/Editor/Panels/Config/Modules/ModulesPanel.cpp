@@ -70,9 +70,9 @@ namespace sw::editor
         {
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                  shownCount{ 0 };
-            for ( uint32 typeIndex = 0; typeIndex < SW_COUNT_OF( ModulesViewModel::kArrTypeOrder ); ++typeIndex )
+            for ( uint32 typeIndex = 0; typeIndex < SW_COUNT_OF( ModulesViewModel::kTypeOrders ); ++typeIndex )
             {
-                const ModuleType type = ModulesViewModel::kArrTypeOrder[typeIndex];
+                const ModuleType type = ModulesViewModel::kTypeOrders[typeIndex];
                 if ( _model.isTypeVisible( type ) == false )
                     continue;
                 const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, LocalizedText::findEnum( type ), EditorTreeNodeFlags::DefaultOpen } );
@@ -87,14 +87,14 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     continue;
                 // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
-                const vector<const ModuleRow*>& listShown = _model.syncShownRows( typeIndex, _filter.c_str() );
-                shownCount += static_cast<uint32>( listShown.size() );
-                EditorVirtualList virtualList( static_cast<int32>( listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
+                const vector<const ModuleRow*>& shownList = _model.syncShownRows( typeIndex, _filter.c_str() );
+                shownCount += static_cast<uint32>( shownList.size() );
+                EditorVirtualList virtualList( static_cast<int32>( shownList.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
                 while ( virtualList.step() )
                 {
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const ModuleRow&      row      = *listShown[static_cast<size_t>( rowIndex )];
+                        const ModuleRow&      row      = *shownList[static_cast<size_t>( rowIndex )];
                         const ModuleManifest& manifest = *row._pManifest;
                         const ScopedEditorID  idScope( manifest._name.c_str() );
                         ImGui::TableNextRow();
@@ -136,15 +136,15 @@ namespace sw::editor
         if ( popupScope.isOpen() == false )
             return;
         const string&                      pendingModule     = _model.getPendingModule();
-        const vector<ModuleInactiveEntry>& listNewlyInactive = _model.getNewlyInactive();
-        const vector<string>&              listNewlyActive   = _model.getNewlyActive();
+        const vector<ModuleInactiveEntry>& newlyInactiveList = _model.getNewlyInactive();
+        const vector<string>&              newlyActiveList   = _model.getNewlyActive();
         ImGui::Text( "%s: %s -> %s", SW_LOCKEY( "EditorSettings", "ModuleChangeTarget" ), pendingModule.c_str(), _model.isPendingEnabled() ? "On" : "Off" );
-        if ( listNewlyInactive.empty() && listNewlyActive.empty() )
+        if ( newlyInactiveList.empty() && newlyActiveList.empty() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSettings", "ModuleChangeNoCascade" ) );
-        if ( listNewlyInactive.empty() == false )
+        if ( newlyInactiveList.empty() == false )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EditorSettings", "ModuleChangeTurnsOff" ) );
-            for ( const ModuleInactiveEntry& entry : listNewlyInactive )
+            for ( const ModuleInactiveEntry& entry : newlyInactiveList )
             {
                 if ( entry._name == pendingModule )
                     ImGui::BulletText( "%s", entry._name.c_str() );
@@ -152,10 +152,10 @@ namespace sw::editor
                     ImGui::BulletText( "%s (%s)", entry._name.c_str(), entry._reason.c_str() ); // 의존 연쇄로 함께 꺼진다
             }
         }
-        if ( listNewlyActive.empty() == false )
+        if ( newlyActiveList.empty() == false )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EditorSettings", "ModuleChangeTurnsOn" ) );
-            for ( const string& name : listNewlyActive )
+            for ( const string& name : newlyActiveList )
             {
                 ImGui::BulletText( "%s", name.c_str() );
             }
@@ -179,7 +179,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ), typeFilter < 0 } ) )
                 _model.setTypeFilter( constant::invalid_index::kInt32 );
-            for ( const ModuleType type : ModulesViewModel::kArrTypeOrder )
+            for ( const ModuleType type : ModulesViewModel::kTypeOrders )
             {
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( type ), typeFilter == static_cast<int32>( type ) } ) )
                     _model.setTypeFilter( static_cast<int32>( type ) );
@@ -187,12 +187,12 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleTypeFilter" ) );
         ImGui::SameLine();
-        const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
-                                       SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
+        const utf8* stateNames[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
+                                     SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
         EditorWidth::measured( comboWidth ).applyToNextItem();
         uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
-        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", arrStateName[stateFilter], kEnumCount<ModuleStateFilter>, [&arrStateName]( uint32 index )
-        { return arrStateName[index]; }, stateFilter ) )
+        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", stateNames[stateFilter], kEnumCount<ModuleStateFilter>, [&stateNames]( uint32 index )
+        { return stateNames[index]; }, stateFilter ) )
             _model.setStateFilter( static_cast<ModuleStateFilter>( stateFilter ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleStateFilter" ) );
     }
@@ -225,20 +225,20 @@ namespace sw::editor
 
         // 의존은 클릭하면 그 모듈로 상세를 옮긴다(언리얼 Plugins 상세의 의존 링크)
         string jumpTo;
-        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), "##Dependencies", detail._listDependency, jumpTo );
-        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependents" ), "##Dependents", detail._listDependent, jumpTo );
+        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), "##Dependencies", detail._dependencies, jumpTo );
+        drawModuleLinks( SW_LOCKEY( "EditorSettings", "ModuleDependents" ), "##Dependents", detail._dependentList, jumpTo );
         if ( jumpTo.empty() == false )
             _model.selectModule( jumpTo );
     }
 
-    void ModulesPanel::drawModuleLinks( const utf8* pTitle, const utf8* pTreeID, const vector<string>& listName, string& outJumpTo )
+    void ModulesPanel::drawModuleLinks( const utf8* pTitle, const utf8* pTreeID, const vector<string>& names, string& outJumpTo )
     {
         fixed_string<constant::buffer::kMax128> treeLabel;
-        formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( listName.size() ) );
+        formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( names.size() ) );
         const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
         if ( node.isOpen() == false )
             return;
-        for ( const string& name : listName )
+        for ( const string& name : names )
         {
             const bool bActive = _model.getResolution().isActive( name );
             if ( EditorWidgets::drawSelectable( { name.c_str() } ) )

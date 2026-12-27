@@ -588,14 +588,14 @@ namespace sw
 
         /** @brief 정의 포인터 ↔ id 입니다. 없으면 빈 이름으로 놓입니다. 읽을 때 @p find( id ) 가 찾지 못하면 거절합니다. */
         template <typename TDef, typename TFind>
-        void reference( const TDef*& inoutDef, TFind&& find )
+        void reference( const TDef*& pInOutDef, TFind&& find )
         {
-            hashed_string id = inoutDef != nullptr ? inoutDef->_id : hashed_string{};
+            hashed_string id = pInOutDef != nullptr ? pInOutDef->_id : hashed_string{};
             value( id );
             if ( isReading() )
             {
-                inoutDef = id.empty() ? nullptr : find( id );
-                validate( id.empty() || inoutDef != nullptr );
+                pInOutDef = id.empty() ? nullptr : find( id );
+                validate( id.empty() || pInOutDef != nullptr );
             }
         }
 

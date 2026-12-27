@@ -125,7 +125,7 @@ namespace
     struct FixedStepFixture
     {
         GameObjectManager                   _manager;
-        vector<FixedStepCallRecord>         _listLog;
+        vector<FixedStepCallRecord>         _logs;
         FixedStepLateRecorderTestComponent* _pLate{ nullptr };
         FixedStepRecorderTestComponent*     _pBody{ nullptr };
 
@@ -135,8 +135,8 @@ namespace
             _pBody = _manager.createGameObject( hashed_string( "Body" ) )->addComponent<FixedStepRecorderTestComponent>();
             SW_REQUIRE_NOT_NULL( _pLate );
             SW_REQUIRE_NOT_NULL( _pBody );
-            _pLate->_pLog = &_listLog;
-            _pBody->_pLog = &_listLog;
+            _pLate->_pLog = &_logs;
+            _pBody->_pLog = &_logs;
         }
 
         ScenePhysicsSubsystem& getPhysics() { return _manager.getSubsystem<ScenePhysicsSubsystem>(); }
@@ -145,7 +145,7 @@ namespace
         float32 configure()
         {
             getPhysics().step( GameSeconds{ 0.0f } );
-            _listLog.clear();
+            _logs.clear();
             return getPhysics().getStepTimer().getStep().count();
         }
 
@@ -153,7 +153,7 @@ namespace
         uint32 count( FixedStepGroup group, const Component* pComponent = nullptr ) const
         {
             uint32 result = 0;
-            for ( const FixedStepCallRecord& record : _listLog )
+            for ( const FixedStepCallRecord& record : _logs )
             {
                 const bool bSameComponent = pComponent == nullptr || record._pComponent == pComponent;
                 if ( record._group == group && bSameComponent )
@@ -175,22 +175,22 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
     rig.getPhysics().step( GameSeconds{ step * 2.5f } );
 
     // 기록은 (그룹, 바디, 캐릭터) 쌍으로 온다 — 그룹마다 두 구성원이 단계 차례로 한 번씩.
-    SW_REQUIRE_TRUE( rig._listLog.size() >= 4 && rig._listLog.size() % 2 == 0 );
+    SW_REQUIRE_TRUE( rig._logs.size() >= 4 && rig._logs.size() % 2 == 0 );
     const uint32 stepCount = rig.count( FixedStepGroup::PreStep, rig._pBody );
     SW_REQUIRE_TRUE( stepCount >= 2 ); // 프레임당 상한이 두 스텝은 넘긴다(엔진 설정)
-    SW_REQUIRE_EQUAL( size_t{ 2 } * ( 2 + 2 * stepCount ), rig._listLog.size() );
-    for ( size_t index = 0; index < rig._listLog.size(); index += 2 )
+    SW_REQUIRE_EQUAL( size_t{ 2 } * ( 2 + 2 * stepCount ), rig._logs.size() );
+    for ( size_t index = 0; index < rig._logs.size(); index += 2 )
     {
-        SW_EXPECT_TRUE( rig._listLog[index]._pComponent == rig._pBody );
-        SW_EXPECT_TRUE( rig._listLog[index + 1]._pComponent == rig._pLate );
-        SW_EXPECT_TRUE( rig._listLog[index]._group == rig._listLog[index + 1]._group );
+        SW_EXPECT_TRUE( rig._logs[index]._pComponent == rig._pBody );
+        SW_EXPECT_TRUE( rig._logs[index + 1]._pComponent == rig._pLate );
+        SW_EXPECT_TRUE( rig._logs[index]._group == rig._logs[index + 1]._group );
     }
-    SW_EXPECT_TRUE( rig._listLog.front()._group == FixedStepGroup::FrameBegin );
-    SW_EXPECT_TRUE( rig._listLog.back()._group == FixedStepGroup::FrameEnd );
+    SW_EXPECT_TRUE( rig._logs.front()._group == FixedStepGroup::FrameBegin );
+    SW_EXPECT_TRUE( rig._logs.back()._group == FixedStepGroup::FrameEnd );
     for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
     {
-        const FixedStepCallRecord& pre  = rig._listLog[2 + 4 * stepIndex];
-        const FixedStepCallRecord& post = rig._listLog[4 + 4 * stepIndex];
+        const FixedStepCallRecord& pre  = rig._logs[2 + 4 * stepIndex];
+        const FixedStepCallRecord& post = rig._logs[4 + 4 * stepIndex];
         SW_EXPECT_TRUE( pre._group == FixedStepGroup::PreStep );
         SW_EXPECT_TRUE( post._group == FixedStepGroup::PostStep );
         SW_EXPECT_EQUAL( stepIndex, pre._stepIndex );
@@ -198,7 +198,7 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
         SW_EXPECT_EQUAL( stepCount, pre._stepCount );
     }
     // 프레임 끝은 남은 시간의 보간 비를 받는다(스텝 길이의 반이 남았다).
-    SW_EXPECT_TRUE( rig._listLog.back()._alpha > 0.0f && rig._listLog.back()._alpha < 1.0f );
+    SW_EXPECT_TRUE( rig._logs.back()._alpha > 0.0f && rig._logs.back()._alpha < 1.0f );
 }
 
 /**
@@ -241,7 +241,7 @@ SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
     SW_EXPECT_TRUE( list.setEnabled( *rig._pLate, false ) );
     SW_EXPECT_TRUE( list.setEnabled( *rig._pLate, true ) );
     rig._pBody->_pToggleTarget = nullptr;
-    rig._listLog.clear();
+    rig._logs.clear();
     rig.getPhysics().step( GameSeconds{ step * 0.25f } );
     SW_EXPECT_EQUAL( 1u, rig.count( FixedStepGroup::FrameBegin, rig._pLate ) );
 }

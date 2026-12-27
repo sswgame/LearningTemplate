@@ -11,16 +11,16 @@
 namespace sw
 {
     StorageVault::StorageVault( const ItemCatalog& catalog, const StorageVaultDesc& desc )
-        : _listTab{}
+        : _tabs{}
         , _desc{ desc }
         , _pCatalog{ &catalog }
     {
-        _listTab.push_back( Inventory{ catalog, desc._slotsPerTab } );
+        _tabs.push_back( Inventory{ catalog, desc._slotsPerTab } );
     }
 
-    bool StorageVault::placePiece( vector<Inventory>& inoutListTab, const InventorySlot& piece )
+    bool StorageVault::placePiece( vector<Inventory>& inoutTabs, const InventorySlot& piece )
     {
-        for ( Inventory& tab : inoutListTab )
+        for ( Inventory& tab : inoutTabs )
         {
             if ( tab.addStack( piece ) )
                 return true;
@@ -37,7 +37,7 @@ namespace sw
             return StorageResult::NotOwned; // 서버 개체의 창고는 서버 창고뿐이다 — 옮기면 다음 지갑 반영이 가방에 되살린다
         InventorySlot piece = *pSlot;
         piece._count        = count;
-        if ( placePiece( _listTab, piece ) == false )
+        if ( placePiece( _tabs, piece ) == false )
             return StorageResult::NoRoom;
         (void)bag.takeFromSlot( bagSlot, count ); // 위에서 그 칸의 수를 확인했다
         return StorageResult::Ok;
@@ -45,9 +45,9 @@ namespace sw
 
     StorageResult StorageVault::withdraw( Inventory& bag, int32 tab, int32 slot, int32 count )
     {
-        if ( VectorUtil::isValidIndex( _listTab, tab ) == false )
+        if ( VectorUtil::isValidIndex( _tabs, tab ) == false )
             return StorageResult::NotOwned;
-        Inventory&           source = _listTab[static_cast<size_t>( tab )];
+        Inventory&           source = _tabs[static_cast<size_t>( tab )];
         const InventorySlot* pSlot  = source.findSlotWithCount( slot, count );
         if ( pSlot == nullptr )
             return StorageResult::NotOwned;
@@ -59,15 +59,15 @@ namespace sw
         return StorageResult::Ok;
     }
 
-    StorageResult StorageVault::receive( const vector<InventorySlot>& listPiece )
+    StorageResult StorageVault::receive( const vector<InventorySlot>& pieces )
     {
-        vector<Inventory> listTrial = _listTab;
-        for ( const InventorySlot& piece : listPiece )
+        vector<Inventory> trials = _tabs;
+        for ( const InventorySlot& piece : pieces )
         {
-            if ( placePiece( listTrial, piece ) == false )
+            if ( placePiece( trials, piece ) == false )
                 return StorageResult::NoRoom;
         }
-        _listTab = std::move( listTrial );
+        _tabs = std::move( trials );
         return StorageResult::Ok;
     }
 
@@ -77,14 +77,14 @@ namespace sw
             return StorageResult::TabLimit;
         if ( _desc._tabPrice > 0 && wallet.trySpend( _desc._currency, _desc._tabPrice ) == false )
             return StorageResult::NotEnoughMoney;
-        _listTab.push_back( Inventory{ *_pCatalog, _desc._slotsPerTab } );
+        _tabs.push_back( Inventory{ *_pCatalog, _desc._slotsPerTab } );
         return StorageResult::Ok;
     }
 
     int32 StorageVault::getItemCount( const hashed_string& itemID ) const
     {
         int32 count = 0;
-        for ( const Inventory& tab : _listTab )
+        for ( const Inventory& tab : _tabs )
         {
             count += tab.getItemCount( itemID );
         }
@@ -94,20 +94,20 @@ namespace sw
     void StorageVault::serializeState( StateIO& io )
     {
         io.header( kStateFormat );
-        uint32 tabCount = static_cast<uint32>( _listTab.size() );
+        uint32 tabCount = static_cast<uint32>( _tabs.size() );
         io.count( Inventory::kSlotStateMinBytes, tabCount );
         // 설정이 줄어든 뒤의 저장도 탭을 버리지 않는다 — 산 탭은 플레이어의 것이다
         if ( io.validate( 0 < tabCount ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
         {
-            _listTab.clear();
+            _tabs.clear();
             for ( uint32 tabIndex = 0; tabIndex < tabCount; ++tabIndex )
             {
-                _listTab.push_back( Inventory{ *_pCatalog, _desc._slotsPerTab } );
+                _tabs.push_back( Inventory{ *_pCatalog, _desc._slotsPerTab } );
             }
         }
-        for ( Inventory& tab : _listTab )
+        for ( Inventory& tab : _tabs )
         {
             tab.serializeState( io );
             if ( io.isOk() == false )

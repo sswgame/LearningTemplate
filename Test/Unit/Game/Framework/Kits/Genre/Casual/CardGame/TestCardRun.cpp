@@ -47,8 +47,8 @@ SW_TEST_CASE( CardRunTest, TributeNeedsAnotherCardAndExhaustsIt )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
     CardBattleEnemy enemy;
     enemy._hp                            = 50;
-    const vector<hashed_string> listDeck = { hashed_string( "strike" ), hashed_string( "strike" ), hashed_string( "beast" ) };
-    optional<CardBattle>        battle   = CardBattle::make( catalog, makeRules(), listDeck, enemy, 3 );
+    const vector<hashed_string> decks = { hashed_string( "strike" ), hashed_string( "strike" ), hashed_string( "beast" ) };
+    optional<CardBattle>        battle   = CardBattle::make( catalog, makeRules(), decks, enemy, 3 );
     SW_REQUIRE_TRUE( battle.has_value() );
 
     int32 beastIndex = -1;
@@ -74,11 +74,11 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "line" ) }, 5 );
     SW_REQUIRE_TRUE( run.has_value() );
 
-    vector<int32> listChoice;
-    run->collectChoices( listChoice );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listChoice.size() );
+    vector<int32> choices;
+    run->collectChoices( choices );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, choices.size() );
     SW_EXPECT_FALSE( run->takeReward( 0 ) );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
     SW_REQUIRE_TRUE( run->getStep() == CardRunPhase::Battle );
 
     optional<CardBattle> battle = run->makeBattle( catalog, makeRules() );
@@ -96,16 +96,16 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
     SW_EXPECT_EQUAL( 3, run->getDeckSize() );
 
     // 제단 — 방패(1)를 바쳐 공격(0)에 새긴다
-    run->collectChoices( listChoice );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    run->collectChoices( choices );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
     SW_EXPECT_FALSE( run->mergeImprint( catalog, 1, 1 ) );
     SW_REQUIRE_TRUE( run->mergeImprint( catalog, 1, 0 ) );
     SW_EXPECT_EQUAL( 2, run->getDeckSize() );
     SW_REQUIRE_EQUAL( 1, run->getImprintCount() );
     SW_EXPECT_EQUAL( 0, run->getImprints()[0]._deckIndex );
 
-    run->collectChoices( listChoice );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    run->collectChoices( choices );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
     SW_EXPECT_TRUE( run->restHeal( catalog ) );
     SW_EXPECT_EQUAL( 30, run->getPlayerHP() );
 
@@ -140,14 +140,14 @@ SW_TEST_CASE( CardRunTest, NodeTypesComeFromTheRunData )
                                                    "CardRunTest" ) );
     optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "camp" ) }, 5 );
     SW_REQUIRE_TRUE( run.has_value() );
-    vector<int32> listChoice;
-    run->collectChoices( listChoice );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listChoice.size() );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    vector<int32> choices;
+    run->collectChoices( choices );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, choices.size() );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
     SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Rest );
     SW_REQUIRE_TRUE( run->leaveNode() );
-    run->collectChoices( listChoice );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    run->collectChoices( choices );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
     SW_EXPECT_TRUE( run->getStep() == CardRunPhase::Altar );
 
     CardBattleCatalog broken;
@@ -169,9 +169,9 @@ SW_TEST_CASE( CardRunTest, StateRoundTrip )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRunCatalogXML, "CardRunTest" ) );
     optional<CardRun> run = CardRun::make( catalog, CatalogKey<CardRunDef>{ hashed_string( "line" ) }, 5 );
     SW_REQUIRE_TRUE( run.has_value() );
-    vector<int32> listChoice;
-    run->collectChoices( listChoice );
-    SW_REQUIRE_TRUE( run->chooseNode( catalog, listChoice[0] ) );
+    vector<int32> choices;
+    run->collectChoices( choices );
+    SW_REQUIRE_TRUE( run->chooseNode( catalog, choices[0] ) );
 
     Archive written;
     run->writeState( written );

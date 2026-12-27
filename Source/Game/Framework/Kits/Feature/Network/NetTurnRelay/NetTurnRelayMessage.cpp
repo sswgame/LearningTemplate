@@ -37,31 +37,31 @@ namespace sw
             {
                 if ( token == 0 )
                     return nullopt;
-                const TurnSeat* pSeat = VectorUtil::findIf( room._listSeat, [token, principalID]( const TurnSeat& seat )
+                const TurnSeat* pSeat = VectorUtil::findIf( room._seats, [token, principalID]( const TurnSeat& seat )
                 {
                     const bool bSameHolder = seat._token == token && seat._principalID == principalID;
                     return seat._bTaken != SW_FALSE && bSameHolder;
                 } );
                 if ( pSeat == nullptr )
                     return nullopt;
-                return static_cast<int32>( pSeat - room._listSeat.data() );
+                return static_cast<int32>( pSeat - room._seats.data() );
             }
 
             /** @brief 자리 하나라도 연결이 붙어 있으면 true 입니다. */
             static bool isAnyConnected( const TurnRoom& room )
             {
-                return ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+                return ContainerUtil::containsIf( room._seats, []( const TurnSeat& seat )
                 { return seat._connectionID >= 0; } );
             }
 
             /** @brief 비었으면 원하는 자리(@p wantedSeat), 아니면 앞에서부터 첫 빈 자리를 반환합니다. 다 찼으면 비어 있습니다. */
             static optional<int32> findFreeSeat( const TurnRoom& room, int64 wantedSeat )
             {
-                const bool bWantedFree = 0 <= wantedSeat && wantedSeat < static_cast<int64>( room._listSeat.size() ) &&
-                                         room._listSeat[static_cast<size_t>( wantedSeat )]._bTaken == SW_FALSE;
+                const bool bWantedFree = 0 <= wantedSeat && wantedSeat < static_cast<int64>( room._seats.size() ) &&
+                                         room._seats[static_cast<size_t>( wantedSeat )]._bTaken == SW_FALSE;
                 if ( bWantedFree )
                     return static_cast<int32>( wantedSeat );
-                return VectorUtil::findIndexBy<&TurnSeat::_bTaken, int32>( room._listSeat, SW_FALSE );
+                return VectorUtil::findIndexBy<&TurnSeat::_bTaken, int32>( room._seats, SW_FALSE );
             }
         };
     } // namespace
@@ -70,9 +70,9 @@ namespace sw
     // TurnRelayServer
     // ------------------------------------------------------------------------------
     TurnRelayServer::TurnRelayServer()
-        : _listRoom{}
-        , _listPending{}
-        , _listBlockedScratch{}
+        : _rooms{}
+        , _pendingList{}
+        , _blockedScratchList{}
         , _eventBuffer{}
         , _defaultPolicy{}
         , _pHost{ nullptr }
@@ -99,8 +99,8 @@ namespace sw
         _tokenCount       = 0;
         _lastGeneration   = 0;
         _totalActionBytes = 0;
-        _listRoom.clear();
-        _listPending.clear();
+        _rooms.clear();
+        _pendingList.clear();
         _eventBuffer.clear();
         return true;
     }
@@ -109,31 +109,31 @@ namespace sw
     {
         // 키 있는 PRF(SipHash-2-4)에 카운터를 넣는다. 옛 식(비밀 + n × 황금비 의 mix64)은 splitmix 수열이라 받은 토큰에서 키를 되찾아 남의 자리 토큰을 맞힐 수 있었다.
         ++_tokenCount;
-        uint8 arrCounter[8];
-        ByteOrderCodec::writeUint64( arrCounter, _tokenCount );
-        const uint64 token = SecureUtil::sipHash24( _tokenKey, arrCounter, sizeof( arrCounter ) );
+        uint8 counters[8];
+        ByteOrderCodec::writeUint64( counters, _tokenCount );
+        const uint64 token = SecureUtil::sipHash24( _tokenKey, counters, sizeof( counters ) );
         return token != 0 ? token : 1u;
     }
 
     TurnRoom* TurnRelayServer::findRoomMutable( uint32 roomID )
     {
-        return VectorUtil::findBy<&TurnRoom::_roomID>( _listRoom, roomID );
+        return VectorUtil::findBy<&TurnRoom::_roomID>( _rooms, roomID );
     }
 
     const TurnRoom* TurnRelayServer::findRoom( uint32 roomID ) const
     {
-        return VectorUtil::findBy<&TurnRoom::_roomID>( _listRoom, roomID );
+        return VectorUtil::findBy<&TurnRoom::_roomID>( _rooms, roomID );
     }
 
     TurnRoom* TurnRelayServer::findRoomOfConnection( int32 connectionID )
     {
-        return VectorUtil::findIf( _listRoom, [connectionID]( const TurnRoom& room )
-        { return VectorUtil::containsBy<&TurnSeat::_connectionID>( room._listSeat, connectionID ); } );
+        return VectorUtil::findIf( _rooms, [connectionID]( const TurnRoom& room )
+        { return VectorUtil::containsBy<&TurnSeat::_connectionID>( room._seats, connectionID ); } );
     }
 
     int32 TurnRelayServer::countPending( int32 connectionID ) const
     {
-        return VectorUtil::countBy<&PendingMessage::_connectionID>( _listPending, connectionID );
+        return VectorUtil::countBy<&PendingMessage::_connectionID>( _pendingList, connectionID );
     }
 
     void TurnRelayServer::sendOrQueue( int32 connectionID )
@@ -153,20 +153,20 @@ namespace sw
         }
         optional<NetQueuedMessage> queued = _messageWriter.makeQueuedMessage();
         if ( queued.has_value() )
-            _listPending.push_back( PendingMessage{ std::move( *queued ), connectionID } );
+            _pendingList.push_back( PendingMessage{ std::move( *queued ), connectionID } );
     }
 
     void TurnRelayServer::flushPending()
     {
         // 연결마다 순서를 지킨다. 한 번 막힌 연결의 뒤쪽 알림은 이번에 보내지 않는다.
-        _listBlockedScratch.clear();
-        VectorUtil::removeIf( _listPending, [this]( const PendingMessage& pending )
+        _blockedScratchList.clear();
+        VectorUtil::removeIf( _pendingList, [this]( const PendingMessage& pending )
         {
-            if ( VectorUtil::contains( _listBlockedScratch, pending._connectionID ) )
+            if ( VectorUtil::contains( _blockedScratchList, pending._connectionID ) )
                 return false;
             if ( _pHost->send( NetSendTarget::connection( pending._connectionID ), pending._message._channel, pending._message._bytes, NetSendMode::failOnFull() ) )
                 return true;
-            _listBlockedScratch.push_back( pending._connectionID );
+            _blockedScratchList.push_back( pending._connectionID );
             return false;
         } );
     }
@@ -175,10 +175,10 @@ namespace sw
     {
         if ( seat._connectionID < 0 || countPending( seat._connectionID ) > 0 )
             return; // 줄 선 알림은 `update` 가 먼저 보내고 그 뒤에 이어서 보낸다
-        while ( seat._sentActionCount < static_cast<int32>( room._listAction.size() ) )
+        while ( seat._sentActionCount < static_cast<int32>( room._actions.size() ) )
         {
             const int32       index  = seat._sentActionCount;
-            const TurnAction& action = room._listAction[static_cast<size_t>( index )];
+            const TurnAction& action = room._actions[static_cast<size_t>( index )];
             TurnAppliedBody   body;
             body._roomID     = room._roomID;
             body._generation = room._generation;
@@ -196,11 +196,11 @@ namespace sw
 
     void TurnRelayServer::flushView( const TurnRoom& room, TurnSeat& seat )
     {
-        const int32 actionCount = static_cast<int32>( room._listAction.size() );
+        const int32 actionCount = static_cast<int32>( room._actions.size() );
         if ( room._bStarted == SW_FALSE || seat._sentViewActionCount == actionCount )
             return;
         TurnViewBody body;
-        const int32  seatIndex = static_cast<int32>( &seat - room._listSeat.data() );
+        const int32  seatIndex = static_cast<int32>( &seat - room._seats.data() );
         if ( _pPolicy->writeSeatView( room, seatIndex, body._view ) == false )
         {
             seat._sentViewActionCount = actionCount; // 모습이 없는 게임이다
@@ -221,9 +221,9 @@ namespace sw
             return;
         releaseIdleRooms( now );
         flushPending();
-        for ( TurnRoom& room : _listRoom )
+        for ( TurnRoom& room : _rooms )
         {
-            for ( TurnSeat& seat : room._listSeat )
+            for ( TurnSeat& seat : room._seats )
             {
                 flushSeat( room, seat );
             }
@@ -233,7 +233,7 @@ namespace sw
     void TurnRelayServer::releaseIdleRooms( MonotonicNanoseconds now )
     {
         // 쉬기 시작한 시각을 먼저 적는다 — 아래 지우기 술어는 원소를 고치지 않는다.
-        for ( TurnRoom& room : _listRoom )
+        for ( TurnRoom& room : _rooms )
         {
             const bool bInPlay = room._bFinished == SW_FALSE && NetTurnRelayMessageInternal::isAnyConnected( room );
             if ( bInPlay )
@@ -241,10 +241,10 @@ namespace sw
             else if ( room._idleSince.has_value() == false )
                 room._idleSince = now;
         }
-        VectorUtil::removeIf( _listRoom, [this, now]( const TurnRoom& room )
+        VectorUtil::removeIf( _rooms, [this, now]( const TurnRoom& room )
         {
             const bool     bConnected = NetTurnRelayMessageInternal::isAnyConnected( room );
-            const bool     bHeld      = ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+            const bool     bHeld      = ContainerUtil::containsIf( room._seats, []( const TurnSeat& seat )
             { return seat._token != 0; } ); // 끊긴 사람이 토큰으로 돌아올 수 있다(스스로 떠난 자리는 토큰이 없다)
             const bool     bFinished  = room._bFinished != SW_FALSE;
             const bool     bUnused    = bConnected == false && ( bFinished || room._bStarted == SW_FALSE || bHeld == false ); // 돌아올 판이 없다
@@ -256,7 +256,7 @@ namespace sw
             TurnRoomBody body;
             body._roomID     = room._roomID;
             body._generation = room._generation;
-            for ( const TurnSeat& seat : room._listSeat )
+            for ( const TurnSeat& seat : room._seats )
             {
                 if ( seat._connectionID >= 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Closed>( body ) )
                     sendOrQueue( seat._connectionID );
@@ -275,7 +275,7 @@ namespace sw
         body._roomID     = room._roomID;
         body._generation = room._generation;
         body._seat       = seat;
-        body._token      = room._listSeat[static_cast<size_t>( seat )]._token;
+        body._token      = room._seats[static_cast<size_t>( seat )]._token;
         if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Joined>( body ) )
             sendOrQueue( connectionID );
     }
@@ -305,7 +305,7 @@ namespace sw
                 sendDenied( connectionID, roomID, TurnRejectReason::AlreadySeated );
                 return;
             }
-            const optional<int32> heldSeat = VectorUtil::findIndexBy<&TurnSeat::_connectionID, int32>( pHeldRoom->_listSeat, connectionID );
+            const optional<int32> heldSeat = VectorUtil::findIndexBy<&TurnSeat::_connectionID, int32>( pHeldRoom->_seats, connectionID );
             if ( heldSeat.has_value() )
                 sendJoined( connectionID, *pHeldRoom, *heldSeat );
             return;
@@ -321,13 +321,13 @@ namespace sw
         if ( pRoom == nullptr )
         {
             // 계정 있는 주체는 방을 하나만 가진다 — 연결을 여럿 열어 방 수 상한을 혼자 채우지 못하게 한다.
-            const bool bOwnsRoom = principalID != 0 && VectorUtil::findBy<&TurnRoom::_ownerPrincipalID>( _listRoom, principalID ) != nullptr;
+            const bool bOwnsRoom = principalID != 0 && VectorUtil::findBy<&TurnRoom::_ownerPrincipalID>( _rooms, principalID ) != nullptr;
             if ( _pPolicy->canCreateRoom( roomID, principalID ) == false || bOwnsRoom )
             {
                 sendDenied( connectionID, roomID, TurnRejectReason::CreateDenied );
                 return;
             }
-            if ( static_cast<int32>( _listRoom.size() ) >= _settings._maxRoomCount )
+            if ( static_cast<int32>( _rooms.size() ) >= _settings._maxRoomCount )
             {
                 sendDenied( connectionID, roomID, TurnRejectReason::ServerFull );
                 return;
@@ -336,14 +336,14 @@ namespace sw
             room._roomID           = roomID;
             room._ownerPrincipalID = principalID;
             room._generation       = ++_lastGeneration;
-            room._listSeat.resize( static_cast<size_t>( _settings._seatCount ) );
-            _listRoom.push_back( room );
-            pRoom = &_listRoom.back();
+            room._seats.resize( static_cast<size_t>( _settings._seatCount ) );
+            _rooms.push_back( room );
+            pRoom = &_rooms.back();
         }
         // 토큰이 맞는 자리는 돌아온 것으로 본다. 그 자리의 연결이 아직 살아 있으면 빼앗지 않는다. 토큰이 없으면 빈 자리를 준다.
         optional<int32> seatIndex  = NetTurnRelayMessageInternal::findReturningSeat( *pRoom, token, principalID );
         const bool      bReturning = seatIndex.has_value();
-        if ( bReturning && pRoom->_listSeat[static_cast<size_t>( *seatIndex )]._connectionID >= 0 )
+        if ( bReturning && pRoom->_seats[static_cast<size_t>( *seatIndex )]._connectionID >= 0 )
         {
             sendDenied( connectionID, roomID, TurnRejectReason::SeatInUse );
             return;
@@ -355,10 +355,10 @@ namespace sw
             sendDenied( connectionID, roomID, TurnRejectReason::RoomFull );
             return;
         }
-        TurnSeat& seat            = pRoom->_listSeat[static_cast<size_t>( *seatIndex )];
+        TurnSeat& seat            = pRoom->_seats[static_cast<size_t>( *seatIndex )];
         seat._bTaken              = SW_TRUE;
         seat._connectionID        = connectionID;
-        seat._sentActionCount     = bReturning ? static_cast<int32>( MathUtil::min<uint64>( knownCount, pRoom->_listAction.size() ) ) : 0;
+        seat._sentActionCount     = bReturning ? static_cast<int32>( MathUtil::min<uint64>( knownCount, pRoom->_actions.size() ) ) : 0;
         seat._sentViewActionCount = constant::invalid_index::kInt32; // 돌아온 연결도 지금 모습을 받는다
         if ( bReturning == false )
         {
@@ -377,13 +377,13 @@ namespace sw
 
     void TurnRelayServer::announceStart( TurnRoom& room, TurnSeat& seat, int32 connectionID )
     {
-        const bool bFull = VectorUtil::allOf( room._listSeat, []( const TurnSeat& other )
+        const bool bFull = VectorUtil::allOf( room._seats, []( const TurnSeat& other )
         { return other._bTaken != SW_FALSE; } );
         if ( room._bStarted == SW_FALSE && bFull == false )
             return;
         const bool bStartsNow = room._bStarted == SW_FALSE;
         room._bStarted        = SW_TRUE;
-        for ( const TurnSeat& other : room._listSeat )
+        for ( const TurnSeat& other : room._seats )
         {
             const bool bNotified = other._connectionID >= 0 && ( bStartsNow || other._connectionID == connectionID );
             if ( bNotified == false )
@@ -395,7 +395,7 @@ namespace sw
             if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Started>( body ) )
                 sendOrQueue( other._connectionID );
         }
-        for ( TurnSeat& other : room._listSeat )
+        for ( TurnSeat& other : room._seats )
         {
             if ( bStartsNow || &other == &seat )
                 flushSeat( room, other );
@@ -425,7 +425,7 @@ namespace sw
         }
         else if ( pRoom != nullptr )
         {
-            const optional<int32> seatIndex = VectorUtil::findIndexBy<&TurnSeat::_connectionID, int32>( pRoom->_listSeat, connectionID );
+            const optional<int32> seatIndex = VectorUtil::findIndexBy<&TurnSeat::_connectionID, int32>( pRoom->_seats, connectionID );
             seat                            = seatIndex.has_value() ? *seatIndex : constant::invalid_index::kInt32;
             if ( seat < 0 )
             {
@@ -443,7 +443,7 @@ namespace sw
             {
                 reason = seat != pRoom->_currentSeat ? TurnRejectReason::NotYourTurn : TurnRejectReason::InvalidAction;
             }
-            else if ( static_cast<int32>( pRoom->_listAction.size() ) >= _settings._maxActionsPerRoom || pRoom->_actionByteCount + actionByteCount > _settings._maxActionBytesPerRoom )
+            else if ( static_cast<int32>( pRoom->_actions.size() ) >= _settings._maxActionsPerRoom || pRoom->_actionByteCount + actionByteCount > _settings._maxActionBytesPerRoom )
             {
                 reason = TurnRejectReason::HistoryFull;
             }
@@ -455,10 +455,10 @@ namespace sw
             {
                 pRoom->_actionByteCount += actionByteCount;
                 _totalActionBytes += actionByteCount;
-                pRoom->_listAction.push_back( TurnAction{ actionBuffer, seat } );
+                pRoom->_actions.push_back( TurnAction{ actionBuffer, seat } );
                 _pPolicy->applyAction( *pRoom, seat, actionBuffer );
                 pRoom->_bFinished = _pPolicy->isRoomFinished( *pRoom ) ? SW_TRUE : SW_FALSE;
-                for ( TurnSeat& other : pRoom->_listSeat )
+                for ( TurnSeat& other : pRoom->_seats )
                 {
                     flushSeat( *pRoom, other );
                 }
@@ -466,7 +466,7 @@ namespace sw
                 event._type   = TurnRelayEvent::Type::ActionApplied;
                 event._roomID = roomID;
                 event._seat   = seat;
-                event._index  = static_cast<int32>( pRoom->_listAction.size() ) - 1;
+                event._index  = static_cast<int32>( pRoom->_actions.size() ) - 1;
                 event._buffer = std::move( actionBuffer );
                 _eventBuffer.push( event );
                 return;
@@ -507,9 +507,9 @@ namespace sw
         TurnRoom* const pRoom = findRoomMutable( body._roomID );
         if ( pRoom == nullptr || pRoom->_generation != body._generation )
             return; // 이미 되돌린 방이다
-        for ( size_t index = 0; index < pRoom->_listSeat.size(); ++index )
+        for ( size_t index = 0; index < pRoom->_seats.size(); ++index )
         {
-            TurnSeat& seat = pRoom->_listSeat[index];
+            TurnSeat& seat = pRoom->_seats[index];
             if ( seat._connectionID != connectionID )
                 continue;
             // 스스로 떠난 주인은 방을 더 가지지 않는다 — 남기면 그 주체는 다른 방을 영영 열지 못한다(주체당 방 하나).
@@ -528,13 +528,13 @@ namespace sw
     void TurnRelayServer::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
         // 연결 id 는 다음 연결이 다시 쓰므로 그 연결의 큐에 쌓인 알림도 버린다.
-        VectorUtil::removeIf( _listPending, [connectionID]( const PendingMessage& pending )
+        VectorUtil::removeIf( _pendingList, [connectionID]( const PendingMessage& pending )
         { return pending._connectionID == connectionID; } );
-        for ( TurnRoom& room : _listRoom )
+        for ( TurnRoom& room : _rooms )
         {
-            for ( size_t index = 0; index < room._listSeat.size(); ++index )
+            for ( size_t index = 0; index < room._seats.size(); ++index )
             {
-                TurnSeat& seat = room._listSeat[index];
+                TurnSeat& seat = room._seats[index];
                 if ( seat._connectionID != connectionID )
                     continue;
                 seat._connectionID = constant::invalid_index::kInt32; // 자리와 토큰은 남긴다
@@ -547,16 +547,16 @@ namespace sw
         }
     }
 
-    void TurnRelayServer::pollEvents( vector<TurnRelayEvent>& outListEvent )
+    void TurnRelayServer::pollEvents( vector<TurnRelayEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     // ------------------------------------------------------------------------------
     // TurnRelayClient
     // ------------------------------------------------------------------------------
     TurnRelayClient::TurnRelayClient()
-        : _listAction{}
+        : _actions{}
         , _viewBuffer{}
         , _eventBuffer{}
         , _pHost{ nullptr }
@@ -579,7 +579,7 @@ namespace sw
 
     void TurnRelayClient::clearRoom()
     {
-        _listAction.clear();
+        _actions.clear();
         _viewBuffer.clear();
         _generation = 0;
         _token      = 0;
@@ -622,7 +622,7 @@ namespace sw
         body._seat             = _wantedSeat;
         body._token            = _token;
         body._generation       = _generation;
-        body._knownActionCount = static_cast<uint32>( _listAction.size() );
+        body._knownActionCount = static_cast<uint32>( _actions.size() );
         return _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( body ) && _messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ) != 0;
     }
 
@@ -678,9 +678,9 @@ namespace sw
     {
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
-        if ( body._index != static_cast<int32>( _listAction.size() ) )
+        if ( body._index != static_cast<int32>( _actions.size() ) )
             return NetHandleResult::Handled; // 이미 가진 행동이다. 다시 들어올 때 겹친 것이다
-        _listAction.push_back( TurnAction{ body._action, body._seat } );
+        _actions.push_back( TurnAction{ body._action, body._seat } );
         TurnRelayEvent event;
         event._type   = TurnRelayEvent::Type::ActionApplied;
         event._roomID = body._roomID;
@@ -745,8 +745,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void TurnRelayClient::pollEvents( vector<TurnRelayEvent>& outListEvent )
+    void TurnRelayClient::pollEvents( vector<TurnRelayEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 } // namespace sw

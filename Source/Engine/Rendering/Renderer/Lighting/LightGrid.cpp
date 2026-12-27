@@ -118,9 +118,9 @@ namespace sw
     bool LightGrid::populate( const float4x4& viewProj, const GPULight* pLight, uint32 lightCount )
     {
         namespace grid = shaderslot::lightgrid;
-        _listWord.clear();
-        _listRangeScratch.clear();
-        _listGlobalScratch.clear();
+        _words.clear();
+        _rangeScratchList.clear();
+        _globalScratchList.clear();
         _viewProj = viewProj;
         if ( computeSlicing( viewProj, _slicing ) == false )
             return false;
@@ -132,7 +132,7 @@ namespace sw
             const uint32    lightType = light.getLightType();
             if ( lightType == shaderslot::kLightTypeDirectional )
             {
-                _listGlobalScratch.push_back( lightIndex );
+                _globalScratchList.push_back( lightIndex );
                 continue;
             }
             // 경계 구로 넣는 타입은 binding_slots.hlsli 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
@@ -141,12 +141,12 @@ namespace sw
             if ( bLocal == false || computeLightRange( viewProj, light, range ) == false )
                 continue;
             range._lightIndex = lightIndex;
-            _listRangeScratch.push_back( range );
+            _rangeScratchList.push_back( range );
         }
 
         // 2) 클러스터마다 개수를 세고 시작을 정한 뒤 채운다(목록을 빈틈없이 압축한다).
-        _listClusterScratch.assign( shaderslot::lightgrid::kClusterCount, 0u );
-        for ( const ClusterRange& range : _listRangeScratch )
+        _clusterScratchList.assign( shaderslot::lightgrid::kClusterCount, 0u );
+        for ( const ClusterRange& range : _rangeScratchList )
         {
             for ( uint32 slice = range._minZ; slice <= range._maxZ; ++slice )
             {
@@ -154,30 +154,30 @@ namespace sw
                 {
                     for ( uint32 tileX = range._minX; tileX <= range._maxX; ++tileX )
                     {
-                        ++_listClusterScratch[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
+                        ++_clusterScratchList[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
                     }
                 }
             }
         }
-        const uint32 globalCount = static_cast<uint32>( _listGlobalScratch.size() );
+        const uint32 globalCount = static_cast<uint32>( _globalScratchList.size() );
         const uint32 clusterBase = grid::kHeaderWordCount;
         const uint32 indexBase   = grid::kIndexBase;
         uint32       entryCount  = globalCount;
-        _listWord.assign( indexBase, 0u );
+        _words.assign( indexBase, 0u );
         for ( uint32 cluster = 0; cluster < shaderslot::lightgrid::kClusterCount; ++cluster )
         {
-            const uint32 count                                             = _listClusterScratch[cluster];
-            _listWord[clusterBase + cluster * grid::kWordsPerCluster]      = entryCount;
-            _listWord[clusterBase + cluster * grid::kWordsPerCluster + 1u] = count;
-            _listClusterScratch[cluster]                                   = entryCount; // 이제부터는 채우기 커서다
+            const uint32 count                                          = _clusterScratchList[cluster];
+            _words[clusterBase + cluster * grid::kWordsPerCluster]      = entryCount;
+            _words[clusterBase + cluster * grid::kWordsPerCluster + 1u] = count;
+            _clusterScratchList[cluster]                                = entryCount; // 이제부터는 채우기 커서다
             entryCount += count;
         }
-        _listWord.resize( indexBase + entryCount, 0u );
+        _words.resize( indexBase + entryCount, 0u );
         for ( uint32 globalIndex = 0; globalIndex < globalCount; ++globalIndex )
         {
-            _listWord[indexBase + globalIndex] = _listGlobalScratch[globalIndex];
+            _words[indexBase + globalIndex] = _globalScratchList[globalIndex];
         }
-        for ( const ClusterRange& range : _listRangeScratch )
+        for ( const ClusterRange& range : _rangeScratchList )
         {
             for ( uint32 slice = range._minZ; slice <= range._maxZ; ++slice )
             {
@@ -185,31 +185,31 @@ namespace sw
                 {
                     for ( uint32 tileX = range._minX; tileX <= range._maxX; ++tileX )
                     {
-                        uint32& cursor                = _listClusterScratch[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
-                        _listWord[indexBase + cursor] = range._lightIndex;
+                        uint32& cursor             = _clusterScratchList[( slice * shaderslot::lightgrid::kDimY + tileY ) * shaderslot::lightgrid::kDimX + tileX];
+                        _words[indexBase + cursor] = range._lightIndex;
                         ++cursor;
                     }
                 }
             }
         }
 
-        _listWord[grid::kWordDimX]        = shaderslot::lightgrid::kDimX;
-        _listWord[grid::kWordDimY]        = shaderslot::lightgrid::kDimY;
-        _listWord[grid::kWordDimZ]        = shaderslot::lightgrid::kDimZ;
-        _listWord[grid::kWordPerspective] = _slicing._bPerspective == SW_TRUE ? 1u : 0u;
-        _listWord[grid::kWordNearDepth]   = BitUtil::floatToBits( _slicing._nearDepth );
-        _listWord[grid::kWordSliceScale]  = BitUtil::floatToBits( _slicing._sliceScale );
-        _listWord[grid::kWordGlobalCount] = globalCount;
-        _listWord[grid::kWordClusterBase] = clusterBase;
-        _listWord[grid::kWordIndexBase]   = indexBase;
-        _listWord[grid::kWordEntryCount]  = entryCount;
+        _words[grid::kWordDimX]        = shaderslot::lightgrid::kDimX;
+        _words[grid::kWordDimY]        = shaderslot::lightgrid::kDimY;
+        _words[grid::kWordDimZ]        = shaderslot::lightgrid::kDimZ;
+        _words[grid::kWordPerspective] = _slicing._bPerspective == SW_TRUE ? 1u : 0u;
+        _words[grid::kWordNearDepth]   = BitUtil::floatToBits( _slicing._nearDepth );
+        _words[grid::kWordSliceScale]  = BitUtil::floatToBits( _slicing._sliceScale );
+        _words[grid::kWordGlobalCount] = globalCount;
+        _words[grid::kWordClusterBase] = clusterBase;
+        _words[grid::kWordIndexBase]   = indexBase;
+        _words[grid::kWordEntryCount]  = entryCount;
         return true;
     }
 
     uint32 LightGrid::computeClusterIndex( const float3& worldPosition ) const
     {
         using Internal = LightGridInternal;
-        if ( _listWord.empty() )
+        if ( _words.empty() )
             return 0;
         const float4  clip          = Internal::computeClip( worldPosition, _viewProj );
         const float32 ndcX          = clip._x / clip._w;
@@ -224,35 +224,35 @@ namespace sw
 
     uint32 LightGrid::getGlobalLightCount() const
     {
-        return _listWord.empty() ? 0u : _listWord[shaderslot::lightgrid::kWordGlobalCount];
+        return _words.empty() ? 0u : _words[shaderslot::lightgrid::kWordGlobalCount];
     }
 
     uint32 LightGrid::getClusterLightCount( uint32 clusterIndex ) const
     {
         namespace grid = shaderslot::lightgrid;
-        if ( _listWord.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
+        if ( _words.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
             return 0u;
-        return _listWord[_listWord[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
+        return _words[_words[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
     }
 
-    void LightGrid::collectLights( const float3& worldPosition, vector<uint32>& outListLightIndex ) const
+    void LightGrid::collectLights( const float3& worldPosition, vector<uint32>& outLightIndices ) const
     {
         namespace grid = shaderslot::lightgrid;
-        outListLightIndex.clear();
-        if ( _listWord.empty() )
+        outLightIndices.clear();
+        if ( _words.empty() )
             return;
-        const uint32 indexBase   = _listWord[grid::kWordIndexBase];
-        const uint32 globalCount = _listWord[grid::kWordGlobalCount];
+        const uint32 indexBase   = _words[grid::kWordIndexBase];
+        const uint32 globalCount = _words[grid::kWordGlobalCount];
         for ( uint32 entry = 0; entry < globalCount; ++entry )
         {
-            outListLightIndex.push_back( _listWord[indexBase + entry] );
+            outLightIndices.push_back( _words[indexBase + entry] );
         }
-        const uint32 clusterWord = _listWord[grid::kWordClusterBase] + computeClusterIndex( worldPosition ) * grid::kWordsPerCluster;
-        const uint32 first       = _listWord[clusterWord];
-        const uint32 count       = _listWord[clusterWord + 1u];
+        const uint32 clusterWord = _words[grid::kWordClusterBase] + computeClusterIndex( worldPosition ) * grid::kWordsPerCluster;
+        const uint32 first       = _words[clusterWord];
+        const uint32 count       = _words[clusterWord + 1u];
         for ( uint32 entry = 0; entry < count; ++entry )
         {
-            outListLightIndex.push_back( _listWord[indexBase + first + entry] );
+            outLightIndices.push_back( _words[indexBase + first + entry] );
         }
     }
 } // namespace sw

@@ -85,9 +85,9 @@ namespace sw
     void GameMacroComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _listMacro.empty() == false )
+        if ( _macros.empty() == false )
             return;
-        for ( const GameMacro& macro : _listDefault )
+        for ( const GameMacro& macro : _defaultList )
         {
             if ( store( macro ) == false )
                 SW_LOG_ERROR_ID( "GameMacro.InvalidDefault", "GameMacroComponent on '%#': default macro '%#' breaks the policy", getOwner().getName().c_str(), macro._name.c_str() );
@@ -125,7 +125,7 @@ namespace sw
 
     const GameMacro* GameMacroComponent::findMacro( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
+        return VectorUtil::findBy<&GameMacro::_name>( _macros, name );
     }
 
     bool GameMacroComponent::run( const hashed_string& name )
@@ -159,15 +159,15 @@ namespace sw
             *pExisting = macro;
             return true;
         }
-        if ( static_cast<int32>( _listMacro.size() ) >= _policy._maxMacros )
+        if ( static_cast<int32>( _macros.size() ) >= _policy._maxMacros )
             return false;
-        _listMacro.push_back( macro );
+        _macros.push_back( macro );
         return true;
     }
 
     GameMacro* GameMacroComponent::editMacro( const hashed_string& name )
     {
-        GameMacro* const pMacro = VectorUtil::findBy<&GameMacro::_name>( _listMacro, name );
+        GameMacro* const pMacro = VectorUtil::findBy<&GameMacro::_name>( _macros, name );
         const bool       bInUse = _runner._running == name || _runner._paused == name;
         if ( pMacro != nullptr && bInUse )
             _runner.stop();
@@ -176,9 +176,9 @@ namespace sw
 
     void GameMacroComponent::replaceAbility( const hashed_string& fromID, const hashed_string& toID )
     {
-        for ( GameMacro& macro : _listMacro )
+        for ( GameMacro& macro : _macros )
         {
-            for ( GameMacroStep& step : macro._listStep )
+            for ( GameMacroStep& step : macro._steps )
             {
                 if ( step._action._type == QuickSlotType::Ability && step._action._entryID == fromID )
                     step._action._entryID = toID;
@@ -198,7 +198,7 @@ namespace sw
     {
         GameMacro* const pMacro = editMacro( name );
         // 빈 매크로는 유효하지 않아 마지막 단계는 남긴다.
-        return pMacro != nullptr && pMacro->_listStep.size() > 1 && pMacro->removeStep( index );
+        return pMacro != nullptr && pMacro->_steps.size() > 1 && pMacro->removeStep( index );
     }
 
     bool GameMacroComponent::moveStep( const hashed_string& name, int32 index, int32 direction )
@@ -239,7 +239,7 @@ namespace sw
         const bool        bHasStep    = pMacro != nullptr && pMacro->hasStep( index );
         if ( bHasStep == false )
             return false;
-        float32&      maxRatio = pMacro->_listStep[static_cast<size_t>( index )]._maxHealthRatio;
+        float32&      maxRatio = pMacro->_steps[static_cast<size_t>( index )]._maxHealthRatio;
         const float32 lower    = maxRatio - kHealthStep;
         maxRatio               = lower < kHealthStep ? 1.0f : lower;
         return true;
@@ -266,7 +266,7 @@ namespace sw
         const bool        bCanCycle      = bHasStep && _policy._stepAttribute.empty() == false;
         if ( bCanCycle == false )
             return false;
-        GameMacroStep& step   = pMacro->_listStep[static_cast<size_t>( index )];
+        GameMacroStep& step   = pMacro->_steps[static_cast<size_t>( index )];
         const float32  higher = ( step._attribute.empty() ? 0.0f : step._minAttribute ) + kAttributeStep;
         const bool     bOff   = higher > kMaxAttribute;
         step._attribute       = bOff ? hashed_string{} : _policy._stepAttribute;

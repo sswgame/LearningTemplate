@@ -218,10 +218,10 @@ namespace sw
         void        sendRecord( int32 connectionID, const SeatRecord& record );
 
     private:
-        vector<Peer>           _listPeer;
-        vector<SeatAction>     _listAction;
-        vector<SeatVoiceBlock> _listVoice;
-        vector<SeatRecord>     _listRecord;
+        vector<Peer>           _peers;
+        vector<SeatAction>     _actions;
+        vector<SeatVoiceBlock> _voices;
+        vector<SeatRecord>     _records;
         NetMessageWriter       _writer;
         INetPeers*             _pPeers;
         int32                  _seatCount;
@@ -262,8 +262,8 @@ namespace sw
 
     private:
         vector<uint8>          _state;
-        vector<SeatRecord>     _listRecord;
-        vector<SeatVoiceBlock> _listHeard;
+        vector<SeatRecord>     _records;
+        vector<SeatVoiceBlock> _heardList;
         NetMessageWriter       _writer;
         INetPeers*             _pPeers;
         int32                  _seat;

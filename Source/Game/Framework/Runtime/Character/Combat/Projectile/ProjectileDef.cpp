@@ -110,13 +110,13 @@ namespace sw
 
     ProjectileDef::ProjectileDef()
         : _tags{}
-        , _listHitAction{}
+        , _hitActions{}
     {
     }
 
-    void ProjectileDef::runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context )
+    void ProjectileDef::runHitActions( const vector<ProjectileHitAction>& hitActions, ActionContext& context )
     {
-        for ( const ProjectileHitAction& action : listHitAction )
+        for ( const ProjectileHitAction& action : hitActions )
         {
             if ( action._when.evaluate( context._world ) )
                 (void)action._call.invoke( context ); // 즉시 동작이다 — 실패(칸 없음)는 그 문맥에 없는 세계일 뿐이다
@@ -126,16 +126,16 @@ namespace sw
     // ------------------------------------------------------------------------------
     // ResolvedShot
     // ------------------------------------------------------------------------------
-    ResolvedShot ResolvedShot::resolve( const ProjectileDef& projectile, const vector<ShotModifierDef>& listWeaponModifier, const vector<ShotModifierDef>& listAttachment )
+    ResolvedShot ResolvedShot::resolve( const ProjectileDef& projectile, const vector<ShotModifierDef>& weaponModifiers, const vector<ShotModifierDef>& attachments )
     {
         ResolvedShot shot;
         static_cast<ProjectileDef&>( shot ) = projectile;
         // 순서는 한 벌이다: 탄 → 무기 → 부착물. 같은 칸에 곱과 합이 섞이면 적힌 순서가 곧 식이다.
-        for ( const ShotModifierDef& modifier : listWeaponModifier )
+        for ( const ShotModifierDef& modifier : weaponModifiers )
         {
             ProjectileDefInternal::applyModifier( shot, modifier );
         }
-        for ( const ShotModifierDef& modifier : listAttachment )
+        for ( const ShotModifierDef& modifier : attachments )
         {
             ProjectileDefInternal::applyModifier( shot, modifier );
         }
@@ -166,22 +166,22 @@ namespace sw
     // ------------------------------------------------------------------------------
     XMLElementReadResult ProjectileCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        using Element                          = XMLCatalogElement<ProjectileCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<ProjectileCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&ProjectileCatalog::loadProjectile>( "Projectile" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool ProjectileCatalog::loadProjectile( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
         auto [projectile, bValid] = XMLFields::readProperties<ProjectileDef>( node, context );
-        for ( const TagID& tag : projectile._listTag )
+        for ( const TagID& tag : projectile._tagList )
         {
             projectile._tags.addTag( tag );
         }
-        bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
+        bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._hitActions, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
             auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
             return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, GameFlags::makeNameResolver() ) &&

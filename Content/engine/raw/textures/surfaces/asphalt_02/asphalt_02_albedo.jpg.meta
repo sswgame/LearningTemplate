@@ -1,8 +1,8 @@
 <AssetMeta _guid="10952ba78ee79e64a6199adc4d603e08" _source="asphalt_02_albedo.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="93b87553d813172d04e9db5beaa5a004" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

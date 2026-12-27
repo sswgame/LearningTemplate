@@ -34,8 +34,8 @@ namespace sw
     } // namespace
 
     SplinePath::SplinePath()
-        : _listControlPoint{}
-        , _listTablePoint{}
+        : _controlPoints{}
+        , _tablePoints{}
         , _length{ 0.0f }
         , _segmentCount{ 0 }
         , _type{ SplineType::CatmullRom }
@@ -45,18 +45,18 @@ namespace sw
 
     void SplinePath::clear()
     {
-        _listControlPoint.clear();
-        _listTablePoint.clear();
+        _controlPoints.clear();
+        _tablePoints.clear();
         _length       = 0.0f;
         _segmentCount = 0;
     }
 
-    bool SplinePath::initialize( const vector<float3>& listControlPoint, SplineType type, bool bClosed, int32 samplesPerSegment )
+    bool SplinePath::initialize( const vector<float3>& controlPoints, SplineType type, bool bClosed, int32 samplesPerSegment )
     {
         clear();
         _type             = type;
         _bClosed          = bClosed ? SW_TRUE : SW_FALSE;
-        const int32 count = static_cast<int32>( listControlPoint.size() );
+        const int32 count = static_cast<int32>( controlPoints.size() );
         int32       segmentCount{ 0 };
         switch ( type )
         {
@@ -79,7 +79,7 @@ namespace sw
         const int64 tableCount64 = static_cast<int64>( segmentCount ) * samplesPerSegment + ( bClosed ? 0 : 1 );
         if ( tableCount64 > kMaxSampleCount )
             return false;
-        for ( const float3& point : listControlPoint )
+        for ( const float3& point : controlPoints )
         {
             // NaN 점은 길이를 NaN 으로 만들어 거리 → 매개변수 변환이 구간 번호(int32)로 NaN 을 바꾼다
             const bool bFinitePoint = MathUtil::isFinite( point._x ) && MathUtil::isFinite( point._y ) && MathUtil::isFinite( point._z );
@@ -87,37 +87,37 @@ namespace sw
                 return false;
         }
 
-        _listControlPoint       = listControlPoint;
+        _controlPoints          = controlPoints;
         _segmentCount           = segmentCount;
         const int32 sampleCount = samplesPerSegment;
         const int32 tableCount  = static_cast<int32>( tableCount64 );
-        _listTablePoint.reserve( static_cast<size_t>( tableCount ) );
+        _tablePoints.reserve( static_cast<size_t>( tableCount ) );
         for ( int32 tableIndex = 0; tableIndex < tableCount; ++tableIndex )
         {
             TablePoint point;
             point._parameter = static_cast<float32>( tableIndex ) / static_cast<float32>( sampleCount );
             point._position  = evaluate( point._parameter );
-            if ( _listTablePoint.empty() == false )
-                _length += float3::getDistance( _listTablePoint.back()._position, point._position );
+            if ( _tablePoints.empty() == false )
+                _length += float3::getDistance( _tablePoints.back()._position, point._position );
             point._distance = _length;
-            _listTablePoint.push_back( point );
+            _tablePoints.push_back( point );
         }
         if ( bClosed )
-            _length += float3::getDistance( _listTablePoint.back()._position, _listTablePoint.front()._position );
+            _length += float3::getDistance( _tablePoints.back()._position, _tablePoints.front()._position );
         return true;
     }
 
     float3 SplinePath::getControlPointWrapped( int32 index ) const
     {
-        const int32 count = static_cast<int32>( _listControlPoint.size() );
+        const int32 count = static_cast<int32>( _controlPoints.size() );
         if ( _bClosed == SW_TRUE )
-            return _listControlPoint[static_cast<size_t>( ( ( index % count ) + count ) % count )];
+            return _controlPoints[static_cast<size_t>( ( ( index % count ) + count ) % count )];
         // 열린 Catmull-Rom 의 바깥 이웃은 끝 점을 거울로 비춘 점이다(끝에서 곡선이 직선으로 빠진다).
         if ( index < 0 )
-            return _listControlPoint[0] * 2.0f - _listControlPoint[1];
+            return _controlPoints[0] * 2.0f - _controlPoints[1];
         if ( index >= count )
-            return _listControlPoint[static_cast<size_t>( count - 1 )] * 2.0f - _listControlPoint[static_cast<size_t>( count - 2 )];
-        return _listControlPoint[static_cast<size_t>( index )];
+            return _controlPoints[static_cast<size_t>( count - 1 )] * 2.0f - _controlPoints[static_cast<size_t>( count - 2 )];
+        return _controlPoints[static_cast<size_t>( index )];
     }
 
     void SplinePath::splitParameter( float32 parameter, int32& outSegment, float32& outT ) const
@@ -191,11 +191,11 @@ namespace sw
 
     float32 SplinePath::findParameterAtDistance( float32 wrappedDistance ) const
     {
-        const ArcLengthSpan span      = ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, wrappedDistance, _length, _bClosed == SW_TRUE );
-        const float32       fromParam = _listTablePoint[span._index]._parameter;
+        const ArcLengthSpan span      = ArcLengthSpan::findSpan( _tablePoints, &TablePoint::_distance, wrappedDistance, _length, _bClosed == SW_TRUE );
+        const float32       fromParam = _tablePoints[span._index]._parameter;
         // 닫힌 곡선의 마지막 구간은 첫 점(매개변수 0)이 아니라 한 바퀴 끝(구간 수)으로 간다.
         const bool    bClosingSpan = span._nextIndex == 0 && span._index != 0;
-        const float32 toParam      = bClosingSpan ? static_cast<float32>( _segmentCount ) : _listTablePoint[span._nextIndex]._parameter;
+        const float32 toParam      = bClosingSpan ? static_cast<float32>( _segmentCount ) : _tablePoints[span._nextIndex]._parameter;
         return fromParam + ( toParam - fromParam ) * span._alpha;
     }
 
@@ -241,7 +241,7 @@ namespace sw
     {
         if ( isValid() == false )
             return 0;
-        const uint32 tableCount = static_cast<uint32>( _listTablePoint.size() );
+        const uint32 tableCount = static_cast<uint32>( _tablePoints.size() );
         return _bClosed == SW_TRUE ? tableCount : tableCount - 1;
     }
 
@@ -251,9 +251,9 @@ namespace sw
         if ( span >= getTableSpanCount() )
             return result;
         const size_t      index    = static_cast<size_t>( span );
-        const bool        bClosing = index + 1 == _listTablePoint.size(); // 닫힌 곡선의 마지막 구간은 첫 점으로 가고 끝 거리는 한 바퀴, 끝 매개변수는 구간 수다
-        const TablePoint& from     = _listTablePoint[index];
-        const TablePoint& to       = _listTablePoint[bClosing ? 0 : index + 1];
+        const bool        bClosing = index + 1 == _tablePoints.size(); // 닫힌 곡선의 마지막 구간은 첫 점으로 가고 끝 거리는 한 바퀴, 끝 매개변수는 구간 수다
+        const TablePoint& from     = _tablePoints[index];
+        const TablePoint& to       = _tablePoints[bClosing ? 0 : index + 1];
         const float32     toDist   = bClosing ? _length : to._distance;
         const float32     toParam  = bClosing ? static_cast<float32>( _segmentCount ) : to._parameter;
         // 수평으로 재면 y 를 0 으로 둔 것과 같다. 자리는 늘 3 차원 현 위의 점이다.
@@ -295,7 +295,7 @@ namespace sw
         // 힌트 거리의 구간에서 앞뒤로 범위만큼 본다. 표본 간격이 고르지 않아도 거리로 센다.
         const int32      spanCount = static_cast<int32>( getTableSpanCount() );
         const float32    hint      = wrapDistance( hintDistance );
-        const int32      center    = static_cast<int32>( ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, hint, _length, isClosed() )._index );
+        const int32      center    = static_cast<int32>( ArcLengthSpan::findSpan( _tablePoints, &TablePoint::_distance, hint, _length, isClosed() )._index );
         SplineProjection best      = projectOnSpan( point, static_cast<uint32>( MathUtil::min( center, spanCount - 1 ) ), true );
         bool             bFound    = false;
         // 구간 시작 거리는 단조라 힌트와의 간격도 단조다 — 범위 안의 걸음은 이어진 한 토막이다. 전체 표를 훑지 않고 그 토막의 끝만 찾는다.
@@ -306,7 +306,7 @@ namespace sw
         };
         const auto computeGap = [&]( int32 span )
         {
-            float32 gap = _listTablePoint[static_cast<size_t>( span )]._distance - hint;
+            float32 gap = _tablePoints[static_cast<size_t>( span )]._distance - hint;
             if ( isClosed() )
             {
                 gap = wrapDistance( gap );
@@ -347,9 +347,9 @@ namespace sw
         if ( isValid() == false )
             return result;
         const float32       wrapped = wrapDistance( distance );
-        const ArcLengthSpan span    = ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, wrapped, _length, isClosed() );
-        const TablePoint&   from    = _listTablePoint[span._index];
-        const TablePoint&   to      = _listTablePoint[span._nextIndex];
+        const ArcLengthSpan span    = ArcLengthSpan::findSpan( _tablePoints, &TablePoint::_distance, wrapped, _length, isClosed() );
+        const TablePoint&   from    = _tablePoints[span._index];
+        const TablePoint&   to      = _tablePoints[span._nextIndex];
         result._span                = static_cast<uint32>( span._index );
         result._spanAlpha           = span._alpha;
         result._distance            = wrapped;
@@ -358,9 +358,9 @@ namespace sw
         return result;
     }
 
-    void SplinePath::sampleUniform( float32 spacing, vector<SplineSample>& outListSample ) const
+    void SplinePath::sampleUniform( float32 spacing, vector<SplineSample>& outSamples ) const
     {
-        outListSample.clear();
+        outSamples.clear();
         const bool bCannotSample = isValid() == false || MathUtil::isFinite( spacing ) == false || spacing <= 0.0f || _length <= 0.0f;
         if ( bCannotSample )
             return;
@@ -368,16 +368,16 @@ namespace sw
         if ( stepCount64 >= kMaxSampleCount )
             return;
         const int32 stepCount = static_cast<int32>( stepCount64 );
-        outListSample.reserve( static_cast<size_t>( stepCount ) + 2 );
+        outSamples.reserve( static_cast<size_t>( stepCount ) + 2 );
         for ( int32 stepIndex = 0; stepIndex <= stepCount; ++stepIndex )
         {
             const float32 distance = static_cast<float32>( stepIndex ) * spacing;
             if ( _bClosed == SW_TRUE && distance >= _length )
                 break;
-            outListSample.push_back( sampleAtDistance( distance ) );
+            outSamples.push_back( sampleAtDistance( distance ) );
         }
-        const bool bNeedsEnd = _bClosed == SW_FALSE && ( outListSample.empty() || _length - outListSample.back()._distance > spacing * MathUtil::kCoarseEpsilon );
+        const bool bNeedsEnd = _bClosed == SW_FALSE && ( outSamples.empty() || _length - outSamples.back()._distance > spacing * MathUtil::kCoarseEpsilon );
         if ( bNeedsEnd )
-            outListSample.push_back( sampleAtDistance( _length ) );
+            outSamples.push_back( sampleAtDistance( _length ) );
     }
 } // namespace sw

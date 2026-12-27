@@ -57,7 +57,7 @@ namespace sw
         FUNCTION( Watch = "Estate.Stock", Tooltip = "Count of the item named by key over all warehouses" )
         int32 findStock( const hashed_string& item ) const;
         FUNCTION( Watch = "Estate.Shipments", Tooltip = "Shipments on the road" )
-        int32 getShipmentCount() const { return static_cast<int32>( _state._listShipment.size() ); }
+        int32 getShipmentCount() const { return static_cast<int32>( _state._shipments.size() ); }
         FUNCTION( Watch = "Estate.Affinity", Tooltip = "Affinity with the person named by key" )
         int32 findAffinity( const hashed_string& person ) const { return _state.getAffinity( person ); }
         FUNCTION( Watch = "Estate.Knows", Tooltip = "1 when the topic named by key is known" )

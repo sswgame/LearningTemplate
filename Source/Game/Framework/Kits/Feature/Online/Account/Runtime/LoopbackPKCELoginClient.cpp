@@ -28,8 +28,8 @@ namespace sw
             static void setPage( HTTPServerResponse& outResponse, int32 statusCode )
             {
                 outResponse._statusCode = statusCode;
-                outResponse._listHeader.push_back( HTTPHeader{ "Content-Type", "text/html; charset=utf-8" } );
-                outResponse._listHeader.push_back( HTTPHeader{ "Cache-Control", "no-store" } );
+                outResponse._headers.push_back( HTTPHeader{ "Content-Type", "text/html; charset=utf-8" } );
+                outResponse._headers.push_back( HTTPHeader{ "Cache-Control", "no-store" } );
                 const string_view page{ kDonePage };
                 outResponse._bodyBytes.assign( reinterpret_cast<const uint8*>( page.data() ), reinterpret_cast<const uint8*>( page.data() ) + page.size() );
             }
@@ -39,8 +39,8 @@ namespace sw
     LoopbackPKCELoginClient::LoopbackPKCELoginClient( const IClock& clock )
         : _redirectServer{ clock }
         , _httpClient{ clock }
-        , _listProviderSettings{}
-        , _listPending{}
+        , _providerSettingsList{}
+        , _pendingList{}
         , _exchangeTable{}
         , _resultBuffer{}
         , _pProvider{ nullptr }
@@ -56,13 +56,13 @@ namespace sw
 
     bool LoopbackPKCELoginClient::initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                               const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                              const vector<PKCELoginProviderDesc>& listProviderSettings, Duration redirectRequestTimeout )
+                                              const vector<PKCELoginProviderDesc>& providerSettingsList, Duration redirectRequestTimeout )
     {
         if ( pProvider == nullptr || pBrowser == nullptr )
             return false;
         _pProvider            = pProvider;
         _pBrowser             = pBrowser;
-        _listProviderSettings = listProviderSettings;
+        _providerSettingsList = providerSettingsList;
         HTTPServerDesc serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
         serverSettings._requestTimeout = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPKCELoginClient::onHTTPRequest, this ) ) == false )
@@ -73,11 +73,11 @@ namespace sw
 
     void LoopbackPKCELoginClient::shutdown()
     {
-        for ( PendingLogin& pending : _listPending )
+        for ( PendingLogin& pending : _pendingList )
         {
             finish( pending, false, true, "client shut down", SecretBuffer{} );
         }
-        _listPending.clear();
+        _pendingList.clear();
         _exchangeTable.cancelAll();
         _redirectServer.shutdown();
         _httpClient.shutdown();
@@ -94,26 +94,26 @@ namespace sw
         const PKCELoginProviderDesc* pSettings = findSettings( provider );
         const bool                   bSecrets  = pSettings != nullptr && tryMakeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
                                                  tryMakeRandomText( Internal::kStateBytes, pending._state );
-        uint8                        arrChallenge[NetSecurityConstant::kSHA256Size];
+        uint8                        challenges[NetSecurityConstant::kSHA256Size];
         const bool                   bChallenge = bSecrets && _pProvider->tryComputeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
-                                                                                            static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
+                                                                                            static_cast<int32>( pending._codeVerifier.size() ), challenges );
         if ( bChallenge == false )
         {
             finish( pending, false, false, pSettings == nullptr ? "unknown provider" : "could not make PKCE secrets", SecretBuffer{} );
             return requestID;
         }
-        vector<HTTPHeader> listQuery;
-        listQuery.push_back( HTTPHeader{ "response_type", "code" } );
-        listQuery.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
-        listQuery.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
-        listQuery.push_back( HTTPHeader{ "scope", pSettings->_scope } );
-        listQuery.push_back( HTTPHeader{ "state", string( pending._state.reveal() ) } );
-        listQuery.push_back( HTTPHeader{ "nonce", string( pending._nonce.reveal() ) } );
-        listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( arrChallenge, sizeof( arrChallenge ), Base64Alphabet::URLSafe ) } );
-        listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
+        vector<HTTPHeader> queries;
+        queries.push_back( HTTPHeader{ "response_type", "code" } );
+        queries.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
+        queries.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
+        queries.push_back( HTTPHeader{ "scope", pSettings->_scope } );
+        queries.push_back( HTTPHeader{ "state", string( pending._state.reveal() ) } );
+        queries.push_back( HTTPHeader{ "nonce", string( pending._nonce.reveal() ) } );
+        queries.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( challenges, sizeof( challenges ), Base64Alphabet::URLSafe ) } );
+        queries.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
         const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
         SecretBuffer query;
-        HTTPHeader::encodeForm( listQuery, query );
+        HTTPHeader::encodeForm( queries, query );
         StringBuilder<constant::buffer::kMax2048> url; // 브라우저에 넘기는 주소다 — 값(state · nonce · 챌린지)은 이미 주소창에 보인다
         url.appendFormat( "%#%#%#", pSettings->_authorizationURL, bHasQuery ? "&" : "?", query.view() );
         if ( _pBrowser->openURL( url.view() ) == false )
@@ -122,7 +122,7 @@ namespace sw
             return requestID;
         }
         pending._deadline = now + pSettings->_timeout;
-        _listPending.push_back( std::move( pending ) );
+        _pendingList.push_back( std::move( pending ) );
         return requestID;
     }
 
@@ -130,23 +130,23 @@ namespace sw
     {
         _redirectServer.update();
         _httpClient.update();
-        vector<HTTPClientResponse> listResponse;
-        (void)_httpClient.pollResponses( listResponse );
-        for ( const HTTPClientResponse& response : listResponse )
+        vector<HTTPClientResponse> responses;
+        (void)_httpClient.pollResponses( responses );
+        for ( const HTTPClientResponse& response : responses )
         {
             (void)_exchangeTable.answer( response._requestID, response );
         }
-        const vector<PendingLogin> listTimedOut = VectorUtil::extractIf( _listPending, [now]( const PendingLogin& pending )
+        const vector<PendingLogin> timedOutList = VectorUtil::extractIf( _pendingList, [now]( const PendingLogin& pending )
         { return now >= pending._deadline; } );
-        for ( const PendingLogin& pending : listTimedOut )
+        for ( const PendingLogin& pending : timedOutList )
         {
             finish( pending, false, true, "sign-in timed out", SecretBuffer{} );
         }
     }
 
-    int32 LoopbackPKCELoginClient::pollResults( vector<PlatformLoginClientResult>& outListResult )
+    int32 LoopbackPKCELoginClient::pollResults( vector<PlatformLoginClientResult>& outResults )
     {
-        return static_cast<int32>( _resultBuffer.takeAll( outListResult ) );
+        return static_cast<int32>( _resultBuffer.takeAll( outResults ) );
     }
 
     void LoopbackPKCELoginClient::onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
@@ -159,7 +159,7 @@ namespace sw
         }
         const HTTPHeader* pState = request.findQuery( "state" );
         PendingLogin*     pFound = nullptr;
-        for ( PendingLogin& pending : _listPending )
+        for ( PendingLogin& pending : _pendingList )
         {
             const bool bMatchingPending = pState != nullptr && pending._state.isEqual( pState->_value );
             if ( bMatchingPending )
@@ -172,7 +172,7 @@ namespace sw
             return;
         }
         PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)
-        VectorUtil::removeAt( _listPending, static_cast<size_t>( pFound - _listPending.data() ) );
+        VectorUtil::removeAt( _pendingList, static_cast<size_t>( pFound - _pendingList.data() ) );
         Internal::setPage( outResponse, HTTPConstant::kStatusOk );
         const HTTPHeader*            pError       = request.findQuery( "error" );
         const HTTPHeader*            pCode        = request.findQuery( "code" );
@@ -189,24 +189,24 @@ namespace sw
             finish( login, false, bDenied, reason.view(), SecretBuffer{} );
             return;
         }
-        vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
-        listForm.push_back( HTTPHeader{ "code", pCode->_value } );
-        listForm.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
-        listForm.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
-        listForm.push_back( HTTPHeader{ "code_verifier", string( login._codeVerifier.reveal() ) } );
+        vector<HTTPHeader> forms;
+        forms.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
+        forms.push_back( HTTPHeader{ "code", pCode->_value } );
+        forms.push_back( HTTPHeader{ "redirect_uri", makeRedirectURI() } );
+        forms.push_back( HTTPHeader{ "client_id", pSettings->_clientID } );
+        forms.push_back( HTTPHeader{ "code_verifier", string( login._codeVerifier.reveal() ) } );
         HTTPClientRequest tokenRequest;
         tokenRequest._method = HTTPMethod::Post;
         tokenRequest._url    = pSettings->_tokenURL;
-        HTTPHeader::encodeForm( listForm, tokenRequest._bodyBytes );
-        for ( HTTPHeader& field : listForm )
+        HTTPHeader::encodeForm( forms, tokenRequest._bodyBytes );
+        for ( HTTPHeader& field : forms )
         {
             StringUtil::wipeSecret( field._value ); // 인가 코드 · code_verifier 의 평문 사본이다
         }
         login._codeVerifier.secureZero(); // 완료 람다는 nonce 만 쓴다
         login._state.secureZero();
-        tokenRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
-        tokenRequest._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        tokenRequest._headers.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
+        tokenRequest._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
         (void)_exchangeTable.track( _httpClient.submitRequest( tokenRequest ), 0, [this, login]( const HTTPClientResponse& response, PendingRequestEndReason end )
         {
             if ( end == PendingRequestEndReason::Answered )
@@ -242,7 +242,7 @@ namespace sw
 
     const PKCELoginProviderDesc* LoopbackPKCELoginClient::findSettings( string_view provider ) const
     {
-        return VectorUtil::findBy<&PKCELoginProviderDesc::_provider>( _listProviderSettings, provider );
+        return VectorUtil::findBy<&PKCELoginProviderDesc::_provider>( _providerSettingsList, provider );
     }
 
     bool LoopbackPKCELoginClient::tryMakeRandomText( int32 byteCount, SecretText& outText )

@@ -15,6 +15,6 @@ namespace sw::fixture
         PROPERTY( Replicated )
         int32 _health{};
         PROPERTY( Replicated )
-        vector<int32> _listItem;
+        vector<int32> _itemList;
     };
 } // namespace sw::fixture

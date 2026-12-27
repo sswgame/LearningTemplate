@@ -33,8 +33,8 @@ namespace
 
     struct FakeAdminProviderTestUtil
     {
-        static constexpr const utf8* kAuditField    = "_listAudit";    ///< `FakeAdminProvider` 의 `PROPERTY( Transient )` 칸
-        static constexpr const utf8* kRecordedField = "_listRecorded"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kAuditField    = "_audits";    ///< `FakeAdminProvider` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kRecordedField = "_recordedList"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
 
         static const vector<ServiceAuditEntry>& getAuditLog( const FakeAdminProvider& provider ) { return test::ReflectedFieldRead::readReference<vector<ServiceAuditEntry>>( provider, kAuditField ); }
         /** @brief 멱등 키로 이미 처리한 응답의 수입니다. */
@@ -76,7 +76,7 @@ namespace
         static int64 findGold( const FakeAdminProvider& provider )
         {
             const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
-            for ( const LedgerBalance& balance : pAccount->_listBalance )
+            for ( const LedgerBalance& balance : pAccount->_balances )
             {
                 if ( balance._assetID.getText() == "cur.gold" )
                     return balance._amount;
@@ -95,7 +95,7 @@ SW_TEST_CASE( FakeAdminProviderTest, LookupFindsByIDOrNameAndReportsUnknown )
     provider.sendCommand( AdminMethod::LookupAccount::kID, request, NetIdempotencyKey{}, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
     SW_REQUIRE_TRUE( recorder._last._reply._result == AdminResult::Ok );
     SW_EXPECT_EQUAL( string( "Player One" ), recorder._last._reply._identity._displayName );
-    SW_EXPECT_EQUAL( size_t( 1 ), recorder._last._reply._listBalance.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), recorder._last._reply._balances.size() );
 
     AdminRequest byName;
     byName._displayName = "Player Two";
@@ -183,7 +183,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AssetIDFollowsTheServerRule )
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ).hasError( OnlineError::kInvalidRequest ) );
     request._assetID = sw::LedgerAssetID::parseOrEmpty( "cur.silver" );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, request ) == AdminResult::Ok ); // 없던 자산의 줄이 생긴다
-    SW_EXPECT_EQUAL( size_t( 2 ), provider.findAccount( FakeAdminProvider::kSeedPlayerID )->_listBalance.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), provider.findAccount( FakeAdminProvider::kSeedPlayerID )->_balances.size() );
 }
 
 /** @brief 같은 키로 다시 보내면 처음 답을 돌려주고 다시 적용하지 않는다. 키가 없으면 새로 만들고, 실패한 명령은 기록하지 않아 고쳐 다시 보낼 수 있다. */
@@ -214,12 +214,12 @@ SW_TEST_CASE( FakeAdminProviderTest, SanctionRules )
     provider.setActingRole( AdminRole::Super );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
     const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
-    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
+    SW_EXPECT_TRUE( pAccount->_sanction._untilArray[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
 
     AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 0 } );
     lift._reasonCode  = "";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, lift ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionType::Ban] == UnixMilliseconds{} );
+    SW_EXPECT_TRUE( pAccount->_sanction._untilArray[ServiceSanctionType::Ban] == UnixMilliseconds{} );
     SW_EXPECT_EQUAL( string( "gm.notice" ), pAccount->_sanction._reasonCode ); // 결함: 사유 없는 해제가 앞의 사유를 지웠다(서버는 남긴다)
 
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ -1 } ) ).hasError( OnlineError::kInvalidRequest ) );
@@ -238,27 +238,27 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
     other._accountID   = FakeAdminProvider::kSeedOtherID;
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, other ) == AdminResult::Ok );
 
-    const vector<ServiceAuditEntry>& listAudit = FakeAdminProviderTestUtil::getAuditLog( provider );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listAudit.size() );
-    SW_EXPECT_EQUAL( string( "admin.adjust" ), listAudit[0]._action );
-    SW_EXPECT_EQUAL( string( "100" ), listAudit[0]._before );
-    SW_EXPECT_EQUAL( string( "105" ), listAudit[0]._after );
-    SW_EXPECT_EQUAL( string( "ticket" ), listAudit[0]._memo );
-    SW_EXPECT_EQUAL( kNow.count(), listAudit[0]._time.count() );
-    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 10 ) ).count(), listAudit[1]._time.count() );
+    const vector<ServiceAuditEntry>& audits = FakeAdminProviderTestUtil::getAuditLog( provider );
+    SW_REQUIRE_EQUAL( size_t( 3 ), audits.size() );
+    SW_EXPECT_EQUAL( string( "admin.adjust" ), audits[0]._action );
+    SW_EXPECT_EQUAL( string( "100" ), audits[0]._before );
+    SW_EXPECT_EQUAL( string( "105" ), audits[0]._after );
+    SW_EXPECT_EQUAL( string( "ticket" ), audits[0]._memo );
+    SW_EXPECT_EQUAL( kNow.count(), audits[0]._time.count() );
+    SW_EXPECT_EQUAL( ( kNow + Duration::fromMilliseconds( 10 ) ).count(), audits[1]._time.count() );
 
     ReplyRecorder recorder;
-    AdminRequest  listAll;
-    listAll._maxCount = 2;
-    provider.sendCommand( AdminMethod::ListAudit::kID, listAll, NetIdempotencyKey{}, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
-    SW_REQUIRE_EQUAL( size_t( 2 ), recorder._last._reply._listAudit.size() );
-    SW_EXPECT_EQUAL( string( "admin.adjust" ), recorder._last._reply._listAudit[0]._action ); // 최근 것
-    SW_EXPECT_EQUAL( string( "admin.sanction" ), recorder._last._reply._listAudit[1]._action );
+    AdminRequest  allList;
+    allList._maxCount = 2;
+    provider.sendCommand( AdminMethod::ListAudit::kID, allList, NetIdempotencyKey{}, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), recorder._last._reply._audits.size() );
+    SW_EXPECT_EQUAL( string( "admin.adjust" ), recorder._last._reply._audits[0]._action ); // 최근 것
+    SW_EXPECT_EQUAL( string( "admin.sanction" ), recorder._last._reply._audits[1]._action );
 
     AdminRequest byAccount;
     byAccount._subject = "acct.0000000000000101/";
     provider.sendCommand( AdminMethod::ListAudit::kID, byAccount, NetIdempotencyKey{}, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &ReplyRecorder::onReply, &recorder ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), recorder._last._reply._listAudit.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), recorder._last._reply._audits.size() );
 }
 
 /** @brief 메모리 제공자가 처리하지 않는 명령은 있는 척하지 않는다. */

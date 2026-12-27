@@ -2,7 +2,7 @@
  * @file FramePostProcessMaterials.h
  * @brief 후처리 머티리얼의 렌더 스레드 쪽 준비입니다 — 머티리얼마다의 원소 버퍼(g_SwMaterials 원소 하나)와 패스 자리마다의 PSO 를 셋업에서 만들어 뷰에 둡니다.
  * @details 흐름: 게임 스레드(`PostProcessMaterialManager`)가 블렌더블을 머티리얼 사본으로 풀어 뷰 설정에 싣고 → 셋업(`prepareView`, 뷰마다 프레임에 한 번)이 PSO 와 버퍼를 맞춰
- *          `FrameViewTarget::_listPostProcessMaterialPass` 에 두고 → PostProcessMaterial 패스(`executePostProcessMaterialPass`(PostProcessMaterialPassExecutor.cpp))가 그린다.
+ *          `FrameViewTarget::_postProcessMaterialPasses` 에 두고 → PostProcessMaterial 패스(`executePostProcessMaterialPass`(PostProcessMaterialPassExecutor.cpp))가 그린다.
  *          버퍼 생성 · bindless 등록은 기록 중에 할 수 없어(패스가 병렬로 기록된다) 셋업에서 한다. 언리얼 `AddPostProcessMaterialPass` 의 머티리얼 셰이더 · 파라미터 준비 자리다.
  */
 #pragma once
@@ -38,15 +38,15 @@ namespace sw
         FramePostProcessMaterials& operator=( const FramePostProcessMaterials& ) = delete;
 
         /**
-         * @brief (셋업) @p view 가 이번 프레임에 그릴 후처리 머티리얼의 PSO · 원소 버퍼를 맞춰 `_listPostProcessMaterialPass` 에 둡니다(설정 `_listPostProcessMaterial` 과 같은 차례).
+         * @brief (셋업) @p view 가 이번 프레임에 그릴 후처리 머티리얼의 PSO · 원소 버퍼를 맞춰 `_postProcessMaterialPasses` 에 둡니다(설정 `_postProcessMaterials` 과 같은 차례).
          * @details 파이프라인에 그 자리의 PostProcessMaterial 패스가 없는 블렌더블은 오류를 남기고 싣지 않는다(그릴 패스가 없다). PSO 를 만들지 못한 머티리얼은 PSO 0 으로 실려 그 그리기만 빠진다(이유는 PSO 관리자가 남겼다).
          */
         void prepareView( const RHIUploadPhase& phase, FrameViewTarget& view );
         /**
-         * @brief @p listDraw 의 @p drawIndex 번 그리기가 같은 자리 앞 머티리얼의 결과를 이어 읽는지입니다(앞에 PSO 가 있는 같은 자리 그리기가 있다).
+         * @brief @p draws 의 @p drawIndex 번 그리기가 같은 자리 앞 머티리얼의 결과를 이어 읽는지입니다(앞에 PSO 가 있는 같은 자리 그리기가 있다).
          * @details 톤맵 대체 자리는 잇지 않는다 — HDR 원본을 읽어 LDR 출력을 내므로 앞 결과(LDR)가 그 입력이 될 수 없다(언리얼도 대체 톤맵퍼는 하나다).
          */
-        [[nodiscard]] static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex );
+        [[nodiscard]] static bool isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& draws, size_t drawIndex );
         /** @brief 이번 프레임에 어느 뷰도 쓰지 않은 원소 버퍼를 놓습니다(프레임 끝). */
         void pruneUnused();
         /** @brief 원소 버퍼를 모두 놓습니다(디바이스가 바뀌거나 내려갈 때). 디바이스가 없으면 핸들만 잊는다. */
@@ -72,8 +72,8 @@ namespace sw
         IRHIDevice* const&                          _pDevice;
         const RenderPipelineAsset&                  _pipeline;
         FramePSOManager&                            _psoManager;
-        unordered_map<hashed_string, ElementBuffer> _mapElementBuffer;
+        unordered_map<hashed_string, ElementBuffer> _elementBufferMap;
         uint64                                      _frame;
-        vector<RHIPipelineStateDesc>                _listScratchWarmDesc; ///< `prepareView` 가 뷰마다 모으는 PSO 서술(데우기와 PSO 만들기가 함께 쓴다. 프레임마다 다시 채우고 용량이 남는다)
+        vector<RHIPipelineStateDesc>                _scratchWarmDescs; ///< `prepareView` 가 뷰마다 모으는 PSO 서술(데우기와 PSO 만들기가 함께 쓴다. 프레임마다 다시 채우고 용량이 남는다)
     };
 } // namespace sw

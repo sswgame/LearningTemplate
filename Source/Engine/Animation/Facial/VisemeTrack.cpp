@@ -53,23 +53,23 @@ namespace sw
             static constexpr Duration kOnsetWindowSeconds = Duration::fromMilliseconds( 10 );
 
             /** @brief 표본 [begin, end) 의 RMS 입니다. */
-            static float32 computeRangeRms( const vector<float32>& listSample, size_t begin, size_t end )
+            static float32 computeRangeRms( const vector<float32>& samples, size_t begin, size_t end )
             {
                 float64 energy = 0.0;
                 for ( size_t index = begin; index < end; ++index )
                 {
-                    energy += static_cast<float64>( listSample[index] ) * static_cast<float64>( listSample[index] );
+                    energy += static_cast<float64>( samples[index] ) * static_cast<float64>( samples[index] );
                 }
                 return static_cast<float32>( MathUtil::sqrt( energy / static_cast<float64>( MathUtil::max<size_t>( end - begin, 1u ) ) ) );
             }
 
             /** @brief 표본 [begin, end) 의 초당 영교차 수입니다(부호가 바뀐 이웃 쌍의 수). */
-            static float32 computeZeroCrossingHz( const vector<float32>& listSample, size_t begin, size_t end, uint32 sampleRate )
+            static float32 computeZeroCrossingHz( const vector<float32>& samples, size_t begin, size_t end, uint32 sampleRate )
             {
                 uint32 crossingCount = 0;
                 for ( size_t index = begin + 1; index < end; ++index )
                 {
-                    if ( ( listSample[index - 1] < 0.0f ) != ( listSample[index] < 0.0f ) )
+                    if ( ( samples[index - 1] < 0.0f ) != ( samples[index] < 0.0f ) )
                         ++crossingCount;
                 }
                 return end > begin ? static_cast<float32>( crossingCount ) * static_cast<float32>( sampleRate ) / static_cast<float32>( end - begin ) : 0.0f;
@@ -80,7 +80,7 @@ namespace sw
             {
                 if ( pAutocorrelation[0] <= 0.0 )
                     return false;
-                float64 arrPreviousCoefficient[kMaxLpcOrder + 1]{};
+                float64 previousCoefficients[kMaxLpcOrder + 1]{};
                 pOutCoefficient[0] = 1.0;
                 for ( uint32 index = 1; index <= order; ++index )
                 {
@@ -97,11 +97,11 @@ namespace sw
                     const float64 reflection = -accumulated / error;
                     for ( uint32 index = 0; index <= order; ++index )
                     {
-                        arrPreviousCoefficient[index] = pOutCoefficient[index];
+                        previousCoefficients[index] = pOutCoefficient[index];
                     }
                     for ( uint32 index = 1; index < step; ++index )
                     {
-                        pOutCoefficient[index] = arrPreviousCoefficient[index] + reflection * arrPreviousCoefficient[step - index];
+                        pOutCoefficient[index] = previousCoefficients[index] + reflection * previousCoefficients[step - index];
                     }
                     pOutCoefficient[step] = reflection;
                     error *= 1.0 - reflection * reflection;
@@ -171,13 +171,13 @@ namespace sw
              * @param outRiseBegin 가장 많이 오른 창의 시작입니다.
              * @return 가장 큰 오름 비율입니다.
              */
-            static float32 computeMaxOnsetRise( const vector<float32>& listSample, size_t begin, size_t end, size_t onsetSamples, float32 silenceRms, float32& inoutPreviousOnsetRms, size_t& outRiseBegin )
+            static float32 computeMaxOnsetRise( const vector<float32>& samples, size_t begin, size_t end, size_t onsetSamples, float32 silenceRms, float32& inoutPreviousOnsetRms, size_t& outRiseBegin )
             {
                 float32 maxOnsetRise = 0.0f;
                 outRiseBegin         = begin;
                 for ( size_t onsetBegin = begin; onsetBegin < end; onsetBegin += onsetSamples )
                 {
-                    const float32 onsetRms = computeRangeRms( listSample, onsetBegin, MathUtil::min( onsetBegin + onsetSamples, end ) );
+                    const float32 onsetRms = computeRangeRms( samples, onsetBegin, MathUtil::min( onsetBegin + onsetSamples, end ) );
                     const float32 rise     = onsetRms / MathUtil::max( inoutPreviousOnsetRms, silenceRms );
                     if ( rise > maxOnsetRise )
                     {
@@ -190,36 +190,36 @@ namespace sw
             }
 
             /**
-             * @brief 대역 형태(합 1)를 비즘 테이블과 코사인으로 비교해 첫 비즘(무음)을 뺀 비즘마다의 점수를 @p inoutListScore 에 채웁니다(날카로움으로 곱한다).
+             * @brief 대역 형태(합 1)를 비즘 테이블과 코사인으로 비교해 첫 비즘(무음)을 뺀 비즘마다의 점수를 @p inoutScores 에 채웁니다(날카로움으로 곱한다).
              *        포먼트가 있으면 모음 비즘에 포먼트 일치 점수를, 자음 단서가 맞으면 자음 점수를 더합니다.
              * @return 점수의 최댓값입니다(softmax 의 기준).
              */
-            static float32 computeVisemeScores( const LipSyncSettings& settings, const float32 ( &arrShape )[3], float32 shapeLength, bool bHasFormants, const float2& formantHz, bool bPlosive,
-                                                bool bFricative, vector<float32>& inoutListScore )
+            static float32 computeVisemeScores( const LipSyncSettings& settings, const float32 ( &shapes )[3], float32 shapeLength, bool bHasFormants, const float2& formantHz, bool bPlosive,
+                                                bool bFricative, vector<float32>& inoutScores )
             {
-                const uint32 visemeCount = static_cast<uint32>( settings._listViseme.size() );
+                const uint32 visemeCount = static_cast<uint32>( settings._visemes.size() );
                 float32      maxScore    = -MathUtil::kMaxFloat;
                 for ( uint32 visemeIndex = 1; visemeIndex < visemeCount; ++visemeIndex )
                 {
-                    const float3& band          = settings._listViseme[visemeIndex]._bandShape;
+                    const float3& band          = settings._visemes[visemeIndex]._bandShape;
                     const float32 profileLength = MathUtil::sqrt( band._x * band._x + band._y * band._y + band._z * band._z );
                     const float32 cosine        = ( shapeLength > 0.0f && profileLength > 0.0f )
-                                                    ? ( arrShape[0] * band._x + arrShape[1] * band._y + arrShape[2] * band._z ) / ( shapeLength * profileLength )
+                                                    ? ( shapes[0] * band._x + shapes[1] * band._y + shapes[2] * band._z ) / ( shapeLength * profileLength )
                                                     : 0.0f;
-                    inoutListScore[visemeIndex] = cosine * settings._sharpness;
-                    const LipSyncViseme& viseme = settings._listViseme[visemeIndex];
+                    inoutScores[visemeIndex]    = cosine * settings._sharpness;
+                    const LipSyncViseme& viseme = settings._visemes[visemeIndex];
                     if ( bHasFormants && viseme.isVowel() )
                     {
                         // 포먼트마다 상대 거리 — 1 이면 두 배 · 절반만큼 어긋남. 맞을수록 1 에 가까운 점수를 더한다.
                         const float32 firstOffset  = ( formantHz._x - viseme._formantHz._x ) / viseme._formantHz._x;
                         const float32 secondOffset = ( formantHz._y - viseme._formantHz._y ) / viseme._formantHz._y;
                         const float32 distance     = MathUtil::sqrt( firstOffset * firstOffset + secondOffset * secondOffset );
-                        inoutListScore[visemeIndex] += settings._formantWeight * ( 1.0f - MathUtil::min( distance, 1.0f ) );
+                        inoutScores[visemeIndex] += settings._formantWeight * ( 1.0f - MathUtil::min( distance, 1.0f ) );
                     }
                     const bool bConsonantCue = ( viseme._consonant == LipSyncConsonant::Plosive && bPlosive ) || ( viseme._consonant == LipSyncConsonant::Fricative && bFricative );
                     if ( bConsonantCue )
-                        inoutListScore[visemeIndex] += settings._consonantWeight;
-                    maxScore = MathUtil::max( maxScore, inoutListScore[visemeIndex] );
+                        inoutScores[visemeIndex] += settings._consonantWeight;
+                    maxScore = MathUtil::max( maxScore, inoutScores[visemeIndex] );
                 }
                 return maxScore;
             }
@@ -243,28 +243,28 @@ namespace sw
             context.addError( "LipSync.LipSyncSettingsFrameRate", "_frameRate must be positive and _fullRms above _silenceRms" );
             return;
         }
-        const float2      arrBandHz[3]{ _lowBandHz, _midBandHz, _highBandHz };
-        const utf8* const arrBandName[3]{ "_lowBandHz", "_midBandHz", "_highBandHz" };
+        const float2      bandHzArray[3]{ _lowBandHz, _midBandHz, _highBandHz };
+        const utf8* const bandNames[3]{ "_lowBandHz", "_midBandHz", "_highBandHz" };
         for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
         {
-            const float2& band = arrBandHz[bandIndex];
+            const float2& band = bandHzArray[bandIndex];
             if ( band._x <= 0.0f || band._y <= band._x )
             {
-                context.addError( "LipSync.LipSyncSettingsMust", "%# must be \"low,high\" Hz with 0 < low < high", arrBandName[bandIndex] );
+                context.addError( "LipSync.LipSyncSettingsMust", "%# must be \"low,high\" Hz with 0 < low < high", bandNames[bandIndex] );
                 return;
             }
         }
-        if ( _listViseme.size() < 2 )
+        if ( _visemes.size() < 2 )
         {
-            context.addError( "LipSync.LipSyncSettingsListViseme", "_listViseme needs at least two visemes (the first one is silence)" );
+            context.addError( "LipSync.LipSyncSettingsListViseme", "_visemes needs at least two visemes (the first one is silence)" );
             return;
         }
-        unordered_set<hashed_string> uniqueSeen;
-        uniqueSeen.reserve( _listViseme.size() );
-        for ( size_t visemeIndex = 0; visemeIndex < _listViseme.size(); ++visemeIndex )
+        unordered_set<hashed_string> seenSet;
+        seenSet.reserve( _visemes.size() );
+        for ( size_t visemeIndex = 0; visemeIndex < _visemes.size(); ++visemeIndex )
         {
-            const LipSyncViseme& viseme = _listViseme[visemeIndex];
-            if ( viseme._name.empty() || uniqueSeen.insert( viseme._name ).second == false )
+            const LipSyncViseme& viseme = _visemes[visemeIndex];
+            if ( viseme._name.empty() || seenSet.insert( viseme._name ).second == false )
             {
                 context.addError( "LipSync.LipSyncSettingsViseme", "viseme %# needs a unique, non-empty _name", visemeIndex );
                 return;
@@ -299,14 +299,14 @@ namespace sw
 
     optional<uint32> LipSyncSettings::findVisemeIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&LipSyncViseme::_name, uint32>( _listViseme, name );
+        return VectorUtil::findIndexBy<&LipSyncViseme::_name, uint32>( _visemes, name );
     }
 
-    void VisemeTrack::sample( float32 time, vector<float32>& outListWeight ) const
+    void VisemeTrack::sample( float32 time, vector<float32>& outWeights ) const
     {
         const uint32 visemeCount = getVisemeCount();
         const uint32 frameCount  = getFrameCount();
-        outListWeight.assign( visemeCount, 0.0f );
+        outWeights.assign( visemeCount, 0.0f );
         if ( frameCount == 0 || time < 0.0f )
             return;
         const float32 position = time * _frameRate;
@@ -317,9 +317,9 @@ namespace sw
         const float32 alpha  = position - static_cast<float32>( first );
         for ( uint32 visemeIndex = 0; visemeIndex < visemeCount; ++visemeIndex )
         {
-            const float32 from         = _listWeight[static_cast<size_t>( first ) * visemeCount + visemeIndex];
-            const float32 to           = _listWeight[static_cast<size_t>( second ) * visemeCount + visemeIndex];
-            outListWeight[visemeIndex] = from + ( to - from ) * alpha;
+            const float32 from      = _weights[static_cast<size_t>( first ) * visemeCount + visemeIndex];
+            const float32 to        = _weights[static_cast<size_t>( second ) * visemeCount + visemeIndex];
+            outWeights[visemeIndex] = from + ( to - from ) * alpha;
         }
     }
 
@@ -334,9 +334,9 @@ namespace sw
         const auto [params, bRead] = XMLFields::readProperties<VisemeTrackRootParams>( root, context );
         if ( bRead == false )
             return false;
-        if ( params._listViseme.empty() )
+        if ( params._visemes.empty() )
         {
-            context.addError( "LipSync.VisemeTrackNeedsLists", "the viseme track needs _listViseme (not empty) and _listFrame" );
+            context.addError( "LipSync.VisemeTrackNeedsLists", "the viseme track needs _visemes (not empty) and _frames" );
             return false;
         }
         if ( params._frameRate <= 0.0f )
@@ -345,18 +345,18 @@ namespace sw
             return false;
         }
         VisemeTrack staged;
-        staged._frameRate  = params._frameRate;
-        staged._listViseme = params._listViseme;
-        staged._listWeight.reserve( params._listFrame.size() * params._listViseme.size() );
-        for ( size_t frameIndex = 0; frameIndex < params._listFrame.size(); ++frameIndex )
+        staged._frameRate = params._frameRate;
+        staged._visemes   = params._visemes;
+        staged._weights.reserve( params._frames.size() * params._visemes.size() );
+        for ( size_t frameIndex = 0; frameIndex < params._frames.size(); ++frameIndex )
         {
-            const vector<float32>& listWeight = params._listFrame[frameIndex]._listWeight;
-            if ( listWeight.size() != params._listViseme.size() )
+            const vector<float32>& weights = params._frames[frameIndex]._weights;
+            if ( weights.size() != params._visemes.size() )
             {
                 context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
                 return false;
             }
-            staged._listWeight.insert( staged._listWeight.end(), listWeight.begin(), listWeight.end() );
+            staged._weights.insert( staged._weights.end(), weights.begin(), weights.end() );
         }
         *this = std::move( staged );
         return true;
@@ -371,18 +371,18 @@ namespace sw
     {
         VisemeTrackRootParams params;
         params._frameRate        = _frameRate;
-        params._listViseme       = _listViseme;
+        params._visemes          = _visemes;
         const uint32 visemeCount = getVisemeCount();
-        params._listFrame.resize( getFrameCount() );
+        params._frames.resize( getFrameCount() );
         for ( uint32 frameIndex = 0; frameIndex < getFrameCount(); ++frameIndex )
         {
             // 소수 셋째 자리로 줄인다. 파일이 짧아지고 비교가 안정된다(가중치 정밀도로는 충분하다).
-            vector<float32>& listWeight = params._listFrame[frameIndex]._listWeight;
-            listWeight.reserve( visemeCount );
+            vector<float32>& weights = params._frames[frameIndex]._weights;
+            weights.reserve( visemeCount );
             for ( uint32 visemeIndex = 0; visemeIndex < visemeCount; ++visemeIndex )
             {
-                const float32 weight = _listWeight[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
-                listWeight.push_back( MathUtil::round( weight * VisemeTrackInternal::kWeightTextScale ) / VisemeTrackInternal::kWeightTextScale );
+                const float32 weight = _weights[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
+                weights.push_back( MathUtil::round( weight * VisemeTrackInternal::kWeightTextScale ) / VisemeTrackInternal::kWeightTextScale );
             }
         }
         XMLDocument document;
@@ -409,18 +409,18 @@ namespace sw
         return MathUtil::saturate( ( rms - settings._silenceRms ) / MathUtil::max( settings._fullRms - settings._silenceRms, MathUtil::kEpsilon ) );
     }
 
-    float32 VisemeTrack::computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, Duration windowSeconds )
+    float32 VisemeTrack::computeRms( const vector<float32>& samples, uint32 sampleRate, float32 time, Duration windowSeconds )
     {
-        const bool bNoRmsWindow = listSample.empty() || sampleRate == 0 || time < 0.0f;
+        const bool bNoRmsWindow = samples.empty() || sampleRate == 0 || time < 0.0f;
         if ( bNoRmsWindow )
             return 0.0f;
         const size_t center = static_cast<size_t>( time * static_cast<float32>( sampleRate ) );
         const size_t half   = MathUtil::max<size_t>( static_cast<size_t>( windowSeconds.toSecondsFloat32() * 0.5f * static_cast<float32>( sampleRate ) ), 1u );
-        if ( center >= listSample.size() )
+        if ( center >= samples.size() )
             return 0.0f;
         const size_t begin = center > half ? center - half : 0u;
-        const size_t end   = MathUtil::min( center + half, listSample.size() );
-        return VisemeTrackInternal::computeRangeRms( listSample, begin, end );
+        const size_t end   = MathUtil::min( center + half, samples.size() );
+        return VisemeTrackInternal::computeRangeRms( samples, begin, end );
     }
 
     bool VisemeTrack::tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz )
@@ -435,7 +435,7 @@ namespace sw
         const uint32  order         = MathUtil::min( static_cast<uint32>( effectiveRate / VisemeTrackInternal::kLpcRatePerOrder ) + 2u, VisemeTrackInternal::kMaxLpcOrder );
         if ( count <= static_cast<size_t>( order ) * 2u )
             return false;
-        vector<float64> listFrame( count );
+        vector<float64> frames( count );
         float64         previous = 0.0;
         for ( size_t index = 0; index < count; ++index )
         {
@@ -449,136 +449,136 @@ namespace sw
             const float64 emphasized = value - static_cast<float64>( VisemeTrackInternal::kPreEmphasis ) * previous;
             previous                 = value;
             const float64 window     = VisemeTrackInternal::kWindowBase - VisemeTrackInternal::kWindowCosineScale * MathUtil::cos( 2.0 * MathUtil::kPi64 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) );
-            listFrame[index]         = emphasized * window;
+            frames[index]            = emphasized * window;
         }
-        float64 arrAutocorrelation[VisemeTrackInternal::kMaxLpcOrder + 1]{};
+        float64 autocorrelations[VisemeTrackInternal::kMaxLpcOrder + 1]{};
         for ( uint32 lag = 0; lag <= order; ++lag )
         {
             float64 sum = 0.0;
             for ( size_t index = lag; index < count; ++index )
             {
-                sum += listFrame[index] * listFrame[index - lag];
+                sum += frames[index] * frames[index - lag];
             }
-            arrAutocorrelation[lag] = sum;
+            autocorrelations[lag] = sum;
         }
-        float64 arrCoefficient[VisemeTrackInternal::kMaxLpcOrder + 1]{};
-        if ( VisemeTrackInternal::solveLpc( arrAutocorrelation, order, arrCoefficient ) == false )
+        float64 coefficients[VisemeTrackInternal::kMaxLpcOrder + 1]{};
+        if ( VisemeTrackInternal::solveLpc( autocorrelations, order, coefficients ) == false )
             return false;
 
         // 포락선을 훑어 가장 높은 봉우리 둘을 고르고 주파수 순으로 둔다 — 첫 둘을 고르면 배음 사이의 잔 봉우리에 속는다.
-        float64 arrPeakHz[2]{ 0.0, 0.0 };
-        float64 arrPeakHeight[2]{ 0.0, 0.0 };
-        float64 before  = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz - VisemeTrackInternal::kFormantStepHz ), effectiveRate );
-        float64 current = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz ), effectiveRate );
+        float64 peakHzArray[2]{ 0.0, 0.0 };
+        float64 peakHeights[2]{ 0.0, 0.0 };
+        float64 before  = VisemeTrackInternal::computeEnvelope( coefficients, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz - VisemeTrackInternal::kFormantStepHz ), effectiveRate );
+        float64 current = VisemeTrackInternal::computeEnvelope( coefficients, order, static_cast<float64>( VisemeTrackInternal::kFormantMinHz ), effectiveRate );
         for ( int32 hzIndex = 0; VisemeTrackInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * VisemeTrackInternal::kFormantStepHz < VisemeTrackInternal::kFormantMaxHz; ++hzIndex )
         {
             const float32 hz    = VisemeTrackInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * VisemeTrackInternal::kFormantStepHz;
-            const float64 after = VisemeTrackInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( hz + VisemeTrackInternal::kFormantStepHz ), effectiveRate );
+            const float64 after = VisemeTrackInternal::computeEnvelope( coefficients, order, static_cast<float64>( hz + VisemeTrackInternal::kFormantStepHz ), effectiveRate );
             const bool    bPeak = current > before && current >= after;
-            if ( bPeak && current > arrPeakHeight[1] )
+            if ( bPeak && current > peakHeights[1] )
             {
                 // 둘째 자리에 넣고, 첫째보다 높으면 자리를 바꾼다(높이 순 두 칸).
-                arrPeakHz[1]     = static_cast<float64>( hz );
-                arrPeakHeight[1] = current;
-                if ( arrPeakHeight[1] > arrPeakHeight[0] )
+                peakHzArray[1] = static_cast<float64>( hz );
+                peakHeights[1] = current;
+                if ( peakHeights[1] > peakHeights[0] )
                 {
-                    std::swap( arrPeakHz[0], arrPeakHz[1] );
-                    std::swap( arrPeakHeight[0], arrPeakHeight[1] );
+                    std::swap( peakHzArray[0], peakHzArray[1] );
+                    std::swap( peakHeights[0], peakHeights[1] );
                 }
             }
             before  = current;
             current = after;
         }
-        if ( arrPeakHeight[1] <= 0.0 )
+        if ( peakHeights[1] <= 0.0 )
             return false;
-        const float64 lowHz  = MathUtil::min( arrPeakHz[0], arrPeakHz[1] );
-        const float64 highHz = MathUtil::max( arrPeakHz[0], arrPeakHz[1] );
+        const float64 lowHz  = MathUtil::min( peakHzArray[0], peakHzArray[1] );
+        const float64 highHz = MathUtil::max( peakHzArray[0], peakHzArray[1] );
         outFormantHz         = float2{ static_cast<float32>( lowHz ), static_cast<float32>( highHz ) };
         return true;
     }
 
-    void VisemeTrack::analyze( const vector<float32>& listSample, uint32 sampleRate, const LipSyncSettings& settings, VisemeTrack& outTrack )
+    void VisemeTrack::analyze( const vector<float32>& samples, uint32 sampleRate, const LipSyncSettings& settings, VisemeTrack& outTrack )
     {
         outTrack            = VisemeTrack{};
         outTrack._frameRate = settings._frameRate;
-        for ( const LipSyncViseme& viseme : settings._listViseme )
+        for ( const LipSyncViseme& viseme : settings._visemes )
         {
-            outTrack._listViseme.push_back( viseme._name );
+            outTrack._visemes.push_back( viseme._name );
         }
-        const uint32 visemeCount       = static_cast<uint32>( settings._listViseme.size() );
-        const bool   bNothingToAnalyze = sampleRate == 0 || visemeCount < 2 || listSample.empty();
+        const uint32 visemeCount       = static_cast<uint32>( settings._visemes.size() );
+        const bool   bNothingToAnalyze = sampleRate == 0 || visemeCount < 2 || samples.empty();
         if ( bNothingToAnalyze )
             return;
 
-        const float2                  arrBandHz[3]{ settings._lowBandHz, settings._midBandHz, settings._highBandHz };
-        VisemeTrackInternal::BandPass arrFilter[3];
+        const float2                  bandHzArray[3]{ settings._lowBandHz, settings._midBandHz, settings._highBandHz };
+        VisemeTrackInternal::BandPass filters[3];
         for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
         {
-            arrFilter[bandIndex].configure( arrBandHz[bandIndex]._x, arrBandHz[bandIndex]._y, static_cast<float32>( sampleRate ) );
+            filters[bandIndex].configure( bandHzArray[bandIndex]._x, bandHzArray[bandIndex]._y, static_cast<float32>( sampleRate ) );
         }
         const size_t    frameSamples = MathUtil::max<size_t>( static_cast<size_t>( static_cast<float32>( sampleRate ) / settings._frameRate ), 1u );
-        const size_t    frameCount   = ( listSample.size() + frameSamples - 1 ) / frameSamples;
+        const size_t    frameCount   = ( samples.size() + frameSamples - 1 ) / frameSamples;
         const size_t    onsetSamples = MathUtil::max<size_t>( static_cast<size_t>( VisemeTrackInternal::kOnsetWindowSeconds.toSecondsFloat32() * static_cast<float32>( sampleRate ) ), 1u );
-        vector<float32> listScore( visemeCount );
-        outTrack._listWeight.assign( frameCount * visemeCount, 0.0f );
+        vector<float32> scores( visemeCount );
+        outTrack._weights.assign( frameCount * visemeCount, 0.0f );
         float32 previousFrameRms = 0.0f; // 클립 앞은 무음이다
         float32 previousOnsetRms = 0.0f; // 앞 프레임의 마지막 짧은 창(터짐이 프레임 경계에 걸쳐도 측정한다)
         for ( size_t frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
             const size_t begin = frameIndex * frameSamples;
-            const size_t end   = MathUtil::min( begin + frameSamples, listSample.size() );
+            const size_t end   = MathUtil::min( begin + frameSamples, samples.size() );
             // 창 사이 에너지 오름이 가장 큰 창을 찾는다 — 바닥은 무음 RMS 다(무음끼리의 잡음 비율이 터짐으로 보이지 않게).
             size_t        riseBegin    = begin;
-            const float32 maxOnsetRise = VisemeTrackInternal::computeMaxOnsetRise( listSample, begin, end, onsetSamples, settings._silenceRms, previousOnsetRms, riseBegin );
+            const float32 maxOnsetRise = VisemeTrackInternal::computeMaxOnsetRise( samples, begin, end, onsetSamples, settings._silenceRms, previousOnsetRms, riseBegin );
             // 파열음 = 무음 뒤 갑자기 오른 창이 잡음(영교차가 잦음)인 터짐이다. 모음의 시작도 크게 오를 수 있지만 유성음이라 영교차가 드물다.
             const bool bAfterSilence = previousFrameRms < settings._silenceRms;
             const bool bSuddenRise   = bAfterSilence && maxOnsetRise >= settings._plosiveOnsetRatio;
             const bool bPlosive =
                 bSuddenRise &&
-                VisemeTrackInternal::computeZeroCrossingHz( listSample, riseBegin, MathUtil::min( riseBegin + onsetSamples, end ), sampleRate ) >= settings._fricativeZeroCrossingHz;
+                VisemeTrackInternal::computeZeroCrossingHz( samples, riseBegin, MathUtil::min( riseBegin + onsetSamples, end ), sampleRate ) >= settings._fricativeZeroCrossingHz;
             // 터짐 자체도 잡음이라 영교차가 잦다 — 터짐 프레임은 파열음 단서만 갖는다.
-            const bool    bFricative = bPlosive == false && VisemeTrackInternal::computeZeroCrossingHz( listSample, begin, end, sampleRate ) >= settings._fricativeZeroCrossingHz;
-            const float32 frameRms   = VisemeTrackInternal::computeRangeRms( listSample, begin, end );
+            const bool    bFricative = bPlosive == false && VisemeTrackInternal::computeZeroCrossingHz( samples, begin, end, sampleRate ) >= settings._fricativeZeroCrossingHz;
+            const float32 frameRms   = VisemeTrackInternal::computeRangeRms( samples, begin, end );
             previousFrameRms         = frameRms;
-            float64 arrBandEnergy[3]{ 0.0, 0.0, 0.0 };
+            float64 bandEnergyArray[3]{ 0.0, 0.0, 0.0 };
             for ( size_t index = begin; index < end; ++index )
             {
-                const float32 sample = listSample[index];
+                const float32 sample = samples[index];
                 for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
                 {
-                    const float32 filtered = arrFilter[bandIndex].process( sample );
-                    arrBandEnergy[bandIndex] += static_cast<float64>( filtered ) * static_cast<float64>( filtered );
+                    const float32 filtered = filters[bandIndex].process( sample );
+                    bandEnergyArray[bandIndex] += static_cast<float64>( filtered ) * static_cast<float64>( filtered );
                 }
             }
             const float32 openness = computeOpenness( frameRms, settings );
-            float32*      pWeight  = &outTrack._listWeight[frameIndex * visemeCount];
+            float32*      pWeight  = &outTrack._weights[frameIndex * visemeCount];
             // 첫 비즘이 무음이다. 열린 만큼 나머지 비즘이 나눠 갖는다.
             pWeight[0] = 1.0f - openness;
             if ( openness <= 0.0f )
                 continue;
             // 대역 형태(합 1)를 비즘 테이블과 코사인으로 비교하고, 날카로움으로 softmax 한다.
-            const float64 bandSum = arrBandEnergy[0] + arrBandEnergy[1] + arrBandEnergy[2];
-            float32       arrShape[3]{ 0.0f, 0.0f, 0.0f };
+            const float64 bandSum = bandEnergyArray[0] + bandEnergyArray[1] + bandEnergyArray[2];
+            float32       shapes[3]{ 0.0f, 0.0f, 0.0f };
             for ( uint32 bandIndex = 0; bandIndex < 3; ++bandIndex )
             {
-                arrShape[bandIndex] = bandSum > 0.0 ? static_cast<float32>( arrBandEnergy[bandIndex] / bandSum ) : 0.0f;
+                shapes[bandIndex] = bandSum > 0.0 ? static_cast<float32>( bandEnergyArray[bandIndex] / bandSum ) : 0.0f;
             }
-            const float32 shapeLength = MathUtil::sqrt( arrShape[0] * arrShape[0] + arrShape[1] * arrShape[1] + arrShape[2] * arrShape[2] );
+            const float32 shapeLength = MathUtil::sqrt( shapes[0] * shapes[0] + shapes[1] * shapes[1] + shapes[2] * shapes[2] );
             // 유성 프레임(높은 대역이 주가 아닌)은 포먼트를 재 모음 비즘과 비교한다 — 대역 셋으로는 가까운 모음(EE · OO 의 낮은 첫 포먼트)을 가르기 어렵다.
             // 터짐 · 잡음 프레임의 포락선 봉우리는 성도의 공명이 아니다 — 자음 단서가 있으면 포먼트를 보지 않는다.
             float2        formantHz{ 0.0f, 0.0f };
-            const bool    bVoiced      = arrShape[2] < settings._unvoicedHighBandRatio && bPlosive == false && bFricative == false;
-            const bool    bHasFormants = bVoiced && tryComputeFormants( &listSample[begin], end - begin, sampleRate, formantHz );
-            const float32 maxScore     = VisemeTrackInternal::computeVisemeScores( settings, arrShape, shapeLength, bHasFormants, formantHz, bPlosive, bFricative, listScore );
+            const bool    bVoiced      = shapes[2] < settings._unvoicedHighBandRatio && bPlosive == false && bFricative == false;
+            const bool    bHasFormants = bVoiced && tryComputeFormants( &samples[begin], end - begin, sampleRate, formantHz );
+            const float32 maxScore     = VisemeTrackInternal::computeVisemeScores( settings, shapes, shapeLength, bHasFormants, formantHz, bPlosive, bFricative, scores );
             float32       sum          = 0.0f;
             for ( uint32 visemeIndex = 1; visemeIndex < visemeCount; ++visemeIndex )
             {
-                listScore[visemeIndex] = MathUtil::exp( listScore[visemeIndex] - maxScore );
-                sum += listScore[visemeIndex];
+                scores[visemeIndex] = MathUtil::exp( scores[visemeIndex] - maxScore );
+                sum += scores[visemeIndex];
             }
             for ( uint32 visemeIndex = 1; visemeIndex < visemeCount; ++visemeIndex )
             {
-                pWeight[visemeIndex] = openness * listScore[visemeIndex] / sum;
+                pWeight[visemeIndex] = openness * scores[visemeIndex] / sum;
             }
         }
     }

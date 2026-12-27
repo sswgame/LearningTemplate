@@ -31,23 +31,23 @@ namespace sw
     {
         struct TestCaseStateSnapshotInternal
         {
-            static void addGrowth( vector<string>& outListLeak, string_view name, uint64 before, uint64 after )
+            static void addGrowth( vector<string>& outLeaks, string_view name, uint64 before, uint64 after )
             {
                 if ( after <= before )
                     return;
-                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListLeak, "%#: %# -> %#", name, before, after );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outLeaks, "%#: %# -> %#", name, before, after );
             }
 
-            static void addChange( vector<string>& outListLeak, string_view name, uint64 before, uint64 after )
+            static void addChange( vector<string>& outLeaks, string_view name, uint64 before, uint64 after )
             {
                 if ( after != before )
-                    outListLeak.emplace_back( name );
+                    outLeaks.emplace_back( name );
             }
 
-            static uint64 hashTexts( const vector<string>& listText )
+            static uint64 hashTexts( const vector<string>& texts )
             {
                 uint64 hash = 0;
-                for ( const string& text : listText )
+                for ( const string& text : texts )
                 {
                     hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( text ) );
                 }
@@ -58,12 +58,12 @@ namespace sw
 
     TestCaseStateSnapshot::TestCaseStateSnapshot()
         : _before{}
-        , _listVariable{}
-        , _listVariableName{}
-        , _listVariableText{}
-        , _listSubsystemScratch{}
-        , _listDomainScratch{}
-        , _listKnownState{}
+        , _variables{}
+        , _variableNames{}
+        , _variableTexts{}
+        , _subsystemScratchList{}
+        , _domainScratchList{}
+        , _knownStates{}
         , _variableGeneration{ 0 }
         , _bStarted{ SW_FALSE }
     {
@@ -72,13 +72,13 @@ namespace sw
     uint64 TestCaseStateSnapshot::hashVariables()
     {
         const uint64 generation = engine::getSubsystem<GlobalVariableManager>().getRegistrationGeneration();
-        if ( generation != _variableGeneration || _listVariable.empty() )
+        if ( generation != _variableGeneration || _variables.empty() )
         {
             _variableGeneration = generation;
             collectVariableList();
         }
         uint64 hash = 0;
-        for ( const GlobalVariableInfo* pInfo : _listVariable )
+        for ( const GlobalVariableInfo* pInfo : _variables )
         {
             uint64 value = 0;
             switch ( pInfo->_type )
@@ -113,49 +113,49 @@ namespace sw
         return hash;
     }
 
-    void TestCaseStateSnapshot::refreshVariableTexts( vector<string>* pOutListLeak )
+    void TestCaseStateSnapshot::refreshVariableTexts( vector<string>* pOutLeaks )
     {
-        vector<string> listText;
-        listText.reserve( _listVariable.size() );
-        for ( size_t index = 0; index < _listVariable.size(); ++index )
+        vector<string> texts;
+        texts.reserve( _variables.size() );
+        for ( size_t index = 0; index < _variables.size(); ++index )
         {
-            listText.push_back( _listVariable[index]->getValueAsString() );
-            if ( pOutListLeak == nullptr || listText.back() == _listVariableText[index] )
+            texts.push_back( _variables[index]->getValueAsString() );
+            if ( pOutLeaks == nullptr || texts.back() == _variableTexts[index] )
                 continue;
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( *pOutListLeak, "global variable %#: '%#' -> '%#'", _listVariable[index]->_name, _listVariableText[index], listText.back() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( *pOutLeaks, "global variable %#: '%#' -> '%#'", _variables[index]->_name, _variableTexts[index], texts.back() );
         }
-        _listVariableText = std::move( listText );
+        _variableTexts = std::move( texts );
     }
 
     void TestCaseStateSnapshot::collectVariableList()
     {
         // 케이스 도중 등록이 바뀌어도(모듈 올림 · 내림) 그 케이스가 바꾼 값을 지금 값으로 덮으면 흘림을 놓친다 — 남은 이름은 앞 기준 글을 잇는다.
-        engine::getSubsystem<GlobalVariableManager>().collectVariables( _listVariable );
-        vector<string> listName;
-        vector<string> listText;
-        listName.reserve( _listVariable.size() );
-        listText.reserve( _listVariable.size() );
-        unordered_map<string, size_t> mapPreviousIndex; // 이름마다 찾기를 선형으로 하면 변수 수의 제곱이다
-        mapPreviousIndex.reserve( _listVariableName.size() );
-        for ( size_t index = 0; index < _listVariableName.size(); ++index )
+        engine::getSubsystem<GlobalVariableManager>().collectVariables( _variables );
+        vector<string> names;
+        vector<string> texts;
+        names.reserve( _variables.size() );
+        texts.reserve( _variables.size() );
+        unordered_map<string, size_t> previousIndexMap; // 이름마다 찾기를 선형으로 하면 변수 수의 제곱이다
+        previousIndexMap.reserve( _variableNames.size() );
+        for ( size_t index = 0; index < _variableNames.size(); ++index )
         {
-            mapPreviousIndex.emplace( _listVariableName[index], index );
+            previousIndexMap.emplace( _variableNames[index], index );
         }
-        for ( const GlobalVariableInfo* pInfo : _listVariable )
+        for ( const GlobalVariableInfo* pInfo : _variables )
         {
-            listName.push_back( pInfo->_name );
-            const auto previous = mapPreviousIndex.find( pInfo->_name );
-            listText.push_back( previous != mapPreviousIndex.end() ? _listVariableText[previous->second] : pInfo->getValueAsString() );
+            names.push_back( pInfo->_name );
+            const auto previous = previousIndexMap.find( pInfo->_name );
+            texts.push_back( previous != previousIndexMap.end() ? _variableTexts[previous->second] : pInfo->getValueAsString() );
         }
-        _listVariableName = std::move( listName );
-        _listVariableText = std::move( listText );
+        _variableNames = std::move( names );
+        _variableTexts = std::move( texts );
     }
 
-    void TestCaseStateSnapshot::collectNewStates( vector<string>& outListState )
+    void TestCaseStateSnapshot::collectNewStates( vector<string>& outStates )
     {
-        _listSubsystemScratch.clear();
-        engine::EngineScopeUtil::collectInitializedSubsystems( _listSubsystemScratch );
-        for ( const Subsystem* const pSubsystem : _listSubsystemScratch )
+        _subsystemScratchList.clear();
+        engine::EngineScopeUtil::collectInitializedSubsystems( _subsystemScratchList );
+        for ( const Subsystem* const pSubsystem : _subsystemScratchList )
         {
             const utf8* const pState = pSubsystem->findGameInstanceStateName();
             if ( pState == nullptr )
@@ -163,9 +163,9 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#: %#", pSubsystem->getSubsystemName(), pState );
             const string text = line.toString();
-            if ( VectorUtil::addUnique( _listKnownState, text ) == false )
+            if ( VectorUtil::addUnique( _knownStates, text ) == false )
                 continue;
-            outListState.push_back( text );
+            outStates.push_back( text );
         }
     }
 
@@ -178,9 +178,9 @@ namespace sw
         snapshot._commandCount      = engine::getSubsystem<DevCommandRegistrySubsystem>().getCount();
         snapshot._pauseRequestCount = engine::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount();
         snapshot._sceneCount        = scenes.getLoadedScenes().size() + scenes.getPreviewScenes().size();
-        _listDomainScratch.clear();
-        engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( _listDomainScratch );
-        snapshot._domainHash              = Internal::hashTexts( _listDomainScratch );
+        _domainScratchList.clear();
+        engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( _domainScratchList );
+        snapshot._domainHash              = Internal::hashTexts( _domainScratchList );
         snapshot._tagHash                 = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
         snapshot._policyHash              = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy().makeHash();
         snapshot._variableHash            = hashVariables();
@@ -195,11 +195,11 @@ namespace sw
         if ( _bStarted == SW_TRUE )
             return;
         _bStarted = SW_TRUE;
-        vector<string> listState; // 첫 케이스 앞에 이미 있는 것은 엔진의 것이다
-        collectNewStates( listState );
+        vector<string> states; // 첫 케이스 앞에 이미 있는 것은 엔진의 것이다
+        collectNewStates( states );
     }
 
-    void TestCaseStateSnapshot::endCase( vector<string>& outListLeak )
+    void TestCaseStateSnapshot::endCase( vector<string>& outLeaks )
     {
         using Internal       = TestCaseStateSnapshotInternal;
         TaskSubsystem& tasks = engine::getSubsystem<TaskSubsystem>();
@@ -207,18 +207,18 @@ namespace sw
         const bool bTasksDone = tasks.getActiveTaskCount() <= _before._taskCount || test::waitUntil( [&tasks, this]
         { return tasks.getActiveTaskCount() <= _before._taskCount; } );
         if ( bTasksDone == false )
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListLeak, "tasks still running: %# -> %# (%#)", _before._taskCount, tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outLeaks, "tasks still running: %# -> %# (%#)", _before._taskCount, tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
         const Snapshot after = capture();
-        Internal::addGrowth( outListLeak, "event subscribers", _before._subscriberCount, after._subscriberCount );
-        Internal::addGrowth( outListLeak, "dev commands", _before._commandCount, after._commandCount );
-        Internal::addGrowth( outListLeak, "pause requests", _before._pauseRequestCount, after._pauseRequestCount );
-        Internal::addGrowth( outListLeak, "scenes of the engine scene manager", _before._sceneCount, after._sceneCount );
-        Internal::addGrowth( outListLeak, "asset composition records under the test domain", _before._scratchCompositionCount, after._scratchCompositionCount );
-        Internal::addChange( outListLeak, "mounted disk domains changed", _before._domainHash, after._domainHash );
-        Internal::addChange( outListLeak, "asset tags changed", _before._tagHash, after._tagHash );
-        Internal::addChange( outListLeak, "deterministic run policy changed", _before._policyHash, after._policyHash );
+        Internal::addGrowth( outLeaks, "event subscribers", _before._subscriberCount, after._subscriberCount );
+        Internal::addGrowth( outLeaks, "dev commands", _before._commandCount, after._commandCount );
+        Internal::addGrowth( outLeaks, "pause requests", _before._pauseRequestCount, after._pauseRequestCount );
+        Internal::addGrowth( outLeaks, "scenes of the engine scene manager", _before._sceneCount, after._sceneCount );
+        Internal::addGrowth( outLeaks, "asset composition records under the test domain", _before._scratchCompositionCount, after._scratchCompositionCount );
+        Internal::addChange( outLeaks, "mounted disk domains changed", _before._domainHash, after._domainHash );
+        Internal::addChange( outLeaks, "asset tags changed", _before._tagHash, after._tagHash );
+        Internal::addChange( outLeaks, "deterministic run policy changed", _before._policyHash, after._policyHash );
         if ( after._variableHash != _before._variableHash )
-            refreshVariableTexts( &outListLeak );
-        collectNewStates( outListLeak );
+            refreshVariableTexts( &outLeaks );
+        collectNewStates( outLeaks );
     }
 } // namespace sw

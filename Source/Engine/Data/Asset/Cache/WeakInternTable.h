@@ -76,22 +76,22 @@ namespace sw
     template <typename ValueType>
     struct WeakInternFollowerList
     {
-        mutable mutex                                              _mutex;
-        IntrusiveList<WeakInternFollower<ValueType>> _listFollower SW_GUARDED_BY( _mutex );
-        vector<shared_ptr<ValueType>> _listRetired                 SW_GUARDED_BY( _mutex ); ///< 이번 프레임의 정리가 놓은 옛 판
-        vector<shared_ptr<ValueType>> _listRetiredEarlier          SW_GUARDED_BY( _mutex ); ///< 지난 프레임의 정리가 놓은 옛 판(다음 프레임 경계에 놓는다)
-        atomic<bool>                                               _bHasRetired{ false };   ///< 남긴 옛 판이 있다(프레임 경계가 잠그지 않고 건너뛴다)
+        mutable mutex                                           _mutex;
+        IntrusiveList<WeakInternFollower<ValueType>> _followers SW_GUARDED_BY( _mutex );
+        vector<shared_ptr<ValueType>> _retiredList              SW_GUARDED_BY( _mutex ); ///< 이번 프레임의 정리가 놓은 옛 판
+        vector<shared_ptr<ValueType>> _retiredEarlierList       SW_GUARDED_BY( _mutex ); ///< 지난 프레임의 정리가 놓은 옛 판(다음 프레임 경계에 놓는다)
+        atomic<bool>                                            _bHasRetired{ false };   ///< 남긴 옛 판이 있다(프레임 경계가 잠그지 않고 건너뛴다)
 
         void add( WeakInternFollower<ValueType>& follower )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listFollower.pushFront( follower._link );
+            _followers.pushFront( follower._link );
         }
 
         void remove( WeakInternFollower<ValueType>& follower )
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listFollower.remove( follower._link );
+            _followers.remove( follower._link );
         }
 
         /**
@@ -103,7 +103,7 @@ namespace sw
             uint32            movedCount = 0;
             ScopedLock<mutex> lock{ _mutex };
             // 람다(`forEach`) 대신 반복문이다 — 잠금 분석은 보호 칸을 만지는 람다를 엔진 템플릿이 부르는 자리에서 잠금을 모른다.
-            for ( const IntrusiveListLink<WeakInternFollower<ValueType>>* pLink = _listFollower.getHead(); pLink != nullptr; pLink = pLink->getNext() )
+            for ( const IntrusiveListLink<WeakInternFollower<ValueType>>* pLink = _followers.getHead(); pLink != nullptr; pLink = pLink->getNext() )
             {
                 WeakInternFollower<ValueType>&            follower = *pLink->getOwner();
                 const WeakInternVersion<ValueType>* const pHead    = follower._pVersion.load( std::memory_order_acquire );
@@ -113,7 +113,7 @@ namespace sw
                 // 최신 판은 앞 판의 `_pNextValue` 가 살려 두므로 잠글 수 있다.
                 shared_ptr<ValueType> pOld = std::exchange( follower._pHeld, pLatest->_pSelf.lock() );
                 follower._pVersion.store( pLatest, std::memory_order_release );
-                _listRetired.push_back( std::move( pOld ) );
+                _retiredList.push_back( std::move( pOld ) );
                 ++movedCount;
             }
             if ( movedCount > 0 )
@@ -129,23 +129,23 @@ namespace sw
         {
             if ( _bHasRetired.load( std::memory_order_acquire ) == false )
                 return 0;
-            vector<shared_ptr<ValueType>> listRelease; // 잠금보다 오래 산다 — 놓는 옛 판의 칸 주인이 표를 잠근다
+            vector<shared_ptr<ValueType>> releases; // 잠금보다 오래 산다 — 놓는 옛 판의 칸 주인이 표를 잠근다
             ScopedLock<mutex>             lock{ _mutex };
-            listRelease.swap( _listRetiredEarlier );
-            _listRetiredEarlier.swap( _listRetired );
-            if ( _listRetiredEarlier.empty() )
+            releases.swap( _retiredEarlierList );
+            _retiredEarlierList.swap( _retiredList );
+            if ( _retiredEarlierList.empty() )
                 _bHasRetired.store( false, std::memory_order_release );
-            return listRelease.size();
+            return releases.size();
         }
 
         /** @brief 남긴 옛 판을 모두 놓습니다(표를 비우거나 지울 때). 옛 판이 이 목록을 쥐어(`_pFollowers`) 서로 붙든 고리를 끊는다. */
         void releaseRetired()
         {
-            vector<shared_ptr<ValueType>> listRelease; // 잠금보다 오래 산다 — 놓는 옛 판의 칸 주인이 표를 잠근다
-            vector<shared_ptr<ValueType>> listReleaseEarlier;
+            vector<shared_ptr<ValueType>> releases; // 잠금보다 오래 산다 — 놓는 옛 판의 칸 주인이 표를 잠근다
+            vector<shared_ptr<ValueType>> releaseEarlierList;
             ScopedLock<mutex>             lock{ _mutex };
-            listRelease.swap( _listRetired );
-            listReleaseEarlier.swap( _listRetiredEarlier );
+            releases.swap( _retiredList );
+            releaseEarlierList.swap( _retiredEarlierList );
             _bHasRetired.store( false, std::memory_order_release );
         }
     };
@@ -186,8 +186,8 @@ namespace sw
         shared_ptr<ValueType> findLive( const KeyType& key ) const
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            const auto        it = _pState->_mapValue.find( key );
-            return ( it != _pState->_mapValue.end() ) ? it->second.lock() : nullptr;
+            const auto        it = _pState->_valueMap.find( key );
+            return ( it != _pState->_valueMap.end() ) ? it->second.lock() : nullptr;
         }
 
         /**
@@ -198,7 +198,7 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ _memoryTag };
             ScopedLock<mutex>     lock{ _pState->_mutex };
-            weak_ptr<ValueType>&  slot   = _pState->_mapValue[key];
+            weak_ptr<ValueType>&  slot   = _pState->_valueMap[key];
             shared_ptr<ValueType> winner = slot.lock();
             if ( winner == nullptr )
             {
@@ -218,18 +218,18 @@ namespace sw
             const ScopedMemoryTag memoryScope{ _memoryTag };
             shared_ptr<ValueType> old; // 잠금보다 오래 산다 — 마지막 사용자가 그 사이 놓았으면 칸 주인의 소멸자가 같은 잠금을 잡는다
             ScopedLock<mutex>     lock{ _pState->_mutex };
-            const auto            it = _pState->_mapValue.find( key );
-            if ( it == _pState->_mapValue.end() )
+            const auto            it = _pState->_valueMap.find( key );
+            if ( it == _pState->_valueMap.end() )
                 return false;
             old = it->second.lock();
             if ( old == nullptr )
                 return false;
-            WeakInternVersion<ValueType>* const pOldVersion = _pState->_mapVersion[old.get()]; // 칸의 값은 늘 판 표에 있다(`createLive`)
+            WeakInternVersion<ValueType>* const pOldVersion = _pState->_versionMap[old.get()]; // 칸의 값은 늘 판 표에 있다(`createLive`)
             const shared_ptr<ValueType>         fresh       = createLive( key, std::move( value ) );
             it->second                                      = fresh;
             // 칸의 값은 늘 최신 판이다 — 옛 판에는 아직 다음 판이 없다. 소유를 먼저 적고 원자 포인터로 알린다.
             pOldVersion->_pNextValue = fresh;
-            pOldVersion->_pNext.store( _pState->_mapVersion[fresh.get()], std::memory_order_release );
+            pOldVersion->_pNext.store( _pState->_versionMap[fresh.get()], std::memory_order_release );
             return true;
         }
 
@@ -242,8 +242,8 @@ namespace sw
             if ( pValue == nullptr )
                 return nullptr;
             ScopedLock<mutex> lock{ _pState->_mutex };
-            const auto        it = _pState->_mapVersion.find( pValue );
-            return it != _pState->_mapVersion.end() ? it->second : nullptr;
+            const auto        it = _pState->_versionMap.find( pValue );
+            return it != _pState->_versionMap.end() ? it->second : nullptr;
         }
 
         /**
@@ -262,7 +262,7 @@ namespace sw
         size_t countVersions() const
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            return _pState->_mapVersion.size();
+            return _pState->_versionMap.size();
         }
 
         /**
@@ -286,7 +286,7 @@ namespace sw
         void erase( const KeyType& key )
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            _pState->_mapValue.erase( key );
+            _pState->_valueMap.erase( key );
         }
 
         /** @brief 살아 있는 항목 수입니다. */
@@ -294,7 +294,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
             size_t            liveCount{ 0 };
-            for ( const auto& [key, value] : _pState->_mapValue )
+            for ( const auto& [key, value] : _pState->_valueMap )
             {
                 if ( value.expired() == false )
                     ++liveCount;
@@ -315,18 +315,18 @@ namespace sw
                 KeyType               _key;
                 shared_ptr<ValueType> _value;
             };
-            vector<LiveItem> listLive;
+            vector<LiveItem> liveList;
             {
                 ScopedLock<mutex> lock{ _pState->_mutex };
-                listLive.reserve( _pState->_mapValue.size() );
-                for ( const auto& [key, value] : _pState->_mapValue )
+                liveList.reserve( _pState->_valueMap.size() );
+                for ( const auto& [key, value] : _pState->_valueMap )
                 {
                     shared_ptr<ValueType> live = value.lock();
                     if ( live != nullptr )
-                        listLive.push_back( LiveItem{ key, std::move( live ) } );
+                        liveList.push_back( LiveItem{ key, std::move( live ) } );
                 }
             }
-            for ( const LiveItem& item : listLive )
+            for ( const LiveItem& item : liveList )
             {
                 const uint32 useCount = static_cast<uint32>( item._value.use_count() );
                 func( item._key, *item._value, useCount > 1 ? useCount - 1 : 0u );
@@ -337,7 +337,7 @@ namespace sw
         size_t countSlots() const
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            return _pState->_mapValue.size();
+            return _pState->_valueMap.size();
         }
 
         /** @brief 표를 비우고 버킷까지 돌려줍니다(종료 누수 검사에 표의 몫이 남지 않게). 쥔 쪽의 값은 그대로 살고, 다음 요청은 새로 짓습니다. */
@@ -345,7 +345,7 @@ namespace sw
         {
             _pFollowers->releaseRetired(); // 표의 잠금 밖 — 놓는 옛 판의 칸 주인이 표를 잠근다
             ScopedLock<mutex> lock{ _pState->_mutex };
-            _pState->_mapValue = unordered_map<KeyType, weak_ptr<ValueType>>{};
+            _pState->_valueMap = unordered_map<KeyType, weak_ptr<ValueType>>{};
         }
 
     private:
@@ -354,7 +354,7 @@ namespace sw
         {
             ValueType* const            pValue = value.get();
             const shared_ptr<LiveOwner> pOwner = sw::make_shared<LiveOwner>( _pState, key, std::move( value ) );
-            _pState->_mapVersion[pValue]       = pOwner.get();
+            _pState->_versionMap[pValue]       = pOwner.get();
             shared_ptr<ValueType> live{ pOwner, pValue };
             pOwner->_pSelf      = live;
             pOwner->_pFollowers = _pFollowers;
@@ -366,8 +366,8 @@ namespace sw
         struct State
         {
             mutable mutex                                                         _mutex;
-            unordered_map<KeyType, weak_ptr<ValueType>> _mapValue                 SW_GUARDED_BY( _mutex );
-            unordered_map<const void*, WeakInternVersion<ValueType>*> _mapVersion SW_GUARDED_BY( _mutex ); ///< 값 주소 → 판(칸 주인). `clear` 뒤에도 산 값은 남고 칸 주인이 지운다
+            unordered_map<KeyType, weak_ptr<ValueType>> _valueMap                 SW_GUARDED_BY( _mutex );
+            unordered_map<const void*, WeakInternVersion<ValueType>*> _versionMap SW_GUARDED_BY( _mutex ); ///< 값 주소 → 판(칸 주인). `clear` 뒤에도 산 값은 남고 칸 주인이 지운다
         };
 
         /** @brief 나눠 준 값 하나(한 판)를 소유하는 칸 주인입니다. 마지막 사용자가 놓으면 소멸자가 자기 칸을 지웁니다. */
@@ -394,11 +394,11 @@ namespace sw
                 if ( pState == nullptr )
                     return;
                 ScopedLock<mutex> lock{ pState->_mutex };
-                pState->_mapVersion.erase( this->_pValue );
-                const auto it = pState->_mapValue.find( _key );
+                pState->_versionMap.erase( this->_pValue );
+                const auto it = pState->_valueMap.find( _key );
                 // 그 사이 `erase` 뒤에 같은 키로 새 값이 들었으면 그 칸은 살아 있다 — 만료된 칸(곧 이 주인의 칸)만 지운다.
-                if ( it != pState->_mapValue.end() && it->second.expired() )
-                    pState->_mapValue.erase( it );
+                if ( it != pState->_valueMap.end() && it->second.expired() )
+                    pState->_valueMap.erase( it );
             } // 잠금을 푼 뒤에 `_value` 가 사라진다(멤버 소멸은 본문 뒤)
         };
 

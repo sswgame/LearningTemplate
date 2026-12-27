@@ -16,7 +16,7 @@ namespace sw
 {
     class GameObjectManager;
 
-    /** @brief 공급 하나(전기 · 수도)입니다. 끊기면 `_listTarget` 오브젝트의 상호작용과 빛이 꺼집니다(수도꼭지 · 전등). */
+    /** @brief 공급 하나(전기 · 수도)입니다. 끊기면 `_targets` 오브젝트의 상호작용과 빛이 꺼집니다(수도꼭지 · 전등). */
     REFLECT()
     struct SW_GAME_API UtilityDef
     {
@@ -29,7 +29,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _maxDay{ 30 };
         PROPERTY()
-        vector<hashed_string> _listTarget{};
+        vector<hashed_string> _targets{};
     };
 
     /**
@@ -65,7 +65,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Utility", DisplayName = "Utilities" )
-        vector<UtilityDef> _listUtility{};
+        vector<UtilityDef> _utilities{};
         PROPERTY( Category = "Utility", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 11 };
         PROPERTY( Transient )

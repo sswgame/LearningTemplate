@@ -48,12 +48,12 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, PartTreeListsDirectPartsBeforeNestedOn
     registry.registerNestedPart( 4, 1, "prefabs/part.prefab.xml", "B", 0 );
     registry.registerNestedPart( 5, 9, "prefabs/part.prefab.xml", "Other", 0 );
 
-    vector<uint64> listPartID{ 7 };
-    registry.collectPartTreeOf( 1, listPartID );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listPartID.size() );
-    SW_EXPECT_EQUAL( uint64{ 2 }, listPartID[0] );
-    SW_EXPECT_EQUAL( uint64{ 4 }, listPartID[1] );
-    SW_EXPECT_EQUAL( uint64{ 3 }, listPartID[2] );
+    vector<uint64> partIDs{ 7 };
+    registry.collectPartTreeOf( 1, partIDs );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, partIDs.size() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, partIDs[0] );
+    SW_EXPECT_EQUAL( uint64{ 4 }, partIDs[1] );
+    SW_EXPECT_EQUAL( uint64{ 3 }, partIDs[2] );
 }
 
 SW_TEST_FILE_END()

@@ -38,15 +38,15 @@ namespace sw::editor
 
                 string                     prefabPath;
                 string                     instanceName;
-                vector<PrefabOverrideItem> listOverride;
-                vector<string>             listNestedPrefab;
-                EditorToolAssetCommands::collectPrefabOverrides( pObject, {}, prefabPath, instanceName, listOverride, listNestedPrefab );
+                vector<PrefabOverrideItem> overrides;
+                vector<string>             nestedPrefabs;
+                EditorToolAssetCommands::collectPrefabOverrides( pObject, {}, prefabPath, instanceName, overrides, nestedPrefabs );
                 (void)context.expect( prefabPath.empty(), "a focused material was taken as the prefab of a non-prefab object" );
-                (void)context.expect( listOverride.empty(), "a non-prefab object has prefab overrides" );
+                (void)context.expect( overrides.empty(), "a non-prefab object has prefab overrides" );
                 // 프리팹에 포커스가 있어도 그 프리팹의 인스턴스가 아닌 오브젝트는 비교하지 않는다 — 비교하면 "모두 적용" 이 이 오브젝트로 프리팹 파일을 덮었다.
-                EditorToolAssetCommands::collectPrefabOverrides( pObject, kFocusedPrefabPath, prefabPath, instanceName, listOverride, listNestedPrefab );
+                EditorToolAssetCommands::collectPrefabOverrides( pObject, kFocusedPrefabPath, prefabPath, instanceName, overrides, nestedPrefabs );
                 (void)context.expect( prefabPath == kFocusedPrefabPath, "a focused prefab is not shown" );
-                (void)context.expect( instanceName.empty() && listOverride.empty(), "a non-prefab object was compared with the focused prefab" );
+                (void)context.expect( instanceName.empty() && overrides.empty(), "a non-prefab object was compared with the focused prefab" );
                 (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToAsset( pObject ) == false, "a non-prefab object was applied to a prefab" );
 
                 workspace.setFocusedAssetPath( savedFocus.c_str() );

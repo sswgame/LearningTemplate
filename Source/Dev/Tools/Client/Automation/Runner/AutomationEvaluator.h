@@ -46,19 +46,19 @@ namespace sw
         /** @brief @p name 의 글을 놓습니다. 이미 있으면 바꿉니다. */
         void set( string_view name, string text )
         {
-            Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _listEntry, name );
+            Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
             if ( pEntry != nullptr )
                 pEntry->_text = std::move( text );
             else
-                _listEntry.push_back( Entry{ string( name ), std::move( text ) } );
+                _entryList.push_back( Entry{ string( name ), std::move( text ) } );
         }
         /** @brief @p name 으로 기억한 글입니다. 없으면 nullptr 입니다. 포인터는 다음 `set` · `clear` 까지 산다. */
         [[nodiscard]] const string* find( string_view name ) const
         {
-            const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _listEntry, name );
+            const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entryList, name );
             return pEntry != nullptr ? &pEntry->_text : nullptr;
         }
-        void clear() { _listEntry.clear(); }
+        void clear() { _entryList.clear(); }
 
     private:
         struct Entry
@@ -66,7 +66,7 @@ namespace sw
             string _name{};
             string _text{};
         };
-        vector<Entry> _listEntry{};
+        vector<Entry> _entryList{};
     };
 
     struct AutomationWatchRegistration;
@@ -117,9 +117,9 @@ namespace sw
 
         /**
          * @brief 감시 값 단계(`Expect`, `WaitUntil`)의 비교를 봅니다. 감시 값에 값이 없으면 false 이고 @p outMessage 에 이유를 씁니다(값이 있으면 `<감시 값> <규칙>, got <값>`).
-         *        @p text 가 `Skip` 이면 @p outMessage 를 쓰지 않는다(맞았는지만 @p outbMatched 로 낸다).
+         *        @p text 가 `Skip` 이면 @p outMessage 를 쓰지 않는다(맞았는지만 @p bOutMatched 로 낸다).
          */
-        [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outbMatched, string& outMessage ) const;
+        [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& bOutMatched, string& outMessage ) const;
 
         void runExpect( IAutomationStepContext& context, const AutomationStep& step ) const;
         void runExpectVisited( IAutomationStepContext& context, const AutomationStep& step );
@@ -148,25 +148,25 @@ namespace sw
          */
         [[nodiscard]] optional<string> applyLogCheck( AutomationResult result );
 
-        const vector<string>& getFailures() const { return _listFailure; }
+        const vector<string>& getFailures() const { return _failures; }
         /** @brief 첫 실패 줄의 종류입니다(실패가 없으면 단언 — 읽는 쪽은 `getFailures` 가 비지 않을 때만 쓴다). */
         AutomationFailureType getFirstFailureType() const { return _firstFailureType; }
         /** @brief 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)이 새로 쓰거나 바꾼 골든 파일(에셋 id)입니다. 리뷰할 목록이다. */
-        const vector<string>& getUpdatedGoldens() const { return _listUpdatedGolden; }
+        const vector<string>& getUpdatedGoldens() const { return _updatedGoldenList; }
         /** @brief 통과했지만 허용치에 가까운 골든의 비교 줄입니다(`GoldenResult::PassNearLimit`, 기록 모드가 아닐 때). 기록 모드로 다시 뜰 목록이다. */
-        const vector<string>& getNearLimitGoldens() const { return _listNearLimitGolden; }
+        const vector<string>& getNearLimitGoldens() const { return _nearLimitGoldenList; }
         /** @brief 기록 모드가 아닌 실행에서 견준 골든마다의 측정값입니다(보고 `goldenSamples[]` — 실행 사이 흔들림을 모아 잰다). */
-        const vector<AutomationGoldenSample>& getGoldenSamples() const { return _listGoldenSample; }
+        const vector<AutomationGoldenSample>& getGoldenSamples() const { return _goldenSamples; }
         /** @brief 로그 게이트가 처리하지 않았다고 본 줄입니다. 비어 있지 않으면 실패가 없어도 결과는 `UnhandledLog` 입니다. */
-        const vector<string>& getUnhandledLogs() const { return _listUnhandledLog; }
+        const vector<string>& getUnhandledLogs() const { return _unhandledLogs; }
         /** @brief 지금까지 모은 Warning · Error 줄 수입니다(허용 판정 전 — 진행 표시용). */
         uint32 getCapturedWarningErrorCount() const { return _logCapture.getWarningErrorCount(); }
         /** @brief 이 실행에서 허용 항목이 맞은 로그 id 입니다(`scenario-logs --check` 가 낡은 항목을 세는 근거). */
-        const vector<string>& getAllowedLogIDs() const { return _listAllowedLogID; }
+        const vector<string>& getAllowedLogIDs() const { return _allowedLogIDs; }
         /** @brief 이미지 비교 줄들입니다(`park.ppm vs golden 'park' (dx12): 0.4% differing`). */
-        const vector<string>& getMetricLines() const { return _listMetricLine; }
+        const vector<string>& getMetricLines() const { return _metricLines; }
         /** @brief 기록 값들입니다(`<Record>` — 측정값이 아니면 백엔드끼리 같아야 한다). */
-        const vector<AutomationRecord>& getRecords() const { return _listRecord; }
+        const vector<AutomationRecord>& getRecords() const { return _records; }
         /** @brief 시작 때 읽은 판정 정책(`Config/Dev/DevConfig.json:_goldenImage`)입니다. 못 읽었으면 그 이유입니다 — `<AdvanceSimulation>` 의 그리는 끝 프레임 수도 여기서 읽는다. */
         const expected<AutomationGoldenPolicy>& getGoldenPolicy() const { return _goldenPolicy; }
 
@@ -181,8 +181,8 @@ namespace sw
          */
         struct WatchHistory
         {
-            vector<string> _listValue{}; ///< 바뀐 값(끝의 0 을 정리한 글)
-            vector<uint32> _listFrame{}; ///< 그 값이 처음 보인 시나리오 프레임
+            vector<string> _valueList{}; ///< 바뀐 값(끝의 0 을 정리한 글)
+            vector<uint32> _frames{};    ///< 그 값이 처음 보인 시나리오 프레임
             string         _watch{};
             string         _target{};
             string         _key{};
@@ -229,26 +229,26 @@ namespace sw
     private:
         AutomationLogCapture              _logCapture;                                           ///< 시나리오 동안의 로그 줄(`<ExpectLog>`, 로그 게이트)
         shared_ptr<AutomationLogPolicy>   _pLogPolicy;                                           ///< 로그 게이트의 선언 · 허용(`<ExpectLog>` · `<AllowLog>`) — 세션이 든 한 벌을 빌린다
-        vector<string>                    _listFailure;                                          ///< "frame 40 <Expect> #7: Shooter.WeaponIndex == 1, got 2"
+        vector<string>                    _failures;                                             ///< "frame 40 <Expect> #7: Shooter.WeaponIndex == 1, got 2"
         AutomationFailureType             _firstFailureType{ AutomationFailureType::Assertion }; ///< 첫 실패 줄의 종류(`addFailure`)
-        vector<string>                    _listUpdatedGolden;                                    ///< 이 실행이 쓴 골든(에셋 id)
-        vector<ReferencedGolden>          _listReferencedGolden;                                 ///< 이 실행의 이미지 단언이 가리킨 골든 — 처음 가리킨 단언만 그 골든을 쓴다
-        vector<string>                    _listNearLimitGolden;                                  ///< 통과했지만 허용치에 가까운 골든의 비교 줄
-        vector<AutomationGoldenSample>    _listGoldenSample;                                     ///< 기록 모드가 아닌 실행의 골든 측정값
+        vector<string>                    _updatedGoldenList;                                    ///< 이 실행이 쓴 골든(에셋 id)
+        vector<ReferencedGolden>          _referencedGoldenList;                                 ///< 이 실행의 이미지 단언이 가리킨 골든 — 처음 가리킨 단언만 그 골든을 쓴다
+        vector<string>                    _nearLimitGoldenList;                                  ///< 통과했지만 허용치에 가까운 골든의 비교 줄
+        vector<AutomationGoldenSample>    _goldenSamples;                                        ///< 기록 모드가 아닌 실행의 골든 측정값
         expected<AutomationGoldenPolicy>  _goldenPolicy;                                         ///< 시작 때 읽은 판정 정책(`Config/Dev/DevConfig.json:_goldenImage`) — 못 읽었으면 이미지 단언마다 그 이유로 진다
         string                            _recordingCommit;                                      ///< 기록 모드가 처음 쓸 때 찾은 커밋(메타에 적는다)
-        vector<DeferredImageCheck>        _listDeferredImage;                                    ///< 시나리오 끝에서 판정할 `<ExpectImage>`
-        vector<const AutomationStep*>     _listDeferredImagesDiffer;                             ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`
-        vector<DeferredAtMostCheck>       _listDeferredAtMost;                                   ///< 시나리오 끝에서 판정할 값 상한(편집기 UI 캡처의 마젠타 비율)
+        vector<DeferredImageCheck>        _deferredImages;                                       ///< 시나리오 끝에서 판정할 `<ExpectImage>`
+        vector<const AutomationStep*>     _deferredImagesDiffers;                                ///< 시나리오 끝에서 판정할 `<ExpectImagesDiffer>`
+        vector<DeferredAtMostCheck>       _deferredAtMostList;                                   ///< 시나리오 끝에서 판정할 값 상한(편집기 UI 캡처의 마젠타 비율)
         string                            _goldenFolderID;                                       ///< 골든 폴더(픽스처 도메인의 `golden/<시나리오 폴더>`, 에셋 id)
         string                            _goldenPrefix;                                         ///< 골든 파일 이름의 앞머리(시나리오 이름)
         string                            _goldenScenarioID;                                     ///< 시나리오의 에셋 id — 골든 메타의 `scenario` 칸
         expected<test::BaselineWriteMode> _goldenWriteMode{ test::BaselineWriteMode::Off };      ///< 골든을 쓰는 범위(`-scenario-record-missing-golden` · `-scenario-update-golden`) — 두 깃발을 함께 주면 이미지 단언마다 그 이유로 진다
-        vector<string>                    _listUnhandledLog;                                     ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)
-        vector<string>                    _listAllowedLogID;                                     ///< 이 실행에서 허용 항목이 맞은 로그 id
-        vector<string>                    _listMetricLine;                                       ///< 보고에 적는 지표 값
-        vector<AutomationRecord>          _listRecord;                                           ///< 보고에 적는 기록 값(결정성 대조)
-        vector<WatchHistory>              _listWatch;                                            ///< `<ExpectVisited>` 가 보는 감시 값 이력
+        vector<string>                    _unhandledLogs;                                        ///< 로그 게이트가 처리하지 않았다고 본 줄(`[Warning] [호출자] (id=…) 본문`)
+        vector<string>                    _allowedLogIDs;                                        ///< 이 실행에서 허용 항목이 맞은 로그 id
+        vector<string>                    _metricLines;                                          ///< 보고에 적는 지표 값
+        vector<AutomationRecord>          _records;                                              ///< 보고에 적는 기록 값(결정성 대조)
+        vector<WatchHistory>              _watches;                                              ///< `<ExpectVisited>` 가 보는 감시 값 이력
         /// `<Store as="이름">` 이 남긴 감시 값(끝의 0 을 정리한 글). 경계(플레이 · 백엔드 교체 · 모듈 리로드)를 넘긴 뒤 `sameAs` · `differsFrom` 이 비교한다 — 판정은 엔진 쪽이라 리로드 · 교체를 넘어 남고, 시나리오가 시작할 때 비운다
         AutomationTextStore _stored;
     };

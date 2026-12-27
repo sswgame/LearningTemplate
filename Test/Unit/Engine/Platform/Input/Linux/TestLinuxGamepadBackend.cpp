@@ -35,10 +35,10 @@ SW_TEST_CASE( LinuxGamepadBackendTest, ReadResultRetriesInterruptAndDisconnectsO
  */
 SW_TEST_CASE( LinuxGamepadBackendTest, ButtonMapNeedsAGamepadButton )
 {
-    const uint16 arrPad[]{ BTN_A, BTN_B };
-    const uint16 arrMouse[]{ BTN_LEFT, BTN_RIGHT };
-    SW_EXPECT_TRUE( LinuxGamepadBackend::isGamepadButtonMap( arrPad, 2 ) );
-    SW_EXPECT_FALSE( LinuxGamepadBackend::isGamepadButtonMap( arrMouse, 2 ) );
+    const uint16 pads[]{ BTN_A, BTN_B };
+    const uint16 mice[]{ BTN_LEFT, BTN_RIGHT };
+    SW_EXPECT_TRUE( LinuxGamepadBackend::isGamepadButtonMap( pads, 2 ) );
+    SW_EXPECT_FALSE( LinuxGamepadBackend::isGamepadButtonMap( mice, 2 ) );
     SW_EXPECT_FALSE( LinuxGamepadBackend::isGamepadButtonMap( nullptr, 2 ) );
 }
 

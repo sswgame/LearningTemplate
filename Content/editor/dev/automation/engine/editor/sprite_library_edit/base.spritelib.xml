@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 스프라이트 라이브러리 창 시나리오(editor/sprite_library_edit)의 부모 — 라벨 둘 -->
 <SpriteLibrary _atlasPath="guid:02b451717dc7eac75de9a188f4b33c41">
-	<_listCategory>
+	<_categories>
 		<SpriteLibraryCategory _name="Body">
-			<_listLabel>
+			<_labels>
 				<SpriteLibraryLabel _name="Idle" _uvRect="0,0,0.5,0.5"/>
 				<SpriteLibraryLabel _name="Run" _uvRect="0,0.5,0.5,0.5"/>
-			</_listLabel>
+			</_labels>
 		</SpriteLibraryCategory>
-	</_listCategory>
+	</_categories>
 </SpriteLibrary>

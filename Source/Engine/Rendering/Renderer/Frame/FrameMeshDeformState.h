@@ -43,20 +43,20 @@ namespace sw
         /// @brief 정점 애니메이션(VAT) 테이블 풀입니다. RT 가 소유합니다(GPUVertexAnimationPool 참고).
         GPUVertexAnimationPool _vertexAnimationPool{};
         /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)이 결과 버퍼에 올리는 레스트 결과입니다. 스크래치이므로 프레임 밖에서는 의미가 없습니다.
-        vector<GPUDeformResult> _listScratchRestResult{};
+        vector<GPUDeformResult> _scratchRestResults{};
         /// @brief 이번 프레임 모프 대상 메시입니다. 프레임마다 할당하지 않으려고 보관합니다.
-        vector<Mesh*> _listScratchMorphMesh{};
+        vector<Mesh*> _scratchMorphMeshes{};
         /// @brief 이번 프레임 스킨 인스턴스(칸)의 메시와 칸입니다(같은 순서). 모프 풀의 스킨 구간 순서이며 프레임마다 재사용합니다.
-        vector<Mesh*>                      _listScratchSkinMesh{};
-        vector<AnimationSkinAllocationKey> _listScratchSkinSlot{};     ///< 칸마다 번호 + 세대(`GPUSkinPalette::_skinSlot`)
-        vector<uint32>                     _listScratchSkinLOD{};      ///< 칸마다 변형할 단계(`GPUSkinPalette::_lodIndex`)
-        vector<uint8>                      _listScratchSkinOptional{}; ///< 칸마다 결과가 없어도 되는지(`GPUSkinPalette::_bOptional`)
+        vector<Mesh*>                      _scratchSkinMeshes{};
+        vector<AnimationSkinAllocationKey> _scratchSkinSlots{};        ///< 칸마다 번호 + 세대(`GPUSkinPalette::_skinSlot`)
+        vector<uint32>                     _scratchSkinLODs{};         ///< 칸마다 변형할 단계(`GPUSkinPalette::_lodIndex`)
+        vector<uint8>                      _scratchSkinOptionalList{}; ///< 칸마다 결과가 없어도 되는지(`GPUSkinPalette::_bOptional`)
         /// @brief 이번 프레임 인스턴스가 그리는 스킨 칸 표시입니다(칸 번호가 자리). 그리지 않는 칸(숨은 유닛)은 스키닝하지 않는다.
-        vector<uint8> _listScratchDrawnSkinSlot{};
+        vector<uint8> _scratchDrawnSkinSlots{};
         /// @brief 이번 프레임 VAT 메시 목록입니다. 프레임마다 재사용합니다.
-        vector<Mesh*> _listScratchVertexAnimationMesh{};
+        vector<Mesh*> _scratchVertexAnimationMeshes{};
         /// @brief 이번 프레임에 이미 분류한 메시입니다. 배치마다 세 목록을 선형 탐색하지 않으려고 둡니다. clear 는 버킷을 남기므로 프레임마다 할당하지 않습니다.
-        unordered_set<const Mesh*> _uniqueScratchSeenMesh{};
+        unordered_set<const Mesh*> _scratchSeenMeshSet{};
         /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)으로 변형 컴퓨트를 건너뛰었는지 여부입니다 — 스킨 결과가 없어 칸 표를 걸지 않는다.
         uint8 _bDeformDispatchSkipped{ SW_FALSE };
 

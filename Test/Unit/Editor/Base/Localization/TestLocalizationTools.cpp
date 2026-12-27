@@ -47,8 +47,8 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
 /** @brief [LocalizationToolsTest] 대화 그래프의 증거 이름 · 설명(Localizable)도 모은다 — 빠지면 법정 기록이 번역되지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
 {
-    const string dialogueText = "<DialogueGraphAsset><_listEvidence><DialogueRecordItem _id=\"receipt\" _name=\"Oil receipt\">"
-                                "<_listDescription><item>Sold at eleven.</item></_listDescription></DialogueRecordItem></_listEvidence></DialogueGraphAsset>";
+    const string dialogueText = "<DialogueGraphAsset><_evidences><DialogueRecordItem _id=\"receipt\" _name=\"Oil receipt\">"
+                                "<_descriptions><item>Sold at eleven.</item></_descriptions></DialogueRecordItem></_evidences></DialogueGraphAsset>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, dialogueText, "game/test/court.dialogue.xml" );
 
@@ -99,7 +99,7 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
     SW_EXPECT_EQUAL( string( "Iron Tongue" ), gatherer.getTexts()[0]._key );
 }
 
-/** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`listChoice`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
+/** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`choices`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
 SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
 {
     LocalizationProject project;
@@ -114,16 +114,16 @@ SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.contentrules.xml" );
 
     SW_EXPECT_TRUE( gatherer.getIssues().empty() );
-    vector<string> listKey;
+    vector<string> keys;
     for ( const auto& text : gatherer.getTexts() )
     {
-        listKey.push_back( text._key );
+        keys.push_back( text._key );
     }
     for ( const utf8* const pExpected : { "Easy", "Normal", "Hard", "Room difficulty" } )
     {
-        SW_EXPECT_TRUE_MSG( ContainerUtil::contains( listKey, string( pExpected ) ), pExpected );
+        SW_EXPECT_TRUE_MSG( ContainerUtil::contains( keys, string( pExpected ) ), pExpected );
     }
-    SW_EXPECT_EQUAL( size_t( 4 ), listKey.size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), keys.size() );
 }
 
 SW_TEST_FILE_END()

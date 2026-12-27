@@ -59,14 +59,14 @@ namespace sw
                 uint64                  _objectID{ 0 };
                 NavAgentSimulationState _state;
             };
-            vector<Agent> _listAgent;
+            vector<Agent> _agents;
 
             SW_DECLARE_STATE_IO();
         };
 
         void NavSimulationState::serializeState( StateIO& io )
         {
-            io.list( _listAgent, sizeof( uint64 ), [&io]( Agent& agent )
+            io.list( _agents, sizeof( uint64 ), [&io]( Agent& agent )
             {
                 io.value( agent._objectID );
                 io.value( agent._state );
@@ -105,13 +105,13 @@ namespace sw
 
             static float4 makeAreaColor( uint8 area, size_t triangleIndex )
             {
-                const float4 kArrAreaColor[4] = {
+                const float4 kAreaColors[4] = {
                     {0.10f, 0.75f, 0.85f, 1.0f},
                     {0.35f, 0.80f, 0.25f, 1.0f},
                     {0.55f, 0.40f, 0.20f, 1.0f},
                     {0.15f, 0.30f, 0.90f, 1.0f},
                 };
-                const float4& base  = kArrAreaColor[area % 4];
+                const float4& base  = kAreaColors[area % 4];
                 const float32 shade = ( triangleIndex / 2 ) % 2 == 0 ? 1.0f : kAlternateTriangleShade;
                 return float4{ base._x * shade, base._y * shade, base._z * shade, 1.0f };
             }
@@ -148,15 +148,15 @@ namespace sw
                 return pMeshComponent;
             }
 
-            static void setViewMesh( MeshComponent& component, vector<MeshVertex>&& listVertex )
+            static void setViewMesh( MeshComponent& component, vector<MeshVertex>&& vertices )
             {
                 shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                mesh->setVertices( std::move( listVertex ) );
+                mesh->setVertices( std::move( vertices ) );
                 component.setMesh( std::move( mesh ) );
             }
 
             /** @brief 두 점을 잇는 폭 0.12 m 띠(위를 보는 사각형 둘 — 양면)를 더합니다. */
-            static void appendRibbon( const float3& from, const float3& to, const float4& color, vector<MeshVertex>& outListVertex )
+            static void appendRibbon( const float3& from, const float3& to, const float4& color, vector<MeshVertex>& outVertices )
             {
                 const float3  delta  = to - from;
                 const float32 length = float3::getHorizontalDistance( from, to );
@@ -164,11 +164,11 @@ namespace sw
                     return;
                 const float3 side{ -delta._z / length * kLinkRibbonHalfWidth, 0.0f, delta._x / length * kLinkRibbonHalfWidth };
                 const float3 kLift{ 0.0f, 0.1f, 0.0f };
-                const float3 arrCorner[4] = { from - side + kLift, from + side + kLift, to + side + kLift, to - side + kLift };
-                const uint32 arrIndex[]   = { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
-                for ( const uint32 index : arrIndex )
+                const float3 cornerArray[4] = { from - side + kLift, from + side + kLift, to + side + kLift, to - side + kLift };
+                const uint32 indices[]      = { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+                for ( const uint32 index : indices )
                 {
-                    outListVertex.push_back( makeVertex( arrCorner[index], color ) );
+                    outVertices.push_back( makeVertex( cornerArray[index], color ) );
                 }
             }
 
@@ -198,21 +198,21 @@ namespace sw
         : _settings{}
         , _sourcePath{}
         , _pCookedAsset{}
-        , _listRuntime{}
-        , _listAgent{}
-        , _listSurface{}
-        , _listObstacle{}
-        , _listLink{}
-        , _listGeometrySource{ "SceneNavigationSubsystem.GeometrySource", SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
-        , _listFailedAgentType{}
-        , _listAreaCostOverride{}
+        , _runtimes{}
+        , _agents{}
+        , _surfaces{}
+        , _obstacles{}
+        , _linkList{}
+        , _geometrySourceList{ "SceneNavigationSubsystem.GeometrySource", SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
+        , _failedAgentTypes{}
+        , _areaCostOverrides{}
         , _tileRebaker{}
         , _debugView{}
         , _pathSolver{ *this }
         , _pathQueue{ _pathSolver }
-        , _listAgentTransformWrite{}
-        , _listWrittenAgent{}
-        , _listAgentWriteResult{}
+        , _agentTransformWrites{}
+        , _writtenAgents{}
+        , _agentWriteResults{}
         , _pManager{ &manager }
         , _waitingMeshCount{ 0 }
         , _crowdDeltaTime{ 0.0f }
@@ -234,9 +234,9 @@ namespace sw
         // 워커가 군중 · 내비메시를 읽고 있다 — 놓기 전에 기다린다. 넘긴 군중 결과(⑥)와 경로 요청은 씬과 함께 버린다(옛 핸들은 `Unknown`).
         (void)_crowdJob.finish();
         (void)_pathQueue.clear(); // 내비메시를 놓는 것은 아래 줄이다 — 증표 없이 런타임을 통째로 지운다
-        NavTileRebaker::waitForAllBakes( _listRuntime );
+        NavTileRebaker::waitForAllBakes( _runtimes );
         _waitingMeshCount = 0; // 미룬 마련은 씬과 함께 사라진다 — 남기면 자동화 사진이 영영 기다린다
-        for ( NavMeshAgentComponent* pAgent : _listAgent )
+        for ( NavMeshAgentComponent* pAgent : _agents )
         {
             pAgent->_crowdAgentID   = NavCrowdAgentID{};
             pAgent->_crowdIndex     = kNotRegistered;
@@ -244,13 +244,13 @@ namespace sw
             pAgent->_bOnOffMeshLink = SW_FALSE;
             NavStreamRoute::clearAgentRoute( *pAgent );
         }
-        for ( NavMeshObstacleComponent* pObstacle : _listObstacle )
+        for ( NavMeshObstacleComponent* pObstacle : _obstacles )
         {
             pObstacle->_bCarved = SW_FALSE;
         }
-        _listRuntime.clear();
+        _runtimes.clear();
         _tileRebaker.clear();
-        _listAreaCostOverride.clear(); // 지역 프로필이 정한 비용은 그 씬의 것이다
+        _areaCostOverrides.clear(); // 지역 프로필이 정한 비용은 그 씬의 것이다
     }
 
     bool SceneNavigationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
@@ -262,15 +262,15 @@ namespace sw
             return false;
         }
         // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 주인 id 차례로 적는다.
-        vector<NavMeshAgentComponent*> listAgent = _listAgent;
-        VectorUtil::sort( listAgent, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
+        vector<NavMeshAgentComponent*> agents = _agents;
+        VectorUtil::sort( agents, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
         { return pLhs->getOwner().getObjectID() < pRhs->getOwner().getObjectID(); } );
         NavSimulationState state;
-        state._listAgent.reserve( listAgent.size() );
-        for ( const NavMeshAgentComponent* pAgent : listAgent )
+        state._agents.reserve( agents.size() );
+        for ( const NavMeshAgentComponent* pAgent : agents )
         {
-            const INavCrowd*           pCrowd = pAgent->_crowdIndex < _listRuntime.size() ? _listRuntime[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
-            NavSimulationState::Agent& entry  = state._listAgent.emplace_back();
+            const INavCrowd*           pCrowd = pAgent->_crowdIndex < _runtimes.size() ? _runtimes[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
+            NavSimulationState::Agent& entry  = state._agents.emplace_back();
             entry._objectID                   = pAgent->getOwner().getObjectID();
             NavAgentCrowdSync::captureAgentState( *pAgent, pCrowd, entry._state );
         }
@@ -279,7 +279,7 @@ namespace sw
         state.writeState( arch );
         if ( arch.isOk() == false )
         {
-            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateNotWritten", "The navigation state of %# agents could not be written - the replay key is refused", listAgent.size() );
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateNotWritten", "The navigation state of %# agents could not be written - the replay key is refused", agents.size() );
             return false;
         }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
@@ -291,7 +291,7 @@ namespace sw
     void SceneNavigationSubsystem::restartCrowdPathSearches() const
     {
         // 군중 경로 줄의 탐색 진행은 키에 실리지 않는다. 뜨는 쪽과 입히는 쪽이 다음 갱신에 같은 빈 줄에서 다시 세운다 — 에이전트가 없는 군중의 주인 잃은 탐색도 비운다.
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             if ( pRuntime->_pCrowd != nullptr )
                 pRuntime->_pCrowd->restartPathSearches();
@@ -300,11 +300,11 @@ namespace sw
 
     bool SceneNavigationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
-        const unordered_map<uint64, uint64>&          mapObjectID = context._mapObjectID;
-        unordered_map<uint64, NavMeshAgentComponent*> mapAgent;
-        for ( NavMeshAgentComponent* pAgent : _listAgent )
+        const unordered_map<uint64, uint64>&          objectIDMap = context._objectIDMap;
+        unordered_map<uint64, NavMeshAgentComponent*> agentMap;
+        for ( NavMeshAgentComponent* pAgent : _agents )
         {
-            mapAgent.emplace( pAgent->getOwner().getObjectID(), pAgent );
+            agentMap.emplace( pAgent->getOwner().getObjectID(), pAgent );
         }
         // 끝까지 읽고 에이전트를 모두 짝지은 뒤에만 입힌다 — 가운데 에이전트에서 깨지면 앞 에이전트만 바뀐 채 남는다.
         Archive arch( bytes.data(), bytes.size() );
@@ -321,22 +321,22 @@ namespace sw
             NavMeshAgentComponent*   _pAgent;
             NavAgentSimulationState* _pState;
         };
-        vector<MatchedAgent> listMatched;
-        listMatched.reserve( state._listAgent.size() );
-        for ( NavSimulationState::Agent& entry : state._listAgent )
+        vector<MatchedAgent> matchedList;
+        matchedList.reserve( state._agents.size() );
+        for ( NavSimulationState::Agent& entry : state._agents )
         {
-            const auto mappedIt = mapObjectID.find( entry._objectID );
-            if ( mappedIt == mapObjectID.end() )
+            const auto mappedIt = objectIDMap.find( entry._objectID );
+            if ( mappedIt == objectIDMap.end() )
                 continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
-            const auto agentIt = mapAgent.find( mappedIt->second );
-            if ( agentIt == mapAgent.end() )
+            const auto agentIt = agentMap.find( mappedIt->second );
+            if ( agentIt == agentMap.end() )
             {
                 SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
                 return false;
             }
-            listMatched.push_back( MatchedAgent{ agentIt->second, &entry._state } );
+            matchedList.push_back( MatchedAgent{ agentIt->second, &entry._state } );
         }
-        for ( const MatchedAgent& matched : listMatched )
+        for ( const MatchedAgent& matched : matchedList )
         {
             releaseAgent( matched._pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
             if ( NavAgentCrowdSync::applyAgentState( *matched._pAgent, std::move( *matched._pState ) ) )
@@ -349,11 +349,11 @@ namespace sw
 
     void SceneNavigationSubsystem::onWorldOriginShifted( const float3& delta )
     {
-        for ( NavMeshAgentComponent* pAgent : _listAgent )
+        for ( NavMeshAgentComponent* pAgent : _agents )
         {
             pAgent->applyWorldOffset( delta );
         }
-        for ( NavMeshLinkComponent* pLink : _listLink )
+        for ( NavMeshLinkComponent* pLink : _linkList )
         {
             if ( pLink->_reportedBounds.isValid() )
                 pLink->_reportedBounds = AABB{ pLink->_reportedBounds._min + delta, pLink->_reportedBounds._max + delta };
@@ -365,9 +365,9 @@ namespace sw
         const WorldOrigin& origin = _pManager->getWorldOrigin();
         if ( origin.isZero() )
             return;
-        for ( vector<float3>* pListPoint : { &inoutPath._listPoint, &inoutPath._listCoarsePoint } )
+        for ( vector<float3>* pPoints : { &inoutPath._pointList, &inoutPath._coarsePoints } )
         {
-            for ( float3& point : *pListPoint )
+            for ( float3& point : *pPoints )
             {
                 point = origin.toLocal( point );
             }
@@ -379,7 +379,7 @@ namespace sw
         onSceneCleared();
         _settings        = settings;
         _bSettingsLoaded = SW_TRUE;
-        _listFailedAgentType.clear();
+        _failedAgentTypes.clear();
     }
 
     const NavMeshSettings& SceneNavigationSubsystem::getSettings()
@@ -410,7 +410,7 @@ namespace sw
 
     Subscription SceneNavigationSubsystem::registerAgent( NavMeshAgentComponent* pAgent )
     {
-        if ( addIndexed( _listAgent, pAgent ) == false )
+        if ( addIndexed( _agents, pAgent ) == false )
             return {};
         if ( pAgent->_pendingCrowdSlot != NavCrowdAgentID{} )
             _bHasRestoreSlot = SW_TRUE; // 복원한 슬롯을 든 채 뺐다가 다시 건 에이전트
@@ -419,10 +419,10 @@ namespace sw
 
     void SceneNavigationSubsystem::unregisterAgent( NavMeshAgentComponent* pAgent )
     {
-        if ( isIndexed( _listAgent, pAgent ) == false )
+        if ( isIndexed( _agents, pAgent ) == false )
             return;
         releaseAgent( pAgent );
-        VectorUtil::removeAtSwapTracked( _listAgent, *pAgent, &NavMeshAgentComponent::_navIndex, kNotRegistered );
+        VectorUtil::removeAtSwapTracked( _agents, *pAgent, &NavMeshAgentComponent::_navIndex, kNotRegistered );
     }
 
     void SceneNavigationSubsystem::releaseAgent( NavMeshAgentComponent* pAgent )
@@ -430,8 +430,8 @@ namespace sw
         if ( pAgent == nullptr || pAgent->_crowdAgentID == NavCrowdAgentID{} )
             return;
         waitCrowdUpdates(); // 군중 진행(⑤)이 워커에서 도는 중이면 끝난 뒤에 뺀다
-        if ( pAgent->_crowdIndex < _listRuntime.size() && _listRuntime[pAgent->_crowdIndex]->_pCrowd != nullptr )
-            _listRuntime[pAgent->_crowdIndex]->_pCrowd->removeAgent( pAgent->_crowdAgentID );
+        if ( pAgent->_crowdIndex < _runtimes.size() && _runtimes[pAgent->_crowdIndex]->_pCrowd != nullptr )
+            _runtimes[pAgent->_crowdIndex]->_pCrowd->removeAgent( pAgent->_crowdAgentID );
         pAgent->_crowdAgentID   = NavCrowdAgentID{};
         pAgent->_crowdIndex     = kNotRegistered;
         pAgent->_bOnNavMesh     = SW_FALSE;
@@ -445,12 +445,12 @@ namespace sw
         // 표면은 내비 메시 하나에 하나라 씬에 많아야 수십 개이고 해제(선형)는 언로드 때만 온다 — 색인 구조를 두지 않는다. 등록은 컴포넌트의 onRegister 에서 한 번만 온다.
         if ( pSurface == nullptr )
             return {};
-        _listSurface.push_back( pSurface );
+        _surfaces.push_back( pSurface );
         // 표면이 없어 실패로 둔 종류는 나중에 온 표면(스트리밍 셀 · 스폰한 프리팹)이 맡으면 다시 마련한다(언리얼도 경계 볼륨이 들어오면 다시 짓는다).
-        if ( _listFailedAgentType.empty() == false )
+        if ( _failedAgentTypes.empty() == false )
         {
             const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
-            (void)VectorUtil::removeIf( _listFailedAgentType, [pSurface, &defaultName]( const hashed_string& failed )
+            (void)VectorUtil::removeIf( _failedAgentTypes, [pSurface, &defaultName]( const hashed_string& failed )
             { return pSurface->supportsAgentType( failed, defaultName ); } );
         }
         return _surfaceSubscriptions.issue( pSurface );
@@ -458,8 +458,8 @@ namespace sw
 
     void SceneNavigationSubsystem::unregisterSurface( NavMeshSurfaceComponent* pSurface )
     {
-        (void)VectorUtil::removeSingleSwap( _listSurface, pSurface ); // 등록한 적 없는 표면이면 지울 것이 없다
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        (void)VectorUtil::removeSingleSwap( _surfaces, pSurface ); // 등록한 적 없는 표면이면 지울 것이 없다
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             if ( pRuntime->_pSurface == pSurface )
                 pRuntime->_pSurface = nullptr;
@@ -468,60 +468,60 @@ namespace sw
 
     Subscription SceneNavigationSubsystem::registerObstacle( NavMeshObstacleComponent* pObstacle )
     {
-        if ( addIndexed( _listObstacle, pObstacle ) == false )
+        if ( addIndexed( _obstacles, pObstacle ) == false )
             return {};
         return _obstacleSubscriptions.issue( pObstacle );
     }
 
     void SceneNavigationSubsystem::unregisterObstacle( NavMeshObstacleComponent* pObstacle )
     {
-        if ( isIndexed( _listObstacle, pObstacle ) == false )
+        if ( isIndexed( _obstacles, pObstacle ) == false )
             return;
-        _tileRebaker.untrackObstacle( *pObstacle, _listRuntime ); // 다시 베이크 종류는 그 자리를 알리고, 캐시 종류는 캐시 장애물을 뺀다
-        VectorUtil::removeAtSwapTracked( _listObstacle, *pObstacle, &NavMeshObstacleComponent::_navIndex, kNotRegistered );
+        _tileRebaker.untrackObstacle( *pObstacle, _runtimes ); // 다시 베이크 종류는 그 자리를 알리고, 캐시 종류는 캐시 장애물을 뺀다
+        VectorUtil::removeAtSwapTracked( _obstacles, *pObstacle, &NavMeshObstacleComponent::_navIndex, kNotRegistered );
         pObstacle->_bCarved = SW_FALSE;
     }
 
     Subscription SceneNavigationSubsystem::registerGeometrySource( INavGeometrySource* pSource )
     {
         // nullptr · 이미 등록한 소스는 목록이 거절한다(같은 소스가 두 번 들면 빼기가 하나만 지워 죽은 포인터가 남는다).
-        return _listGeometrySource.subscribe( pSource, "Navigation geometry source" );
+        return _geometrySourceList.subscribe( pSource, "Navigation geometry source" );
     }
 
     void SceneNavigationSubsystem::releaseGeometrySource( INavGeometrySource* pSource )
     {
-        (void)_listGeometrySource.remove( pSource ); // 구독 하나가 등록 하나라 늘 있다
+        (void)_geometrySourceList.remove( pSource ); // 구독 하나가 등록 하나라 늘 있다
     }
 
     Subscription SceneNavigationSubsystem::registerLink( NavMeshLinkComponent* pLink )
     {
-        if ( addIndexed( _listLink, pLink ) == false )
+        if ( addIndexed( _linkList, pLink ) == false )
             return {};
         return _linkSubscriptions.issue( pLink );
     }
 
     void SceneNavigationSubsystem::unregisterLink( NavMeshLinkComponent* pLink )
     {
-        if ( isIndexed( _listLink, pLink ) )
-            VectorUtil::removeAtSwapTracked( _listLink, *pLink, &NavMeshLinkComponent::_navIndex, kNotRegistered );
+        if ( isIndexed( _linkList, pLink ) )
+            VectorUtil::removeAtSwapTracked( _linkList, *pLink, &NavMeshLinkComponent::_navIndex, kNotRegistered );
     }
 
     const NavMeshLinkComponent* SceneNavigationSubsystem::findLink( uint32 linkID ) const
     {
         if ( linkID == 0 )
             return nullptr;
-        return VectorUtil::findBy<&NavMeshLinkComponent::computeCurrentLinkID>( _listLink, linkID );
+        return VectorUtil::findBy<&NavMeshLinkComponent::computeCurrentLinkID>( _linkList, linkID );
     }
 
     void SceneNavigationSubsystem::applyLinkStates( const NavMeshWriteAccess& /*access*/ )
     {
-        for ( NavMeshLinkComponent* pLink : _listLink )
+        for ( NavMeshLinkComponent* pLink : _linkList )
         {
             if ( pLink->_bEnabledDirty == SW_FALSE )
                 continue;
             pLink->_bEnabledDirty = SW_FALSE;
             const uint32 linkID   = pLink->computeCurrentLinkID();
-            for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
             {
                 pRuntime->_pNavMesh->setOffMeshLinkEnabled( linkID, pLink->_bLinkEnabled );
             }
@@ -538,7 +538,7 @@ namespace sw
         const NavAgentTypeDef* pType = getSettings().findAgentType( agentType );
         if ( pType != nullptr )
             return pType;
-        if ( VectorUtil::addUnique( _listFailedAgentType, agentType ) == false )
+        if ( VectorUtil::addUnique( _failedAgentTypes, agentType ) == false )
             return nullptr;
         SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavigationAgentTypeNot", "Navigation agent type '%#' is not in the navigation settings", agentType.c_str() );
         return nullptr;
@@ -555,12 +555,12 @@ namespace sw
             return false;
         }
         const uint8       areaIndex = *foundArea;
-        AreaCostOverride* pExisting = VectorUtil::findIf( _listAreaCostOverride, [pType, areaIndex]( const AreaCostOverride& entry )
+        AreaCostOverride* pExisting = VectorUtil::findIf( _areaCostOverrides, [pType, areaIndex]( const AreaCostOverride& entry )
         { return entry._agentType == pType->_name && entry._areaIndex == areaIndex; } );
         if ( pExisting == nullptr )
         {
-            _listAreaCostOverride.push_back( AreaCostOverride{ pType->_name, areaIndex, SW_TRUE, 1.0f } );
-            pExisting = &_listAreaCostOverride.back();
+            _areaCostOverrides.push_back( AreaCostOverride{ pType->_name, areaIndex, SW_TRUE, 1.0f } );
+            pExisting = &_areaCostOverrides.back();
         }
         pExisting->_cost     = MathUtil::max( cost, 1.0f ); // Recast 비용은 1 이상이다(보통 땅이 1)
         pExisting->_bAllowed = bAllowed ? SW_TRUE : SW_FALSE;
@@ -575,7 +575,7 @@ namespace sw
         return true;
     }
 
-    bool SceneNavigationSubsystem::findAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& outbAllowed ) const
+    bool SceneNavigationSubsystem::findAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const
     {
         if ( _bSettingsLoaded == SW_FALSE )
             return false;
@@ -587,18 +587,18 @@ namespace sw
         const uint8    areaIndex = *foundArea;
         NavQueryFilter filter    = settings.makeDefaultFilter();
         applyAreaCostOverrides( pType->_name, filter );
-        outCost     = filter._arrAreaCost[areaIndex];
-        outbAllowed = ( filter._excludeAreaMask & static_cast<uint16>( 1u << areaIndex ) ) == 0;
+        outCost     = filter._areaCosts[areaIndex];
+        bOutAllowed = ( filter._excludeAreaMask & static_cast<uint16>( 1u << areaIndex ) ) == 0;
         return true;
     }
 
     void SceneNavigationSubsystem::applyAreaCostOverrides( const hashed_string& agentType, NavQueryFilter& inoutFilter ) const
     {
-        for ( const AreaCostOverride& entry : _listAreaCostOverride )
+        for ( const AreaCostOverride& entry : _areaCostOverrides )
         {
             if ( entry._agentType != agentType )
                 continue;
-            inoutFilter._arrAreaCost[entry._areaIndex] = entry._cost;
+            inoutFilter._areaCosts[entry._areaIndex] = entry._cost;
             inoutFilter.setAreaAllowed( entry._areaIndex, entry._bAllowed == SW_TRUE );
         }
     }
@@ -608,13 +608,13 @@ namespace sw
         // 빈 이름은 기본 종류 — 표의 `_defaultAgentType`, 그것도 비면 첫 종류(`NavMeshSettings::findAgentType` 과 같은 규칙).
         const NavAgentTypeDef* pType  = _settings.findAgentType( agentType );
         const hashed_string&   wanted = pType != nullptr ? pType->_name : agentType;
-        return VectorUtil::findBy<&NavMeshState::_agentType>( _listRuntime, wanted );
+        return VectorUtil::findBy<&NavMeshState::_agentType>( _runtimes, wanted );
     }
 
     const NavMeshSurfaceComponent* SceneNavigationSubsystem::findSurface( const hashed_string& agentType )
     {
         const hashed_string defaultName = getSettings().getDefaultAgentTypeName();
-        for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
+        for ( const NavMeshSurfaceComponent* pSurface : _surfaces )
         {
             if ( pSurface->isActiveInHierarchy() && pSurface->supportsAgentType( agentType, defaultName ) )
                 return pSurface;
@@ -670,11 +670,11 @@ namespace sw
             if ( runtime._pNavMesh->initialize( agentType, _settings, pEntry->_bounds ) == false )
                 return reject( "could not be installed" );
             // 걸을 곳이 있는 타일만 자리를 둔다 — 빈 타일은 끼울 것이 없다. 타일은 다음 갱신부터 원점 둘레로 오른다.
-            runtime._listStreamTile.clear();
-            for ( size_t tileIndex = 0; tileIndex < pEntry->_listTile.size(); ++tileIndex )
+            runtime._streamTiles.clear();
+            for ( size_t tileIndex = 0; tileIndex < pEntry->_tiles.size(); ++tileIndex )
             {
-                const NavTileData&  tile      = pEntry->_listTile[tileIndex];
-                const NavTileRange& range     = pEntry->_listTileRange.size() == pEntry->_listTile.size() ? pEntry->_listTileRange[tileIndex] : NavTileRange{ 0, tile._bytes.size() };
+                const NavTileData&  tile      = pEntry->_tiles[tileIndex];
+                const NavTileRange& range     = pEntry->_tileRanges.size() == pEntry->_tiles.size() ? pEntry->_tileRanges[tileIndex] : NavTileRange{ 0, tile._bytes.size() };
                 const bool          bWalkable = pAsset->hasTileBytes() ? tile._bytes.empty() == false : range._size != 0;
                 if ( bWalkable == false )
                     continue;
@@ -683,11 +683,11 @@ namespace sw
                 streamTile._tileZ           = tile._tileZ;
                 streamTile._range           = range;
                 streamTile._pMemoryBytes    = pAsset->hasTileBytes() ? &tile._bytes : nullptr;
-                streamTile._cookedInputHash = tileIndex < pEntry->_listTileInputHash.size() ? pEntry->_listTileInputHash[tileIndex] : 0; // 0 — 모른다(그 타일은 다시 굽는다)
-                runtime._listStreamTile.push_back( std::move( streamTile ) );
+                streamTile._cookedInputHash = tileIndex < pEntry->_tileInputHashes.size() ? pEntry->_tileInputHashes[tileIndex] : 0; // 0 — 모른다(그 타일은 다시 굽는다)
+                runtime._streamTiles.push_back( std::move( streamTile ) );
             }
             // (Z, X) 순 — 타일 자리 찾기(`NavMeshState::findStreamTile`)가 이분 찾기다. 장애물 캐시의 묶음 순서는 쿠킹본이 약속하지 않는다.
-            VectorUtil::sort( runtime._listStreamTile, []( const NavStreamTile& lhs, const NavStreamTile& rhs )
+            VectorUtil::sort( runtime._streamTiles, []( const NavStreamTile& lhs, const NavStreamTile& rhs )
             {
                 return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX;
             } );
@@ -701,7 +701,7 @@ namespace sw
             return CookedInstall::Installed;
         }
         if ( runtime._pNavMesh->initialize( agentType, _settings, pEntry->_bounds ) == false ||
-             NavMeshAsset::installTiles( *runtime._pNavMesh, pEntry->_listTile ) == false )
+             NavMeshAsset::installTiles( *runtime._pNavMesh, pEntry->_tiles ) == false )
             return reject( "could not be installed" );
         runtime._bounds                     = pEntry->_bounds;
         runtime._bFromCooked                = SW_TRUE;
@@ -724,7 +724,7 @@ namespace sw
         if ( pExisting != nullptr )
             return pExisting;
         // 마련하다 실패한 종류는 다시 해 보지 않는다 — 갱신마다 기하를 모으고 오류를 남기게 된다.
-        if ( VectorUtil::contains( _listFailedAgentType, pType->_name ) )
+        if ( VectorUtil::contains( _failedAgentTypes, pType->_name ) )
             return nullptr;
 
         // 소스 · 쿠킹 실행 모두 표면이 맡는 종류만 내비메시가 있다(언리얼 NavMeshBoundsVolume) — 쿠커가 표면 종류만 구우므로 두 실행이 같은 내비를 본다.
@@ -732,7 +732,7 @@ namespace sw
         if ( pSurface == nullptr )
         {
             SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshNoSurface", "Agent type '%#' has no NavMeshSurfaceComponent in this scene - it has no navmesh", pType->_name.c_str() );
-            _listFailedAgentType.push_back( pType->_name ); // 표면이 들어오면 `registerSurface` 가 지운다
+            _failedAgentTypes.push_back( pType->_name ); // 표면이 들어오면 `registerSurface` 가 지운다
             return nullptr;
         }
 
@@ -745,7 +745,7 @@ namespace sw
         pRuntime->_searchExtent = float3{ reach, MathUtil::max( 1.0f, pType->_height ), reach };
 
         shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-        const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pRuntime->_pSurface, _settings, _listGeometrySource.getItems(), arrival, *pGeometry );
+        const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pRuntime->_pSurface, _settings, _geometrySourceList.getItems(), arrival, *pGeometry );
         // 메시를 아직 읽는 중이다 — 덜 모인 기하로 굽지 않는다(쿠킹본의 입력 해시도 맞지 않는다). 실패가 아니라 다음 갱신이 다시 마련한다.
         if ( pendingMeshCount > 0 )
         {
@@ -756,23 +756,23 @@ namespace sw
         const bool                          bObstacleCache = pType->_obstacleMode == NavObstacleMode::TileCache;
         shared_ptr<vector<NavConvexVolume>> pVolume        = make_shared<vector<NavConvexVolume>>();
         if ( bObstacleCache == false )
-            NavTileRebaker::collectObstacleVolumes( _listObstacle, *pVolume );
+            NavTileRebaker::collectObstacleVolumes( _obstacles, *pVolume );
         pRuntime->_pNavMesh = NavMeshBackend::createNavMesh();
 
         const CookedInstall cooked = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, *pGeometry ) : CookedInstall::Bake;
         if ( cooked == CookedInstall::Refused )
         {
-            _listFailedAgentType.push_back( pType->_name );
+            _failedAgentTypes.push_back( pType->_name );
             return nullptr;
         }
         if ( cooked == CookedInstall::Installed )
         {
             // 쿠킹본에는 장애물이 없다 — 장애물 자리의 타일만 다시 베이크한다.
             pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( pRuntime->_pNavMesh->getTileGrid()._tileWorldSize ) );
-            vector<int2> listTile;
+            vector<int2> tiles;
             for ( const NavConvexVolume& volume : *pVolume )
             {
-                pRuntime->addDirtyTilesOverlapping( volume.computeBounds(), listTile );
+                pRuntime->addDirtyTilesOverlapping( volume.computeBounds(), tiles );
             }
             SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshLoadedCookedFile", "Navmesh '%#' loaded from the cooked file: %# tiles, %# polygons, %# ms", pType->_name.c_str(), pRuntime->_bakeStats._filledTileCount,
                             pRuntime->_bakeStats._polygonCount, pRuntime->_bakeStats._milliseconds );
@@ -784,7 +784,7 @@ namespace sw
             const AABB bounds = NavGeometryCollector::computeBakeBounds( pRuntime->_pSurface, *pGeometry );
             if ( pRuntime->_pNavMesh->initialize( *pType, _settings, bounds ) == false )
             {
-                _listFailedAgentType.push_back( pType->_name );
+                _failedAgentTypes.push_back( pType->_name );
                 return nullptr;
             }
             pRuntime->_bounds = bounds;
@@ -799,9 +799,9 @@ namespace sw
         }
         // 캐시 종류 — 지금 뚫고 있는 장애물을 캐시에 넣는다(쿠킹본 · 런타임 베이크 모두 장애물 없는 층이다). 다음 갱신이 닿은 타일을 층에서 짓는다.
         if ( bObstacleCache )
-            NavTileRebaker::addCarvedObstaclesToCache( *pRuntime, _listObstacle );
+            NavTileRebaker::addCarvedObstaclesToCache( *pRuntime, _obstacles );
         // 막힌 링크(닫힌 문)는 새 내비메시에도 막는다.
-        for ( const NavMeshLinkComponent* pLink : _listLink )
+        for ( const NavMeshLinkComponent* pLink : _linkList )
         {
             if ( pLink->_bLinkEnabled == false )
                 pRuntime->_pNavMesh->setOffMeshLinkEnabled( pLink->computeCurrentLinkID(), false );
@@ -811,8 +811,8 @@ namespace sw
         pRuntime->_pCrowd    = pRuntime->_pNavMesh->createCrowd( pType->_maxCrowdAgentCount, MathUtil::max( 1.0f, pType->_radius * 2.0f ) );
         if ( pRuntime->_pCrowd != nullptr )
             pRuntime->_pCrowd->setQueryFilter( pRuntime->_filter );
-        _listRuntime.push_back( std::move( pRuntime ) );
-        return _listRuntime.back().get();
+        _runtimes.push_back( std::move( pRuntime ) );
+        return _runtimes.back().get();
     }
 
     NavMeshState* SceneNavigationSubsystem::getOrCreateRuntime( const hashed_string& agentType, NavPendingMeshPolicy arrival )
@@ -828,48 +828,48 @@ namespace sw
         return pRuntime != nullptr ? pRuntime->_pNavMesh.get() : nullptr;
     }
 
-    void SceneNavigationSubsystem::collectSurfaceAgentTypes( vector<hashed_string>& outListAgentType ) const
+    void SceneNavigationSubsystem::collectSurfaceAgentTypes( vector<hashed_string>& outAgentTypes ) const
     {
-        outListAgentType.clear();
-        for ( const NavMeshSurfaceComponent* pSurface : _listSurface )
+        outAgentTypes.clear();
+        for ( const NavMeshSurfaceComponent* pSurface : _surfaces )
         {
             if ( pSurface->isActiveInHierarchy() == false )
                 continue;
             if ( pSurface->getAgentTypes().empty() )
-                outListAgentType.push_back( hashed_string{} );
+                outAgentTypes.push_back( hashed_string{} );
             for ( const hashed_string& agentType : pSurface->getAgentTypes() )
             {
-                outListAgentType.push_back( agentType );
+                outAgentTypes.push_back( agentType );
             }
         }
     }
 
-    void SceneNavigationSubsystem::collectBakedAgentTypes( vector<hashed_string>& outListAgentType ) const
+    void SceneNavigationSubsystem::collectBakedAgentTypes( vector<hashed_string>& outAgentTypes ) const
     {
-        outListAgentType.clear();
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        outAgentTypes.clear();
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
-            outListAgentType.push_back( pRuntime->_agentType );
+            outAgentTypes.push_back( pRuntime->_agentType );
         }
     }
 
     uint32 SceneNavigationSubsystem::rebakeAllNavMeshes()
     {
         SW_PROFILE_SCOPE( "GT.Navigation.rebakeAll" );
-        vector<hashed_string> listAgentType;
-        collectBakedAgentTypes( listAgentType );
-        vector<hashed_string> listSurfaceAgentType;
-        collectSurfaceAgentTypes( listSurfaceAgentType );
-        listAgentType.insert( listAgentType.end(), listSurfaceAgentType.begin(), listSurfaceAgentType.end() );
+        vector<hashed_string> agentTypes;
+        collectBakedAgentTypes( agentTypes );
+        vector<hashed_string> surfaceAgentTypes;
+        collectSurfaceAgentTypes( surfaceAgentTypes );
+        agentTypes.insert( agentTypes.end(), surfaceAgentTypes.begin(), surfaceAgentTypes.end() );
         onSceneCleared();
-        _listFailedAgentType.clear();
+        _failedAgentTypes.clear();
         _bIgnoreCooked = SW_TRUE;
-        for ( const hashed_string& agentType : listAgentType )
+        for ( const hashed_string& agentType : agentTypes )
         {
             (void)ensureNavMesh( agentType ); // 모르는 종류 · 기하 없음은 ensureNavMesh 가 이미 남긴다 — 센 수가 말해 준다
         }
         _bIgnoreCooked = SW_FALSE;
-        return static_cast<uint32>( _listRuntime.size() );
+        return static_cast<uint32>( _runtimes.size() );
     }
 
     bool SceneNavigationSubsystem::makeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry )
@@ -887,12 +887,12 @@ namespace sw
         outEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( pNavMesh->getAgentType() );
         outEntry._inputHash    = pRuntime->_pGeometry->computeHash();
         outEntry._bounds       = pRuntime->_bounds;
-        pNavMesh->collectTiles( outEntry._listTile );
+        pNavMesh->collectTiles( outEntry._tiles );
         // 타일마다 그 베이크 영역의 입력 해시 — 스트리밍 씬이 타일을 올릴 때 런타임 기하와 견주어 다른 타일만 다시 굽는다.
-        outEntry._listTileInputHash.reserve( outEntry._listTile.size() );
-        for ( const NavTileData& tile : outEntry._listTile )
+        outEntry._tileInputHashes.reserve( outEntry._tiles.size() );
+        for ( const NavTileData& tile : outEntry._tiles )
         {
-            outEntry._listTileInputHash.push_back( pRuntime->_pGeometry->computeRegionHash( pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) );
+            outEntry._tileInputHashes.push_back( pRuntime->_pGeometry->computeRegionHash( pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ ) ) );
         }
         // 모든 타일이 끼워진 지금의 대략 그래프 — 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 이것으로 정한다(`NavStreamRoute`).
         return pNavMesh->collectClusterGraph( outEntry._clusterGraph );
@@ -956,32 +956,32 @@ namespace sw
         return status;
     }
 
-    void SceneNavigationSubsystem::collectStreamStats( vector<NavStreamStats>& outListStats ) const
+    void SceneNavigationSubsystem::collectStreamStats( vector<NavStreamStats>& outStatsList ) const
     {
-        outListStats.clear();
-        for ( size_t runtimeIndex = 0; runtimeIndex < _listRuntime.size(); ++runtimeIndex )
+        outStatsList.clear();
+        for ( size_t runtimeIndex = 0; runtimeIndex < _runtimes.size(); ++runtimeIndex )
         {
-            const NavMeshState& runtime = *_listRuntime[runtimeIndex];
+            const NavMeshState& runtime = *_runtimes[runtimeIndex];
             NavStreamStats      stats{};
             stats._agentType        = runtime._agentType;
             stats._clusterCount     = static_cast<uint32>( runtime._clusterGraph.getClusterList().size() );
             stats._clusterEdgeCount = static_cast<uint32>( runtime._clusterGraph.getEdges().size() );
-            stats._streamTileCount  = static_cast<uint32>( runtime._listStreamTile.size() );
+            stats._streamTileCount  = static_cast<uint32>( runtime._streamTiles.size() );
             stats._replanCount      = runtime._routeReplanCount;
-            for ( const NavStreamTile& tile : runtime._listStreamTile )
+            for ( const NavStreamTile& tile : runtime._streamTiles )
             {
                 stats._loadedTileCount += tile._state == AsyncLoadState::Ready ? 1u : 0u;
                 stats._loadingTileCount += tile._state == AsyncLoadState::Pending ? 1u : 0u;
                 stats._failedTileCount += tile._state == AsyncLoadState::Failed ? 1u : 0u;
             }
-            for ( const NavMeshAgentComponent* pAgent : _listAgent )
+            for ( const NavMeshAgentComponent* pAgent : _agents )
             {
                 if ( pAgent->_crowdIndex != runtimeIndex )
                     continue;
                 stats._coarseRouteAgentCount += pAgent->isFollowingCoarseRoute() ? 1u : 0u;
                 stats._virtualAgentCount += pAgent->isInVirtualMove() ? 1u : 0u;
             }
-            outListStats.push_back( stats );
+            outStatsList.push_back( stats );
         }
     }
 
@@ -1037,17 +1037,17 @@ namespace sw
     uint32 SceneNavigationSubsystem::getPendingTileCount() const
     {
         uint32 count = 0;
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
-            count += static_cast<uint32>( pRuntime->_listDirtyTile.size() + pRuntime->_listJob.size() );
+            count += static_cast<uint32>( pRuntime->_dirtyTiles.size() + pRuntime->_jobs.size() );
         }
         return count + _tileRebaker.getPendingAreaCount();
     }
 
     void SceneNavigationSubsystem::update( GameSeconds deltaTime )
     {
-        const bool bAnything = _listAgent.empty() == false || _listObstacle.empty() == false || _listSurface.empty() == false || _listRuntime.empty() == false ||
-                               _listLink.empty() == false;
+        const bool bAnything = _agents.empty() == false || _obstacles.empty() == false || _surfaces.empty() == false || _runtimes.empty() == false ||
+                               _linkList.empty() == false;
         _waitingMeshCount    = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
         SW_PROFILE_SCOPE( "GT.Navigation.tick" );
         // ⓪ 지난 프레임에 넘긴 경로 질의를 수확한다 — 내비메시가 없어도 돈다(요청자는 `Failed` 결과를 받아야 기다림이 끝난다).
@@ -1063,14 +1063,14 @@ namespace sw
         if ( _pManager->hasBegunPlay() )
         {
             // 있게만 한다 — 모르는 종류 · 기하 없음은 createRuntime 이 이미 남긴다. 메시를 읽는 중이면 다음 갱신이 다시 마련한다(게임 스레드가 디스크를 기다리지 않는다).
-            collectSurfaceAgentTypes( _listSurfaceAgentTypeScratch );
-            for ( const hashed_string& agentType : _listSurfaceAgentTypeScratch )
+            collectSurfaceAgentTypes( _surfaceAgentTypeScratchList );
+            for ( const hashed_string& agentType : _surfaceAgentTypeScratchList )
             {
                 (void)getOrCreateRuntime( agentType, NavPendingMeshPolicy::Defer );
             }
         }
         // 순서에 뜻이 있다 — 끝난 타일 끼우기는 읽는 워커가 없는 이 자리(⓪ 의 증표)에서만, 새 일(베이크 · 경로 질의 · 군중)은 끼운 뒤에 넘긴다.
-        _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
+        _tileRebaker.updateObstacles( _runtimes, _obstacles, getSettings()._obstacleMoveThreshold );
         processDirtyAreas( NavPendingMeshPolicy::Defer );
         updateTileStreaming( access );
         if ( _bFinishTileJobs == SW_TRUE )
@@ -1081,11 +1081,11 @@ namespace sw
         }
         else
         {
-            _tileRebaker.applyFinishedBakes( _listRuntime, access );
-            NavTileRebaker::updateObstacleCaches( _listRuntime, deltaTime.count(), access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
+            _tileRebaker.applyFinishedBakes( _runtimes, access );
+            NavTileRebaker::updateObstacleCaches( _runtimes, deltaTime.count(), access ); // 캐시 종류는 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
         }
         applyLinkStates( access );
-        NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
+        NavTileRebaker::launchTileBakes( _runtimes, _settings._maxConcurrentTileBakeCount );
         syncAgentsIntoCrowds();
         launchPathRequests();
         launchCrowdUpdates( deltaTime );
@@ -1105,7 +1105,7 @@ namespace sw
 
     void SceneNavigationSubsystem::processDirtyAreas( NavPendingMeshPolicy arrival )
     {
-        _tileRebaker.processDirtyAreas( _listRuntime, _listObstacle, *_pManager, _settings, _listGeometrySource.getItems(), arrival );
+        _tileRebaker.processDirtyAreas( _runtimes, _obstacles, *_pManager, _settings, _geometrySourceList.getItems(), arrival );
     }
 
     void SceneNavigationSubsystem::refreshDataLayerGeometry()
@@ -1114,13 +1114,13 @@ namespace sw
         if ( groupSerial == _dataLayerGroupSerial )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.layerGeometry" );
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             NavMeshState& runtime = *pRuntime;
-            if ( runtime._listStreamTile.empty() == false || runtime._pGeometry == nullptr )
+            if ( runtime._streamTiles.empty() == false || runtime._pGeometry == nullptr )
                 continue; // 스트리밍 타일은 셀 조각이 레이어를 싣는다(`updateTileStreaming`)
             shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-            const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _listGeometrySource.getItems(),
+            const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySourceList.getItems(),
                                                                                                   NavPendingMeshPolicy::Defer, *pGeometry );
             if ( pendingMeshCount > 0 )
             {
@@ -1158,19 +1158,19 @@ namespace sw
         const SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.isStreaming() == false )
             return;
-        const span<const StreamingSource> listSource       = streaming.getActiveSources();
+        const span<const StreamingSource> sources          = streaming.getActiveSources();
         const float32                     unloadMargin     = streaming.getUnloadMargin();
         const bool                        bFinishEachFrame = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
 
         // 셀이 오르내렸으면 그 구역의 입력이 바뀌었다 — 기하를 다시 모으고 닿은 타일의 입력 해시를 다시 잰다(언리얼 내비 타일 무효화).
-        vector<StreamingCellBounds> listChangedBounds;
+        vector<StreamingCellBounds> changedBoundsList;
         const uint64                changeSerial = streaming.getChangeSerial();
         if ( changeSerial != _streamingChangeSerial )
-            streaming.collectBoundsChangedSince( _streamingChangeSerial, listChangedBounds );
+            streaming.collectBoundsChangedSince( _streamingChangeSerial, changedBoundsList );
         bool       bChangeConsumed     = true;
-        const auto overlapsChangedCell = [&listChangedBounds]( const AABB& region )
+        const auto overlapsChangedCell = [&changedBoundsList]( const AABB& region )
         {
-            for ( const StreamingCellBounds& bounds : listChangedBounds )
+            for ( const StreamingCellBounds& bounds : changedBoundsList )
             {
                 const bool bOverlapsX = bounds._minX <= region._max._x && bounds._maxX >= region._min._x;
                 const bool bOverlapsZ = bounds._minZ <= region._max._z && bounds._maxZ >= region._min._z;
@@ -1180,18 +1180,18 @@ namespace sw
             return false;
         };
 
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             NavMeshState& runtime = *pRuntime;
-            if ( runtime._listStreamTile.empty() )
+            if ( runtime._streamTiles.empty() )
                 continue;
             const NavTileGrid& grid = runtime._pNavMesh->getTileGrid();
 
             bool bGeometryRefreshed = false;
-            if ( listChangedBounds.empty() == false )
+            if ( changedBoundsList.empty() == false )
             {
                 shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
-                const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _listGeometrySource.getItems(),
+                const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _geometrySourceList.getItems(),
                                                                                                       NavPendingMeshPolicy::Defer, *pGeometry );
                 if ( pendingMeshCount > 0 )
                 {
@@ -1247,13 +1247,13 @@ namespace sw
                 runtime.addDirtyTile( int2{ tile._tileX, tile._tileZ } );
             };
 
-            for ( NavStreamTile& tile : runtime._listStreamTile )
+            for ( NavStreamTile& tile : runtime._streamTiles )
             {
                 // 타일의 XZ 사각형과 원점 사이 거리를 원점마다 그 반경과 잰다 — 셀과 같은 재기(`StreamingCellGrid::computeCellDistanceSquared` · 원점 반경)다.
                 const AABB tileBounds = grid.computeTileBounds( tile._tileX, tile._tileZ, 0.0f, 0.0f );
                 bool       bInLoad    = false;
                 bool       bInKeep    = false; // 어느 원점이든 (반경 + 여유) 안이면 내리지 않는다
-                for ( const StreamingSource& source : listSource )
+                for ( const StreamingSource& source : sources )
                 {
                     const float32 dx              = MathUtil::max( MathUtil::max( tileBounds._min._x - source._position._x, 0.0f ), source._position._x - tileBounds._max._x );
                     const float32 dz              = MathUtil::max( MathUtil::max( tileBounds._min._z - source._position._z, 0.0f ), source._position._z - tileBounds._max._z );
@@ -1317,11 +1317,11 @@ namespace sw
                 // 쿠킹본에는 장애물이 없다 — 끼운 타일에 닿는 장애물이 있으면 그 타일을 다시 베이크한다(쿠킹본을 처음 끼울 때와 같다).
                 if ( runtime._pVolume == nullptr )
                     continue;
-                vector<int2> listTouched;
+                vector<int2> touchedList;
                 for ( const NavConvexVolume& volume : *runtime._pVolume )
                 {
-                    runtime._pNavMesh->collectTilesOverlapping( volume.computeBounds(), listTouched );
-                    for ( const int2& touched : listTouched )
+                    runtime._pNavMesh->collectTilesOverlapping( volume.computeBounds(), touchedList );
+                    for ( const int2& touched : touchedList )
                     {
                         if ( touched._x == tileCoord._x && touched._y == tileCoord._y )
                             runtime.addDirtyTile( tileCoord );
@@ -1336,7 +1336,7 @@ namespace sw
     void SceneNavigationSubsystem::flushTileBakes()
     {
         const NavMeshWriteAccess access = completeNavMeshReads();
-        _tileRebaker.updateObstacles( _listRuntime, _listObstacle, getSettings()._obstacleMoveThreshold );
+        _tileRebaker.updateObstacles( _runtimes, _obstacles, getSettings()._obstacleMoveThreshold );
         finishTileJobs( access, NavPendingMeshPolicy::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
     }
 
@@ -1346,26 +1346,26 @@ namespace sw
         const auto countRuntimeTiles = [this]
         {
             size_t count = 0;
-            for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
             {
-                count += pRuntime->_listDirtyTile.size() + pRuntime->_listJob.size();
+                count += pRuntime->_dirtyTiles.size() + pRuntime->_jobs.size();
             }
             return count;
         };
         processDirtyAreas( arrival );
         while ( countRuntimeTiles() > 0 )
         {
-            NavTileRebaker::launchTileBakes( _listRuntime, _settings._maxConcurrentTileBakeCount );
-            NavTileRebaker::waitForAllBakes( _listRuntime );
-            _tileRebaker.applyFinishedBakes( _listRuntime, access );
+            NavTileRebaker::launchTileBakes( _runtimes, _settings._maxConcurrentTileBakeCount );
+            NavTileRebaker::waitForAllBakes( _runtimes );
+            _tileRebaker.applyFinishedBakes( _runtimes, access );
             processDirtyAreas( arrival );
         }
-        NavTileRebaker::finishObstacleCaches( _listRuntime, access ); // 장애물 캐시는 갱신마다 타일 하나를 짓는다(Detour 가 비용을 프레임에 나눈다). 다 지을 때까지 돈다
+        NavTileRebaker::finishObstacleCaches( _runtimes, access ); // 장애물 캐시는 갱신마다 타일 하나를 짓는다(Detour 가 비용을 프레임에 나눈다). 다 지을 때까지 돈다
     }
 
     void SceneNavigationSubsystem::syncAgentsIntoCrowds()
     {
-        if ( _listAgent.empty() )
+        if ( _agents.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.agents" );
         // 키 복원이 기록 쪽 슬롯에 다시 넣는 에이전트를 먼저 넣고(`NavAgentCrowdSync::syncAgentIntoCrowd`), 나머지는 등록 차례로 뒤에 넣는다.
@@ -1374,21 +1374,21 @@ namespace sw
         bool bRestoredSlot = false;
         if ( _bHasRestoreSlot == SW_TRUE )
         {
-            for ( const NavMeshAgentComponent* pAgent : _listAgent )
+            for ( const NavMeshAgentComponent* pAgent : _agents )
             {
                 bRestoredSlot = bRestoredSlot || pAgent->_pendingCrowdSlot != NavCrowdAgentID{};
             }
             _bHasRestoreSlot = bRestoredSlot ? SW_TRUE : SW_FALSE;
         }
-        vector<NavMeshAgentComponent*> listRestoreOrder;
+        vector<NavMeshAgentComponent*> restoreOrders;
         if ( bRestoredSlot )
         {
-            listRestoreOrder = _listAgent;
-            VectorUtil::sort<SortStability::Stable>( listRestoreOrder, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
+            restoreOrders = _agents;
+            VectorUtil::sort<SortStability::Stable>( restoreOrders, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
             { return pLhs->computeCrowdRestoreOrder() < pRhs->computeCrowdRestoreOrder(); } );
         }
-        const vector<NavMeshAgentComponent*>& listSync = bRestoredSlot ? listRestoreOrder : _listAgent;
-        for ( NavMeshAgentComponent* const pAgent : listSync )
+        const vector<NavMeshAgentComponent*>& syncs = bRestoredSlot ? restoreOrders : _agents;
+        for ( NavMeshAgentComponent* const pAgent : syncs )
         {
             NavMeshAgentComponent& agent = *pAgent;
             if ( NavMeshState::isLive( agent ) == false )
@@ -1396,7 +1396,7 @@ namespace sw
                 releaseAgent( &agent );
                 continue;
             }
-            NavMeshState* pRuntime = agent._crowdIndex < _listRuntime.size() ? _listRuntime[agent._crowdIndex].get() : nullptr;
+            NavMeshState* pRuntime = agent._crowdIndex < _runtimes.size() ? _runtimes[agent._crowdIndex].get() : nullptr;
             // 에이전트 종류를 바꿨다(코드 · 인스펙터) — 옛 군중에서 빼고 새 종류의 군중에 넣는다.
             if ( pRuntime != nullptr && findRuntime( agent._agentType ) != pRuntime )
             {
@@ -1414,19 +1414,19 @@ namespace sw
                     agent._moveStatus = NavMoveStatus::Failed;
                 continue;
             }
-            NavAgentCrowdSync::syncAgentIntoCrowd( agent, *pRuntime, _listRuntime );
+            NavAgentCrowdSync::syncAgentIntoCrowd( agent, *pRuntime, _runtimes );
         }
     }
 
     void SceneNavigationSubsystem::launchCrowdUpdates( GameSeconds deltaTime )
     {
-        if ( _listAgent.empty() )
+        if ( _agents.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
         _crowdDeltaTime = deltaTime.count();
         // 종류 하나의 군중은 일 하나가 진행하고 에이전트별 단계를 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 합류가 기다리는 시간은 이 일의 길이에서 그 사이의 애니메이션 단계를 뺀 만큼이다. 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
         // 띄움 · 합류 자리: 이번 틱의 목적지가 들어가야 해 더 일찍 못 띄우고, 결과(컨트롤러 속도)가 이번 물리에 들어야 해 더 늦게 못 합친다(미루면 한 프레임 지연 · 재생 상태에 비행 중 군중).
-        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : _runtimes )
         {
             if ( pRuntime->_pCrowd == nullptr || pRuntime->_pCrowd->getActiveAgentCount() == 0 )
                 continue;
@@ -1447,42 +1447,42 @@ namespace sw
         if ( _crowdJob.finish() == false )
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.writeAgents" );
-        _listAgentTransformWrite.clear();
-        _listWrittenAgent.clear();
+        _agentTransformWrites.clear();
+        _writtenAgents.clear();
         // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
-        // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_listAgent` 순서로 한다(결과는 직렬과 같다).
-        _listAgentWriteResult.resize( _listAgent.size() );
-        engine::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
+        // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_agentWriteResults[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_agents` 순서로 한다(결과는 직렬과 같다).
+        _agentWriteResults.resize( _agents.size() );
+        engine::parallelFor( span<NavAgentWriteResult>( _agentWriteResults ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
-            NavMeshAgentComponent& agent = *_listAgent[index];
+            NavMeshAgentComponent& agent = *_agents[index];
             outResult                    = NavAgentWriteResult{};
-            if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _listRuntime.size() )
+            if ( agent._crowdAgentID == NavCrowdAgentID{} || agent._crowdIndex >= _runtimes.size() )
                 return;
-            NavMeshState& runtime = *_listRuntime[agent._crowdIndex];
+            NavMeshState& runtime = *_runtimes[agent._crowdIndex];
             if ( NavAgentCrowdSync::canWriteOnWorker( agent, *runtime._pCrowd ) )
                 outResult = NavAgentCrowdSync::writeAgentResult( agent, runtime, _crowdDeltaTime );
             else
                 outResult._bNeedsGameThread = true;
         } );
-        for ( size_t agentIndex = 0; agentIndex < _listAgent.size(); ++agentIndex )
+        for ( size_t agentIndex = 0; agentIndex < _agents.size(); ++agentIndex )
         {
-            NavMeshAgentComponent& agent  = *_listAgent[agentIndex];
-            NavAgentWriteResult&   result = _listAgentWriteResult[agentIndex];
+            NavMeshAgentComponent& agent  = *_agents[agentIndex];
+            NavAgentWriteResult&   result = _agentWriteResults[agentIndex];
             if ( result._bNeedsGameThread )
-                result = NavAgentCrowdSync::writeAgentResult( agent, *_listRuntime[agent._crowdIndex], _crowdDeltaTime );
+                result = NavAgentCrowdSync::writeAgentResult( agent, *_runtimes[agent._crowdIndex], _crowdDeltaTime );
             if ( result._bWritten == false )
                 continue;
-            NavAgentCrowdSync::finishAgentResult( agent, *_listRuntime[agent._crowdIndex], result );
+            NavAgentCrowdSync::finishAgentResult( agent, *_runtimes[agent._crowdIndex], result );
             if ( result._write.getValueMask() != 0 )
-                _listAgentTransformWrite.push_back( result._write );
-            _listWrittenAgent.push_back( &agent );
+                _agentTransformWrites.push_back( result._write );
+            _writtenAgents.push_back( &agent );
         }
         // 부모 없는 에이전트의 자리 · 회전은 한 번에 적용하고 펼친다(물리 `ScenePhysicsSubsystem::applyPoseWrites` 와 같은 길) — 쓴 번호를 펼친 뒤 읽어 에이전트마다 월드를 따로 합성하지 않는다.
-        if ( _listAgentTransformWrite.empty() == false )
-            (void)_pManager->applyTransformBatch( _listAgentTransformWrite.data(), static_cast<uint32>( _listAgentTransformWrite.size() ) );
-        if ( _listWrittenAgent.empty() == false && _pManager->hasDirtySceneTransforms() )
+        if ( _agentTransformWrites.empty() == false )
+            (void)_pManager->applyTransformBatch( _agentTransformWrites.data(), static_cast<uint32>( _agentTransformWrites.size() ) );
+        if ( _writtenAgents.empty() == false && _pManager->hasDirtySceneTransforms() )
             _pManager->flushSceneTransforms();
-        for ( NavMeshAgentComponent* pAgent : _listWrittenAgent )
+        for ( NavMeshAgentComponent* pAgent : _writtenAgents )
         {
             NavAgentCrowdSync::recordWrittenTransform( *pAgent );
         }
@@ -1490,25 +1490,25 @@ namespace sw
 
     void SceneNavigationSubsystem::drawDebug( IPhysicsDebugRenderer& renderer, uint32 flags ) const
     {
-        NavDebugView::drawLines( renderer, flags, _pManager->getWorldOrigin(), _listRuntime, _listObstacle, _listAgent );
+        NavDebugView::drawLines( renderer, flags, _pManager->getWorldOrigin(), _runtimes, _obstacles, _agents );
     }
 
     void SceneNavigationSubsystem::updateDebugView( bool bShown )
     {
         if ( _pManager == nullptr )
             return;
-        _debugView.updateSolidView( *_pManager, bShown, _listRuntime, _listAgent );
+        _debugView.updateSolidView( *_pManager, bShown, _runtimes, _agents );
     }
 
-    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                                  const vector<NavMeshObstacleComponent*>& listObstacle, const vector<NavMeshAgentComponent*>& listAgent )
+    void NavDebugView::drawLines( IPhysicsDebugRenderer& renderer, uint32 flags, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
+                                  const vector<NavMeshObstacleComponent*>& obstacles, const vector<NavMeshAgentComponent*>& agents )
     {
         SceneNavigationSubsystemInternal::AbsoluteLineRenderer absoluteRenderer{ renderer, origin };
         if ( ( flags & NavDebugDrawFlag::kCluster ) != 0 )
-            drawClusterGraph( renderer, origin, listRuntime, listAgent );
+            drawClusterGraph( renderer, origin, runtimes, agents );
         const float4 kMeshColor{ 0.1f, 0.85f, 0.9f, 1.0f };
         const float4 kObstacleColor{ 1.0f, 0.25f, 0.2f, 1.0f };
-        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
         {
             if ( ( flags & NavDebugDrawFlag::kMesh ) != 0 )
                 pRuntime->_pNavMesh->drawDebug( absoluteRenderer, kMeshColor );
@@ -1518,33 +1518,33 @@ namespace sw
         if ( ( flags & NavDebugDrawFlag::kObstacle ) == 0 )
             return;
         NavConvexVolume volume;
-        for ( const NavMeshObstacleComponent* pObstacle : listObstacle )
+        for ( const NavMeshObstacleComponent* pObstacle : obstacles )
         {
             if ( pObstacle->_bCarved == SW_FALSE || pObstacle->makeVolume( volume ) == false )
                 continue;
-            for ( size_t pointIndex = 0; pointIndex < volume._listPoint.size(); ++pointIndex )
+            for ( size_t pointIndex = 0; pointIndex < volume._pointList.size(); ++pointIndex )
             {
-                const float3& from = volume._listPoint[pointIndex];
-                const float3& to   = volume._listPoint[( pointIndex + 1 ) % volume._listPoint.size()];
+                const float3& from = volume._pointList[pointIndex];
+                const float3& to   = volume._pointList[( pointIndex + 1 ) % volume._pointList.size()];
                 renderer.drawLine( float3{ from._x, volume._minY, from._z }, float3{ to._x, volume._minY, to._z }, kObstacleColor );
                 renderer.drawLine( float3{ from._x, volume._maxY, from._z }, float3{ to._x, volume._maxY, to._z }, kObstacleColor );
             }
         }
     }
 
-    void NavDebugView::drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                                         const vector<NavMeshAgentComponent*>& listAgent )
+    void NavDebugView::drawClusterGraph( IPhysicsDebugRenderer& renderer, const WorldOrigin& origin, const vector<unique_ptr<NavMeshState>>& runtimes,
+                                         const vector<NavMeshAgentComponent*>& agents )
     {
         // 클러스터는 작은 십자, 간선은 중심 사이 선이다. 색은 그 클러스터 타일의 스트리밍 단계(오름 초록 · 읽는 중 노랑 · 내려감 회색 · 실패 빨강).
         using Internal = SceneNavigationSubsystemInternal;
         const float3 lift{ 0.0f, Internal::kClusterLift, 0.0f };
         const float3 markX{ Internal::kClusterMarkSize, 0.0f, 0.0f };
         const float3 markZ{ 0.0f, 0.0f, Internal::kClusterMarkSize };
-        for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+        for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
         {
-            const vector<NavCluster>&     listCluster = pRuntime->_clusterGraph.getClusterList();
-            const vector<NavClusterEdge>& listEdge    = pRuntime->_clusterGraph.getEdges();
-            for ( const NavCluster& cluster : listCluster )
+            const vector<NavCluster>&     clusters = pRuntime->_clusterGraph.getClusterList();
+            const vector<NavClusterEdge>& edges    = pRuntime->_clusterGraph.getEdges();
+            for ( const NavCluster& cluster : clusters )
             {
                 const NavStreamTile* pTile = pRuntime->findStreamTile( cluster._tileX, cluster._tileZ );
                 float4               color = Internal::kClusterUnloadedColor;
@@ -1560,12 +1560,12 @@ namespace sw
                 renderer.drawLine( center - markZ, center + markZ, color );
                 for ( uint32 edgeIndex = cluster._firstEdge; edgeIndex < cluster._firstEdge + cluster._edgeCount; ++edgeIndex )
                 {
-                    renderer.drawLine( center, origin.toLocal( listCluster[listEdge[edgeIndex]._target]._center ) + lift, edgeColor );
+                    renderer.drawLine( center, origin.toLocal( clusters[edges[edgeIndex]._target]._center ) + lift, edgeColor );
                 }
             }
         }
         // 먼 경로 — 자리 → 중간 목표(주황) → 대략 점들(보라). 가상 이동은 자리에서 바로 대략 점이다.
-        for ( const NavMeshAgentComponent* pAgent : listAgent )
+        for ( const NavMeshAgentComponent* pAgent : agents )
         {
             if ( pAgent->isFollowingCoarseRoute() == false && pAgent->isInVirtualMove() == false )
                 continue;
@@ -1583,63 +1583,63 @@ namespace sw
         }
     }
 
-    void NavDebugView::updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& listRuntime,
-                                        const vector<NavMeshAgentComponent*>& listAgent )
+    void NavDebugView::updateSolidView( GameObjectManager& manager, bool bShown, const vector<unique_ptr<NavMeshState>>& runtimes,
+                                        const vector<NavMeshAgentComponent*>& agents )
     {
         using Internal             = SceneNavigationSubsystemInternal;
         const WorldOrigin& origin  = manager.getWorldOrigin();
-        const bool         bWanted = bShown && listRuntime.empty() == false;
+        const bool         bWanted = bShown && runtimes.empty() == false;
 
         // 걷는 면은 내비메시 판이 바뀐 때만 다시 짓는다(프레임마다 지으면 타일 전체를 모아 다시 올린다. 언리얼도 바뀐 때만 짓는다).
-        vector<BuiltRevision> listRevision;
+        vector<BuiltRevision> revisions;
         if ( bWanted )
         {
-            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+            for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
             {
-                listRevision.push_back( BuiltRevision{ pRuntime->_pNavMesh.get(), pRuntime->_pNavMesh->getRevision() } );
+                revisions.push_back( BuiltRevision{ pRuntime->_pNavMesh.get(), pRuntime->_pNavMesh->getRevision() } );
             }
         }
-        const bool     bSurfaceStale = manager.resolveGameObject( _surfaceObject ) == nullptr || listRevision != _listSurfaceRevision;
+        const bool     bSurfaceStale = manager.resolveGameObject( _surfaceObject ) == nullptr || revisions != _surfaceRevisions;
         MeshComponent* pSurface      = Internal::syncViewMesh( manager, _surfaceObject, hashed_string( "NavMeshDebugView" ), bWanted );
-        _listSurfaceRevision         = std::move( listRevision );
+        _surfaceRevisions            = std::move( revisions );
         if ( pSurface != nullptr && bSurfaceStale )
         {
-            vector<MeshVertex> listVertex;
-            vector<float3>     listCorner;
-            vector<uint8>      listArea;
-            for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
+            vector<MeshVertex> vertices;
+            vector<float3>     cornerList;
+            vector<uint8>      areas;
+            for ( const unique_ptr<NavMeshState>& pRuntime : runtimes )
             {
-                pRuntime->_pNavMesh->collectDebugTriangles( listCorner, listArea );
-                for ( size_t triangleIndex = 0; triangleIndex < listArea.size(); ++triangleIndex )
+                pRuntime->_pNavMesh->collectDebugTriangles( cornerList, areas );
+                for ( size_t triangleIndex = 0; triangleIndex < areas.size(); ++triangleIndex )
                 {
-                    const float4 color = Internal::makeAreaColor( listArea[triangleIndex], triangleIndex );
+                    const float4 color = Internal::makeAreaColor( areas[triangleIndex], triangleIndex );
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        listVertex.push_back( Internal::makeVertex( listCorner[triangleIndex * 3 + corner] + float3{ 0.0f, Internal::kViewLift, 0.0f }, color ) );
+                        vertices.push_back( Internal::makeVertex( cornerList[triangleIndex * 3 + corner] + float3{ 0.0f, Internal::kViewLift, 0.0f }, color ) );
                     }
                 }
             }
-            Internal::setViewMesh( *pSurface, std::move( listVertex ) );
+            Internal::setViewMesh( *pSurface, std::move( vertices ) );
         }
 
         // 에이전트 경로 띠 — 자리 → 다음 모퉁이 → 목적지. 움직이므로 프레임마다 짓는다.
-        vector<MeshVertex> listPathVertex;
+        vector<MeshVertex> pathVertices;
         const float4       kPathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
         if ( bWanted )
         {
-            for ( const NavMeshAgentComponent* pAgent : listAgent )
+            for ( const NavMeshAgentComponent* pAgent : agents )
             {
                 const bool bNotFollowingPath = pAgent->_crowdAgentID == NavCrowdAgentID{} || pAgent->_bHasDestination == SW_FALSE ||
                                                pAgent->_moveStatus != NavMoveStatus::Moving;
                 if ( bNotFollowingPath )
                     continue;
                 const float3 corner = origin.toAbsolute( pAgent->_nextCorner );
-                Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, kPathColor, listPathVertex );
-                Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), kPathColor, listPathVertex );
+                Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, kPathColor, pathVertices );
+                Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), kPathColor, pathVertices );
             }
         }
-        MeshComponent* pPath = Internal::syncViewMesh( manager, _pathObject, hashed_string( "NavMeshDebugPathView" ), listPathVertex.empty() == false );
+        MeshComponent* pPath = Internal::syncViewMesh( manager, _pathObject, hashed_string( "NavMeshDebugPathView" ), pathVertices.empty() == false );
         if ( pPath != nullptr )
-            Internal::setViewMesh( *pPath, std::move( listPathVertex ) );
+            Internal::setViewMesh( *pPath, std::move( pathVertices ) );
     }
 } // namespace sw

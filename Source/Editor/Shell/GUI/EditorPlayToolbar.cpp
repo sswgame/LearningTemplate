@@ -224,7 +224,7 @@ namespace sw::editor
                         drawRenderDocButton();
                     }
                 }
-                model.editUIState()._arrSectionWidth[section] = ImGui::GetItemRectSize().x;
+                model.editUIState()._sectionWidths[section] = ImGui::GetItemRectSize().x;
             }
 
             /**
@@ -241,7 +241,7 @@ namespace sw::editor
                 const float32     rightX              = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
                 float32           endX                = ImGui::GetItemRectMax().x;
                 float32           allEndX             = endX;
-                for ( const float32 width : model.editUIState()._arrSectionWidth )
+                for ( const float32 width : model.editUIState()._sectionWidths )
                 {
                     allEndX += separatorWidth + width;
                 }
@@ -250,9 +250,9 @@ namespace sw::editor
                 {
                     // 넘치면 "»" 단추 자리를 남기고 든 데까지만 줄에 둔다.
                     firstOverflow = 0;
-                    while ( firstOverflow < kSectionCount && endX + separatorWidth + model.editUIState()._arrSectionWidth[static_cast<Section>( firstOverflow )] + overflowWidth <= rightX )
+                    while ( firstOverflow < kSectionCount && endX + separatorWidth + model.editUIState()._sectionWidths[static_cast<Section>( firstOverflow )] + overflowWidth <= rightX )
                     {
-                        endX += separatorWidth + model.editUIState()._arrSectionWidth[static_cast<Section>( firstOverflow++ )];
+                        endX += separatorWidth + model.editUIState()._sectionWidths[static_cast<Section>( firstOverflow++ )];
                     }
                 }
                 for ( size_t i = 0; i < firstOverflow; ++i )

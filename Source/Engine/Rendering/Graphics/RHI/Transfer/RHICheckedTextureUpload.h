@@ -30,7 +30,7 @@ namespace sw
         const RHITextureInfo&    getInfo() const { return _info; }
         uint32                   getArraySlice() const { return _arraySlice; }
         uint32                   getMipCount() const { return _mipCount; }
-        const RHITextureMipSpan& getMip( uint32 index ) const { return _arrMip[index]; }
+        const RHITextureMipSpan& getMip( uint32 index ) const { return _mips[index]; }
         /** @brief 올리는 밉들의 바이트 합입니다. */
         uint64 getTotalBytes() const { return _totalBytes; }
 
@@ -43,7 +43,7 @@ namespace sw
         uint32            _arraySlice{ 0 };
         uint32            _mipCount{ 0 };
         uint64            _totalBytes{ 0 };
-        RHITextureMipSpan _arrMip[constant::render::kMaxTextureMipCount]{};
+        RHITextureMipSpan _mips[constant::render::kMaxTextureMipCount]{};
     };
 
     /**

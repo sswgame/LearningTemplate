@@ -1,7 +1,7 @@
 /**
  * @file ModelMaterialExtract.h
  * @brief 모델 머티리얼 꺼내기(Extract Materials)입니다. 모델이 만든 슬롯 머티리얼을 사람이 적는 자리(`<주인>/materials/`)의 손 머티리얼로 베끼고,
- *        원본 `.meta` 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 → 새 에셋 GUID 를 적습니다.
+ *        원본 `.meta` 의 머티리얼 리맵(`_materialRemaps`)에 슬롯 → 새 에셋 GUID 를 적습니다.
  * @details 유니티 ModelImporter 의 Extract Materials(externalObjects)와 같은 자리다. 슬롯 머티리얼은 임포트 산출물(하위 에셋)로 두고 고치려는 사람만 꺼낸다.
  *          슬롯이 손 머티리얼을 가리키게 하는 일은 다시 임포트(`ModelImportMaterial::writeSlotMaterial`)가 한다. 여기는 파일과 서술만 쓰고, 다시 임포트는 부른 쪽이 건다.
  */

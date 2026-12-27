@@ -61,7 +61,7 @@ namespace
         static string makeGameObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject></node>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_components><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_components></GameObject></node>",
                                   pID, pName, pName, pPosition, pAttach );
             return string( builder.view() );
         }
@@ -78,7 +78,7 @@ namespace
             SceneDocument doc{};
             doc._name   = "Hub";
             doc._bValid = true;
-            doc._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0" ) );
+            doc._gameObjectNodes.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0" ) );
             return doc;
         }
 
@@ -103,8 +103,8 @@ namespace
             {
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ index * 3, 0 };
-                cell._listGameObjectNode.push_back( test::SceneTestNode::make( static_cast<uint64>( index ) + 1, index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
-                doc._listStreamingCell.push_back( std::move( cell ) );
+                cell._gameObjectNodes.push_back( test::SceneTestNode::make( static_cast<uint64>( index ) + 1, index == 0 ? "Near" : "Far", index == 0 ? "2,0,5" : "32,0,5" ) );
+                doc._streamingCells.push_back( std::move( cell ) );
             }
             return doc;
         }
@@ -277,22 +277,22 @@ SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
     SceneDocument::GameObjectNode node{};
     node._fileID = 3;
     node._name   = "Crate";
-    doc._listGameObjectNode.push_back( node );
+    doc._gameObjectNodes.push_back( node );
     node._fileID               = 4;
     node._instanceAnchorFileID = 3; // 안쪽 인스턴스의 멤버
-    doc._listGameObjectNode.push_back( node );
+    doc._gameObjectNodes.push_back( node );
 
     const uint64                           anchorFileID = SceneSubLevelSubsystem::computeAnchorFileID( "Yard" );
     const uint64                           scope        = SceneDocument::computeInstanceIDScope( anchorFileID );
-    vector<SceneDocument::GameObjectNode> listNode;
-    SceneSubLevelSubsystem::makeMemberNodes( doc, "Yard", anchorFileID, listNode );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listNode.size() );
-    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[0]._fileID );
-    SW_EXPECT_EQUAL( anchorFileID, listNode[0]._instanceAnchorFileID );
-    SW_EXPECT_EQUAL( scope, listNode[0]._idScope );
-    SW_EXPECT_EQUAL( scope, listNode[0]._cookedStateIDScope );
-    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[1]._instanceAnchorFileID );
-    SW_EXPECT_EQUAL( string( "Yard/Crate" ), listNode[0]._name );
+    vector<SceneDocument::GameObjectNode> nodes;
+    SceneSubLevelSubsystem::makeMemberNodes( doc, "Yard", anchorFileID, nodes );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, nodes.size() );
+    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, nodes[0]._fileID );
+    SW_EXPECT_EQUAL( anchorFileID, nodes[0]._instanceAnchorFileID );
+    SW_EXPECT_EQUAL( scope, nodes[0]._idScope );
+    SW_EXPECT_EQUAL( scope, nodes[0]._cookedStateIDScope );
+    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, nodes[1]._instanceAnchorFileID );
+    SW_EXPECT_EQUAL( string( "Yard/Crate" ), nodes[0]._name );
     SW_EXPECT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "Yard" ) ); // 프로세스가 달라도 같은 이름이면 같다
     SW_EXPECT_NOT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "yard" ) );
 }
@@ -326,8 +326,8 @@ SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
-    SW_EXPECT_EQUAL( string( "Shop" ), state._listSubLevel[0]._name );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
+    SW_EXPECT_EQUAL( string( "Shop" ), state._subLevels[0]._name );
     pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 1.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
 
     objects.clear();
@@ -371,9 +371,9 @@ SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
-    SW_EXPECT_FALSE( state._listSubLevel[0]._bRead );
-    SW_EXPECT_TRUE( state._listSubLevel[0]._listNode.empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
+    SW_EXPECT_FALSE( state._subLevels[0]._bRead );
+    SW_EXPECT_TRUE( state._subLevels[0]._nodes.empty() );
 
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
@@ -407,8 +407,8 @@ SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
-    SW_EXPECT_FALSE( state._listSubLevel[0]._bRead );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
+    SW_EXPECT_FALSE( state._subLevels[0]._bRead );
 
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
@@ -544,7 +544,7 @@ SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
     const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement ) -> bool
     {
         SceneSubLevelSubsystem::State captured{};
-        captured._listSubLevel.push_back( SubLevelSnapshotEntry{ "Shop", shopPath, placement, 0, {} } );
+        captured._subLevels.push_back( SubLevelSnapshotEntry{ "Shop", shopPath, placement, 0, {} } );
         subLevels.restoreState( scene, std::move( captured ) );
         vector<uint8> bytes;
         SceneSubLevelSubsystem::SaveState written;
@@ -571,15 +571,15 @@ SW_TEST_CASE( SceneSubLevelTest, MissingSceneDropsOnlyThatSubLevel )
     const string                    shopPath = Util::writeShop( domain );
     // 지운 씬은 색인에 없는 GUID 참조로 놓인다(색인에 없는 경로 글은 쓸 때 그대로 적힌다).
     SceneSubLevelSubsystem::SaveState saved;
-    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Gone" ), string( "guid:0000000000000000000000000000dead" ), {}, {}, false, false, {}, 1.0f, {}, false } );
-    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Shop" ), shopPath, {}, {}, false, false, {}, 1.0f, {}, false } );
+    saved._subLevels.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Gone" ), string( "guid:0000000000000000000000000000dead" ), {}, {}, false, false, {}, 1.0f, {}, false } );
+    saved._subLevels.push_back( SceneSubLevelSubsystem::SavedSubLevel{ string( "Shop" ), shopPath, {}, {}, false, false, {}, 1.0f, {}, false } );
     Archive arch;
     saved.writeState( arch );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( arch.getData(), arch.getSize(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
-    SW_EXPECT_EQUAL( string( "Shop" ), state._listSubLevel[0]._name );
-    SW_EXPECT_EQUAL( shopPath, state._listSubLevel[0]._scenePath );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
+    SW_EXPECT_EQUAL( string( "Shop" ), state._subLevels[0]._name );
+    SW_EXPECT_EQUAL( shopPath, state._subLevels[0]._scenePath );
 }
 
 /** @brief [SceneSubLevelTest] 상태를 들고 내린 하위 레벨은 세이브를 거쳐도 그 상태로 다시 서고, 내려가 있던 세계 시간에 배속을 곱해 따라잡는다. 빼기는 버린다 */
@@ -615,8 +615,8 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
     SceneSubLevelSubsystem::SaveState state;
     SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
-    SW_EXPECT_TRUE( state._listSubLevel[0]._bHeld );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._subLevels.size() );
+    SW_EXPECT_TRUE( state._subLevels[0]._bHeld );
     subLevels.applySaveState( scene, std::move( state ) );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
 
@@ -634,7 +634,7 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
     stand();
     SW_EXPECT_EQUAL( 7.0f, Util::worldPosition( objects, "Shop/Box" )._x );
     SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, written._listSubLevel.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, written._subLevels.size() );
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
     subLevels.update( GameSeconds{ 0.0f } );

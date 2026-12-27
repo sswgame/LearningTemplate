@@ -75,7 +75,7 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
     rule._rate       = 0.25f;
     rule._graceSteps = 3;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outListEncounterStep )
+    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outEncounterSteps )
     {
         DeterministicRandom32 random( seed );
         StepEncounterCounter  counter;
@@ -85,19 +85,19 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
             if ( counter.roll( stepRule, &random ) )
             {
                 counter.markEncounter();
-                outListEncounterStep.push_back( step );
+                outEncounterSteps.push_back( step );
             }
         }
     };
-    vector<int32> listFirst;
-    vector<int32> listSecond;
-    runSteps( rule, 7u, listFirst );
-    runSteps( rule, 7u, listSecond );
-    SW_REQUIRE_TRUE( listFirst.empty() == false );
-    SW_EXPECT_TRUE( listFirst == listSecond );
-    for ( size_t index = 1; index < listFirst.size(); ++index )
+    vector<int32> firstList;
+    vector<int32> seconds;
+    runSteps( rule, 7u, firstList );
+    runSteps( rule, 7u, seconds );
+    SW_REQUIRE_TRUE( firstList.empty() == false );
+    SW_EXPECT_TRUE( firstList == seconds );
+    for ( size_t index = 1; index < firstList.size(); ++index )
     {
-        SW_EXPECT_TRUE( listFirst[index] - listFirst[index - 1] > rule._graceSteps ); // 유예 걸음에는 나지 않는다
+        SW_EXPECT_TRUE( firstList[index] - firstList[index - 1] > rule._graceSteps ); // 유예 걸음에는 나지 않는다
     }
 
     // 유예 중에는 난수를 쓰지 않는다: 유예 걸음만 굴린 뒤 다음 난수가 손대지 않은 수열의 첫 값과 같다.
@@ -122,7 +122,7 @@ SW_TEST_CASE( StepEncounterTest, RangeKeepsEveryIntervalInsideItsBounds )
     rule._maxSteps = 9;
     rule._seed     = 7u;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, vector<int32>& outListEncounterStep )
+    const auto runSteps = []( const StepEncounterRule& stepRule, vector<int32>& outEncounterSteps )
     {
         StepEncounterCounter counter;
         counter.markEncounter(); // 판을 열 때처럼 0 걸음에서 센다
@@ -132,24 +132,24 @@ SW_TEST_CASE( StepEncounterTest, RangeKeepsEveryIntervalInsideItsBounds )
             if ( counter.roll( stepRule, nullptr ) ) // 난수를 받지 않는다
             {
                 counter.markEncounter();
-                outListEncounterStep.push_back( step );
+                outEncounterSteps.push_back( step );
             }
         }
     };
-    vector<int32> listFirst;
-    vector<int32> listSecond;
-    runSteps( rule, listFirst );
-    runSteps( rule, listSecond );
-    SW_REQUIRE_TRUE( listFirst.size() >= 40u ); // 400 걸음을 9 걸음 안쪽으로 나눈다
-    SW_EXPECT_TRUE( listFirst == listSecond );
+    vector<int32> firstList;
+    vector<int32> seconds;
+    runSteps( rule, firstList );
+    runSteps( rule, seconds );
+    SW_REQUIRE_TRUE( firstList.size() >= 40u ); // 400 걸음을 9 걸음 안쪽으로 나눈다
+    SW_EXPECT_TRUE( firstList == seconds );
     int32 lastStep     = 0;
     bool  bEveryInside = true;
     bool  bDiffers     = false;
-    for ( const int32 step : listFirst )
+    for ( const int32 step : firstList )
     {
         const int32 interval = step - lastStep;
         bEveryInside         = bEveryInside && rule._minSteps <= interval && interval <= rule._maxSteps;
-        bDiffers             = bDiffers || interval != listFirst.front();
+        bDiffers             = bDiffers || interval != firstList.front();
         lastStep             = step;
     }
     SW_EXPECT_TRUE( bEveryInside );

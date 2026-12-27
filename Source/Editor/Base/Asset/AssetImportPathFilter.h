@@ -57,13 +57,13 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Name = "includePatterns" )
-        vector<string> _listIncludePattern{};
+        vector<string> _includePatterns{};
         PROPERTY( Name = "excludePatterns" )
-        vector<string> _listExcludePattern{};
+        vector<string> _excludePatterns{};
         PROPERTY( Name = "includePaths" )
-        vector<string> _listIncludePath{};
+        vector<string> _includePaths{};
         PROPERTY( Name = "excludePaths" )
-        vector<string> _listExcludePath{};
+        vector<string> _excludePaths{};
 
         AssetImportPathFilter() = default;
 
@@ -82,7 +82,7 @@ namespace sw::editor
 
         /**
          * @brief 와일드카드(`*` · `?`)가 없는 포함 패턴입니다. 없으면 빈 글입니다.
-         * @details 그런 패턴은 파일 하나를 가리킨다 — 한 파일 예외는 규칙이 아니라 그 에셋의 서술(`AssetMeta::_listImportOverride`)에 든다.
+         * @details 그런 패턴은 파일 하나를 가리킨다 — 한 파일 예외는 규칙이 아니라 그 에셋의 서술(`AssetMeta::_importOverrides`)에 든다.
          *          규칙에 두면 파일을 옮기거나 이름을 바꿀 때 패턴이 조용히 빗나가 기본 규칙으로 임포트된다. 규칙 로더가 로드 오류로 거절한다.
          */
         string_view findSingleFilePattern() const;
@@ -91,7 +91,7 @@ namespace sw::editor
          * @brief 원본 @p sourcePath(디스크 경로) 곁 `.meta` 의 임포트 예외를 읽습니다. 서술이 없으면 예외 없음이고 true 입니다(테스트 · 아직 GUID 없는 원본).
          * @return 서술이 있는데 읽지 못하면 오류를 남기고 false 입니다 — 예외를 버리고 규칙만으로 임포트하지 않는다(폴백 없음).
          */
-        [[nodiscard]] static bool readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride );
+        [[nodiscard]] static bool readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outOverrides );
         /**
          * @brief 원본 @p sourcePath 곁 `.meta` 를 통째로 @p outMeta 에 읽습니다(임포트 예외 · 머티리얼 리맵을 함께 보는 임포터가 쓴다). 서술이 없으면 빈 서술이고 true 입니다.
          * @return 서술이 있는데 읽지 못하면 오류를 남기고 false 입니다(`readMetaOverrides` 와 같은 규칙 — 그 함수가 이것을 부른다).
@@ -105,10 +105,10 @@ namespace sw::editor
         template <typename TConfig, typename TRule, typename TOverride = AssetImportOverride>
         [[nodiscard]] static bool tryResolveSourceRule( const TConfig& config, const AbsolutePath& sourcePath, string_view assetPath, TRule& outRule )
         {
-            vector<TOverride> listOverride;
-            if ( readMetaOverrides( sourcePath, listOverride ) == false )
+            vector<TOverride> overrides;
+            if ( readMetaOverrides( sourcePath, overrides ) == false )
                 return false;
-            AssetImportRuleMatch<TRule> match = config.resolveRule( assetPath, listOverride );
+            AssetImportRuleMatch<TRule> match = config.resolveRule( assetPath, overrides );
             if ( match.hasError() )
             {
                 reportRuleRejected( match._error );
@@ -122,11 +122,11 @@ namespace sw::editor
         static bool isSelectorKey( string_view key );
 
         /**
-         * @brief 서술의 예외 @p listOverride 를 규칙 파일과 같은 꼴의 JSON 객체(`{"키": 값, …}`)로 @p outDoc 에 짓습니다 — 규칙과 같은 파서로 마지막 층을 읽게 한다.
+         * @brief 서술의 예외 @p overrides 를 규칙 파일과 같은 꼴의 JSON 객체(`{"키": 값, …}`)로 @p outDoc 에 짓습니다 — 규칙과 같은 파서로 마지막 층을 읽게 한다.
          * @details 값은 규칙 파일 JSON 값의 글이다(`false` · `"raw"` · `{"pieces": 24}`). 이름이 식별자가 아니거나 겹치거나 규칙을 고르는 칸(`isSelectorKey`)이면,
          *          값이 JSON 값 하나가 아니면 오류입니다(대상은 칸 이름).
          */
-        [[nodiscard]] static expected<void> makeOverrideObject( const vector<AssetImportOverride>& listOverride, JSONDocument& outDoc );
+        [[nodiscard]] static expected<void> makeOverrideObject( const vector<AssetImportOverride>& overrides, JSONDocument& outDoc );
 
         /** @brief `makeOverrideObject` 의 오류를 규칙 선택 결과(`AssetImportRuleMatch::_error`)의 한 문장으로 씁니다. */
         static string describeOverrideError( string_view label, const Error& error )

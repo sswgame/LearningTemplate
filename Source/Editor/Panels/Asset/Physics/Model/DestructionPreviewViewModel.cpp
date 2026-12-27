@@ -96,7 +96,7 @@ namespace sw::editor
 
             /// @brief 조각 상자의 꼭짓점 수와, 꼭짓점 번호에서 축마다의 끝(최소 · 최대)을 고르는 비트입니다.
             static constexpr uint32 kBoxCornerCount = 8;
-            static constexpr uint32 kArrAxisBit[]   = { 1u, 2u, 4u };
+            static constexpr uint32 kAxisBits[]     = { 1u, 2u, 4u };
 
             /**
              * @brief 조각 @p piece 의 메시 공간 점 @p point 가 지금 놓인 자리입니다 — 본 로컬 변환의 뜻 그대로다(`FractureRenderUnits::makeBoneTransform`: 회전( p − 무게 중심 ) × 배율 + 이동).
@@ -106,18 +106,18 @@ namespace sw::editor
             {
                 if ( pPose == nullptr )
                     return point;
-                return float3::transform( point - asset._graph._listNode[piece]._centroid, pPose->_rotation ) * pPose->_scale._x + pPose->_translation;
+                return float3::transform( point - asset._graph._nodes[piece]._centroid, pPose->_rotation ) * pPose->_scale._x + pPose->_translation;
             }
 
             /** @brief 임계값 목록을 파일의 꼴(빈칸으로 나눈 수)로 적습니다. */
-            static string makeThresholdText( const vector<float32>& listThreshold )
+            static string makeThresholdText( const vector<float32>& thresholds )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                for ( size_t depth = 0; depth < listThreshold.size(); ++depth )
+                for ( size_t depth = 0; depth < thresholds.size(); ++depth )
                 {
                     if ( depth > 0 )
                         text.append( " " );
-                    text.append( listThreshold[depth] );
+                    text.append( thresholds[depth] );
                 }
                 return text.toString();
             }
@@ -273,7 +273,7 @@ namespace sw::editor
         }
         const DestructionStrainParams strainShape{};
         const XMLNode                 strain = Internal::findOrAppendChild( root, DestructionProfile::kStrainElement );
-        strain.setAttribute( XMLFields::getFieldAttributeName( strainShape, strainShape._listThreshold ).c_str(), string_view{ Internal::makeThresholdText( _pProfile->_listStrainThreshold ) } );
+        strain.setAttribute( XMLFields::getFieldAttributeName( strainShape, strainShape._thresholds ).c_str(), string_view{ Internal::makeThresholdText( _pProfile->_strainThresholds ) } );
         acceptEditedText( document.saveToString(), pLabel );
     }
 
@@ -304,34 +304,34 @@ namespace sw::editor
 
     const vector<float32>& DestructionPreviewViewModel::getStrainThresholdList() const
     {
-        return _pProfile->_listStrainThreshold;
+        return _pProfile->_strainThresholds;
     }
 
     void DestructionPreviewViewModel::setStrainThreshold( uint32 depth, float32 value )
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        const bool       bNoEdit       = depth >= listThreshold.size() || value <= 0.0f; // 0 이하 임계값은 읽기가 받지 않는다
-        if ( bNoEdit || listThreshold[depth] == value )
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        const bool       bNoEdit    = depth >= thresholds.size() || value <= 0.0f; // 0 이하 임계값은 읽기가 받지 않는다
+        if ( bNoEdit || thresholds[depth] == value )
             return;
-        listThreshold[depth] = value;
+        thresholds[depth] = value;
         commitStrainThresholdList( "Edit Strain Threshold" );
     }
 
     void DestructionPreviewViewModel::addStrainThreshold()
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        if ( listThreshold.empty() )
-            return;                                      // 읽힌 프로필의 표는 비지 않는다
-        listThreshold.push_back( listThreshold.back() ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로라 더해도 동작이 같다
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        if ( thresholds.empty() )
+            return;                                // 읽힌 프로필의 표는 비지 않는다
+        thresholds.push_back( thresholds.back() ); // 더 깊은 묶음이 쓰던 값(마지막 값) 그대로라 더해도 동작이 같다
         commitStrainThresholdList( "Add Strain Threshold" );
     }
 
     void DestructionPreviewViewModel::removeStrainThreshold()
     {
-        vector<float32>& listThreshold = _pProfile->_listStrainThreshold;
-        if ( listThreshold.size() < 2 )
+        vector<float32>& thresholds = _pProfile->_strainThresholds;
+        if ( thresholds.size() < 2 )
             return;
-        listThreshold.pop_back();
+        thresholds.pop_back();
         commitStrainThresholdList( "Remove Strain Threshold" );
     }
 
@@ -441,45 +441,45 @@ namespace sw::editor
         pFracture->applyRadialDamageAtWorld( center, _impactRadius, _impactStrain, _impactImpulse );
     }
 
-    void DestructionPreviewViewModel::collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const
+    void DestructionPreviewViewModel::collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outLines ) const
     {
-        outListLine.clear();
+        outLines.clear();
         const FractureComponent* const pFracture = findSubject( pScene );
         const FractureAsset* const     pAsset    = pFracture != nullptr ? pFracture->findAsset() : nullptr;
         const bool                     bDraw     = _bDrawPieces != SW_FALSE || _bDrawLinks != SW_FALSE;
         if ( pAsset == nullptr || bDraw == false )
             return;
-        appendOverlayLines( *pAsset, pFracture->getPiecePoses(), &pFracture->getState(), _bDrawPieces != SW_FALSE, _bDrawLinks != SW_FALSE, outListLine );
+        appendOverlayLines( *pAsset, pFracture->getPiecePoses(), &pFracture->getState(), _bDrawPieces != SW_FALSE, _bDrawLinks != SW_FALSE, outLines );
     }
 
-    void DestructionPreviewViewModel::appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
-                                                          vector<DestructionPreviewLine>& inoutListLine )
+    void DestructionPreviewViewModel::appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> poses, const DestructionState* pState, bool bPieces, bool bLinks,
+                                                          vector<DestructionPreviewLine>& inoutLines )
     {
         using Internal          = DestructionPreviewViewModelInternal;
         const uint32 pieceCount = asset.getPieceCount();
-        const bool   bPosed     = listPose.size() == pieceCount; // 상태를 시작하기 전에는 자세가 없다 — 쪼개기 전 자리로 그린다
+        const bool   bPosed     = poses.size() == pieceCount; // 상태를 시작하기 전에는 자세가 없다 — 쪼개기 전 자리로 그린다
         if ( bPieces )
         {
             for ( uint32 piece = 0; piece < pieceCount; ++piece )
             {
-                const BoneTransform* const pPose = bPosed ? &listPose[piece] : nullptr;
+                const BoneTransform* const pPose = bPosed ? &poses[piece] : nullptr;
                 if ( pPose != nullptr && pPose->_scale._x <= 0.0f )
                     continue; // 사라진 파편
-                const FracturePiece& box = asset._listPiece[piece];
-                float3               arrCorner[Internal::kBoxCornerCount];
+                const FracturePiece& box = asset._pieces[piece];
+                float3               corners[Internal::kBoxCornerCount];
                 for ( uint32 corner = 0; corner < Internal::kBoxCornerCount; ++corner )
                 {
-                    const float3 local{ ( corner & Internal::kArrAxisBit[0] ) != 0 ? box._boundsMax._x : box._boundsMin._x, ( corner & Internal::kArrAxisBit[1] ) != 0 ? box._boundsMax._y : box._boundsMin._y,
-                                        ( corner & Internal::kArrAxisBit[2] ) != 0 ? box._boundsMax._z : box._boundsMin._z };
-                    arrCorner[corner] = Internal::placePoint( asset, pPose, piece, local );
+                    const float3 local{ ( corner & Internal::kAxisBits[0] ) != 0 ? box._boundsMax._x : box._boundsMin._x, ( corner & Internal::kAxisBits[1] ) != 0 ? box._boundsMax._y : box._boundsMin._y,
+                                        ( corner & Internal::kAxisBits[2] ) != 0 ? box._boundsMax._z : box._boundsMin._z };
+                    corners[corner] = Internal::placePoint( asset, pPose, piece, local );
                 }
                 // 모서리 열둘 — 축 하나의 끝만 다른 꼭짓점 쌍이다
                 for ( uint32 corner = 0; corner < Internal::kBoxCornerCount; ++corner )
                 {
-                    for ( const uint32 axisBit : Internal::kArrAxisBit )
+                    for ( const uint32 axisBit : Internal::kAxisBits )
                     {
                         if ( ( corner & axisBit ) == 0 )
-                            inoutListLine.push_back( DestructionPreviewLine{ arrCorner[corner], arrCorner[corner | axisBit], SW_FALSE } );
+                            inoutLines.push_back( DestructionPreviewLine{ corners[corner], corners[corner | axisBit], SW_FALSE } );
                     }
                 }
             }
@@ -487,20 +487,20 @@ namespace sw::editor
         if ( bLinks == false )
             return;
         const bool                  bStateReady = pState != nullptr && pState->isInitialized();
-        const vector<FractureLink>& listLink    = asset._graph._listLink;
-        for ( uint32 link = 0; link < static_cast<uint32>( listLink.size() ); ++link )
+        const vector<FractureLink>& links       = asset._graph._linkList;
+        for ( uint32 link = 0; link < static_cast<uint32>( links.size() ); ++link )
         {
             if ( bStateReady && pState->isLinkBroken( link ) )
                 continue;
-            const FractureLink&        item   = listLink[link];
-            const BoneTransform* const pPoseA = bPosed ? &listPose[item._leafA] : nullptr;
-            const BoneTransform* const pPoseB = bPosed ? &listPose[item._leafB] : nullptr;
+            const FractureLink&        item   = links[link];
+            const BoneTransform* const pPoseA = bPosed ? &poses[item._leafA] : nullptr;
+            const BoneTransform* const pPoseB = bPosed ? &poses[item._leafB] : nullptr;
             const bool                 bGone  = bPosed && ( pPoseA->_scale._x <= 0.0f || pPoseB->_scale._x <= 0.0f );
             if ( bGone )
                 continue;
-            const float3 from = Internal::placePoint( asset, pPoseA, item._leafA, asset._graph._listNode[item._leafA]._centroid );
-            const float3 to   = Internal::placePoint( asset, pPoseB, item._leafB, asset._graph._listNode[item._leafB]._centroid );
-            inoutListLine.push_back( DestructionPreviewLine{ from, to, SW_TRUE } );
+            const float3 from = Internal::placePoint( asset, pPoseA, item._leafA, asset._graph._nodes[item._leafA]._centroid );
+            const float3 to   = Internal::placePoint( asset, pPoseB, item._leafB, asset._graph._nodes[item._leafB]._centroid );
+            inoutLines.push_back( DestructionPreviewLine{ from, to, SW_TRUE } );
         }
     }
 

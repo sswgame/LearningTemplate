@@ -27,7 +27,7 @@ namespace sw::editor
         const bool   bUnchanged = outState._content == BoneHierarchyContent::Tree && pSelected != nullptr && _gatheredObjectID == selectedObjectID && _gatheredGeneration == generation;
         if ( bUnchanged )
             return;
-        outState._listRow.clear();
+        outState._rows.clear();
         _gatheredObjectID   = 0;
         _gatheredGeneration = 0;
         if ( outState._selectedName.empty() || selectedObjectID == 0 )
@@ -45,7 +45,7 @@ namespace sw::editor
             outState._content = BoneHierarchyContent::ObjectNotFound;
             return;
         }
-        collectObjectRows( *pSelected, 0, outState._listRow );
+        collectObjectRows( *pSelected, 0, outState._rows );
         outState._content   = BoneHierarchyContent::Tree;
         _gatheredObjectID   = selectedObjectID;
         _gatheredGeneration = generation;
@@ -54,43 +54,43 @@ namespace sw::editor
     void BoneHierarchyViewModel::setExpanded( uint64 objectID, bool bExpanded )
     {
         if ( bExpanded )
-            VectorUtil::removeValue( _listCollapsedObjectID, objectID );
-        else if ( VectorUtil::contains( _listCollapsedObjectID, objectID ) == false )
-            _listCollapsedObjectID.push_back( objectID );
+            VectorUtil::removeValue( _collapsedObjectIDs, objectID );
+        else if ( VectorUtil::contains( _collapsedObjectIDs, objectID ) == false )
+            _collapsedObjectIDs.push_back( objectID );
         _gatheredObjectID = 0; // 줄을 다시 편다
     }
 
-    void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow ) const
+    void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outRows ) const
     {
         const utf8* pObjectName = object.getName().c_str();
         if ( StringUtil::isNullOrEmpty( pObjectName ) )
             pObjectName = "GameObject";
 
-        vector<GameObject*> listChild;
-        object.getChildren( listChild );
+        vector<GameObject*> children;
+        object.getChildren( children );
         const SceneComponent* pRootComp = object.getPrimarySceneComponent();
 
         BoneHierarchyRow row{};
         row._name             = pObjectName;
         row._id               = object.getObjectID();
         row._depth            = depth;
-        row._bHasChildren     = ( listChild.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
-        row._bExpanded        = VectorUtil::contains( _listCollapsedObjectID, object.getObjectID() ) ? SW_FALSE : SW_TRUE;
+        row._bHasChildren     = ( children.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
+        row._bExpanded        = VectorUtil::contains( _collapsedObjectIDs, object.getObjectID() ) ? SW_FALSE : SW_TRUE;
         const bool bCollapsed = row._bExpanded == SW_FALSE;
-        outListRow.push_back( std::move( row ) );
+        outRows.push_back( std::move( row ) );
         if ( bCollapsed )
             return;
 
         if ( pRootComp != nullptr )
-            collectComponentRows( *pRootComp, depth + 1, outListRow );
-        for ( const GameObject* pChild : listChild )
+            collectComponentRows( *pRootComp, depth + 1, outRows );
+        for ( const GameObject* pChild : children )
         {
             if ( pChild != nullptr )
-                collectObjectRows( *pChild, depth + 1, outListRow );
+                collectObjectRows( *pChild, depth + 1, outRows );
         }
     }
 
-    void BoneHierarchyViewModel::collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outListRow )
+    void BoneHierarchyViewModel::collectComponentRows( const SceneComponent& component, uint32 depth, vector<BoneHierarchyRow>& outRows )
     {
         const utf8*       pCompName = "SceneComponent";
         const GameObject& owner     = component.getOwner();
@@ -102,13 +102,13 @@ namespace sw::editor
         row._id         = component.getComponentID();
         row._depth      = depth;
         row._bComponent = SW_TRUE;
-        outListRow.push_back( std::move( row ) );
+        outRows.push_back( std::move( row ) );
 
         // 컴포넌트 계층은 한 단(잎 줄)으로 편다 — 예전 그리기도 NoTreePushOnOpen 이라 들여쓰지 않았다.
         for ( const SceneComponent* pChild : component.getChildren() )
         {
             if ( pChild != nullptr )
-                collectComponentRows( *pChild, depth, outListRow );
+                collectComponentRows( *pChild, depth, outRows );
         }
     }
 } // namespace sw::editor

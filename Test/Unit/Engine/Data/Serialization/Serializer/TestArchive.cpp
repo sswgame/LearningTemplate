@@ -80,11 +80,11 @@ SW_TEST_CASE( ArchiveTest, ReadFiniteFloatsRefusesNonFinite )
     sw::Archive writer;
     writer << uint32{ 0x3F800000u } << uint32{ 0x7FC00000u };
     sw::Archive reader( writer.getData(), writer.getSize() );
-    float32     arrValue[2] = { 5.0f, 5.0f };
-    reader.readFiniteFloats( arrValue, 2 );
+    float32     values[2] = { 5.0f, 5.0f };
+    reader.readFiniteFloats( values, 2 );
     SW_EXPECT_TRUE( reader.isError() );
-    SW_EXPECT_EQUAL( 0.0f, arrValue[0] ); // 반쯤 읽은 값을 남기지 않는다
-    SW_EXPECT_EQUAL( 0.0f, arrValue[1] );
+    SW_EXPECT_EQUAL( 0.0f, values[0] ); // 반쯤 읽은 값을 남기지 않는다
+    SW_EXPECT_EQUAL( 0.0f, values[1] );
 }
 
 /**
@@ -176,7 +176,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     SW_EXPECT_EQUAL( static_cast<uint64>( rawBytes.size() ), readArch.getSize() );
     SW_EXPECT_EQUAL( 0ull, readArch.getOffset() );
 
-    bool       outbBool{ false };
+    bool       bOutBool{ false };
     uint8      outU8{ 0 };
     uint16     outU16{ 0 };
     uint32     outU32{ 0 };
@@ -190,12 +190,12 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     sw::string outStringEmpty{ "dummy" };
     sw::string outStringText;
 
-    readArch >> outbBool >> outU8 >> outU16 >> outU32 >> outU64;
+    readArch >> bOutBool >> outU8 >> outU16 >> outU32 >> outU64;
     readArch >> outI8 >> outI16 >> outI32 >> outI64;
     readArch >> outF32 >> outF64;
     readArch >> outStringEmpty >> outStringText;
 
-    SW_EXPECT_EQUAL( bInBool, outbBool );
+    SW_EXPECT_EQUAL( bInBool, bOutBool );
     SW_EXPECT_EQUAL( inU8, outU8 );
     SW_EXPECT_EQUAL( inU16, outU16 );
     SW_EXPECT_EQUAL( inU32, outU32 );

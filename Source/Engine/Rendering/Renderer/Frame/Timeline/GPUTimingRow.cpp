@@ -51,18 +51,18 @@ namespace sw
 
     vector<GPUTimingRow> GPUTimingRow::collect( const FrameProfilerSubsystem& profiler )
     {
-        vector<GPUTimingRow> listRow;
+        vector<GPUTimingRow> rows;
         const uint32         scopeCount = profiler.getScopeCount();
         for ( uint32 slot = 0; slot < scopeCount; ++slot )
         {
             if ( profiler.findScopeGroup( slot ) != &ProfileStatGroup::kGPUPass )
                 continue;
-            GPUTimingRow& row = listRow.emplace_back();
+            GPUTimingRow& row = rows.emplace_back();
             row._name         = profiler.findScopeName( slot );
             GPUTimingRowInternal::getLastMilliseconds( profiler, slot, row._milliseconds );
         }
-        VectorUtil::sort( listRow, Descending<&GPUTimingRow::_milliseconds>{} );
-        return listRow;
+        VectorUtil::sort( rows, Descending<&GPUTimingRow::_milliseconds>{} );
+        return rows;
     }
 
     bool GPUTimingRow::findMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )

@@ -130,8 +130,8 @@ namespace sw
         PROPERTY()
         string _targetValue{}; ///< 전역 변수 대상에 넘길 글. 비면 선택지 순번(0 부터)입니다.
 
-        /** @brief @p listOption 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
-        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& listOption, string_view value );
+        /** @brief @p optionList 에서 이름(`_value`)이 @p value 와 같은 선택지입니다(철자 그대로 견준다). 없으면 nullptr 입니다. */
+        [[nodiscard]] static const UserSettingOption* find( const vector<UserSettingOption>& optionList, string_view value );
     };
 
     /**
@@ -154,7 +154,7 @@ namespace sw
         PROPERTY( Name = "default" )
         string _defaultValue{}; ///< 정규화한 기본값입니다(게임 프리셋 덮어쓰기 전).
         PROPERTY( RepeatedElement, Name = "Option" )
-        vector<UserSettingOption> _listOption{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
+        vector<UserSettingOption> _optionList{}; ///< 열거형 선택지(공급자를 쓰면 빈 목록)
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
         PROPERTY( Name = "target" )
@@ -162,9 +162,9 @@ namespace sw
         PROPERTY( Name = "param" )
         string _targetParam{}; ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
         PROPERTY( RepeatedElement, Name = "EnabledWhen" )
-        vector<UserSettingCondition> _listEnabledCondition{}; ///< 모두 참일 때만 켜집니다(`<EnabledWhen setting value/>` 자식)
+        vector<UserSettingCondition> _enabledConditions{}; ///< 모두 참일 때만 켜집니다(`<EnabledWhen setting value/>` 자식)
         PROPERTY( Name = "platforms" )
-        vector<UserSettingPlatform> _listPlatform{}; ///< 그 플랫폼에서만 보이고 적용됩니다. 비면 모든 플랫폼이다
+        vector<UserSettingPlatform> _platforms{}; ///< 그 플랫폼에서만 보이고 적용됩니다. 비면 모든 플랫폼이다
         PROPERTY()
         hashed_string _action{}; ///< 키 바인딩의 입력 맵 액션입니다.
         PROPERTY()
@@ -238,7 +238,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
         PROPERTY( RepeatedElement, Name = "Value" )
-        vector<ScalabilityPresetValue> _listValue{};
+        vector<ScalabilityPresetValue> _valueList{};
     };
 
     /** @brief 첫 실행에 프리셋을 고르는 규칙 하나입니다. 조건을 모두 넘는 첫 규칙이 이깁니다. */
@@ -283,9 +283,9 @@ namespace sw
         PROPERTY( Name = "custom" )
         string _customValue{};
         PROPERTY( RepeatedElement, Name = "Preset" )
-        vector<ScalabilityPresetDef> _listPreset{};
+        vector<ScalabilityPresetDef> _presets{};
         PROPERTY( RepeatedElement, Name = "AutoDetect" )
-        vector<ScalabilityAutoDetectRule> _listAutoDetectRule{}; ///< 적은 차례대로 본다(조건을 모두 넘는 첫 규칙이 이긴다)
+        vector<ScalabilityAutoDetectRule> _autoDetectRules{}; ///< 적은 차례대로 본다(조건을 모두 넘는 첫 규칙이 이긴다)
         PROPERTY()
         hashed_string _autoDetectFallback{}; ///< 어느 규칙에도 맞지 않을 때의 프리셋입니다.
     };
@@ -325,7 +325,7 @@ namespace sw
     };
 
     /**
-     * @brief `<Override>` 하나입니다. 뒤에 덧붙이는 스키마(게임)가 앞서 읽은 설정 항목을 메뉴에서 숨기거나 숫자 범위를 바꿉니다. 기본값은 `_mapUserSettingDefault` 가 바꿉니다.
+     * @brief `<Override>` 하나입니다. 뒤에 덧붙이는 스키마(게임)가 앞서 읽은 설정 항목을 메뉴에서 숨기거나 숫자 범위를 바꿉니다. 기본값은 `_userSettingDefaultMap` 가 바꿉니다.
      * @details 숨긴 항목도 저장된 값과 기본값은 그대로 적용된다(메뉴에서만 뺀다).
      */
     REFLECT()
@@ -351,7 +351,7 @@ namespace sw
     {
         hashed_string                   _owner{};
         uint32                          _version{ 0 };
-        vector<UserSettingsUpgradeStep> _listUpgradeStep{};
+        vector<UserSettingsUpgradeStep> _upgradeSteps{};
     };
 
     /**
@@ -374,7 +374,7 @@ namespace sw
      * @class UserSettingsSchema
      * @brief 엔진 스키마 위에 게임 스키마를 덧붙인 설정 정의 전체입니다.
      * @details 덧붙이기는 새 카테고리, 새 설정, 새 품질 번들, 새 판 주인(자기 판 · 올림 단계)만 더한다. 이미 있는 id · 주인을 다시 정의하면 로드 오류다.
-     *          게임마다 다른 기본값은 팩 설정(`PackEngineSettings::_mapUserSettingDefault`)이 준다. 모르는 요소, 속성, 열거자 이름도 로드 오류다.
+     *          게임마다 다른 기본값은 팩 설정(`PackEngineSettings::_userSettingDefaultMap`)이 준다. 모르는 요소, 속성, 열거자 이름도 로드 오류다.
      */
     class SW_API UserSettingsSchema
     {
@@ -413,12 +413,12 @@ namespace sw
         [[nodiscard]] static UserSettingPlatform getCurrentPlatform();
 
         /** @brief 읽은 스키마 파일마다 판 번호의 주인 · 판 · 올림 단계입니다(읽은 순서). */
-        const vector<UserSettingsSchemaOwner>& getOwners() const { return _listOwner; }
+        const vector<UserSettingsSchemaOwner>& getOwners() const { return _owners; }
         /** @brief 주인 @p owner 를 찾습니다. 없으면 nullptr 입니다. */
         const UserSettingsSchemaOwner*        findOwner( const hashed_string& owner ) const;
-        const vector<UserSettingCategoryDef>& getCategories() const { return _listCategory; }
-        const vector<UserSettingDef>&         getSettings() const { return _listSetting; }
-        const vector<ScalabilityGroupDef>&    getScalabilityGroups() const { return _listScalabilityGroup; }
+        const vector<UserSettingCategoryDef>& getCategories() const { return _categories; }
+        const vector<UserSettingDef>&         getSettings() const { return _settingList; }
+        const vector<ScalabilityGroupDef>&    getScalabilityGroups() const { return _scalabilityGroups; }
 
         /** @brief id 로 설정을 찾습니다. 없으면 nullptr 입니다. */
         const UserSettingDef* findSetting( const hashed_string& id ) const;
@@ -436,11 +436,11 @@ namespace sw
         void               rebuildIndex();
 
     private:
-        vector<UserSettingCategoryDef>       _listCategory;
-        vector<UserSettingDef>               _listSetting;
-        vector<ScalabilityGroupDef>          _listScalabilityGroup;
-        vector<UserSettingsSchemaOwner>      _listOwner;
-        vector<hashed_string>                _listHiddenSetting;
-        unordered_map<hashed_string, uint32> _mapSettingIndex; ///< id 에서 `_listSetting` 인덱스를 찾는 맵입니다.
+        vector<UserSettingCategoryDef>       _categories;
+        vector<UserSettingDef>               _settingList;
+        vector<ScalabilityGroupDef>          _scalabilityGroups;
+        vector<UserSettingsSchemaOwner>      _owners;
+        vector<hashed_string>                _hiddenSettings;
+        unordered_map<hashed_string, uint32> _settingIndexMap; ///< id 에서 `_settingList` 인덱스를 찾는 맵입니다.
     };
 } // namespace sw

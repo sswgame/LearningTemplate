@@ -66,13 +66,13 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
 SW_TEST_CASE( LiveEventRulesTest, AudienceMatchesRegionBuildAndRollout )
 {
     LiveEventDef definition     = makeOnce( kEpoch, kEpoch + kDay );
-    definition._listRegion      = { "eu" };
+    definition._regions      = { "eu" };
     definition._minBuildVersion = 5;
     SW_EXPECT_TRUE( LiveEventRules::isAudienceMatch( definition, 42, "eu", 5 ) );
     SW_EXPECT_FALSE( LiveEventRules::isAudienceMatch( definition, 42, "us", 5 ) );
     SW_EXPECT_FALSE( LiveEventRules::isAudienceMatch( definition, 42, "eu", 4 ) );
 
-    definition._listRegion.clear();
+    definition._regions.clear();
     definition._rolloutBasisPoints = 0;
     for ( AccountID accountID = 1; accountID <= 64; ++accountID )
     {

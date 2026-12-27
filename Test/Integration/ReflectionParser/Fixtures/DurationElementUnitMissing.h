@@ -1,4 +1,4 @@
-// EXPECT-ERROR: '_listStep'
+// EXPECT-ERROR: '_steps'
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
@@ -13,6 +13,6 @@ namespace sw::fixture
     {
         REFLECT_BODY();
         PROPERTY()
-        vector<Duration> _listStep{};
+        vector<Duration> _steps{};
     };
 } // namespace sw::fixture

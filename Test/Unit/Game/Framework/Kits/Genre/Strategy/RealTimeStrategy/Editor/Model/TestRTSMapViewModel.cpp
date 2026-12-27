@@ -36,7 +36,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kCliffLayer, 0 ) );
     SW_REQUIRE_TRUE( tileMap.setCellData( 0, 5, 5, 1 ) );
     sw::SkirmishMap map;
-    map._listPlayerStart.resize( 2 );
+    map._playerStarts.resize( 2 );
 
     sw::editor::RTSMapViewModel model;
     model.setUnitID( sw::hashed_string( "hall" ) );
@@ -46,16 +46,16 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 7, 7 } ) == sw::editor::RTSMapEditResult::Outside );
     model.setOwner( 2 );
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 6, 1 } ) == sw::editor::RTSMapEditResult::UnknownOwner );
-    SW_EXPECT_EQUAL( static_cast<int32>( map._listPlacement.size() ), 1 );
+    SW_EXPECT_EQUAL( static_cast<int32>( map._placements.size() ), 1 );
 
     model.setTool( sw::editor::RTSMapTool::Remove);
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Ok ); // 건물의 어느 칸이든 지운다
-    SW_EXPECT_TRUE( map._listPlacement.empty() );
+    SW_EXPECT_TRUE( map._placements.empty() );
 
     model.setTool( sw::editor::RTSMapTool::Start );
     model.setOwner( 1 );
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 3, 4 } ) == sw::editor::RTSMapEditResult::Ok );
-    SW_EXPECT_TRUE( map._listPlayerStart[1]._position._x == 3.5f && map._listPlayerStart[1]._position._y == 4.5f );
+    SW_EXPECT_TRUE( map._playerStarts[1]._position._x == 3.5f && map._playerStarts[1]._position._y == 4.5f );
 }
 
 /** @brief [RTSMapViewModelTest] 추출기는 간헐천 위에만, 해상 유닛을 뽑는 건물은 물가에만 놓는다. */
@@ -75,7 +75,7 @@ SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
     SW_REQUIRE_TRUE( tileMap.addDataLayer( sw::SkirmishMap::kWaterLayer, 0 ) );
     SW_REQUIRE_TRUE( tileMap.setCellData( 0, 7, 0, 1 ) );
     sw::SkirmishMap map;
-    map._listPlayerStart.resize( 1 );
+    map._playerStarts.resize( 1 );
 
     sw::editor::RTSMapViewModel model;
     model.setUnitID( sw::hashed_string( "refinery" ) );
@@ -111,10 +111,10 @@ SW_TEST_CASE( RTSMapViewModelTest, PaintCellIsOneUndoStep )
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( sw::test::ReflectedFieldRead::edit<sw::AssetRef<sw::RTSCatalog>>( *pDirector, "_unitDataPath" ).assign( "game/definitions/star_skirmish/star_skirmish.rtsunits.xml" ) );
     SW_REQUIRE_TRUE( pDirector->getMutableMap()._tileMapPath.assign( "game/maps/star_skirmish/skirmish.tilemap.xml" ) );
-    pDirector->getMutableMap()._listPlayerStart.resize( 2 );
+    pDirector->getMutableMap()._playerStarts.resize( 2 );
 
     const auto countPlacements = [pObjects]()
-    { return sw::SkirmishGameModeComponent::findInScene( *pObjects )->getMutableMap()._listPlacement.size(); };
+    { return sw::SkirmishGameModeComponent::findInScene( *pObjects )->getMutableMap()._placements.size(); };
     sw::editor::RTSMapViewModel model;
     sw::editor::RTSMapViewState state;
     model.gather( state );

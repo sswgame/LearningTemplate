@@ -49,15 +49,15 @@ namespace sw
         ScavengerPickupResult add( const ScavengerScrap& scrap );
         /** @brief 고유 번호로 꺼냅니다. 없으면 false 를 반환합니다. */
         [[nodiscard]] bool tryRemove( uint32 uid, ScavengerScrap& outScrap );
-        /** @brief 모두 꺼내 @p outListScrap 뒤에 붙입니다(내려놓을 때와 죽었을 때 씁니다). */
-        void takeAll( vector<ScavengerScrap>& outListScrap );
+        /** @brief 모두 꺼내 @p outScraps 뒤에 붙입니다(내려놓을 때와 죽었을 때 씁니다). */
+        void takeAll( vector<ScavengerScrap>& outScraps );
 
         float32                       computeWeight() const;
         float32                       computeSpeedScale() const;
         int32                         computeValue() const;
         bool                          isHoldingTwoHanded() const;
-        int32                         getCount() const { return static_cast<int32>( _listScrap.size() ); }
-        const vector<ScavengerScrap>& getScraps() const { return _listScrap; }
+        int32                         getCount() const { return static_cast<int32>( _scraps.size() ); }
+        const vector<ScavengerScrap>& getScraps() const { return _scraps; }
 
         /**
          * @brief 든 것을 씁니다. 설정(슬롯 수와 무게)은 `initialize` 에서 받으므로 저장하지 않습니다.
@@ -69,7 +69,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap> _listScrap{};
+        vector<ScavengerScrap> _scraps{};
         PROPERTY( Transient )
         ScavengerInventoryDef _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
     };

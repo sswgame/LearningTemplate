@@ -47,11 +47,11 @@ namespace sw::test
             useAnimationSet( *_pVictim );
             _manager.mergePendingAdds();
             _session = make_unique<PairedAnimationSession>( 1u, std::move( def ) );
-            const vector<PairedAnimationBinding> listBinding{
+            const vector<PairedAnimationBinding> bindings{
                 PairedAnimationBinding{hashed_string( "Attacker" ), TComponentHandle<SkeletalAnimatorComponent>{ _pAttacker }},
                 PairedAnimationBinding{  hashed_string( "Victim" ),   TComponentHandle<SkeletalAnimatorComponent>{ _pVictim }}
             };
-            SW_REQUIRE_TRUE( _session->start( _manager, listBinding ) == PairedAnimationStartResult::Started );
+            SW_REQUIRE_TRUE( _session->start( _manager, bindings ) == PairedAnimationStartResult::Started );
         }
         PairedAnimationTestFixture( const PairedAnimationTestFixture& )            = delete;
         PairedAnimationTestFixture& operator=( const PairedAnimationTestFixture& ) = delete;

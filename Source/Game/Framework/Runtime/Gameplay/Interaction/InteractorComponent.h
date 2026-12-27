@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
         float32 _keepDistanceScale{ kDefaultKeepDistanceScale };
         PROPERTY( RuntimeState, HideInInspector )
-        vector<GameObjectHandle> _listPairedRoleObject{}; ///< 쥔 페어드 세션의 역할(에셋 순서)마다 참가 오브젝트. 상태 코덱의 페어드 진행과 짝이다
+        vector<GameObjectHandle> _pairedRoleObjects{}; ///< 쥔 페어드 세션의 역할(에셋 순서)마다 참가 오브젝트. 상태 코덱의 페어드 진행과 짝이다
 
         PROPERTY( Transient )
         InteractionSession _session;
@@ -169,11 +169,11 @@ namespace sw
         PROPERTY( Transient )
         InteractionPrompt _prompt;
         PROPERTY( Transient )
-        vector<InteractionCandidate> _listCandidate;
+        vector<InteractionCandidate> _candidates;
         PROPERTY( Transient )
-        vector<TComponentHandle<InteractableComponent>> _listCandidateComponent;
+        vector<TComponentHandle<InteractableComponent>> _candidateComponents;
         PROPERTY( Transient )
-        vector<InteractionSessionEvent> _listSessionEvent;
+        vector<InteractionSessionEvent> _sessionEvents;
         PROPERTY( RuntimeState, HideInInspector )
         GameObjectHandle _focus{}; ///< 고른 대상(진행 중이면 상호작용 대상). 상태 칸이라 복원이 다시 잇고 `_focusComponent` 를 여기서 다시 찾는다
         PROPERTY( Transient )
@@ -191,7 +191,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bSpatialIndexUser; ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
         PROPERTY( Transient )
-        vector<Component*> _listGridTarget; ///< 공간 색인 질의 결과(틱마다 다시 채운다)
+        vector<Component*> _gridTargets; ///< 공간 색인 질의 결과(틱마다 다시 채운다)
         PROPERTY( Transient )
         string _pairedAnimationPath; ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
         PROPERTY( CustomState )

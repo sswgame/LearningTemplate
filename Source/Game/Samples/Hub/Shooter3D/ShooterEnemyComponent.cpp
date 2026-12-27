@@ -622,13 +622,13 @@ namespace sw
         const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
         if ( pManager == nullptr || pAppearance == nullptr )
             return;
-        vector<GameObjectHandle> listPart;
-        pAppearance->collectPartObjects( listPart );
+        vector<GameObjectHandle> parts;
+        pAppearance->collectPartObjects( parts );
         // 강체를 동적으로 바꾸는 일은 물리 단계와 겹치지 않게 틱 뒤에 한다. 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        const shared_ptr<const vector<GameObjectHandle>> pListPart = sw::make_shared<const vector<GameObjectHandle>>( std::move( listPart ) );
-        pManager->executeOrDeferPostTickOnScene( [pListPart]( GameObjectManager& sceneManager )
+        const shared_ptr<const vector<GameObjectHandle>> pParts = sw::make_shared<const vector<GameObjectHandle>>( std::move( parts ) );
+        pManager->executeOrDeferPostTickOnScene( [pParts]( GameObjectManager& sceneManager )
         {
-            for ( const GameObjectHandle part : *pListPart )
+            for ( const GameObjectHandle part : *pParts )
             {
                 GameObject*                pPart      = sceneManager.resolveGameObject( part );
                 SocketAttachmentComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketAttachmentComponent>() : nullptr;

@@ -20,8 +20,8 @@ namespace sw
     {
         // DeadlockDetector 가 "mutex 를 잠글 때마다" 이 구조체로 캡처하고 복사하므로 얕게 유지한다.
         // 깊은 스택이 필요한 크래시 리포트는 DeepCallStack 을 쓴다.
-        static constexpr uint32 kMaxFrames            = 16;
-        void*                   _arrFrame[kMaxFrames] = { nullptr };
+        static constexpr uint32 kMaxFrames          = 16;
+        void*                   _frames[kMaxFrames] = { nullptr };
         uint64                  _hash{ 0 };
         uint32                  _frameCount{ 0 };
 
@@ -38,7 +38,7 @@ namespace sw
                 return false;
             for ( uint32 frameIndex = 0; frameIndex < _frameCount; ++frameIndex )
             {
-                if ( _arrFrame[frameIndex] != other._arrFrame[frameIndex] )
+                if ( _frames[frameIndex] != other._frames[frameIndex] )
                     return false;
             }
             return true;
@@ -55,8 +55,8 @@ namespace sw
      */
     struct SW_API DeepCallStack
     {
-        static constexpr uint32 kMaxFrames            = 64;
-        void*                   _arrFrame[kMaxFrames] = { nullptr };
+        static constexpr uint32 kMaxFrames          = 64;
+        void*                   _frames[kMaxFrames] = { nullptr };
         uint32                  _frameCount{ 0 };
     };
 

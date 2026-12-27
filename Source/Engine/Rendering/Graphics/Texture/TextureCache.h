@@ -74,9 +74,9 @@ namespace sw
          * @brief 다음 프레임(바퀴)의 요구를 받도록 표를 되돌립니다. 지난번에 알림이 있던 열쇠는 남겨(글을 다시 만들지 않는다) 요구만 지우고, 없던 열쇠는 지웁니다.
          * @details 남은 빈 요구(화면 크기 0)는 `merge` 의 항등원이고, 읽는 쪽은 "알림 없음" 으로 본다.
          */
-        static void resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand );
+        static void resetTable( unordered_map<string, TextureStreamingDemand>& demandMap );
         /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
-        static void mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand );
+        static void mergeInto( unordered_map<string, TextureStreamingDemand>& demandMap, string_view cacheKey, const TextureStreamingDemand& demand );
 
         static constexpr uint32 kRoundFrames           = 4;    ///< 요구 한 바퀴(모든 프리미티브의 화면 크기 재기)를 나누는 프레임 수
         static constexpr uint32 kMaxPrimitivesPerFrame = 2048; ///< 한 프레임에 재는 프리미티브 수의 상한. 넘는 씬은 바퀴가 `kRoundFrames` 보다 길다
@@ -105,8 +105,8 @@ namespace sw
             uint32 _count{ 0 };
         };
 
-        unordered_map<string, TextureStreamingDemand> _mapRound;     ///< 진행 중인 바퀴의 텍스처 캐시 열쇠별 요구
-        unordered_map<string, TextureStreamingDemand> _mapPublished; ///< 알리는 요구 — 지난 바퀴에 이번 바퀴의 더 큰 요구를 합친 것
+        unordered_map<string, TextureStreamingDemand> _roundMap;     ///< 진행 중인 바퀴의 텍스처 캐시 열쇠별 요구
+        unordered_map<string, TextureStreamingDemand> _publishedMap; ///< 알리는 요구 — 지난 바퀴에 이번 바퀴의 더 큰 요구를 합친 것
         uint32                                        _cursor{ 0 };  ///< 다음에 잴 칸
         uint32                                        _slotCount{ 0 };
         bool                                          _bFirstRound{ true }; ///< 비운 뒤 칸이 있는 바퀴를 아직 끝내지 않았다
@@ -130,7 +130,7 @@ namespace sw
     /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */
     struct TextureStreamingQueueSnapshot
     {
-        vector<TextureMipRequest> _listWaiting;         ///< 읽기를 기다리는 밉 요청(줄 차례 — 지난 정렬의 우선순위가 적혀 있다)
+        vector<TextureMipRequest> _waitingList;         ///< 읽기를 기다리는 밉 요청(줄 차례 — 지난 정렬의 우선순위가 적혀 있다)
         uint32                    _readingCount{ 0 };   ///< 범위를 읽는 중이거나 제출을 기다리는 요청 수
         uint32                    _uploadingCount{ 0 }; ///< 업로드를 제출해 끝남을 기다리는 텍스처 수
     };
@@ -262,7 +262,7 @@ namespace sw
          *          `updateStreaming` 이 위쪽 밉을 기다리는 줄을 우선순위가 급한 것 → 화면 크기의 내림차순(알리지 않은 것은 `Lowest` · 0, 같으면 먼저 읽힌 순)으로 정렬해 쓰고 알림을 비운다 — 한 프레임 안의 값이다.
          *          우선순위는 그대로 밉 구간 읽기의 IO 우선순위다(셀 내용 읽기와 같은 큐 · 같은 규칙).
          */
-        void recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand );
+        void recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& demandMap );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */
         [[nodiscard]] TextureStreamingQueueSnapshot captureStreamingQueue() const;
         /**
@@ -363,8 +363,8 @@ namespace sw
          * @details 예약한 SRV 번호의 다시 묶기는 다음 프레임부터 셰이더에 보인다. 이번 프레임에 끝난 텍스처로 구우면 로드 중 텍스처가 결과에 굳는다 — 굽기는 한 번뿐이다.
          */
         void selectReadyLayerBakes();
-        /** @brief `selectReadyLayerBakes` 가 고른 굽기를 모두 가져갑니다(렌더 스레드, 프레임 프리패스). @p outListRequest 는 비우고 채운다. */
-        void takeLayerBakes( vector<TextureLayerBakeRequest>& outListRequest );
+        /** @brief `selectReadyLayerBakes` 가 고른 굽기를 모두 가져갑니다(렌더 스레드, 프레임 프리패스). @p outRequests 는 비우고 채운다. */
+        void takeLayerBakes( vector<TextureLayerBakeRequest>& outRequests );
         /** @brief 결과 타깃 @p albedoTarget 의 굽기를 기록했다고 적습니다(렌더 스레드). 머티리얼이 그 프레임 뒤의 그리기에서 읽으면 구운 내용이다(같은 큐의 제출 순서). */
         void recordLayerBaked( const string& albedoTarget );
         /** @brief 지금까지 그린 굽기 번호입니다(게임 스레드가 맡길 때 적어 두고 `wasLayerBakedAfter` 에 넘긴다). */
@@ -384,12 +384,12 @@ namespace sw
         /** @brief 지금 보관 중인 항목 수입니다. */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override;
         /** @brief 캐시를 비웁니다(GPU 자원은 이미 해제되어 있어야 합니다). 종료 때만 부르며, 그 뒤 `acquire`, `find` 로 받은 포인터는 모두 무효입니다. */
         void clear() override;
 
     private:
-        /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_mapRenderTargetDeclaration`)를 고칩니다(수명은 캐시와 같다). */
+        /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_renderTargetDeclarationMap`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
         public:
@@ -418,10 +418,10 @@ namespace sw
 
     private:
         /**
-         * @brief 이번 프레임의 요구(@p mapFrameDemand — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).
-         * @details 내리기로 한 키를 @p outMapDemotionKey 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
+         * @brief 이번 프레임의 요구(@p frameDemandMap — 화면 크기)를 항목의 필요한 밉 · 유휴 프레임에 적고, `TextureStreamingPolicy` 가 고른 내리기 · 다시 올리기를 줄 앞에 넣습니다(R6-6).
+         * @details 내리기로 한 키를 @p outDemotionKeyMap 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
          */
-        void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
+        void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& frameDemandMap, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outDemotionKeyMap );
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
 
@@ -432,7 +432,7 @@ namespace sw
         atomic<uint32>              _cpuTextureSerial; ///< `makeUniqueCPUTexturePath` 의 다음 번호
         /// @brief 키(`AssetIndex::toCacheKey`) → 알린 크기 · 색 공간. 잠금은 `Impl::_mutex` 이다(항목 표와 같은 잠금 구간에서 읽고 쓴다).
         PROPERTY( Transient )
-        unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
+        unordered_map<string, RenderTargetDeclaration> _renderTargetDeclarationMap;
     };
 
     /**

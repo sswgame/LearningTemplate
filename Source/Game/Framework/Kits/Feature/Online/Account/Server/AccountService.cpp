@@ -12,12 +12,12 @@ namespace sw
 {
     AccountService::AccountService( MetricRegistry& metricRegistry )
         : _logins{}
-        , _mapAccountToSession{}
-        , _mapAccountToReasonCode{}
-        , _mapLoginConnectionToCall{}
-        , _mapConnectionToAppeal{}
-        , _listCompletionScratch{}
-        , _listEventScratch{}
+        , _accountToSession{}
+        , _accountToReasonCode{}
+        , _loginConnectionToCall{}
+        , _connectionToAppeal{}
+        , _completionScratchList{}
+        , _eventScratchList{}
         , _metricRegistry{ metricRegistry }
         , _relayLog{ metricRegistry }
         , _presence{}
@@ -48,10 +48,10 @@ namespace sw
         _logins.discardAll();
         _calls.clear();
         setReady( false );
-        _mapAccountToSession.clear();
-        _mapAccountToReasonCode.clear();
-        _mapLoginConnectionToCall.clear();
-        _mapConnectionToAppeal.clear();
+        _accountToSession.clear();
+        _accountToReasonCode.clear();
+        _loginConnectionToCall.clear();
+        _connectionToAppeal.clear();
         detachHost();
         _presence.shutdown();
         _pLoginLogic = nullptr;
@@ -73,22 +73,22 @@ namespace sw
     bool AccountService::beginLogin( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
     {
         // 한 연결에는 계정 하나만 쓴다. 겹쳐 보낸 로그인은 둘째 완료에서 묶지 못한 채 Ok 를 답해 응답의 세션과 연결의 주체가 갈린다.
-        if ( context._accountID != kInvalidAccountID || _mapLoginConnectionToCall.count( context._connection.getPacked() ) != 0 )
+        if ( context._accountID != kInvalidAccountID || _loginConnectionToCall.count( context._connection.getPacked() ) != 0 )
         {
             (void)fail( call, OnlineError::kInvalidRequest );
             return false;
         }
-        _mapConnectionToAppeal.erase( context._connection.getPacked() ); // 새 로그인 시도는 앞 계정의 이의 신청 자격을 거둔다
+        _connectionToAppeal.erase( context._connection.getPacked() ); // 새 로그인 시도는 앞 계정의 이의 신청 자격을 거둔다
         trackLogin( call._callID, PendingCall{ context._connection, SW_TRUE } );
-        _mapLoginConnectionToCall.emplace( context._connection.getPacked(), call._callID );
+        _loginConnectionToCall.emplace( context._connection.getPacked(), call._callID );
         return true;
     }
 
     template <typename TMethod>
     const LoginSessionToken* AccountService::beginSessionCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context )
     {
-        const auto sessionIt = _mapAccountToSession.find( context._accountID );
-        if ( sessionIt == _mapAccountToSession.end() )
+        const auto sessionIt = _accountToSession.find( context._accountID );
+        if ( sessionIt == _accountToSession.end() )
         {
             (void)fail( call, OnlineError::kUnauthenticated );
             return nullptr;
@@ -198,8 +198,8 @@ namespace sw
     {
         if ( context._accountID != kInvalidAccountID )
             return context._accountID; // 로그인한 계정(채팅 금지 · 매칭 제한)은 제 계정이다
-        const auto appealIt = _mapConnectionToAppeal.find( context._connection.getPacked() );
-        const bool bGranted = appealIt != _mapConnectionToAppeal.end() && context._now < appealIt->second._expiry;
+        const auto appealIt = _connectionToAppeal.find( context._connection.getPacked() );
+        const bool bGranted = appealIt != _connectionToAppeal.end() && context._now < appealIt->second._expiry;
         return bGranted ? appealIt->second._accountID : kInvalidAccountID;
     }
 
@@ -234,16 +234,16 @@ namespace sw
             attachHost( host );
         _calls.publishPendingCount();
         _pLoginLogic->update( now );
-        _listCompletionScratch.clear();
-        _pLoginLogic->takeCompletions( _listCompletionScratch );
-        for ( const LoginCompletion& completion : _listCompletionScratch )
+        _completionScratchList.clear();
+        _pLoginLogic->takeCompletions( _completionScratchList );
+        for ( const LoginCompletion& completion : _completionScratchList )
         {
             (void)_logins.answer( completion._requestTag, completion ); // 모르는 번호는 짝이 되는 호출이 없는 완료다(운영 끊기 · 세션 정리)
         }
         // 이벤트는 완료 뒤에 처리한다. 로그인 응답과 탈퇴 응답을 먼저 보내고, 밀려난 세션은 그 뒤에 끊는다.
-        _listEventScratch.clear();
-        _pLoginLogic->pollEvents( _listEventScratch );
-        for ( const LoginEvent& event : _listEventScratch )
+        _eventScratchList.clear();
+        _pLoginLogic->pollEvents( _eventScratchList );
+        for ( const LoginEvent& event : _eventScratchList )
         {
             handleEvent( host, event );
         }
@@ -264,23 +264,23 @@ namespace sw
     void AccountService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
     {
         _presence.recordOffline( accountID );
-        const auto sessionIt = _mapAccountToSession.find( accountID );
-        if ( sessionIt == _mapAccountToSession.end() )
+        const auto sessionIt = _accountToSession.find( accountID );
+        if ( sessionIt == _accountToSession.end() )
             return; // 이 객체가 끊은 연결(밀려남, 로그아웃)이다. 세션 테이블에서 먼저 뺐다
         const uint64 sessionID = sessionIt->second._token._sessionID;
-        _mapAccountToSession.erase( sessionIt );
+        _accountToSession.erase( sessionIt );
         _pLoginLogic->markDisconnected( sessionID, _now ); // 클라이언트가 끊겼으므로 재접속 유예를 시작한다
     }
 
     void AccountService::onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle connection )
     {
-        _mapConnectionToAppeal.erase( connection.getPacked() );
-        const auto loginIt = _mapLoginConnectionToCall.find( connection.getPacked() );
-        if ( loginIt == _mapLoginConnectionToCall.end() )
+        _connectionToAppeal.erase( connection.getPacked() );
+        const auto loginIt = _loginConnectionToCall.find( connection.getPacked() );
+        if ( loginIt == _loginConnectionToCall.end() )
             return;
         if ( _pLoginLogic != nullptr )
             _pLoginLogic->abandonRequest( loginIt->second );
-        _mapLoginConnectionToCall.erase( loginIt ); // 닫힌 연결의 늦은 완료는 이의 신청 자격을 남기지 않는다(`handleCompletion`)
+        _loginConnectionToCall.erase( loginIt ); // 닫힌 연결의 늦은 완료는 이의 신청 자격을 남기지 않는다(`handleCompletion`)
     }
 
     void AccountService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
@@ -294,20 +294,20 @@ namespace sw
         if ( AccountBus::kRevokeTopic.readFromPeer( bus, message, notification ) == false )
             return; // 이 서버가 보낸 알림은 이미 끊었다. 읽기 거절은 (타입, 결과, 버전)마다 한 번 로그와 카운터를 남겼고, 그 세션은 영속 레코드 다시 읽기로 끊긴다
         if ( notification._reasonCode.empty() == false && findSessionID( notification._accountID ) == notification._sessionID )
-            _mapAccountToReasonCode[notification._accountID] = notification._reasonCode;
+            _accountToReasonCode[notification._accountID] = notification._reasonCode;
         _pLoginLogic->recordRevokedElsewhere( notification._accountID, notification._sessionID, notification._reason );
     }
 
     void AccountService::revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now )
     {
-        _mapAccountToReasonCode[accountID] = string( reasonCode );
+        _accountToReasonCode[accountID] = string( reasonCode );
         _pLoginLogic->revokeAccountSessions( accountID, LoginRevokeReason::Administrative, now, 0 ); // 짝이 되는 호출이 없다(태그 0). 완료는 버리고 이벤트로 끊는다
     }
 
     uint64 AccountService::findSessionID( AccountID accountID ) const
     {
-        const auto sessionIt = _mapAccountToSession.find( accountID );
-        return sessionIt == _mapAccountToSession.end() ? 0 : sessionIt->second._token._sessionID;
+        const auto sessionIt = _accountToSession.find( accountID );
+        return sessionIt == _accountToSession.end() ? 0 : sessionIt->second._token._sessionID;
     }
 
     void AccountService::trackLogin( uint64 callID, const PendingCall& call )
@@ -323,9 +323,9 @@ namespace sw
     void AccountService::handleCompletion( OnlineServiceHost& host, const PendingCall& call, const LoginCompletion& completion )
     {
         const uint64 callID          = completion._requestTag;
-        const bool   bConnectionOpen = call._bLogin == SW_TRUE && _mapLoginConnectionToCall.erase( call._connection.getPacked() ) > 0;
+        const bool   bConnectionOpen = call._bLogin == SW_TRUE && _loginConnectionToCall.erase( call._connection.getPacked() ) > 0;
         if ( bConnectionOpen && completion._suspendedAccountID != kInvalidAccountID )
-            _mapConnectionToAppeal[call._connection.getPacked()] = AppealGrant{ completion._suspendedAccountID, completion._appealExpiry };
+            _connectionToAppeal[call._connection.getPacked()] = AppealGrant{ completion._suspendedAccountID, completion._appealExpiry };
         if ( respondCommonError( callID, completion._result, completion._grant ) )
             return;
 
@@ -351,7 +351,7 @@ namespace sw
             case LoginOperation::SubmitAppeal:
             case LoginOperation::ReadSanctions:
             {
-                bWritten = AccountProtocol::MessageTypes::write( body, AccountSanctionReply{ completion._listSanction, completion._maxAppealCount, completion._result._result } );
+                bWritten = AccountProtocol::MessageTypes::write( body, AccountSanctionReply{ completion._sanctions, completion._maxAppealCount, completion._result._result } );
                 break;
             }
             case LoginOperation::Register:
@@ -400,21 +400,21 @@ namespace sw
                 (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );
                 return;
             }
-            _mapAccountToSession[accountID] = BoundSession{ completion._grant._token, call._connection };
+            _accountToSession[accountID] = BoundSession{ completion._grant._token, call._connection };
             _presence.recordOnline( completion._grant._identity );
         }
-        const bool bPresenceRefresh = bOk && completion.isLinkOperation() && _mapAccountToSession.find( completion._identity._accountID ) != _mapAccountToSession.end();
+        const bool bPresenceRefresh = bOk && completion.isLinkOperation() && _accountToSession.find( completion._identity._accountID ) != _accountToSession.end();
         if ( bPresenceRefresh )
             _presence.recordOnline( completion._identity ); // 표시 이름이나 게스트 플래그가 바뀌었다
         (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );
         if ( bOk && completion._operation == LoginOperation::Logout )
         {
-            for ( auto sessionIt = _mapAccountToSession.begin(); sessionIt != _mapAccountToSession.end(); ++sessionIt )
+            for ( auto sessionIt = _accountToSession.begin(); sessionIt != _accountToSession.end(); ++sessionIt )
             {
                 if ( sessionIt->second._connection != call._connection )
                     continue;
                 const AccountID accountID = sessionIt->first;
-                _mapAccountToSession.erase( sessionIt );
+                _accountToSession.erase( sessionIt );
                 host.unlinkAccount( accountID );
                 break;
             }
@@ -425,8 +425,8 @@ namespace sw
     {
         if ( event._type != LoginEvent::Type::Revoked )
             return;
-        const auto sessionIt = _mapAccountToSession.find( event._accountID );
-        if ( sessionIt == _mapAccountToSession.end() || sessionIt->second._token._sessionID != event._sessionID )
+        const auto sessionIt = _accountToSession.find( event._accountID );
+        if ( sessionIt == _accountToSession.end() || sessionIt->second._token._sessionID != event._sessionID )
             return; // 이 프로세스에 그 세션의 연결이 없다. 이미 새 세션으로 바뀌었다
         revokeBound( host, event._accountID, event._reason );
     }
@@ -462,7 +462,7 @@ namespace sw
 
     void AccountService::revokeBound( OnlineServiceHost& host, AccountID accountID, LoginRevokeReason reason )
     {
-        _mapAccountToSession.erase( accountID );
+        _accountToSession.erase( accountID );
         BitWriter push;
         if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ takeReasonCode( accountID ), reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
             (void)host.sendPush( accountID, AccountMethod::Revoked::kType, push );
@@ -471,11 +471,11 @@ namespace sw
 
     string AccountService::takeReasonCode( AccountID accountID )
     {
-        const auto codeIt = _mapAccountToReasonCode.find( accountID );
-        if ( codeIt == _mapAccountToReasonCode.end() )
+        const auto codeIt = _accountToReasonCode.find( accountID );
+        if ( codeIt == _accountToReasonCode.end() )
             return string{};
         string reasonCode = std::move( codeIt->second );
-        _mapAccountToReasonCode.erase( codeIt );
+        _accountToReasonCode.erase( codeIt );
         return reasonCode;
     }
 
@@ -492,10 +492,10 @@ namespace sw
 
     void AccountService::publishRemoteRevocations( OnlineServiceHost& host )
     {
-        _listEventScratch.clear();
-        _pLoginLogic->pollRemoteRevocations( _listEventScratch );
+        _eventScratchList.clear();
+        _pLoginLogic->pollRemoteRevocations( _eventScratchList );
         ServerBus* pBus = host.getServerBus();
-        for ( const LoginEvent& event : _listEventScratch )
+        for ( const LoginEvent& event : _eventScratchList )
         {
             const string reasonCode = takeReasonCode( event._accountID );
             if ( pBus == nullptr )

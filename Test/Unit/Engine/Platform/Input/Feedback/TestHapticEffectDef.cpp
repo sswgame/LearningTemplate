@@ -38,10 +38,10 @@ namespace
     };
 
     constexpr const utf8* kRampXML = R"(<HapticEffectDef>
-    <_listKey>
+    <_keys>
         <HapticKeyDef _time="0" _low="1" _high="0" />
         <HapticKeyDef _time="0.5" _low="0" _high="1" />
-    </_listKey>
+    </_keys>
 </HapticEffectDef>)";
 } // namespace
 
@@ -75,9 +75,9 @@ SW_TEST_CASE( HapticEffectTest, RejectsKeysThatDoNotStartAtZeroOrGoBackInTime )
     SW_EXPECT_LOG( "HapticEffect.BadKey" );
     SW_EXPECT_LOG( "HapticEffect.LoopWithoutLength" );
     HapticEffectDef effect;
-    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0.1" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
-    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /><HapticKeyDef _time="0" _low="0" _high="0" /></_listKey></HapticEffectDef>)" ) );
-    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef _loopMode="Loop"><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_keys><HapticKeyDef _time="0.1" _low="1" _high="1" /></_keys></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_keys><HapticKeyDef _time="0" _low="1" _high="1" /><HapticKeyDef _time="0" _low="0" _high="0" /></_keys></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef _loopMode="Loop"><_keys><HapticKeyDef _time="0" _low="1" _high="1" /></_keys></HapticEffectDef>)" ) );
 }
 
 SW_TEST_CASE( HapticEffectTest, PlaybackSendsScaledValuesAndStopsAtTheEnd )

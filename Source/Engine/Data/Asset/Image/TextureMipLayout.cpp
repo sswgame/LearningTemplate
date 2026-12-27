@@ -45,16 +45,16 @@ namespace sw
             entry._width  = MathUtil::getMipExtent( info._width, mip );
             entry._height = MathUtil::getMipExtent( info._height, mip );
             offset += entry._size;
-            layout._listMip.push_back( entry );
+            layout._mips.push_back( entry );
         }
         return layout;
     }
 
     void TextureMipLayout::getRange( uint32 firstMip, uint32 mipCount, uint64& outOffset, uint64& outSize ) const
     {
-        SW_ASSERT( mipCount > 0 && firstMip + mipCount <= _listMip.size() );
-        const MipRange& first = _listMip[firstMip];
-        const MipRange& last  = _listMip[firstMip + mipCount - 1];
+        SW_ASSERT( mipCount > 0 && firstMip + mipCount <= _mips.size() );
+        const MipRange& first = _mips[firstMip];
+        const MipRange& last  = _mips[firstMip + mipCount - 1];
         outOffset             = first._offset;
         outSize               = last._offset + last._size - first._offset;
     }

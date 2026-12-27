@@ -46,11 +46,11 @@ namespace sw
         struct ObjectGameActionsInternal
         {
             /** @brief 대상과 그 매니저입니다. 대상 칸이 없거나 지우는 중이면 false 입니다. */
-            static bool tryGetTarget( const ActionContext& context, GameObject*& outTarget, GameObjectManager*& outManager )
+            static bool tryGetTarget( const ActionContext& context, GameObject*& pOutTarget, GameObjectManager*& pOutManager )
             {
-                outTarget  = context._world.find<ActionTargetContextKey>();
-                outManager = outTarget != nullptr ? outTarget->getMutableManager() : nullptr;
-                return outManager != nullptr && outTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
+                pOutTarget  = context._world.find<ActionTargetContextKey>();
+                pOutManager = pOutTarget != nullptr ? pOutTarget->getMutableManager() : nullptr;
+                return pOutManager != nullptr && pOutTarget->isDestroyed() == false; // 되감기가 꺼 둔 것을 다시 바꾸지 않는다
             }
 
             /** @brief @p object 의 월드 자리입니다. 장면 컴포넌트가 없으면 오류를 남기고 비어 있습니다 — 원점으로 접으면 물체가 월드 원점으로 옮겨지거나 거기 선다. */

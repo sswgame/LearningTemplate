@@ -53,7 +53,7 @@ namespace sw
         int32 _formatVersion{ 0 }; ///< 세이브 판
 
         PROPERTY()
-        vector<UserAppearancePresetRecord> _listPreset; ///< 저장한 순서의 프리셋
+        vector<UserAppearancePresetRecord> _presets; ///< 저장한 순서의 프리셋
 
         /** @brief 같은 이름의 프리셋 둘과 빈 이름을 거절합니다 — 이름으로 찾으므로 뒤 것은 고르거나 지울 수 없다(`ConfigSubsystem::readConfigJSON` 이 부른다). */
         void validate( ValidationContext& context ) const;
@@ -81,12 +81,12 @@ namespace sw
         [[nodiscard]] bool renamePreset( string_view fromName, string_view toName );
         [[nodiscard]] bool setFavorite( string_view name, bool bFavorite );
         [[nodiscard]] bool setThumbnailSlot( string_view name, string_view thumbnailSlot );
-        void               clear() { _listPreset.clear(); }
+        void               clear() { _presets.clear(); }
 
         const UserAppearancePresetRecord*         findPresetByName( string_view name ) const;
-        const vector<UserAppearancePresetRecord>& getPresets() const { return _listPreset; }
+        const vector<UserAppearancePresetRecord>& getPresets() const { return _presets; }
         /** @brief 즐겨찾기만 저장한 순서대로 모읍니다. */
-        void collectFavorites( vector<const UserAppearancePresetRecord*>& outListPreset ) const;
+        void collectFavorites( vector<const UserAppearancePresetRecord*>& outPresets ) const;
 
         /** @brief 로컬 저장 슬롯의 본문 바이트(프리셋 파일 글)를 씁니다. 글을 만들지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
@@ -99,6 +99,6 @@ namespace sw
         UserAppearancePresetRecord* findMutablePreset( string_view name );
 
     private:
-        vector<UserAppearancePresetRecord> _listPreset;
+        vector<UserAppearancePresetRecord> _presets;
     };
 } // namespace sw

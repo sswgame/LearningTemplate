@@ -146,32 +146,32 @@ SW_TEST_CASE( NormalizedIntTest, QuantizationErrorIsHalfAStep )
 SW_TEST_CASE( NormalizedIntTest, VectorsKeepComponentOrderInMemory )
 {
     const sw::unorm8x4 color = sw::unorm8x4::fromFloat4( sw::float4{ 1.0f, 0.5f, 0.0f, 0.25f } );
-    uint8              arrByte[4]{};
-    sw::Memory::copy( arrByte, &color, sizeof( color ) );
-    SW_EXPECT_EQUAL( 255, arrByte[0] );
-    SW_EXPECT_EQUAL( 128, arrByte[1] );
-    SW_EXPECT_EQUAL( 0, arrByte[2] );
-    SW_EXPECT_EQUAL( 64, arrByte[3] );
+    uint8              byteArray[4]{};
+    sw::Memory::copy( byteArray, &color, sizeof( color ) );
+    SW_EXPECT_EQUAL( 255, byteArray[0] );
+    SW_EXPECT_EQUAL( 128, byteArray[1] );
+    SW_EXPECT_EQUAL( 0, byteArray[2] );
+    SW_EXPECT_EQUAL( 64, byteArray[3] );
     const sw::float4 backColor = color.toFloat4();
     SW_EXPECT_EQUAL( 1.0f, backColor._x );
     SW_EXPECT_EQUAL( 0.0f, backColor._z );
     SW_EXPECT_NEAR( 0.5f, backColor._y, 0.5f / 255.0f + 1.0e-6f );
 
     const sw::snorm16x2 octant = sw::snorm16x2::fromFloat2( sw::float2{ -1.0f, 0.5f } );
-    int16               arrWord[2]{};
-    sw::Memory::copy( arrWord, &octant, sizeof( octant ) );
-    SW_EXPECT_EQUAL( -32767, arrWord[0] );
-    SW_EXPECT_EQUAL( 16384, arrWord[1] ); // 16383.5 → 16384
+    int16               words[2]{};
+    sw::Memory::copy( words, &octant, sizeof( octant ) );
+    SW_EXPECT_EQUAL( -32767, words[0] );
+    SW_EXPECT_EQUAL( 16384, words[1] ); // 16383.5 → 16384
     const sw::float2 backOctant = octant.toFloat2();
     SW_EXPECT_EQUAL( -1.0f, backOctant._x );
 
     const sw::snorm16x4 position = sw::snorm16x4::fromFloat4( sw::float4{ 1.0f, -1.0f, 0.0f, 2.0f } );
-    float32             arrFloat[4]{};
-    position.toFloats( arrFloat );
-    SW_EXPECT_EQUAL( 1.0f, arrFloat[0] );
-    SW_EXPECT_EQUAL( -1.0f, arrFloat[1] );
-    SW_EXPECT_EQUAL( 0.0f, arrFloat[2] );
-    SW_EXPECT_EQUAL( 1.0f, arrFloat[3] ); // 범위 밖은 잘린다
+    float32             floats[4]{};
+    position.toFloats( floats );
+    SW_EXPECT_EQUAL( 1.0f, floats[0] );
+    SW_EXPECT_EQUAL( -1.0f, floats[1] );
+    SW_EXPECT_EQUAL( 0.0f, floats[2] );
+    SW_EXPECT_EQUAL( 1.0f, floats[3] ); // 범위 밖은 잘린다
 
     const sw::unorm16x2 uv = sw::unorm16x2::fromFloat2( sw::float2{ 0.25f, 0.75f } );
     SW_EXPECT_NEAR( 0.25f, uv.toFloat2()._x, 0.5f / 65535.0f + 1.0e-6f );

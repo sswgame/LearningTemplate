@@ -71,7 +71,7 @@ namespace sw
     struct SW_GAME_API AppearanceRuleCondition
     {
         ConditionExpr               _expr{};
-        vector<hashed_string>       _listName{}; ///< BodyShape, BodyType 에서 쓴다
+        vector<hashed_string>       _nameList{}; ///< BodyShape, BodyType 에서 쓴다
         hashed_string               _target{};   ///< TargetTag, Occupied 에서 쓴다
         TagID                       _tag{};
         AppearanceRuleConditionType _type{ AppearanceRuleConditionType::AnyTag };
@@ -109,8 +109,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<AppearanceRuleCondition> _listCondition{};
-        vector<AppearanceRuleAction>    _listAction{};
+        vector<AppearanceRuleCondition> _conditions{};
+        vector<AppearanceRuleAction>    _actions{};
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -127,9 +127,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _listBodyShape{};
+        vector<hashed_string> _bodyShapes{};
         PROPERTY( Name = "bodyType" )
-        vector<hashed_string> _listBodyType{};
+        vector<hashed_string> _bodyTypes{};
         PROPERTY( Name = "not" )
         bool _bNot{ false };
         PROPERTY()
@@ -226,7 +226,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "value" )
-        vector<float32> _listValue{};
+        vector<float32> _valueList{};
         PROPERTY()
         hashed_string _target{};
         PROPERTY()

@@ -105,15 +105,15 @@ namespace sw
                 return pRoot;
             }
 
-            static DevCommandResult runMeasure( const vector<string>& listArgument )
+            static DevCommandResult runMeasure( const vector<string>& arguments )
             {
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                const expected<const SceneComponent*> from = findRoot( *pManager, listArgument[0] );
+                const expected<const SceneComponent*> from = findRoot( *pManager, arguments[0] );
                 if ( from.has_value() == false )
                     return DevCommandFailure::make( from.error() );
-                const expected<const SceneComponent*> to = findRoot( *pManager, listArgument[1] );
+                const expected<const SceneComponent*> to = findRoot( *pManager, arguments[1] );
                 if ( to.has_value() == false )
                     return DevCommandFailure::make( to.error() );
 
@@ -138,7 +138,7 @@ namespace sw
             }
 
             /** @brief 지금 게임 카메라가 보는 방향에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다(게임 화면에서 누르는 고르기 자리). */
-            static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
+            static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& /*arguments*/ )
             {
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
@@ -176,18 +176,18 @@ namespace sw
             }
 
             /** @brief `debug.select <섹션> <줄 이름>` — 개발 창에서 줄을 누른 것과 같다: 그 줄의 오브젝트를 대상으로 잡고 디버그 카메라를 옮깁니다. */
-            static DevCommandResult runSelect( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runSelect( const SceneIterationKey& key, const vector<string>& arguments )
             {
                 const DebugHUDRegistrySubsystem* const   pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
-                const DebugHUDSectionRegistration* const pSection  = pRegistry != nullptr ? pRegistry->findSection( listArgument[0] ) : nullptr;
+                const DebugHUDSectionRegistration* const pSection  = pRegistry != nullptr ? pRegistry->findSection( arguments[0] ) : nullptr;
                 if ( pSection == nullptr )
-                    return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", arguments[0] );
                 DebugHUDSectionWriter writer{ key };
                 writer.showAllLines();
                 DebugHUDSectionLines::write( *pSection, writer );
-                const GameObjectHandle object = DebugHUDSectionLines::findLineObject( writer, listArgument[1] );
+                const GameObjectHandle object = DebugHUDSectionLines::findLineObject( writer, arguments[1] );
                 if ( object.isValid() == false )
-                    return DevCommandFailure::makeFormat( "debug.select: no object line '%#' in '%#'", listArgument[1], listArgument[0] );
+                    return DevCommandFailure::makeFormat( "debug.select: no object line '%#' in '%#'", arguments[1], arguments[0] );
                 GameplayDebugTarget::setTarget( object );
                 fixed_string<constant::buffer::kMax32> argument;
                 formatstring( argument, "#%#", object.objectID() );
@@ -198,18 +198,18 @@ namespace sw
              * @brief `debug.goto <오브젝트>` 는 디버그 카메라를 그 오브젝트 뒤 위에 세워 보게 하고, `debug.goto off` 는 지웁니다. 게임은 멈추지 않습니다.
              * @details 우선순위가 가장 높은 게임 카메라라 고르기에서 이긴다. shortcut: 컷 카메라(시네마틱)가 있으면 그것이 그린다 — 컷 중에도 보려면 `setCutCamera` 자리를 쥔다.
              */
-            static DevCommandResult runGoto( const vector<string>& listArgument )
+            static DevCommandResult runGoto( const vector<string>& arguments )
             {
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
                 const hashed_string cameraName( kCameraName );
-                if ( listArgument[0] == "off" )
+                if ( arguments[0] == "off" )
                 {
                     pManager->destroyGameObject( pManager->findGameObjectByName( cameraName ) );
                     return DevCommandReply::ok( "debug.goto: off" );
                 }
-                const expected<const SceneComponent*> root = findRoot( *pManager, listArgument[0] );
+                const expected<const SceneComponent*> root = findRoot( *pManager, arguments[0] );
                 if ( root.has_value() == false )
                     return DevCommandFailure::make( root.error() );
                 const float3           target  = ( *root )->getWorldPosition();

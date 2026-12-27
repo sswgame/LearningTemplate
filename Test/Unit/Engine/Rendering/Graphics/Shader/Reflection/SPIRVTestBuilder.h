@@ -12,34 +12,34 @@ namespace sw::test
     /** @brief 손으로 짜는 SPIR-V 모듈입니다. 헤더 다섯 워드(@p idBound 가 id 상한)로 시작하고 명령어 단위로 워드를 쌓는다. */
     struct SPIRVTestBuilder
     {
-        vector<uint32> _listWord;
+        vector<uint32> _words;
 
         explicit SPIRVTestBuilder( uint32 idBound = 100u )
-            : _listWord{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, idBound, 0u }
+            : _words{ ShaderReflectionUtil::kSPIRVMagic, 0x00010000u, 0u, idBound, 0u }
         {
         }
 
-        void add( SPIRVOp opcode, std::initializer_list<uint32> listOperand )
+        void add( SPIRVOp opcode, std::initializer_list<uint32> operands )
         {
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + 1 ) << 16 ) | static_cast<uint32>( opcode ) );
-            _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
+            _words.push_back( ( static_cast<uint32>( operands.size() + 1 ) << 16 ) | static_cast<uint32>( opcode ) );
+            _words.insert( _words.end(), operands.begin(), operands.end() );
         }
 
         /** @brief 이름 명령어(OpName · OpMemberName)입니다. 글은 널 끝 · 4 바이트 채움이다. */
-        void addName( SPIRVOp opcode, std::initializer_list<uint32> listOperand, const utf8* pName )
+        void addName( SPIRVOp opcode, std::initializer_list<uint32> operands, const utf8* pName )
         {
             const size_t   length = StringUtil::strlen( pName ) + 1;
-            vector<uint32> listText( ( length + 3 ) / 4, 0u );
-            Memory::copy( listText.data(), pName, length );
-            _listWord.push_back( ( static_cast<uint32>( listOperand.size() + listText.size() + 1 ) << 16 ) | static_cast<uint32>( opcode ) );
-            _listWord.insert( _listWord.end(), listOperand.begin(), listOperand.end() );
-            _listWord.insert( _listWord.end(), listText.begin(), listText.end() );
+            vector<uint32> texts( ( length + 3 ) / 4, 0u );
+            Memory::copy( texts.data(), pName, length );
+            _words.push_back( ( static_cast<uint32>( operands.size() + texts.size() + 1 ) << 16 ) | static_cast<uint32>( opcode ) );
+            _words.insert( _words.end(), operands.begin(), operands.end() );
+            _words.insert( _words.end(), texts.begin(), texts.end() );
         }
 
         vector<uint8> toBytes() const
         {
-            vector<uint8> bytes( _listWord.size() * 4 );
-            Memory::copy( bytes.data(), _listWord.data(), bytes.size() );
+            vector<uint8> bytes( _words.size() * 4 );
+            Memory::copy( bytes.data(), _words.data(), bytes.size() );
             return bytes;
         }
 

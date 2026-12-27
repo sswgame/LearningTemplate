@@ -25,20 +25,20 @@ namespace sw
     } // namespace
 
     ResolvedSocketTable::ResolvedSocketTable()
-        : _listSlot{}
-        , _listUnit{}
-        , _mapNameToSocket{}
+        : _slots{}
+        , _unitList{}
+        , _nameToSocket{}
     {
     }
 
     void ResolvedSocketTable::beginResolve()
     {
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             slot._bActive  = SW_FALSE;
             slot._redirect = kInvalidSocketID;
         }
-        _listUnit.clear();
+        _unitList.clear();
     }
 
     hashed_string ResolvedSocketTable::makeFullName( const hashed_string& prefix, const hashed_string& name )
@@ -52,32 +52,32 @@ namespace sw
 
     SocketID ResolvedSocketTable::getOrCreateSlot( const hashed_string& fullName )
     {
-        const auto found = _mapNameToSocket.find( fullName );
-        if ( found != _mapNameToSocket.end() )
+        const auto found = _nameToSocket.find( fullName );
+        if ( found != _nameToSocket.end() )
             return found->second;
-        const SocketID socketID = static_cast<SocketID>( _listSlot.size() );
-        _listSlot.emplace_back();
-        _listSlot.back()._fullName = fullName;
-        _mapNameToSocket.emplace( fullName, socketID );
+        const SocketID socketID = static_cast<SocketID>( _slots.size() );
+        _slots.emplace_back();
+        _slots.back()._fullName = fullName;
+        _nameToSocket.emplace( fullName, socketID );
         return socketID;
     }
 
     const ResolvedSocketTable::Unit* ResolvedSocketTable::findUnit( uint32 unitIndex ) const
     {
-        return VectorUtil::findBy<&Unit::_unitIndex>( _listUnit, unitIndex );
+        return VectorUtil::findBy<&Unit::_unitIndex>( _unitList, unitIndex );
     }
 
     bool ResolvedSocketTable::addUnit( const hashed_string& prefix, uint32 unitIndex, const SocketSet& sockets, const CharacterBoneArray& bindBones,
                                        const AppearanceGeometry* pBindGeometry, ValidationContext& outIssues )
     {
-        if ( sockets.validateBones( bindBones._listName, &outIssues ) == false )
+        if ( sockets.validateBones( bindBones._nameList, &outIssues ) == false )
             return false;
         Unit unit;
         unit._sockets   = sockets;
         unit._prefix    = prefix;
         unit._unitIndex = unitIndex;
-        _listUnit.push_back( std::move( unit ) );
-        const Unit& addedUnit = _listUnit.back();
+        _unitList.push_back( std::move( unit ) );
+        const Unit& addedUnit = _unitList.back();
 
         SurfaceBVH bindSurface;
         bool       bSurfaceBuilt = false;
@@ -85,7 +85,7 @@ namespace sw
         {
             const SocketDef& def      = addedUnit._sockets.getSockets()[unitSlot];
             const SocketID   socketID = getOrCreateSlot( makeFullName( prefix, def._name ) );
-            Slot&            slot     = _listSlot[socketID.getValue()];
+            Slot&            slot     = _slots[socketID.getValue()];
             slot._def                 = def;
             slot._unit                = unitIndex;
             slot._unitSlot            = unitSlot;
@@ -106,7 +106,7 @@ namespace sw
                 continue;
             if ( bSurfaceBuilt == false )
             {
-                bindSurface.addSurface( 0, pBindGeometry->_listPosition, pBindGeometry->_listIndex );
+                bindSurface.addSurface( 0, pBindGeometry->_positionList, pBindGeometry->_indexList );
                 bindSurface.build();
                 bSurfaceBuilt = true;
             }
@@ -114,10 +114,10 @@ namespace sw
             if ( addedUnit._sockets.computeSocketTransform( def, bindBones, bindTransform ) == false )
                 continue;
             const float3           bindPoint = bindTransform.getTranslation();
-            vector<SurfaceBinding> listBinding;
+            vector<SurfaceBinding> bindings;
             SurfaceBinding::bindPoints( *pBindGeometry, bindSurface, vector_reference<const float3>( &bindPoint, 1 ),
-                                        ResolvedSocketTableInternal::kSurfaceSearchDistance, listBinding );
-            slot._surfaceBinding   = listBinding.front();
+                                        ResolvedSocketTableInternal::kSurfaceSearchDistance, bindings );
+            slot._surfaceBinding   = bindings.front();
             slot._surfacePointBind = bindPoint;
         }
         return true;
@@ -125,18 +125,18 @@ namespace sw
 
     void ResolvedSocketTable::endResolve()
     {
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
-            if ( slot._bActive == SW_FALSE || slot._def._listFallback.empty() )
+            if ( slot._bActive == SW_FALSE || slot._def._fallbacks.empty() )
                 continue;
             const Unit* pUnit = findUnit( slot._unit );
-            for ( const hashed_string& candidate : slot._def._listFallback )
+            for ( const hashed_string& candidate : slot._def._fallbacks )
             {
                 SocketID   candidateID            = findSocket( candidate );
                 const bool bTryPrefixedSocketName = ( candidateID == kInvalidSocketID || isSocketActive( candidateID ) == false ) && pUnit != nullptr && pUnit->_prefix.empty() == false;
                 if ( bTryPrefixedSocketName )
                     candidateID = findSocket( makeFullName( pUnit->_prefix, candidate ) );
-                const bool bUsableRedirectSocket = candidateID != kInvalidSocketID && isSocketActive( candidateID ) && &_listSlot[candidateID.getValue()] != &slot;
+                const bool bUsableRedirectSocket = candidateID != kInvalidSocketID && isSocketActive( candidateID ) && &_slots[candidateID.getValue()] != &slot;
                 if ( bUsableRedirectSocket )
                 {
                     slot._redirect = candidateID;
@@ -148,7 +148,7 @@ namespace sw
 
     void ResolvedSocketTable::applyShapedGeometry( uint32 unitIndex, const AppearanceGeometry& shapedGeometry )
     {
-        for ( Slot& slot : _listSlot )
+        for ( Slot& slot : _slots )
         {
             const bool bSkipSocketSlot = slot._bActive == SW_FALSE || slot._unit != unitIndex || slot._surfaceBinding._bBound == SW_FALSE;
             if ( bSkipSocketSlot )
@@ -163,13 +163,13 @@ namespace sw
 
     SocketID ResolvedSocketTable::findSocket( const hashed_string& fullName ) const
     {
-        const auto found = _mapNameToSocket.find( fullName );
-        return found == _mapNameToSocket.end() ? kInvalidSocketID : found->second;
+        const auto found = _nameToSocket.find( fullName );
+        return found == _nameToSocket.end() ? kInvalidSocketID : found->second;
     }
 
-    SocketID ResolvedSocketTable::findFirstActiveSocket( vector_reference<const hashed_string> listCandidate ) const
+    SocketID ResolvedSocketTable::findFirstActiveSocket( vector_reference<const hashed_string> candidates ) const
     {
-        for ( const hashed_string& candidate : listCandidate )
+        for ( const hashed_string& candidate : candidates )
         {
             const SocketID socketID = findSocket( candidate );
             if ( isSocketActive( socketID ) )
@@ -180,7 +180,7 @@ namespace sw
 
     bool ResolvedSocketTable::isSocketActive( SocketID socketID ) const
     {
-        return socketID.getValue() < _listSlot.size() && _listSlot[socketID.getValue()]._bActive == SW_TRUE;
+        return socketID.getValue() < _slots.size() && _slots[socketID.getValue()]._bActive == SW_TRUE;
     }
 
     SocketID ResolvedSocketTable::resolveTarget( SocketID socketID ) const
@@ -189,9 +189,9 @@ namespace sw
             return kInvalidSocketID;
         // 후보가 다시 후보를 가리킬 수 있다. 순환이면 소켓 수만큼 따라간 뒤 멈춘다.
         SocketID current = socketID;
-        for ( size_t step = 0; step < _listSlot.size(); ++step )
+        for ( size_t step = 0; step < _slots.size(); ++step )
         {
-            const SocketID next = _listSlot[current.getValue()]._redirect;
+            const SocketID next = _slots[current.getValue()]._redirect;
             if ( next == kInvalidSocketID || isSocketActive( next ) == false )
                 return current;
             current = next;
@@ -201,17 +201,17 @@ namespace sw
 
     uint32 ResolvedSocketTable::getSocketUnit( SocketID socketID ) const
     {
-        return socketID.getValue() < _listSlot.size() ? _listSlot[socketID.getValue()]._unit : 0;
+        return socketID.getValue() < _slots.size() ? _slots[socketID.getValue()]._unit : 0;
     }
 
     const hashed_string& ResolvedSocketTable::getSocketName( SocketID socketID ) const
     {
-        return socketID.getValue() < _listSlot.size() ? _listSlot[socketID.getValue()]._fullName : ResolvedSocketTableInternal::getEmptyName();
+        return socketID.getValue() < _slots.size() ? _slots[socketID.getValue()]._fullName : ResolvedSocketTableInternal::getEmptyName();
     }
 
     const SocketDef* ResolvedSocketTable::findSocketDef( SocketID socketID ) const
     {
-        return socketID.getValue() < _listSlot.size() ? &_listSlot[socketID.getValue()]._def : nullptr;
+        return socketID.getValue() < _slots.size() ? &_slots[socketID.getValue()]._def : nullptr;
     }
 
     bool ResolvedSocketTable::computeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const
@@ -219,7 +219,7 @@ namespace sw
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
             return false;
-        const Slot& slot  = _listSlot[target.getValue()];
+        const Slot& slot  = _slots[target.getValue()];
         const Unit* pUnit = findUnit( slot._unit );
         if ( pUnit == nullptr )
             return false;
@@ -231,7 +231,7 @@ namespace sw
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
             return false;
-        outLocalTransform = makeCorrectedDef( _listSlot[target.getValue()] ).makeLocalTransform();
+        outLocalTransform = makeCorrectedDef( _slots[target.getValue()] ).makeLocalTransform();
         return true;
     }
 
@@ -253,13 +253,13 @@ namespace sw
         const SocketID target = resolveTarget( socketID );
         if ( target == kInvalidSocketID )
             return false;
-        const uint32 unitIndex = _listSlot[target.getValue()]._unit;
-        if ( unitIndex >= pose._listUnitBones.size() || pose._listUnitBones[unitIndex] == nullptr )
+        const uint32 unitIndex = _slots[target.getValue()]._unit;
+        if ( unitIndex >= pose._unitBones.size() || pose._unitBones[unitIndex] == nullptr )
             return false;
         float4x4 unitTransform;
-        if ( computeUnitTransform( target, *pose._listUnitBones[unitIndex], unitTransform ) == false )
+        if ( computeUnitTransform( target, *pose._unitBones[unitIndex], unitTransform ) == false )
             return false;
-        outWorldTransform = unitIndex < pose._listUnitWorld.size() ? unitTransform * pose._listUnitWorld[unitIndex] : unitTransform;
+        outWorldTransform = unitIndex < pose._unitWorlds.size() ? unitTransform * pose._unitWorlds[unitIndex] : unitTransform;
         return true;
     }
 } // namespace sw

@@ -136,32 +136,32 @@ namespace sw
             }
 
             /** @brief `face.expression <object> <expression> <weight>` — 얼굴의 표정 가중치를 정합니다. */
-            static DevCommandResult runExpression( const vector<string>& listArgument )
+            static DevCommandResult runExpression( const vector<string>& arguments )
             {
                 float32 weight = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[2], weight ) == false )
+                if ( StringUtil::parseFloat( arguments[2], weight ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
+                const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( arguments[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
                 FacialAnimationComponent* const pFace = *face;
-                if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
-                    return DevCommandFailure::makeFormat( "face.expression: '%#' has no expression '%#'", listArgument[0], listArgument[1] );
-                return DevCommandReply::okFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
+                if ( pFace->setExpressionWeight( hashed_string( arguments[1] ), weight ) == false )
+                    return DevCommandFailure::makeFormat( "face.expression: '%#' has no expression '%#'", arguments[0], arguments[1] );
+                return DevCommandReply::okFormat( "face.expression %# %# %#", arguments[0], arguments[1], weight );
             }
 
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */
-            static DevCommandResult runSpeak( const vector<string>& listArgument )
+            static DevCommandResult runSpeak( const vector<string>& arguments )
             {
-                const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
+                const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( arguments[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
-                const expected<string, DevCommandFailure> audioPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
+                const expected<string, DevCommandFailure> audioPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[1] );
                 if ( audioPath.has_value() == false )
                     return DevCommandFailure::make( audioPath.error() );
                 FacialAnimationComponent* const pFace     = *face;
                 const bool                      bSpeaking = pFace->speak( AssetID{ *audioPath } );
-                return DevCommandReply::okOrFailureFormat( bSpeaking, "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
+                return DevCommandReply::okOrFailureFormat( bSpeaking, "face.speak %#: %#", arguments[0], bSpeaking ? "speaking" : "refused (see the log)" );
             }
 
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */

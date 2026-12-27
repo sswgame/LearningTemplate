@@ -83,7 +83,7 @@ namespace sw
         /** @brief 일괄 하나가 묶는 텍스처 수 한도입니다(클래스 설명). */
         static constexpr uint32 kMaxTextureCount = 4;
 
-        CanvasTextureRef _arrTexture[kMaxTextureCount]{};
+        CanvasTextureRef _textureArray[kMaxTextureCount]{};
         RHILogicalRect   _scissor{}; ///< `_bScissor` 일 때만 쓴다(렌더 타깃 논리 픽셀. 렌더러가 `mapLogicalRect` 로 옮긴다).
         uint32           _firstQuad{ 0 };
         uint32           _quadCount{ 0 };
@@ -103,14 +103,14 @@ namespace sw
     /** @brief 대상 하나에 그리는 그리기 목록입니다. */
     struct SW_API CanvasDrawList
     {
-        vector<CanvasQuad>  _listQuad{};
-        vector<CanvasBatch> _listBatch{};
+        vector<CanvasQuad>  _quads{};
+        vector<CanvasBatch> _batches{};
         float2              _targetSize{}; ///< 대상 픽셀 크기(칠하는 쪽이 가위를 대상 안으로 자른다. 0이면 자르지 않는다).
 
         /** @brief 사각형과 일괄을 비웁니다(용량은 남깁니다). */
         void clear();
         /** @brief 그릴 것이 없으면 true 입니다. */
-        bool isEmpty() const { return _listQuad.empty(); }
+        bool isEmpty() const { return _quads.empty(); }
         /**
          * @brief @p source 의 사각형과 일괄을 뒤에 이어 붙입니다(위젯 이미지 캐시에서 프레임 목록으로).
          * @details 첫 일괄은 지금 마지막 일괄과 가위가 같고 텍스처 합이 4개 안이면 합치고(사각형의 텍스처 번호를 다시 매긴다), 아니면 새 일괄로 둔다.
@@ -202,15 +202,15 @@ namespace sw
          */
         shared_ptr<const CanvasDrawList> _pDevOverlay{};
         uint64                           _devOverlayRevision{ 0 }; ///< `_pDevOverlay` 내용 번호(사각형 버퍼 서명에 섞는다, 0 이면 모른다)
-        vector<CanvasTargetDrawList>     _listTarget{};            ///< 렌더 텍스처 대상 목록(장면 앞에서 그리며 월드 공간 UI 에 해당한다)
+        vector<CanvasTargetDrawList>     _targets{};               ///< 렌더 텍스처 대상 목록(장면 앞에서 그리며 월드 공간 UI 에 해당한다)
         /** @brief 주 출력 사각형의 `_anchor` 가 가리키는 앵커입니다. 프레임마다 바뀌어도 `_contentRevision` 을 증가시키지 않습니다. 렌더러가 앵커 구간만 업로드합니다. */
-        vector<CanvasAnchor> _listAnchor{};
+        vector<CanvasAnchor> _anchors{};
         /**
          * @brief 컴퓨트가 투영할 화면 마커 입력입니다(앵커 번호가 인덱스, 비어 있으면 컴퓨트를 돌리지 않는다). 렌더러가 업로드한 뒤 `canvas_marker.hlsl` 이 활성 기록의 앵커 원소를 덮어쓴다.
-         * @details 게임 스레드가 월드 점만 싣고(`_listAnchor` 의 CPU 투영을 하지 않는다) 화면 좌표 · 가시 판정은 GPU 가 낸다. 사각형 버퍼는 그대로라 `_contentRevision` 도 올리지 않는다.
+         * @details 게임 스레드가 월드 점만 싣고(`_anchors` 의 CPU 투영을 하지 않는다) 화면 좌표 · 가시 판정은 GPU 가 낸다. 사각형 버퍼는 그대로라 `_contentRevision` 도 올리지 않는다.
          */
-        vector<CanvasMarkerRecord> _listMarker{};
-        CanvasMarkerView           _markerView{}; ///< `_listMarker` 가 쓰는 공용 값입니다.
+        vector<CanvasMarkerRecord> _markers{};
+        CanvasMarkerView           _markerView{}; ///< `_markers` 가 쓰는 공용 값입니다.
         /**
          * @brief 사각형이나 일괄 내용이 바뀔 때만 증가하는 번호입니다. 렌더러는 지난 프레임과 같으면 사각형 버퍼를 다시 업로드하지 않습니다.
          * @details 0은 "모른다" 는 뜻이라 항상 업로드합니다(테스트와 개발 테스트 이미지).

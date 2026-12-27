@@ -86,12 +86,12 @@ namespace sw
         if ( pcm._bFloat == SW_TRUE && bytesPerSample != 4 )
             return false;
         // 대체 디코더 · WAV 도 같은 상한을 지난다. 넘는 PCM 의 프레임 수를 uint32 로 자르면 짧은 소리로 조용히 바뀐다.
-        if ( AudioPCM::kDecodeLimits.allowsByteCount( pcm._listData.size() ) == false )
+        if ( AudioPCM::kDecodeLimits.allowsByteCount( pcm._dataBytes.size() ) == false )
             return false;
 
         const uint32 sourceChannelCount = pcm._channelCount;
         const uint32 frameBytes         = sourceChannelCount * bytesPerSample;
-        const uint32 frameCount         = static_cast<uint32>( pcm._listData.size() / frameBytes );
+        const uint32 frameCount         = static_cast<uint32>( pcm._dataBytes.size() / frameBytes );
         const uint32 targetChannelCount = sourceChannelCount >= AudioChannelLayoutInfo::kStereoChannelCount ? AudioChannelLayoutInfo::kStereoChannelCount : 1u;
 
         // 3 채널 이상은 채널 마스크의 배치로 명시 다운믹스한다(센터 대사와 서라운드가 사라지지 않는다). 배치를 모르면 오류다.
@@ -104,28 +104,28 @@ namespace sw
         clip._sampleRate   = pcm._sampleRate;
         clip._channelCount = static_cast<uint16>( targetChannelCount );
         clip._frameCount   = frameCount;
-        clip._listSample.resize( static_cast<size_t>( frameCount ) * targetChannelCount );
+        clip._samples.resize( static_cast<size_t>( frameCount ) * targetChannelCount );
 
-        float32      arrSourceFrame[AudioDownmix::kMaxSourceChannelCount]{};
-        const uint8* pFrame = pcm._listData.data();
+        float32      sourceFrames[AudioDownmix::kMaxSourceChannelCount]{};
+        const uint8* pFrame = pcm._dataBytes.data();
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
             const uint32 readChannelCount = bDownmix ? sourceChannelCount : targetChannelCount;
             for ( uint32 channelIndex = 0; channelIndex < readChannelCount; ++channelIndex )
             {
-                const uint8* pSample         = pFrame + static_cast<size_t>( channelIndex ) * bytesPerSample;
-                arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipDataInternal::readFloatSample( pSample ) : AudioClipDataInternal::readIntegerSample( pSample, bytesPerSample );
+                const uint8* pSample       = pFrame + static_cast<size_t>( channelIndex ) * bytesPerSample;
+                sourceFrames[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipDataInternal::readFloatSample( pSample ) : AudioClipDataInternal::readIntegerSample( pSample, bytesPerSample );
             }
-            float32* pTarget = clip._listSample.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
+            float32* pTarget = clip._samples.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
             if ( bDownmix )
             {
-                downmix.apply( arrSourceFrame, pTarget[0], pTarget[1] );
+                downmix.apply( sourceFrames, pTarget[0], pTarget[1] );
             }
             else
             {
                 for ( uint32 channelIndex = 0; channelIndex < targetChannelCount; ++channelIndex )
                 {
-                    pTarget[channelIndex] = arrSourceFrame[channelIndex];
+                    pTarget[channelIndex] = sourceFrames[channelIndex];
                 }
             }
             pFrame += frameBytes;
@@ -134,10 +134,10 @@ namespace sw
         return true;
     }
 
-    void AudioClipData::copyMonoSamples( vector<float32>& outListSample ) const
+    void AudioClipData::copyMonoSamples( vector<float32>& outSamples ) const
     {
-        outListSample.assign( _frameCount, 0.0f );
-        if ( _channelCount == 0 || _listSample.empty() )
+        outSamples.assign( _frameCount, 0.0f );
+        if ( _channelCount == 0 || _samples.empty() )
             return;
         const float32 scale = 1.0f / static_cast<float32>( _channelCount );
         for ( uint32 frameIndex = 0; frameIndex < _frameCount; ++frameIndex )
@@ -145,29 +145,29 @@ namespace sw
             float32 sum = 0.0f;
             for ( uint32 channelIndex = 0; channelIndex < _channelCount; ++channelIndex )
             {
-                sum += _listSample[static_cast<size_t>( frameIndex ) * _channelCount + channelIndex];
+                sum += _samples[static_cast<size_t>( frameIndex ) * _channelCount + channelIndex];
             }
-            outListSample[frameIndex] = sum * scale;
+            outSamples[frameIndex] = sum * scale;
         }
     }
 
     size_t AudioClipData::getByteCount() const
     {
-        size_t byteCount = _listSample.size() * sizeof( float32 );
+        size_t byteCount = _samples.size() * sizeof( float32 );
         if ( _pStream != nullptr )
             byteCount += _pStream->getByteCount();
         if ( _pGraph != nullptr )
         {
             for ( const AudioGraph::Node& node : _pGraph->getNodes() )
             {
-                byteCount += node._listSourceSample.size() * sizeof( float32 );
+                byteCount += node._sourceSamples.size() * sizeof( float32 );
             }
         }
         return byteCount;
     }
 
     AudioClipCache::AudioClipCache()
-        : _mapPathToEntry{}
+        : _pathToEntry{}
         , _pFallbackDecoder{ nullptr }
         , _streamMin{ kDefaultStreamMinSeconds }
         , _budgetBytes{ 0 }
@@ -200,7 +200,7 @@ namespace sw
     shared_ptr<const AudioClipData> AudioClipCache::findClip( const hashed_string& path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const Entry*      pEntry = _mapPathToEntry.touch( path );
+        const Entry*      pEntry = _pathToEntry.touch( path );
         if ( pEntry == nullptr || pEntry->_status != AsyncLoadState::Ready )
             return nullptr;
         return pEntry->_pClip;
@@ -209,7 +209,7 @@ namespace sw
     optional<AsyncLoadState> AudioClipCache::findLoadState( const hashed_string& path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const Entry*      pEntry = _mapPathToEntry.touch( path ); // 클립을 기다리는 보이스가 블록마다 묻는다 — 기다리는 동안 LRU 맨 끝으로 밀려 빠지지 않는다
+        const Entry*      pEntry = _pathToEntry.touch( path ); // 클립을 기다리는 보이스가 블록마다 묻는다 — 기다리는 동안 LRU 맨 끝으로 밀려 빠지지 않는다
         if ( pEntry == nullptr )
             return nullopt;
         return pEntry->_status;
@@ -219,7 +219,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            const Entry*      pEntry = _mapPathToEntry.touch( path );
+            const Entry*      pEntry = _pathToEntry.touch( path );
             if ( pEntry != nullptr && pEntry->_status == AsyncLoadState::Ready )
                 return pEntry->_pClip;
         }
@@ -236,7 +236,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 있던 엔트리는 다시 띄우지 않는다. 실패한 것만 `kFailedRetryDelay` 가 지난 뒤 다시 읽는다(파일이 바뀌면 `reloadClip` 이 바로 읽는다).
-            const Entry* pEntry = _mapPathToEntry.touch( path );
+            const Entry* pEntry = _pathToEntry.touch( path );
             if ( pEntry != nullptr )
             {
                 const bool bRetry = pEntry->_status == AsyncLoadState::Failed && MonotonicClock::now() >= pEntry->_retryAt;
@@ -272,7 +272,7 @@ namespace sw
     bool AudioClipCache::findReadyPath( string_view path, hashed_string& outPath ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        for ( const auto& entry : _mapPathToEntry )
+        for ( const auto& entry : _pathToEntry )
         {
             const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathUtil::isSameAssetID( entry._key.view(), path );
             if ( bSamePath )
@@ -293,16 +293,16 @@ namespace sw
     {
         LRUCache<hashed_string, Entry> retired; // 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>              lock{ _mutex };
-        std::swap( retired, _mapPathToEntry );
+        std::swap( retired, _pathToEntry );
         _cachedBytes = 0;
     }
 
     void AudioClipCache::setBudgetBytes( uint64 budgetBytes )
     {
-        vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
+        vector<shared_ptr<const AudioClipData>> evictedList; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutex };
         _budgetBytes = budgetBytes;
-        evictOverBudgetLocked( hashed_string{}, listEvicted );
+        evictOverBudgetLocked( hashed_string{}, evictedList );
     }
 
     uint64 AudioClipCache::getCachedBytes() const
@@ -311,11 +311,11 @@ namespace sw
         return _cachedBytes;
     }
 
-    void AudioClipCache::evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outListEvicted )
+    void AudioClipCache::evictOverBudgetLocked( const hashed_string& keepPath, vector<shared_ptr<const AudioClipData>>& outEvictedList )
     {
         // 가장 오래 안 쓴 것부터 한 번 걷는다 — 재생 중이라 못 빼는 것만 건너뛴다.
-        auto it = _mapPathToEntry.begin();
-        while ( it != _mapPathToEntry.end() )
+        auto it = _pathToEntry.begin();
+        while ( it != _pathToEntry.end() )
         {
             const bool bOverBudget = _budgetBytes != 0 && _cachedBytes > _budgetBytes;
             if ( bOverBudget == false )
@@ -329,16 +329,16 @@ namespace sw
                 continue;
             }
             _cachedBytes -= it->_value._byteCount;
-            outListEvicted.push_back( std::move( _mapPathToEntry.valueAt( it )._pClip ) );
-            it = _mapPathToEntry.erase( it );
+            outEvictedList.push_back( std::move( _pathToEntry.valueAt( it )._pClip ) );
+            it = _pathToEntry.erase( it );
         }
         // 다 걸었는데도 넘으면 남은 것은 모두 재생 중이다 — 예산을 넘긴 채 둔다
     }
 
     AudioClipCache::Entry& AudioClipCache::getOrCreateLocked( const hashed_string& path )
     {
-        Entry* pEntry = _mapPathToEntry.touch( path );
-        return pEntry != nullptr ? *pEntry : _mapPathToEntry.insertOrAssign( path, Entry{} );
+        Entry* pEntry = _pathToEntry.touch( path );
+        return pEntry != nullptr ? *pEntry : _pathToEntry.insertOrAssign( path, Entry{} );
     }
 
     shared_ptr<const AudioClipData> AudioClipCache::decodeClip( const hashed_string& path ) const
@@ -402,10 +402,10 @@ namespace sw
         if ( def.loadFromAsset( assetID ) == false )
             return nullptr; // 읽기 · 검사가 오류를 남겼다
         // 그래뉼러 소스는 같은 캐시 규칙으로 푼다(이 작업 안에서 바로). 그래프 안의 그래프와 스트리밍 클립은 AudioGraph::create 가 오류로 멈춘다.
-        vector<shared_ptr<const AudioClipData>> listNodeClip( def._listNode.size() );
-        for ( size_t nodeIndex = 0; nodeIndex < def._listNode.size(); ++nodeIndex )
+        vector<shared_ptr<const AudioClipData>> nodeClips( def._nodes.size() );
+        for ( size_t nodeIndex = 0; nodeIndex < def._nodes.size(); ++nodeIndex )
         {
-            const AudioGraphNodeDef& node = def._listNode[nodeIndex];
+            const AudioGraphNodeDef& node = def._nodes[nodeIndex];
             if ( node._clip.isSet() == false )
                 continue;
             const string_view clipPath = node._clip.get();
@@ -414,9 +414,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "AudioClipCache.NodeUsesAnotherAudio", "%#: node '%#' uses another audio graph '%#' as its clip", pathView, node._name.c_str(), clipPath );
                 return nullptr;
             }
-            listNodeClip[nodeIndex] = decodeClip( hashed_string( clipPath ) );
+            nodeClips[nodeIndex] = decodeClip( hashed_string( clipPath ) );
         }
-        shared_ptr<const AudioGraph> pGraph = AudioGraph::create( def, listNodeClip, pathView );
+        shared_ptr<const AudioGraph> pGraph = AudioGraph::create( def, nodeClips, pathView );
         if ( pGraph == nullptr )
             return nullptr;
         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
@@ -437,7 +437,7 @@ namespace sw
     {
         const ScopedMemoryTag                   memoryScope{ kMemoryTag };
         const uint64                            byteCount = pClip != nullptr ? static_cast<uint64>( pClip->getByteCount() ) : 0u;
-        vector<shared_ptr<const AudioClipData>> listEvicted; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
+        vector<shared_ptr<const AudioClipData>> evictedList; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutex };
         Entry&                                  entry = getOrCreateLocked( path );
         _cachedBytes                                  = _cachedBytes - entry._byteCount + byteCount;
@@ -446,7 +446,7 @@ namespace sw
             entry._retryAt = MonotonicClock::now() + kFailedRetryDelay;
         entry._pClip.swap( pClip ); // 바뀐 옛 클립은 인자가 들고 나가 잠금 밖에서 놓인다
         entry._byteCount = byteCount;
-        evictOverBudgetLocked( path, listEvicted );
+        evictOverBudgetLocked( path, evictedList );
     }
 
     bool AudioClipCache::reloadClip( const hashed_string& path )

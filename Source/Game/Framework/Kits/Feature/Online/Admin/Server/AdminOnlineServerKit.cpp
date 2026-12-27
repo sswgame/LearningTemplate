@@ -39,12 +39,12 @@ namespace sw
         class AdminStaffDirectory final : public IStaffDirectory
         {
         public:
-            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outbStaff ) const override
+            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& bOutStaff ) const override
             {
                 AdminRole                role    = AdminRole::None;
                 uint64                   version = 0;
                 const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
-                outbStaff                        = role != AdminRole::None;
+                bOutStaff                        = role != AdminRole::None;
                 return read;
             }
         };
@@ -63,7 +63,7 @@ namespace sw
             AdminOnlineServerKit()
                 : _staffDirectory{}
                 , _service{}
-                , _listSeed{}
+                , _seeds{}
                 , _roleLimit{}
             {
             }
@@ -74,12 +74,12 @@ namespace sw
                 expected<void> result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )
                     return result;
-                for ( const AdminSeedEntry& seed : kitConfig._listSeedAdmin )
+                for ( const AdminSeedEntry& seed : kitConfig._seedAdmins )
                 {
                     if ( seed._role == AdminRole::None || seed._role == AdminRole::Count )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "_seedAdmins needs a role of Viewer, Support, Operator or Super" } );
                 }
-                _listSeed                                  = std::move( kitConfig._listSeedAdmin );
+                _seeds                                     = std::move( kitConfig._seedAdmins );
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
@@ -121,7 +121,7 @@ namespace sw
                 settings._roleLimit            = _roleLimit;
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the admin service needs the per-role limits" } );
-                for ( const AdminSeedEntry& seed : _listSeed )
+                for ( const AdminSeedEntry& seed : _seeds )
                 {
                     _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );
                 }
@@ -144,7 +144,7 @@ namespace sw
         private:
             AdminStaffDirectory                                                                               _staffDirectory;
             AdminService                                                                                      _service;
-            vector<AdminSeedEntry>                                                                            _listSeed;
+            vector<AdminSeedEntry>                                                                            _seeds;
             AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 상한
             AccountDeletionHookFunction<&AdminStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };

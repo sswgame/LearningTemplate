@@ -1,9 +1,9 @@
 <AssetMeta _guid="d5b25465ad1b85b9abbea3ac8090b2a9" _source="t_superhero_female_dark_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="4abe863e2912cb23b126ca0b6e127f1d" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

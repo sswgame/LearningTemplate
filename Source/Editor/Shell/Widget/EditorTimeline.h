@@ -81,7 +81,7 @@ namespace sw::editor
         /** @brief 이름 열을 그립니다(커서는 행 왼쪽 위, 폭 @p width 안). */
         virtual void drawRowLabel( int32 row, float32 width ) = 0;
         /** @brief 행의 키와 구간을 담습니다(둘 다 빈 채로 받는다). */
-        virtual void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) = 0;
+        virtual void collectRow( int32 row, vector<EditorTimelineKey>& outKeys, vector<EditorTimelineSection>& outSections ) = 0;
         /** @brief 구간 위 · 키 아래에 그릴 그래프입니다(커브 · 막대 · 프로파일러 구간). 창의 그리기 목록에 @p area 안으로 그린다. 직전 항목은 행 내용 칸이다(`ImGui::IsItemHovered`). */
         virtual void drawRowGraph( int32 /*row*/, const EditorTimelineRowArea& /*area*/ ) {}
         /** @brief 행 내용 칸을 눌렀습니다. 키 · 끌 수 있는 구간을 누르지 않았으면 위젯이 재생 머리를 누른 시각으로 옮긴다. */
@@ -107,8 +107,8 @@ namespace sw::editor
     {
         using FormatFunction = void ( * )( float64 time, utf8* pOut, size_t capacity );
 
-        FormatFunction _pFormat{};      ///< 눈금 글을 쓴다. 없으면 `_pValueFormat`
-        const float64* _pArrTickStep{}; ///< 눈금 걸음 후보(오름차순). 가장 큰 것보다 넓어야 하면 그 걸음의 정수배
+        FormatFunction _pFormat{};    ///< 눈금 글을 쓴다. 없으면 `_pValueFormat`
+        const float64* _pTickSteps{}; ///< 눈금 걸음 후보(오름차순). 가장 큰 것보다 넓어야 하면 그 걸음의 정수배
         uint32         _tickStepCount{ 0 };
     };
 

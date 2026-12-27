@@ -51,18 +51,18 @@ namespace
             DialogueAssetNode node{};
             node._id   = id;
             node._type = type;
-            _asset._listNode.push_back( node );
-            return _asset._listNode.back();
+            _asset._nodes.push_back( node );
+            return _asset._nodes.back();
         }
 
-        void connect( uint32 from, uint32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connect( uint32 from, uint32 to ) { _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
-        void connectChoice( uint32 from, int32 choice, uint32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connectChoice( uint32 from, int32 choice, uint32 to ) { _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
         void connectBranch( uint32 from, bool bTrue, uint32 to )
         {
             const uint32 pinOffset = bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse;
-            _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, pinOffset ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } );
+            _asset._linkList.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, pinOffset ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } );
         }
     };
 
@@ -73,11 +73,11 @@ namespace
         (void)builder.add( kStart, DialogueAssetNodeType::Start );
         DialogueAssetNode& line = builder.add( kLine, DialogueAssetNodeType::Dialogue );
         line._speaker           = 1;
-        builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+        builder._asset._speakers.push_back( DialogueSpeaker{ 1, "Elder" } );
         line._text                                                  = "Hello";
         DialogueAssetNode& ask                                      = builder.add( kChoice, DialogueAssetNodeType::Choice );
         ask._text                                                   = "Where?";
-        ask._listChoice                                             = { "Left", "Right" };
+        ask._choiceList                                             = { "Left", "Right" };
         builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text = "Went left";
         (void)builder.add( kEnd, DialogueAssetNodeType::End );
         builder.connect( kStart, kLine );
@@ -100,8 +100,8 @@ namespace
         DialogueGraphBuilder builder;
         builder._asset._maxTrust     = 2;
         builder._asset._gameOverNode = kGameOver;
-        builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
-        builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
+        builder._asset._evidences.push_back( DialogueRecordItem{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
+        builder._asset._evidences.push_back( DialogueRecordItem{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
         (void)builder.add( kStart, DialogueAssetNodeType::Start );
         DialogueAssetNode& first = builder.add( kGrant, DialogueAssetNodeType::Dialogue );
         first._text              = "Take this";
@@ -123,8 +123,8 @@ namespace
         builder.connect( kFirst, kSecond );
         builder.connect( kSecond, kFirst );
         builder.connect( kPressed, kSecond );
-        builder._asset._listLink.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kFirst, DialogueGraphAsset::kPinOffsetPress ), DialogueGraphAsset::encodeInputPin( kPressed ) } );
-        builder._asset._listLink.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kSecond, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+        builder._asset._linkList.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kFirst, DialogueGraphAsset::kPinOffsetPress ), DialogueGraphAsset::encodeInputPin( kPressed ) } );
+        builder._asset._linkList.push_back( DialogueAssetLink{ builder._nextLinkID++, DialogueGraphAsset::encodePin( kSecond, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
         return builder._asset;
     }
 
@@ -132,9 +132,9 @@ namespace
     struct DialogueTestState
     {
         DialogueRunnerComponent* _pRunner{ nullptr };
-        vector<string>           _listLine{};
-        vector<string>           _listEvent{};
-        vector<string>           _listChoice{};
+        vector<string>           _lines{};
+        vector<string>           _events{};
+        vector<string>           _choiceList{};
         Subscription             _lineSubscription{};
         Subscription             _choiceSubscription{};
         Subscription             _eventSubscription{};
@@ -156,21 +156,21 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> line;
             line.appendFormat( "%#:%#", speaker, text );
-            _listLine.push_back( string( line.view() ) );
+            _lines.push_back( string( line.view() ) );
             if ( _bAdvanceOnLine == SW_TRUE )
             {
                 (void)_pRunner->advance();
                 StringBuilder<constant::buffer::kMax256> afterLine;
                 afterLine.appendFormat( "after:%#", text ); // 받은 글은 그대로여야 한다
-                _listLine.push_back( string( afterLine.view() ) );
+                _lines.push_back( string( afterLine.view() ) );
             }
         }
 
-        void onChoices( const vector<string>& listChoice ) { _listChoice = listChoice; }
+        void onChoices( const vector<string>& choices ) { _choiceList = choices; }
 
         void onEvent( const string& command )
         {
-            _listEvent.push_back( command );
+            _events.push_back( command );
             if ( _stopOnEventCount > 0 )
             {
                 --_stopOnEventCount;
@@ -184,20 +184,20 @@ namespace
     /** @brief 올린 줄 · 내린 줄을 적어 두는 자막 창구입니다. */
     struct RecordingSubtitleSink final : ISubtitleSink
     {
-        vector<uint32> _listShown{};
+        vector<uint32> _shownList{};
         uint32         _nextID{ 1 };
 
         uint32 postSubtitle( string_view /*speaker*/, string_view /*text*/, Duration /*duration*/ ) override
         {
-            _listShown.push_back( _nextID );
+            _shownList.push_back( _nextID );
             return _nextID++;
         }
         void removeSubtitle( uint32 lineID ) override
         {
-            VectorUtil::removeIf( _listShown, [lineID]( uint32 shown )
+            VectorUtil::removeIf( _shownList, [lineID]( uint32 shown )
             { return shown == lineID; } );
         }
-        void clearSubtitles() override { _listShown.clear(); }
+        void clearSubtitles() override { _shownList.clear(); }
     };
 } // namespace
 
@@ -217,13 +217,13 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::ShowingDialogue );
     SW_EXPECT_EQUAL( kLine, runner.getCurrentNodeID() );
     SW_EXPECT_EQUAL( string( "Hello" ), runner.getCurrentText() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), probe._listLine.size() );
-    SW_EXPECT_EQUAL( string( "Elder:Hello" ), probe._listLine[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), probe._lines.size() );
+    SW_EXPECT_EQUAL( string( "Elder:Hello" ), probe._lines[0] );
     SW_EXPECT_FALSE( runner.selectChoice( 0 ) ); // 아직 선택지가 아니다
 
     SW_REQUIRE_TRUE( runner.advance() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_EXPECT_EQUAL( size_t( 2 ), probe._listChoice.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), probe._choiceList.size() );
     SW_EXPECT_EQUAL( size_t( 2 ), runner.getCurrentChoices().size() );
     SW_EXPECT_FALSE( runner.advance() ); // 선택을 기다린다
 
@@ -334,7 +334,7 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
 
-    SW_EXPECT_EQUAL( size_t( 5 ), probe._listEvent.size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), probe._events.size() );
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "plain" ) ) );
     SW_EXPECT_EQUAL( 5, flags.getFlag( sw::test::declareTestFlag( "count" ) ) );
     SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "gone" ) ) );
@@ -372,7 +372,7 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
     runner.setGraph( builder._asset );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Idle );
-    SW_EXPECT_TRUE( probe._listLine.empty() );
+    SW_EXPECT_TRUE( probe._lines.empty() );
 }
 
 /** @brief [DialogueRunnerTest] 줄 핸들러가 바로 다음으로 넘겨도 받은 글은 그대로다 */
@@ -386,8 +386,8 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayAdvanceDuringLine )
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
-    SW_REQUIRE_EQUAL( size_t( 2 ), probe._listLine.size() );
-    SW_EXPECT_EQUAL( string( "after:Hello" ), probe._listLine[1] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), probe._lines.size() );
+    SW_EXPECT_EQUAL( string( "after:Hello" ), probe._lines[1] );
 }
 
 /** @brief [DialogueRunnerTest] 끊긴 그래프 · 순환 · 빈 그래프는 멈춘 채 남지 않는다 */
@@ -482,15 +482,15 @@ SW_TEST_CASE( DialogueRunnerTest, SubtitleLineFollowsTheDialogue )
     runner.setGraph( makeConversation() );
 
     SW_REQUIRE_TRUE( runner.startDialogue() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listShown.size() );
-    SW_EXPECT_EQUAL( uint32( 1 ), sink._listShown[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._shownList.size() );
+    SW_EXPECT_EQUAL( uint32( 1 ), sink._shownList[0] );
     SW_REQUIRE_TRUE( runner.advance() ); // 선택지 — 줄을 내리지 않는다(물음과 함께 보인다)
     SW_REQUIRE_TRUE( runner.selectChoice( 0 ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), sink._listShown.size() ); // 새 줄이 앞 줄을 바꿨다
-    SW_EXPECT_EQUAL( uint32( 2 ), sink._listShown[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), sink._shownList.size() ); // 새 줄이 앞 줄을 바꿨다
+    SW_EXPECT_EQUAL( uint32( 2 ), sink._shownList[0] );
 
     runner.stopDialogue();
-    SW_EXPECT_TRUE( sink._listShown.empty() );
+    SW_EXPECT_TRUE( sink._shownList.empty() );
 }
 
 /** @brief [DialogueRunnerTest] 지금 줄과 선택지는 키로 남는다 — 대화 중에 언어를 바꿔도 보이는 쪽이 새 언어로 푼다(옛 코드는 노드에 들어설 때의 언어로 굳었다) */
@@ -500,7 +500,7 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
     DialogueAssetNode& ask = builder.add( kChoice, DialogueAssetNodeType::Choice );
     ask._text              = "Talk.Where";
-    ask._listChoice        = { "Talk.Left" };
+    ask._choiceList        = { "Talk.Left" };
     builder.connect( kStart, kChoice );
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
@@ -586,12 +586,12 @@ SW_TEST_CASE( DialogueRunnerTest, OnlyTimedChoiceFallsSilent )
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::WaitingForChoice );
     SW_EXPECT_EQUAL( 0, runner.countSilent() );
 
-    for ( DialogueAssetNode& node : graph._listNode )
+    for ( DialogueAssetNode& node : graph._nodes )
     {
         if ( node._id == kChoice )
             node._timeLimit = Duration::fromSeconds( 1.0 );
     }
-    graph._listLink.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
+    graph._linkList.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodeOutputPin( kChoice ), DialogueGraphAsset::encodeInputPin( kLeft ) } );
     runner.setGraph( graph );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
     runner.update( GameSeconds{ 100.0f } ); // 타자 출력 — 제한 시간은 아직 흐르지 않는다
@@ -645,9 +645,9 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     third._type      = DialogueAssetNodeType::Statement;
     third._text      = "The window was lit";
     third._conflictNode = kFirst;
-    asset._listNode.push_back( third );
-    asset._listLink.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( kFirst ) } );
-    asset._listLink.push_back( DialogueAssetLink{ 101, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
+    asset._nodes.push_back( third );
+    asset._linkList.push_back( DialogueAssetLink{ 100, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( kFirst ) } );
+    asset._linkList.push_back( DialogueAssetLink{ 101, DialogueGraphAsset::encodePin( kThird, DialogueGraphAsset::kPinOffsetPresent ), DialogueGraphAsset::encodeInputPin( kBroken ) } );
 
     GameObject              runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
@@ -700,7 +700,7 @@ SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
 SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
 {
     shared_ptr<FacialRig> pRig = make_shared<FacialRig>();
-    SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
+    SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_expressions><FacialPose _name="Happy"><_targets><FacialTargetWeight _target="smile" _weight="1"/></_targets></FacialPose></_expressions></FacialRig>)",
                                                  "DialogueRunnerTest" ) );
     DialogueGraphBuilder builder;
     (void)builder.add( kStart, DialogueAssetNodeType::Start );
@@ -708,7 +708,7 @@ SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
     smile._speaker           = 1;
     smile._expression        = hashed_string( "Happy" );
     builder.add( kLeft, DialogueAssetNodeType::Dialogue )._speaker = 1;
-    builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+    builder._asset._speakers.push_back( DialogueSpeaker{ 1, "Elder" } );
     builder.connect( kStart, kLine );
     builder.connect( kLine, kLeft );
 
@@ -721,22 +721,22 @@ SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
     pRunner->setGraph( builder._asset );
     pRunner->setSpeakerObject( 1, pHead->getHandle() );
     manager.beginPlay();
-    const vector<float32>& listWeight = test::ReflectedFieldRead::readReference<vector<float32>>( *pFace, "_listExpressionWeight" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listWeight.size() );
+    const vector<float32>& weights = test::ReflectedFieldRead::readReference<vector<float32>>( *pFace, "_expressionWeights" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), weights.size() );
 
     SW_REQUIRE_TRUE( pRunner->startDialogue() );
-    SW_EXPECT_EQUAL( 1.0f, listWeight[0] );
+    SW_EXPECT_EQUAL( 1.0f, weights[0] );
     Archive archive;
     pRunner->writeState( archive );
     vector<uint8> bytes;
     archive.writeData( bytes );
 
     SW_REQUIRE_TRUE( pRunner->advance() ); // 표정 없는 다음 줄
-    SW_EXPECT_EQUAL( 0.0f, listWeight[0] );
+    SW_EXPECT_EQUAL( 0.0f, weights[0] );
     ComponentStateCodec::restoreComponent( *pRunner, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1.0f, listWeight[0] );
+    SW_EXPECT_EQUAL( 1.0f, weights[0] );
     pRunner->stopDialogue();
-    SW_EXPECT_EQUAL( 0.0f, listWeight[0] );
+    SW_EXPECT_EQUAL( 0.0f, weights[0] );
     manager.endPlay();
 }
 

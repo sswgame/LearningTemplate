@@ -52,8 +52,8 @@ namespace sw
     } // namespace
 
     SRPGBattlefield::SRPGBattlefield( const SRPGCatalog& catalog, int32 width, int32 height, const hashed_string& defaultTerrain, uint32 seed )
-        : _listTerrain{}
-        , _listUnit{}
+        : _terrains{}
+        , _unitList{}
         , _eventBuffer{}
         , _cellMarks{}
         , _settings{ catalog.getRules() }
@@ -69,7 +69,7 @@ namespace sw
         const SRPGTerrainDef* pTerrain = catalog.findTerrain( defaultTerrain );
         if ( pTerrain == nullptr )
             SW_LOG_WARNING_ID( "SRPGBattlefield.UnknownDefaultTerrainCells", "unknown default terrain '%#' - cells are impassable until painted", defaultTerrain.c_str() );
-        _listTerrain.assign( static_cast<size_t>( _topology.getCellCount() ), pTerrain );
+        _terrains.assign( static_cast<size_t>( _topology.getCellCount() ), pTerrain );
     }
 
     bool SRPGBattlefield::setTerrain( const int2& cell, const hashed_string& terrainID )
@@ -78,7 +78,7 @@ namespace sw
         const optional<size_t> cellIndex = _topology.findOffset( cell );
         if ( pTerrain == nullptr || cellIndex.has_value() == false )
             return false;
-        _listTerrain[*cellIndex] = pTerrain;
+        _terrains[*cellIndex] = pTerrain;
         if ( _surfaces.has_value() )
         {
             const optional<int32> material = _surfaces->getTable().findMaterial( pTerrain->_surface );
@@ -122,9 +122,9 @@ namespace sw
         unit._unitLevel.setLevel( _pCatalog->getUnitCurve(), 1 );
         unit._morale = _settings._moraleStart;
         refillUnit( unit );
-        _listUnit.push_back( unit );
+        _unitList.push_back( unit );
         ++_revision;
-        return static_cast<int32>( _listUnit.size() ) - 1;
+        return static_cast<int32>( _unitList.size() ) - 1;
     }
 
     void SRPGBattlefield::setCommander( int32 unitIndex, bool bCommander )
@@ -153,9 +153,9 @@ namespace sw
         if ( _settings._turnMode == SRPGTurnMode::Individual )
         {
             _turnOrder.initialize( TurnOrderMode::Rounds, _random.nextUint() );
-            for ( size_t index = 0; index < _listUnit.size(); ++index )
+            for ( size_t index = 0; index < _unitList.size(); ++index )
             {
-                const SRPGUnit& unit = _listUnit[index];
+                const SRPGUnit& unit = _unitList[index];
                 if ( unit._bAlive == SW_FALSE )
                     continue;
                 const int32 speed = unit.computeStat( SRPGPilotStat::Reaction ) + unit._pDef->_mobility;
@@ -193,7 +193,7 @@ namespace sw
             return;
         if ( canAct( unitIndex ) )
         {
-            SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+            SRPGUnit& unit = _unitList[static_cast<size_t>( unitIndex )];
             ++_revision;
             if ( unit._bExtraActionReady == SW_TRUE )
             {
@@ -221,7 +221,7 @@ namespace sw
             endUnitAction( _activeUnit );
             return;
         }
-        for ( SRPGUnit& unit : _listUnit )
+        for ( SRPGUnit& unit : _unitList )
         {
             if ( unit._team == _phaseTeam )
                 unit._bActed = SW_TRUE;
@@ -234,16 +234,16 @@ namespace sw
     {
         _phaseTeam = team;
         ++_revision;
-        for ( SRPGUnit& unit : _listUnit )
+        for ( SRPGUnit& unit : _unitList )
         {
             if ( unit._team == team && unit._bAlive == SW_TRUE )
                 resetUnitTurn( unit );
         }
         pushEvent( SRPGEvent{ nullopt, nullopt, _turn, SRPGEvent::Type::PhaseStarted, team } );
         // 지원 유닛은 제 팀의 페이즈가 시작될 때 이웃을 고친다(유닛 번호 순서라 결과가 같다).
-        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _unitList.size() ); ++index )
         {
-            const SRPGUnit& unit = _listUnit[static_cast<size_t>( index )];
+            const SRPGUnit& unit = _unitList[static_cast<size_t>( index )];
             if ( unit._team == team && unit._bAlive == SW_TRUE )
                 applyUnitSupport( index );
         }
@@ -251,13 +251,13 @@ namespace sw
 
     void SRPGBattlefield::applyUnitSupport( int32 unitIndex )
     {
-        const SRPGUnit&    source = _listUnit[static_cast<size_t>( unitIndex )];
+        const SRPGUnit&    source = _unitList[static_cast<size_t>( unitIndex )];
         const SRPGUnitDef& def    = *source._pDef;
         if ( def._supportRepair <= 0 && def._supportSupply <= 0 )
             return;
-        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _unitList.size() ); ++index )
         {
-            SRPGUnit&  ally     = _listUnit[static_cast<size_t>( index )];
+            SRPGUnit&  ally     = _unitList[static_cast<size_t>( index )];
             const bool bInReach = index != unitIndex && ally._bAlive == SW_TRUE && ally._team == source._team && GridTopology::getManhattanDistance( ally._cell, source._cell ) == 1;
             if ( bInReach == false )
                 continue;
@@ -357,21 +357,21 @@ namespace sw
     {
         unit._hp = unit._pDef->_hp;
         unit._en = unit._pDef->_en;
-        unit._listWeapon.clear();
-        unit._listAmmo.clear();
-        for ( const hashed_string& weaponID : unit._pDef->_listWeaponID )
+        unit._weaponList.clear();
+        unit._ammoList.clear();
+        for ( const hashed_string& weaponID : unit._pDef->_weaponIDs )
         {
             const SRPGWeaponDef* pWeapon = _pCatalog->findWeapon( weaponID );
             if ( pWeapon == nullptr )
                 continue;
-            unit._listWeapon.push_back( pWeapon );
-            unit._listAmmo.push_back( pWeapon->_ammo );
+            unit._weaponList.push_back( pWeapon );
+            unit._ammoList.push_back( pWeapon->_ammo );
         }
     }
 
     bool SRPGBattlefield::isPhaseFinished() const
     {
-        const bool bAnyPending = ContainerUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
+        const bool bAnyPending = ContainerUtil::containsIf( _unitList, [this]( const SRPGUnit& unit )
         { return unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE; } );
         return bAnyPending == false;
     }
@@ -381,7 +381,7 @@ namespace sw
         const SRPGTerrainDef* pTerrain = findTerrainAt( cell );
         if ( pTerrain == nullptr || unit._pDef == nullptr )
             return kSRPGBlockedCost;
-        const int32 cost = pTerrain->_arrMoveCost[static_cast<size_t>( unit._pDef->_moveType )];
+        const int32 cost = pTerrain->_moveCosts[static_cast<size_t>( unit._pDef->_moveType )];
         if ( cost < 0 || computeAptitude( unit, cell ) <= 0 )
             return kSRPGBlockedCost;
         return cost;
@@ -402,40 +402,40 @@ namespace sw
         const bool      bZoc  = _settings._bZoneOfControl;
         // 범위 계산은 칸과 이웃마다 "누가 섰나 · 적 옆인가" 를 묻는다. 그때마다 유닛 목록을 훑으면 칸 × 유닛이라, 칸 표를 한 번 만들어 읽는다.
         const size_t  cellCount = static_cast<size_t>( _topology.getCellCount() );
-        vector<int32> listOccupant( cellCount, constant::invalid_index::kInt32 );
-        vector<uint8> listEnemyZone( bZoc ? cellCount : 0, SW_FALSE );
-        for ( size_t index = 0; index < _listUnit.size(); ++index )
+        vector<int32> occupants( cellCount, constant::invalid_index::kInt32 );
+        vector<uint8> enemyZones( bZoc ? cellCount : 0, SW_FALSE );
+        for ( size_t index = 0; index < _unitList.size(); ++index )
         {
-            const SRPGUnit&        other  = _listUnit[index];
+            const SRPGUnit&        other  = _unitList[index];
             const optional<size_t> offset = other._bAlive == SW_TRUE ? _topology.findOffset( other._cell ) : nullopt;
             if ( offset.has_value() == false )
                 continue;
-            if ( listOccupant[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
-                listOccupant[*offset] = static_cast<int32>( index );
+            if ( occupants[*offset] == constant::invalid_index::kInt32 ) // 한 칸에 둘이면 앞 번호다(`findUnitAt`)
+                occupants[*offset] = static_cast<int32>( index );
             if ( bZoc == false || TeamAttitudeInfo::isHostileTeam( other._team, unit._team ) == false )
                 continue;
             for ( int32 direction = 0; direction < GridTopology::kOrthogonalCount; ++direction ) // 맨해튼 거리 1 인 네 이웃
             {
                 const optional<size_t> neighbor = _topology.findOffset( GridTopology::getNeighbor( other._cell, direction ) );
                 if ( neighbor.has_value() )
-                    listEnemyZone[*neighbor] = SW_TRUE;
+                    enemyZones[*neighbor] = SW_TRUE;
             }
         }
-        const auto findOccupant = [this, &listOccupant]( const int2& cell ) -> optional<int32>
+        const auto findOccupant = [this, &occupants]( const int2& cell ) -> optional<int32>
         {
             const optional<size_t> offset    = _topology.findOffset( cell );
-            const bool             bOccupied = offset.has_value() && listOccupant[*offset] != constant::invalid_index::kInt32;
-            return bOccupied ? optional<int32>{ listOccupant[*offset] } : nullopt;
+            const bool             bOccupied = offset.has_value() && occupants[*offset] != constant::invalid_index::kInt32;
+            return bOccupied ? optional<int32>{ occupants[*offset] } : nullopt;
         };
         outReach.compute(
             _topology._width, _topology._height, start, unit._pDef->_move,
             [&]( const int2& fromCell, const int2& toCell )
         {
             const optional<int32> occupant = findOccupant( toCell );
-            if ( occupant.has_value() && TeamAttitudeInfo::isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
+            if ( occupant.has_value() && TeamAttitudeInfo::isHostileTeam( _unitList[static_cast<size_t>( *occupant )]._team, unit._team ) )
                 return kSRPGBlockedCost; // 적이 선 셀은 막는다
             const optional<size_t> fromOffset = _topology.findOffset( fromCell );
-            const bool             bInZone    = bZoc && fromOffset.has_value() && listEnemyZone[*fromOffset] == SW_TRUE;
+            const bool             bInZone    = bZoc && fromOffset.has_value() && enemyZones[*fromOffset] == SW_TRUE;
             const bool             bZocStop   = bInZone && fromCell != start;
             if ( bZocStop )
                 return kSRPGBlockedCost; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
@@ -455,17 +455,17 @@ namespace sw
     {
         if ( canAct( unitIndex ) == false )
             return false;
-        SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+        SRPGUnit& unit = _unitList[static_cast<size_t>( unitIndex )];
         if ( unit._bMoved == SW_TRUE || unit._bAttacked == SW_TRUE )
             return false;
         if ( cell == unit._cell )
             return true;
         GridReachability reach;
         computeMoveRange( unitIndex, reach );
-        vector<int2> listPath;
-        if ( reach.isReachable( cell ) == false || reach.tryMakePath( cell, listPath ) == false )
+        vector<int2> paths;
+        if ( reach.isReachable( cell ) == false || reach.tryMakePath( cell, paths ) == false )
             return false;
-        const int32 steps = static_cast<int32>( listPath.size() ) - 1;
+        const int32 steps = static_cast<int32>( paths.size() ) - 1;
         unit._cell        = cell;
         unit._bMoved      = SW_TRUE;
         ++_revision;
@@ -541,9 +541,9 @@ namespace sw
     {
         if ( _surfaces.has_value() == false )
             return;
-        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _unitList.size() ); ++index )
         {
-            const SRPGUnit& unit    = _listUnit[static_cast<size_t>( index )];
+            const SRPGUnit& unit    = _unitList[static_cast<size_t>( index )];
             const bool      bBurned = unit._bAlive == SW_TRUE && unit._pDef->_moveType != SRPGMoveType::Air && isBurning( unit._cell );
             if ( bBurned == false )
                 continue;
@@ -554,50 +554,50 @@ namespace sw
         ++_revision;
     }
 
-    void SRPGBattlefield::applyElement( const SRPGWeaponDef& weapon, const vector<int2>& listCell )
+    void SRPGBattlefield::applyElement( const SRPGWeaponDef& weapon, const vector<int2>& cells )
     {
         if ( _surfaces.has_value() == false || weapon._element.empty() )
             return;
         const int32 stimulus = _surfaces->getTable().findStimulus( weapon._element ).value(); // 카탈로그 읽기가 있음을 보았다
-        for ( const int2& cell : listCell )
+        for ( const int2& cell : cells )
         {
             (void)_surfaces->applyStimulus( cell, stimulus ); // 맞는 규칙이 없는 셀(맨땅)은 그대로다
         }
         ++_revision;
     }
 
-    void SRPGBattlefield::collectThreatCells( int32 unitIndex, vector<int2>& outListCell ) const
+    void SRPGBattlefield::collectThreatCells( int32 unitIndex, vector<int2>& outCells ) const
     {
-        outListCell.clear();
+        outCells.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return;
-        vector<int2> listStand;
+        vector<int2> stands;
         if ( pUnit->_bMoved == SW_FALSE )
         {
             GridReachability reach;
             computeMoveRange( unitIndex, reach );
-            reach.collectReachable( listStand );
+            reach.collectReachable( stands );
         }
         // 한 셀을 한 번만 처리한다. 표시는 재사용 스크래치에 두어 호출마다 W x H 를 할당하지 않는다.
         _cellMarks.begin( _topology.getCellCount() );
-        vector<int2> listRange;
-        for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
+        vector<int2> ranges;
+        for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pUnit->_weaponList.size() ); ++weaponIndex )
         {
-            const SRPGWeaponDef& weapon     = *pUnit->_listWeapon[static_cast<size_t>( weaponIndex )];
+            const SRPGWeaponDef& weapon     = *pUnit->_weaponList[static_cast<size_t>( weaponIndex )];
             const bool           bPostMove  = weapon._bPostMove == SW_TRUE && pUnit->_bMoved == SW_FALSE;
             const bool           bAfterMove = pUnit->_bMoved == SW_TRUE;
             if ( weapon.isMap() || computeWeaponStatus( *pUnit, weaponIndex, bAfterMove ) != SRPGWeaponStatus::Ok )
                 continue;
-            const size_t standCount = bPostMove ? listStand.size() : 1;
+            const size_t standCount = bPostMove ? stands.size() : 1;
             for ( size_t standIndex = 0; standIndex < standCount; ++standIndex )
             {
-                const int2& stand = bPostMove ? listStand[standIndex] : pUnit->_cell;
-                GridReachability::collectRangeCells( stand, weapon._minRange, weapon._maxRange, _topology, listRange );
-                for ( const int2& cell : listRange )
+                const int2& stand = bPostMove ? stands[standIndex] : pUnit->_cell;
+                GridReachability::collectRangeCells( stand, weapon._minRange, weapon._maxRange, _topology, ranges );
+                for ( const int2& cell : ranges )
                 {
                     if ( _cellMarks.visit( _topology.toIndex( cell ), constant::invalid_index::kInt32 ) )
-                        outListCell.push_back( cell );
+                        outCells.push_back( cell );
                 }
             }
         }
@@ -605,9 +605,9 @@ namespace sw
 
     const SRPGWeaponDef* SRPGBattlefield::findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const
     {
-        if ( VectorUtil::isValidIndex( unit._listWeapon, weaponIndex ) == false )
+        if ( VectorUtil::isValidIndex( unit._weaponList, weaponIndex ) == false )
             return nullptr;
-        return unit._listWeapon[static_cast<size_t>( weaponIndex )];
+        return unit._weaponList[static_cast<size_t>( weaponIndex )];
     }
 
     SRPGWeaponStatus SRPGBattlefield::computeWeaponStatus( const SRPGUnit& unit, int32 weaponIndex, bool bAfterMove ) const
@@ -617,7 +617,7 @@ namespace sw
             return SRPGWeaponStatus::InvalidWeapon;
         if ( unit._en < pWeapon->_enCost )
             return SRPGWeaponStatus::NotEnoughEnergy;
-        if ( pWeapon->usesAmmo() && unit._listAmmo[static_cast<size_t>( weaponIndex )] <= 0 )
+        if ( pWeapon->usesAmmo() && unit._ammoList[static_cast<size_t>( weaponIndex )] <= 0 )
             return SRPGWeaponStatus::NoAmmo;
         if ( unit._morale < pWeapon->_moraleRequired )
             return SRPGWeaponStatus::LowMorale;
@@ -643,14 +643,14 @@ namespace sw
         pUnit->_en = MathUtil::max( 0, pUnit->_en - pWeapon->_enCost );
         if ( pWeapon->usesAmmo() )
         {
-            int32& ammo = pUnit->_listAmmo[static_cast<size_t>( weaponIndex )];
+            int32& ammo = pUnit->_ammoList[static_cast<size_t>( weaponIndex )];
             ammo        = MathUtil::max( 0, ammo - 1 );
         }
     }
 
-    bool SRPGBattlefield::collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const
+    bool SRPGBattlefield::collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outCells ) const
     {
-        outListCell.clear();
+        outCells.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
         if ( pUnit == nullptr )
             return false;
@@ -670,11 +670,11 @@ namespace sw
         {
             return false;
         }
-        for ( const int2& offset : pWeapon->_listMapOffset )
+        for ( const int2& offset : pWeapon->_mapOffsets )
         {
             const int2 cell = anchor + SRPGBattlefieldInternal::rotateOffset( offset, direction );
             if ( isInside( cell ) )
-                outListCell.push_back( cell );
+                outCells.push_back( cell );
         }
         return true;
     }
@@ -703,7 +703,7 @@ namespace sw
         const bool      bEarned = pUnit != nullptr && canAct( unitIndex ) && pUnit->_bAttacked == SW_TRUE && pUnit->_extraActions < _settings._extraActionLimit;
         if ( bEarned == false )
             return;
-        SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+        SRPGUnit& unit = _unitList[static_cast<size_t>( unitIndex )];
         ++unit._extraActions;
         unit._bMoved            = SW_FALSE;
         unit._bAttacked         = SW_FALSE;
@@ -744,17 +744,17 @@ namespace sw
         io.expect( _topology._height );
         if ( _surfaces.has_value() )
             io.value( *_surfaces ); // 표면 상태(불)는 지형에서 다시 칠하지 않고 바이트로 되돌린다
-        for ( const SRPGTerrainDef*& pTerrain : _listTerrain )
+        for ( const SRPGTerrainDef*& pTerrain : _terrains )
         {
             io.reference( pTerrain, [this]( const hashed_string& terrainID )
             { return _pCatalog->findTerrain( terrainID ); } );
         }
         // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 깃발 일곱(8) + 추가 행동 수와 깃발(2)
-        io.list( _listUnit, SRPGBattlefieldInternal::kUnitStateBytes, [&]( SRPGUnit& unit )
+        io.list( _unitList, SRPGBattlefieldInternal::kUnitStateBytes, [&]( SRPGUnit& unit )
         {
             hashed_string unitID    = unit._pDef != nullptr ? unit._pDef->_id : hashed_string{};
             hashed_string pilotID   = unit._pPilot != nullptr ? unit._pPilot->_id : hashed_string{};
-            uint32        ammoCount = static_cast<uint32>( unit._listAmmo.size() );
+            uint32        ammoCount = static_cast<uint32>( unit._ammoList.size() );
             io.value( unitID );
             io.value( pilotID );
             io.count( 4, ammoCount );
@@ -766,10 +766,10 @@ namespace sw
                     return;
                 // 무기는 기체 정의의 순서로 다시 만든다. 탄 수가 그 무기 수와 같아야 한다.
                 refillUnit( unit );
-                if ( io.validate( ammoCount == unit._listAmmo.size() ) == false )
+                if ( io.validate( ammoCount == unit._ammoList.size() ) == false )
                     return;
             }
-            for ( int32& ammo : unit._listAmmo )
+            for ( int32& ammo : unit._ammoList )
             {
                 io.value( ammo );
             }
@@ -793,32 +793,32 @@ namespace sw
             io.flag( unit._bExtraActionReady );
             io.validate( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
-        io.validate( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
+        io.validate( _activeUnit < static_cast<int32>( _unitList.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
             _eventBuffer.clear();
     }
 
-    void SRPGBattlefield::collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const
+    void SRPGBattlefield::collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outUnitIDs ) const
     {
-        outListUnitID.clear();
+        outUnitIDs.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
         // 격파된 유닛을 개발하면 HP 가 가득 찬 채 죽어 있는 유닛이 된다.
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return;
-        for ( const SRPGUpgradePath& target : pUnit->_pDef->_listDevelop )
+        for ( const SRPGUpgradePath& target : pUnit->_pDef->_develops )
         {
             if ( pUnit->_unitLevel.getLevel() >= target._requiredLevel && _pCatalog->findUnit( target._unitID ) != nullptr )
-                outListUnitID.push_back( target._unitID );
+                outUnitIDs.push_back( target._unitID );
         }
     }
 
     bool SRPGBattlefield::upgradeUnit( int32 unitIndex, const hashed_string& targetUnitID )
     {
-        vector<hashed_string> listOption;
-        collectDevelopChoices( unitIndex, listOption );
-        if ( VectorUtil::contains( listOption, targetUnitID ) == false )
+        vector<hashed_string> optionList;
+        collectDevelopChoices( unitIndex, optionList );
+        if ( VectorUtil::contains( optionList, targetUnitID ) == false )
             return false;
-        SRPGUnit& unit = _listUnit[static_cast<size_t>( unitIndex )];
+        SRPGUnit& unit = _unitList[static_cast<size_t>( unitIndex )];
         ++_revision;
         unit._pDef = _pCatalog->findUnit( targetUnitID );
         unit._unitLevel.setLevel( _pCatalog->getUnitCurve(), 1 );
@@ -830,14 +830,14 @@ namespace sw
     const SRPGTerrainDef* SRPGBattlefield::findTerrainAt( const int2& cell ) const
     {
         const optional<size_t> cellIndex = _topology.findOffset( cell );
-        return cellIndex.has_value() ? _listTerrain[*cellIndex] : nullptr;
+        return cellIndex.has_value() ? _terrains[*cellIndex] : nullptr;
     }
 
     optional<int32> SRPGBattlefield::findUnitAt( const int2& cell ) const
     {
-        for ( size_t index = 0; index < _listUnit.size(); ++index )
+        for ( size_t index = 0; index < _unitList.size(); ++index )
         {
-            if ( _listUnit[index]._bAlive == SW_TRUE && _listUnit[index]._cell == cell )
+            if ( _unitList[index]._bAlive == SW_TRUE && _unitList[index]._cell == cell )
                 return static_cast<int32>( index );
         }
         return nullopt;
@@ -852,24 +852,24 @@ namespace sw
         const bool   bFlyingAbove = unit._pDef->_moveType == SRPGMoveType::Air && ( domain == SRPGMoveType::Ground || domain == SRPGMoveType::Water );
         if ( bFlyingAbove )
             domain = SRPGMoveType::Air; // 땅이나 물 위를 나는 유닛은 공중 적성으로 싸운다
-        return static_cast<int32>( unit._pDef->_arrAptitude[static_cast<size_t>( domain )] );
+        return static_cast<int32>( unit._pDef->_aptitudes[static_cast<size_t>( domain )] );
     }
 
     int32 SRPGBattlefield::countAlive( int32 team ) const
     {
-        return ContainerUtil::countIf( _listUnit, [team]( const SRPGUnit& unit )
+        return ContainerUtil::countIf( _unitList, [team]( const SRPGUnit& unit )
         { return unit._team == team && unit._bAlive == SW_TRUE; } );
     }
 
     SRPGUnit* SRPGBattlefield::getMutableUnit( int32 unitIndex )
     {
         ++_revision; // 고치려고 받는 포인터다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
-        return VectorUtil::findAt( _listUnit, unitIndex );
+        return VectorUtil::findAt( _unitList, unitIndex );
     }
 
     const SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex ) const
     {
-        return VectorUtil::findAt( _listUnit, unitIndex );
+        return VectorUtil::findAt( _unitList, unitIndex );
     }
 
     int32 SRPGBattlefield::computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const
@@ -917,9 +917,9 @@ namespace sw
                 const SRPGUnit*   pTarget = field.findUnit( targetIndex );
                 if ( pUnit == nullptr || pTarget == nullptr )
                     return best;
-                for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
+                for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pUnit->_weaponList.size() ); ++weaponIndex )
                 {
-                    const SRPGWeaponDef& weapon = *pUnit->_listWeapon[static_cast<size_t>( weaponIndex )];
+                    const SRPGWeaponDef& weapon = *pUnit->_weaponList[static_cast<size_t>( weaponIndex )];
                     if ( weapon.isMap() || field.computeWeaponStatus( *pUnit, weaponIndex, pUnit->_bMoved == SW_TRUE ) != SRPGWeaponStatus::Ok )
                         continue;
                     if ( SRPGBattlefield::isInWeaponRange( weapon, pUnit->_cell, pTarget->_cell ) == false )
@@ -1004,9 +1004,9 @@ namespace sw
             }
 
             /** @brief 같은 적을 사거리에 둔 아군마다 동기 공격 하나를 만듭니다(공격자와 지원 공격자는 제외). */
-            static void collectSyncStrikes( const SRPGBattlefield& field, int32 attackerIndex, int32 supportIndex, int32 defenderIndex, vector<SRPGStrikePreview>& outListStrike )
+            static void collectSyncStrikes( const SRPGBattlefield& field, int32 attackerIndex, int32 supportIndex, int32 defenderIndex, vector<SRPGStrikePreview>& outStrikes )
             {
-                outListStrike.clear();
+                outStrikes.clear();
                 const SRPGUnit* pAttacker = field.findUnit( attackerIndex );
                 if ( field.getSettings()._bSyncAttack == false || pAttacker == nullptr )
                     return;
@@ -1018,7 +1018,7 @@ namespace sw
                         continue;
                     const SRPGStrikePreview preview = findBestStrike( field, index, defenderIndex, field.getSettings()._syncDamagePercent );
                     if ( preview.isValid() )
-                        outListStrike.push_back( preview );
+                        outStrikes.push_back( preview );
                 }
             }
 
@@ -1061,7 +1061,7 @@ namespace sw
                     field.pushEvent( SRPGEvent{ preview._attacker, preview._defender, 0, SRPGEvent::Type::Missed, pAttacker->_team } );
                     field.addMorale( preview._defender, settings._moraleOnEvade );
                 }
-                outResult._listStrike.push_back( result );
+                outResult._strikes.push_back( result );
             }
         };
     } // namespace
@@ -1096,7 +1096,7 @@ namespace sw
                     defender._pDef->_mobility - defender._dodge;
         // 사기 단계: 공격자의 기력이 닿은 가장 높은 단계의 보정을 받는다(단계가 없으면 0).
         const int32                 tier  = settings.countMoraleTier( attacker._morale );
-        const SRPGMoraleTier* const pTier = tier > 0 ? &settings._listMoraleTier[static_cast<size_t>( tier - 1 )] : nullptr;
+        const SRPGMoraleTier* const pTier = tier > 0 ? &settings._moraleTiers[static_cast<size_t>( tier - 1 )] : nullptr;
         hit += pTier != nullptr ? pTier->_hitBonus : 0;
         const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
         if ( rise > 0 )
@@ -1161,7 +1161,7 @@ namespace sw
             outForecast._attack = computeStrike( attackerIndex, attackerCell, weaponIndex, defenderIndex, pDefender->_cell );
         }
         outForecast._supportAttack = SRPGCombatInternal::findSupportAttack( *this, attackerIndex, attackerCell, defenderIndex );
-        SRPGCombatInternal::collectSyncStrikes( *this, attackerIndex, outForecast._supportAttack._attacker, defenderIndex, outForecast._listSync );
+        SRPGCombatInternal::collectSyncStrikes( *this, attackerIndex, outForecast._supportAttack._attacker, defenderIndex, outForecast._syncs );
         const optional<int32> counterWeapon = findCounterWeapon( defenderIndex, attackerIndex, attackerCell );
         if ( counterWeapon.has_value() )
             // 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다
@@ -1176,9 +1176,9 @@ namespace sw
             return nullopt;
         optional<int32> bestWeapon;
         int32           bestExpected = constant::invalid_index::kInt32;
-        for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pDefender->_listWeapon.size() ); ++weaponIndex )
+        for ( int32 weaponIndex = 0; weaponIndex < static_cast<int32>( pDefender->_weaponList.size() ); ++weaponIndex )
         {
-            const SRPGWeaponDef& weapon  = *pDefender->_listWeapon[static_cast<size_t>( weaponIndex )];
+            const SRPGWeaponDef& weapon  = *pDefender->_weaponList[static_cast<size_t>( weaponIndex )];
             const bool           bUsable = weapon._bCounter == SW_TRUE && weapon.isMap() == false &&
                                            computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
@@ -1204,14 +1204,14 @@ namespace sw
         if ( outResult._status != SRPGWeaponStatus::Ok )
             return outResult._status;
 
-        const vector<int2> listTargetCell{ findUnit( defenderIndex )->_cell };
+        const vector<int2> targetCells{ findUnit( defenderIndex )->_cell };
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
-        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listTargetCell );
+        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), targetCells );
         if ( forecast._supportDefender.has_value() )
             getMutableUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
         SRPGCombatInternal::resolveStrike( *this, forecast._attack, SRPGStrikeRole::Main, outResult );
-        for ( const SRPGStrikePreview& sync : forecast._listSync )
+        for ( const SRPGStrikePreview& sync : forecast._syncs )
         {
             SRPGCombatInternal::resolveStrike( *this, sync, SRPGStrikeRole::Sync, outResult ); // 동기 공격은 EN 과 탄을 쓰지 않는다
         }
@@ -1239,26 +1239,26 @@ namespace sw
         outResult._status         = computeWeaponStatus( *pAttacker, weaponIndex, pAttacker->_bMoved == SW_TRUE );
         if ( outResult._status != SRPGWeaponStatus::Ok )
             return outResult._status;
-        vector<int2> listCell;
-        if ( collectMapCells( attackerIndex, weaponIndex, aimCell, listCell ) == false )
+        vector<int2> cells;
+        if ( collectMapCells( attackerIndex, weaponIndex, aimCell, cells ) == false )
             return outResult._status = SRPGWeaponStatus::InvalidWeapon;
 
-        vector<SRPGStrikePreview> listStrike;
-        for ( const int2& cell : listCell )
+        vector<SRPGStrikePreview> strikes;
+        for ( const int2& cell : cells )
         {
             const optional<int32> targetIndex = findUnitAt( cell );
             if ( targetIndex.has_value() == false || targetIndex == attackerIndex )
                 continue;
             if ( bFriendlyFire == false && TeamAttitudeInfo::isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
                 continue;
-            listStrike.push_back( computeStrike( attackerIndex, pAttacker->_cell, weaponIndex, *targetIndex, cell ) );
+            strikes.push_back( computeStrike( attackerIndex, pAttacker->_cell, weaponIndex, *targetIndex, cell ) );
         }
-        if ( listStrike.empty() )
+        if ( strikes.empty() )
             return outResult._status = SRPGWeaponStatus::InvalidTarget;
 
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
-        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), listCell );
-        for ( const SRPGStrikePreview& strike : listStrike )
+        applyElement( *findWeapon( *findUnit( attackerIndex ), weaponIndex ), cells );
+        for ( const SRPGStrikePreview& strike : strikes )
         {
             SRPGCombatInternal::resolveStrike( *this, strike, SRPGStrikeRole::Map, outResult );
         }

@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
         hashed_string _name;
         PROPERTY( Tooltip = "Morph target weights of this pose (empty: the pose moves nothing)" )
-        vector<FacialTargetWeight> _listTarget;
+        vector<FacialTargetWeight> _targets;
     };
 
     /** @brief 눈 깜빡임입니다. 타깃(눈꺼풀)과 간격, 길이(초)를 담습니다. 타깃이 없으면 깜빡이지 않습니다. */
@@ -57,7 +57,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Eyelid morph targets (empty: no blinking)" )
-        vector<hashed_string> _listTarget;
+        vector<hashed_string> _targets;
         PROPERTY( Min = 0.0, Tooltip = "Shortest time between blinks (greater than 0)", Units = s )
         Duration _minInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0, Tooltip = "Longest time between blinks (not below the shortest)", Units = s )
@@ -73,7 +73,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Eye bones of the skeleton (empty: no gaze)" )
-        vector<hashed_string> _listEyeBone;
+        vector<hashed_string> _eyeBones;
         PROPERTY( Tooltip = "Eye forward axis in bone space (normalized on load, must not be zero)" )
         float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "Largest angle the eyes turn from the forward axis" )
@@ -103,19 +103,19 @@ namespace sw
         /** @brief 얼굴 리그 확장자입니다. */
         static constexpr string_view kExtension = ".facial.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `FacialRig.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
-        static constexpr AssetTypeDesc kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "FacialRig", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 파일만으로 알 수 있는 의미를 보고 눈 앞 방향을 정규화합니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 메시의 모프 타깃 이름에 없는 타깃, 스켈레톤에 없는 눈 본, 타깃과 같은 이름의 표정(커브가 둘 다 움직임)이 있으면 오류를 남기고 false 를 반환합니다. */
-        [[nodiscard]] bool validate( const vector<hashed_string>& listMorphTargetName, const Skeleton& skeleton, string_view sourceLabel ) const;
+        [[nodiscard]] bool validate( const vector<hashed_string>& morphTargetNames, const Skeleton& skeleton, string_view sourceLabel ) const;
 
-        const vector<FacialPose>& getExpressions() const { return _listExpression; }
-        const vector<FacialPose>& getVisemes() const { return _listViseme; }
+        const vector<FacialPose>& getExpressions() const { return _expressions; }
+        const vector<FacialPose>& getVisemes() const { return _visemes; }
         const FacialBlinkDef&     getBlink() const { return _blink; }
         const FacialGazeDef&      getGaze() const { return _gaze; }
         /** @brief 이름의 표정 번호입니다. 없으면 비어 있습니다. */
@@ -131,9 +131,9 @@ namespace sw
 
     private:
         PROPERTY( Tooltip = "Expressions: named morph target weight sets, driven by the curve of the same name" )
-        vector<FacialPose> _listExpression;
+        vector<FacialPose> _expressions;
         PROPERTY( Tooltip = "Visemes: morph target weight sets the lip sync drives by viseme name" )
-        vector<FacialPose> _listViseme;
+        vector<FacialPose> _visemes;
         PROPERTY( Tooltip = "Eye blink" )
         FacialBlinkDef _blink;
         PROPERTY( Tooltip = "Eye gaze and saccades" )
@@ -141,8 +141,8 @@ namespace sw
 
     public:
         /// @brief 임포트가 얼굴 리그 글을 쓸 때의 칸 이름입니다. 멤버에서 나온다.
-        static constexpr const utf8* kExpressionListKey = SW_PROPERTY_NAME_TEXT( FacialRig, _listExpression );
-        static constexpr const utf8* kVisemeListKey     = SW_PROPERTY_NAME_TEXT( FacialRig, _listViseme );
+        static constexpr const utf8* kExpressionListKey = SW_PROPERTY_NAME_TEXT( FacialRig, _expressions );
+        static constexpr const utf8* kVisemeListKey     = SW_PROPERTY_NAME_TEXT( FacialRig, _visemes );
         static constexpr const utf8* kBlinkKey          = SW_PROPERTY_NAME_TEXT( FacialRig, _blink );
     };
 

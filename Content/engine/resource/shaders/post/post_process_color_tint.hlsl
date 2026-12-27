@@ -1,6 +1,6 @@
 /**
  * post_process_color_tint.hlsl — 후처리 머티리얼 본보기(손으로 쓴 PostProcess 영역 셰이더): 장면 색을 덜 채도로 바꾸고 색을 입히며, 멀수록 안개색 쪽으로 민다.
- * 머티리얼은 engine/materials/post_process/color_tint.material 이고 카메라 · 볼륨의 블렌더블 목록(`PostProcessSettings::_listBlendable`)에 넣어 쓴다.
+ * 머티리얼은 engine/materials/post_process/color_tint.material 이고 카메라 · 볼륨의 블렌더블 목록(`PostProcessSettings::_blendableList`)에 넣어 쓴다.
  * 그래프로 만든 후처리 머티리얼(`PostProcessOutput`)도 같은 뼈대(post_process_material.hlsli)로 생성된다.
  */
 #include "lighting/lighting.hlsli"

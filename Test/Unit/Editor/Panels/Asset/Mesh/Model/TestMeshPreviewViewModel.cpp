@@ -33,7 +33,7 @@ namespace
         {
             for ( uint32 pointIndex = 0; pointIndex < 3; ++pointIndex )
             {
-                groom._listPoint.push_back( float3{ static_cast<float32>( strandIndex ), static_cast<float32>( pointIndex ), 0.0f } );
+                groom._pointList.push_back( float3{ static_cast<float32>( strandIndex ), static_cast<float32>( pointIndex ), 0.0f } );
             }
         }
         vector<uint8> bytes;
@@ -72,7 +72,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     model.gatherLOD( &scene, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_TRUE );
     SW_EXPECT_TRUE( state._bMeshRead == SW_FALSE );
-    SW_EXPECT_TRUE( state._listLOD.empty() );
+    SW_EXPECT_TRUE( state._lods.empty() );
 
     SW_EXPECT_TRUE( model.loadDocument( "" ) == ToolAssetLoadResult::Loaded );
     const string loaded{ SW_LOCKEY( "EdStatus", "Loaded" ) }; // 상태 줄은 현지화 글이다 — 테스트가 고른 문화권과 무관하게 같은 키로 견준다

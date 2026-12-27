@@ -158,7 +158,7 @@ namespace sw
     };
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
-    inline constexpr auto kArrRenderViewModeInfo = EnumArray<RenderViewMode, RenderViewModeInfo>::makeKeyed( {
+    inline constexpr auto kRenderViewModeInfos = EnumArray<RenderViewMode, RenderViewModeInfo>::makeKeyed( {
         {               RenderViewMode::Lit,                                                                               { nullptr, false, false, false, false }},
         {             RenderViewMode::Unlit,                                                                 { "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
         {         RenderViewMode::Wireframe,                                                                                { nullptr, true, false, false, false }},
@@ -192,7 +192,7 @@ namespace sw
     inline const RenderViewModeInfo& RenderViewModeInfo::find( RenderViewMode viewMode )
     {
         SW_ASSERT( viewMode < RenderViewMode::Count );
-        return kArrRenderViewModeInfo[viewMode];
+        return kRenderViewModeInfos[viewMode];
     }
 
     inline RenderViewMode RenderViewModeInfo::getPipelineMode( RenderViewMode viewMode )

@@ -61,40 +61,40 @@ namespace sw::editor
          * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
          * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
          */
-        static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
+        static float32 measureBadgeColumn( const vector<EditorSearchItem>& items, const vector<EditorSearchItem>& tailItems );
 
     protected:
-        void drawContent( bool& inoutbKeepOpen ) override;
+        void drawContent( bool& bInOutKeepOpen ) override;
         void onOpen() override;
 
     private:
         void rebuildIndex();
         void pollFileIndex();
         /** @brief Quick Open 의 결과 줄을 그립니다. 줄을 눌렀으면 그 줄을 고르고 true 를 반환합니다. 목록이 비면 색인 중인지에 따라 안내를 그립니다. */
-        bool drawResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding );
+        bool drawResults( const vector<const EditorSearchItem*>& filteredList, bool bIndexOutstanding );
         /** @brief Command Palette 의 결과 줄(`[종류] 이름` 과 오른쪽 설명)을 그립니다. 줄을 눌렀거나 고른 줄에서 Enter 면 그 줄을 고르고 true 입니다. */
-        bool drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth );
+        bool drawPaletteResults( const vector<const EditorSearchItem*>& filteredList, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth );
         /** @brief 목록이 오기 전에 누른 Enter 를 기억했다가 목록이 오면 실행으로 바꿉니다. @p bExecute 에 이번 프레임의 실행 요청을 받아 최종 값을 반환합니다. */
         [[nodiscard]] bool resolvePendingExecute( int32 filteredCount, bool bIndexOutstanding, bool bExecute );
         /** @brief 후보 전체의 가장 넓은 종류 표시 폭입니다. 목록이나 글꼴 크기가 바뀔 때만 다시 잰다. */
         float32 getWidestBadgeWidth();
 
     private:
-        vector<EditorSearchItem>                _listItem;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
-        vector<EditorSearchItem>                _listTailItem; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
+        vector<EditorSearchItem>                _itemList;  ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
+        vector<EditorSearchItem>                _tailItems; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         ListSelection                           _selectedIndex;
         EditorListScrollFollow                  _scrollFollow;       ///< 고른 줄이 바뀐 프레임에만 그 줄로 스크롤한다(그 사이 휠 스크롤을 되돌리지 않는다)
-        vector<const EditorSearchItem*>         _listFiltered;       ///< 지난 거르기 결과(`_listItem` · `_listTailItem` 을 가리킨다). 검색어 · 항목 · 꼬리 포함이 같으면 다시 거르지 않는다
-        string                                  _filteredPattern;    ///< `_listFiltered` 를 거른 검색어
+        vector<const EditorSearchItem*>         _filteredList;       ///< 지난 거르기 결과(`_itemList` · `_tailItems` 을 가리킨다). 검색어 · 항목 · 꼬리 포함이 같으면 다시 거르지 않는다
+        string                                  _filteredPattern;    ///< `_filteredList` 를 거른 검색어
         uint32                                  _itemGeneration;     ///< 항목 목록을 바꿀 때마다 올린다(다시 짓기 · 색인 도착 — 포인터가 낡는다)
-        uint32                                  _filteredGeneration; ///< `_listFiltered` 를 거른 때의 `_itemGeneration`
-        float32                                 _widestBadgeWidth;   ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
+        uint32                                  _filteredGeneration; ///< `_filteredList` 를 거른 때의 `_itemGeneration`
+        float32                                 _widestBadgeWidth;   ///< 나올 수 있는 배지 전부(`_itemList` · `_tailItems` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;      ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickSearchMode                         _mode;               ///< 연 입구
         uint8                                   _bJustOpened;
         uint8                                   _bExecuteWhenIndexed : 1; ///< 파일 목록이 오기 전에 Enter 를 눌렀다. 목록이 오면 첫 줄을 연다
-        uint8                                   _bFilteredWithTail   : 1; ///< `_listFiltered` 에 `_listTailItem` 을 넣었다(색인이 온 뒤)
+        uint8                                   _bFilteredWithTail   : 1; ///< `_filteredList` 에 `_tailItems` 을 넣었다(색인이 온 뒤)
     };
 } // namespace sw::editor

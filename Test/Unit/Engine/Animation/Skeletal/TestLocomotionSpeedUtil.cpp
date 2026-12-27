@@ -52,25 +52,25 @@ namespace
             add( "hand", kArm, float3{ 0.0f, 0.3f, 0.0f } );
         }
 
-        /** @brief 레퍼런스 포즈에서 @p listBone 의 로컬 이동만 @p scale 배 한 포즈의 모델 공간입니다(본 비율이 마디를 늘인 몸). */
-        vector<float4x4> makeModel( const vector<uint32>& listBone, float32 scale ) const
+        /** @brief 레퍼런스 포즈에서 @p bones 의 로컬 이동만 @p scale 배 한 포즈의 모델 공간입니다(본 비율이 마디를 늘인 몸). */
+        vector<float4x4> makeModel( const vector<uint32>& bones, float32 scale ) const
         {
             Pose pose;
             pose.setToReference( _skeleton );
-            for ( const uint32 bone : listBone )
+            for ( const uint32 bone : bones )
             {
                 BoneTransform transform = pose.getBoneTransform( bone );
                 transform._translation  = transform._translation * scale;
                 pose.setBoneTransform( bone, transform );
             }
-            vector<float4x4> listModel;
-            pose.computeModelSpace( _skeleton.getParentIndices(), listModel );
-            return listModel;
+            vector<float4x4> models;
+            pose.computeModelSpace( _skeleton.getParentIndices(), models );
+            return models;
         }
 
-        float32 ratio( const vector<float4x4>& listModel ) const
+        float32 ratio( const vector<float4x4>& models ) const
         {
-            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, listModel, hashed_string( "foot.l" ), hashed_string( "foot.r" ) );
+            return LocomotionSpeedUtil::computeLegLengthRatio( _skeleton, models, hashed_string( "foot.l" ), hashed_string( "foot.r" ) );
         }
     };
 } // namespace

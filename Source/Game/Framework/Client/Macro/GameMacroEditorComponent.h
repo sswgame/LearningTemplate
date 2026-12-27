@@ -43,7 +43,7 @@ namespace sw
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool pickMacroRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
-        void populateRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outRows );
 
         FUNCTION( Watch = "GameMacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }

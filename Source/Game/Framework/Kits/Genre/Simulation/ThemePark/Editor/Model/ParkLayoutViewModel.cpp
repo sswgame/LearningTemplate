@@ -29,19 +29,19 @@ namespace sw::editor
             static constexpr float32 kEntranceHeight = 1.5f;
 
             /** @brief 트랙을 그릴 점으로 솎습니다. 간격대로만 건너뛰면 끝 점들이 빠져 회로에 틈이 나므로, 끝 점과 (닫힌 회로면) 첫 점을 더합니다. */
-            static void sampleTrack( const CoasterTrack& track, vector<float3>& outListPoint )
+            static void sampleTrack( const CoasterTrack& track, vector<float3>& outPoints )
             {
-                const vector<CoasterTrack::Point>& listPoint = track.getPoints();
-                if ( listPoint.empty() )
+                const vector<CoasterTrack::Point>& points = track.getPoints();
+                if ( points.empty() )
                     return;
-                for ( size_t index = 0; index < listPoint.size(); index += kTrackPointStride )
+                for ( size_t index = 0; index < points.size(); index += kTrackPointStride )
                 {
-                    outListPoint.push_back( listPoint[index]._position );
+                    outPoints.push_back( points[index]._position );
                 }
-                if ( ( listPoint.size() - 1 ) % kTrackPointStride != 0 )
-                    outListPoint.push_back( listPoint.back()._position );
+                if ( ( points.size() - 1 ) % kTrackPointStride != 0 )
+                    outPoints.push_back( points.back()._position );
                 if ( track.isClosed() )
-                    outListPoint.push_back( listPoint.front()._position );
+                    outPoints.push_back( points.front()._position );
             }
 
             /** @brief 바닥 영역과 트랙을 모두 담는 범위를 잡습니다. */
@@ -50,7 +50,7 @@ namespace sw::editor
                 const float3 half{ ride._size._x * 0.5f, 0.0f, ride._size._z * 0.5f };
                 ride._boundsMin = ride._position - half;
                 ride._boundsMax = ride._position + half + float3{ 0.0f, ride._size._y, 0.0f };
-                for ( const float3& point : ride._listTrackPoint )
+                for ( const float3& point : ride._trackPoints )
                 {
                     ride._boundsMin = float3::min( ride._boundsMin, point );
                     ride._boundsMax = float3::max( ride._boundsMax, point );
@@ -100,7 +100,7 @@ namespace sw::editor
     }
 
     ParkLayoutViewModel::ParkLayoutViewModel()
-        : _listRide{}
+        : _rides{}
         , _gatePosition{}
         , _contentHash{ 0 }
         , _selectedRide{}
@@ -113,7 +113,7 @@ namespace sw::editor
     void ParkLayoutViewModel::clearPreview( ParkLayoutLoadState state )
     {
         _state = state;
-        _listRide.clear();
+        _rides.clear();
         _selectedRide.clear();
         _contentHash = 0; // 파일이 돌아오면 같은 글이어도 다시 읽는다
     }
@@ -155,17 +155,17 @@ namespace sw::editor
         rebuild( layout, catalog );
         _contentHash = contentHash;
         _state       = ParkLayoutLoadState::Loaded;
-        SW_LOG_INFO_ID( "ParkLayoutViewModel.ParkLayoutPreviewLoaded", "Park layout preview loaded %# rides from %#", static_cast<uint32>( _listRide.size() ), layoutPath );
+        SW_LOG_INFO_ID( "ParkLayoutViewModel.ParkLayoutPreviewLoaded", "Park layout preview loaded %# rides from %#", static_cast<uint32>( _rides.size() ), layoutPath );
         return true;
     }
 
     void ParkLayoutViewModel::rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog )
     {
-        const bool          bHadSelection = _selectedRide.isActiveInRange( _listRide.size() );
-        const hashed_string selectedID    = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._id : hashed_string{};
-        const string        selectedName  = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._name : string{};
+        const bool          bHadSelection = _selectedRide.isActiveInRange( _rides.size() );
+        const hashed_string selectedID    = bHadSelection ? _rides[static_cast<size_t>( _selectedRide.get() )]._id : hashed_string{};
+        const string        selectedName  = bHadSelection ? _rides[static_cast<size_t>( _selectedRide.get() )]._name : string{};
 
-        _listRide.clear();
+        _rides.clear();
         _selectedRide.clear();
         _gatePosition = layout.getGatePosition();
         _startingCash = layout.getStartingCash();
@@ -186,7 +186,7 @@ namespace sw::editor
                 ride._time                      = placement._loadTime;
                 const CoasterLayoutDef* pLayout = catalog.find( placement._layoutID );
                 if ( pLayout != nullptr ) // `ParkLayout` 이 없는 레이아웃을 이미 거절했다
-                    ParkLayoutViewModelInternal::sampleTrack( pLayout->makeTrack( placement._position, placement._heading ), ride._listTrackPoint );
+                    ParkLayoutViewModelInternal::sampleTrack( pLayout->makeTrack( placement._position, placement._heading ), ride._trackPoints );
             }
             else
             {
@@ -199,32 +199,32 @@ namespace sw::editor
             const bool bSelectionPending = bHadSelection && _selectedRide.isSet() == false;
             const bool bSelectedBefore   = ride._id == selectedID && ride._name == selectedName;
             if ( bSelectionPending && bSelectedBefore )
-                _selectedRide.select( static_cast<int32>( _listRide.size() ) );
-            _listRide.push_back( std::move( ride ) );
+                _selectedRide.select( static_cast<int32>( _rides.size() ) );
+            _rides.push_back( std::move( ride ) );
         }
         rebuildIssues();
     }
 
     void ParkLayoutViewModel::rebuildIssues()
     {
-        const uint32 rideCount = static_cast<uint32>( _listRide.size() );
+        const uint32 rideCount = static_cast<uint32>( _rides.size() );
         for ( uint32 rideIndex = 0; rideIndex < rideCount; ++rideIndex )
         {
-            ParkRidePreview& ride = _listRide[rideIndex];
+            ParkRidePreview& ride = _rides[rideIndex];
             if ( ride.isEntranceInsideFootprint() )
-                ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::EntranceInsideFootprint, rideIndex } );
+                ride._issues.push_back( ParkRideIssue{ ParkRideIssueType::EntranceInsideFootprint, rideIndex } );
             for ( uint32 otherIndex = rideIndex + 1; otherIndex < rideCount; ++otherIndex )
             {
-                ParkRidePreview& other = _listRide[otherIndex];
+                ParkRidePreview& other = _rides[otherIndex];
                 if ( ride.overlapsFootprint( other ) )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, rideIndex } );
+                    ride._issues.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, otherIndex } );
+                    other._issues.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, rideIndex } );
                 }
                 if ( ride._id == other._id )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, rideIndex } );
+                    ride._issues.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, otherIndex } );
+                    other._issues.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, rideIndex } );
                 }
             }
         }
@@ -233,7 +233,7 @@ namespace sw::editor
     int64 ParkLayoutViewModel::computeTotalBuildCost() const
     {
         int64 total = 0;
-        for ( const ParkRidePreview& ride : _listRide )
+        for ( const ParkRidePreview& ride : _rides )
         {
             total += ride._buildCost;
         }
@@ -243,44 +243,44 @@ namespace sw::editor
     uint32 ParkLayoutViewModel::countIssues() const
     {
         uint32 count = 0;
-        for ( const ParkRidePreview& ride : _listRide )
+        for ( const ParkRidePreview& ride : _rides )
         {
-            count += static_cast<uint32>( ride._listIssue.size() );
+            count += static_cast<uint32>( ride._issues.size() );
         }
         return count;
     }
 
-    void ParkLayoutViewModel::collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outListRide ) const
+    void ParkLayoutViewModel::collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outRides ) const
     {
-        outListRide.clear();
-        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
+        outRides.clear();
+        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _rides.size() ); ++rideIndex )
         {
-            const ParkRidePreview& ride = _listRide[rideIndex];
+            const ParkRidePreview& ride = _rides[rideIndex];
             if ( filter.matchesAny( { string_view{ ride._name }, string_view{ ride._id.c_str() } } ) )
-                outListRide.push_back( rideIndex );
+                outRides.push_back( rideIndex );
         }
         if ( column == ParkRideSortColumn::FileOrder )
             return;
-        VectorUtil::sort<SortStability::Stable>( outListRide, [this, column, order]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( outRides, [this, column, order]( uint32 left, uint32 right )
         {
-            const ParkRidePreview& leftRide  = _listRide[order == SortOrder::Descending ? right : left];
-            const ParkRidePreview& rightRide = _listRide[order == SortOrder::Descending ? left : right];
+            const ParkRidePreview& leftRide  = _rides[order == SortOrder::Descending ? right : left];
+            const ParkRidePreview& rightRide = _rides[order == SortOrder::Descending ? left : right];
             return ParkLayoutViewModelInternal::isLess( leftRide, rightRide, column );
         } );
     }
 
     void ParkLayoutViewModel::selectRide( uint32 rideIndex )
     {
-        _selectedRide.select( rideIndex < _listRide.size() ? static_cast<int32>( rideIndex ) : ListSelection::kNone );
+        _selectedRide.select( rideIndex < _rides.size() ? static_cast<int32>( rideIndex ) : ListSelection::kNone );
     }
 
     uint32 ParkLayoutViewModel::findNearestRide( const float3& position, float32& outDistance ) const
     {
         uint32 nearest = kNoRide;
         outDistance    = 0.0f;
-        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
+        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _rides.size() ); ++rideIndex )
         {
-            const float32 distance = float3::getHorizontalDistance( _listRide[rideIndex]._position, position );
+            const float32 distance = float3::getHorizontalDistance( _rides[rideIndex]._position, position );
             if ( nearest == kNoRide || distance < outDistance )
             {
                 nearest     = rideIndex;
@@ -292,9 +292,9 @@ namespace sw::editor
 
     void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, EditorVisualizerDrawList& outDrawList ) const
     {
-        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
+        for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _rides.size() ); ++rideIndex )
         {
-            const ParkRidePreview& ride      = _listRide[rideIndex];
+            const ParkRidePreview& ride      = _rides[rideIndex];
             const bool             bSelected = _selectedRide.isSelected( static_cast<int32>( rideIndex ) );
             const float4&          rideColor = bSelected ? colors._selected : ride._color;
             // 자리는 바닥 가운데다. 상자는 그 위로 높이만큼 선다
@@ -307,9 +307,9 @@ namespace sw::editor
                 outDrawList.addLine( EditorVisualizerLine{ ride._entrance, entranceTop, rideColor } );
             }
             const float4& trackColor = bSelected ? colors._selected : colors._track;
-            for ( size_t pointIndex = 1; pointIndex < ride._listTrackPoint.size(); ++pointIndex )
+            for ( size_t pointIndex = 1; pointIndex < ride._trackPoints.size(); ++pointIndex )
             {
-                outDrawList.addLine( EditorVisualizerLine{ ride._listTrackPoint[pointIndex - 1], ride._listTrackPoint[pointIndex], trackColor } );
+                outDrawList.addLine( EditorVisualizerLine{ ride._trackPoints[pointIndex - 1], ride._trackPoints[pointIndex], trackColor } );
             }
         }
         const float3 gateTop = _gatePosition + float3{ 0.0f, ParkLayoutViewModelInternal::kGateHeight, 0.0f };

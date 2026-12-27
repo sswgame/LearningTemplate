@@ -30,47 +30,47 @@ namespace sw::editor
 
     MoveEditModel::MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogRuntimeEditModel<MoveCatalog>{ stack, std::move( readInteraction ) }
-        , _listMove{}
+        , _moveList{}
     {
     }
 
     void MoveEditModel::rebuildRows()
     {
         using Internal = MoveEditModelInternal;
-        _listMove.clear();
+        _moveList.clear();
         if ( isRuntimeLoaded() == false )
             return;
-        vector<int32> listMove;
-        collectChildren( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, listMove );
+        vector<int32> moves;
+        collectChildren( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, moves );
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( matchRuntimeCount( listMove.size(), _runtime.getCount() ) == false )
+        if ( matchRuntimeCount( moves.size(), _runtime.getCount() ) == false )
             return;
-        _listMove.reserve( listMove.size() );
-        for ( size_t index = 0; index < listMove.size(); ++index )
+        _moveList.reserve( moves.size() );
+        for ( size_t index = 0; index < moves.size(); ++index )
         {
             MoveElements elements;
-            elements._move = listMove[index];
-            collectChildren( elements._move, Internal::kHitboxElement, elements._listHitbox );
-            collectChildren( elements._move, Internal::kCancelElement, elements._listCancel );
+            elements._move = moves[index];
+            collectChildren( elements._move, Internal::kHitboxElement, elements._hitboxes );
+            collectChildren( elements._move, Internal::kCancelElement, elements._cancels );
             const MoveFrameData& move     = _runtime.getAt( index );
-            const bool           bMatched = matchRuntimeCount( elements._listHitbox.size(), move._listHitbox.size() ) && matchRuntimeCount( elements._listCancel.size(), move._listCancel.size() );
+            const bool           bMatched = matchRuntimeCount( elements._hitboxes.size(), move._hitboxes.size() ) && matchRuntimeCount( elements._cancels.size(), move._cancels.size() );
             if ( bMatched == false )
             {
-                _listMove.clear();
+                _moveList.clear();
                 return;
             }
-            _listMove.push_back( std::move( elements ) );
+            _moveList.push_back( std::move( elements ) );
         }
     }
 
     const MoveEditModel::MoveElements* MoveEditModel::findMoveElements( uint32 move ) const
     {
-        return move < _listMove.size() ? &_listMove[move] : nullptr;
+        return move < _moveList.size() ? &_moveList[move] : nullptr;
     }
 
     const MoveFrameData* MoveEditModel::findMove( uint32 move ) const
     {
-        return move < _listMove.size() ? &_runtime.getAt( move ) : nullptr;
+        return move < _moveList.size() ? &_runtime.getAt( move ) : nullptr;
     }
 
     MoveFrameSummary MoveEditModel::computeSummary( uint32 move ) const
@@ -130,14 +130,14 @@ namespace sw::editor
             }
         }
         // 바뀐 칸만 적는다 — 적지 않아 기본값이던 칸을 같은 값으로 굳히지 않는다
-        vector<CatalogXMLNewAttribute> listAttribute;
+        vector<CatalogXMLNewAttribute> attributes;
         if ( startup != pMove->_startup )
-            listAttribute.push_back( makeInteger( kStartupAttribute, startup ) );
+            attributes.push_back( makeInteger( kStartupAttribute, startup ) );
         if ( active != pMove->_active )
-            listAttribute.push_back( makeInteger( kActiveAttribute, active ) );
+            attributes.push_back( makeInteger( kActiveAttribute, active ) );
         if ( recovery != pMove->_recovery )
-            listAttribute.push_back( makeInteger( kRecoveryAttribute, recovery ) );
-        return listAttribute.empty() == false && setAttributes( pElements->_move, listAttribute );
+            attributes.push_back( makeInteger( kRecoveryAttribute, recovery ) );
+        return attributes.empty() == false && setAttributes( pElements->_move, attributes );
     }
 
     bool MoveEditModel::setMoveInteger( uint32 move, string_view attribute, int32 value )
@@ -155,22 +155,22 @@ namespace sw::editor
     bool MoveEditModel::setHitboxRectangle( uint32 move, uint32 hitbox, const float2& center, const float2& size )
     {
         const MoveElements* pElements = findMoveElements( move );
-        if ( pElements == nullptr || hitbox >= pElements->_listHitbox.size() )
+        if ( pElements == nullptr || hitbox >= pElements->_hitboxes.size() )
             return false;
         // 바뀐 칸만 적는다 — 가운데만 옮기면 크기 칸은 그대로다
-        const MoveHitbox&              box    = _runtime.getAt( move )._listHitbox[hitbox];
+        const MoveHitbox&              box    = _runtime.getAt( move )._hitboxes[hitbox];
         const float32                  width  = MathUtil::max( size._x, 0.0f );
         const float32                  height = MathUtil::max( size._y, 0.0f );
-        vector<CatalogXMLNewAttribute> listAttribute;
+        vector<CatalogXMLNewAttribute> attributes;
         if ( center._x != box._x )
-            listAttribute.push_back( makeNumber( "x", center._x ) );
+            attributes.push_back( makeNumber( "x", center._x ) );
         if ( center._y != box._y )
-            listAttribute.push_back( makeNumber( "y", center._y ) );
+            attributes.push_back( makeNumber( "y", center._y ) );
         if ( width != box._width )
-            listAttribute.push_back( makeNumber( "w", width ) );
+            attributes.push_back( makeNumber( "w", width ) );
         if ( height != box._height )
-            listAttribute.push_back( makeNumber( "h", height ) );
-        return listAttribute.empty() == false && setAttributes( pElements->_listHitbox[hitbox], listAttribute );
+            attributes.push_back( makeNumber( "h", height ) );
+        return attributes.empty() == false && setAttributes( pElements->_hitboxes[hitbox], attributes );
     }
 
     bool MoveEditModel::setFrameSpan( int32 element, int32 fromFrame, int32 toFrame )
@@ -182,13 +182,13 @@ namespace sw::editor
     bool MoveEditModel::setHitboxFrames( uint32 move, uint32 hitbox, int32 fromFrame, int32 toFrame )
     {
         const MoveElements* pElements = findMoveElements( move );
-        return pElements != nullptr && hitbox < pElements->_listHitbox.size() && setFrameSpan( pElements->_listHitbox[hitbox], fromFrame, toFrame );
+        return pElements != nullptr && hitbox < pElements->_hitboxes.size() && setFrameSpan( pElements->_hitboxes[hitbox], fromFrame, toFrame );
     }
 
     bool MoveEditModel::setCancelFrames( uint32 move, uint32 cancel, int32 fromFrame, int32 toFrame )
     {
         const MoveElements* pElements = findMoveElements( move );
-        return pElements != nullptr && cancel < pElements->_listCancel.size() && setFrameSpan( pElements->_listCancel[cancel], fromFrame, toFrame );
+        return pElements != nullptr && cancel < pElements->_cancels.size() && setFrameSpan( pElements->_cancels[cancel], fromFrame, toFrame );
     }
 
     bool MoveEditModel::addHitbox( uint32 move )
@@ -203,8 +203,8 @@ namespace sw::editor
         box._y      = Internal::kNewHitboxCenterY;
         box._width  = Internal::kNewHitboxSize;
         box._height = Internal::kNewHitboxSize;
-        if ( pMove->_listHitbox.empty() == false )
-            box = pMove->_listHitbox.back();
+        if ( pMove->_hitboxes.empty() == false )
+            box = pMove->_hitboxes.back();
         return addElement( pElements->_move, Internal::kHitboxElement,
                            { makeNumber( "x", box._x ), makeNumber( "y", box._y ), makeNumber( "w", box._width ), makeNumber( "h", box._height ) } );
     }
@@ -212,7 +212,7 @@ namespace sw::editor
     bool MoveEditModel::removeHitbox( uint32 move, uint32 hitbox )
     {
         const MoveElements* pElements = findMoveElements( move );
-        return pElements != nullptr && hitbox < pElements->_listHitbox.size() && removeElement( pElements->_listHitbox[hitbox] );
+        return pElements != nullptr && hitbox < pElements->_hitboxes.size() && removeElement( pElements->_hitboxes[hitbox] );
     }
 
     optional<uint32> MoveEditModel::addMove()
@@ -227,7 +227,7 @@ namespace sw::editor
         } ) == false )
             return nullopt;
         // 새 기술은 문서의 마지막 `<Move>` 다
-        return _listMove.empty() ? nullopt : optional<uint32>{ static_cast<uint32>( _listMove.size() ) - 1 };
+        return _moveList.empty() ? nullopt : optional<uint32>{ static_cast<uint32>( _moveList.size() ) - 1 };
     }
 
     bool MoveEditModel::removeMove( uint32 move )

@@ -16,7 +16,7 @@ namespace sw
     LawCatalog::LawCatalog()
         : _crimeCatalog{}
         , _regionCatalog{}
-        , _listPursuit{}
+        , _pursuits{}
         , _currency{} // 루트 `currency` 가 필수다(LawCatalogRootParams). 품는 카탈로그는 `setCurrency` 로 준다
     {
     }
@@ -24,7 +24,7 @@ namespace sw
     const LawPursuitDef* LawCatalog::findPursuit( int32 wantedLevel ) const
     {
         const LawPursuitDef* pFound = nullptr;
-        for ( const LawPursuitDef& pursuit : _listPursuit )
+        for ( const LawPursuitDef& pursuit : _pursuits )
         {
             if ( wantedLevel > 0 && pursuit._level <= wantedLevel )
                 pFound = &pursuit;
@@ -44,12 +44,12 @@ namespace sw
 
     bool LawCatalog::loadPursuit( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _listPursuit );
+        return GameDataXML::readInto( node, context, _pursuits );
     }
 
     void LawCatalog::finishLoad( ValidationContext& context )
     {
-        VectorUtil::sort<SortStability::Stable>( _listPursuit, []( const LawPursuitDef& lhs, const LawPursuitDef& rhs )
+        VectorUtil::sort<SortStability::Stable>( _pursuits, []( const LawPursuitDef& lhs, const LawPursuitDef& rhs )
         { return lhs._level < rhs._level; } );
         for ( const LawRegionDef& region : _regionCatalog.getAll() )
         {
@@ -63,13 +63,13 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<LawCatalogRootParams>( context );
         if ( bRootDefRead )
             _currency = rootDef._currency;
-        using Element                          = XMLCatalogElement<LawCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<LawCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&LawCatalog::loadCrime>( "Crime" ),
             Element::of<&LawCatalog::loadRegion>( "Region" ),
             Element::of<&LawCatalog::loadPursuit>( "Pursuit" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         finishLoad( context );
         return result;
     }

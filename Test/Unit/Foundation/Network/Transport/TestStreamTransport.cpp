@@ -291,8 +291,8 @@ SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnec
     { return rig._serverRecorder.getClosedCount() == 1; } ) );
     SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::HandshakeTimeout );
 
-    const uint8 arrByte[3]{ 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._client->send( completed, arrByte, 3 ) != StreamSendResult::Closed );
+    const uint8 byteArray[3]{ 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._client->send( completed, byteArray, 3 ) != StreamSendResult::Closed );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getReceivedCount() == 3; } ) );
     SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
@@ -369,7 +369,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     { return rig._clientRecorder.getClosedCount() == 1; } ) );
     SW_EXPECT_EQUAL( 1, rig._serverRecorder.getOpenedCount() );
     SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server->getStats()._arrTotal[StreamTransportStat::RejectedPerRemoteCount] ); // 위로 알리지 않은 연결도 통계에는 남는다
+    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server->getStats()._totals[StreamTransportStat::RejectedPerRemoteCount] ); // 위로 알리지 않은 연결도 통계에는 남는다
     connectAs( kOtherClient );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getOpenedCount() == 2; } ) );
@@ -425,8 +425,8 @@ SW_TEST_CASE( StreamTransportTest, PlatformSendStallClosesAPeerThatStopsReading 
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._clientRecorder.getClosedCount() == 1; } ) );
     const int32 receivedBefore = rig._clientRecorder.getReceivedCount();
-    const uint8 arrByte[3]{ 1, 2, 3 };
-    SW_REQUIRE_TRUE( rig._server->send( readingServer, arrByte, 3 ) != StreamSendResult::Closed );
+    const uint8 byteArray[3]{ 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._server->send( readingServer, byteArray, 3 ) != StreamSendResult::Closed );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._clientRecorder.getReceivedCount() == receivedBefore + 3; } ) );
     SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
@@ -456,9 +456,9 @@ SW_TEST_CASE( StreamTransportTest, PlatformCountsAcceptsRefusedAtTheConnectionLi
         SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
     }
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
-    { return rig._server->getStats()._arrTotal[StreamTransportStat::RejectedAtCapacityCount] == 3 && rig._clientRecorder.getClosedCount() == 3; } ) );
+    { return rig._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] == 3 && rig._clientRecorder.getClosedCount() == 3; } ) );
     const StreamTransportStats stats = rig._server->getStats();
-    SW_EXPECT_EQUAL( uint64{ 2 }, stats._arrTotal[StreamTransportStat::AcceptedCount] );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stats._totals[StreamTransportStat::AcceptedCount] );
     SW_EXPECT_EQUAL( 2, stats._openCount );
     SW_EXPECT_EQUAL( 2, rig._serverRecorder.getOpenedCount() );
     SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 받지 않은 연결은 위로 알리지 않는다
@@ -470,7 +470,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformCountsAcceptsRefusedAtTheConnectionLi
     SW_REQUIRE_TRUE( rig._client->connect( serverAddress ).isValid() );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getOpenedCount() == 3; } ) );
-    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server->getStats()._arrTotal[StreamTransportStat::RejectedAtCapacityCount] );
+    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server->getStats()._totals[StreamTransportStat::RejectedAtCapacityCount] );
     rig.shutdown();
 }
 
@@ -487,15 +487,15 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueueFull ); // 210 000 > 200 000 — 쌓지 않는다
     SW_EXPECT_EQUAL( 140000, queue.getQueuedBytes() );
 
-    StreamSendSpan arrSpan[4];
-    const int32    spanCount = queue.collectSpans( arrSpan, 4, 1 << 30 );
+    StreamSendSpan spans[4];
+    const int32    spanCount = queue.collectSpans( spans, 4, 1 << 30 );
     int32          total     = 0;
     for ( int32 index = 0; index < spanCount; ++index )
     {
-        total += arrSpan[index]._size;
+        total += spans[index]._size;
     }
     SW_EXPECT_EQUAL( 140000, total );
-    SW_EXPECT_TRUE( arrSpan[0]._pData[0] == bytes[0] && arrSpan[1]._pData[0] == bytes[static_cast<size_t>( StreamSendQueue::kChunkBytes )] );
+    SW_EXPECT_TRUE( spans[0]._pData[0] == bytes[0] && spans[1]._pData[0] == bytes[static_cast<size_t>( StreamSendQueue::kChunkBytes )] );
 
     SW_EXPECT_FALSE( queue.consume( 100000 ) ); // 40 000 — 아직 낮은 물금 위
     SW_EXPECT_TRUE( queue.consume( 25000 ) );   // 15 000 — 내려왔다(한 번)
@@ -505,12 +505,12 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
     // 다 보낸 덩이는 지운 채 돌려놓았다가 다시 쓴다 — 새로 쌓은 바이트가 그대로 나온다
     const vector<uint8> again = makePattern( 70000, 2u );
     SW_EXPECT_TRUE( queue.append( again.data(), 70000 ) == StreamSendResult::Queued );
-    SW_REQUIRE_EQUAL( 2, queue.collectSpans( arrSpan, 4, 1 << 30 ) );
+    SW_REQUIRE_EQUAL( 2, queue.collectSpans( spans, 4, 1 << 30 ) );
     const int32 tailBytes = 70000 - StreamSendQueue::kChunkBytes;
-    SW_REQUIRE_EQUAL( StreamSendQueue::kChunkBytes, arrSpan[0]._size );
-    SW_REQUIRE_EQUAL( tailBytes, arrSpan[1]._size );
-    SW_EXPECT_TRUE( Memory::compare( arrSpan[0]._pData, again.data(), static_cast<size_t>( StreamSendQueue::kChunkBytes ) ) == 0 );
-    SW_EXPECT_TRUE( Memory::compare( arrSpan[1]._pData, again.data() + StreamSendQueue::kChunkBytes, static_cast<size_t>( tailBytes ) ) == 0 );
+    SW_REQUIRE_EQUAL( StreamSendQueue::kChunkBytes, spans[0]._size );
+    SW_REQUIRE_EQUAL( tailBytes, spans[1]._size );
+    SW_EXPECT_TRUE( Memory::compare( spans[0]._pData, again.data(), static_cast<size_t>( StreamSendQueue::kChunkBytes ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( spans[1]._pData, again.data() + StreamSendQueue::kChunkBytes, static_cast<size_t>( tailBytes ) ) == 0 );
 }
 
 /**

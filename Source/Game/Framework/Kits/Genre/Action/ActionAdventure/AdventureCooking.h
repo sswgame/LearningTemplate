@@ -129,23 +129,23 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "cooking";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureCooking>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".cooking.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AdventureCooking.cpp` 의 줄이 로더를 더한다). 팩의 `*.cooking.xml` 은 매니페스트의 `<Data type>` 줄이 가린다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         AdventureCooking();
 
         /** @brief 재료 목록(같은 재료를 여러 번 넣을 수 있다)만 보고 요리 결과를 정합니다. 재료 수치는 @p items 의 조각입니다. 인벤토리는 보지 않으므로 미리 보기에 씁니다. */
-        AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const;
+        AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& ingredients, AdventureDish& outDish ) const;
         /**
          * @brief 인벤토리의 재료로 요리합니다. 재료가 똑같은 레시피(작업대 `_station`)가 있으면 그 결과 아이템을 넣고, 없으면 일반 요리나 수상한 요리를 넣습니다.
          * @param level 레시피 레벨 조건에 넘길 값
          * @details 재료 수치는 인벤토리가 쥔 아이템 카탈로그에서 읽습니다.
          */
-        AdventureCookResult cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes, int32 level,
+        AdventureCookResult cook( const vector<hashed_string>& ingredients, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes, int32 level,
                                   AdventureDish& outDish ) const;
 
         int32 getMaxIngredientCount() const { return _rules._maxIngredientCount; }

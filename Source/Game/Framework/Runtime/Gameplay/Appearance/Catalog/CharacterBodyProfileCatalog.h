@@ -107,7 +107,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "path" )
-        vector<float2> _listPathPoint{}; ///< UV 경로(출처 → 끝, `"u v; u v; …"`). 점이 둘 이상이어야 한다
+        vector<float2> _pathPoints{}; ///< UV 경로(출처 → 끝, `"u v; u v; …"`). 점이 둘 이상이어야 한다
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required )
@@ -151,11 +151,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<BodyChannelLayerDef>  _listChannel{};
-        vector<RigJiggleGroupParams> _listJiggle{};
-        vector<BodyActionScaleDef>   _listActionScale{};
-        vector<WrinkleRegionDef>     _listWrinkle{};
-        vector<BodyFluidDef>         _listFluid{};
+        vector<BodyChannelLayerDef>  _channelList{};
+        vector<RigJiggleGroupParams> _jiggles{};
+        vector<BodyActionScaleDef>   _actionScales{};
+        vector<WrinkleRegionDef>     _wrinkles{};
+        vector<BodyFluidDef>         _fluids{};
         BodyPupilDef                 _pupil{};
         PROPERTY( Required )
         hashed_string _id{};

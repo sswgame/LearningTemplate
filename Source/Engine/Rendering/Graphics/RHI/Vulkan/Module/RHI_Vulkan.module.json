@@ -2,15 +2,15 @@
     "_name": "RHI_Vulkan",
     "_type": "RHI",
     "_description": "Vulkan 백엔드(동적 Dev 는 MODULE — 정적 구성은 SW_SHIPPING_RHI_BACKEND 하나만 켜지고 Engine 에 정적 링크)",
-    "_listDependency": [],
-    "_listExcludedPlatform": [
+    "_dependencies": [],
+    "_excludedPlatforms": [
         "Web"
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

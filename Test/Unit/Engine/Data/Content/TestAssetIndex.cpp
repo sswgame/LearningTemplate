@@ -15,7 +15,7 @@ namespace
     {
         static AssetGUID makeGUID( const utf8* pText ) { return *AssetGUID::tryParse( pText ); }
 
-        static AssetIndexLayer makeLayer( const utf8* pName, const vector<AssetIndexEntry>& listEntry ) { return AssetIndexLayer{ pName, listEntry }; }
+        static AssetIndexLayer makeLayer( const utf8* pName, const vector<AssetIndexEntry>& entries ) { return AssetIndexLayer{ pName, entries }; }
     };
 } // namespace
 
@@ -30,17 +30,17 @@ SW_TEST_CASE( AssetIndexTest, LaterLayerWinsAndMovedAssetLeavesNoStalePath )
     const AssetGUID occupant = Util::makeGUID( "00000000000000000000000000000003" );
     const AssetGUID lost     = Util::makeGUID( "00000000000000000000000000000004" );
 
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( Util::makeLayer( "engine/assetindex.xml", {
+    vector<AssetIndexLayer> layers;
+    layers.push_back( Util::makeLayer( "engine/assetindex.xml", {
                                                                        {moved,   "engine/a/old.xml"},
                                                                        { kept,  "engine/a/kept.xml"},
                                                                        { lost, "engine/a/taken.xml"}
     } ) );
-    listLayer.push_back( Util::makeLayer( "patch", {
+    layers.push_back( Util::makeLayer( "patch", {
                                                        {   moved,   "engine/b/new.xml"},
                                                        {occupant, "engine/a/taken.xml"}
     } ) );
-    const expected<AssetIndex> registry = AssetIndex::merge( listLayer );
+    const expected<AssetIndex> registry = AssetIndex::merge( layers );
     SW_REQUIRE_TRUE( registry.has_value() );
 
     SW_EXPECT_EQUAL( string( "engine/b/new.xml" ), registry->findPath( moved ).value_or( string{} ) );
@@ -59,20 +59,20 @@ SW_TEST_CASE( AssetIndexTest, RepeatedGUIDOrPathInOneLayerIsAnError )
     using Util           = AssetIndexTestUtil;
     const AssetGUID guid = Util::makeGUID( "0000000000000000000000000000000a" );
     {
-        vector<AssetIndexLayer> listLayer;
-        listLayer.push_back( Util::makeLayer( "one", {
+        vector<AssetIndexLayer> layers;
+        layers.push_back( Util::makeLayer( "one", {
                                                          {guid, "engine/a.xml"},
                                                          {guid, "engine/b.xml"}
         } ) );
-        SW_EXPECT_FALSE( AssetIndex::merge( listLayer ).has_value() );
+        SW_EXPECT_FALSE( AssetIndex::merge( layers ).has_value() );
     }
     {
-        vector<AssetIndexLayer> listLayer;
-        listLayer.push_back( Util::makeLayer( "one", {
+        vector<AssetIndexLayer> layers;
+        layers.push_back( Util::makeLayer( "one", {
                                                          {                                                guid, "engine/a.xml"},
                                                          {Util::makeGUID( "0000000000000000000000000000000b" ), "Engine/A.xml"}
         } ) );
-        SW_EXPECT_FALSE( AssetIndex::merge( listLayer ).has_value() );
+        SW_EXPECT_FALSE( AssetIndex::merge( layers ).has_value() );
     }
 }
 
@@ -97,11 +97,11 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextHasOneSpelling )
 SW_TEST_CASE( AssetIndexTest, InstalledTableResolvesBothWays )
 {
     const AssetGUID         guid = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000c1" );
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexTestUtil::makeLayer( "one", {
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexTestUtil::makeLayer( "one", {
                                                                    { guid, "common/data/x.xml" }
     } ) );
-    expected<AssetIndex> registry = AssetIndex::merge( listLayer );
+    expected<AssetIndex> registry = AssetIndex::merge( layers );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ std::move( *registry ) }; // 기동이 건 표는 끝에 되돌린다
     SW_EXPECT_EQUAL( string( "common/data/x.xml" ), AssetIndex::resolve( guid ).value_or( string{} ) );
@@ -117,11 +117,11 @@ SW_TEST_CASE( AssetIndexTest, MoveAndRecordUpdateTheInstalledTable )
 {
     const AssetGUID         moved   = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000d1" );
     const AssetGUID         created = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000d2" );
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexTestUtil::makeLayer( "one", {
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexTestUtil::makeLayer( "one", {
                                                                    { moved, "common/data/old.xml" }
     } ) );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     SW_EXPECT_TRUE( AssetIndex::move( "common/data/old.xml", "common/data/sub/new.xml" ) );
     SW_EXPECT_EQUAL( string( "common/data/sub/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
@@ -141,26 +141,26 @@ SW_TEST_CASE( AssetIndexTest, RebuiltTableKeepsRecordedEdits )
     const AssetGUID         moved   = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e1" );
     const AssetGUID         created = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e2" );
     const AssetGUID         modded  = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e3" );
-    vector<AssetIndexLayer> listBase;
-    listBase.push_back( AssetIndexTestUtil::makeLayer( "scan", {
+    vector<AssetIndexLayer> bases;
+    bases.push_back( AssetIndexTestUtil::makeLayer( "scan", {
                                                                    { moved, "common/data/old.xml" }
     } ) );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listBase ) ) };
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( bases ) ) };
     SW_REQUIRE_TRUE( AssetIndex::move( "common/data/old.xml", "common/data/new.xml" ) );
     AssetIndex::record( created, "common/data/created.xml" );
 
-    vector<AssetIndexLayer> listRebuilt = listBase;
-    listRebuilt.push_back( AssetIndexTestUtil::makeLayer( "mod", {
+    vector<AssetIndexLayer> rebuiltList = bases;
+    rebuiltList.push_back( AssetIndexTestUtil::makeLayer( "mod", {
                                                                      { modded, "mods/a/x.xml" }
     } ) );
-    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( listRebuilt ) ) );
+    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( rebuiltList ) ) );
     SW_EXPECT_EQUAL( string( "common/data/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
     SW_EXPECT_FALSE( AssetIndex::resolveGUID( "common/data/old.xml" ).has_value() );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/created.xml" ) == created );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "mods/a/x.xml" ) == modded );
 
     // 한 번 더 다시 지어도(모드 해제) 편집 기록이 새 표로 넘어가 남는다.
-    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( listBase ) ) );
+    (void)AssetIndex::installRebuilt( std::move( *AssetIndex::merge( bases ) ) );
     SW_EXPECT_EQUAL( string( "common/data/new.xml" ), AssetIndex::resolve( moved ).value_or( string{} ) );
     SW_EXPECT_TRUE( AssetIndex::resolveGUID( "common/data/created.xml" ) == created );
     SW_EXPECT_FALSE( AssetIndex::resolveGUID( "mods/a/x.xml" ).has_value() );
@@ -252,7 +252,7 @@ SW_TEST_CASE( AssetIndexTest, IdentityRedirectsFollowOnlyMissingAssets )
                                                         { kept,  "common/kept.xml"},
                                                         {alive, "common/alive.xml"}
     } );
-    layer._listRedirect   = {
+    layer._redirects   = {
         AssetIdentityRedirect{ merged, between},
         AssetIdentityRedirect{between,    kept},
         AssetIdentityRedirect{  alive,    kept}
@@ -268,7 +268,7 @@ SW_TEST_CASE( AssetIndexTest, IdentityRedirectsFollowOnlyMissingAssets )
     SW_EXPECT_TRUE( target->_guid == kept );
 
     AssetIndexLayer loop = Util::makeLayer( "loop", {} );
-    loop._listRedirect   = {
+    loop._redirects   = {
         AssetIdentityRedirect{ merged, between},
         AssetIdentityRedirect{between,  merged}
     };
@@ -286,14 +286,14 @@ SW_TEST_CASE( AssetIndexTest, RepeatedOrSelfRedirectInOneLayerIsAnError )
     const AssetGUID other = Util::makeGUID( "0000000000000000000000000000fd03" );
 
     AssetIndexLayer repeated = Util::makeLayer( "repeated", {} );
-    repeated._listRedirect   = {
+    repeated._redirects   = {
         AssetIdentityRedirect{ from, first },
         AssetIdentityRedirect{ from, other }
     };
     SW_EXPECT_FALSE( AssetIndex::merge( vector<AssetIndexLayer>{ repeated } ).has_value() );
 
     AssetIndexLayer self = Util::makeLayer( "self", {} );
-    self._listRedirect   = { AssetIdentityRedirect{ from, from } };
+    self._redirects   = { AssetIdentityRedirect{ from, from } };
     SW_EXPECT_FALSE( AssetIndex::merge( vector<AssetIndexLayer>{ self } ).has_value() );
 }
 
@@ -304,12 +304,12 @@ SW_TEST_CASE( AssetIndexTest, MoveOntoAnotherAssetIsRefused )
 {
     const AssetGUID         moved    = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e1" );
     const AssetGUID         occupant = AssetIndexTestUtil::makeGUID( "000000000000000000000000000000e2" );
-    vector<AssetIndexLayer> listLayer;
-    listLayer.push_back( AssetIndexTestUtil::makeLayer( "one", {
+    vector<AssetIndexLayer> layers;
+    layers.push_back( AssetIndexTestUtil::makeLayer( "one", {
                                                                    {    moved,   "common/data/a.xml" },
                                                                    { occupant, "common/data/b.xml" }
     } ) );
-    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( layers ) ) };
 
     SW_EXPECT_LOG( "AssetIndex.MoveOntoOtherAsset" );
     SW_EXPECT_FALSE( AssetIndex::move( "common/data/a.xml", "common/data/b.xml" ) );

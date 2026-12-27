@@ -93,7 +93,7 @@ namespace sw
         int32              _bounceLeft; ///< 남은 튕김 수
         /// 꿰뚫은 대상(겹침 없음). 쓰는 쪽의 `sweep` 은 `hasHit` 인 대상을 건너뛴다 — "방금 하나" 만 기억하면 겹친 두 대상을 번갈아 다시 맞힌다(G-10).
         /// 언리얼 GAS 타깃 데이터의 "이미 맞힌 액터" 목록(`TArray`)과 같은 자리 — 상한이 없어 관통 수가 커도 먼저 맞힌 것을 잊지 않는다. 꿰뚫지 않는 탄은 비어 있어 할당이 없다.
-        vector<ProjectileTargetID> _listHitTarget;
+        vector<ProjectileTargetID> _hitTargets;
         uint8                      _bAlive     : 1;
         uint8                      _bReflected : 1; ///< 되받아친 탄이다
         uint8                      _bStuck     : 1; ///< 박혀 있다(움직이지 않고 맞지 않는다)
@@ -243,10 +243,10 @@ namespace sw
          * @return 이번 걸음에 생긴 일입니다. 버퍼는 시뮬레이션이 들고 다음 `step` 까지 유효합니다 — 걸음마다 쓰는 쪽이 칸을 두고 비우던 것을 한 곳으로 모았다. 쓰지 않으면 받지 않아도 된다.
          */
         const vector<ProjectileEvent>& step( float32 deltaTime, const IProjectileWorld& world );
-        /** @brief @p center 에서 @p radius 안의 박힌 탄을 거둬 @p outListProjectile 에 담고 뺍니다(회수). 거둔 수를 돌려줍니다. */
-        uint32 takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outListProjectile );
+        /** @brief @p center 에서 @p radius 안의 박힌 탄을 거둬 @p outProjectiles 에 담고 뺍니다(회수). 거둔 수를 돌려줍니다. */
+        uint32 takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outProjectiles );
         /** @brief `takeStuck` 의 짝 — 날아가는(박히지 않은) 탄을 많아야 @p maxCount 개 거둡니다(붙잡기). */
-        uint32 takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile );
+        uint32 takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outProjectiles );
         /** @brief 날아가는 탄을 모두 @p delta 만큼 옮깁니다 — 월드 원점이 옮겨질 때 씬 자리로 도는 쪽이 부른다(`Component::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );
         /** @brief 쓰는 쪽이 끝낸 탄(`_bAlive` 거짓)을 뺍니다. */
@@ -254,9 +254,9 @@ namespace sw
         /** @brief 모든 탄을 지웁니다. id 는 이어서 셉니다(지운 탄과 새 탄이 겹치지 않게). */
         void clear();
 
-        const vector<ProjectileState>& getProjectiles() const { return _listProjectile; }
+        const vector<ProjectileState>& getProjectiles() const { return _projectileList; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
-        vector<ProjectileState>& getMutableProjectiles() { return _listProjectile; }
+        vector<ProjectileState>& getMutableProjectiles() { return _projectileList; }
         uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**
@@ -271,8 +271,8 @@ namespace sw
         void limitStuck( uint32 maxStuck );
 
     private:
-        vector<ProjectileState> _listProjectile;
-        vector<ProjectileEvent> _listEventScratch; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
+        vector<ProjectileState> _projectileList;
+        vector<ProjectileEvent> _eventScratchList; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
         float3                  _planeNormal;
         IDAllocator<uint32>     _projectileIDAllocator;
     };

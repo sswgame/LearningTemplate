@@ -70,9 +70,9 @@ namespace sw
         static void fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
         /** @brief 읽기 칸에 쓰기 칸(월드 플래그 · 평판)을 더합니다. 게임 스레드에서 부릅니다. */
         static void fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
-        /** @brief `;` 로 나눈 동작 글을 @p outListCall 에 읽습니다. 틀린 글은 오류를 남기고 건너뜁니다. */
-        static void compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall );
+        /** @brief `;` 로 나눈 동작 글을 @p outCalls 에 읽습니다. 틀린 글은 오류를 남기고 건너뜁니다. */
+        static void compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outCalls );
         /** @brief @p player 를 대상 · 출처로 동작을 차례대로 부릅니다. 게임 스레드, 틱 밖. */
-        static void invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall );
+        static void invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& calls );
     };
 } // namespace sw

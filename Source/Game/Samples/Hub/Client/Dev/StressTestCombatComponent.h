@@ -44,8 +44,8 @@ namespace sw
         /** @brief 래그돌을 가진 걷는 스켈레톤 적 하나를 @p position 에 스폰합니다. `-gv_stressTestRagdolls` 군중도 이 함수를 씁니다. 에셋 경로는 @p settings 의 `_combat*` 값입니다. */
         static GameObject* spawnEnemy( GameObjectManager& objects, const StressTestSceneSettings& settings, const hashed_string& name, const float3& position );
 
-        /** @brief 바닥, 적, 칼, 연출 오브젝트를 씬에 스폰합니다. 에셋 경로의 원본은 벤치 설정(`bench_scene.xml` 의 `_combat*`)입니다. 스폰한 오브젝트의 핸들은 @p outListObject 뒤에 추가합니다. */
-        static void spawnScene( Scene& scene, const StressTestSceneSettings& settings, vector<GameObjectHandle>& outListObject );
+        /** @brief 바닥, 적, 칼, 연출 오브젝트를 씬에 스폰합니다. 에셋 경로의 원본은 벤치 설정(`bench_scene.xml` 의 `_combat*`)입니다. 스폰한 오브젝트의 핸들은 @p outObjects 뒤에 추가합니다. */
+        static void spawnScene( Scene& scene, const StressTestSceneSettings& settings, vector<GameObjectHandle>& outObjects );
 
     private:
         /** @brief 적의 오른손 소켓 변환(적 루트 기준)을 칼의 부착 정보에 넘깁니다. */

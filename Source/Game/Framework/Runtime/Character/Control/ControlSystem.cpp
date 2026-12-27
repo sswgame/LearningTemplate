@@ -64,16 +64,16 @@ namespace sw
 
     ControlSystem::ControlSystem()
         : _history{}
-        , _listAutoPossessPawn{}
-        , _listQueuedPossess{}
+        , _autoPossessPawns{}
+        , _queuedPossesses{}
         , _pInputOverride{ nullptr }
         , _pReplayRecorder{ nullptr }
         , _pPlaybackHistory{ nullptr }
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
-        , _listTickObject{}
-        , _listPendingCommandByte{}
+        , _tickObjects{}
+        , _pendingCommandBytes{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _tickHolderCount{ 0 }
@@ -99,9 +99,9 @@ namespace sw
         return manager.findFrameSystem<ControlSystem>();
     }
 
-    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outListObject )
+    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<GameObjectHash>& outObjects )
     {
-        GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
+        GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outObjects );
     }
 
     uint64 ControlSystem::computeStateHash( const GameObjectManager& manager )
@@ -214,7 +214,7 @@ namespace sw
         if ( bRecording && _bRecording == SW_FALSE )
         {
             _history.initialize( capacityTicks );
-            _listPendingCommandByte.clear();
+            _pendingCommandBytes.clear();
             _bCommandTrackOpen = SW_FALSE;
         }
         _bRecording = bRecording ? SW_TRUE : SW_FALSE;
@@ -250,14 +250,14 @@ namespace sw
 
     void ControlSystem::queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn )
     {
-        QueuedPossess& queued = _listQueuedPossess.emplace_back();
+        QueuedPossess& queued = _queuedPossesses.emplace_back();
         queued._controller    = controller;
         queued._pawn          = pawn;
     }
 
     void ControlSystem::cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn )
     {
-        VectorUtil::removeIf( _listQueuedPossess, [&releasingController, &pawn]( const QueuedPossess& queued )
+        VectorUtil::removeIf( _queuedPossesses, [&releasingController, &pawn]( const QueuedPossess& queued )
         { return queued._pawn == pawn || ( queued._pawn.isValid() == false && queued._controller == releasingController ); } );
     }
 
@@ -288,14 +288,14 @@ namespace sw
         const bool bReplayTick = _pReplayRecorder != nullptr;
         if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
-            GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
-            _tickStateHash = GameObjectHash::fold( _listTickObject );
+            GameObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _tickObjects );
+            _tickStateHash = GameObjectHash::fold( _tickObjects );
             if ( bReplayTick )
             {
                 _pReplayRecorder->recordStateHash( _tickStateHash );
                 // 오브젝트 요약은 갈림 진단용이라 배포 기록에 싣지 않는다(오브젝트 78 개면 틱당 약 620 바이트).
                 if constexpr ( build::kShipping == false )
-                    _pReplayRecorder->recordObjectHashes( _listTickObject );
+                    _pReplayRecorder->recordObjectHashes( _tickObjects );
             }
         }
         applyQueuedPossess( manager );
@@ -371,9 +371,9 @@ namespace sw
     void ControlSystem::applyQueuedPossess( GameObjectManager& manager )
     {
         // NOLINTNEXTLINE(modernize-loop-convert): 빙의 · 놓기가 `queuePossess` 를 다시 부르면 목록이 자란다 — 사본을 꺼내 자리 번호로 돈다
-        for ( size_t queuedIndex = 0; queuedIndex < _listQueuedPossess.size(); ++queuedIndex )
+        for ( size_t queuedIndex = 0; queuedIndex < _queuedPossesses.size(); ++queuedIndex )
         {
-            const QueuedPossess  queued      = _listQueuedPossess[queuedIndex];
+            const QueuedPossess  queued      = _queuedPossesses[queuedIndex];
             ControllerComponent* pController = manager.resolveComponent( queued._controller );
             if ( pController == nullptr )
                 continue;
@@ -383,7 +383,7 @@ namespace sw
             else
                 pController->unpossess();
         }
-        _listQueuedPossess.clear();
+        _queuedPossesses.clear();
     }
 
     void ControlSystem::recordIntents( GameObjectManager& manager )
@@ -398,7 +398,7 @@ namespace sw
         if ( _bCommandTrackOpen == SW_FALSE )
             return;
         ControlIntent commands{};
-        commands._listCommandByte.swap( _listPendingCommandByte );
+        commands._commandBytes.swap( _pendingCommandBytes );
         _history.record( _tick, ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
     }
 
@@ -423,16 +423,16 @@ namespace sw
         }
         entry.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
         entry.writeBlob( command.getBytes().data(), command.getByteCount() );
-        const size_t total = pControl->_listPendingCommandByte.size() + static_cast<size_t>( entry.getByteCount() );
+        const size_t total = pControl->_pendingCommandBytes.size() + static_cast<size_t>( entry.getByteCount() );
         if ( total > static_cast<size_t>( ControlIntent::kMaxCommandBytes ) )
         {
             // 싣지 못한 명령을 적용하면 재생이 이 틱부터 갈린다. 상태를 바꾸지 않게 거절한다.
             SW_LOG_ERROR_ID( "ControlSystem.CommandTickFull", "'%#' refused a game state command: tick %# already holds %# command bytes (limit %#)", target.getName().c_str(), pControl->_tick,
-                             pControl->_listPendingCommandByte.size(), ControlIntent::kMaxCommandBytes );
+                             pControl->_pendingCommandBytes.size(), ControlIntent::kMaxCommandBytes );
             return false;
         }
         const uint8* const pEntry = entry.getBytes().data();
-        pControl->_listPendingCommandByte.insert( pControl->_listPendingCommandByte.end(), pEntry, pEntry + entry.getByteCount() );
+        pControl->_pendingCommandBytes.insert( pControl->_pendingCommandBytes.end(), pEntry, pEntry + entry.getByteCount() );
         pControl->_bCommandTrackOpen = SW_TRUE;
         return true;
     }
@@ -483,23 +483,23 @@ namespace sw
         // 플레이 전(에디터)에는 쥐지 않는다 — 시작한 뒤 첫 프레임에 쥔다.
         if ( manager.hasBegunPlay() == false )
             return;
-        _listAutoPossessPawn.clear();
+        _autoPossessPawns.clear();
         for ( PawnComponent* pPawn : manager.getComponentRegistry().getAll<PawnComponent>() )
         {
             // 꺼진 폰(풀에서 쉬는 인스턴스)은 켜질 때까지 쥐지 않는다 — 시도한 것으로 적지 않는다.
             const bool bWantsController = pPawn != nullptr && pPawn->getAutoPossess() != PawnAutoPossess::None && pPawn->_bAutoPossessDone == SW_FALSE &&
                                           pPawn->getOwner().isActiveInHierarchy();
             if ( bWantsController )
-                _listAutoPossessPawn.push_back( TComponentHandle<PawnComponent>{ pPawn } );
+                _autoPossessPawns.push_back( TComponentHandle<PawnComponent>{ pPawn } );
         }
         // 조종자를 세우면 레지스트리가 바뀐다 — 다 모은 뒤에 세운다.
-        for ( const TComponentHandle<PawnComponent>& handle : _listAutoPossessPawn )
+        for ( const TComponentHandle<PawnComponent>& handle : _autoPossessPawns )
         {
             PawnComponent* pPawn = manager.resolveComponent( handle );
             if ( pPawn != nullptr )
                 autoPossessPawn( manager, *pPawn );
         }
-        _listAutoPossessPawn.clear();
+        _autoPossessPawns.clear();
     }
 
     void ControlSystem::autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn )

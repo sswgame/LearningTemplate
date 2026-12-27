@@ -46,26 +46,26 @@ namespace sw
             static constexpr int32           kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
             static constexpr Duration        kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
 
-            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outbResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outbResolved )
+            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p bOutResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& bOutResolved )
             {
                 const optional<int32> slot = pawn.findButton( name );
                 if ( slot.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.ButtonNotPawnButton", "[Voxel] %# button '%#' is not in the pawn's button list", pRole, name.c_str() );
-                    outbResolved = false;
+                    bOutResolved = false;
                 }
                 return slot;
             }
 
-            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p outbKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& outbKnown )
+            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p bOutKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& bOutKnown )
             {
                 const optional<VoxelBlockIndex> index = catalog.findBlockIndex( blockID );
                 if ( index.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.BlockNotBlockCatalog", "[Voxel] block '%#' is not in the block catalog", blockID.c_str() );
-                    outbKnown = false;
+                    bOutKnown = false;
                 }
                 return index;
             }
@@ -86,7 +86,7 @@ namespace sw
         , _pRecipes{}
         , _pNeeds{}
         , _target{}
-        , _listPendingEdit{}
+        , _pendingEdits{}
         , _blueprint{}
         , _soundQueue{}
         , _restore{}
@@ -157,7 +157,7 @@ namespace sw
         if ( bRestored == false )
             return;
         // 앞 판에서 쌓은 편집을 플러시가 읽은 판에 쓰지 않게 한다. 다시 지은 인스턴스(처음 값)와 같다.
-        _listPendingEdit.clear();
+        _pendingEdits.clear();
         _pendingHit      = 0;
         _cartRequest     = CartRequest::None;
         _cartDrive       = float3{};
@@ -253,7 +253,7 @@ namespace sw
         const optional<VoxelBlockIndex> toggled = _bHasTarget == SW_TRUE ? VoxelSignal::findToggled( *pCatalog, _target._blockIndex ) : nullopt;
         if ( toggled.has_value() && pPawn->wasButtonTriggered( _intentSlots._place ) )
         {
-            _listPendingEdit.push_back( BlockEdit{ _target._block, *toggled } );
+            _pendingEdits.push_back( BlockEdit{ _target._block, *toggled } );
             _soundQueue.queueEvent( _placeSound );
         }
         const bool bPressedUse = toggled.has_value() == false && pPawn->wasButtonTriggered( _intentSlots._place );
@@ -266,7 +266,7 @@ namespace sw
         if ( bPlaceDue && bTaken == false )
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
-        const bool bPendingChange = _listPendingEdit.empty() == false || _bSleepRequested == SW_TRUE;
+        const bool bPendingChange = _pendingEdits.empty() == false || _bSleepRequested == SW_TRUE;
         const bool bPendingAction = _pendingHit != 0 || _cartRequest != CartRequest::None;
         const bool bPendingOutput = _soundQueue.isEmpty() == false || bPendingAction;
         if ( bPendingChange || bPendingOutput )
@@ -323,14 +323,14 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.HotbarScrollAnalogNot", "[Voxel] hotbar scroll analog '%#' is not in the pawn's analog list", _hotbarScrollAnalog.c_str() );
             bResolved = false;
         }
-        if ( _listSlotButton.size() != static_cast<size_t>( VoxelSurvivalState::kHotbarSlotCount ) )
+        if ( _slotButtons.size() != static_cast<size_t>( VoxelSurvivalState::kHotbarSlotCount ) )
         {
-            SW_LOG_ERROR_ID( "VoxelPlayer.PlayerNeedsSlotButtons", "[Voxel] the player needs %# slot buttons, has %#", VoxelSurvivalState::kHotbarSlotCount, static_cast<uint32>( _listSlotButton.size() ) );
+            SW_LOG_ERROR_ID( "VoxelPlayer.PlayerNeedsSlotButtons", "[Voxel] the player needs %# slot buttons, has %#", VoxelSurvivalState::kHotbarSlotCount, static_cast<uint32>( _slotButtons.size() ) );
             return false;
         }
         for ( int32 slotIndex = 0; slotIndex < VoxelSurvivalState::kHotbarSlotCount; ++slotIndex )
         {
-            _intentSlots._arrSlot[slotIndex] = VoxelPlayerComponentInternal::resolveButton( pawn, _listSlotButton[static_cast<size_t>( slotIndex )], "hotbar slot", bResolved );
+            _intentSlots._slots[slotIndex] = VoxelPlayerComponentInternal::resolveButton( pawn, _slotButtons[static_cast<size_t>( slotIndex )], "hotbar slot", bResolved );
         }
         return bResolved;
     }
@@ -346,7 +346,7 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#', recipe catalog '%#' or need catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path(), _needCatalog.path() );
             return false;
         }
-        bool bKnown = _pItems->validateStatNames( VoxelItemStat::kArrName );
+        bool bKnown = _pItems->validateStatNames( VoxelItemStat::kNames );
         for ( const hashed_string needID : { hashed_string( VoxelSurvivalState::kHealthNeed ), hashed_string( VoxelSurvivalState::kHungerNeed ) } )
         {
             if ( _pNeeds->findNeed( needID ) == nullptr )
@@ -368,7 +368,7 @@ namespace sw
             }
         }
         _survival.initialize( *_pItems, *_pRecipes, *_pNeeds );
-        for ( const CatalogKey<ItemDef>& itemID : _listStartItem )
+        for ( const CatalogKey<ItemDef>& itemID : _startItems )
         {
             if ( _pItems->find( itemID.key() ) == nullptr )
             {
@@ -415,24 +415,24 @@ namespace sw
         _soundQueue.queueEvent( _placeSound );
     }
 
-    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace )
+    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& bOutJump, bool& bOutSprint, bool& bOutBreak, bool& bOutPlace )
     {
         // 이동 축은 조종 요(yaw)를 기준으로 합니다. 1인칭 카메라가 앞쪽 그룹에서 같은 조종 회전으로 시점을 정해 두었습니다. 위아래 축은 쓰지 않으며, 물에서는 점프가 헤엄이 됩니다.
         const ControlIntent& intent = pawn.getIntent();
         const float3         move   = intent.computeWorldMove();
         outWish                     = float3{ move._x, 0.0f, move._z };
-        outbJump                    = pawn.isButtonDown( _intentSlots._jump );
-        outbSprint                  = pawn.isButtonDown( _intentSlots._sprint );
-        outbBreak                   = pawn.isButtonDown( _intentSlots._break );
-        outbPlace                   = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
+        bOutJump                    = pawn.isButtonDown( _intentSlots._jump );
+        bOutSprint                  = pawn.isButtonDown( _intentSlots._sprint );
+        bOutBreak                   = pawn.isButtonDown( _intentSlots._break );
+        bOutPlace                   = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
 
         const int32 previousSlot = _survival.getSelectedIndex();
         for ( int32 slotIndex = 0; slotIndex < VoxelSurvivalState::kHotbarSlotCount; ++slotIndex )
         {
-            if ( pawn.wasButtonTriggered( _intentSlots._arrSlot[slotIndex] ) )
+            if ( pawn.wasButtonTriggered( _intentSlots._slots[slotIndex] ) )
                 _survival.select( slotIndex );
         }
-        const float32 scroll = _intentSlots._hotbarScroll.has_value() ? intent._arrAnalog[*_intentSlots._hotbarScroll] : 0.0f;
+        const float32 scroll = _intentSlots._hotbarScroll.has_value() ? intent._analogArray[*_intentSlots._hotbarScroll] : 0.0f;
         if ( scroll != 0.0f )
             _survival.selectRelative( scroll > 0.0f ? -1 : 1 );
         if ( previousSlot != _survival.getSelectedIndex() )
@@ -468,7 +468,7 @@ namespace sw
             return;
 
         // 월드는 틱이 끝난 뒤 디렉터가 바꿉니다. 여기서는 손에 든 블록과 개수만 바로 바꿉니다.
-        _listPendingEdit.push_back( BlockEdit{ _target._block, kVoxelAirBlock } );
+        _pendingEdits.push_back( BlockEdit{ _target._block, kVoxelAirBlock } );
         _soundQueue.queueEvent( _breakSound );
         ++_brokenCount;
         _breakProgress = 0.0f;
@@ -494,7 +494,7 @@ namespace sw
             return; // 블록이 아닌 아이템(도구 · 음식 · 재료)은 놓지 않는다
         if ( _bCreative == false && _survival.consumeSelected() == false )
             return;
-        _listPendingEdit.push_back( BlockEdit{ cell, *block } );
+        _pendingEdits.push_back( BlockEdit{ cell, *block } );
         _soundQueue.queueEvent( _placeSound );
         ++_placedCount;
     }
@@ -687,7 +687,7 @@ namespace sw
             const VoxelCoord coord = _target._previous + cell._offset;
             if ( world.isInside( coord._x, coord._y, coord._z ) == false || _body.overlapsBlock( coord ) )
                 continue;
-            _listPendingEdit.push_back( BlockEdit{ coord, cell._block } );
+            _pendingEdits.push_back( BlockEdit{ coord, cell._block } );
             ++_placedCount;
         }
     }
@@ -710,12 +710,12 @@ namespace sw
         _bFlushScheduled                   = SW_FALSE;
         const GameObjectManager* pManager  = findManager();
         VoxelGameModeComponent*  pGameMode = pManager != nullptr ? findMutableGameMode<VoxelGameModeComponent>( *pManager ) : nullptr;
-        for ( const BlockEdit& edit : _listPendingEdit )
+        for ( const BlockEdit& edit : _pendingEdits )
         {
             if ( pGameMode != nullptr )
                 (void)pGameMode->applyBlockEdit( edit._coord, edit._block ); // 월드 밖의 좌표는 앞에서 이미 걸러졌습니다.
         }
-        _listPendingEdit.clear();
+        _pendingEdits.clear();
         if ( _pendingHit != 0 && pGameMode != nullptr )
             pGameMode->applyMobHit( _pendingHit, _pendingHitDamage );
         _pendingHit = 0;

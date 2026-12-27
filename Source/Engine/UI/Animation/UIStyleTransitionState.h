@@ -36,7 +36,7 @@ namespace sw
             Duration     _delay{}; ///< 시작을 늦추는 시간입니다.
         };
 
-        vector<Entry> _listEntry{}; ///< 필드마다 하나입니다(필드 순서).
+        vector<Entry> _entryList{}; ///< 필드마다 하나입니다(필드 순서).
 
         /** @brief 필드 @p field 의 항목입니다. 없으면 nullptr 입니다. */
         const Entry* findEntry( UIStyleField field ) const;
@@ -55,8 +55,8 @@ namespace sw
     {
         struct Channel
         {
-            float32      _arrFrom[WidgetStyle::kComponentCount]{};
-            float32      _arrTo[WidgetStyle::kComponentCount]{};
+            float32      _fromArray[WidgetStyle::kComponentCount]{};
+            float32      _toArray[WidgetStyle::kComponentCount]{};
             float32      _elapsed{ 0.0f };
             Duration     _duration{};
             Duration     _delay{}; ///< 이 시간이 지나야 보간이 시작합니다(`_elapsed` 가 지연 + 길이에 닿으면 끝).
@@ -65,7 +65,7 @@ namespace sw
         };
 
         UIComputedStyle _shown{};       ///< 위젯이 읽는 값입니다(`Widget::getComputedStyle`).
-        vector<Channel> _listChannel{}; ///< 진행 중인 필드입니다.
+        vector<Channel> _channelList{}; ///< 진행 중인 필드입니다.
 
         // 스타일 순회가 부르는 전환 시작과, 애니메이션 단계가 부르는 진행을 담당합니다.
         // 시작 규칙은 CSS 와 같다. 새 계산된 스타일의 `_transition` 이 그 필드를 적었고, 기존 스타일과 새 스타일이 모두 그 필드를 정했으면 지금 보이는 값에서 새 값으로 보간한다

@@ -22,7 +22,7 @@ namespace
 {
     struct DelegateBenchInternal
     {
-        static constexpr uint32 kArrListenerCount[] = { 10, 100, 1000 };
+        static constexpr uint32 kListenerCounts[] = { 10, 100, 1000 };
         static constexpr uint32 kTotalCallCount     = 4000000; ///< 구독 수마다 리스너를 이만큼 부른다(방송 수 = 이것 / 구독 수)
         static constexpr uint32 kTotalReleaseCount  = 100000;  ///< 구독 수마다 이만큼 걸고 푼다(되풀이 수 = 이것 / 구독 수)
 
@@ -30,14 +30,14 @@ namespace
         template <typename TMulticast>
         static vector<Subscription> addListeners( TMulticast& multicast, uint32 listenerCount, uint64& sum )
         {
-            vector<Subscription> listSubscription;
-            listSubscription.reserve( listenerCount );
+            vector<Subscription> subscriptions;
+            subscriptions.reserve( listenerCount );
             for ( uint32 index = 0; index < listenerCount; ++index )
             {
-                listSubscription.push_back( multicast.add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [&sum]( uint32 value )
+                subscriptions.push_back( multicast.add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [&sum]( uint32 value )
                 { sum += value; } ) ) );
             }
-            return listSubscription;
+            return subscriptions;
         }
 
         /**
@@ -52,10 +52,10 @@ namespace
             for ( uint32 round = 0; round < roundCount; ++round )
             {
                 TMulticast           multicast;
-                vector<Subscription> listSubscription = addListeners( multicast, listenerCount, sum );
+                vector<Subscription> subscriptions = addListeners( multicast, listenerCount, sum );
                 multicast.broadcast( 1u );
                 const Stopwatch watch;
-                for ( Subscription& subscription : listSubscription )
+                for ( Subscription& subscription : subscriptions )
                 {
                     subscription.reset();
                     if ( bBroadcastBetween )
@@ -69,7 +69,7 @@ namespace
         template <typename TMulticast>
         static void measureMulticast( const utf8* pName )
         {
-            for ( const uint32 listenerCount : kArrListenerCount )
+            for ( const uint32 listenerCount : kListenerCounts )
             {
                 uint64 sum            = 0;
                 int64  addNanos       = 0;
@@ -77,7 +77,7 @@ namespace
                 {
                     TMulticast                 multicast;
                     const Stopwatch            addWatch;
-                    const vector<Subscription> listSubscription = addListeners( multicast, listenerCount, sum );
+                    const vector<Subscription> subscriptions = addListeners( multicast, listenerCount, sum );
                     addNanos                                    = addWatch.getElapsed().toNanoseconds() / static_cast<int64>( listenerCount );
 
                     const uint32    broadcastCount = kTotalCallCount / listenerCount;

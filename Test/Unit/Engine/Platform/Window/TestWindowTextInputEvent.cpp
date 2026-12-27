@@ -81,9 +81,9 @@ namespace
         template <typename TCall>
         void callConnection( TCall&& call )
         {
-            vector<AndroidTextAction> listAction;
-            call( _connection, listAction );
-            queueTextActions( listAction );
+            vector<AndroidTextAction> actions;
+            call( _connection, actions );
+            queueTextActions( actions );
         }
 
     protected:
@@ -97,10 +97,10 @@ namespace
     struct WindowTextInputTestUtil
     {
         InputSubsystem* _pInput{ nullptr };
-        vector<string>  _listComposition;
+        vector<string>  _compositions;
         string          _committed;
         uint32          _commitCount{ 0 };
-        vector<Key>     _listKeyDown; ///< 콜백 창이 낸 키(Android 키 번호를 실제 키 표로 옮긴 것)
+        vector<Key>     _keyDownList; ///< 콜백 창이 낸 키(Android 키 번호를 실제 키 표로 옮긴 것)
 
         bool onWindowMessage( const NativeWindowEvent& event )
         {
@@ -108,13 +108,13 @@ namespace
             {
                 const PlatformInputEvent& input = *reinterpret_cast<const PlatformInputEvent*>( event._lParam );
                 if ( input._type == PlatformInputType::KeyDown )
-                    _listKeyDown.push_back( InputKeyTable::mapAndroidKeyCode( input._keyCode ) );
+                    _keyDownList.push_back( InputKeyTable::mapAndroidKeyCode( input._keyCode ) );
             }
             if ( event._message == NativeWindowEvent::kMessageTextInput )
                 _pInput->postWindowTextInput( *reinterpret_cast<const WindowTextInputEvent*>( event._lParam ) );
             return false;
         }
-        void onComposition( string_view text ) { _listComposition.emplace_back( text ); }
+        void onComposition( string_view text ) { _compositions.emplace_back( text ); }
         void onCommit( string_view text )
         {
             _committed += text;
@@ -228,10 +228,10 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
-    SW_REQUIRE_EQUAL( size_t{ 4 }, util._listComposition.size() );
-    SW_EXPECT_TRUE( util._listComposition[0] == "\xE3\x85\x8E" );
-    SW_EXPECT_TRUE( util._listComposition[2] == "\xED\x95\x9C" );
-    SW_EXPECT_TRUE( util._listComposition[3].empty() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, util._compositions.size() );
+    SW_EXPECT_TRUE( util._compositions[0] == "\xE3\x85\x8E" );
+    SW_EXPECT_TRUE( util._compositions[2] == "\xED\x95\x9C" );
+    SW_EXPECT_TRUE( util._compositions[3].empty() );
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
     // 포커스가 게임이면 UI 콜백은 받지 않는다.
@@ -298,9 +298,9 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
-    SW_REQUIRE_EQUAL( size_t{ 2 }, util._listComposition.size() );
-    SW_EXPECT_TRUE( util._listComposition[0] == longText );
-    SW_EXPECT_TRUE( util._listComposition[1].empty() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, util._compositions.size() );
+    SW_EXPECT_TRUE( util._compositions[0] == longText );
+    SW_EXPECT_TRUE( util._compositions[1].empty() );
 
     input.shutdown();
 }
@@ -325,39 +325,39 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 
     using Connection = AndroidInputConnectionState;
     using ActionList = vector<AndroidTextAction>;
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.setComposingText( "\xE3\x85\x8E", outListAction ); } ); // ㅎ
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.setComposingText( "\xED\x95\x9C", outListAction ); } ); // 한
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.setComposingText( "\xE3\x85\x8E", outActions ); } ); // ㅎ
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.setComposingText( "\xED\x95\x9C", outActions ); } ); // 한
     SW_EXPECT_TRUE( window.processMessages() );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, util._listComposition.size() );
-    SW_EXPECT_TRUE( util._listComposition[1] == "\xED\x95\x9C" );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, util._compositions.size() );
+    SW_EXPECT_TRUE( util._compositions[1] == "\xED\x95\x9C" );
     SW_EXPECT_TRUE( util._committed.empty() );
 
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.commitText( "\xED\x95\x9C", outListAction ); } );
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.deleteSurroundingText( 1, 0, outListAction ); } );
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.commitText( "\xED\x95\x9C", outActions ); } );
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.deleteSurroundingText( 1, 0, outActions ); } );
     SW_EXPECT_TRUE( window.processMessages() );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, util._listComposition.size() );
-    SW_EXPECT_TRUE( util._listComposition[2].empty() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, util._listKeyDown.size() );
-    SW_EXPECT_TRUE( util._listKeyDown[0] == Key::Backspace );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, util._compositions.size() );
+    SW_EXPECT_TRUE( util._compositions[2].empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, util._keyDownList.size() );
+    SW_EXPECT_TRUE( util._keyDownList[0] == Key::Backspace );
 
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.setComposingText( "\xEA\xB0\x80", outListAction ); } ); // 가
-    window.callConnection( []( Connection& connection, ActionList& outListAction )
-    { connection.cancelComposition( outListAction ); } );
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.setComposingText( "\xEA\xB0\x80", outActions ); } ); // 가
+    window.callConnection( []( Connection& connection, ActionList& outActions )
+    { connection.cancelComposition( outActions ); } );
     SW_EXPECT_TRUE( window.processMessages() );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
-    SW_REQUIRE_EQUAL( size_t{ 5 }, util._listComposition.size() );
-    SW_EXPECT_TRUE( util._listComposition[4].empty() );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, util._compositions.size() );
+    SW_EXPECT_TRUE( util._compositions[4].empty() );
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
     input.shutdown();

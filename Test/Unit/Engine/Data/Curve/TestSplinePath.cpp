@@ -67,13 +67,13 @@ SW_TEST_CASE( SplinePathTest, RefusesHugeTablesAndNonFiniteInput )
 
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
     Util::expectPoint( float3{}, path.evaluate( std::numeric_limits<float32>::quiet_NaN() ) ); // 처음으로 본다
-    vector<SplineSample> listSample;
-    path.sampleUniform( 1.0e-6f, listSample ); // 30 m ÷ 1 µm 는 상한을 넘는다
-    SW_EXPECT_TRUE( listSample.empty() );
-    path.sampleUniform( std::numeric_limits<float32>::quiet_NaN(), listSample );
-    SW_EXPECT_TRUE( listSample.empty() );
-    path.sampleUniform( 10.0f, listSample );
-    SW_EXPECT_EQUAL( size_t( 4 ), listSample.size() );
+    vector<SplineSample> samples;
+    path.sampleUniform( 1.0e-6f, samples ); // 30 m ÷ 1 µm 는 상한을 넘는다
+    SW_EXPECT_TRUE( samples.empty() );
+    path.sampleUniform( std::numeric_limits<float32>::quiet_NaN(), samples );
+    SW_EXPECT_TRUE( samples.empty() );
+    path.sampleUniform( 10.0f, samples );
+    SW_EXPECT_EQUAL( size_t( 4 ), samples.size() );
 }
 
 SW_TEST_CASE( SplinePathTest, LinearOpenClampsAndMeasuresTheLength )
@@ -132,30 +132,30 @@ SW_TEST_CASE( SplinePathTest, CatmullRomPassesThroughItsPoints )
 
 SW_TEST_CASE( SplinePathTest, BezierStartsAndEndsOnItsEndPoints )
 {
-    const vector<float3> listPoint{
+    const vector<float3> points{
         float3{ 0.0f, 0.0f, 0.0f},
         float3{ 0.0f, 0.0f, 5.0f},
         float3{10.0f, 0.0f, 5.0f},
         float3{10.0f, 0.0f, 0.0f}
     };
     SplinePath path;
-    SW_REQUIRE_TRUE( path.initialize( listPoint, SplineType::Bezier, false, 32 ) );
+    SW_REQUIRE_TRUE( path.initialize( points, SplineType::Bezier, false, 32 ) );
     SW_EXPECT_EQUAL( 1, path.getSegmentCount() );
-    Util::expectPoint( listPoint[0], path.evaluate( 0.0f ) );
-    Util::expectPoint( listPoint[3], path.evaluate( 1.0f ) );
+    Util::expectPoint( points[0], path.evaluate( 0.0f ) );
+    Util::expectPoint( points[3], path.evaluate( 1.0f ) );
     Util::expectPoint( float3{ 5.0f, 0.0f, 3.75f }, path.evaluate( 0.5f ) );
     Util::expectPoint( float3{ 0.0f, 0.0f, 15.0f }, path.evaluateDerivative( 0.0f ) ); // 3 * (p1 - p0)
     Util::expectPoint( float3{ 1.0f, 0.0f, 0.0f }, path.sampleAtFraction( 0.5f )._tangent );
 
     // 닫힌 베지어는 첫 끝점으로 돌아온다(3n 점)
-    const vector<float3> listClosed{
+    const vector<float3> closedList{
         float3{ 0.0f, 0.0f, 0.0f},
         float3{ 0.0f, 0.0f, 5.0f},
         float3{10.0f, 0.0f, 5.0f}
     };
     SplinePath closed;
-    SW_REQUIRE_TRUE( closed.initialize( listClosed, SplineType::Bezier, true, 16 ) );
-    Util::expectPoint( listClosed[0], closed.evaluate( 1.0f ) );
+    SW_REQUIRE_TRUE( closed.initialize( closedList, SplineType::Bezier, true, 16 ) );
+    Util::expectPoint( closedList[0], closed.evaluate( 1.0f ) );
 }
 
 SW_TEST_CASE( SplinePathTest, FindClosestProjectsOntoTheCurve )
@@ -182,22 +182,22 @@ SW_TEST_CASE( SplinePathTest, SampleUniformKeepsTheEndOfAnOpenCurveOnly )
 {
     SplinePath path;
     SW_REQUIRE_TRUE( path.initialize( Util::makeSquare(), SplineType::Linear, false, 4 ) );
-    vector<SplineSample> listSample;
-    path.sampleUniform( 7.0f, listSample );
-    SW_REQUIRE_EQUAL( size_t( 6 ), listSample.size() ); // 0 7 14 21 28 + 끝 30
-    SW_EXPECT_NEAR( 28.0f, listSample[4]._distance, 1.0e-3f );
-    SW_EXPECT_NEAR( 30.0f, listSample[5]._distance, 1.0e-3f );
+    vector<SplineSample> samples;
+    path.sampleUniform( 7.0f, samples );
+    SW_REQUIRE_EQUAL( size_t( 6 ), samples.size() ); // 0 7 14 21 28 + 끝 30
+    SW_EXPECT_NEAR( 28.0f, samples[4]._distance, 1.0e-3f );
+    SW_EXPECT_NEAR( 30.0f, samples[5]._distance, 1.0e-3f );
 
-    path.sampleUniform( 10.0f, listSample );
-    SW_EXPECT_EQUAL( size_t( 4 ), listSample.size() ); // 끝이 간격에 맞으면 겹쳐 넣지 않는다
+    path.sampleUniform( 10.0f, samples );
+    SW_EXPECT_EQUAL( size_t( 4 ), samples.size() ); // 끝이 간격에 맞으면 겹쳐 넣지 않는다
 
     SplinePath closed;
     SW_REQUIRE_TRUE( closed.initialize( Util::makeSquare(), SplineType::Linear, true, 2 ) );
-    closed.sampleUniform( 10.0f, listSample );
-    SW_EXPECT_EQUAL( size_t( 4 ), listSample.size() ); // 닫힌 곡선은 처음을 다시 넣지 않는다
+    closed.sampleUniform( 10.0f, samples );
+    SW_EXPECT_EQUAL( size_t( 4 ), samples.size() ); // 닫힌 곡선은 처음을 다시 넣지 않는다
 
-    closed.sampleUniform( 0.0f, listSample );
-    SW_EXPECT_TRUE( listSample.empty() );
+    closed.sampleUniform( 0.0f, samples );
+    SW_EXPECT_TRUE( samples.empty() );
 }
 
 // 모든 점이 같은 곡선은 길이가 0 이다. 나누기 0 이나 NaN 접선이 나오면 안 된다.
@@ -211,9 +211,9 @@ SW_TEST_CASE( SplinePathTest, DegenerateCurveStaysFinite )
     Util::expectPoint( point, sample._position );
     Util::expectPoint( float3{ 0.0f, 0.0f, 1.0f }, sample._tangent );
     Util::expectPoint( point, path.findClosest( float3{} )._position );
-    vector<SplineSample> listSample;
-    path.sampleUniform( 1.0f, listSample );
-    SW_EXPECT_TRUE( listSample.empty() );
+    vector<SplineSample> samples;
+    path.sampleUniform( 1.0f, samples );
+    SW_EXPECT_TRUE( samples.empty() );
 }
 
 SW_TEST_FILE_END()

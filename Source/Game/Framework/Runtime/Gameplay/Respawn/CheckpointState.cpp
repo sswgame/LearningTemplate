@@ -28,7 +28,7 @@ namespace sw
         const bool bBehindCurrent = pCurrent != nullptr && def._order <= pCurrent->_order;
         if ( _bForwardOnly == SW_TRUE && bBehindCurrent )
             return CheckpointActivation::Behind;
-        const optional<int32> activatedIndex = VectorUtil::findIndexBy<&CheckpointRecord::_id, int32>( _listActivated, def._id );
+        const optional<int32> activatedIndex = VectorUtil::findIndexBy<&CheckpointRecord::_id, int32>( _activatedList, def._id );
         if ( activatedIndex.has_value() )
         {
             if ( def._bReusable == false )
@@ -41,37 +41,37 @@ namespace sw
         record._position = position;
         record._yaw      = yaw;
         record._order    = def._order;
-        _listActivated.push_back( record );
-        _currentIndex = static_cast<int32>( _listActivated.size() ) - 1;
+        _activatedList.push_back( record );
+        _currentIndex = static_cast<int32>( _activatedList.size() ) - 1;
         return CheckpointActivation::Activated;
     }
 
     void CheckpointState::reset()
     {
-        _listActivated.clear();
+        _activatedList.clear();
         _currentIndex = constant::invalid_index::kInt32;
     }
 
     const CheckpointRecord* CheckpointState::getCurrent() const
     {
-        return VectorUtil::isValidIndex( _listActivated, _currentIndex ) ? &_listActivated[static_cast<size_t>( _currentIndex )] : nullptr;
+        return VectorUtil::isValidIndex( _activatedList, _currentIndex ) ? &_activatedList[static_cast<size_t>( _currentIndex )] : nullptr;
     }
 
     bool CheckpointState::isConsistent() const
     {
-        const int32 count = static_cast<int32>( _listActivated.size() );
+        const int32 count = static_cast<int32>( _activatedList.size() );
         // 켜면 늘 부활 지점이 생기므로 목록이 있는데 지금 자리가 없는 상태는 만들어지지 않는다.
         const bool bIndexInRange = constant::invalid_index::kInt32 <= _currentIndex && _currentIndex < count;
         if ( bIndexInRange == false || ( count > 0 ) != ( _currentIndex >= 0 ) )
             return false;
         for ( int32 index = 0; index < count; ++index )
         {
-            const CheckpointRecord& record = _listActivated[static_cast<size_t>( index )];
+            const CheckpointRecord& record = _activatedList[static_cast<size_t>( index )];
             if ( record._id.empty() )
                 return false;
             for ( int32 previous = 0; previous < index; ++previous )
             {
-                const CheckpointRecord& earlier     = _listActivated[static_cast<size_t>( previous )];
+                const CheckpointRecord& earlier     = _activatedList[static_cast<size_t>( previous )];
                 const bool              bOutOfOrder = _bForwardOnly == SW_TRUE && earlier._order >= record._order;
                 if ( earlier._id == record._id || bOutOfOrder )
                     return false;

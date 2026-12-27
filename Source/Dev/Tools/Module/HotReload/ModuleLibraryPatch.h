@@ -65,7 +65,7 @@ namespace sw
          * @brief PE32+ 라이브러리 @p bytes 의 @p table 에 적힌 DLL 이름을 순서대로 모읍니다.
          * @return PE32+ 로 읽었으면 true(표가 없으면 빈 목록). PE32+ 가 아니거나 잘렸으면 false 입니다.
          */
-        [[nodiscard]] static bool readImportDLLNames( const vector<uint8>& bytes, ImportTable table, vector<string>& outListDLLName );
+        [[nodiscard]] static bool readImportDLLNames( const vector<uint8>& bytes, ImportTable table, vector<string>& outDLLNames );
 
         /** @brief PE32+ 라이브러리 @p bytes 의 데이터 디렉터리에 @p table 이 있으면(RVA 가 0 이 아니면) true 입니다. 담긴 서술자 수와 무관합니다. */
         [[nodiscard]] static bool hasImportFolder( const vector<uint8>& bytes, ImportTable table );

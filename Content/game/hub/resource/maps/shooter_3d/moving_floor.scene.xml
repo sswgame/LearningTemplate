@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="3,8,-12"
 					                 _localRotation="0.5,0,0"
 					                 _localScale="1,1,1"
@@ -19,12 +19,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _localScale="1,1,1"
@@ -35,7 +35,7 @@
 					                    _material="None"
 					                    _mass="0"
 					                    _bTrigger="false">
-						<_listShape>
+						<_shapeList>
 							<PhysicsShapeDesc3D _type="Box"
 							                    _halfExtents="2,0.25,2"
 							                    _radius="0.5"
@@ -43,10 +43,10 @@
 							                    _localPosition="0,0,0"
 							                    _localRotation="0,0,0"
 							                    _material="None">
-								<_listPoint />
-								<_listIndex />
+								<_pointList />
+								<_indexList />
 							</PhysicsShapeDesc3D>
-						</_listShape>
+						</_shapeList>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
 					               _localRotation="0,0,0"
@@ -59,16 +59,16 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<InterpToMovementComponent _localID="1626856420196830213" _segment="2" _loopMode="PingPong">
-						<_listWaypoint>
+						<_waypoints>
 							<item>6,0,0</item>
-						</_listWaypoint>
+						</_waypoints>
 					</InterpToMovementComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Rider">
 			<GameObject _schemaVersion="0" _name="Rider" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.4,0"
 					                              _localRotation="0,0,0"
 					                              _localScale="1,1,1"
@@ -82,16 +82,16 @@
 					                              _mass="70"
 					                              _layer="Character" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
-						<_listButton />
-						<_listAnalog />
+						<_buttons />
+						<_analogList />
 					</PawnComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 사람 대전(hub.minigames.xml 의 shooter3d_floormatch)의 몸 · 감독 · 화면 — 값은 아레나(arena.scene.xml)와 같고 출발점만 바닥이 지나는 길 앞이다. 적은 내지 않는다(_bSpawnEnemies). -->
 		<node id="50" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,0,0"
@@ -145,7 +145,7 @@
 					               _maxPitch="85"
 					               _autoPossess="Player0"
 					               _bLockMouse="true">
-						<_listButton>
+						<_buttons>
 							<item>Jump</item>
 							<item>Sprint</item>
 							<item>Fire</item>
@@ -155,10 +155,10 @@
 							<item>Weapon2</item>
 							<item>Weapon3</item>
 							<item>Melee</item>
-						</_listButton>
-						<_listAnalog>
+						</_buttons>
+						<_analogList>
 							<item>SwitchWeapon</item>
-						</_listAnalog>
+						</_analogList>
 					</PawnComponent>
 					<ShooterBodyMovementComponent _localID="10555112802505069990" _componentName="ShooterBodyMovementComponent"
 					                              _bActive="true"
@@ -173,9 +173,9 @@
 					                         _bActive="true"
 					                         _pawnHitHeight="1.8">
 						<_net _netTickInterval="0.033333335" _smoothingHalfLife="0.05" _smoothingSnapDistance="2" _reconcileTolerance="0.01" _interestCellSize="16" _interestEnterRadius="60" _interestLeaveRadius="70" />
-						<_listGuestSpawn>
+						<_guestSpawns>
 							<item>3.6,0,-5</item>
-						</_listGuestSpawn>
+						</_guestSpawns>
 					</ShooterNetPawnComponent>
 					<FirstPersonCameraComponent _localID="17347683538408078309" _componentName="FirstPersonCameraComponent"
 					                            _bActive="true"
@@ -209,18 +209,18 @@
 					                        _landSound="ShooterLand"
 					                        _hitEnemySound="ShooterHitEnemy"
 					                        _hitCoverSound="ShooterHitCover">
-						<_listWeaponID>
+						<_weaponIDs>
 							<item>rifle</item>
 							<item>shotgun</item>
 							<item>pistol</item>
-						</_listWeaponID>
+						</_weaponIDs>
 					</ShooterPlayerComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
-				<_listComponent>
+				<_components>
 					<ShooterGameModeComponent _statusLogInterval="5" _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
 					                          _bActive="true"
 					                          _effectPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e"
@@ -236,12 +236,12 @@
 					                          _bSpawnEnemies="false">
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
 					</ShooterGameModeComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="120" name="PlayerCamera">
 			<GameObject _schemaVersion="0" _name="PlayerCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="2.4,1.6,-5"
@@ -258,19 +258,19 @@
 					                 _role="Game"
 					                 _bOrthographic="false" />
 					<CameraManagerComponent _localID="3555541265262269731" _componentName="CameraManagerComponent" _bActive="true" _viewTarget="52" _localPlayerIndex="0" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="121" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
-				<_listComponent>
+				<_components>
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="52" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="2.4,1.6,-5"
@@ -293,9 +293,9 @@
 					                         _target="50"
 					                         _cycleAction="CycleCamera"
 					                         _bReadInput="true">
-						<_listGroupTarget />
+						<_groupTargets />
 					</CameraDirectorComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

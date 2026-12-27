@@ -74,10 +74,10 @@ def _make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], 
     config = require_config_copy((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
     del config[_OnlineField._publicAddress]
     config[_OnlineField._backfillRolloutHours] = 0  # 옛 판의 서버가 없다
-    map_kit = config[_OnlineField._mapKit] = {name: config[_OnlineField._mapKit][name] for name in kits}
+    map_kit = config[_OnlineField._kitMap] = {name: config[_OnlineField._kitMap][name] for name in kits}
     account = map_kit["account"]
     account[_AccountField._ticketKeySecretEnvironment] = _TICKET_KEY_ENVIRONMENT
-    account[_AccountField._listSeedTestAccount] = [{_SeedField._loginName: name, _SeedField._password: password} for name, password in accounts]
+    account[_AccountField._seedTestAccounts] = [{_SeedField._loginName: name, _SeedField._password: password} for name, password in accounts]
     account[_AccountField._login][ScriptMember.LoginSettings._sharedAttemptLimit] = _SHARED_ATTEMPT_LIMIT
     map_kit["gameConnect"].update({_GameConnectField._ticketKeySecretEnvironment: _TICKET_KEY_ENVIRONMENT, _GameConnectField._serverName: server_name})
     return config
@@ -90,8 +90,8 @@ def write_server(out_dir: Path, name: str, game_port: int, service_port: int, on
     server_config.update({
         _ServerField._gamePort: game_port,
         _ServerField._servicePort: service_port,
-        _ServerField._mapStore: dict.fromkeys(server_config[_ServerField._mapStore], store),
-        _ServerField._mapCache: dict.fromkeys(server_config[_ServerField._mapCache], cache),
+        _ServerField._storeMap: dict.fromkeys(server_config[_ServerField._storeMap], store),
+        _ServerField._cacheMap: dict.fromkeys(server_config[_ServerField._cacheMap], cache),
     })
     server_path = out_dir / f"{name}.json"
     server_path.write_text(json.dumps(server_config, indent=4), encoding="utf-8")
@@ -140,7 +140,7 @@ def _make_hub_launch(group: MultiProcessSession, server_exe: Path, accounts: tup
     game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
     online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
     server_config = write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
-    # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
+    # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_storeMap` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
     # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
     server_user_data = group.out_dir / "server_userdata"
     shutil.rmtree(server_user_data, ignore_errors=True)
@@ -265,8 +265,8 @@ def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind
     hub, match = _make_online_config(_MATCH_KITS, accounts, _MMO_SERVER_NAME), _make_online_config(_MATCH_KITS, (), f"{_MATCH_SERVER_ID:016x}")
     for config, is_game_server in ((hub, False), (match, True)):
         config[_OnlineField._topology] = "MultiServer"
-        del config[_OnlineField._mapKit]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
-        config[_OnlineField._mapKit]["matchmaking"][ScriptMember.MatchmakingKitConfig._bGameServer] = is_game_server
+        del config[_OnlineField._kitMap]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
+        config[_OnlineField._kitMap]["matchmaking"][ScriptMember.MatchmakingKitConfig._bGameServer] = is_game_server
     match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverType: server_kind})
     return hub, match
 
@@ -418,7 +418,7 @@ def make_bots_online_config() -> dict:
     config = _make_online_config(("account", "gameConnect"), (), _MMO_SERVER_NAME)
     config[_OnlineField._maxConnectionsPerRemote] = _BOT_COUNT * 2  # 끊긴 연결을 서버가 치우기 전에 다시 붙는 몫까지
     config[_OnlineField._requestBurstPerRemote] = _BOT_COUNT * 10
-    config[_OnlineField._mapKit]["account"][_AccountField._login][ScriptMember.LoginSettings._attemptBurst] = _BOT_COUNT * 10
+    config[_OnlineField._kitMap]["account"][_AccountField._login][ScriptMember.LoginSettings._attemptBurst] = _BOT_COUNT * 10
     return config
 
 

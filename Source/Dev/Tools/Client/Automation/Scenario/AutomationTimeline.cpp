@@ -12,26 +12,26 @@ namespace sw
 {
     namespace
     {
-        /** @brief 긴 순으로 유지하는 목록 @p inoutListEntry 에 @p entry 를 끼우고 @p keepCount 개만 남깁니다. 길이가 같으면 먼저 온 것이 앞이다. */
+        /** @brief 긴 순으로 유지하는 목록 @p inoutEntries 에 @p entry 를 끼우고 @p keepCount 개만 남깁니다. 길이가 같으면 먼저 온 것이 앞이다. */
         template <typename TEntry>
-        void insertSlowest( vector<TEntry>& inoutListEntry, TEntry entry, Duration TEntry::* pTime, size_t keepCount )
+        void insertSlowest( vector<TEntry>& inoutEntries, TEntry entry, Duration TEntry::* pTime, size_t keepCount )
         {
-            size_t insertIndex = inoutListEntry.size();
-            while ( insertIndex > 0 && inoutListEntry[insertIndex - 1].*pTime < entry.*pTime )
+            size_t insertIndex = inoutEntries.size();
+            while ( insertIndex > 0 && inoutEntries[insertIndex - 1].*pTime < entry.*pTime )
             {
                 --insertIndex;
             }
-            inoutListEntry.insert( inoutListEntry.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( entry ) );
-            if ( inoutListEntry.size() > keepCount )
-                inoutListEntry.pop_back();
+            inoutEntries.insert( inoutEntries.begin() + static_cast<ptrdiff_t>( insertIndex ), std::move( entry ) );
+            if ( inoutEntries.size() > keepCount )
+                inoutEntries.pop_back();
         }
     } // namespace
 
     AutomationTimeline::AutomationTimeline()
-        : _arrSlice{}
-        , _listSlowestWait{}
-        , _listSlowestFrame{}
-        , _listStepTypeCost{}
+        : _slices{}
+        , _slowestWaits{}
+        , _slowestFrames{}
+        , _stepTypeCosts{}
         , _pendingWaitFrameCount{ 0 }
         , _pendingWait{}
     {
@@ -39,7 +39,7 @@ namespace sw
 
     void AutomationTimeline::recordFrame( AutomationFrameType type, Duration frameTime )
     {
-        AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( type )];
+        AutomationTimelineSlice& slice = _slices[static_cast<uint32>( type )];
         ++slice._frameCount;
         slice._time += frameTime;
         const bool bWaiting = type == AutomationFrameType::ScheduledWait || type == AutomationFrameType::ConditionHold || type == AutomationFrameType::SimulationOnly;
@@ -59,8 +59,8 @@ namespace sw
         _pendingWaitFrameCount          = 0;
         _pendingWait                    = Duration::zero();
         // 목록은 긴 순으로 유지한다 — 가득 찼을 때 맨 끝(가장 짧은 것)보다 길지 않으면 이 대기는 버린다(단계 이름 복사도 아낀다).
-        const bool bFull = _listSlowestWait.size() >= kSlowestWaitKeep;
-        if ( bFull && waited <= _listSlowestWait.back()._waited )
+        const bool bFull = _slowestWaits.size() >= kSlowestWaitKeep;
+        if ( bFull && waited <= _slowestWaits.back()._waited )
             return;
         AutomationSlowWait wait;
         wait._stepType         = stepType;
@@ -68,7 +68,7 @@ namespace sw
         wait._frameIndex       = frameIndex;
         wait._waitedFrameCount = waitedFrameCount;
         wait._waited           = waited;
-        insertSlowest( _listSlowestWait, std::move( wait ), &AutomationSlowWait::_waited, kSlowestWaitKeep );
+        insertSlowest( _slowestWaits, std::move( wait ), &AutomationSlowWait::_waited, kSlowestWaitKeep );
     }
 
     void AutomationLogGapTracker::recordLine( const string& logID, MonotonicNanoseconds now )
@@ -103,18 +103,18 @@ namespace sw
 
     bool AutomationTimeline::isAmongSlowestFrames( Duration frameTime ) const
     {
-        return _listSlowestFrame.size() < kSlowestFrameKeep || frameTime > _listSlowestFrame.back()._time;
+        return _slowestFrames.size() < kSlowestFrameKeep || frameTime > _slowestFrames.back()._time;
     }
 
     void AutomationTimeline::recordSlowFrame( AutomationSlowFrame frame )
     {
         if ( isAmongSlowestFrames( frame._time ) )
-            insertSlowest( _listSlowestFrame, std::move( frame ), &AutomationSlowFrame::_time, kSlowestFrameKeep );
+            insertSlowest( _slowestFrames, std::move( frame ), &AutomationSlowFrame::_time, kSlowestFrameKeep );
     }
 
     void AutomationTimeline::recordStepFrame( const string& stepType, Duration frameTime )
     {
-        for ( AutomationStepTypeCost& cost : _listStepTypeCost )
+        for ( AutomationStepTypeCost& cost : _stepTypeCosts )
         {
             if ( cost._stepType == stepType )
             {
@@ -123,7 +123,7 @@ namespace sw
                 return;
             }
         }
-        _listStepTypeCost.push_back( AutomationStepTypeCost{ stepType, 1, frameTime } );
+        _stepTypeCosts.push_back( AutomationStepTypeCost{ stepType, 1, frameTime } );
     }
 
     string AutomationTimeline::describe() const
@@ -135,26 +135,26 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> line;
         for ( uint32 typeIndex = 0; typeIndex < kFrameTypeCount; ++typeIndex )
         {
-            const AutomationTimelineSlice& slice = _arrSlice[typeIndex];
+            const AutomationTimelineSlice& slice = _slices[typeIndex];
             line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getTypeKey( static_cast<AutomationFrameType>( typeIndex ) ), toMilliseconds( slice._time ),
                                slice._frameCount );
         }
-        vector<AutomationStepTypeCost> listCost = _listStepTypeCost;
-        VectorUtil::sort( listCost, []( const AutomationStepTypeCost& left, const AutomationStepTypeCost& right )
+        vector<AutomationStepTypeCost> costs = _stepTypeCosts;
+        VectorUtil::sort( costs, []( const AutomationStepTypeCost& left, const AutomationStepTypeCost& right )
         { return left._time > right._time; } );
         line.append( "; steps" );
-        for ( size_t index = 0; index < listCost.size() && index < kStepTypeKeep; ++index )
+        for ( size_t index = 0; index < costs.size() && index < kStepTypeKeep; ++index )
         {
-            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepType, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
+            line.appendFormat( " %# %#ms/%#f", costs[index]._stepType, toMilliseconds( costs[index]._time ), costs[index]._frameCount );
         }
-        if ( _listSlowestWait.empty() == false )
+        if ( _slowestWaits.empty() == false )
         {
-            const AutomationSlowWait& wait = _listSlowestWait.front();
+            const AutomationSlowWait& wait = _slowestWaits.front();
             line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepType, wait._stepNumber );
         }
-        if ( _listSlowestFrame.empty() == false )
+        if ( _slowestFrames.empty() == false )
         {
-            const AutomationSlowFrame& frame = _listSlowestFrame.front();
+            const AutomationSlowFrame& frame = _slowestFrames.front();
             line.appendFormat( "; slowest frame %#ms %# %# #%# (no log for %#ms after '%#' before '%#')", toMilliseconds( frame._time ), getTypeKey( frame._type ), frame._stepType,
                                frame._stepNumber, toMilliseconds( frame._logGap._time ), frame._logGap._afterLogID, frame._logGap._beforeLogID );
         }

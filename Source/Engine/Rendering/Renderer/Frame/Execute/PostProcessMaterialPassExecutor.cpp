@@ -35,11 +35,11 @@ namespace sw
             // 후처리 머티리얼이다(언리얼 Post Process Material). 셋업(`FramePostProcessMaterials::prepareView`)이 뷰마다 PSO · 원소 버퍼를 정해 두었다 — 여기서는 그리기만 한다.
             const PostProcessBlendableLocation location  = input._passDesc._blendableLocation;
             const bool                         bReplaces = location == PostProcessBlendableLocation::ReplacingTonemap;
-            const hashed_string&               target    = input._listDeclaredColor[0]._attachment;
+            const hashed_string&               target    = input._declaredColors[0]._attachment;
             // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
             if ( bReplaces == false && recorder.getActivePool().isForwarded( target ) )
                 return;
-            const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = recorder._pActiveView->_listPostProcessMaterialPass;
+            const vector<FrameViewTarget::PostProcessMaterialPass>& draws = recorder._pActiveView->_postProcessMaterialPasses;
             if ( bReplaces && recorder.hasPostProcessMaterialDraw( *recorder._pActiveView, location ) == false )
                 return; // 톤맵 출력이 이미 맞다
             FramePassContext&                              context      = input._context;
@@ -54,7 +54,7 @@ namespace sw
             if ( recorder.beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                 return;
             const RHITextureHandle targetTexture = recorder.findTransient( target );
-            for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
+            for ( const FrameViewTarget::PostProcessMaterialPass& draw : draws )
             {
                 const bool bNotDrawable = draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex;
                 if ( draw._location != location || bNotDrawable )

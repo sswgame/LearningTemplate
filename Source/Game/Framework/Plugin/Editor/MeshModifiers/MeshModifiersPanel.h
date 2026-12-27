@@ -44,7 +44,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Mesh Modifiers"; }
         /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        void collectFilesToSave( vector<DiskPath>& outPaths ) const override;
 
     protected:
         [[nodiscard]] expected<string> makeFileText( const DiskPath& absolutePath ) const override;
@@ -123,7 +123,7 @@ namespace sw::editor
 
     private:
         MeshModifiersViewModel _model;
-        EditorCurveEditorState _curveState;     ///< 열린 곡선 편집기 팝업 하나의 화면 상태(보기 · 끌기 · 작업 사본). 연 자리는 `_model` 이 든다
-        vector<const utf8*>    _listParamGroup; ///< `drawParams` 가 프레임마다 채우는 구역 차례(저장 공간 재사용). `drawParams` 는 겹쳐 불리지 않는다
+        EditorCurveEditorState _curveState;  ///< 열린 곡선 편집기 팝업 하나의 화면 상태(보기 · 끌기 · 작업 사본). 연 자리는 `_model` 이 든다
+        vector<const utf8*>    _paramGroups; ///< `drawParams` 가 프레임마다 채우는 구역 차례(저장 공간 재사용). `drawParams` 는 겹쳐 불리지 않는다
     };
 } // namespace sw::editor

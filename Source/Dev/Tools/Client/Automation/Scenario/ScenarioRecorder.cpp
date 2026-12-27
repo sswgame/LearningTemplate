@@ -43,9 +43,9 @@ namespace sw
             /** @brief 실수 속성 하나를 소수 @p decimals 자리까지 씁니다. */
             static void writeFloatAttribute( XMLWriter& writer, string_view name, float32 value, int32 decimals = kValueDecimals )
             {
-                utf8         arrDigit[constant::buffer::kMax32]{};
-                const uint32 length = StringUtil::formatNumber( arrDigit, constant::buffer::kMax32, value, decimals );
-                writer.attribute( name, string_view{ arrDigit, length } );
+                utf8         digits[constant::buffer::kMax32]{};
+                const uint32 length = StringUtil::formatNumber( digits, constant::buffer::kMax32, value, decimals );
+                writer.attribute( name, string_view{ digits, length } );
             }
 
             /**
@@ -90,7 +90,7 @@ namespace sw
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
                     const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceType );
-                    if ( pBinding != nullptr && pBinding->_arrSlot[0] == slot )
+                    if ( pBinding != nullptr && pBinding->_slots[0] == slot )
                         return &action;
                 }
                 return nullptr;
@@ -119,9 +119,9 @@ namespace sw
             struct StickTrack
             {
                 const hashed_string* _pAction{ nullptr };
-                float32              _arrValue[2]{};   ///< 열린 구간의 값(x, y)
-                float32              _arrPending[2]{}; ///< 이번 프레임까지 받은 최신 값(x, y)
-                uint32               _runStart{ 0 };   ///< 열린 구간이 시작한 녹화 프레임
+                float32              _valueArray[2]{};   ///< 열린 구간의 값(x, y)
+                float32              _pendingArray[2]{}; ///< 이번 프레임까지 받은 최신 값(x, y)
+                uint32               _runStart{ 0 };     ///< 열린 구간이 시작한 녹화 프레임
                 uint8                _pad{ 0 };
                 uint8                _stick{ 0 };           ///< 0 왼쪽, 1 오른쪽
                 bool                 _bChanged{ SW_FALSE }; ///< 이번 프레임에 값이 바뀌었다
@@ -150,7 +150,7 @@ namespace sw
             /**
              * @brief 패드 스틱 축 이벤트를 액션 스틱의 구간 값으로 받습니다. 액션 스틱이 아니면(입력 맵이 없거나 어느 액션의 그 자리도 아니다, 트리거 축) false 이고 호출자가 `GamepadAxis` 로 쓴다.
              */
-            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack )
+            [[nodiscard]] static bool trackStickAxis( const RawInputEvent& event, const ScenarioRecordParams& settings, vector<StickTrack>& inoutTracks )
             {
                 const uint16 axis = event._payload._gamepadData._axisIndex;
                 if ( settings._pInputMap == nullptr || axis >= RawInputEvent::kStickAxisCount )
@@ -158,7 +158,7 @@ namespace sw
                 const uint8 pad    = event._deviceIndex;
                 const uint8 stick  = static_cast<uint8>( axis / 2 );
                 StickTrack* pTrack = nullptr;
-                for ( StickTrack& track : inoutListTrack )
+                for ( StickTrack& track : inoutTracks )
                 {
                     if ( track._pad == pad && track._stick == stick )
                         pTrack = &track;
@@ -169,27 +169,27 @@ namespace sw
                     track._pAction = findActionOfStick( *settings._pInputMap, pad, stick );
                     track._pad     = pad;
                     track._stick   = stick;
-                    inoutListTrack.push_back( track );
-                    pTrack = &inoutListTrack.back();
+                    inoutTracks.push_back( track );
+                    pTrack = &inoutTracks.back();
                 }
                 if ( pTrack->_pAction == nullptr )
                     return false;
-                pTrack->_arrPending[axis % 2] = event._payload._gamepadData._axisValue;
-                pTrack->_bChanged             = SW_TRUE;
+                pTrack->_pendingArray[axis % 2] = event._payload._gamepadData._axisValue;
+                pTrack->_bChanged               = SW_TRUE;
                 return true;
             }
 
             /** @brief 열린 구간을 `ActionAxis` 하나로 닫아 그 구간의 첫 프레임 본문에 씁니다. */
-            static void closeStickRun( vector<unique_ptr<XMLWriter>>& inoutListBody, StickTrack& inoutTrack, uint32 endFrame, ScenarioRecordOutput& outResult )
+            static void closeStickRun( vector<unique_ptr<XMLWriter>>& inoutBodies, StickTrack& inoutTrack, uint32 endFrame, ScenarioRecordOutput& outResult )
             {
                 if ( inoutTrack._bOpen == false )
                     return;
                 inoutTrack._bOpen        = false;
-                XMLWriter&        writer = *inoutListBody[inoutTrack._runStart];
+                XMLWriter&        writer = *inoutBodies[inoutTrack._runStart];
                 const StepElement step{ writer, outResult, "ActionAxis" };
                 writer.attribute( "name", inoutTrack._pAction->view() );
-                writeFloatAttribute( writer, "x", inoutTrack._arrValue[0] );
-                writeFloatAttribute( writer, "y", inoutTrack._arrValue[1] );
+                writeFloatAttribute( writer, "x", inoutTrack._valueArray[0] );
+                writeFloatAttribute( writer, "y", inoutTrack._valueArray[1] );
                 writer.attributeInt( "frames", endFrame > inoutTrack._runStart ? endFrame - inoutTrack._runStart : 1u );
                 writer.attribute( "device", getEnumName( AutomationActionDevice::Gamepad ) );
             }
@@ -198,18 +198,18 @@ namespace sw
              * @brief 이번 프레임(@p frameIndex)에 값이 바뀐 액션 스틱마다 앞 구간을 닫고, 새 값이 0 이 아니면 새 구간을 엽니다.
              * @details 재생의 `ActionAxis` 는 구간 끝에 두 축을 0 으로 되돌리고, 같은 프레임에 시작하는 다음 구간이 그 뒤에 값을 낸다(단계는 파일 순서로 준비된다).
              */
-            static void advanceStickRuns( vector<unique_ptr<XMLWriter>>& inoutListBody, vector<StickTrack>& inoutListTrack, uint32 frameIndex, ScenarioRecordOutput& outResult )
+            static void advanceStickRuns( vector<unique_ptr<XMLWriter>>& inoutBodies, vector<StickTrack>& inoutTracks, uint32 frameIndex, ScenarioRecordOutput& outResult )
             {
-                for ( StickTrack& track : inoutListTrack )
+                for ( StickTrack& track : inoutTracks )
                 {
                     if ( track._bChanged == false )
                         continue;
                     track._bChanged = SW_FALSE;
-                    closeStickRun( inoutListBody, track, frameIndex, outResult );
-                    track._arrValue[0] = track._arrPending[0];
-                    track._arrValue[1] = track._arrPending[1];
-                    track._runStart    = frameIndex;
-                    track._bOpen       = track._arrValue[0] != 0.0f || track._arrValue[1] != 0.0f;
+                    closeStickRun( inoutBodies, track, frameIndex, outResult );
+                    track._valueArray[0] = track._pendingArray[0];
+                    track._valueArray[1] = track._pendingArray[1];
+                    track._runStart      = frameIndex;
+                    track._bOpen         = track._valueArray[0] != 0.0f || track._valueArray[1] != 0.0f;
                 }
             }
 
@@ -305,11 +305,11 @@ namespace sw
              *          건너뛰면 두 번째 누름이 사라진다. 재생은 원시 Down 둘을 낸다. DoubleClick 이벤트 자체를 읽는 쪽은 없다 — 입력 관리자는 Down 으로 다루고,
              *          입력 맵(DoubleClicked)과 ImGui 는 누름 간격으로 스스로 판정한다. 그 이벤트를 읽는 코드가 생기면 VirtualInputScript 에 DoubleClick 단계를 더한다.
              */
-            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordParams& settings, vector<StickTrack>& inoutListTrack,
+            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordParams& settings, vector<StickTrack>& inoutTracks,
                                          ScenarioRecordOutput& outResult )
             {
                 FrameAccumulator accumulator{};
-                for ( const RawInputEvent& event : frame._listRawEvent )
+                for ( const RawInputEvent& event : frame._rawEvents )
                 {
                     if ( event._bSynthetic != SW_FALSE && settings._bIncludeSynthetic == false )
                         continue; // 시나리오 재생이 낸 입력이다
@@ -381,7 +381,7 @@ namespace sw
                         case RawInputEventType::GamepadAxis:
                         {
                             // 액션의 스틱이면 값 구간을 ActionAxis 로 쓴다(advanceStickRuns) — 스틱 배치를 바꿔도 녹화가 산다.
-                            if ( trackStickAxis( event, settings, inoutListTrack ) == false )
+                            if ( trackStickAxis( event, settings, inoutTracks ) == false )
                                 writeGamepadAxisStep( writer, event, outResult );
                             break;
                         }
@@ -445,34 +445,34 @@ namespace sw
         return result;
     }
 
-    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordParams& settings )
+    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings )
     {
         using Internal = ScenarioRecorderInternal;
 
         ScenarioRecordOutput          result;
-        vector<unique_ptr<XMLWriter>> listFrameBody;
-        listFrameBody.reserve( listFrame.size() );
-        vector<Internal::StickTrack> listStickTrack;
-        for ( size_t index = 0; index < listFrame.size(); ++index )
+        vector<unique_ptr<XMLWriter>> frameBodies;
+        frameBodies.reserve( frames.size() );
+        vector<Internal::StickTrack> stickTracks;
+        for ( size_t index = 0; index < frames.size(); ++index )
         {
-            listFrameBody.push_back( make_unique<XMLWriter>() );
-            Internal::writeFrameSteps( *listFrameBody[index], listFrame[index], settings, listStickTrack, result );
-            Internal::advanceStickRuns( listFrameBody, listStickTrack, static_cast<uint32>( index ), result );
+            frameBodies.push_back( make_unique<XMLWriter>() );
+            Internal::writeFrameSteps( *frameBodies[index], frames[index], settings, stickTracks, result );
+            Internal::advanceStickRuns( frameBodies, stickTracks, static_cast<uint32>( index ), result );
         }
         // 녹화가 끝날 때 기울어 있던 스틱은 마지막 녹화 프레임 다음에 놓는다(재생이 끝 뒤까지 기울인 채 남기지 않는다).
-        for ( Internal::StickTrack& track : listStickTrack )
+        for ( Internal::StickTrack& track : stickTracks )
         {
-            Internal::closeStickRun( listFrameBody, track, static_cast<uint32>( listFrame.size() ), result );
+            Internal::closeStickRun( frameBodies, track, static_cast<uint32>( frames.size() ), result );
         }
         uint32 lastFrame = settings._firstFrame;
-        for ( size_t index = 0; index < listFrameBody.size(); ++index )
+        for ( size_t index = 0; index < frameBodies.size(); ++index )
         {
-            if ( listFrameBody[index]->isEmpty() == false )
+            if ( frameBodies[index]->isEmpty() == false )
                 lastFrame = settings._firstFrame + static_cast<uint32>( index );
         }
         // 검사점은 마지막 녹화 프레임(값을 읽은 프레임)에 둔다 — 재생도 그 프레임의 씬 틱 뒤에 같은 값을 내야 한다.
-        const bool   bCheckpoints    = settings._listCheckpoint.empty() == false && listFrame.empty() == false;
-        const uint32 checkpointFrame = settings._firstFrame + static_cast<uint32>( listFrame.size() ) - ( listFrame.empty() ? 0u : 1u );
+        const bool   bCheckpoints    = settings._checkpointList.empty() == false && frames.empty() == false;
+        const uint32 checkpointFrame = settings._firstFrame + static_cast<uint32>( frames.size() ) - ( frames.empty() ? 0u : 1u );
         const uint32 passFrame       = bCheckpoints ? checkpointFrame + 1 : lastFrame + Internal::kTailFrameCount;
 
         XMLWriter writer{ result._xmlText };
@@ -499,19 +499,19 @@ namespace sw
             writer.endElement();
             frameCursor = frame;
         };
-        for ( size_t index = 0; index < listFrameBody.size(); ++index )
+        for ( size_t index = 0; index < frameBodies.size(); ++index )
         {
-            if ( listFrameBody[index]->isEmpty() )
+            if ( frameBodies[index]->isEmpty() )
                 continue;
             waitUntilFrame( settings._firstFrame + static_cast<uint32>( index ) );
             writer.whitespace( "\n\t" );
             // 프레임 본문은 따로 쓴 조각이다 — 스틱 구간은 앞 프레임의 본문에 나중에 닫힌다.
-            writer.fragment( *listFrameBody[index] );
+            writer.fragment( *frameBodies[index] );
         }
         if ( bCheckpoints )
         {
             waitUntilFrame( checkpointFrame );
-            for ( const ScenarioRecordCheckpoint& checkpoint : settings._listCheckpoint )
+            for ( const ScenarioRecordCheckpoint& checkpoint : settings._checkpointList )
             {
                 writer.whitespace( "\n\t" );
                 writer.beginElement( "Expect" );
@@ -567,9 +567,9 @@ namespace sw
             checkpoint._value = value._text;
             return checkpoint;
         }
-        utf8 arrDigit[constant::buffer::kMax64]{};
-        (void)StringUtil::formatNumber( arrDigit, constant::buffer::kMax64, value._number, 6 ); // 쓴 길이는 널 종료로 대신한다
-        checkpoint._value = arrDigit;
+        utf8 digits[constant::buffer::kMax64]{};
+        (void)StringUtil::formatNumber( digits, constant::buffer::kMax64, value._number, 6 ); // 쓴 길이는 널 종료로 대신한다
+        checkpoint._value = digits;
         return checkpoint;
     }
 

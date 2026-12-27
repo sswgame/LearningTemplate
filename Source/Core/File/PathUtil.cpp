@@ -72,9 +72,9 @@ namespace sw
         return StringUtil::equals( actual, expected, TextCase::IgnoreCase );
     }
 
-    bool PathUtil::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
+    bool PathUtil::hasAnyExtension( string_view fileName, std::initializer_list<string_view> extensions )
     {
-        for ( string_view extension : listExtension )
+        for ( string_view extension : extensions )
         {
             if ( hasExtension( fileName, extension ) )
                 return true;

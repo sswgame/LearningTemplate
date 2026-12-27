@@ -32,9 +32,9 @@ namespace sw
     public:
         /**
          * @brief @p pAuthority 는 초기화를 마친 것을 빌려 씁니다. @p serverID 는 티켓이 가리켜야 하는 이 게임 서버의 id 입니다.
-         * @param listAdmission 티켓이 맞은 계정을 받아들일지 정하는 정책들입니다(목록은 복사하고 정책은 빌려 쓴다). 비면 티켓이 맞는 계정은 모두 받습니다.
+         * @param admissions 티켓이 맞은 계정을 받아들일지 정하는 정책들입니다(목록은 복사하고 정책은 빌려 쓴다). 비면 티켓이 맞는 계정은 모두 받습니다.
          */
-        AccountConnectAuthenticator( const LoginTicketAuthority* pAuthority, const hashed_string& serverID, span<const IConnectAdmission* const> listAdmission );
+        AccountConnectAuthenticator( const LoginTicketAuthority* pAuthority, const hashed_string& serverID, span<const IConnectAdmission* const> admissions );
 
         void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
@@ -43,7 +43,7 @@ namespace sw
     private:
         hashed_string                    _serverID;
         const LoginTicketAuthority*      _pAuthority;
-        vector<const IConnectAdmission*> _listAdmission; ///< 만든 뒤 바뀌지 않아 네트워크 스레드가 잠금 없이 읽는다
+        vector<const IConnectAdmission*> _admissions; ///< 만든 뒤 바뀌지 않아 네트워크 스레드가 잠금 없이 읽는다
         atomic<UnixMilliseconds>         _now;
     };
 } // namespace sw

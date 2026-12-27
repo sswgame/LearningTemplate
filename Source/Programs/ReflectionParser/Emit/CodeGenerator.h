@@ -47,7 +47,7 @@ namespace sw
          * @brief 열거형의 센티널(`Invalid` · `Count`)을 검사하고, 비트 연산자 트레이트를 켤 `ENUM(Flags)` 를 `<기반 타입>\t<FQN>` 줄로 더합니다(클래스 안 열거형은 뺀다).
          * @return 없는 센티널이나 기반 정수 타입을 모르는 ENUM(Flags) 가 있으면 false 입니다.
          */
-        [[nodiscard]] bool collectFlagEnums( vector<string>& outListFlagEnum ) const;
+        [[nodiscard]] bool collectFlagEnums( vector<string>& outFlagEnums ) const;
 
         /** @brief `collectFlagEnums` 의 줄 하나를 전방 선언과 `sw::IsBitFlagEnum` 특수화로 냅니다(`FlagOps.gen.h` 우산). */
         static void emitFlagTrait( CodeEmit& emit, string_view flagEnum );
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 드문 칸 표(`kBinding<색인>` — 옛 이름 · 접근자 · 알림 · 검증 · 비트필드)를 출력하고 그 주소 식을 돌려줍니다. 하나도 없으면 `nullptr` 입니다. */
         string emitPropertyBinding( CodeEmit& emit, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 타입 하나의 에디터 메타데이터 줄(`EditorMetadataRow`)들을 모읍니다. 적은 것이 없으면 비어 있습니다. */
-        void collectTypeEditorRows( const ParsedTypeInfo& typeInfo, vector<string>& outListRow ) const;
+        void collectTypeEditorRows( const ParsedTypeInfo& typeInfo, vector<string>& outRows ) const;
         /** @brief 이벤트(멀티캐스트 델리게이트 PROPERTY) 목록을 출력합니다. */
         void emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 목록을 출력합니다. */

@@ -77,28 +77,28 @@ namespace sw::editor
          * @brief 옮기기 묶음을 디스크를 건드리지 않고 계획합니다 — 이름 규칙 · 겹침 · 역색인 · 경로 칸 목록을 확인하고, 고칠 참조 파일과 고칠 수 없는 참조(칸 밖)를 모은다.
          * @return 그대로 적용할 수 있으면 true. false 면 `_failure` 에 이유가 있다(고칠 수 없는 참조가 하나라도 있으면 false — 반쯤 고친 상태를 만들지 않는다).
          */
-        [[nodiscard]] static bool planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan );
+        [[nodiscard]] static bool planAssetMoves( const vector<EditorAssetMove>& moves, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan );
         /**
          * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
          * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
          */
         static void collectOpenDocuments( vector<EditorOpenDocument>& outList );
         /**
-         * @brief 미저장 문서 중 옮기는 에셋을 적은 참조 파일(@p plan 의 `_listReferrerID` · `_listUnfixedReferrer`)이 있으면 그 id 입니다.
+         * @brief 미저장 문서 중 옮기는 에셋을 적은 참조 파일(@p plan 의 `_referrerIDs` · `_unfixedReferrers`)이 있으면 그 id 입니다.
          * @details 옮기기는 디스크의 참조 글을 고친다. 메모리의 미저장 문서는 옛 id 를 들고 있어 다음 저장이 고친 글을 덮는다 — 계획에서 "먼저 저장" 으로 거절한다(감사 P0-4).
          *          디스크에 아직 없는 새 참조는 문서의 미저장 글(`EditorOpenDocument::_unsavedText`)에서 찾는다 — 놓치면 다음 저장이 사라진 옛 경로를 적는다.
          *          언리얼은 로드된 참조자를 메모리에서 고치고 dirty 로 표시한다. 이 엔진은 문서마다 메모리 꼴이 달라 고칠 수단이 없으니 거절이 그 자리다.
          */
-        [[nodiscard]] static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& listOpen );
+        [[nodiscard]] static optional<string> findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& openList );
         /** @brief 지우려는 에셋 id(파일, 또는 폴더면 그 아래 전부)에 열린 문서가 있으면 그 문서 id 입니다 — 연 문서를 지우면 다음 저장이 파일을 되살린다(감사 P0-4). */
-        [[nodiscard]] static optional<string> findOpenDocumentAtOrUnder( string_view deletedID, const vector<EditorOpenDocument>& listOpen );
+        [[nodiscard]] static optional<string> findOpenDocumentAtOrUnder( string_view deletedID, const vector<EditorOpenDocument>& openList );
         /**
          * @brief 옮기기 묶음을 트랜잭션으로 적용합니다. 계획을 다시 세우고, 고칠 글을 모두 미리 만든 뒤 파일을 옮기고 글을 쓴다.
          * @details 옮기기나 쓰기가 하나라도 지면(잠긴 파일 · 읽기 전용) 쓴 글을 원래대로, 옮긴 파일을 거꾸로 되돌린다. 되돌리지 못한 파일은 이름을 오류 로그와 알림에 남긴다.
          *          GUID 로 적은 참조(저장소 안 · 세이브 · 배포된 팩)는 옮겨도 그대로다 — 리다이렉트를 남기지 않는다(유니티 · Godot). 경로 글로 적은 참조만 같은 트랜잭션에서 고친다.
          * @return 다 옮기고 고쳤으면 true(`_fixedFileCount`). false 면 디스크는 시작 상태이거나, 아니면 남은 목록이 로그에 있다.
          */
-        [[nodiscard]] static bool applyAssetMoves( const vector<EditorAssetMove>& listMove, EditorAssetIndex& inoutIndex, EditorAssetMovePlan& outPlan );
+        [[nodiscard]] static bool applyAssetMoves( const vector<EditorAssetMove>& moves, EditorAssetIndex& inoutIndex, EditorAssetMovePlan& outPlan );
         /**
          * @brief 폴더 @p sourceFolderAbs 를 @p destinationParentAbs 아래로 옮기는 파일 옮기기 목록을 만듭니다(폴더 안 모든 파일, 하위 폴더 구조 그대로).
          * @return 옮기기 목록입니다. 폴더가 아니거나 · 자기 안으로 옮기기 · 이미 있는 대상 · 빈 폴더면 그 이유입니다. 옮긴 뒤 빈 원본 폴더 지우기는 부른 쪽이 한다.
@@ -119,7 +119,7 @@ namespace sw::editor
          * @brief 파일을 Content Browser 폴더로 복사하고 새 GUID 를 줍니다. 같은 이름이 있으면 덮지 않고 `_2` 처럼 새 이름으로 둡니다.
          * @return 복사한 파일 수입니다. 이미 그 폴더에 있는 파일과 없는 파일은 건너뜁니다.
          */
-        static uint32 importFiles( const AbsolutePath& destinationFolderAbs, const vector<AbsolutePath>& listSourcePath );
+        static uint32 importFiles( const AbsolutePath& destinationFolderAbs, const vector<AbsolutePath>& sourcePaths );
         /**
          * @brief 콘솔 명령의 원본 파일 인자를 읽습니다 - 절대 경로면 그 디스크 파일, 아니면 에셋(`guid:` 참조나 에셋 id `dev/engine/automation/engine/…` — `DevCommandRegistrySubsystem::readAssetArgument`)의 파일이다. 둘 중 무엇인지는 글의 모양(엄격한 절대 경로인지)이 정한다.
          * @details 예전에는 에셋으로 찾아보고 없으면 작업 폴더 상대 경로로 다시 풀었다(같은 글이 작업 폴더에 따라 다른 파일). `scene.open` · `asset.import` 가 같은 입구로 읽는다.

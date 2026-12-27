@@ -3,7 +3,7 @@
 /**
  * @file AssetIndex.js
  * @brief 콘텐츠의 `.meta` 를 읽어 GUID → 에셋을 푸는 색인입니다. VS Code 를 모르므로 테스트가 그대로 부릅니다.
- * @details GUID 의 출처는 둘입니다: 곁 `<파일>.meta` 의 `_guid`, 임포트 원본 `.meta` 의 `_listOutput` 줄(산출물마다 결정적 id).
+ * @details GUID 의 출처는 둘입니다: 곁 `<파일>.meta` 의 `_guid`, 임포트 원본 `.meta` 의 `_outputs` 줄(산출물마다 결정적 id).
  *          산출물 자리에 자기 `.meta` 가 있으면 그 파일이 이기고 줄은 오르지 않습니다(`Scripts/assets/asset_guid.py` 의 `evaluate_identities` 와 같다).
  */
 
@@ -34,7 +34,7 @@ function parseMeta(text) {
     const guid = root === null ? undefined : readAttributesInternal(root[1])._guid;
     if (!isGuidInternal(guid))
         return null;
-    const block = /<_listOutput>([\s\S]*?)<\/_listOutput>/.exec(text);
+    const block = /<_outputs>([\s\S]*?)<\/_outputs>/.exec(text);
     const listOutput = Array.from(block === null ? [] : block[1].matchAll(/<AssetImportOutput((?:\s+[\w:]+\s*=\s*"[^"]*")*)\s*\/>/g), (match) => {
         const attributes = readAttributesInternal(match[1]);
         return { name: attributes._name, guid: attributes._guid };

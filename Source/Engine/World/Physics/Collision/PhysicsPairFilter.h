@@ -27,13 +27,13 @@ namespace sw
         /** @brief 두 바디가 부딪혀도 되는지 반환합니다. 테이블이 비어 있으면 바로 true 입니다. */
         bool canCollide( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 사라진 바디들의 쌍을 지웁니다. */
-        void removeBodies( span<const PhysicsBodyHandle> listBody );
+        void removeBodies( span<const PhysicsBodyHandle> bodies );
         /** @brief 테이블을 비웁니다. */
-        void clear() { _mapBodyToDisabled.clear(); }
+        void clear() { _bodyToDisabled.clear(); }
         /** @brief 쌍이 하나도 없으면 true 입니다. */
-        bool isEmpty() const { return _mapBodyToDisabled.empty(); }
+        bool isEmpty() const { return _bodyToDisabled.empty(); }
 
     private:
-        unordered_map<uint64, vector<uint64>> _mapBodyToDisabled; ///< 바디 → 충돌을 끈 상대들(양쪽에 적는다)
+        unordered_map<uint64, vector<uint64>> _bodyToDisabled; ///< 바디 → 충돌을 끈 상대들(양쪽에 적는다)
     };
 } // namespace sw

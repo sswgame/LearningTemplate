@@ -83,7 +83,7 @@ namespace sw
         return pRunner != nullptr && pRunner->selectChoice( row );
     }
 
-    void DialogueChoicePanelComponent::handleChoices( const vector<string>& /*listChoice*/ )
+    void DialogueChoicePanelComponent::handleChoices( const vector<string>& /*choices*/ )
     {
         updateScreen(); // 줄은 화면이 러너에서 읽는다
     }
@@ -93,15 +93,15 @@ namespace sw
         (void)pickChoice( row ); // 거절된 줄은 화면에 그대로 남는다
     }
 
-    void DialogueChoicePanelComponent::populateRows( vector<PanelRow>& outListRow )
+    void DialogueChoicePanelComponent::populateRows( vector<PanelRow>& outRows )
     {
-        outListRow.clear();
+        outRows.clear();
         const DialogueRunnerComponent* const pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr || pRunner->getState() != DialogueRunnerState::WaitingForChoice )
             return;
         for ( const string& choice : pRunner->getCurrentChoices() )
         {
-            outListRow.push_back( PanelRow{ LocalizedText::resolveNow( choice ), hashed_string{}, hashed_string( PanelRow::kIndexed ) } );
+            outRows.push_back( PanelRow{ LocalizedText::resolveNow( choice ), hashed_string{}, hashed_string( PanelRow::kIndexed ) } );
         }
     }
 

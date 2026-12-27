@@ -29,22 +29,22 @@ namespace sw
             template <uint32 ChannelCount>
             static float4 decodeFloat32( const uint8* pTexel )
             {
-                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
-                Memory::copy( arrValue, pTexel, ChannelCount * sizeof( float32 ) );
-                return float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+                float32 values[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
+                Memory::copy( values, pTexel, ChannelCount * sizeof( float32 ) );
+                return float4{ values[0], values[1], values[2], values[3] };
             }
 
             template <uint32 ChannelCount>
             static float4 decodeFloat16( const uint8* pTexel )
             {
-                uint16 arrHalf[ChannelCount]{};
-                Memory::copy( arrHalf, pTexel, sizeof( arrHalf ) );
-                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
+                uint16 halves[ChannelCount]{};
+                Memory::copy( halves, pTexel, sizeof( halves ) );
+                float32 values[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
                 for ( uint32 channel = 0; channel < ChannelCount; ++channel )
                 {
-                    arrValue[channel] = half::fromBits( arrHalf[channel] ).toFloat();
+                    values[channel] = half::fromBits( halves[channel] ).toFloat();
                 }
-                return float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+                return float4{ values[0], values[1], values[2], values[3] };
             }
 
             /** @brief R 이 낮은 자리입니다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 가 같은 배치). */
@@ -58,9 +58,9 @@ namespace sw
             /** @brief G버퍼 법선(옥타헤드럴 좌표)입니다. 방향으로 풀어 `n * 0.5 + 0.5` 색으로 냅니다. */
             static float4 decodeOctahedral( const uint8* pTexel )
             {
-                int16 arrCoordinate[2]{};
-                Memory::copy( arrCoordinate, pTexel, sizeof( arrCoordinate ) );
-                const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
+                int16 coordinates[2]{};
+                Memory::copy( coordinates, pTexel, sizeof( coordinates ) );
+                const float3 direction = OctahedralNormal{ snorm16::fromRaw( coordinates[0] ), snorm16::fromRaw( coordinates[1] ) }.toNormal();
                 return float4{ direction._x * kSignedToUnit + kSignedToUnit, direction._y * kSignedToUnit + kSignedToUnit,
                                direction._z * kSignedToUnit + kSignedToUnit, 1.0f };
             }
@@ -138,11 +138,11 @@ namespace sw
         return makeTexelReader( byte, layout, format, bDepth ).read( x, y, outValue );
     }
 
-    void RenderTargetRegistrySubsystem::publish( vector<RenderTargetInfo> listTarget )
+    void RenderTargetRegistrySubsystem::publish( vector<RenderTargetInfo> targets )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listTarget = std::move( listTarget );
+            _targets = std::move( targets );
         }
         // 잠금을 푼 뒤에 세대를 증가시킨다. 읽는 쪽은 세대를 보고 목록을 다시 가져갈지 정한다.
         _generation.fetch_add( 1, std::memory_order_release );
@@ -152,7 +152,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listTarget.clear();
+            _targets.clear();
         }
         _generation.fetch_add( 1, std::memory_order_release );
     }
@@ -160,13 +160,13 @@ namespace sw
     void RenderTargetRegistrySubsystem::snapshot( vector<RenderTargetInfo>& outList ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        outList = _listTarget;
+        outList = _targets;
     }
 
     bool RenderTargetRegistrySubsystem::isPublished( RHITextureHandle texture ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return VectorUtil::containsBy<&RenderTargetInfo::_texture>( _listTarget, texture );
+        return VectorUtil::containsBy<&RenderTargetInfo::_texture>( _targets, texture );
     }
 
     uint32 RenderTargetRegistrySubsystem::requestReadback( RHITextureHandle texture, uint32 mip )

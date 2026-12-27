@@ -26,7 +26,7 @@ namespace sw
                              ExtensionDrawElement::kMaxInstanceCount );
             return false;
         }
-        _listElement.push_back( element );
+        _elements.push_back( element );
         return true;
     }
 

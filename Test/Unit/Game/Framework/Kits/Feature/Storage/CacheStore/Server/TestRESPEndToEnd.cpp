@@ -60,8 +60,8 @@ namespace
         string findValue( const string& key ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        valueIt = _mapValue.find( key );
-            return valueIt != _mapValue.end() ? valueIt->second : string{};
+            const auto        valueIt = _valueMap.find( key );
+            return valueIt != _valueMap.end() ? valueIt->second : string{};
         }
 
         /** @brief @p channel 을 구독한 것으로 서버가 받아 적은 수입니다. */
@@ -69,9 +69,9 @@ namespace
         {
             ScopedLock<mutex> lock{ _mutex };
             int32             count = 0;
-            for ( const auto& [packed, pPeer] : _mapPeer )
+            for ( const auto& [packed, pPeer] : _peerMap )
             {
-                for ( const string& subscribed : pPeer->_listChannel )
+                for ( const string& subscribed : pPeer->_channelList )
                 {
                     if ( subscribed == channel )
                         ++count;
@@ -83,7 +83,7 @@ namespace
         vector<string> takeUnknownCommands() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _listUnknown;
+            return _unknownList;
         }
 
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
@@ -91,14 +91,14 @@ namespace
             (void)remote;
             (void)origin;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer[handle.getPacked()] = make_unique<Peer>();
+            _peerMap[handle.getPacked()] = make_unique<Peer>();
         }
 
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( handle.getPacked() );
-            if ( peerIt == _mapPeer.end() )
+            const auto        peerIt = _peerMap.find( handle.getPacked() );
+            if ( peerIt == _peerMap.end() )
                 return;
             Peer& peer = *peerIt->second;
             peer._parser.append( pData, static_cast<size_t>( size ) );
@@ -113,14 +113,14 @@ namespace
         {
             (void)reason;
             ScopedLock<mutex> lock{ _mutex };
-            _mapPeer.erase( handle.getPacked() );
+            _peerMap.erase( handle.getPacked() );
         }
 
     private:
         struct Peer
         {
             RESPParser     _parser{};
-            vector<string> _listChannel{};
+            vector<string> _channelList{};
         };
 
         void reply( StreamConnectionHandle handle, string_view text ) { (void)_transport->send( handle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
@@ -134,49 +134,49 @@ namespace
 
         void handleCommand( StreamConnectionHandle handle, Peer& peer, const RESPValue& command )
         {
-            vector<string> listArgument;
-            for ( const RESPValue& element : command._listElement )
+            vector<string> arguments;
+            for ( const RESPValue& element : command._elements )
             {
-                listArgument.emplace_back( element.getText() );
+                arguments.emplace_back( element.getText() );
             }
-            if ( listArgument.empty() )
+            if ( arguments.empty() )
                 return;
-            const string& name = listArgument[0];
+            const string& name = arguments[0];
             if ( name == "AUTH" )
             {
                 ++_authCount;
-                reply( handle, listArgument.size() == 2 && listArgument.back() == _password ? string_view( "+OK\r\n" ) : string_view( "-WRONGPASS\r\n" ) );
+                reply( handle, arguments.size() == 2 && arguments.back() == _password ? string_view( "+OK\r\n" ) : string_view( "-WRONGPASS\r\n" ) );
             }
-            else if ( name == "SET" && listArgument.size() >= 3 )
+            else if ( name == "SET" && arguments.size() >= 3 )
             {
-                _mapValue[listArgument[1]] = listArgument[2];
+                _valueMap[arguments[1]] = arguments[2];
                 reply( handle, "+OK\r\n" );
             }
-            else if ( name == "GET" && listArgument.size() == 2 )
+            else if ( name == "GET" && arguments.size() == 2 )
             {
-                const auto valueIt = _mapValue.find( listArgument[1] );
-                reply( handle, valueIt != _mapValue.end() ? makeBulk( valueIt->second ) : string( "$-1\r\n" ) );
+                const auto valueIt = _valueMap.find( arguments[1] );
+                reply( handle, valueIt != _valueMap.end() ? makeBulk( valueIt->second ) : string( "$-1\r\n" ) );
             }
-            else if ( name == "SUBSCRIBE" && listArgument.size() == 2 )
+            else if ( name == "SUBSCRIBE" && arguments.size() == 2 )
             {
-                peer._listChannel.push_back( listArgument[1] );
+                peer._channelList.push_back( arguments[1] );
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "*3\r\n$9\r\nsubscribe\r\n%#:1\r\n", makeBulk( listArgument[1] ) );
+                text.appendFormat( "*3\r\n$9\r\nsubscribe\r\n%#:1\r\n", makeBulk( arguments[1] ) );
                 reply( handle, text.view() );
             }
-            else if ( name == "UNSUBSCRIBE" && listArgument.size() == 2 )
+            else if ( name == "UNSUBSCRIBE" && arguments.size() == 2 )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "*3\r\n$11\r\nunsubscribe\r\n%#:0\r\n", makeBulk( listArgument[1] ) );
+                text.appendFormat( "*3\r\n$11\r\nunsubscribe\r\n%#:0\r\n", makeBulk( arguments[1] ) );
                 reply( handle, text.view() );
             }
-            else if ( name == "PUBLISH" && listArgument.size() == 3 )
+            else if ( name == "PUBLISH" && arguments.size() == 3 )
             {
-                reply( handle, publish( listArgument[1], listArgument[2] ) );
+                reply( handle, publish( arguments[1], arguments[2] ) );
             }
             else
             {
-                _listUnknown.push_back( name );
+                _unknownList.push_back( name );
                 reply( handle, "-ERR unknown command\r\n" );
             }
         }
@@ -185,9 +185,9 @@ namespace
         string publish( const string& channel, const string& payload )
         {
             int32 receiverCount = 0;
-            for ( const auto& [packed, pPeer] : _mapPeer )
+            for ( const auto& [packed, pPeer] : _peerMap )
             {
-                for ( const string& subscribed : pPeer->_listChannel )
+                for ( const string& subscribed : pPeer->_channelList )
                 {
                     if ( subscribed != channel )
                         continue;
@@ -204,9 +204,9 @@ namespace
 
     private:
         mutable mutex                           _mutex;
-        unordered_map<uint64, unique_ptr<Peer>> _mapPeer{};
-        unordered_map<string, string>           _mapValue{};
-        vector<string>                          _listUnknown{};
+        unordered_map<uint64, unique_ptr<Peer>> _peerMap{};
+        unordered_map<string, string>           _valueMap{};
+        vector<string>                          _unknownList{};
         string                                  _password{};
         unique_ptr<IStreamTransport>            _transport{};
         int32                                   _authCount{ 0 };
@@ -217,11 +217,11 @@ namespace
         static string makeServerJSON( uint16 port )
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder;
-            resultBuilder.appendFormat( R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "valkey": { "_driver": "resp", "_endpoint": "127.0.0.1:%#?prefix=g:", "_secretEnvironment": "%#" } } })", port, kSecretEnv );
+            resultBuilder.appendFormat( R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "valkey": { "_driver": "resp", "_endpoint": "127.0.0.1:%#?prefix=g:", "_secretEnvironment": "%#" } } })", port, kSecretEnv );
             return string( resultBuilder.view() );
         }
 
-        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "valkey", "_mapKit": { "testLogin": {} } })";
+        static constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "valkey", "_kitMap": { "testLogin": {} } })";
     };
 } // namespace
 
@@ -290,7 +290,7 @@ SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
 /** @brief [RESPEndToEndTest] 이 빌드에 없는 드라이버 이름은 메모리로 물러나지 않고 기동이 멈춘다 */
 SW_TEST_CASE( RESPEndToEndTest, UnknownDriverStopsStartup )
 {
-    constexpr const utf8*      kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "valkey": { "_driver": "memcached", "_endpoint": "127.0.0.1:1" } } })";
+    constexpr const utf8*      kServerJSON = R"({ "_storeMap": { "local": { "_driver": "memory" } }, "_cacheMap": { "valkey": { "_driver": "memcached", "_endpoint": "127.0.0.1:1" } } })";
     test::OnlineRuntimeFixture rig;
     string                     error;
     error = test::describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );

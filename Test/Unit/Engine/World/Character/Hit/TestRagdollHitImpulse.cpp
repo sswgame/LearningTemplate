@@ -18,7 +18,7 @@ namespace
     /** @brief 래그돌의 충격 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
     struct RagdollTestAccess
     {
-        static constexpr const utf8* kPendingImpulseField = "_listPendingImpulse";
+        static constexpr const utf8* kPendingImpulseField = "_pendingImpulses";
 
         /** @brief 다음 물리 프레임에 줄 충격의 Z 성분 합입니다(테스트의 맞음은 +Z 로 민다). */
         static float32 sumPendingImpulseZ( const RagdollComponent& ragdoll )

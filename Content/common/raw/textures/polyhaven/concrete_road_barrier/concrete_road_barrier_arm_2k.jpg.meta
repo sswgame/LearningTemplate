@@ -1,10 +1,10 @@
 <AssetMeta _guid="7c731a03d0ebe832df65670052d47fd6" _source="concrete_road_barrier_arm_2k.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource"
 		                     _value="&quot;&quot;concrete_road_barrier_nor_gl_2k.jpg&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="4db5c6f1eb034788758596b2c3273757" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

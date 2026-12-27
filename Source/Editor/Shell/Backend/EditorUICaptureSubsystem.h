@@ -55,7 +55,7 @@ namespace sw::editor
         uint32         _ticket{ 0 };                   ///< `request` 가 돌려준 번호
         uint32         _clippedWindowCount{ 0 };       ///< 내용이 창보다 큰데 그 방향 스크롤바가 없는 창 수입니다(내용이 잘려 보이지 않는다)
         uint32         _windowCount{ 0 };              ///< 그린 창 수(자식 창 포함)
-        vector<uint64> _listExcludedTexture{};         ///< 다시 그리지 않을 ImGui 텍스처 ID(`EditorUICaptureSubsystem::setTextureExcluded` — 게임 뷰 위 개발 겹치기). `takeJob` 이 넣은 사본이다
+        vector<uint64> _excludedTextures{};            ///< 다시 그리지 않을 ImGui 텍스처 ID(`EditorUICaptureSubsystem::setTextureExcluded` — 게임 뷰 위 개발 겹치기). `takeJob` 이 넣은 사본이다
         bool           _bFromStartupArgument{ false }; ///< `-gv_screenshotEditor` 가 요청한 건이다(`-gv_screenshotQuit` 이 이 건의 결과로 앱을 끝낸다).
     };
 
@@ -132,13 +132,13 @@ namespace sw::editor
         void dispatchWrites();
 
     private:
-        vector<EditorUICaptureJob>                   _listQueued;          ///< UI 스레드 전용
-        vector<uint64>                               _listExcludedTexture; ///< UI 스레드 전용 — 캡처에서 뺄 ImGui 텍스처 ID(`setTextureExcluded`)
+        vector<EditorUICaptureJob>                   _queuedList;       ///< UI 스레드 전용
+        vector<uint64>                               _excludedTextures; ///< UI 스레드 전용 — 캡처에서 뺄 ImGui 텍스처 ID(`setTextureExcluded`)
         mutable mutex                                _resultMutex;
-        vector<EditorUICaptureResult> _listResult    SW_GUARDED_BY( _resultMutex );                         ///< `_resultMutex` 로 지킨다
-        vector<EditorUICaptureWrite> _listWriteReady SW_GUARDED_BY( _resultMutex );                         ///< 렌더 스레드가 넣고 UI 스레드가 워커에 넘긴다
+        vector<EditorUICaptureResult> _results       SW_GUARDED_BY( _resultMutex );                         ///< `_resultMutex` 로 지킨다
+        vector<EditorUICaptureWrite> _writeReadyList SW_GUARDED_BY( _resultMutex );                         ///< 렌더 스레드가 넣고 UI 스레드가 워커에 넘긴다
         shared_ptr<atomic<uint32>>                   _pWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }; ///< 워커가 쓰는 중인 수(잡이 같이 들어 서브시스템보다 오래 살 수 있다)
-        unordered_map<string, TaskHandle>            _mapLastWriteByPath;                                   ///< UI 스레드 전용 — 파일마다 마지막에 낸 쓰기 잡. 같은 파일의 다음 쓰기는 이것 뒤에 돈다
+        unordered_map<string, TaskHandle>            _lastWriteByPath;                                      ///< UI 스레드 전용 — 파일마다 마지막에 낸 쓰기 잡. 같은 파일의 다음 쓰기는 이것 뒤에 돈다
         EditorUICaptureJob                           _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
         RHITextureSlot                               _texture{};                                            ///< 렌더 스레드 전용
         IDAllocator<uint32>                          _ticketAllocator{};

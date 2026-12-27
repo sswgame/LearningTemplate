@@ -11,16 +11,16 @@ namespace sw
     /**
      * @struct ShaderSourceAsset
      * @brief 셰이더 원본의 종류입니다. 원본은 배포본에 들지 않으므로(쿠킹본 `ShaderBinary` 가 간다) 표에 올리지 않고 타입 있는 참조의 검사에만 쓴다(`AudioPlayableAsset` 과 같다).
-     *        배포본의 팩 색인은 닿은 원본의 줄을 싣는다(`PackCooker` 의 `_listReferencedExcluded`) — GUID 참조가 그대로 풀린다.
+     *        배포본의 팩 색인은 닿은 원본의 줄을 싣는다(`PackCooker` 의 `_referencedExcludedList`) — GUID 참조가 그대로 풀린다.
      */
     struct ShaderSourceAsset
     {
         /** @brief 원본 파일의 접미사입니다(에디터 슬롯의 거르개도 이 글을 쓴다). */
-        static constexpr const utf8* kFileSuffix       = ".hlsl";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kFileSuffix      = ".hlsl";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kFileSuffix, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ShaderSource", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderSource", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief @p path 가 셰이더 원본이나 그 include 조각이면 true 입니다 — 원본을 빼는 팩(`PackConfig::_bExcludeRawShaderSource`)에는 둘 다 없고 쿠킹한 바이너리만 있다. */
         [[nodiscard]] static bool isRawSource( string_view path );
@@ -33,11 +33,11 @@ namespace sw
      */
     struct ShaderIncludeAsset
     {
-        static constexpr const utf8* kFileSuffix       = ".hlsli";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kFileSuffix      = ".hlsli";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kFileSuffix, AssetSuffixRole::Plain },
         };
-        static constexpr AssetTypeDesc kAssetType{ "ShaderInclude", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderInclude", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
     };
 
     inline bool ShaderSourceAsset::isRawSource( string_view path )

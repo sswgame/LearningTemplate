@@ -20,14 +20,14 @@ namespace sw
     string MatchModeDef::describeRuleErrors() const
     {
         // 값을 범위 안으로 맞춰 돌지 않는다. 팀 수 20 을 준 모드가 16 으로 돌면 아무도 모른다.
-        vector<string> listError;
+        vector<string> errors;
         if ( MatchmakingLimit::isValidMatchModeID( _modeID ) == false )
-            listError.push_back( "모드 id 는 0-9 a-z _ 로 된 1~32자여야 합니다" );
+            errors.push_back( "모드 id 는 0-9 a-z _ 로 된 1~32자여야 합니다" );
         const string rangeError = ConfigRangeUtil::describeRangeErrors( *this );
         if ( rangeError.empty() == false )
         {
-            listError.push_back( rangeError );
-            return StringUtil::join( listError, "; " ); // 정원은 범위 안의 팀 수 · 팀 인원으로만 잰다
+            errors.push_back( rangeError );
+            return StringUtil::join( errors, "; " ); // 정원은 범위 안의 팀 수 · 팀 인원으로만 잰다
         }
         // 정원보다 큰 시작 인원의 방은 영영 시작하지 못한다. 정원이 로비 하한보다 작은 혼자 모드는 로비가 없어 기본값을 둔다
         const int32 capacity = MathUtil::max( computeMatchCapacity(), PartyLobbyLimit::kMinLobbySize );
@@ -35,9 +35,9 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> message;
             message.appendFormat( "시작 인원(minStartMemberCount) %# 이 정원 %# 보다 큽니다", _minStartMemberCount, capacity );
-            listError.push_back( message.toString() );
+            errors.push_back( message.toString() );
         }
-        return StringUtil::join( listError, "; " );
+        return StringUtil::join( errors, "; " );
     }
 
     int32 MatchModeDef::computeRatingWindow( Duration waited ) const
@@ -49,12 +49,12 @@ namespace sw
 
     bool PartySnapshot::hasMember( AccountID accountID ) const
     {
-        return VectorUtil::contains( _listMemberID, accountID );
+        return VectorUtil::contains( _memberIDs, accountID );
     }
 
     bool LobbySnapshot::hasMember( AccountID accountID ) const
     {
-        return VectorUtil::containsBy<&LobbyMember::_accountID>( _listMember, accountID );
+        return VectorUtil::containsBy<&LobbyMember::_accountID>( _members, accountID );
     }
 
     bool LobbySnapshot::isBanned( AccountID accountID ) const
@@ -64,7 +64,7 @@ namespace sw
 
     bool LobbySnapshot::removeMember( AccountID accountID )
     {
-        if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( _listMember, accountID ) == 0 )
+        if ( VectorUtil::removeSingleBy<&LobbyMember::_accountID>( _members, accountID ) == 0 )
             return false;
         _voteKickState.removeVote( accountID );
         return true;
@@ -80,16 +80,16 @@ namespace sw
 
     bool LobbySnapshot::castKickVote( AccountID voterID, AccountID targetID, int32 minVoteCount )
     {
-        return _voteKickState.cast( voterID, targetID, static_cast<int32>( _listMember.size() ) - 1, minVoteCount );
+        return _voteKickState.cast( voterID, targetID, static_cast<int32>( _members.size() ) - 1, minVoteCount );
     }
 
     bool LobbySnapshot::isEveryoneReady() const
     {
-        if ( static_cast<int32>( _listMember.size() ) < _minStartMemberCount )
+        if ( static_cast<int32>( _members.size() ) < _minStartMemberCount )
             return false;
-        for ( size_t index = 1; index < _listMember.size(); ++index )
+        for ( size_t index = 1; index < _members.size(); ++index )
         {
-            if ( _listMember[index]._bReady == SW_FALSE )
+            if ( _members[index]._bReady == SW_FALSE )
                 return false;
         }
         return true;
@@ -97,13 +97,13 @@ namespace sw
 
     int32 MatchTicket::computeAverageRating() const
     {
-        if ( _listMember.empty() )
+        if ( _members.empty() )
             return 0;
         int64 ratingSum = 0;
-        for ( const MatchMember& member : _listMember )
+        for ( const MatchMember& member : _members )
         {
             ratingSum += member._rating;
         }
-        return static_cast<int32>( ratingSum / static_cast<int64>( _listMember.size() ) );
+        return static_cast<int32>( ratingSum / static_cast<int64>( _members.size() ) );
     }
 } // namespace sw

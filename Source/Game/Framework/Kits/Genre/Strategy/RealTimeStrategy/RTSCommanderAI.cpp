@@ -97,10 +97,10 @@ namespace sw
         return depotID;
     }
 
-    void RTSCommanderAI::collectArmy( vector<RTSUnitID>& outListUnit ) const
+    void RTSCommanderAI::collectArmy( vector<RTSUnitID>& outUnits ) const
     {
         _pWorld->collectUnits( [&]( const RTSUnit& unit )
-        { return unit._owner == _player && unit.isArmy(); }, outListUnit );
+        { return unit._owner == _player && unit.isArmy(); }, outUnits );
     }
 
     bool RTSCommanderAI::orderConstruction( const hashed_string& buildingID )
@@ -136,7 +136,7 @@ namespace sw
         if ( workerID.isValid() == false || _pWorld->issueBuild( workerID, buildingID, cell ) != RTSCommandResult::Ok )
             return false;
         // 다 지으면 다시 캐러 간다.
-        const RTSUnitID mineralID = _pWorld->findNearestResource( pDepot->_position, _pWorld->getSettings()._listResource.front(), _settings._resourceSearchRadius );
+        const RTSUnitID mineralID = _pWorld->findNearestResource( pDepot->_position, _pWorld->getSettings()._resources.front(), _settings._resourceSearchRadius );
         if ( mineralID.isValid() )
             (void)_pWorld->issueGather( workerID, mineralID, true );
         return true;
@@ -152,10 +152,10 @@ namespace sw
         const optional<float3> threat = board.get( RTSCommanderAIInternal::kThreatKey );
         if ( threat.has_value() == false )
             return ActionResult::Failed; // 위협 자리가 없으면 막을 곳이 없다
-        vector<RTSUnitID> listArmy;
-        self.collectArmy( listArmy );
-        if ( listArmy.empty() == false )
-            (void)self._pWorld->issueGroupMove( listArmy, *threat, true );
+        vector<RTSUnitID> armies;
+        self.collectArmy( armies );
+        if ( armies.empty() == false )
+            (void)self._pWorld->issueGroupMove( armies, *threat, true );
         board.clearValue( RTSCommanderAIInternal::kThreatKey );
         return ActionResult::Succeeded;
     }
@@ -167,15 +167,15 @@ namespace sw
         const RTSUnit*  pDepot = world.findUnit( self.findDepot() );
         if ( pDepot == nullptr )
             return ActionResult::Failed;
-        vector<RTSUnitID> listIdle;
+        vector<RTSUnitID> idleList;
         world.collectUnits( [&]( const RTSUnit& unit )
-        { return unit._owner == self._player && unit._pDef->_bWorker == SW_TRUE && unit.isIdle(); }, listIdle );
-        if ( listIdle.empty() )
+        { return unit._owner == self._player && unit._pDef->_bWorker == SW_TRUE && unit.isIdle(); }, idleList );
+        if ( idleList.empty() )
             return ActionResult::Succeeded;
-        const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, world.getSettings()._listResource.front(), self._settings._resourceSearchRadius ); // 일꾼마다 같은 물음이다
+        const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, world.getSettings()._resources.front(), self._settings._resourceSearchRadius ); // 일꾼마다 같은 물음이다
         if ( mineralID.isValid() == false )
             return ActionResult::Failed;
-        for ( const RTSUnitID workerID : listIdle )
+        for ( const RTSUnitID workerID : idleList )
         {
             (void)world.issueGather( workerID, mineralID );
         }
@@ -187,7 +187,7 @@ namespace sw
         RTSCommanderAI& self               = *static_cast<RTSCommanderAI*>( context._pOwner );
         RTSSimulation&  world              = *self._pWorld;
         const RTSUnit*  pDepot             = world.findUnit( self.findDepot() );
-        const bool      bCannotTrainWorker = pDepot == nullptr || pDepot->_listProduction.empty() == false || world.countPlanned( self._player, self._units._workerID.key() ) >= self._settings._workerTarget;
+        const bool      bCannotTrainWorker = pDepot == nullptr || pDepot->_productions.empty() == false || world.countPlanned( self._player, self._units._workerID.key() ) >= self._settings._workerTarget;
         if ( bCannotTrainWorker )
             return ActionResult::Failed;
         return world.train( pDepot->_id, self._units._workerID.key() ) == RTSCommandResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
@@ -222,13 +222,13 @@ namespace sw
     {
         RTSCommanderAI&   self  = *static_cast<RTSCommanderAI*>( context._pOwner );
         RTSSimulation&    world = *self._pWorld;
-        vector<RTSUnitID> listIdleProducer;
+        vector<RTSUnitID> idleProducers;
         world.collectUnits(
             [&]( const RTSUnit& unit )
-        { return unit._owner == self._player && unit._pDef->_id == self._units._productionID.key() && unit.isConstructed() && unit._listProduction.empty(); },
-            listIdleProducer );
+        { return unit._owner == self._player && unit._pDef->_id == self._units._productionID.key() && unit.isConstructed() && unit._productions.empty(); },
+            idleProducers );
         bool bTrained = false;
-        for ( const RTSUnitID producerID : listIdleProducer )
+        for ( const RTSUnitID producerID : idleProducers )
         {
             bTrained = world.train( producerID, self._units._armyUnitID.key() ) == RTSCommandResult::Ok || bTrained;
         }
@@ -239,17 +239,17 @@ namespace sw
     {
         RTSCommanderAI&   self  = *static_cast<RTSCommanderAI*>( context._pOwner );
         RTSSimulation&    world = *self._pWorld;
-        vector<RTSUnitID> listArmy;
-        self.collectArmy( listArmy );
-        vector<RTSUnitID> listIdle;
-        for ( const RTSUnitID unitID : listArmy )
+        vector<RTSUnitID> armies;
+        self.collectArmy( armies );
+        vector<RTSUnitID> idleList;
+        for ( const RTSUnitID unitID : armies )
         {
             const RTSUnit* pUnit         = world.findUnit( unitID );
             const bool     bIdleAttacker = pUnit != nullptr && pUnit->isIdle() && pUnit->_attackTarget.isValid() == false;
             if ( bIdleAttacker )
-                listIdle.push_back( unitID );
+                idleList.push_back( unitID );
         }
-        if ( static_cast<int32>( listIdle.size() ) < self._settings._attackArmySize )
+        if ( static_cast<int32>( idleList.size() ) < self._settings._attackArmySize )
             return ActionResult::Failed;
         // 가장 가까운 적 플레이어의 시작 지점으로 간다.
         const RTSPlayer*                          pSelf = world.findPlayer( self._player );
@@ -263,7 +263,7 @@ namespace sw
         }
         if ( nearest.getBest().has_value() == false )
             return ActionResult::Failed;
-        (void)world.issueGroupMove( listIdle, *nearest.getBest(), true );
+        (void)world.issueGroupMove( idleList, *nearest.getBest(), true );
         ++self._attackWaveCount;
         return ActionResult::Succeeded;
     }

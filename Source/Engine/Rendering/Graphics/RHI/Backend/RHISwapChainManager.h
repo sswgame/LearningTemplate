@@ -27,48 +27,48 @@ namespace sw
         /** @brief 창 하나를 넘겨받고 그 포인터를 돌려줍니다. */
         TSwapChain* add( unique_ptr<TSwapChain> pSwapChain )
         {
-            _listOwned.push_back( std::move( pSwapChain ) );
-            return _listOwned.back().get();
+            _ownedList.push_back( std::move( pSwapChain ) );
+            return _ownedList.back().get();
         }
         /** @brief 창을 세 목록 모두에서 빼고 놓습니다(이 프레임 · 다시 만들기 목록에 매달리지 않는다). */
         void remove( const TSwapChain& swapChain )
         {
             const auto isThis = [&swapChain]( const TSwapChain* pEntry )
             { return pEntry == &swapChain; };
-            (void)VectorUtil::removeIf( _listFrame, isThis );
-            (void)VectorUtil::removeIf( _listRebuild, isThis );
-            (void)VectorUtil::removeIf( _listOwned, [&swapChain]( const unique_ptr<TSwapChain>& pEntry )
+            (void)VectorUtil::removeIf( _frames, isThis );
+            (void)VectorUtil::removeIf( _rebuilds, isThis );
+            (void)VectorUtil::removeIf( _ownedList, [&swapChain]( const unique_ptr<TSwapChain>& pEntry )
             { return pEntry.get() == &swapChain; } );
         }
         /** @brief 가진 창 목록입니다(장치를 놓거나 GPU 를 비운 뒤 네이티브 객체를 부술 때 돈다). */
-        const vector<unique_ptr<TSwapChain>>& getOwnedList() const { return _listOwned; }
+        const vector<unique_ptr<TSwapChain>>& getOwnedList() const { return _ownedList; }
         /** @brief 모든 창을 놓습니다(네이티브 객체는 부르는 쪽이 먼저 부쉈다). */
         void clear()
         {
-            _listFrame.clear();
-            _listRebuild.clear();
-            _listOwned.clear();
+            _frames.clear();
+            _rebuilds.clear();
+            _ownedList.clear();
         }
 
         // ------------------------------------------------------------------------------
         // 2) 이번 프레임에 그린 창 — endFrame 이 신호 · 표시한 뒤 비운다
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 이 창을 그린다고 적습니다. 처음 적었으면 true 입니다(이미 적혔으면 false). */
-        bool                       markUsedThisFrame( TSwapChain& swapChain ) { return VectorUtil::addUnique( _listFrame, &swapChain ); }
-        bool                       isUsedThisFrame( const TSwapChain& swapChain ) const { return VectorUtil::contains( _listFrame, &swapChain ); }
-        const vector<TSwapChain*>& getFrameList() const { return _listFrame; }
-        void                       clearFrame() { _listFrame.clear(); }
+        bool                       markUsedThisFrame( TSwapChain& swapChain ) { return VectorUtil::addUnique( _frames, &swapChain ); }
+        bool                       isUsedThisFrame( const TSwapChain& swapChain ) const { return VectorUtil::contains( _frames, &swapChain ); }
+        const vector<TSwapChain*>& getFrameList() const { return _frames; }
+        void                       clearFrame() { _frames.clear(); }
 
         // ------------------------------------------------------------------------------
         // 3) 다음 프레임에 다시 만들 창 — 프레임 중간에 GPU 를 비우지 않는다
         // ------------------------------------------------------------------------------
-        void                       markRebuild( TSwapChain& swapChain ) { (void)VectorUtil::addUnique( _listRebuild, &swapChain ); }
-        const vector<TSwapChain*>& getRebuildList() const { return _listRebuild; }
-        void                       clearRebuild() { _listRebuild.clear(); }
+        void                       markRebuild( TSwapChain& swapChain ) { (void)VectorUtil::addUnique( _rebuilds, &swapChain ); }
+        const vector<TSwapChain*>& getRebuildList() const { return _rebuilds; }
+        void                       clearRebuild() { _rebuilds.clear(); }
 
     private:
-        vector<unique_ptr<TSwapChain>> _listOwned;
-        vector<TSwapChain*>            _listFrame;
-        vector<TSwapChain*>            _listRebuild;
+        vector<unique_ptr<TSwapChain>> _ownedList;
+        vector<TSwapChain*>            _frames;
+        vector<TSwapChain*>            _rebuilds;
     };
 } // namespace sw

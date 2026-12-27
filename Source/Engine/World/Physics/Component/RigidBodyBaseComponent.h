@@ -85,14 +85,14 @@ namespace sw
         /** @brief 동적 바디면 선속도 · 각속도를 접습니다. 키네마틱 속도는 자세 열에서 백엔드가 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다. */
         void hashCombineState( Hasher& inoutBuilder ) const;
         /** @brief 지금 속성과 자세의 바디 서술자입니다. @p layer 는 `_layer` 를 푼 번호다(`ScenePhysicsSubsystem::resolveLayer`). */
-        PhysicsBodyDesc<TDimension> makeBodyDesc( span<const ShapeDesc> listShape, uint8 layer, const Vector& position, const Rotation& rotation, const float3& scale ) const;
+        PhysicsBodyDesc<TDimension> makeBodyDesc( span<const ShapeDesc> shapes, uint8 layer, const Vector& position, const Rotation& rotation, const float3& scale ) const;
 
         /**
          * @brief 물리 프레임 시작입니다. 바디를 만들거나(처음) 종류 · 배율 · 트랜스폼의 바깥 변화를 바디로 옮기고, 쌓인 명령을 줄 바디가 있으면 그 씬을 돌려줍니다.
          * @details 부르는 쪽이 돌려받은 씬으로 `applyPendingCommand` 를 부른다(3D 는 그 앞에 물리 필드를 옮긴다). 지은 프레임에도 준다. 미루면 스폰 프레임의
          *          속도 · 충격량이 한 프레임 늦고, 키 복원이 되돌린 속도를 다음 프레임에 덮는다.
          */
-        Scene* beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> listShape );
+        Scene* beginFrame( ScenePhysicsSubsystem& physics, span<const ShapeDesc> shapes );
         /**
          * @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디에 주고 명령 칸을 비웁니다. @p bKeepAwake 면 깨운다(잠든 바디는 힘을 받지 않는다).
          * @details 먼저 오브젝트의 느린 배속(`GameObject::computePhysicsTimeScale`)을 바디에 옮긴다: 속도 · 충격량은 배속만큼, 힘 · 중력은 제곱만큼이면 같은 궤적을 느리게
@@ -128,14 +128,14 @@ namespace sw
         uint32 getPoseIndex() const;
         /** @brief 트랜스폼에서 월드 자세를 읽어 `_world*` 에 두고 바디 자세를 돌려줍니다. 배율 축이 0 이면 false 입니다(`PhysicsComponent::readWorldPose`). */
         [[nodiscard]] bool readWorldPose( Vector& outPosition, Rotation& outRotation );
-        void               createBody( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> listShape, const Vector& position, const Rotation& rotation );
+        void               createBody( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> shapes, const Vector& position, const Rotation& rotation );
         /** @brief 키네마틱 출발 · 목표를 모두 @p position · @p rotation 으로 둡니다. */
         void resetKinematic( const Vector& position, const Rotation& rotation );
         /**
          * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsScene::setBodyShape`, 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
          * @details 셰이프를 짓지 못하면 바디를 놓고 무효 핸들을 돌려준다(다음 물리 프레임이 다시 만든다).
          */
-        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> listShape );
+        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, Scene& scene, span<const ShapeDesc> shapes );
 
     private:
         quaternion                   _worldRotation; ///< 트랜스폼에서 마지막으로 읽은 월드 회전(2D 는 Z 둘레 각 밖의 회전을 지킨다). 변경 번호가 같으면 그대로다

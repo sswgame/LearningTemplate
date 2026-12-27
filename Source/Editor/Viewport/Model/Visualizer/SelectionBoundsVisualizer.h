@@ -38,9 +38,9 @@ namespace sw::editor
 
         void update( const EditorSelectionSubsystem& selection, bool bScenePlaying = false );
         /** @brief 상자를 하나씩 그릴 대상(`EditorVisualizerDrawList::kMaxDrawnSelectionCount` 까지)입니다. */
-        const vector<GameObjectHandle>& getDrawnHandles() const { return _listDrawn; }
+        const vector<GameObjectHandle>& getDrawnHandles() const { return _drawnList; }
         /** @brief `getDrawnHandles` 와 같은 차례의 월드 상자입니다. */
-        const vector<AABB>& getDrawnBoxes() const { return _listDrawnBox; }
+        const vector<AABB>& getDrawnBoxes() const { return _drawnBoxes; }
         /** @brief 상한을 넘은 선택을 감싸는 상자입니다. 없으면 nullptr 입니다. */
         const AABB* findRestBox() const { return _bHasRest ? &_restBox : nullptr; }
 
@@ -51,10 +51,10 @@ namespace sw::editor
         void refreshDrawnBoxes( GameObjectManager* pManager );
 
     private:
-        vector<GameObjectHandle> _listDrawn{};
-        vector<GameObjectHandle> _listPending{}; ///< 이번 바퀴가 모으는 `_listDrawn`
-        vector<AABB>             _listDrawnBox{};
-        vector<AABB>             _listPendingBox{}; ///< 이번 바퀴가 모으는 `_listDrawnBox`
+        vector<GameObjectHandle> _drawnList{};
+        vector<GameObjectHandle> _pendingList{}; ///< 이번 바퀴가 모으는 `_drawnList`
+        vector<AABB>             _drawnBoxes{};
+        vector<AABB>             _pendingBoxes{}; ///< 이번 바퀴가 모으는 `_drawnBoxes`
         AABB                     _restBox{};
         AABB                     _pendingRestBox{};
         uint64                   _membershipDigest{ 0 };    ///< 선택 차례 · 구조 세대

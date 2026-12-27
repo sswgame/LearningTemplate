@@ -114,7 +114,7 @@ namespace sw
             uint32 index{ 0 };
             if ( _freeSlot.tryPop( index ) )
             {
-                Slot* pSlot = _listSlot.find( index );
+                Slot* pSlot = _slots.find( index );
                 if ( pSlot == nullptr )
                     return THandle{};
                 // 세대는 freeSlot 에서 이미 올려 두었으므로 그대로 쓴다. 옛 핸들은 계속 무효다.
@@ -127,7 +127,7 @@ namespace sw
             // 새 슬롯은 청크와 함께 초기화된 상태(비어 있음 · 세대 1)로 이미 발행돼 있을 수 있다. 값을 채운 뒤 점유 비트를
             // release 로 켜야, 락 없이 읽는 쪽이 채우는 중인 값을 받지 않는다.
             index       = _slotCount;
-            Slot* pSlot = _listSlot.getOrCreate( index );
+            Slot* pSlot = _slots.getOrCreate( index );
             if ( pSlot == nullptr )
                 return THandle{};
             pSlot->_value = std::move( value );
@@ -145,7 +145,7 @@ namespace sw
             const SlotHandle slot = handle.getSlot();
             if ( slot.isValid() == false )
                 return nullptr;
-            const Slot* pSlot = _listSlot.find( slot.index() );
+            const Slot* pSlot = _slots.find( slot.index() );
             if ( pSlot == nullptr )
                 return nullptr;
             // 점유 여부와 세대를 한 번에 읽는다. 둘로 나눠 읽으면 그 사이에 erase 가 끼어들어 "점유 중 + 옛 세대" 라는
@@ -161,7 +161,7 @@ namespace sw
          */
         [[nodiscard]] THandle findHandle( uint32 index ) const
         {
-            const Slot* pSlot = _listSlot.find( index );
+            const Slot* pSlot = _slots.find( index );
             if ( pSlot == nullptr )
                 return THandle{};
             const uint32 state = pSlot->_state.load( std::memory_order_acquire );
@@ -200,7 +200,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
-                Slot* pSlot = _listSlot.find( slotIndex );
+                Slot* pSlot = _slots.find( slotIndex );
                 if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
                     fn( pSlot->_value );
             }
@@ -213,7 +213,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
-                Slot* pSlot = _listSlot.find( slotIndex );
+                Slot* pSlot = _slots.find( slotIndex );
                 if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
                     fn( THandle::fromSlot( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ) ), pSlot->_value );
             }
@@ -226,7 +226,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
-                const Slot* pSlot = _listSlot.find( slotIndex );
+                const Slot* pSlot = _slots.find( slotIndex );
                 if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
                     fn( THandle::fromSlot( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ) ), pSlot->_value );
             }
@@ -236,7 +236,7 @@ namespace sw
         uint32 size() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _slotCount - static_cast<uint32>( _freeSlot.size() ) - _retiredCount - static_cast<uint32>( _listHeld.size() );
+            return _slotCount - static_cast<uint32>( _freeSlot.size() ) - _retiredCount - static_cast<uint32>( _heldList.size() );
         }
 
         /** @brief 테이블이 비어 있는지 반환합니다. */
@@ -249,15 +249,15 @@ namespace sw
          */
         void clear()
         {
-            vector<T>         listDiscarded; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(erase 와 같다)
+            vector<T>         discardedList; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(erase 와 같다)
             ScopedLock<mutex> lock{ _mutex };
             for ( uint32 slotIndex = 0; slotIndex < _slotCount; ++slotIndex )
             {
-                Slot* pSlot = _listSlot.find( slotIndex );
+                Slot* pSlot = _slots.find( slotIndex );
                 if ( pSlot == nullptr || pSlot->isOccupied( std::memory_order_relaxed ) == false )
                     continue;
                 if constexpr ( kKeepsValueWhileHeld == false )
-                    listDiscarded.push_back( std::move( pSlot->_value ) );
+                    discardedList.push_back( std::move( pSlot->_value ) );
                 freeSlot( slotIndex, *pSlot );
             }
         }
@@ -296,7 +296,7 @@ namespace sw
         {
             if ( handle.isValid() == false )
                 return nullptr;
-            Slot* pSlot = _listSlot.find( handle.index() );
+            Slot* pSlot = _slots.find( handle.index() );
             if ( pSlot == nullptr || pSlot->matches( handle.generation(), std::memory_order_relaxed ) == false )
                 return nullptr;
             return pSlot;
@@ -314,7 +314,7 @@ namespace sw
                 return;
             // 세대를 올린 바로 이 자리가 반납이다. 이중 반납은 `findOccupiedSlot` 의 세대 검사가 막는다
             if constexpr ( kDeferredReuse )
-                _listHeld.push_back( HeldSlot{ _pReuseClock->getReuseKey(), index } );
+                _heldList.push_back( HeldSlot{ _pReuseClock->getReuseKey(), index } );
             else
                 _freeSlot.push( index );
         }
@@ -323,13 +323,13 @@ namespace sw
         void reuseHeldSlots( uint64 reuseWatermark ) SW_REQUIRES_LOCK( _mutex )
         {
             size_t readyCount = 0;
-            while ( readyCount < _listHeld.size() && _listHeld[readyCount]._reuseKey <= reuseWatermark )
+            while ( readyCount < _heldList.size() && _heldList[readyCount]._reuseKey <= reuseWatermark )
             {
-                _freeSlot.push( _listHeld[readyCount]._index );
+                _freeSlot.push( _heldList[readyCount]._index );
                 ++readyCount;
             }
             if ( readyCount > 0 )
-                _listHeld.erase( _listHeld.begin(), _listHeld.begin() + static_cast<ptrdiff_t>( readyCount ) );
+                _heldList.erase( _heldList.begin(), _heldList.begin() + static_cast<ptrdiff_t>( readyCount ) );
         }
 
         /** @brief 칸의 점유를 풀고 세대를 올립니다(뮤텍스를 잡은 상태에서 부릅니다). 세대가 한 바퀴 돌아 버린 칸이면 false 입니다. */
@@ -353,9 +353,9 @@ namespace sw
         };
 
     private:
-        PagedArray<Slot>                               _listSlot;
+        PagedArray<Slot>                               _slots;
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex );
-        vector<HeldSlot> _listHeld                     SW_GUARDED_BY( _mutex ); ///< 지연 재사용으로 세워 둔 칸(놓은 순서). 즉시 재사용이면 늘 비어 있다
+        vector<HeldSlot> _heldList                     SW_GUARDED_BY( _mutex ); ///< 지연 재사용으로 세워 둔 칸(놓은 순서). 즉시 재사용이면 늘 비어 있다
         const ReuseClock*                              _pReuseClock{ nullptr }; ///< 지연 재사용의 시계(즉시 재사용이면 nullptr)
         mutable mutex                                  _mutex;
         uint32 _slotCount                              SW_GUARDED_BY( _mutex ){ 0 }; ///< 지금까지 쓴 슬롯 수. 뮤텍스 안에서만 읽고 쓴다
@@ -374,10 +374,10 @@ namespace sw
         /** @brief 값을 넣고 핸들을 반환합니다. 빈 칸이 있으면 마지막에 놓은 칸부터 다시 쓰고, 그 칸의 세대는 놓을 때 이미 올랐습니다. */
         THandle insert( T value )
         {
-            const uint32 index = _freeSlot.reserve( _listSlot );
-            if ( index == _listSlot.size() )
-                _listSlot.push_back( Slot{} );
-            Slot& slot  = _listSlot[index];
+            const uint32 index = _freeSlot.reserve( _slots );
+            if ( index == _slots.size() )
+                _slots.push_back( Slot{} );
+            Slot& slot  = _slots[index];
             slot._value = std::move( value );
             slot._state = SlotState::makeOccupied( slot.generation() );
             return THandle::fromSlot( SlotHandle::make( index, slot.generation() ) );
@@ -420,7 +420,7 @@ namespace sw
         template <typename Fn>
         void forEach( Fn&& fn )
         {
-            for ( Slot& slot : _listSlot )
+            for ( Slot& slot : _slots )
             {
                 if ( slot.isOccupied() )
                     fn( slot._value );
@@ -431,9 +431,9 @@ namespace sw
         template <typename Fn>
         void forEachHandle( Fn&& fn )
         {
-            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _listSlot.size() ); ++slotIndex )
+            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _slots.size() ); ++slotIndex )
             {
-                Slot& slot = _listSlot[slotIndex];
+                Slot& slot = _slots[slotIndex];
                 if ( slot.isOccupied() )
                     fn( THandle::fromSlot( SlotHandle::make( slotIndex, slot.generation() ) ), slot._value );
             }
@@ -443,16 +443,16 @@ namespace sw
         template <typename Fn>
         void forEachHandle( Fn&& fn ) const
         {
-            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _listSlot.size() ); ++slotIndex )
+            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _slots.size() ); ++slotIndex )
             {
-                const Slot& slot = _listSlot[slotIndex];
+                const Slot& slot = _slots[slotIndex];
                 if ( slot.isOccupied() )
                     fn( THandle::fromSlot( SlotHandle::make( slotIndex, slot.generation() ) ), slot._value );
             }
         }
 
         /** @brief 지금 점유된 칸 수를 반환합니다. */
-        uint32 size() const { return static_cast<uint32>( _listSlot.size() - _freeSlot.size() ) - _retiredCount; }
+        uint32 size() const { return static_cast<uint32>( _slots.size() - _freeSlot.size() ) - _retiredCount; }
 
         /** @brief 표가 비어 있는지 반환합니다. */
         bool empty() const { return size() == 0; }
@@ -460,10 +460,10 @@ namespace sw
         /** @brief 모든 칸을 비웁니다. 세대는 이어 갑니다 — 비우기 전에 받은 핸들은 비운 뒤 새로 넣은 값을 가리키지 않습니다(기본 정의의 `clear` 와 같다). */
         void clear()
         {
-            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _listSlot.size() ); ++slotIndex )
+            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _slots.size() ); ++slotIndex )
             {
-                if ( _listSlot[slotIndex].isOccupied() )
-                    freeSlot( slotIndex, _listSlot[slotIndex] );
+                if ( _slots[slotIndex].isOccupied() )
+                    freeSlot( slotIndex, _slots[slotIndex] );
             }
         }
 
@@ -483,9 +483,9 @@ namespace sw
         /** @brief 핸들이 가리키는 점유된 칸입니다. 없으면 nullptr 입니다. */
         const Slot* findOccupiedSlot( SlotHandle handle ) const
         {
-            if ( handle.isValid() == false || handle.index() >= _listSlot.size() )
+            if ( handle.isValid() == false || handle.index() >= _slots.size() )
                 return nullptr;
-            const Slot& slot = _listSlot[handle.index()];
+            const Slot& slot = _slots[handle.index()];
             return slot.isOccupied() && slot.generation() == handle.generation() ? &slot : nullptr;
         }
 
@@ -504,7 +504,7 @@ namespace sw
         }
 
     private:
-        vector<Slot>                         _listSlot;          ///< 칸(번호 = 핸들의 index)
+        vector<Slot>                         _slots;             ///< 칸(번호 = 핸들의 index)
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;          ///< 놓은 칸 번호(마지막에 놓은 것부터 다시 쓴다)
         uint32                               _retiredCount{ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 칸 수
     };
@@ -551,13 +551,13 @@ namespace sw
         /** @brief @p pValue 를 키 @p key 로 넣습니다. 칸이 비었거나 같은 값이면 칸에, 다른 값이 쓰고 있으면 넘침 맵에 넣습니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         void insert( uint64 key, T* pValue )
         {
-            atomic<T*>* pSlot         = _listSlot.getOrCreate( getSlotIndex( key ) );
+            atomic<T*>* pSlot         = _slots.getOrCreate( getSlotIndex( key ) );
             const T*    pOccupant     = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
             const bool  bTakenByOther = pOccupant != nullptr && pOccupant != pValue;
             if ( pSlot == nullptr || bTakenByOther )
             {
-                _mapOverflow.insert_or_assign( key, pValue );
-                _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
+                _overflowMap.insert_or_assign( key, pValue );
+                _overflowCount.store( static_cast<uint32>( _overflowMap.size() ), std::memory_order_release );
                 return;
             }
             // 칸을 발행하기 전에 적는다. 읽는 쪽은 칸을 acquire 로 읽은 뒤 이것을 보므로, 감긴 키의 값을 보는 쪽은 반드시 0 을 본다.
@@ -569,20 +569,20 @@ namespace sw
         /** @brief 키 @p key 의 @p pValue 를 뺍니다. 칸에 있으면 칸을 비우고, 아니면 넘침 맵에서 뺍니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         void erase( uint64 key, const T* pValue )
         {
-            atomic<T*>* pSlot = _listSlot.find( getSlotIndex( key ) ); // 빼는 길이라 청크를 새로 만들지 않는다
+            atomic<T*>* pSlot = _slots.find( getSlotIndex( key ) ); // 빼는 길이라 청크를 새로 만들지 않는다
             if ( pSlot != nullptr && pSlot->load( std::memory_order_relaxed ) == pValue )
             {
                 pSlot->store( nullptr, std::memory_order_release );
                 return;
             }
-            _mapOverflow.erase( key );
-            _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
+            _overflowMap.erase( key );
+            _overflowCount.store( static_cast<uint32>( _overflowMap.size() ), std::memory_order_release );
         }
 
         /** @brief 칸이 키 @p key 의 값을 들고 있으면 반환합니다. 잠금 없이 어느 스레드에서나 부릅니다. 비었거나 다른 키의 값이면 nullptr 입니다(넘침 맵은 보지 않는다). */
         T* findInSlot( uint64 key ) const
         {
-            const atomic<T*>* pSlot = _listSlot.find( getSlotIndex( key ) );
+            const atomic<T*>* pSlot = _slots.find( getSlotIndex( key ) );
             if ( pSlot == nullptr )
                 return nullptr;
             T* pValue = pSlot->load( std::memory_order_acquire );
@@ -600,8 +600,8 @@ namespace sw
             T* pValue = findInSlot( key );
             if ( pValue != nullptr )
                 return pValue;
-            const auto it = _mapOverflow.find( key );
-            return it != _mapOverflow.end() ? it->second : nullptr;
+            const auto it = _overflowMap.find( key );
+            return it != _overflowMap.end() ? it->second : nullptr;
         }
 
         /** @brief 넘침 맵에 든 값 수입니다. 잠금 없이 읽습니다. 0 이면 칸에서 못 찾은 키를 넘침 맵에서 찾지 않아도 됩니다(잠금을 잡지 않는다). */
@@ -610,17 +610,17 @@ namespace sw
         /** @brief 모든 칸과 넘침 맵을 비웁니다. 잠금 없이 읽는 쪽이 있을 수 있어 청크는 남깁니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         void clear()
         {
-            _mapOverflow.clear();
+            _overflowMap.clear();
             _overflowCount.store( 0, std::memory_order_release );
-            _listSlot.forEachElement( []( atomic<T*>& slot )
+            _slots.forEachElement( []( atomic<T*>& slot )
             { slot.store( nullptr, std::memory_order_release ); } );
             _compareFromKey.store( kSlotCount, std::memory_order_relaxed );
         }
 
     private:
-        PagedArray<atomic<T*>, PagedArrayIndexed<TKeyPolicy::kChunkSize, TKeyPolicy::kMaxChunk>> _listSlot;
+        PagedArray<atomic<T*>, PagedArrayIndexed<TKeyPolicy::kChunkSize, TKeyPolicy::kMaxChunk>> _slots;
         atomic<uint64>                                                                           _compareFromKey{ kSlotCount }; ///< 이 값 이상의 키를 물으면 값의 키와 견준다. 칸 수를 넘은 키가 들어오면 0 이 되고 `clear` 가 되돌린다
-        unordered_map<uint64, T*>                                                                _mapOverflow;                  ///< 칸을 다른 살아 있는 값이 쓰는 키만 둔다(보통 비어 있다). 모든 값을 넣지 않는다 — 스폰마다 노드 할당이 붙는다
-        atomic<uint32>                                                                           _overflowCount{ 0 };           ///< `_mapOverflow` 의 크기다
+        unordered_map<uint64, T*>                                                                _overflowMap;                  ///< 칸을 다른 살아 있는 값이 쓰는 키만 둔다(보통 비어 있다). 모든 값을 넣지 않는다 — 스폰마다 노드 할당이 붙는다
+        atomic<uint32>                                                                           _overflowCount{ 0 };           ///< `_overflowMap` 의 크기다
     };
 } // namespace sw

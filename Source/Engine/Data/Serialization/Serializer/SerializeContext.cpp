@@ -53,9 +53,9 @@ namespace sw
             }
 
             template <typename T>
-            static void writeBuiltinBinary( const void* pPointer, vector<uint8>& listBuffer )
+            static void writeBuiltinBinary( const void* pPointer, vector<uint8>& buffers )
             {
-                ByteWriter{ listBuffer }.writePod( *static_cast<const T*>( pPointer ) );
+                ByteWriter{ buffers }.writePod( *static_cast<const T*>( pPointer ) );
             }
 
             template <typename T>
@@ -84,14 +84,14 @@ namespace sw
                     // 벡터 · 행렬 · 색 · 각도 성분마다 거절한다 — `Archive::operator>>( float3& )` 와 같은 규칙이다(Layout 이 none 인 압축 형식은 비트 그대로).
                     constexpr size_t kCount = sizeof( T ) / sizeof( float32 );
                     static_assert( sizeof( T ) % sizeof( float32 ) == 0, "f32 · angle Layout 은 float32 멤버만 둔다" );
-                    float32 arrComponent[kCount];
-                    Memory::copy( arrComponent, pData + offset, sizeof( T ) );
+                    float32 components[kCount];
+                    Memory::copy( components, pData + offset, sizeof( T ) );
                     for ( size_t index = 0; index < kCount; ++index )
                     {
-                        if ( MathUtil::isFinite( arrComponent[index] ) == false )
+                        if ( MathUtil::isFinite( components[index] ) == false )
                             return false;
                     }
-                    Memory::copy( pPointer, arrComponent, sizeof( T ) );
+                    Memory::copy( pPointer, components, sizeof( T ) );
                 }
                 else
                 {
@@ -101,9 +101,9 @@ namespace sw
                 return true;
             }
 
-            static void writeStringBinary( const void* pPointer, vector<uint8>& listBuffer )
+            static void writeStringBinary( const void* pPointer, vector<uint8>& buffers )
             {
-                ByteWriter writer{ listBuffer };
+                ByteWriter writer{ buffers };
                 writer.writeString( *static_cast<const string*>( pPointer ) );
             }
 
@@ -120,9 +120,9 @@ namespace sw
                 return true;
             }
 
-            static void writeHashedStringBinary( const void* pPointer, vector<uint8>& listBuffer )
+            static void writeHashedStringBinary( const void* pPointer, vector<uint8>& buffers )
             {
-                ByteWriter writer{ listBuffer };
+                ByteWriter writer{ buffers };
                 writer.writeString( static_cast<const hashed_string*>( pPointer )->c_str() );
             }
 
@@ -140,10 +140,10 @@ namespace sw
                 return true;
             }
 
-            static void writeAtomicBoolBinary( const void* pPointer, vector<uint8>& listBuffer )
+            static void writeAtomicBoolBinary( const void* pPointer, vector<uint8>& buffers )
             {
                 const uint8 flag = static_cast<const reflected_atomic<bool>*>( pPointer )->load() ? 1 : 0;
-                listBuffer.push_back( flag );
+                buffers.push_back( flag );
             }
 
             [[nodiscard]] static bool readAtomicBoolBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
@@ -175,10 +175,10 @@ namespace sw
             }
 
             template <typename TName>
-            static void writeDeclaredNameBinary( const void* pPointer, vector<uint8>& listBuffer )
+            static void writeDeclaredNameBinary( const void* pPointer, vector<uint8>& buffers )
             {
                 const TName& name = *static_cast<const TName*>( pPointer );
-                ByteWriter   writer{ listBuffer };
+                ByteWriter   writer{ buffers };
                 writer.writeString( name.isValid() ? name.getString() : "" );
             }
 
@@ -448,19 +448,19 @@ namespace sw
             {
                 // 칸 수가 정확히 kCount 가 아니면(남거나 모자라면) 거절한다.
                 // 쉼표가 있으면 쉼표로만 가른다 — 빈 칸(`1,2,3,`)은 칸 수 오류다. 쉼표가 없으면 공백으로 가른다.
-                const bool                bComma    = stringView.find( ',' ) != string_view::npos;
-                const vector<string_view> listToken = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", StringUtil::kSplitTrimDropEmpty );
-                if ( listToken.size() != static_cast<size_t>( kCount ) )
+                const bool                bComma = stringView.find( ',' ) != string_view::npos;
+                const vector<string_view> tokens = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", StringUtil::kSplitTrimDropEmpty );
+                if ( tokens.size() != static_cast<size_t>( kCount ) )
                     return false;
-                TElement arrParsed[kCount]{};
+                TElement parsedArray[kCount]{};
                 for ( int32 axisIndex = 0; axisIndex < kCount; ++axisIndex )
                 {
-                    if ( parseScalarValue<TElement>( StringUtil::trim( listToken[axisIndex] ), arrParsed[axisIndex] ) == false )
+                    if ( parseScalarValue<TElement>( StringUtil::trim( tokens[axisIndex] ), parsedArray[axisIndex] ) == false )
                         return false;
                 }
                 for ( int32 axisIndex = 0; axisIndex < kCount; ++axisIndex )
                 {
-                    pOut[axisIndex] = arrParsed[axisIndex];
+                    pOut[axisIndex] = parsedArray[axisIndex];
                 }
                 return true;
             }
@@ -490,13 +490,13 @@ namespace sw
                     []( const void* pPointer )
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( *static_cast<const T*>( pPointer ) );
-                    return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._arrValue );
+                    return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._valueArray );
                 },
                     []( void* pPointer, string_view stringView )
                 {
                     constexpr int32 kCount = static_cast<int32>( PackedValueTraits<T>::kComponentCount );
                     PackedFloats    floats{};
-                    if ( readNumberList<float32, kCount>( stringView, floats._arrValue ) == false )
+                    if ( readNumberList<float32, kCount>( stringView, floats._valueArray ) == false )
                         return false;
                     if ( floats.isInRange<T>() == false )
                     {
@@ -579,19 +579,19 @@ namespace sw
 
         // 내장형마다 처리기 넷을 모두 두지 않는다. 오브젝트 읽기 · 쓰기 문맥(`makeGameObjectContext`)은 오브젝트마다 서고 핸들 처리기 둘만 덮는데,
         // 표가 내장형 수 × 넷의 처리기 배열이면 오브젝트마다 처리기 184 개(약 9 KB)를 만들고 지웠다. 찾기는 여전히 색인 한 번이다.
-        array<optional<uint8>, kCount> _arrSlotIndex{}; ///< 내장형 색인 → `_listSlot` 칸(없으면 이 문맥에 처리기가 없다)
-        vector<HandlerSlot>            _listSlot{};
+        array<optional<uint8>, kCount> _slotIndices{}; ///< 내장형 색인 → `_slots` 칸(없으면 이 문맥에 처리기가 없다)
+        vector<HandlerSlot>            _slots{};
 
         /** @brief 내장형 @p builtinIndex 의 칸입니다. 없으면 빈 칸을 더한다. */
         HandlerSlot& getOrCreateSlot( const ReflectBuiltinIndex builtinIndex )
         {
-            optional<uint8>& slotIndex = _arrSlotIndex[static_cast<size_t>( builtinIndex )];
+            optional<uint8>& slotIndex = _slotIndices[static_cast<size_t>( builtinIndex )];
             if ( slotIndex.has_value() == false )
             {
-                slotIndex = static_cast<uint8>( _listSlot.size() );
-                _listSlot.push_back( HandlerSlot{} );
+                slotIndex = static_cast<uint8>( _slots.size() );
+                _slots.push_back( HandlerSlot{} );
             }
-            return _listSlot[*slotIndex];
+            return _slots[*slotIndex];
         }
 
         /** @brief 정규 이름 그대로인 내장형 자리입니다. 별칭은 받지 않는다 — 처리기는 정규 이름으로 등록하고, 등록이 레지스트리를 묻지 않게(기본 문맥은 엔진보다 먼저 만들 수 있다). */
@@ -616,10 +616,10 @@ namespace sw
                 const BuiltinHandlerTable* const pTable = pContext->_pBuiltinHandlers.get();
                 if ( pTable == nullptr )
                     continue;
-                const optional<uint8>& slotIndex = pTable->_arrSlotIndex[static_cast<size_t>( builtinIndex )];
+                const optional<uint8>& slotIndex = pTable->_slotIndices[static_cast<size_t>( builtinIndex )];
                 if ( slotIndex.has_value() == false )
                     continue;
-                const TFn& handler = pTable->_listSlot[*slotIndex].*pHandler;
+                const TFn& handler = pTable->_slots[*slotIndex].*pHandler;
                 if ( handler.isBound() )
                     return &handler;
             }
@@ -635,8 +635,8 @@ namespace sw
                 return findByIndex( pContext, builtinIndex, pHandler );
             for ( ; pContext != nullptr; pContext = pContext->_pHandlerFallback )
             {
-                const auto it = pContext->_mapHandler.find( typeName );
-                if ( it == pContext->_mapHandler.end() )
+                const auto it = pContext->_handlerMap.find( typeName );
+                if ( it == pContext->_handlerMap.end() )
                     continue;
                 const TFn& handler = it->second.*pHandler;
                 if ( handler.isBound() ) // 칸 넷을 함께 들므로 바이너리만 등록한 이름의 글 칸은 비어 있다
@@ -651,7 +651,7 @@ namespace sw
         // 내장형은 색인 표에만, 그 밖은 이름 맵에만 둔다(이름 조회가 내장형 이름을 색인으로 바꾼다).
         const ReflectBuiltinIndex builtinIndex = BuiltinHandlerTable::findExactIndex( typeName );
         if ( builtinIndex == ReflectBuiltinIndex::kNone )
-            return _mapHandler[typeName];
+            return _handlerMap[typeName];
         if ( _pBuiltinHandlers == nullptr )
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>();
         else if ( _pBuiltinHandlers.use_count() > 1 )
@@ -727,15 +727,15 @@ namespace sw
         return ( _pTypeRegistry != nullptr ) ? *_pTypeRegistry : engine::getSubsystem<TypeRegistry>();
     }
 
-    void* SerializeContext::createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const
+    void* SerializeContext::createOwnedPointer( string_view writtenName, const TypeInfo*& pOutType ) const
     {
-        outType                        = nullptr;
+        pOutType                       = nullptr;
         const hashed_string typeName   = hashed_string::findInterned( writtenName );
         const TypeInfo*     pType      = typeName.empty() ? nullptr : getTypeRegistry().findType( typeName );
         const bool          bCreatable = pType != nullptr && _pOwnedPointerCreateFn != nullptr;
         void* const         pObject    = bCreatable ? _pOwnedPointerCreateFn( _pOuterInstance, typeName ) : nullptr;
         if ( pObject != nullptr )
-            outType = pType;
+            pOutType = pType;
         return pObject;
     }
 
@@ -818,9 +818,9 @@ namespace sw
     {
         // 목적마다 문맥 하나이고 처리기 표는 모두 `getBuiltinContext` 한 벌을 빌린다. 칸 순서가 열거 값 순서다 — 값을 더하면 아래 단언이 멈춘다.
         static_assert( static_cast<uint8>( SerializePurpose::SaveGame ) == 2, "목적마다 칸 하나" );
-        static const SerializeContext s_arrContext[] = { deriveFromDefault( SerializePurpose::Authoring ), deriveFromDefault( SerializePurpose::Snapshot ),
-                                                         deriveFromDefault( SerializePurpose::SaveGame ) };
-        return s_arrContext[static_cast<uint8>( purpose )];
+        static const SerializeContext s_contexts[] = { deriveFromDefault( SerializePurpose::Authoring ), deriveFromDefault( SerializePurpose::Snapshot ),
+                                                       deriveFromDefault( SerializePurpose::SaveGame ) };
+        return s_contexts[static_cast<uint8>( purpose )];
     }
 
 } // namespace sw

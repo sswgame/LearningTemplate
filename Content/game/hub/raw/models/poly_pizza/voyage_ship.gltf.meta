@@ -1,5 +1,5 @@
 <AssetMeta _guid="6b17997655696f7cc41a3b5138e7bc01" _source="voyage_ship.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="60d654d8b7b41d4f418ddb6fc1a3290b" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

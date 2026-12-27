@@ -132,7 +132,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, FileTheCatalogRefusesIsNotOverwritten )
     test::ProgressFileFixture fixture{ "progress_catalog_refusal" };
     RunAccountProgress        refused;
     refused._gold = 7;
-    refused._permanent._listRank.push_back( SkillRank{ hashed_string( "ghost" ), 1 } ); // 상태 검사는 통과하고 카탈로그에는 없는 강화다
+    refused._permanent._ranks.push_back( SkillRank{ hashed_string( "ghost" ), 1 } ); // 상태 검사는 통과하고 카탈로그에는 없는 강화다
     SW_REQUIRE_FALSE( refused.isAllowed( catalog ) );
     {
         const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();

@@ -106,8 +106,8 @@ namespace sw
     struct LootTableDef
     {
         hashed_string     _id{};
-        vector<LootEntry> _listEntry{};  ///< 가중치로 하나씩 뽑는다
-        vector<LootEntry> _listAlways{}; ///< 굴릴 때마다 확률로 따로 판정한다
+        vector<LootEntry> _entryList{};  ///< 가중치로 하나씩 뽑는다
+        vector<LootEntry> _alwaysList{}; ///< 굴릴 때마다 확률로 따로 판정한다
         float32           _noneWeight{ 0.0f };
         int32             _minRolls{ 1 };
         int32             _maxRolls{ 1 };
@@ -127,11 +127,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<LootCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".loot.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `LootCatalog.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "LootCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "LootCatalog", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief 테이블 안의 테이블을 따라가는 깊이 상한입니다(뿌리 테이블이 깊이 0). 서로를 참조하는 테이블에서 멈춘다. */
         static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 8 );

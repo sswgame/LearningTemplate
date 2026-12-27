@@ -79,15 +79,15 @@ namespace sw
          */
         void joinElementText( const pugi::xml_node& root, bool bTrim )
         {
-            vector<pugi::xml_node> listPending{ root };
-            while ( listPending.empty() == false )
+            vector<pugi::xml_node> pendingList{ root };
+            while ( pendingList.empty() == false )
             {
-                pugi::xml_node node = listPending.back();
-                listPending.pop_back();
+                pugi::xml_node node = pendingList.back();
+                pendingList.pop_back();
                 for ( pugi::xml_node child = node.first_child(); child.empty() == false; child = child.next_sibling() )
                 {
                     if ( child.type() == pugi::node_element )
-                        listPending.push_back( child );
+                        pendingList.push_back( child );
                     if ( bTrim == false || child.type() != pugi::node_pcdata )
                         continue;
                     string_view trimmed{ child.value() };
@@ -173,9 +173,9 @@ namespace sw
          * @details 속성 값 안에도 공백이 있으므로 따옴표 밖의 공백만 경계로 셉니다. 값 안의 따옴표는
          *          XML 이 `&quot;` 로 이스케이프하므로 따옴표 쌍만 세면 안전합니다 — 속성 안에서는. 요소 텍스트의 따옴표는
          *          이스케이프되지 않으므로 거기까지 세면 안 됩니다.
-         * @param outListEnd 각 속성의 끝 위치(반열림). 첫 원소가 첫 속성의 끝입니다.
+         * @param outEnds 각 속성의 끝 위치(반열림). 첫 원소가 첫 속성의 끝입니다.
          */
-        void collectAttributeEnds( string_view line, size_t from, vector<size_t>& outListEnd )
+        void collectAttributeEnds( string_view line, size_t from, vector<size_t>& outEnds )
         {
             bool bInQuotes = false;
             for ( size_t charIndex = from; charIndex < line.size(); ++charIndex )
@@ -184,7 +184,7 @@ namespace sw
                     continue;
                 bInQuotes = bInQuotes == false;
                 if ( bInQuotes == false )
-                    outListEnd.push_back( charIndex + 1 );
+                    outEnds.push_back( charIndex + 1 );
             }
         }
 
@@ -208,7 +208,7 @@ namespace sw
             string result;
             result.reserve( xml.size() + xml.size() / 4 );
 
-            vector<size_t> listAttributeEnd;
+            vector<size_t> attributeEnds;
             bool           bFirstLine = true;
             bool           bInRawText = false; // CDATA 의 글은 `<` 를 이스케이프하지 않는다 — 글 속 줄을 시작 태그로 보고 접지 않는다
             for ( const string_view line : StringUtil::split( xml, "\n" ) )
@@ -241,12 +241,12 @@ namespace sw
                 // 속성은 시작 태그 안에서만 찾는다. 그 뒤는 요소 텍스트이고 pugixml 은 텍스트 안의 `"` 를 이스케이프하지 않는다 —
                 // 줄 끝까지 따옴표를 세면 `<item>The "Fire" and "Ice" …</item>` 같은 텍스트 속 공백에서 줄을 접고, 읽을 때는 양 끝만 다듬으므로
                 // 그 줄바꿈 · 들여쓰기가 값에 영영 남는다. 태그 이름 뒤 첫 공백이 태그 밖이면 속성이 없는 요소다.
-                listAttributeEnd.clear();
+                attributeEnds.clear();
                 const bool bWrapAttributes = line.size() > kXMLWrapColumn && bOpenTag && firstSpace != string_view::npos && tagEnd != string_view::npos && firstSpace < tagEnd;
                 if ( bWrapAttributes )
-                    collectAttributeEnds( line.substr( 0, tagEnd ), firstSpace, listAttributeEnd );
+                    collectAttributeEnds( line.substr( 0, tagEnd ), firstSpace, attributeEnds );
 
-                if ( listAttributeEnd.size() < 2 )
+                if ( attributeEnds.size() < 2 )
                 {
                     result.append( line.data(), line.size() );
                     continue;
@@ -255,15 +255,15 @@ namespace sw
                 // 태그 + 첫 속성은 같은 줄에 둔다. 무슨 요소인지가 먼저 보여야 한다.
                 // 길이를 함께 넘기므로 널 종단이 필요 없다(검사기가 (ptr, count) 오버로드를 모른다).
                 // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                result.append( line.data(), listAttributeEnd[0] );
+                result.append( line.data(), attributeEnds[0] );
 
                 // 이어지는 속성은 첫 속성과 같은 열에 세운다. `<TagName ` 만큼의 폭을 들여쓰기
                 // 뒤부터 측정해서 공백으로 메우므로, 탭 폭이 몇이든 세로줄이 맞는다.
                 const size_t alignColumn = firstSpace + 1 - indentLength;
 
-                for ( size_t attributeIndex = 1; attributeIndex < listAttributeEnd.size(); ++attributeIndex )
+                for ( size_t attributeIndex = 1; attributeIndex < attributeEnds.size(); ++attributeIndex )
                 {
-                    size_t tokenStart = listAttributeEnd[attributeIndex - 1];
+                    size_t tokenStart = attributeEnds[attributeIndex - 1];
                     while ( tokenStart < line.size() && line[tokenStart] == ' ' )
                     {
                         ++tokenStart;
@@ -273,11 +273,11 @@ namespace sw
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage) — 길이를 함께 넘긴다(위 첫 속성과 같다)
                     result.append( line.data(), indentLength );
                     result.append( alignColumn, ' ' );
-                    result.append( line.data() + tokenStart, listAttributeEnd[attributeIndex] - tokenStart );
+                    result.append( line.data() + tokenStart, attributeEnds[attributeIndex] - tokenStart );
                 }
 
                 // 마지막 속성 뒤의 꼬리( "/>" 또는 ">" )는 그대로 붙인다.
-                const size_t tailStart = listAttributeEnd.back();
+                const size_t tailStart = attributeEnds.back();
                 if ( tailStart < line.size() )
                     result.append( line.data() + tailStart, line.size() - tailStart );
             }
@@ -376,16 +376,16 @@ namespace sw
              * @details XML 1.0 은 중복 속성을 잘 짜이지 않은 글로 보지만 pugixml 은 받고, 이름으로 찾으면 첫 값만 읽혀 손으로 고친 둘째 값이 조용히 버려진다.
              *          이름은 대소문자를 무시해 찾으므로 `<Width>` 와 `<width>` 도 같은 칸을 두고 다툰다. 철자까지 같은 자식 원소는 목록이라 겹쳐도 된다.
              *          속성은 요소마다 몇 개뿐이라 둘씩 비교한다. 재귀 대신 스택으로 돈다(깊은 중첩에서 C 스택을 쓰지 않는다).
-             * @param outFirst · outSecond 겹친 두 이름입니다. @param outbAttribute 속성끼리 겹쳤으면 true 입니다.
+             * @param outFirst · outSecond 겹친 두 이름입니다. @param bOutAttribute 속성끼리 겹쳤으면 true 입니다.
              */
-            static pugi::xml_node findRepeatedName( const pugi::xml_node& root, string& outFirst, string& outSecond, bool& outbAttribute )
+            static pugi::xml_node findRepeatedName( const pugi::xml_node& root, string& outFirst, string& outSecond, bool& bOutAttribute )
             {
-                vector<pugi::xml_node> listPending{ root };
-                vector<string_view>    listChildName;
-                while ( listPending.empty() == false )
+                vector<pugi::xml_node> pendingList{ root };
+                vector<string_view>    childNames;
+                while ( pendingList.empty() == false )
                 {
-                    const pugi::xml_node node = listPending.back();
-                    listPending.pop_back();
+                    const pugi::xml_node node = pendingList.back();
+                    pendingList.pop_back();
                     for ( pugi::xml_attribute attribute = node.first_attribute(); attribute; attribute = attribute.next_attribute() )
                     {
                         for ( pugi::xml_attribute later = attribute.next_attribute(); later; later = later.next_attribute() )
@@ -394,26 +394,26 @@ namespace sw
                             {
                                 outFirst      = attribute.name();
                                 outSecond     = later.name();
-                                outbAttribute = true;
+                                bOutAttribute = true;
                                 return node;
                             }
                         }
                     }
-                    listChildName.clear();
+                    childNames.clear();
                     for ( pugi::xml_node child = node.first_child(); child; child = child.next_sibling() )
                     {
                         if ( child.type() != pugi::node_element )
                             continue;
-                        listPending.push_back( child );
-                        listChildName.push_back( child.name() );
+                        pendingList.push_back( child );
+                        childNames.push_back( child.name() );
                     }
                     string_view first;
                     string_view second;
-                    if ( hashed_string::findCaseVariantPair( listChildName.data(), listChildName.size(), first, second ) )
+                    if ( hashed_string::findCaseVariantPair( childNames.data(), childNames.size(), first, second ) )
                     {
                         outFirst      = string( first );
                         outSecond     = string( second );
-                        outbAttribute = false;
+                        bOutAttribute = false;
                         return node;
                     }
                 }
@@ -508,7 +508,7 @@ namespace sw
                 return bParsed;
             }
             [[nodiscard]] static bool parseText( const utf8* pText, float32& outValue ) { return StringUtil::parseFloat( StringUtil::trim( pText ), outValue ); }
-            [[nodiscard]] static bool parseText( const utf8* pText, bool& outbValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outbValue ); }
+            [[nodiscard]] static bool parseText( const utf8* pText, bool& bOutValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), bOutValue ); }
             [[nodiscard]] static bool parseText( const utf8* pText, string& outValue )
             {
                 outValue = pText;
@@ -539,8 +539,8 @@ namespace sw
     {
         bool               _bSwAllocator{ XMLDocumentInternal::installSwAllocator() }; ///< `doc` 보다 먼저 선다(할당 함수를 먼저 바꾼다)
         pugi::xml_document doc;
-        vector<uint8>      _listCookedByte{}; ///< 이진 쿠킹본이면 그 바이트(글 나무는 비었다)
-        string             _sourceText{};     ///< 파일의 원문(`getSourceText`). 펼친 글 · 쿠킹본이면 비었다
+        vector<uint8>      _cookedBytes{}; ///< 이진 쿠킹본이면 그 바이트(글 나무는 비었다)
+        string             _sourceText{};  ///< 파일의 원문(`getSourceText`). 펼친 글 · 쿠킹본이면 비었다
     };
 
     const utf8* XMLAttribute::getName() const
@@ -670,7 +670,7 @@ namespace sw
         return false;
     }
 
-    uint32 XMLNode::collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName, AcceptNameFunction pfnAlsoKnown ) const
+    uint32 XMLNode::collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames, AcceptNameFunction pfnAlsoKnown ) const
     {
         uint32 unknownCount{ 0 };
         for ( XMLAttribute attribute = getFirstAttribute(); attribute; attribute = attribute.getNext() )
@@ -679,20 +679,20 @@ namespace sw
             const bool  bKnown = isKnownName( pName, ppKnown, knownCount ) || ( pfnAlsoKnown != nullptr && pfnAlsoKnown( pName ) );
             if ( bKnown )
                 continue;
-            outListName.push_back( pName );
+            outNames.push_back( pName );
             ++unknownCount;
         }
         return unknownCount;
     }
 
-    uint32 XMLNode::collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outListName ) const
+    uint32 XMLNode::collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames ) const
     {
         uint32 unknownCount{ 0 };
         for ( const XMLNode child : children() )
         {
             if ( isKnownName( child.getName(), ppKnown, knownCount ) )
                 continue;
-            outListName.push_back( child.getName() );
+            outNames.push_back( child.getName() );
             ++unknownCount;
         }
         return unknownCount;
@@ -700,10 +700,10 @@ namespace sw
 
     bool XMLNode::reportUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context, AcceptNameFunction pfnAlsoKnown ) const
     {
-        vector<const utf8*> listName;
-        if ( collectUnknownAttributes( ppKnown, knownCount, listName, pfnAlsoKnown ) == 0 )
+        vector<const utf8*> names;
+        if ( collectUnknownAttributes( ppKnown, knownCount, names, pfnAlsoKnown ) == 0 )
             return true;
-        for ( const utf8* pName : listName )
+        for ( const utf8* pName : names )
         {
             context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", getName(), pName );
         }
@@ -712,10 +712,10 @@ namespace sw
 
     bool XMLNode::reportUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, ValidationContext& context ) const
     {
-        vector<const utf8*> listName;
-        if ( collectUnknownChildren( ppKnown, knownCount, listName ) == 0 )
+        vector<const utf8*> names;
+        if ( collectUnknownChildren( ppKnown, knownCount, names ) == 0 )
             return true;
-        for ( const utf8* pName : listName )
+        for ( const utf8* pName : names )
         {
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", getName(), pName );
         }
@@ -967,21 +967,21 @@ namespace sw
             _impl = make_unique<Impl>();
         else
             _impl->doc.reset();
-        _impl->_listCookedByte.clear();
+        _impl->_cookedBytes.clear();
         _impl->_sourceText.clear();
     }
 
     bool XMLDocument::isCooked() const
     {
-        return _impl != nullptr && _impl->_listCookedByte.empty() == false;
+        return _impl != nullptr && _impl->_cookedBytes.empty() == false;
     }
 
     bool XMLDocument::attachCooked( Impl& outStaged, string_view bytes, string_view sourceName )
     {
         // 바이트를 복사해 든다 — 부른 쪽의 글은 곧 사라지고, 글 버퍼의 시작은 레코드 정렬을 약속하지 않는다.
         const uint8* pBytes = reinterpret_cast<const uint8*>( bytes.data() );
-        outStaged._listCookedByte.assign( pBytes, pBytes + bytes.size() );
-        if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( outStaged._listCookedByte.data() ), outStaged._listCookedByte.size() ) ) )
+        outStaged._cookedBytes.assign( pBytes, pBytes + bytes.size() );
+        if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( outStaged._cookedBytes.data() ), outStaged._cookedBytes.size() ) ) )
             return true;
         (void)setError( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
         SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#", _lastError._message );
@@ -1233,7 +1233,7 @@ namespace sw
             return {};
         if ( isCooked() )
         {
-            const XMLBinaryNode* const pRoot  = XMLBinary::getRoot( _impl->_listCookedByte.data() );
+            const XMLBinaryNode* const pRoot  = XMLBinary::getRoot( _impl->_cookedBytes.data() );
             const bool                 bNamed = pName == nullptr || XMLNode::isSameName( XMLBinary::getText( *pRoot, pRoot->_name ), pName );
             return bNamed ? XMLNode{ XMLDocumentInternal::makeCooked( pRoot ) } : XMLNode{};
         }

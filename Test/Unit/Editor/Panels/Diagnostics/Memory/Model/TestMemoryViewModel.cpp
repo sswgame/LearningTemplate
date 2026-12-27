@@ -23,7 +23,7 @@ namespace
         static void addAsset( MemorySnapshot& snapshot, string_view type, string_view path, uint64 cpuBytes, uint64 gpuBytes )
         {
             snapshot.getSheet( MemorySheetType::Assets )
-                ._listRow.push_back( MemoryRow{
+                ._rows.push_back( MemoryRow{
                     { MemoryCell{ string{ type }, 0 }, MemoryCell{ string{ path }, 0 }, MemoryCell{ string{}, cpuBytes + gpuBytes },
                      MemoryCell{ string{}, cpuBytes }, MemoryCell{ string{}, gpuBytes }, MemoryCell{ string{}, 1 } }
             } );
@@ -58,15 +58,15 @@ SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
     RHIMemoryHeapStats system{};
     system._heapIndex = 1;
 
-    vector<MemoryHeapRow> listRow;
-    MemoryViewModel::populateHeapRows( { local, system }, listRow );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRow.size() ) );
-    SW_EXPECT_EQUAL( string{ "Heap 0 (device local)" }, listRow[0]._name );
-    SW_EXPECT_EQUAL( string{ "2.00 KB" }, listRow[0]._budgetText );
-    SW_EXPECT_EQUAL( string{ "75.0 %" }, listRow[0]._fragmentationText );
-    SW_EXPECT_EQUAL( string{ "Heap 1 (system)" }, listRow[1]._name );
-    SW_EXPECT_EQUAL( string{ "-" }, listRow[1]._budgetText );
-    SW_EXPECT_EQUAL( string{ "0.0 %" }, listRow[1]._fragmentationText );
+    vector<MemoryHeapRow> rows;
+    MemoryViewModel::populateHeapRows( { local, system }, rows );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( rows.size() ) );
+    SW_EXPECT_EQUAL( string{ "Heap 0 (device local)" }, rows[0]._name );
+    SW_EXPECT_EQUAL( string{ "2.00 KB" }, rows[0]._budgetText );
+    SW_EXPECT_EQUAL( string{ "75.0 %" }, rows[0]._fragmentationText );
+    SW_EXPECT_EQUAL( string{ "Heap 1 (system)" }, rows[1]._name );
+    SW_EXPECT_EQUAL( string{ "-" }, rows[1]._budgetText );
+    SW_EXPECT_EQUAL( string{ "0.0 %" }, rows[1]._fragmentationText );
 }
 
 /**
@@ -75,28 +75,28 @@ SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
 SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
 {
     const MemorySnapshot      snapshot = MemoryViewModelTestUtil::makeSnapshot( "a" );
-    vector<MemoryTableColumn> listColumn;
-    vector<MemoryTableRow>    listRow;
+    vector<MemoryTableColumn> columns;
+    vector<MemoryTableRow>    rows;
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "", "", listColumn, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
-    SW_EXPECT_TRUE( listColumn[2]._bNumeric != SW_FALSE );
-    SW_EXPECT_TRUE( listColumn[1]._bNumeric == SW_FALSE );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
-    SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._assetPath );
-    SW_EXPECT_EQUAL( string( "game/rock.mesh" ), listRow[1]._assetPath );
-    SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._assetPath );
+    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "", "", columns, rows );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, columns.size() );
+    SW_EXPECT_TRUE( columns[2]._bNumeric != SW_FALSE );
+    SW_EXPECT_TRUE( columns[1]._bNumeric == SW_FALSE );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, rows.size() );
+    SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._assetPath );
+    SW_EXPECT_EQUAL( string( "game/rock.mesh" ), rows[1]._assetPath );
+    SW_EXPECT_EQUAL( string( "game/sky.dds" ), rows[2]._assetPath );
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 1, SortOrder::Ascending, "", "", listColumn, listRow ); // 경로 글 오름차순
-    SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._listCell[1] );
-    SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._listCell[1] );
+    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 1, SortOrder::Ascending, "", "", columns, rows ); // 경로 글 오름차순
+    SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._cellList[1] );
+    SW_EXPECT_EQUAL( string( "game/sky.dds" ), rows[2]._cellList[1] );
 
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "ROCK", "", listColumn, listRow ); // 이름 거르기는 대소문자 무시
-    SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
-    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "rock", "Texture", listColumn, listRow ); // 형식 거르기와 함께
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._assetPath );
-    SW_EXPECT_EQUAL( string( "8.89 KB" ), listRow[0]._listCell[2] ); // 9100 바이트
+    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "ROCK", "", columns, rows ); // 이름 거르기는 대소문자 무시
+    SW_EXPECT_EQUAL( size_t{ 2 }, rows.size() );
+    MemoryViewModel::populateSheetTable( snapshot, MemorySheetType::Assets, 2, SortOrder::Descending, "rock", "Texture", columns, rows ); // 형식 거르기와 함께
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_EQUAL( string( "game/rock.dds" ), rows[0]._assetPath );
+    SW_EXPECT_EQUAL( string( "8.89 KB" ), rows[0]._cellList[2] ); // 9100 바이트
 }
 
 /**
@@ -109,20 +109,20 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     MemoryViewModelTestUtil::addAsset( after, "Mesh", "game/tree.mesh", 4000, 4000 );
 
     const MemorySheetDiff     diff = MemorySheetDiff::compare( before, after, MemorySheetType::Assets );
-    vector<MemoryTableColumn> listColumn;
-    vector<MemoryTableRow>    listRow;
-    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "", listColumn, listRow ); // Type · Path · Before · After · Delta(4) · Status
-    SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
-    SW_EXPECT_EQUAL( string( "Delta" ), listColumn[4]._name );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listRow.size() );
-    SW_EXPECT_EQUAL( string( "game/tree.mesh" ), listRow[0]._assetPath );
-    SW_EXPECT_TRUE( listRow[0]._status == MemoryDiffStatus::New );
-    SW_EXPECT_EQUAL( string( "+7.81 KB" ), listRow[0]._listCell[4] );
-    SW_EXPECT_EQUAL( string( "New" ), listRow[0]._listCell[5] );
-    SW_EXPECT_TRUE( listRow[1]._status == MemoryDiffStatus::Same );
+    vector<MemoryTableColumn> columns;
+    vector<MemoryTableRow>    rows;
+    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "", columns, rows ); // Type · Path · Before · After · Delta(4) · Status
+    SW_REQUIRE_EQUAL( size_t{ 6 }, columns.size() );
+    SW_EXPECT_EQUAL( string( "Delta" ), columns[4]._name );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, rows.size() );
+    SW_EXPECT_EQUAL( string( "game/tree.mesh" ), rows[0]._assetPath );
+    SW_EXPECT_TRUE( rows[0]._status == MemoryDiffStatus::New );
+    SW_EXPECT_EQUAL( string( "+7.81 KB" ), rows[0]._cellList[4] );
+    SW_EXPECT_EQUAL( string( "New" ), rows[0]._cellList[5] );
+    SW_EXPECT_TRUE( rows[1]._status == MemoryDiffStatus::Same );
 
-    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "Texture", listColumn, listRow ); // 거르기 칸(Type)이 키라 비교에도 걸린다
-    SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
+    MemoryViewModel::populateDiffTable( diff, 4, SortOrder::Descending, "", "Texture", columns, rows ); // 거르기 칸(Type)이 키라 비교에도 걸린다
+    SW_EXPECT_EQUAL( size_t{ 2 }, rows.size() );
 }
 
 /**
@@ -146,8 +146,8 @@ SW_TEST_CASE( MemoryViewModelTest, CompareWithPreviousSwitchesToDiffTable )
     viewModel.gather( state );
     SW_EXPECT_TRUE( state._bCompareMode != SW_FALSE );
     SW_EXPECT_EQUAL( 0, state._compareIndex );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, state._listRow.size() );
-    SW_EXPECT_TRUE( state._listRow[0]._status == MemoryDiffStatus::New );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, state._rows.size() );
+    SW_EXPECT_TRUE( state._rows[0]._status == MemoryDiffStatus::New );
     SW_EXPECT_EQUAL( 4u, state._sortColumn ); // 키 둘(Type · Path) + Before · After 다음이 Delta
 
     viewModel.selectSnapshot( 0 ); // 앞과 같아지면 비교를 끈다
@@ -174,17 +174,17 @@ SW_TEST_CASE( MemoryViewModelTest, GatherRebuildsOnlyWhenModelChanges )
     viewModel.selectSheet( MemorySheetType::Assets );
     viewModel.gather( state );
     const uint64 builtGeneration = state._builtGeneration;
-    const size_t rowCount        = state._listRow.size();
+    const size_t rowCount        = state._rows.size();
     SW_EXPECT_TRUE( rowCount > 0 );
 
     viewModel.gather( state ); // 바뀐 것 없음
     SW_EXPECT_EQUAL( builtGeneration, state._builtGeneration );
-    SW_EXPECT_EQUAL( rowCount, state._listRow.size() );
+    SW_EXPECT_EQUAL( rowCount, state._rows.size() );
 
     viewModel.setNameFilter( "no-such-asset" );
     viewModel.gather( state );
     SW_EXPECT_TRUE( state._builtGeneration != builtGeneration );
-    SW_EXPECT_EQUAL( size_t{ 0 }, state._listRow.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, state._rows.size() );
 }
 
 SW_TEST_FILE_END()

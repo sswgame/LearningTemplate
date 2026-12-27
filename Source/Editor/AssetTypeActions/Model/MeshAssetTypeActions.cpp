@@ -62,7 +62,7 @@ namespace sw::editor
         }
 
         // 모델 원본은 임포트하는 것이 리로드다.
-        const EditorAssetMatchRule kArrMeshRule[] = {
+        const EditorAssetMatchRule kMeshRules[] = {
             EditorAssetMatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
             EditorAssetMatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
             makeOutfitAtlasRule(),
@@ -70,5 +70,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Mesh, MeshAssetFormat::kAssetType.getNameText(), 1200, "Mesh", "Meshes", nullptr, SW_EDITOR_ICON_NAME( "Cube" ), SW_THEME_COLOR_KEY( "Asset", "Mesh" ), true, true, kArrMeshRule, nullptr, &s_meshActions );
+    SW_EDITOR_ASSET_TYPE( Mesh, MeshAssetFormat::kAssetType.getNameText(), 1200, "Mesh", "Meshes", nullptr, SW_EDITOR_ICON_NAME( "Cube" ), SW_THEME_COLOR_KEY( "Asset", "Mesh" ), true, true, kMeshRules, nullptr, &s_meshActions );
 } // namespace sw::editor

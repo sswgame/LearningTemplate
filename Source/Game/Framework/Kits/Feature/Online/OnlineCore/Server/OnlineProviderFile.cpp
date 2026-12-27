@@ -13,7 +13,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Name = "providers" )
-        vector<OnlineProviderEntry> _listProvider{};
+        vector<OnlineProviderEntry> _providers{};
     };
 
     namespace
@@ -32,7 +32,7 @@ namespace sw
 
     expected<void> OnlineProviderFile::validateTypeOnly( const OnlineProviderEntry& entry )
     {
-        if ( entry._listSetting.empty() )
+        if ( entry._settingList.empty() )
             return {};
         return unexpected( Error{ ErrorType::InvalidArgument, "the development provider kind takes no keys besides 'kind'", entry._type } );
     }
@@ -55,7 +55,7 @@ namespace sw
         PropertyReadResult<OnlineProviderFileContent> content = JSONFields::readText<OnlineProviderFileContent>( jsonText, providersFile->str() );
         if ( content._bValid == false )
             return unexpected( Internal::makeFileError( "the providers file is not a JSON object with a 'providers' array of objects (the log names the key)", pProvidersOption, *providersFile ) );
-        return std::move( content._value._listProvider );
+        return std::move( content._value._providers );
     }
 } // namespace sw
 

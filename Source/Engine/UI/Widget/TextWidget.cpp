@@ -51,12 +51,12 @@ namespace sw
 
     struct TextWidget::BoundProperty
     {
-        static constexpr WidgetPropertyDirty kArrPaintRow[] = {
+        static constexpr WidgetPropertyDirty kPaintRows[] = {
             {SW_PROPERTY_NAME_TEXT( TextWidget,        _color ), TextWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineColor ), TextWidgetInternal::kPaintDirty},
             {SW_PROPERTY_NAME_TEXT( TextWidget, _outlineWidth ), TextWidgetInternal::kPaintDirty}
         };
-        static constexpr WidgetPropertyDirty kArrTextRow[] = {
+        static constexpr WidgetPropertyDirty kTextRows[] = {
             {SW_PROPERTY_NAME_TEXT( TextWidget,       _text ), TextWidgetInternal::kTextDirty},
             {SW_PROPERTY_NAME_TEXT( TextWidget,      _style ), TextWidgetInternal::kTextDirty},
             {SW_PROPERTY_NAME_TEXT( TextWidget,  _bRichText ), TextWidgetInternal::kTextDirty},
@@ -136,13 +136,13 @@ namespace sw
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( BoundProperty::kArrPaintRow, property );
+        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( BoundProperty::kPaintRows, property );
         if ( pPaintRow != nullptr )
         {
             invalidate( pPaintRow->_dirtyReason );
             return;
         }
-        if ( findBoundPropertyDirty( BoundProperty::kArrTextRow, property ) != nullptr )
+        if ( findBoundPropertyDirty( BoundProperty::kTextRows, property ) != nullptr )
         {
             invalidateText();
             return;
@@ -232,7 +232,7 @@ namespace sw
         if ( _bRichText == false )
             return nullptr;
         (void)getPlainText();
-        return &_richText._listSpan;
+        return &_richText._spans;
     }
 
     float2 TextWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
@@ -269,17 +269,17 @@ namespace sw
             return false;
         // 픽셀 맞춤(UILayoutPass)은 양 끝을 반올림해 원하는 너비에 놓인 텍스트를 물리 픽셀 하나까지 줄인다. 그만큼은 넘쳐도 한 줄로 둔다
         // (상자 줄의 버튼 텍스트가 끝 글자를 다음 줄로 넘기지 않게 하기 위해서다).
-        outRequest._text      = getPlainText();
-        outRequest._style     = style;
-        outRequest._maxWidth  = width + computeSnapSlack( width, context._uiScale );
-        outRequest._pListSpan = getSpans();
-        outRequest._chain     = context._pTextLayout->openFaces( style, outRequest._pListSpan ); // 면 열기는 글꼴 서비스를 고친다 — 나눠 도는 `run` 앞, 모으는 쪽에서 끝낸다
-        outRequest._pOutput   = &_layoutCache;
-        _layoutWidth          = width;
-        _layoutFontSize       = style._fontSize;
-        _bLayoutRTL           = bRTL;
-        _pLayoutStyle         = pStyle;
-        _bLayoutValid         = true;
+        outRequest._text     = getPlainText();
+        outRequest._style    = style;
+        outRequest._maxWidth = width + computeSnapSlack( width, context._uiScale );
+        outRequest._pSpans   = getSpans();
+        outRequest._chain    = context._pTextLayout->openFaces( style, outRequest._pSpans ); // 면 열기는 글꼴 서비스를 고친다 — 나눠 도는 `run` 앞, 모으는 쪽에서 끝낸다
+        outRequest._pOutput  = &_layoutCache;
+        _layoutWidth         = width;
+        _layoutFontSize      = style._fontSize;
+        _bLayoutRTL          = bRTL;
+        _pLayoutStyle        = pStyle;
+        _bLayoutValid        = true;
         return true;
     }
 
@@ -288,7 +288,7 @@ namespace sw
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
             return;
-        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        for ( const LaidOutGlyph& glyph : _layoutCache._glyphs )
         {
             (void)context._pGlyphCache->getOrCreateGlyph( glyph._face, glyph._glyphIndex, context._frameIndex );
         }
@@ -308,7 +308,7 @@ namespace sw
         CanvasGlyphStyle       glyphStyle{};
         glyphStyle._outlineColor = UIComputedStyle::pick<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
         glyphStyle._outlineWidth = UIComputedStyle::pick<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
-        for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
+        for ( const LaidOutGlyph& glyph : _layoutCache._glyphs )
         {
             glyphStyle._fontSize    = glyph._fontSize;
             glyphStyle._color       = glyph._colorRGBA == TextWidgetInternal::kWidgetColor ? color : TextWidgetInternal::unpackColor( glyph._colorRGBA, color._w );

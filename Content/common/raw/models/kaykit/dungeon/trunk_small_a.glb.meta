@@ -1,5 +1,5 @@
 <AssetMeta _guid="c6dcee865f4af3757a8b8dd91071d762" _source="trunk_small_a.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="435a04dd99c124bff6bd531a837d1dc0" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

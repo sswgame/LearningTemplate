@@ -24,7 +24,7 @@ namespace sw
 
     void MissingComponent::addReferencedKey( string_view key )
     {
-        VectorUtil::addUnique( _listReferencedKey, key );
+        VectorUtil::addUnique( _referencedKeys, key );
     }
 
     bool MissingComponent::tryGetOriginalElement( SerializeContext::OpaqueElementView& outElement ) const

@@ -28,13 +28,13 @@ namespace sw
     /** @brief PO 항목 하나입니다. */
     struct PortableObjectEntry
     {
-        string         _context;              ///< msgctxt 이며 키입니다.
-        string         _source;               ///< msgid
-        string         _translation;          ///< msgstr
-        string         _previousSource;       ///< `#| msgid`
-        string         _translatorComment;    ///< `# ` 줄들(줄바꿈으로 잇는다)
-        vector<string> _listExtractedComment; ///< `#.`
-        vector<string> _listReference;        ///< `#:`
+        string         _context;           ///< msgctxt 이며 키입니다.
+        string         _source;            ///< msgid
+        string         _translation;       ///< msgstr
+        string         _previousSource;    ///< `#| msgid`
+        string         _translatorComment; ///< `# ` 줄들(줄바꿈으로 잇는다)
+        vector<string> _extractedComments; ///< `#.`
+        vector<string> _references;        ///< `#:`
         bool           _bFuzzy{ false };
     };
 
@@ -50,7 +50,7 @@ namespace sw
 
         string                      _language;
         string                      _projectName;
-        vector<PortableObjectEntry> _listEntry;
+        vector<PortableObjectEntry> _entryList;
 
         /** @brief PO 글을 읽습니다. 틀린 줄이면 그 까닭(대상 `line N`)입니다. */
         [[nodiscard]] expected<void> parse( string_view text );

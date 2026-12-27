@@ -267,7 +267,7 @@ namespace sw
         /** @brief 캐릭터는 바닥 없이 떨어진다. */
         bool needsStreamingFloor() const override { return true; }
         /** @brief 발이 원점인 캡슐 하나입니다. */
-        void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const override;
+        void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outShapes ) const override;
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 스텝 창구(`ICharacterMoveListener`)에 이 캐릭터가 떨어진다고 알린 뒤 물리 몫을 뺍니다. */
@@ -308,8 +308,8 @@ namespace sw
         void stripGravityFrame( quaternion& inoutRotation ) const;
 
     private:
-        /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p listScratch 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
-        [[nodiscard]] bool isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& listScratch ) const;
+        /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p scratchList 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */
+        [[nodiscard]] bool isSpotFree( const float3& feet, vector<PhysicsBodyHandle>& scratchList ) const;
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeScale=Physics" )

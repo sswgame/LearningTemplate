@@ -14,13 +14,13 @@ using namespace sw;
 // 녹화한 프레임 사이의 간격은 고정 대기(`<Wait>`)가 아니라 그리지 않고 진행하는 고정 걸음(`<AdvanceSimulation>`)으로 쓴다 — 쓴 글이 그대로 읽히고, 단계는 녹화한 프레임에 놓인다.
 SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimulation )
 {
-    vector<ReplayRawInputFrame> listFrame( 4 );
-    listFrame[0]._listRawEvent.push_back( RawInputEvent::makeKeyDown( Key::A ) );
-    listFrame[3]._listRawEvent.push_back( RawInputEvent::makeKeyUp( Key::A ) );
+    vector<ReplayRawInputFrame> frames( 4 );
+    frames[0]._rawEvents.push_back( RawInputEvent::makeKeyDown( Key::A ) );
+    frames[3]._rawEvents.push_back( RawInputEvent::makeKeyUp( Key::A ) );
     ScenarioRecordParams settings;
     settings._firstFrame = 1;
 
-    const ScenarioRecordOutput output = ScenarioRecorder::toScenarioXML( listFrame, settings );
+    const ScenarioRecordOutput output = ScenarioRecorder::toScenarioXML( frames, settings );
     SW_EXPECT_EQUAL( 2u, output._writtenStepCount );
     SW_EXPECT_TRUE( output._xmlText.find( "<Wait" ) == string::npos );
     SW_EXPECT_TRUE( output._xmlText.find( "<AdvanceSimulation frames=\"1\"" ) != string::npos );  // 프레임 0 → 첫 녹화 프레임(1)
@@ -30,14 +30,14 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     AutomationScenario   scenario;
     const expected<void> parsed = scenario.parse( output._xmlText, "recorded.scenario.xml" );
     SW_REQUIRE_TRUE( parsed.has_value() );
-    const vector<AutomationStep>& listStep = scenario.getSteps();
-    SW_REQUIRE_TRUE( listStep.size() == 3u ); // Press · Release · Pass
-    SW_EXPECT_EQUAL( 1u, listStep[0]._frameIndex );
-    SW_EXPECT_EQUAL( 4u, listStep[1]._frameIndex );
-    SW_EXPECT_EQUAL( 14u, listStep[2]._frameIndex );
+    const vector<AutomationStep>& steps = scenario.getSteps();
+    SW_REQUIRE_TRUE( steps.size() == 3u ); // Press · Release · Pass
+    SW_EXPECT_EQUAL( 1u, steps[0]._frameIndex );
+    SW_EXPECT_EQUAL( 4u, steps[1]._frameIndex );
+    SW_EXPECT_EQUAL( 14u, steps[2]._frameIndex );
     SW_EXPECT_EQUAL( 2u, scenario.findAdvanceSimulationFramesStartingAt( 2 ) ); // 누름 뒤 2 · 3 프레임을 그리지 않고 흘린다
-    SW_EXPECT_EQUAL( string( "Press" ), listStep[0]._type );                   // 입력 맵이 없으면 슬롯 단계다
-    SW_EXPECT_EQUAL( string( "Release" ), listStep[1]._type );
+    SW_EXPECT_EQUAL( string( "Press" ), steps[0]._type );                   // 입력 맵이 없으면 슬롯 단계다
+    SW_EXPECT_EQUAL( string( "Release" ), steps[1]._type );
 }
 
 // 녹화 출력은 `Automation/` 아래 이름이 있는 `.scenario.xml` 상대 경로만 받는다.

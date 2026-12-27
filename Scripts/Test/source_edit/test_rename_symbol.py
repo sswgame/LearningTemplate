@@ -125,7 +125,7 @@ class RenameRuleTest(unittest.TestCase):
             "    // PROPERTY() 설명 속 _notAField;\n"
             "    PROPERTY( Required )\n    string _fileName;\n"
             "    PROPERTY( Min = min( 0, 1 ) )\n    bool32 _bHoldFrame : 1;\n"
-            "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _listClipName{};\n"
+            "    PROPERTY( Name = \"clips\", Alias = \"clip\" )\n    vector<Clip> _clipNames{};\n"
             "    PROPERTY( Transient )\n    uint32 _cacheStamp;\n"   # 칸 없는 상태 선언 — 데이터에 이름이 없다
             "    float32 _plainField;\n};\n"
             "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
@@ -135,7 +135,7 @@ class RenameRuleTest(unittest.TestCase):
         assert shot.fields[2].is_container and shot.fields[2].item_type == "Clip"
         assert schema.enums["Mode"].values == ["Fast", "Slow"], schema.enums
         # `Name =` 을 적은 칸 · 리플렉션이 아닌 멤버의 개명은 데이터에 할 일이 없다
-        assert make_field_rename(schema, "_listClipName", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
+        assert make_field_rename(schema, "_clipNames", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
 
     def test_schema_reads_list_macro_enumerators(self) -> None:
         """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitKind` · `WesternInteractionKind` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
@@ -368,13 +368,13 @@ class RenameSymbolTest(unittest.TestCase):
     def write_catalogs(self) -> None:
         """칸 이름 `_radius` · `_speed` 를 함께 쓰는 형식 셋 — 씬에 저장되는 컴포넌트, 손으로 읽는 카탈로그 둘(칸은 include 한 헤더에만 있다)."""
         self.write("Source/Engine/Light.h", "REFLECT()\nclass LightComponent : public Component\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    Falloff _falloff{};\n"
-                                            "    PROPERTY()\n    vector<Ring> _listRing{};\n};\n"
+                                            "    PROPERTY()\n    vector<Ring> _rings{};\n};\n"
                                             "ENUM()\nenum class Falloff\n{\n    Linear,\n    Sharp,\n};\n"
                                             "REFLECT()\nstruct Ring\n{\n    PROPERTY()\n    float32 _radius{};\n};\n")
         self.write("Source/Game/MonsterDef.h", "REFLECT()\nstruct MonsterDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    float32 _speed{};\n};\n")
         self.write("Source/Game/MonsterCatalog.cpp", '#include "Game/MonsterDef.h"\nElement::of<&MonsterCatalog::_monster>( "Monster" );\n')
         self.write("Source/Game/Trap.cpp", 'REFLECT()\nstruct TrapDef\n{\n    PROPERTY()\n    float32 _radius{};\n    PROPERTY()\n    int32 _damage{};\n};\nread<TrapDef>( "Trap" );\n')
-        self.write("Content/a.scene.xml", '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _radius="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
+        self.write("Content/a.scene.xml", '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _radius="1"   _falloff="Sharp"><_rings><item _radius="2"/></_rings></LightComponent>\n'
                                           "</Scene>\n")
         self.write("Content/a.monsters.xml", '<MonsterCatalog>\n  <Monster id="wolf" radius="3" speed="4"/>\n</MonsterCatalog>\n')
         self.write("Content/a.traps.xml", '<TrapCatalog><Trap radius="5" damage="6"/></TrapCatalog>\n')
@@ -387,7 +387,7 @@ class RenameSymbolTest(unittest.TestCase):
         """같은 이름의 칸을 가진 형식이 여럿이어도 그 형식의 원소만 바뀐다 — 저장된 컴포넌트, 그 안의 목록 원소, 손으로 읽는 카탈로그."""
         self.write_catalogs()
         self.assertEqual(_run_rename(self.root, ["LightComponent._radius=_range"]), 0)
-        self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
+        self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_rings><item _radius="2"/></_rings></LightComponent>\n'
                                                            "</Scene>\n", "주석 · 서식 · 다른 형식의 원소는 그대로다")
         self.assertIn('radius="3"', self.read("Content/a.monsters.xml"))
         self.assertEqual(self.read("Source/Engine/Light.h").count("_radius"), 1, "같은 파일의 다른 형식 칸은 그대로다")
@@ -406,7 +406,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertIn("float32 _attenuationRange{};", header)
         self.assertIn("struct Ring\n{\n    PROPERTY()\n    float32 _ringSize{};", header)
         self.assertIn("    Steep,", header)
-        self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_listRing><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
+        self.assertIn('<LightComponent _attenuationRange="1"   _falloff="Steep"><_rings><item _ringSize="2"/>', self.read("Content/a.scene.xml"))
 
     def test_enum_value_rename_reaches_its_list_macro(self) -> None:
         """열거자를 목록 매크로로 내는 열거형의 값 개명은 목록 줄의 열거자 칸을 고친다(몸통에는 열거자 글자가 없다). 같은 낱말을 적은 다른 칸 · 주석 · 다른 열거형은 그대로다.

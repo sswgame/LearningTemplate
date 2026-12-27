@@ -43,9 +43,9 @@ namespace sw
         /** @brief 틱: 슬롯 @p index 가 이번에 @p id 로 보여야 합니다. 지금 모습과 다르면 맞출 목록에 쌓는다. */
         void show( size_t index, const TID& id )
         {
-            if ( _listSlot.size() <= index )
-                _listSlot.resize( index + 1 );
-            Slot&      slot     = _listSlot[index];
+            if ( _slots.size() <= index )
+                _slots.resize( index + 1 );
+            Slot&      slot     = _slots[index];
             const bool bWasLive = ( slot._shown == TID{} ) == false;
             const bool bWasSeen = bWasLive && slot._generation == _generation;
             const bool bIsLive  = ( id == TID{} ) == false;
@@ -61,7 +61,7 @@ namespace sw
             if ( slot._shown == id )
                 return;
             slot._shown = id;
-            _listPending.push_back( index );
+            _pendingList.push_back( index );
         }
 
         /** @brief 틱: 이번 수집에서 보이지 않은 슬롯(죽음 · 안개 · 허물림)을 비웁니다. 모든 슬롯을 매번 `show` 하는 쓰는 쪽은 부르지 않아도 된다. */
@@ -69,18 +69,18 @@ namespace sw
         {
             if ( _liveCount == _visitedLiveCount )
                 return; // 보이던 슬롯이 모두 이번에 다시 보였다 — 비울 것이 없어 훑지 않는다
-            for ( size_t index = 0; index < _listSlot.size(); ++index )
+            for ( size_t index = 0; index < _slots.size(); ++index )
             {
-                Slot& slot = _listSlot[index];
+                Slot& slot = _slots[index];
                 if ( slot._generation == _generation || slot._shown == TID{} )
                     continue;
                 slot._shown = TID{};
-                _listPending.push_back( index );
+                _pendingList.push_back( index );
             }
             _liveCount = _visitedLiveCount;
         }
 
-        bool hasPending() const { return _listPending.empty() == false; }
+        bool hasPending() const { return _pendingList.empty() == false; }
 
         /**
          * @brief 틱 뒤(게임 스레드): 보일 id 가 있는데 오브젝트가 없는 슬롯(스폰이 실패했거나 다른 쪽이 지웠다)을 다시 세울 목록에 쌓습니다.
@@ -89,11 +89,11 @@ namespace sw
         template <typename TManager>
         void respawnMissing( const TManager& manager )
         {
-            for ( size_t index = 0; index < _listSlot.size(); ++index )
+            for ( size_t index = 0; index < _slots.size(); ++index )
             {
-                const Slot& slot = _listSlot[index];
+                const Slot& slot = _slots[index];
                 if ( ( slot._shown == TID{} ) == false && manager.resolveGameObject( slot._object ) == nullptr )
-                    _listPending.push_back( index );
+                    _pendingList.push_back( index );
             }
         }
 
@@ -104,14 +104,14 @@ namespace sw
         template <typename TDestroy, typename TSpawn SW_REQUIRES( std::is_invocable_v<TDestroy&, GameObjectHandle&> )>
         void flush( TDestroy&& destroy, TSpawn&& spawn )
         {
-            for ( const size_t index : _listPending )
+            for ( const size_t index : _pendingList )
             {
-                Slot& slot = _listSlot[index];
+                Slot& slot = _slots[index];
                 destroy( slot._object );
                 if ( ( slot._shown == TID{} ) == false )
                     slot._object = spawn( index, slot._shown );
             }
-            _listPending.clear();
+            _pendingList.clear();
         }
         /** @brief 지우기가 @p manager(`GameObjectManager`)의 `destroyGameObject` 뿐인 쓰는 쪽의 `flush` 입니다. 지운 슬롯의 핸들은 비운다. */
         template <typename TManager, typename TSpawn SW_REQUIRES( std::is_invocable_v<TManager&, GameObjectHandle&> == false )>
@@ -128,8 +128,8 @@ namespace sw
         /** @brief 뷰 오브젝트를 모두 정리한 뒤(핸들이 이미 무효) 슬롯과 쌓인 목록을 비웁니다. 다음 수집이 보일 것을 모두 다시 쌓는다. */
         void clear()
         {
-            _listSlot.clear();
-            _listPending.clear();
+            _slots.clear();
+            _pendingList.clear();
             _liveCount        = 0;
             _visitedLiveCount = 0;
         }
@@ -141,18 +141,18 @@ namespace sw
         template <typename TManager>
         void destroyAll( TManager& manager )
         {
-            for ( const Slot& slot : _listSlot )
+            for ( const Slot& slot : _slots )
             {
                 manager.destroyGameObject( slot._object );
             }
             clear();
         }
 
-        const vector<Slot>& getSlots() const { return _listSlot; }
+        const vector<Slot>& getSlots() const { return _slots; }
 
     private:
-        vector<Slot>   _listSlot;
-        vector<size_t> _listPending; ///< 틱 뒤에 맞출 슬롯(틱이 쌓는다)
+        vector<Slot>   _slots;
+        vector<size_t> _pendingList; ///< 틱 뒤에 맞출 슬롯(틱이 쌓는다)
         uint32         _generation{ 0 };
         uint32         _liveCount{ 0 };        ///< 보일 id 가 있는 슬롯 수(`_shown` 이 `TID{}` 가 아닌 것)
         uint32         _visitedLiveCount{ 0 }; ///< 그 가운데 이번 수집에서 `show` 한 슬롯 수. 둘이 같으면 `endCollect` 가 비울 슬롯이 없다

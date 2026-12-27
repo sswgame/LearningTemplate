@@ -73,14 +73,14 @@ namespace sw
 
     const MountMovementComponent::GaitTuning* MountMovementComponent::findGaitTuning( MountGait gait )
     {
-        static constexpr GaitTuning kArrTuning[] = {
+        static constexpr GaitTuning kTunings[] = {
             {  MountGait::Idle,                               nullptr,   &MountMovementComponent::_idleTurnRate},
             {  MountGait::Walk,   &MountMovementComponent::_walkSpeed,   &MountMovementComponent::_walkTurnRate},
             {  MountGait::Trot,   &MountMovementComponent::_trotSpeed,   &MountMovementComponent::_trotTurnRate},
             {MountGait::Canter, &MountMovementComponent::_canterSpeed, &MountMovementComponent::_canterTurnRate},
             {MountGait::Gallop, &MountMovementComponent::_gallopSpeed, &MountMovementComponent::_gallopTurnRate},
         };
-        for ( const GaitTuning& tuning : kArrTuning )
+        for ( const GaitTuning& tuning : kTunings )
         {
             if ( tuning._gait == gait )
                 return &tuning;

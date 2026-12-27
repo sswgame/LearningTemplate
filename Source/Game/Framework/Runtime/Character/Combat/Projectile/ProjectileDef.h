@@ -108,7 +108,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "tags" )
-        vector<TagID> _listTag{}; ///< 무기의 받음 조건(`accepts`)과 표면 반응 표의 탄 맞음 줄(`SurfaceReactionDef::_listRequiredTag`)이 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
+        vector<TagID> _tagList{}; ///< 무기의 받음 조건(`accepts`)과 표면 반응 표의 탄 맞음 줄(`SurfaceReactionDef::_requiredTags`)이 묻는 태그(`Ammo.Rifle`, `Ammo.Incendiary`)
         PROPERTY( Min = 0.0 )
         float32 _damage{ 10.0f }; ///< 한 발(산탄이면 한 알)의 피해
         PROPERTY( Min = 0.0, Units = "m/s" )
@@ -154,13 +154,13 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _tracerWidth{ 0.0f }; ///< 궤적 두께(0 = 그리지 않음)
 
-        TagContainer                _tags;          ///< `_listTag` 를 묻기 좋게 담은 것(읽을 때 채운다)
-        vector<ProjectileHitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
+        TagContainer                _tags;       ///< `_tagList` 를 묻기 좋게 담은 것(읽을 때 채운다)
+        vector<ProjectileHitAction> _hitActions; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
 
         ProjectileDef();
 
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
-        static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );
+        static void runHitActions( const vector<ProjectileHitAction>& hitActions, ActionContext& context );
     };
 
     /**

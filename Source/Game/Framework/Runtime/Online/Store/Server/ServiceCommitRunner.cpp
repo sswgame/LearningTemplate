@@ -11,9 +11,9 @@ namespace sw
         return ServiceCommitRunner::commitOnce( _readSet, transaction, pOutInfo );
     }
 
-    ServiceStoreResult ServiceCommitAttempt::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
+    ServiceStoreResult ServiceCommitAttempt::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outRecords )
     {
-        return ServiceRecordReader::readPage( _readSet, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
+        return ServiceRecordReader::readPage( _readSet, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outRecords )._result;
     }
 
     ServiceStoreResult ServiceCommitRunner::commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo )

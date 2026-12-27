@@ -21,37 +21,37 @@ namespace sw
         /** @brief 모두 비웁니다. 용량은 남겨 프레임마다 다시 할당하지 않습니다. */
         void clear()
         {
-            _listName.clear();
-            _listValue.clear();
-            _mapIndex.clear();
+            _nameList.clear();
+            _valueList.clear();
+            _indexMap.clear();
         }
 
         /** @brief @p name 의 값에 @p value 를 더합니다. 처음 보는 이름이면 목록 끝에 새로 둡니다. */
         void add( const hashed_string& name, float32 value )
         {
-            const auto [found, bInserted] = _mapIndex.try_emplace( name, _listName.size() );
+            const auto [found, bInserted] = _indexMap.try_emplace( name, _nameList.size() );
             if ( bInserted )
             {
-                _listName.push_back( name );
-                _listValue.push_back( value );
+                _nameList.push_back( name );
+                _valueList.push_back( value );
                 return;
             }
-            _listValue[found->second] += value;
+            _valueList[found->second] += value;
         }
 
         /** @brief @p name 의 값입니다. 없으면 0 입니다. */
         [[nodiscard]] float32 getValue( const hashed_string& name ) const
         {
-            const auto found = _mapIndex.find( name );
-            return found == _mapIndex.end() ? 0.0f : _listValue[found->second];
+            const auto found = _indexMap.find( name );
+            return found == _indexMap.end() ? 0.0f : _valueList[found->second];
         }
 
-        [[nodiscard]] const vector<hashed_string>& getNames() const { return _listName; }
-        [[nodiscard]] const vector<float32>&       getValues() const { return _listValue; }
+        [[nodiscard]] const vector<hashed_string>& getNames() const { return _nameList; }
+        [[nodiscard]] const vector<float32>&       getValues() const { return _valueList; }
 
     private:
-        vector<hashed_string>                _listName;
-        vector<float32>                      _listValue; ///< `_listName` 과 인덱스가 같은 값
-        unordered_map<hashed_string, size_t> _mapIndex;
+        vector<hashed_string>                _nameList;
+        vector<float32>                      _valueList; ///< `_nameList` 과 인덱스가 같은 값
+        unordered_map<hashed_string, size_t> _indexMap;
     };
 } // namespace sw

@@ -58,12 +58,12 @@ namespace sw
         /** @brief 탭 @p tab 의 칸 @p slot 에서 @p count 개를 가방으로 꺼냅니다. 실패하면 아무것도 바뀌지 않습니다. */
         StorageResult withdraw( Inventory& bag, int32 tab, int32 slot, int32 count );
         /** @brief 조각을 모두 창고에 넣거나 하나도 넣지 않습니다(배송 · 우편의 도착지). */
-        [[nodiscard]] StorageResult receive( const vector<InventorySlot>& listPiece );
+        [[nodiscard]] StorageResult receive( const vector<InventorySlot>& pieces );
         /** @brief 탭을 하나 삽니다. */
         StorageResult buyTab( Wallet& wallet );
 
-        int32            getTabCount() const { return static_cast<int32>( _listTab.size() ); }
-        const Inventory& getTab( int32 tab ) const { return _listTab[static_cast<size_t>( tab )]; }
+        int32            getTabCount() const { return static_cast<int32>( _tabs.size() ); }
+        const Inventory& getTab( int32 tab ) const { return _tabs[static_cast<size_t>( tab )]; }
         int32            getItemCount( const hashed_string& itemID ) const;
 
         /** @brief 탭 수와 탭마다의 내용을 씁니다. 설정(`StorageVaultDesc`)은 생성자가 받은 것이라 싣지 않습니다. */
@@ -71,10 +71,10 @@ namespace sw
 
     private:
         /** @brief 앞 탭부터 조각 하나를 넣습니다. 어느 탭에도 통째로 안 들어가면 false 입니다. */
-        static bool placePiece( vector<Inventory>& inoutListTab, const InventorySlot& piece );
+        static bool placePiece( vector<Inventory>& inoutTabs, const InventorySlot& piece );
 
     private:
-        vector<Inventory>  _listTab;
+        vector<Inventory>  _tabs;
         StorageVaultDesc   _desc;
         const ItemCatalog* _pCatalog;
     };

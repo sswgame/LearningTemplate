@@ -36,11 +36,11 @@ namespace sw
         /** @brief 읽기가 받는 fps 상한입니다. 화면 주사율보다 빠른 넘김은 보이지 않고, 상한이 있어야 프레임 번호(시각 × fps)가 정수 범위 안에 남는다. */
         static constexpr float32 kMaxFramesPerSecond = 120.0f;
 
-        vector<int32> _listFrameCell; ///< 아틀라스 셀 번호입니다(행 우선, 0 = 왼쪽 위). 하나면 정지 타일입니다.
+        vector<int32> _frameCells; ///< 아틀라스 셀 번호입니다(행 우선, 0 = 왼쪽 위). 하나면 정지 타일입니다.
         float32       _framesPerSecond{ 0.0f };
 
         /** @brief 애니메이션이면 true 를 반환합니다(셀이 둘 이상이고 속도가 0 보다 큽니다). */
-        bool isAnimated() const { return _listFrameCell.size() > 1 && _framesPerSecond > 0.0f; }
+        bool isAnimated() const { return _frameCells.size() > 1 && _framesPerSecond > 0.0f; }
         /** @brief 재생 시각 @p elapsed 에 보일 아틀라스 셀을 반환합니다. 셀이 없으면(읽기가 거절하는 고치는 중의 모습) 비어 있습니다. */
         SW_API optional<int32> computeCellAt( Duration elapsed ) const;
     };
@@ -65,7 +65,7 @@ namespace sw
      */
     struct TileRule
     {
-        TileNeighborRule _arrNeighbor[8]{};
+        TileNeighborRule _neighbors[8]{};
         TileVisual       _visual;
 
         /** @brief 이웃 조건 하나의 패턴 글자(`.` · `o` · `x`)입니다. 파일 읽기 · 쓰기와 에디터 단추가 이 하나를 쓴다 — 파일과 화면이 같은 글자다. */
@@ -80,7 +80,7 @@ namespace sw
     {
         hashed_string    _name;
         TileVisual       _defaultVisual; ///< 그냥 타일의 모습이다. 규칙 타일은 어느 규칙도 맞지 않을 때의 모습이다.
-        vector<TileRule> _listRule;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
+        vector<TileRule> _ruleList;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
         /// @brief 파일에 `navCost` 를 적지 않은 브러시의 비용입니다(읽기 `TileBrushParams::_navCost` 의 기본값 · 쓰기의 생략 기준).
         static constexpr uint8 kDefaultNavCost = 1;
 
@@ -89,7 +89,7 @@ namespace sw
         uint8 _bOutsideIsSame{ SW_FALSE }; ///< 맵 밖 이웃을 같은 타일로 볼지 정한다(가장자리에 테두리를 그리지 않으려면 켠다).
 
         /** @brief 규칙 타일이면 true 입니다. */
-        bool isRuleTile() const { return _listRule.empty() == false; }
+        bool isRuleTile() const { return _ruleList.empty() == false; }
     };
 
     /** @brief `<TileSet>` 루트의 칸입니다. 그림 셀 수(`columns` × `rows`)와 타일 한 칸의 월드 크기(`tileSize`)는 모두 양수다(적지 않으면 1). */
@@ -123,7 +123,7 @@ namespace sw
         PROPERTY()
         optional<int32> _cell{};
         PROPERTY( Name = "frames" )
-        vector<int32> _listFrameCell{};
+        vector<int32> _frameCells{};
         /** @brief 상한(`TileVisual::kMaxFramesPerSecond`)은 `TileSetContent::validate` 가 본다 — 에디터가 고친 값도 같은 규칙이다. */
         PROPERTY( Min = 0.0 )
         optional<float32> _fps{};
@@ -167,7 +167,7 @@ namespace sw
         string            _name{}; ///< 루트의 `name`(표시용, 비어도 된다)
         string            _atlasPath{};
         string            _normalAtlasPath{};
-        vector<TileBrush> _listBrush{};
+        vector<TileBrush> _brushes{};
         float32           _tileSize{ 1.0f };
         int32             _columnCount{ 1 };
         int32             _rowCount{ 1 };
@@ -181,7 +181,7 @@ namespace sw
          * @details 결과의 프로퍼티 이름은 문제가 난 자리의 경로다(`makeIssuePath` — 타일셋 전체면 비어 있다). 읽기는 이것을 로그로 내고, 에디터는 그 브러시 · 규칙 옆에 보인다.
          */
         void validate( ValidationContext& context ) const;
-        /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_listBrush[2]`, 그 규칙이면 `_listBrush[2]._listRule[1]`, 타일셋 전체면 빈 글입니다. */
+        /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_brushes[2]`, 그 규칙이면 `_brushes[2]._ruleList[1]`, 타일셋 전체면 빈 글입니다. */
         static string makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex );
         /**
          * @brief `.tileset.xml` 글로 씁니다. 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)로 쓰고 기본값과 같은 칸은 적지 않습니다.
@@ -207,7 +207,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
-        /** @brief 이웃 여덟 셀의 (dx, dy) 입니다. y 는 아래로 자랍니다(맵의 행 순서). 규칙의 `_arrNeighbor` 순서입니다. */
+        /** @brief 이웃 여덟 셀의 (dx, dy) 입니다. y 는 아래로 자랍니다(맵의 행 순서). 규칙의 `_neighbors` 순서입니다. */
         static constexpr int32 kNeighborOffset[8][2] = {
             {-1, -1},
             { 0, -1},
@@ -222,11 +222,11 @@ namespace sw
         /** @brief 타일셋 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".tileset.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `TileSetAsset.cpp` 의 공유 캐시 줄). 접미사가 있어 에디터 종류 · 콘텐츠 브라우저가 타일셋 편집 창으로 연다. */
-        static constexpr AssetTypeDesc kAssetType{ "TileSetAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TileSetAsset", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         /** @brief XML 본문을 읽습니다. 형식이 틀리거나 규칙 위반(`TileSetContent::validate`)이 있으면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
@@ -254,16 +254,16 @@ namespace sw
         static float4 computeCellUVRect( const TileSetContent& content, int32 cell );
 
         /** @brief 브러시 목록입니다. */
-        const vector<TileBrush>& getBrushes() const { return _content._listBrush; }
+        const vector<TileBrush>& getBrushes() const { return _content._brushes; }
         /** @brief 이름의 브러시 순번입니다. 없으면 비어 있습니다. */
         optional<uint32> findBrush( const hashed_string& name ) const { return _content.findBrush( name ); }
 
         /**
          * @brief 셀 하나의 모습을 고릅니다. 그냥 타일은 그 모습이고, 규칙 타일은 이웃 조건이 맞는 첫 규칙입니다(없으면 기본 모습).
-         * @param listBrushIndex 셀마다 브러시 순번 + 1 (0 = 빈 셀)입니다. 행 우선이고 y 는 아래로 갑니다.
+         * @param brushIndices 셀마다 브러시 순번 + 1 (0 = 빈 셀)입니다. 행 우선이고 y 는 아래로 갑니다.
          * @return 모습을 반환합니다. 빈 셀이거나 모르는 브러시면 nullptr 입니다.
          */
-        const TileVisual* resolveVisual( const vector<uint16>& listBrushIndex, int32 width, int32 height, int32 x, int32 y ) const;
+        const TileVisual* resolveVisual( const vector<uint16>& brushIndices, int32 width, int32 height, int32 x, int32 y ) const;
 
     private:
         /** @brief 에셋 경로의 타일셋을 읽습니다. 실패하면 오류를 남기고 false 이며 내용은 바뀌지 않습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<TileSetAsset>::acquire` 로 한 벌을 쥔다. */

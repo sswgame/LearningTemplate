@@ -38,10 +38,10 @@ namespace
             entry._identity._objectID = 42;
             entry._name               = "Crate";
             entry._bytes              = vector<uint8>{ 1, 2, 3 };
-            data._snapshot._listSnapshot.push_back( entry );
-            data._snapshot._listStartObjectID.push_back( 42 );
+            data._snapshot._snapshots.push_back( entry );
+            data._snapshot._startObjectIDs.push_back( 42 );
             entry._name = "Kept";
-            data._snapshot._listKept.push_back( entry );
+            data._snapshot._keptList.push_back( entry );
             data._snapshot._sceneGeneration = 5;
             data._snapshot._sceneName       = "edit";
             data._snapshot._sceneSourcePath = "maps/edit.scene.xml";
@@ -63,7 +63,7 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
     SW_REQUIRE_TRUE( held != nullptr );
     SW_EXPECT_FALSE( held->_carriedSessionState.empty() );
     SW_EXPECT_TRUE( oldInstance._state == PlaySessionState::Stopped ); // 옛 인스턴스는 빈 세션으로 남는다
-    SW_EXPECT_TRUE( oldInstance._snapshot._listSnapshot.empty() );
+    SW_EXPECT_TRUE( oldInstance._snapshot._snapshots.empty() );
 
     PlaySessionData newInstance;
     SW_EXPECT_TRUE( EditorPlaySessionSubsystem::restoreSessionState( newInstance, std::move( held ) ) );
@@ -86,11 +86,11 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
     SW_EXPECT_EQUAL( snapshot._sceneGeneration, 5u );
     SW_EXPECT_TRUE( snapshot._sceneName == "edit" );
     SW_EXPECT_TRUE( snapshot._sceneSourcePath == "maps/edit.scene.xml" );
-    SW_EXPECT_EQUAL( snapshot._listSnapshot.size(), 1u );
-    SW_EXPECT_EQUAL( snapshot._listSnapshot[0]._identity._objectID, 42u );
-    SW_EXPECT_EQUAL( snapshot._listSnapshot[0]._bytes.size(), 3u );
-    SW_EXPECT_EQUAL( snapshot._listStartObjectID.size(), 1u );
-    SW_EXPECT_EQUAL( snapshot._listKept.size(), 1u );
+    SW_EXPECT_EQUAL( snapshot._snapshots.size(), 1u );
+    SW_EXPECT_EQUAL( snapshot._snapshots[0]._identity._objectID, 42u );
+    SW_EXPECT_EQUAL( snapshot._snapshots[0]._bytes.size(), 3u );
+    SW_EXPECT_EQUAL( snapshot._startObjectIDs.size(), 1u );
+    SW_EXPECT_EQUAL( snapshot._keptList.size(), 1u );
 }
 
 /**

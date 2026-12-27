@@ -77,7 +77,7 @@ SW_TEST_CASE( ShooterStateRestoreTest, PlacementsSurviveSaveAndLoad )
     ShooterPlacement placement;
     placement._object      = pMine->getHandle();
     placement._corpseNetID = 7;
-    test::ReflectedFieldRead::edit<vector<ShooterPlacement>>( *pDeploy, "_listPlacement" ).push_back( placement );
+    test::ReflectedFieldRead::edit<vector<ShooterPlacement>>( *pDeploy, "_placements" ).push_back( placement );
 
     GameObject* const pRestored = Util::restoreCopy( manager, pObject );
     SW_REQUIRE_NOT_NULL( pRestored );
@@ -86,10 +86,10 @@ SW_TEST_CASE( ShooterStateRestoreTest, PlacementsSurviveSaveAndLoad )
     SW_EXPECT_EQUAL( mineCapacity - 1, pLoaded->getMineCount() );
     SW_EXPECT_EQUAL( tripwireCapacity - 2, pLoaded->getTripwireCount() );
     SW_EXPECT_TRUE( pLoaded->isCarryingBody() );
-    const vector<ShooterPlacement>& listLoaded = test::ReflectedFieldRead::readReference<vector<ShooterPlacement>>( *pLoaded, "_listPlacement" );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listLoaded.size() );
-    SW_EXPECT_TRUE( manager.resolveGameObject( listLoaded[0]._object ) == pMine );
-    SW_EXPECT_EQUAL( 7u, listLoaded[0]._corpseNetID );
+    const vector<ShooterPlacement>& loadedList = test::ReflectedFieldRead::readReference<vector<ShooterPlacement>>( *pLoaded, "_placements" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), loadedList.size() );
+    SW_EXPECT_TRUE( manager.resolveGameObject( loadedList[0]._object ) == pMine );
+    SW_EXPECT_EQUAL( 7u, loadedList[0]._corpseNetID );
 }
 
 SW_TEST_FILE_END()

@@ -38,7 +38,7 @@ namespace
 
     // 상대는 닿는 거리가 짧아 걸어오기만 한다(가드하지 않는다) — 난수와 상관없이 하단 한 방에 진다.
     constexpr const utf8* kFightingDirectorXML = R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="basic" _cpuThinkFrames="1" _cpuAttackRange="0.1" _winReward="30" _wonSound="FightingWon" _lostSound="FightingLost">
-  <_arrEventSound>
+  <_eventSounds>
     <entry key="MoveStarted"></entry>
     <entry key="Hit"></entry>
     <entry key="Blocked"></entry>
@@ -57,7 +57,7 @@ namespace
     <entry key="RoundEnd"></entry>
     <entry key="MatchEnd"></entry>
     <entry key="WeaponSwitched"></entry>
-  </_arrEventSound>
+  </_eventSounds>
   <_rules _roundsToWin="1" _startDistance="1.2" />
 </FightingGameModeComponent>)";
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( FightingGameModeTest, UnknownFighterDoesNotOpen )
     SW_EXPECT_LOG( "Fighting.UnknownFighter" );
     FightingDirectorTest test;
     SW_REQUIRE_TRUE( test.open( R"(<FightingGameModeComponent _playerFighter="basic" _opponentFighter="ghost" _wonSound="FightingWon" _lostSound="FightingLost">
-  <_arrEventSound>
+  <_eventSounds>
     <entry key="MoveStarted"></entry>
     <entry key="Hit"></entry>
     <entry key="Blocked"></entry>
@@ -137,7 +137,7 @@ SW_TEST_CASE( FightingGameModeTest, UnknownFighterDoesNotOpen )
     <entry key="RoundEnd"></entry>
     <entry key="MatchEnd"></entry>
     <entry key="WeaponSwitched"></entry>
-  </_arrEventSound>
+  </_eventSounds>
 </FightingGameModeComponent>)" ) );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
@@ -168,11 +168,11 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     SW_EXPECT_EQUAL( 0, test._pGameMode->findOpponentHealth().value() );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
 
-    vector<MinigameResultValue> listValue;
-    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( listValue ); // 판 결과는 디렉터의 포트를 거쳐 모은다
-    SW_REQUIRE_EQUAL( size_t( 1 ), listValue.size() );
-    SW_EXPECT_TRUE( listValue[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
-    SW_EXPECT_EQUAL( int64{ 30 }, listValue[0]._amount );
+    vector<MinigameResultValue> values;
+    test._pGameMode->getOwner().findInterface<IMinigameResultSource>()->collectMinigameResult( values ); // 판 결과는 디렉터의 포트를 거쳐 모은다
+    SW_REQUIRE_EQUAL( size_t( 1 ), values.size() );
+    SW_EXPECT_TRUE( values[0]._name == hashed_string( MinigameResultValue::kMoneyName ) );
+    SW_EXPECT_EQUAL( int64{ 30 }, values[0]._amount );
 
     Archive written;
     test._pGameMode->writeState( written );
@@ -266,8 +266,8 @@ SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
     FightingMatchSetup rewound = saved;
     SW_EXPECT_TRUE( runRest( rewound ) );
     SW_EXPECT_TRUE( rewound._pickedStage == setup._pickedStage );
-    SW_EXPECT_TRUE( rewound._arrPickedID[0] == setup._arrPickedID[0] );
-    SW_EXPECT_TRUE( rewound._arrPickedID[1] == setup._arrPickedID[1] );
+    SW_EXPECT_TRUE( rewound._pickedIDs[0] == setup._pickedIDs[0] );
+    SW_EXPECT_TRUE( rewound._pickedIDs[1] == setup._pickedIDs[1] );
     FightingMatch match;
     SW_REQUIRE_TRUE( rewound.initializeMatch( match ) );
     SW_EXPECT_EQUAL( fighters.findStage( rewound._pickedStage )->_halfSize, match.getSettings()._stageHalfSize );

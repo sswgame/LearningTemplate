@@ -52,28 +52,28 @@ namespace sw
         return cosine >= MathUtil::cos( candidate._maxAngle );
     }
 
-    optional<int32> InteractionView::selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene )
+    optional<int32> InteractionView::selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& candidates, const GameObjectManager* pLineOfSightScene )
     {
         using Internal = InteractionViewInternal;
         // 플레이어의 상호작용 고르기는 프레임마다 돈다 — 닿는 후보는 몇 개라 인라인 버퍼에 든다(넘치면 힙으로 간다).
         static constexpr size_t                                           kInlineReachableCount = 16;
-        small_vector<Internal::ReachableCandidate, kInlineReachableCount> listReachable;
-        for ( size_t index = 0; index < listCandidate.size(); ++index )
+        small_vector<Internal::ReachableCandidate, kInlineReachableCount> reachableList;
+        for ( size_t index = 0; index < candidates.size(); ++index )
         {
             Internal::ReachableCandidate reachable;
-            if ( listCandidate[index]._objectID != 0 && listCandidate[index]._objectID == viewer._objectID )
+            if ( candidates[index]._objectID != 0 && candidates[index]._objectID == viewer._objectID )
                 continue;
-            if ( isInReach( viewer, listCandidate[index], reachable._distance ) == false )
+            if ( isInReach( viewer, candidates[index], reachable._distance ) == false )
                 continue;
-            reachable._priority = listCandidate[index]._priority;
-            reachable._objectID = listCandidate[index]._objectID;
+            reachable._priority = candidates[index]._priority;
+            reachable._objectID = candidates[index]._objectID;
             reachable._index    = static_cast<int32>( index );
-            listReachable.push_back( reachable );
+            reachableList.push_back( reachable );
         }
-        VectorUtil::sort( listReachable, Internal::ReachableOrder{} );
-        for ( const Internal::ReachableCandidate& reachable : listReachable )
+        VectorUtil::sort( reachableList, Internal::ReachableOrder{} );
+        for ( const Internal::ReachableCandidate& reachable : reachableList )
         {
-            const InteractionCandidate& candidate = listCandidate[static_cast<size_t>( reachable._index )];
+            const InteractionCandidate& candidate = candidates[static_cast<size_t>( reachable._index )];
             const bool                  bVisible  = pLineOfSightScene == nullptr || candidate._bRequiresLineOfSight == SW_FALSE ||
                                                     ScenePhysicsRaycastQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
             if ( bVisible )

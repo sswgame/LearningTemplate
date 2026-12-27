@@ -40,13 +40,13 @@ namespace sw::editor
         constexpr EditorNewAssetTemplate kPrefabTemplate{
             "prefab", "Prefab", "new_prefab", PrefabAsset::kAssetType.findCanonicalSourceSuffix(), nullptr,
             "<Prefab formatVersion=\"0\" name=\"NewPrefab\">\n\t<GameObject _schemaVersion=\"0\" _name=\"NewPrefab\" _bActive=\"true\">\n"
-            "\t\t<_listComponent>\n\t\t</_listComponent>\n\t</GameObject>\n</Prefab>\n",
+            "\t\t<_components>\n\t\t</_components>\n\t</GameObject>\n</Prefab>\n",
             nullptr };
 
         /** @brief 프리팹은 쿠커가 쿠킹하는 저작 소스만이다(`AssetCookPath`). 쿠킹된 산출물(`.prefab.bin`)은 에셋이 아니다(`PrefabAsset::saveToFile` 은 소스만 쓴다). */
-        const EditorAssetMatchRule kArrPrefabRule[] = { EditorAssetMatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
+        const EditorAssetMatchRule kPrefabRules[] = { EditorAssetMatchRule::cookableSource( PrefabAsset::kAssetType, { "Prefab", nullptr, nullptr, AssetReferenceUse::InlinedAtLoad } ) };
     } // namespace
 
     SW_EDITOR_ASSET_TYPE( Prefab, PrefabAsset::kAssetType.getNameText(), 200, "Prefab", "Prefabs", "Prefab Window", SW_EDITOR_ICON_NAME( "Prefab" ), SW_THEME_COLOR_KEY( "Asset", "Prefab" ), true, true,
-                          kArrPrefabRule, &kPrefabTemplate, &s_prefabActions );
+                          kPrefabRules, &kPrefabTemplate, &s_prefabActions );
 } // namespace sw::editor

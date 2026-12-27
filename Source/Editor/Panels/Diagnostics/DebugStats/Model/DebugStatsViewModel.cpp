@@ -36,12 +36,12 @@ namespace sw::editor
 
     DebugStatsViewModel::DebugStatsViewModel()
         : _pWriter{ make_unique<DebugHUDSectionWriter>( DevSceneIterationAccess::getKey() ) }
-        , _listRowObject{}
-        , _listMapPosition{}
-        , _listMapObject{}
+        , _rowObjects{}
+        , _mapPositions{}
+        , _mapObjects{}
         , _filter{}
         , _pHistory{ make_unique<DebugStatHistory>() }
-        , _listRowLabel{}
+        , _rowLabels{}
         , _sectionName{}
         , _selectedLabel{}
         , _exportStatus{}
@@ -99,11 +99,11 @@ namespace sw::editor
 
     bool DebugStatsViewModel::selectRow( uint32 row )
     {
-        if ( row >= _listRowObject.size() )
+        if ( row >= _rowObjects.size() )
             return false;
-        _selectedLabel = _listRowLabel[row];
+        _selectedLabel = _rowLabels[row];
         _bDirty        = SW_TRUE;
-        return selectObject( _listRowObject[row] );
+        return selectObject( _rowObjects[row] );
     }
 
     void DebugStatsViewModel::exportCSV()
@@ -143,8 +143,8 @@ namespace sw::editor
 
     bool DebugStatsViewModel::selectMapPoint( const float2& target, float32 maxDistance )
     {
-        const uint32 index = DebugLevelMapData::findNearest( _listMapPosition, target, maxDistance );
-        return index != DebugLevelMapBounds::kNoPoint && selectObject( _listMapObject[index] );
+        const uint32 index = DebugLevelMapData::findNearest( _mapPositions, target, maxDistance );
+        return index != DebugLevelMapBounds::kNoPoint && selectObject( _mapObjects[index] );
     }
 
     bool DebugStatsViewModel::selectObject( GameObjectHandle handle )
@@ -165,32 +165,32 @@ namespace sw::editor
 
     void DebugStatsViewModel::rebuild( DebugStatsViewState& outState, bool bSample )
     {
-        outState._listSection.clear();
-        outState._listRow.clear();
-        outState._listMapDot.clear();
+        outState._sections.clear();
+        outState._rows.clear();
+        outState._mapDots.clear();
         outState._warningCount = 0;
         outState._exportStatus = _exportStatus;
-        _listRowObject.clear();
-        _listRowLabel.clear();
-        _listMapPosition.clear();
-        _listMapObject.clear();
-        vector<const DebugHUDSectionRegistration*> listSection;
+        _rowObjects.clear();
+        _rowLabels.clear();
+        _mapPositions.clear();
+        _mapObjects.clear();
+        vector<const DebugHUDSectionRegistration*> sections;
         for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             if ( pSection->_pFunc == nullptr || pSection->isUserSection() == false )
                 continue;
-            listSection.push_back( pSection );
-            outState._listSection.push_back( pSection->_pName );
+            sections.push_back( pSection );
+            outState._sections.push_back( pSection->_pName );
         }
-        if ( listSection.empty() )
+        if ( sections.empty() )
             return;
-        if ( _sectionIndex >= listSection.size() )
+        if ( _sectionIndex >= sections.size() )
             _sectionIndex = 0;
         outState._sectionIndex = _sectionIndex;
-        if ( outState._listSection[_sectionIndex] == "map" )
+        if ( outState._sections[_sectionIndex] == "map" )
             rebuildMap( outState );
 
-        const DebugHUDSectionRegistration& section = *listSection[_sectionIndex];
+        const DebugHUDSectionRegistration& section = *sections[_sectionIndex];
         _sectionName                               = section._pName;
         _profilerRequest.set( editor::getSubsystem<FrameProfilerSubsystem>(), section.hasFlag( DebugHUDSectionFlag::kUsesFrameProfiler ) );
 
@@ -207,9 +207,9 @@ namespace sw::editor
         {
             const uint8 bLinked   = row._object.isValid() ? SW_TRUE : SW_FALSE;
             const uint8 bSelected = row._label == _selectedLabel ? SW_TRUE : SW_FALSE;
-            outState._listRow.push_back( { row._label, row._value, row._bWarning, bLinked, bSelected } );
-            _listRowObject.push_back( row._object );
-            _listRowLabel.push_back( row._label );
+            outState._rows.push_back( { row._label, row._value, row._bWarning, bLinked, bSelected } );
+            _rowObjects.push_back( row._object );
+            _rowLabels.push_back( row._label );
             if ( row._bWarning != SW_FALSE )
                 ++outState._warningCount;
         }
@@ -218,26 +218,26 @@ namespace sw::editor
     void DebugStatsViewModel::rebuildGraph( DebugStatsViewState& outState )
     {
         outState._graphTitle = _selectedLabel;
-        outState._listGraph.clear();
+        outState._graphs.clear();
         outState._graphMin     = 0.0f;
         outState._graphMax     = 0.0f;
         outState._graphAverage = 0.0f;
         if ( _selectedLabel.empty() )
-            outState._listGraph = _pWriter->getGraph();
+            outState._graphs = _pWriter->getGraph();
         else
-            (void)_pHistory->collectSeries( _selectedLabel, outState._listGraph );
-        if ( outState._listGraph.empty() )
+            (void)_pHistory->collectSeries( _selectedLabel, outState._graphs );
+        if ( outState._graphs.empty() )
             return;
         float32 sum        = 0.0f;
-        outState._graphMin = outState._listGraph[0];
-        outState._graphMax = outState._listGraph[0];
-        for ( const float32 value : outState._listGraph )
+        outState._graphMin = outState._graphs[0];
+        outState._graphMax = outState._graphs[0];
+        for ( const float32 value : outState._graphs )
         {
             sum += value;
             outState._graphMin = MathUtil::min( outState._graphMin, value );
             outState._graphMax = MathUtil::max( outState._graphMax, value );
         }
-        outState._graphAverage = sum / static_cast<float32>( outState._listGraph.size() );
+        outState._graphAverage = sum / static_cast<float32>( outState._graphs.size() );
     }
 
     void DebugStatsViewModel::rebuildMap( DebugStatsViewState& outState )
@@ -247,13 +247,13 @@ namespace sw::editor
             return;
         DebugLevelMapData data;
         data.collect( _pWriter->getSceneIterationKey(), *pManager );
-        const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._listPoint, DebugLevelMapBounds::kNoPoint );
-        for ( const DebugLevelMapPoint& point : data._listPoint )
+        const DebugLevelMapBounds bounds = DebugLevelMapBounds::compute( data._pointList, DebugLevelMapBounds::kNoPoint );
+        for ( const DebugLevelMapPoint& point : data._pointList )
         {
             const float2 position = bounds.toMapPosition( point._position );
-            outState._listMapDot.push_back( { position, point._levelIndex } );
-            _listMapPosition.push_back( position );
-            _listMapObject.push_back( point._object );
+            outState._mapDots.push_back( { position, point._levelIndex } );
+            _mapPositions.push_back( position );
+            _mapObjects.push_back( point._object );
         }
     }
 } // namespace sw::editor

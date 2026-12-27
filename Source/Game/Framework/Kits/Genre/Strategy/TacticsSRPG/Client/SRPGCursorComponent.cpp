@@ -29,7 +29,7 @@ namespace sw
         , _cubeViews{}
         , _unitViews{}
         , _cursor{}
-        , _listThreat{}
+        , _threats{}
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
@@ -128,15 +128,15 @@ namespace sw
         const bool            bThreatStale = _bThreatFresh == SW_FALSE || _threatUnit != cursorUnit || _threatRevision != field.getRevision();
         if ( bThreatStale )
         {
-            _listThreat.clear();
+            _threats.clear();
             if ( cursorUnit.has_value() )
-                field.collectThreatCells( *cursorUnit, _listThreat );
+                field.collectThreatCells( *cursorUnit, _threats );
             // 칸마다 위협 목록을 훑으면 칸 수 x 위협 수다 - 표를 한 번 칠하고 칸당 한 번 읽는다.
-            _listThreatMark.assign( MathUtil::multiplySize( field.getWidth(), field.getHeight() ), SW_FALSE );
-            for ( const int2& threatCell : _listThreat )
+            _threatMarks.assign( MathUtil::multiplySize( field.getWidth(), field.getHeight() ), SW_FALSE );
+            for ( const int2& threatCell : _threats )
             {
                 if ( field.isInside( threatCell ) )
-                    _listThreatMark[MathUtil::multiplySize( threatCell._y, field.getWidth() ) + static_cast<size_t>( threatCell._x )] = SW_TRUE;
+                    _threatMarks[MathUtil::multiplySize( threatCell._y, field.getWidth() ) + static_cast<size_t>( threatCell._x )] = SW_TRUE;
             }
             _threatUnit     = cursorUnit;
             _threatRevision = field.getRevision();
@@ -147,7 +147,7 @@ namespace sw
         {
             for ( int32 x = 0; x < width; ++x )
             {
-                const bool      bThreat = _listThreatMark[MathUtil::multiplySize( y, width ) + static_cast<size_t>( x )] != SW_FALSE;
+                const bool      bThreat = _threatMarks[MathUtil::multiplySize( y, width ) + static_cast<size_t>( x )] != SW_FALSE;
                 const SRGBColor color   = field.isBurning( int2{ x, y } ) ? _burningColor : ( bThreat ? _threatColor : _tileColor );
                 const float32   lift    = static_cast<float32>( field.computeHeight( int2{ x, y } ) ) * _heightStep;
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), lift - _tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f, color );

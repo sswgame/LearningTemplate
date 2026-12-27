@@ -100,11 +100,11 @@ namespace sw
         PROPERTY()
         NetOwnerState _ownerState{};
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
-        vector<uint32> _listRemoved{};
+        vector<uint32> _removedList{};
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
-        vector<NetSnapshotObjectBody> _listFull{};
+        vector<NetSnapshotObjectBody> _fullList{};
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
-        vector<NetSnapshotChunkBody> _listChunk{};
+        vector<NetSnapshotChunkBody> _chunkList{};
     };
 
     /** @brief 입력 한 틱의 바이트입니다. */
@@ -124,7 +124,7 @@ namespace sw
         PROPERTY()
         uint32 _firstTick{ 0 };
         PROPERTY( MaxCount = NetSnapshotLimit::kMaxInputCount )
-        vector<NetInputItemBody> _listInput{};
+        vector<NetInputItemBody> _inputs{};
 
         /** @brief @p window 의 확인되지 않은 입력을 오래된 것부터 메시지 상한 안에서 담습니다. 못 실은 새 입력은 확인이 올라간 뒤 다음 메시지가 싣는다. */
         static NetInputBody make( const NetInputSendWindow& window );
@@ -188,7 +188,7 @@ namespace sw
          * @details 받는 쪽 판이 b 면 그 뒤에 바뀐 조각(판 > b)만 실으면 된다 — 연결마다 기준 바이트를 두지 않고 칸 변경을 안다(언리얼 Push Model 의 바뀐 칸 표시,
          *          Iris 의 칸별 변경 마스크 자리). 게임이 준 바이트를 그대로 나누므로 손 상태 · 복제 스키마(`ReplicatedLayout`)가 같은 길을 탄다.
          */
-        vector<uint64> _listChunkRevision{};
+        vector<uint64> _chunkRevisions{};
         /**
          * @brief 마지막으로 깨어난 서버 틱입니다 — 판이 오른 틱이거나 정책이 관련 여부가 바뀌었다고 알린 틱입니다. 서버만 채웁니다.
          * @details 이 틱에서 `ReplicationServerDesc::_dormancyTicks` 가 지나면 휴면이다(`ReplicationServer` 머리말). 판을 올리는 자리(`endTick`)가 함께 정하므로 깨우는 호출을 따로 두지 않는다.
@@ -210,11 +210,11 @@ namespace sw
 
     /**
      * @brief 서버가 연결 하나에 보낸 스냅샷의 기록입니다. 받는 쪽이 복원한 스냅샷과 같은 복제 객체를 같은 판으로 듭니다. 받는 쪽이 확인하면 다음 델타의 기준입니다.
-     * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_listChunkRevision`)으로 고른다.
+     * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_chunkRevisions`)으로 고른다.
      */
     struct SW_KIT_API NetSentSnapshot
     {
-        vector<NetSentObject> _listNetObject{}; ///< 복제 객체 id 오름차순
+        vector<NetSentObject> _netObjects{}; ///< 복제 객체 id 오름차순
         uint32                _tick{ 0 };
 
         const NetSentObject* findNetObject( uint32 netObjectID ) const;
@@ -226,9 +226,9 @@ namespace sw
      */
     struct NetDeltaSource
     {
-        const vector<NetObjectState>& _listWorld;    ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
-        const vector<uint32>&         _listRelevant; ///< 받는 쪽이 가져야 할 복제 객체의 `_listWorld` 번호(오름차순). 기준에 있고 여기 없으면 사라진 복제 객체로 싣는다
-        const vector<int32>&          _listOrder;    ///< 이번에 실을 후보 — `_listRelevant` 의 인덱스이며 우선도가 높은 것이 먼저다. 없는 항목은 기준 값 그대로다
+        const vector<NetObjectState>& _worlds;       ///< 이번 틱 월드(id 오름차순, `ReplicationServer::endTick`)
+        const vector<uint32>&         _relevantList; ///< 받는 쪽이 가져야 할 복제 객체의 `_worlds` 번호(오름차순). 기준에 있고 여기 없으면 사라진 복제 객체로 싣는다
+        const vector<int32>&          _orders;       ///< 이번에 실을 후보 — `_relevantList` 의 인덱스이며 우선도가 높은 것이 먼저다. 없는 항목은 기준 값 그대로다
         const NetOwnerState&          _ownerState;   ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱
         uint32                        _tick{ 0 };
         uint32                        _firstMissingInputTick{ 0 };
@@ -241,12 +241,12 @@ namespace sw
         static constexpr int32 kMaxNetObjectBytes = NetSnapshotLimit::kMaxNetObjectBytes;
         /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
         static constexpr size_t kDeltaChunkBytes = static_cast<size_t>( NetSnapshotLimit::kDeltaChunkBytes );
-        /** @brief `writeDelta` 의 복제 객체별 결과입니다. `outListCurrent` 에 들어가는 값입니다. */
+        /** @brief `writeDelta` 의 복제 객체별 결과입니다. `outCurrentList` 에 들어가는 값입니다. */
         static constexpr uint8 kNetObjectNotSent        = 0; ///< 예산에 들어가지 못했다. 받는 쪽은 기준 값을 그대로 쓴다
         static constexpr uint8 kNetObjectAlreadyCurrent = 1; ///< 받는 쪽 기준이 이미 지금 상태이다(확인된 것)
         static constexpr uint8 kNetObjectWritten        = 2; ///< 이번 메시지에 실었다. 받았는지는 확인을 봐야 안다
 
-        vector<NetObjectState> _listNetObject{};
+        vector<NetObjectState> _netObjects{};
         uint32                 _tick{ 0 };
         NetOwnerState          _ownerState{};               ///< 받는 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 클라이언트 예측을 맞추는 데 쓴다
         uint32                 _firstMissingInputTick{ 0 }; ///< 서버가 받는 클라이언트의 입력을 빈틈없이 받았거나 이미 꺼낸 마지막 틱의 다음 틱이다. 클라이언트는 여기서부터 다시 보낸다
@@ -268,10 +268,10 @@ namespace sw
          *        `kMaxNetObjectBytes` 를 넘는 복제 객체도 싣지 않습니다.
          * @param outBody 덮어씁니다.
          * @param outWritten 받는 쪽이 복원할 스냅샷의 기록(복제 객체 · 판)입니다. 항목을 덮어써 용량을 재사용하므로 서버는 보낸 링 버퍼의 슬롯을 넘깁니다.
-         * @param outListCurrent `_listRelevant` 의 항목마다 `kNetObjectNotSent`, `kNetObjectAlreadyCurrent`, `kNetObjectWritten` 중 하나를 채웁니다.
+         * @param outCurrentList `_relevantList` 의 항목마다 `kNetObjectNotSent`, `kNetObjectAlreadyCurrent`, `kNetObjectWritten` 중 하나를 채웁니다.
          */
         static void writeDelta( const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
-                                vector<uint8>& outListCurrent );
+                                vector<uint8>& outCurrentList );
         /** @brief `readDelta` 의 결과입니다. */
         ENUM()
         enum class ReadResult : uint8

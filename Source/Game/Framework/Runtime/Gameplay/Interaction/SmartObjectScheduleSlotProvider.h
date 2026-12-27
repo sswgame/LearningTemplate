@@ -59,9 +59,9 @@ namespace sw
          * @brief 저장한 적 없는 씬이거나 씬이 저장하지 않는 오브젝트(다시 스폰되는 중첩 부품)의 예약이 있으면 안정된 정체가 없어 오류를 남기고 목록을 비웁니다. 사라진 오브젝트의 예약은 적지 않습니다.
          * @details 내려간 오브젝트(스트리밍 셀 · 데이터 레이어)의 예약은 파일 id 참조와 예약할 때의 자리로 적는다.
          */
-        void fillState( vector<ScheduleReservationSaveState>& outListReservation ) const override;
+        void fillState( vector<ScheduleReservationSaveState>& outReservations ) const override;
         /** @brief 지운 오브젝트의 예약은 버리고, 내려간 오브젝트(`GameObjectResolveResult::ObjectNotLoaded`)의 예약은 파일 id 로 든 채 둡니다 — 그 오브젝트가 오르면 같은 예약이 이어진다. */
-        void   restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
+        void   restoreState( const vector<ScheduleReservationSaveState>& reservations ) override;
         size_t getReservationCount() const { return _reservationList.getCount(); }
 
     private:
@@ -81,7 +81,7 @@ namespace sw
         /** @brief 슬롯의 월드 위치(절대)를 구합니다. 오브젝트가 내려갔거나 사라졌으면 false 입니다. */
         bool tryComputeSlotPosition( const ScheduleSlotKey& slot, float3& outPosition ) const;
         /** @brief 정의 id 가 @p type 인 스마트 오브젝트의 슬롯을 (오브젝트 id, 파일 id, 슬롯) 순으로 모읍니다. 파일 id 가 없던 오브젝트에는 지금 준다(`Scene::getOrAssignFileID`). */
-        void collectCandidates( const hashed_string& type, vector<Candidate>& outListCandidate ) const;
+        void collectCandidates( const hashed_string& type, vector<Candidate>& outCandidates ) const;
         /** @brief 예약 id 가 가리키는 슬롯의 스마트 오브젝트입니다. 예약이나 오브젝트가 없으면 nullptr 입니다. */
         SmartObjectComponent* findReservedSmartObject( uint32 reservationID, int32& outSlot ) const;
 

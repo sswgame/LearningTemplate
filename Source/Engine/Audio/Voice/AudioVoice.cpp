@@ -91,8 +91,8 @@ namespace sw
         , _bHaveFirstFrame{ SW_FALSE }
         , _position{ 0.0 }
         , _rate{ 1.0 }
-        , _arrGain{}
-        , _arrTargetGain{}
+        , _gains{}
+        , _targetGains{}
         , _gainChannelCount{ 0 }
         , _lowPassHz{ AudioMath::kFilterOpenHz }
         , _fadeGain{ 1.0f }
@@ -163,38 +163,38 @@ namespace sw
             // 방향은 HRTF 가 내고, 게인은 볼륨만 두 귀에 같다.
             _binaural.setDirection( direction );
             silenceTarget();
-            _arrTargetGain[0] = volume;
-            _arrTargetGain[1] = volume;
+            _targetGains[0] = volume;
+            _targetGains[1] = volume;
         }
         else if ( bStereoSource )
         {
             // 밸런스: 가운데에서 두 채널 그대로, 한쪽으로 가면 반대쪽만 줄인다. 앞 두 채널(FL FR) 밖은 0 이다.
             const float32 clampedPan = MathUtil::clamp( direction._right, -1.0f, 1.0f );
             silenceTarget();
-            _arrTargetGain[0] = volume * MathUtil::min( 1.0f, 1.0f - clampedPan );
-            _arrTargetGain[1] = volume * MathUtil::min( 1.0f, 1.0f + clampedPan );
+            _targetGains[0] = volume * MathUtil::min( 1.0f, 1.0f - clampedPan );
+            _targetGains[1] = volume * MathUtil::min( 1.0f, 1.0f + clampedPan );
         }
         else
         {
-            float32 arrPanGain[AudioChannelLayoutInfo::kMaxChannelCount]{};
-            AudioPanDirection::computeGains( layout, direction, arrPanGain );
+            float32 panGains[AudioChannelLayoutInfo::kMaxChannelCount]{};
+            AudioPanDirection::computeGains( layout, direction, panGains );
             for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
             {
-                _arrTargetGain[channelIndex] = volume * arrPanGain[channelIndex];
+                _targetGains[channelIndex] = volume * panGains[channelIndex];
             }
         }
         if ( _bFirstBlock == SW_TRUE )
         {
             for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
             {
-                _arrGain[channelIndex] = _bRampIn == SW_TRUE ? 0.0f : _arrTargetGain[channelIndex];
+                _gains[channelIndex] = _bRampIn == SW_TRUE ? 0.0f : _targetGains[channelIndex];
             }
         }
     }
 
     void AudioVoice::silenceTarget()
     {
-        for ( float32& gain : _arrTargetGain )
+        for ( float32& gain : _targetGains )
         {
             gain = 0.0f;
         }
@@ -257,10 +257,10 @@ namespace sw
         SW_ASSERT( bus._frameCount <= AudioBlockView::kBlockFrameCount );
 
         // 1 단계: 소스(왼쪽 · 오른쪽 평면)와 프레임별 페이드를 한 번만 만든다. 출력 채널 수와 상관없는 일이다.
-        float32        arrSource[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
-        float32        arrFade[AudioBlockView::kBlockFrameCount];
+        float32        sources[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
+        float32        fades[AudioBlockView::kBlockFrameCount];
         AudioBlockView source;
-        source._pData        = arrSource;
+        source._pData        = sources;
         source._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
         source._frameCount   = bus._frameCount;
         uint32 activeBegin{ 0 };
@@ -269,12 +269,12 @@ namespace sw
         if ( _pClip->isStreamed() || _pClip->isGraph() )
         {
             AudioVoiceStreamSampler sampler{ _stream, _firstFrameLeft, _firstFrameRight, _bHaveFirstFrame };
-            renderSource( sampler, source, arrFade, activeBegin, activeEnd );
+            renderSource( sampler, source, fades, activeBegin, activeEnd );
         }
         else
         {
-            AudioVoiceMemorySampler sampler{ _pClip->_listSample.data(), _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount };
-            renderSource( sampler, source, arrFade, activeBegin, activeEnd );
+            AudioVoiceMemorySampler sampler{ _pClip->_samples.data(), _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount };
+            renderSource( sampler, source, fades, activeBegin, activeEnd );
         }
 
         // 2 단계: 로우패스는 패닝 전에 소스 채널에만 건다(모노 클립은 한 채널). 소리가 나지 않은 자리는 0 으로 채워 필터 상태가 이어지게 한다.
@@ -304,27 +304,27 @@ namespace sw
         }
 
         // 바이노럴: 모노 소스를 두 귀 신호로 바꿔 소스의 왼쪽 · 오른쪽 채널로 둔다. 아래 단계는 스테레오 소스처럼 FL ← 왼쪽, FR ← 오른쪽으로 더한다.
-        float32    arrEar[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
+        float32    ears[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
         const bool bBinaural = _bBinaural == SW_TRUE && bStereoSource == false;
         if ( bBinaural )
         {
-            _binaural.process( source.getChannel( 0 ), source._frameCount, arrEar, arrEar + AudioBlockView::kBlockFrameCount );
-            source._pData = arrEar;
+            _binaural.process( source.getChannel( 0 ), source._frameCount, ears, ears + AudioBlockView::kBlockFrameCount );
+            source._pData = ears;
         }
 
         // 3 단계: 출력 채널마다 게인을 램프하며 더한다. 스테레오 소스는 FL ← 왼쪽, FR ← 오른쪽이고 나머지 채널은 게인이 0 이다.
         const float32 invFrames = 1.0f / static_cast<float32>( bus._frameCount );
         for ( uint32 channelIndex = 0; channelIndex < bus._channelCount; ++channelIndex )
         {
-            const bool bSilentChannel = _arrGain[channelIndex] == 0.0f && _arrTargetGain[channelIndex] == 0.0f;
+            const bool bSilentChannel = _gains[channelIndex] == 0.0f && _targetGains[channelIndex] == 0.0f;
             if ( bSilentChannel )
                 continue;
             const bool     bTwoSource   = bStereoSource || bBinaural;
             const bool     bRightSource = bTwoSource && channelIndex == 1;
             const float32* pSource      = source.getChannel( bRightSource ? 1u : 0u );
             float32*       pTarget      = bus.getChannel( channelIndex );
-            const float32  step         = ( _arrTargetGain[channelIndex] - _arrGain[channelIndex] ) * invFrames;
-            float32        gain         = _arrGain[channelIndex];
+            const float32  step         = ( _targetGains[channelIndex] - _gains[channelIndex] ) * invFrames;
+            float32        gain         = _gains[channelIndex];
             for ( uint32 frameIndex = 0; frameIndex < activeBegin; ++frameIndex )
             {
                 gain += step;
@@ -334,12 +334,12 @@ namespace sw
                 gain += step;
                 // `renderSource` 가 [activeBegin, activeEnd) 의 소스 두 채널과 페이드를 모두 쓰고 바이노럴은 블록 전체를 쓴다. 분석기는 루프를 몇 번만 펼쳐 그 구간을 잇지 못한다.
                 // NOLINTNEXTLINE(clang-analyzer-core.UndefinedBinaryOperatorResult)
-                pTarget[frameIndex] += pSource[frameIndex] * gain * arrFade[frameIndex];
+                pTarget[frameIndex] += pSource[frameIndex] * gain * fades[frameIndex];
             }
         }
         for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
         {
-            _arrGain[channelIndex] = _arrTargetGain[channelIndex];
+            _gains[channelIndex] = _targetGains[channelIndex];
         }
         _bFirstBlock = SW_FALSE;
     }
@@ -410,7 +410,7 @@ namespace sw
         if ( isActive() == false || _bPaused == SW_TRUE )
             return;
         // 다시 섞일 때 0 에서 오르게 둔다. 가상이 되는 동안은 들리지 않았기 때문이다.
-        for ( float32& gain : _arrGain )
+        for ( float32& gain : _gains )
         {
             gain = 0.0f;
         }

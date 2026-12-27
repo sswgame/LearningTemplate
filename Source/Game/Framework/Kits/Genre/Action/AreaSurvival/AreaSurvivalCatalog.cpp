@@ -26,14 +26,14 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         _rules = rules;
 
-        using Element                          = XMLCatalogElement<AreaSurvivalCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<AreaSurvivalCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&AreaSurvivalCatalog::_areaCatalog>( "Area" ),
             Element::of<&AreaSurvivalCatalog::_wildCatalog>( "Wild" ),
             Element::of<&AreaSurvivalCatalog::_gearCatalog>( "Gear" ),
             Element::of<&AreaSurvivalCatalog::_restrictCatalog>( "Restrict" ),
         };
-        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
 
         if ( _areaCatalog.getAll().empty() )
             context.addError( "AreaSurvivalCatalog.NoArea", "at least one <Area> is required" );

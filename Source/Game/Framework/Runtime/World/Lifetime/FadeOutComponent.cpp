@@ -25,10 +25,10 @@ namespace sw
         {
             _currentTimer = 0.0f;
             _currentAlpha = 1.0f;
-            _listBaseAlpha.clear();
+            _baseAlphaList.clear();
             // 기준은 시작할 때의 알파다 — 반투명으로 만든 이펙트가 흐려지기 시작할 때 불투명으로 튀지 않게.
             owner.forEachComponentOfType<SpriteComponent>( [this]( SpriteComponent* pSprite )
-            { _listBaseAlpha.push_back( pSprite->getTint()._a ); } );
+            { _baseAlphaList.push_back( pSprite->getTint()._a ); } );
         }
         applyAlphaToSprites();
     }
@@ -44,7 +44,7 @@ namespace sw
         if ( bExpired )
         {
             // 표시만 해서는 사라지지 않는다. `markPendingDestroy()` 은 무덤 표시일 뿐이라 파괴 목록에 들어가지 않는다. 오브젝트는 틱 · 조회에서
-            // 빠지지만 풀로 돌아가지 않고 `_listGameObject` 에 영원히 남아, 수명이 다한 것이 쌓일수록 프레임마다 훑는 양이 늘어난다.
+            // 빠지지만 풀로 돌아가지 않고 `_gameObjects` 에 영원히 남아, 수명이 다한 것이 쌓일수록 프레임마다 훑는 양이 늘어난다.
             GameObject& owner = getOwner();
             owner.destroy();
         }
@@ -65,7 +65,7 @@ namespace sw
         size_t            spriteIndex = 0;
         owner.forEachComponentOfType<SpriteComponent>( [this, fade, &spriteIndex]( SpriteComponent* pSprite )
         {
-            const float32 baseAlpha = ( spriteIndex < _listBaseAlpha.size() ) ? _listBaseAlpha[spriteIndex] : 1.0f;
+            const float32 baseAlpha = ( spriteIndex < _baseAlphaList.size() ) ? _baseAlphaList[spriteIndex] : 1.0f;
             ++spriteIndex;
             SRGBColor tint = pSprite->getTint();
             tint._a        = baseAlpha * fade;

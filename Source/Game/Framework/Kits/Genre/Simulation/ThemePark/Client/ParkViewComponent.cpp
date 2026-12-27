@@ -77,10 +77,10 @@ namespace sw
 
     ParkViewComponent::ParkViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ParkViewComponent::updateView, &ParkViewComponent::updateInput>() )
-        , _listViewObject{}
-        , _listRideShown{}
+        , _viewObjects{}
+        , _rideShownList{}
         , _tintCache{}
-        , _arrGuestLook{}
+        , _guestLooks{}
         , _bTiltShift{ SW_TRUE }
     {
     }
@@ -89,18 +89,18 @@ namespace sw
 
     void ParkViewComponent::destroyViews( GameObjectManager& manager )
     {
-        manager.destroyGameObjects( _listViewObject );
-        _listViewObject.clear();
-        _listRideShown.clear();
-        _listStaffView.clear();
-        _listLitterView.clear();
-        _listAnimalView.clear();
+        manager.destroyGameObjects( _viewObjects );
+        _viewObjects.clear();
+        _rideShownList.clear();
+        _staffViews.clear();
+        _litterViews.clear();
+        _animalViews.clear();
         _guestPoolCount = 0; // 맞춘 판 번호는 베이스가 플레이 끝에 지운다 — 여기서 지우면 `syncViews` 가 걷은 다음 프레임에 또 걷는다
     }
 
     const shared_ptr<MaterialInstance>& ParkViewComponent::getGuestVisual( int32 bucket ) const
     {
-        return _arrGuestLook[MathUtil::clamp( bucket, 0, 2 )];
+        return _guestLooks[MathUtil::clamp( bucket, 0, 2 )];
     }
 
     const SRGBColor& ParkViewComponent::getGuestColor( int32 bucket ) const
@@ -135,10 +135,10 @@ namespace sw
         // 명령이 거절되면(돈 부족 · 짓지 않은 놀이기구) 디렉터가 로그 · 소리로 알린다 — 여기서 따로 할 일이 없다.
         if ( input.wasActionTriggered( _nextRideAction ) )
             selectNextRide( director );
-        const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        if ( VectorUtil::isValidIndex( listPlacement, _selectedPlacement ) == false )
+        const vector<ParkGameModeComponent::RidePlacement>& placements = director.getPlacements();
+        if ( VectorUtil::isValidIndex( placements, _selectedPlacement ) == false )
             _selectedPlacement = 0; // 배치 데이터가 줄었다(복원한 값) — 열린 공원에는 배치가 하나 이상 있다
-        const int32 rideIndex = listPlacement[static_cast<size_t>( _selectedPlacement )]._rideIndex;
+        const int32 rideIndex = placements[static_cast<size_t>( _selectedPlacement )]._rideIndex;
         if ( input.wasActionTriggered( _toggleOpenAction ) )
             (void)director.submitToggleRideOpen( rideIndex );
         if ( input.wasActionTriggered( _priceUpAction ) )
@@ -177,33 +177,33 @@ namespace sw
 
     void ParkViewComponent::selectNextRide( const ParkGameModeComponent& director )
     {
-        const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        _selectedPlacement                                                = ( _selectedPlacement + 1 ) % static_cast<int32>( listPlacement.size() );
+        const vector<ParkGameModeComponent::RidePlacement>& placements = director.getPlacements();
+        _selectedPlacement                                             = ( _selectedPlacement + 1 ) % static_cast<int32>( placements.size() );
         (void)GameSound::postEvent( _selectSound ); // 소리 번호는 쓰지 않는다
-        const ParkGameModeComponent::RidePlacement& placement = listPlacement[static_cast<size_t>( _selectedPlacement )];
+        const ParkGameModeComponent::RidePlacement& placement = placements[static_cast<size_t>( _selectedPlacement )];
         SW_LOG_INFO_ID( "ParkView.Selected", "[Park] selected %# (%#)", placement._ride._name.c_str(), placement._rideIndex >= 0 ? "built" : "not built - build it first" );
     }
 
     void ParkViewComponent::toggleRide( const ParkGameModeComponent& director )
     {
-        const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        const vector<ParkRide>&                             listRide      = director.getSimulation().getRides();
-        const auto                                          canRide       = [&listPlacement, &listRide]( int32 placementIndex )
+        const vector<ParkGameModeComponent::RidePlacement>& placements = director.getPlacements();
+        const vector<ParkRide>&                             rides      = director.getSimulation().getRides();
+        const auto                                          canRide    = [&placements, &rides]( int32 placementIndex )
         {
-            const int32 rideIndex = listPlacement[static_cast<size_t>( placementIndex )]._rideIndex;
-            return rideIndex >= 0 && listRide[static_cast<size_t>( rideIndex )]._bExhibit == SW_FALSE && listRide[static_cast<size_t>( rideIndex )].isStopped() == false;
+            const int32 rideIndex = placements[static_cast<size_t>( placementIndex )]._rideIndex;
+            return rideIndex >= 0 && rides[static_cast<size_t>( rideIndex )]._bExhibit == SW_FALSE && rides[static_cast<size_t>( rideIndex )].isStopped() == false;
         };
         if ( _ridingPlacement >= 0 )
         {
             _ridingPlacement = constant::invalid_index::kInt32;
         }
-        else if ( VectorUtil::isValidIndex( listPlacement, _selectedPlacement ) && canRide( _selectedPlacement ) )
+        else if ( VectorUtil::isValidIndex( placements, _selectedPlacement ) && canRide( _selectedPlacement ) )
         {
             _ridingPlacement = _selectedPlacement;
         }
         else
         {
-            for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( listPlacement.size() ); ++placementIndex )
+            for ( int32 placementIndex = 0; placementIndex < static_cast<int32>( placements.size() ); ++placementIndex )
             {
                 if ( director.findCoasterIndex( placementIndex ).has_value() && canRide( placementIndex ) )
                 {
@@ -297,8 +297,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ParkViewComponent::syncViews( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        const bool                                          bShownBefore  = isViewRevisionShown();
+        const vector<ParkGameModeComponent::RidePlacement>& placements   = director.getPlacements();
+        const bool                                          bShownBefore = isViewRevisionShown();
         if ( consumeViewRevision( director ) )
         {
             // 처음이거나 걷은 뒤, 또는 공원이 복원됐다 — 손님 풀과 지은 것을 모두 다시 세운다. 탑승 중이던 열차는 없는 것으로 친다.
@@ -308,14 +308,14 @@ namespace sw
                 _selectedGuest   = 0;
             }
             destroyViews( manager );
-            _listRideShown.assign( listPlacement.size(), SW_FALSE );
+            _rideShownList.assign( placements.size(), SW_FALSE );
         }
         growGuestPool( manager, director );
-        for ( size_t placementIndex = 0; placementIndex < listPlacement.size(); ++placementIndex )
+        for ( size_t placementIndex = 0; placementIndex < placements.size(); ++placementIndex )
         {
-            if ( listPlacement[placementIndex]._rideIndex < 0 || _listRideShown[placementIndex] == SW_TRUE )
+            if ( placements[placementIndex]._rideIndex < 0 || _rideShownList[placementIndex] == SW_TRUE )
                 continue;
-            _listRideShown[placementIndex] = SW_TRUE;
+            _rideShownList[placementIndex] = SW_TRUE;
             spawnRideView( manager, director, static_cast<int32>( placementIndex ) );
         }
     }
@@ -334,15 +334,15 @@ namespace sw
             MeshComponent* pMesh      = ParkViewComponentInternal::placeMesh( pGuest, settings._gatePosition, float3{ 0.0f, 0.0f, 0.0f } );
             if ( pMesh == nullptr )
                 continue;
-            if ( _arrGuestLook[0] == nullptr )
+            if ( _guestLooks[0] == nullptr )
             {
                 for ( int32 bucket = 0; bucket < 3; ++bucket )
                 {
-                    _arrGuestLook[bucket] = _tintCache.acquire( pMesh->getMaterial(), getGuestColor( bucket ) );
+                    _guestLooks[bucket] = _tintCache.acquire( pMesh->getMaterial(), getGuestColor( bucket ) );
                 }
             }
-            if ( _arrGuestLook[0] != nullptr )
-                pMesh->setMaterialInstance( _arrGuestLook[0] );
+            if ( _guestLooks[0] != nullptr )
+                pMesh->setMaterialInstance( _guestLooks[0] );
             pMesh->setVisible( false );
             ParkGuestComponent* pView = pGuest->getComponent<ParkGuestComponent>();
             if ( pView != nullptr )
@@ -356,10 +356,10 @@ namespace sw
         const ParkGameModeComponent::RidePlacement& placement = director.getPlacements()[static_cast<size_t>( placementIndex )];
         const float3                                parkRotation{ 0.0f, director.getParkYaw(), 0.0f };
         // 길은 손님이 걷는 자리에 깔린다 — 가판과 놀이기구 땅을 돌아간다.
-        vector<float3> listRoute;
+        vector<float3> routes;
         float3         from = director.getSimulation().getSettings()._gatePosition;
-        director.findGuestRoute( from, placement._ride._entrance, listRoute );
-        for ( const float3& point : listRoute )
+        director.findGuestRoute( from, placement._ride._entrance, routes );
+        for ( const float3& point : routes )
         {
             spawnPath( manager, from, point );
             from = point;
@@ -456,7 +456,7 @@ namespace sw
         if ( pObject == nullptr )
             return nullptr;
         pObject->setAlwaysLoaded( true ); // 하위 레벨로 얹은 공원의 모습이다 — 스트리밍하는 바탕 씬의 셀이 삼키지 않는다(하위 레벨 앵커와 같다)
-        _listViewObject.push_back( pObject->getHandle() );
+        _viewObjects.push_back( pObject->getHandle() );
         return pObject;
     }
 
@@ -464,10 +464,10 @@ namespace sw
     {
         using Internal = ParkViewComponentInternal;
         // 탄 동안만 프레임마다 시점을 요청한다 — 내리면 요청이 끊기고 카메라 디렉터가 스스로 원래 프리셋으로 돌아간다.
-        const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        if ( VectorUtil::isValidIndex( listPlacement, _ridingPlacement ) == false )
+        const vector<ParkGameModeComponent::RidePlacement>& placements = director.getPlacements();
+        if ( VectorUtil::isValidIndex( placements, _ridingPlacement ) == false )
             return;
-        const ParkGameModeComponent::RidePlacement& placement = listPlacement[static_cast<size_t>( _ridingPlacement )];
+        const ParkGameModeComponent::RidePlacement& placement = placements[static_cast<size_t>( _ridingPlacement )];
         const ParkRide* const                       pRide     = VectorUtil::findAt( director.getSimulation().getRides(), placement._rideIndex );
         if ( pRide == nullptr || pRide->isStopped() )
         {
@@ -518,19 +518,19 @@ namespace sw
 
     void ParkViewComponent::syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        using Internal                          = ParkViewComponentInternal;
-        const ThemeParkSimulation& simulation   = director.getSimulation();
-        vector<float3>&            listPosition = _listMarkerPosition;
-        listPosition.clear();
+        using Internal                        = ParkViewComponentInternal;
+        const ThemeParkSimulation& simulation = director.getSimulation();
+        vector<float3>&            positions  = _markerPositions;
+        positions.clear();
         for ( const ParkStaff& staff : simulation.getStaff() )
         {
-            listPosition.push_back( staff._position ); // 사람 메시의 원점은 발밑이다(손님 프리팹과 같다)
+            positions.push_back( staff._position ); // 사람 메시의 원점은 발밑이다(손님 프리팹과 같다)
         }
-        placeMarkers( manager, _listStaffView, listPosition, _staffPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
+        placeMarkers( manager, _staffViews, positions, _staffPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
         _staffModelCount = 0;
-        for ( size_t index = 0; index < simulation.getStaff().size() && index < _listStaffView.size(); ++index )
+        for ( size_t index = 0; index < simulation.getStaff().size() && index < _staffViews.size(); ++index )
         {
-            GameObject* const    pObject = manager.resolveGameObject( _listStaffView[index] );
+            GameObject* const    pObject = manager.resolveGameObject( _staffViews[index] );
             MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             if ( pMesh == nullptr )
                 continue;
@@ -538,21 +538,21 @@ namespace sw
                 ++_staffModelCount;
             // 걷는 쪽을 본다(손님과 같다). 서 있으면 마지막 방향을 지킨다.
             const ParkStaff& staff = simulation.getStaff()[index];
-            if ( staff._listRoute.empty() )
+            if ( staff._routes.empty() )
                 continue;
-            const float3 move{ staff._listRoute.front()._x - staff._position._x, 0.0f, staff._listRoute.front()._z - staff._position._z };
+            const float3 move{ staff._routes.front()._x - staff._position._x, 0.0f, staff._routes.front()._z - staff._position._z };
             if ( move._x * move._x + move._z * move._z > MathUtil::kEpsilon )
                 pMesh->setLocalRotation( float3{ 0.0f, OrientationUtil::computeYaw( move ), 0.0f } );
         }
 
-        listPosition.clear();
+        positions.clear();
         for ( const float3& litter : simulation.getLitter() )
         {
-            listPosition.push_back( litter + float3{ 0.0f, Internal::kLitterLift, 0.0f } );
+            positions.push_back( litter + float3{ 0.0f, Internal::kLitterLift, 0.0f } );
         }
-        placeMarkers( manager, _listLitterView, listPosition, _pathPrefab, Internal::kLitterScale, _litterColor, "ParkLitter" );
+        placeMarkers( manager, _litterViews, positions, _pathPrefab, Internal::kLitterScale, _litterColor, "ParkLitter" );
 
-        listPosition.clear();
+        positions.clear();
         for ( const ParkGameModeComponent::RidePlacement& placement : director.getPlacements() )
         {
             const ParkExhibit* const pExhibit = placement._rideIndex >= 0 ? simulation.findExhibit( placement._rideIndex ) : nullptr;
@@ -562,19 +562,19 @@ namespace sw
             for ( int32 animal = 0; animal < pExhibit->_animalCount; ++animal )
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( animal ) / static_cast<float32>( pExhibit->_animalCount );
-                listPosition.push_back( placement._position + float3{ MathUtil::cos( angle ) * radius, Internal::kAnimalLift, MathUtil::sin( angle ) * radius } );
+                positions.push_back( placement._position + float3{ MathUtil::cos( angle ) * radius, Internal::kAnimalLift, MathUtil::sin( angle ) * radius } );
             }
             if ( simulation.getRides()[static_cast<size_t>( placement._rideIndex )]._bAnimalLoose != SW_FALSE )
-                listPosition.push_back( placement._ride._entrance + float3{ 0.0f, Internal::kAnimalLift, 0.0f } );
+                positions.push_back( placement._ride._entrance + float3{ 0.0f, Internal::kAnimalLift, 0.0f } );
         }
-        placeMarkers( manager, _listAnimalView, listPosition, _markerPrefab, Internal::kAnimalScale, _animalColor, "ParkAnimal" );
+        placeMarkers( manager, _animalViews, positions, _markerPrefab, Internal::kAnimalScale, _animalColor, "ParkAnimal" );
     }
 
-    void ParkViewComponent::placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutListPool, const vector<float3>& listPosition, const AssetRef<PrefabAsset>& prefab, const float3& scale,
+    void ParkViewComponent::placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutPools, const vector<float3>& positions, const AssetRef<PrefabAsset>& prefab, const float3& scale,
                                           const SRGBColor& color, const utf8* pName )
     {
         // 모자라면 늘리고, 남으면 숨긴다(매 프레임 만들고 지우지 않는다).
-        while ( inoutListPool.size() < listPosition.size() )
+        while ( inoutPools.size() < positions.size() )
         {
             GameObject* const    pObject = spawnView( manager, prefab, pName );
             MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -585,18 +585,18 @@ namespace sw
             MeshImpostorComponent* const pImpostor = pObject->getComponent<MeshImpostorComponent>();
             if ( pImpostor != nullptr )
                 pImpostor->setTint( color ); // 멀리서 그리는 카드도 같은 색이다
-            inoutListPool.push_back( pObject->getHandle() );
+            inoutPools.push_back( pObject->getHandle() );
         }
-        for ( size_t index = 0; index < inoutListPool.size(); ++index )
+        for ( size_t index = 0; index < inoutPools.size(); ++index )
         {
-            GameObject* const    pObject = manager.resolveGameObject( inoutListPool[index] );
+            GameObject* const    pObject = manager.resolveGameObject( inoutPools[index] );
             MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             if ( pMesh == nullptr )
                 continue;
-            const bool bShown = index < listPosition.size();
+            const bool bShown = index < positions.size();
             pMesh->setVisible( bShown );
             if ( bShown )
-                pMesh->setZeroOriginPosition( listPosition[index] );
+                pMesh->setZeroOriginPosition( positions[index] );
         }
     }
 } // namespace sw

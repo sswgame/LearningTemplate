@@ -64,10 +64,10 @@ namespace
 
     struct MetroidvaniaLoadoutTestUtil
     {
-        static void writeNames( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& listName )
+        static void writeNames( sw::Archive& outArchive, const sw::vector<sw::hashed_string>& names )
         {
-            outArchive << static_cast<uint32>( listName.size() );
-            for ( const sw::hashed_string& name : listName )
+            outArchive << static_cast<uint32>( names.size() );
+            for ( const sw::hashed_string& name : names )
             {
                 sw::StateIO::writeName( outArchive, name );
             }
@@ -80,12 +80,12 @@ namespace
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
         }
 
-        static void writeLoadoutBytes( sw::Archive& outArchive, const sw::MetroidvaniaCharmLoadout& state, const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped,
+        static void writeLoadoutBytes( sw::Archive& outArchive, const sw::MetroidvaniaCharmLoadout& state, const sw::vector<sw::hashed_string>& ownedList, const sw::vector<sw::hashed_string>& equippedList,
                                        int32 notchCount )
         {
             writeHeader( outArchive, state );
-            writeNames( outArchive, listOwned );
-            writeNames( outArchive, listEquipped );
+            writeNames( outArchive, ownedList );
+            writeNames( outArchive, equippedList );
             outArchive << notchCount;
         }
     };
@@ -490,10 +490,10 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, StateRoundTripAndRejection )
     SW_REQUIRE_TRUE( madeRestored.has_value() );
     sw::MetroidvaniaCharmLoadout& restored = *madeRestored;
     SW_REQUIRE_TRUE( restored.grantCharm( kHeavy ) );
-    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped, int32 notchCount )
+    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& ownedList, const sw::vector<sw::hashed_string>& equippedList, int32 notchCount )
     {
         sw::Archive bytes;
-        MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( bytes, restored, listOwned, listEquipped, notchCount );
+        MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( bytes, restored, ownedList, equippedList, notchCount );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored.readState( reading ) );
         SW_EXPECT_TRUE( restored.isOwned( kHeavy ) );

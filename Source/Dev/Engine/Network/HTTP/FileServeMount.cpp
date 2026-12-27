@@ -71,7 +71,7 @@ namespace sw
             AsyncFileHandle open( const DiskPath& path ) const override { return _source.open( path ); }
             bool            isFile( const DiskPath& path ) const override { return _source.isFile( path ); }
             bool            isFolder( const DiskPath& path ) const override { return _source.isFolder( path ); }
-            bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _source.collectFiles( folder, outListPath ); }
+            bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outPaths ) const override { return _source.collectFiles( folder, outPaths ); }
             bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _source.readFile( path, range, outBytes ); }
             AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override
             {

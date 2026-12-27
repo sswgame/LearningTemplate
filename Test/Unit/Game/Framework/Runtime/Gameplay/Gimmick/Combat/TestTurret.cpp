@@ -86,7 +86,7 @@ SW_TEST_CASE( TurretTest, TurretAimLeadsOnlyFlyingShots )
 /** @brief [TurretTest] 포탑 탄은 쏜 뒤 사이에 생긴 벽에 맞아 끝난다(발사 순간 시야만 보지 않는다). 벽이 없으면 대상을 맞히고, 대상의 몸은 막지 않는다 */
 SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
 {
-    vector<TurretShotTarget> listTarget{
+    vector<TurretShotTarget> targets{
         TurretShotTarget{ float3{ 0.0f, 0.0f, 20.0f }, 7u }
     };
     ResolvedShot shot;
@@ -96,7 +96,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
 
     // 벽 없이: 0.8 초 비행 뒤 대상에 맞는다.
     WallRaycastQuery     open;
-    TurretShotWorld      openWorld{ listTarget, 0.6f, open, 1u };
+    TurretShotWorld      openWorld{ targets, 0.6f, open, 1u };
     ProjectileSimulation clear;
     (void)clear.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
     int32 targetHits = 0;
@@ -111,7 +111,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
 
     // 쏜 뒤(몇 걸음 날아간 다음) 벽이 생긴다: 탄은 벽에서 끝나고 대상을 맞히지 않는다.
     WallRaycastQuery     wall;
-    TurretShotWorld      wallWorld{ listTarget, 0.6f, wall, 1u };
+    TurretShotWorld      wallWorld{ targets, 0.6f, wall, 1u };
     ProjectileSimulation blocked;
     (void)blocked.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
     int32  blockedTargetHits = 0;
@@ -140,7 +140,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     body._bWall  = SW_TRUE;
     body._wallZ  = 19.0f; // 구(반지름 0.6, 19.4 m 에서 맞는다)보다 앞
     body._wallID = 7u;
-    TurretShotWorld      bodyWorld{ listTarget, 0.6f, body, 1u };
+    TurretShotWorld      bodyWorld{ targets, 0.6f, body, 1u };
     ProjectileSimulation toBody;
     (void)toBody.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
     int32 bodyHits = 0;
@@ -245,18 +245,18 @@ SW_TEST_CASE( TurretTest, FlyingShotAndItsBlastClearSmoke )
     WallRaycastQuery wall;
     wall._bWall = SW_TRUE;
     wall._wallZ = 3.0f;
-    const vector<TurretShotTarget> listTarget;
-    TurretShotWorld                world{ listTarget, 0.6f, wall, 1u };
+    const vector<TurretShotTarget> targets;
+    TurretShotWorld                world{ targets, 0.6f, wall, 1u };
     ProjectileSimulation           simulation;
     (void)simulation.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
-    const vector<ProjectileEvent>& listEvent = simulation.step( 1.0f / 60.0f, world );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+    const vector<ProjectileEvent>& events = simulation.step( 1.0f / 60.0f, world );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, events.size() );
 
-    TurretShotWorld::publishSmokeHoles( manager, simulation, listEvent );
+    TurretShotWorld::publishSmokeHoles( manager, simulation, events );
     manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
 
-    (void)world.applyEvent( manager, *pTurretObject, listEvent.front(), hashed_string( "Turret" ) );
+    (void)world.applyEvent( manager, *pTurretObject, events.front(), hashed_string( "Turret" ) );
     manager.getSubsystem<SmokeCloudSubsystem>().update( GameSeconds{ 0.01f } );
     SW_EXPECT_EQUAL( 2u, pCloud->getHoleCount() );
 }

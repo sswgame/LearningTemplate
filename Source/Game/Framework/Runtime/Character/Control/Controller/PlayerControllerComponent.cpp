@@ -22,7 +22,7 @@ namespace sw
 {
     PlayerControllerComponent::PlayerControllerComponent( GameObject& owner )
         : ControllerComponent{ owner }
-        , _listPawnLayer{}
+        , _pawnLayers{}
         , _mouseLock{}
         , _previousPawn{}
         , _warnedPawn{}
@@ -36,7 +36,7 @@ namespace sw
     {
         // 씬을 비우는 중이면 조종 시스템이 먼저 떨어져 놓기(onUnpossessed)가 오지 않는다 — 건 잠금 · 폰 레이어는 여기서 놓는다.
         _mouseLock.reset();
-        _listPawnLayer.clear();
+        _pawnLayers.clear();
         _bMouseLockRequested = SW_FALSE;
         ControllerComponent::onUnregister( manager );
     }
@@ -99,11 +99,11 @@ namespace sw
                 triggerPitch          = MathUtil::clamp( startPitch - look._y * _lookSensitivity * fraction._y, -pawn.getMaxPitch(), pawn.getMaxPitch() );
             }
         }
-        const vector<hashed_string>& listButton  = pawn.getButtonNames();
+        const vector<hashed_string>& buttons     = pawn.getButtonNames();
         const int32                  buttonCount = pawn.getButtonCount();
         for ( int32 buttonIndex = 0; buttonIndex < buttonCount; ++buttonIndex )
         {
-            const hashed_string& name = listButton[static_cast<size_t>( buttonIndex )];
+            const hashed_string& name = buttons[static_cast<size_t>( buttonIndex )];
             outIntent.setButton( buttonIndex, view.isActionDown( name ) );
             if ( view.wasActionTriggered( name ) == false )
                 continue;
@@ -112,12 +112,12 @@ namespace sw
             else
                 outIntent.addTrigger( buttonIndex, getControlYaw(), getControlPitch(), context._viewTick );
         }
-        const vector<hashed_string>& listAnalog  = pawn.getAnalogNames();
-        const size_t                 analogCount = MathUtil::min( listAnalog.size(), static_cast<size_t>( ControlIntent::kAnalogCount ) );
+        const vector<hashed_string>& analogList  = pawn.getAnalogNames();
+        const size_t                 analogCount = MathUtil::min( analogList.size(), static_cast<size_t>( ControlIntent::kAnalogCount ) );
         for ( size_t analogIndex = 0; analogIndex < analogCount; ++analogIndex )
         {
-            const hashed_string& name         = listAnalog[analogIndex];
-            outIntent._arrAnalog[analogIndex] = view.getAxis1D( name );
+            const hashed_string& name           = analogList[analogIndex];
+            outIntent._analogArray[analogIndex] = view.getAxis1D( name );
         }
     }
 
@@ -135,7 +135,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, owner.getName().c_str(),
                                pInput->getLocalUserCount() );
         }
-        _listPawnLayer.clear();
+        _pawnLayers.clear();
         if ( pUserMap != nullptr )
         {
             for ( const hashed_string& layer : pawn.getInputLayers() )
@@ -143,7 +143,7 @@ namespace sw
                 // pushLayer 는 없는 레이어를 빈 레이어로 만들어 넣는다 — 이름이 틀리면 그 레이어의 액션이 켜지지 않는 것을 알 길이 없어 미는 쪽에서 알린다.
                 if ( _warnedPawn != pawn.getHandle() && pUserMap->hasLayer( layer ) == false )
                     SW_LOG_WARNING_ID( "Control.InputLayerNotInInputMap", "Pawn '%#' input layer '%#' is not in the InputMap - pushing it enables no action", owner.getName().c_str(), layer.c_str() );
-                _listPawnLayer.push_back( pUserMap->pushLayer( layer ) );
+                _pawnLayers.push_back( pUserMap->pushLayer( layer ) );
             }
             if ( _warnedPawn != pawn.getHandle() )
             {
@@ -166,7 +166,7 @@ namespace sw
     {
         _bMouseLockRequested = SW_FALSE;
         _mouseLock.reset();
-        _listPawnLayer.clear();
+        _pawnLayers.clear();
         _previousPawn = pawn.getOwner().getHandle();
         if ( isSwitchingPawn() == false )
             sendPossessionChanged( GameObjectHandle{} );
@@ -200,8 +200,8 @@ namespace sw
                 SW_LOG_WARNING_ID( "Control.IntentAnalogNotInInputMap", "Pawn '%#' intent analog '%#' has no InputMap action - a player cannot drive it", pPawnName, name.c_str() );
         }
         // 축 액션 · 입력 레이어도 이름으로 묻는다 — 맵에 없으면 질의가 로그 없이 0 이라 그 조작이 영영 안 된다.
-        const hashed_string* arrAxisAction[] = { &pawn.getMoveAction(), &pawn.getLookAction(), &pawn.getUpAction() };
-        for ( const hashed_string* pAction : arrAxisAction )
+        const hashed_string* axisActions[] = { &pawn.getMoveAction(), &pawn.getLookAction(), &pawn.getUpAction() };
+        for ( const hashed_string* pAction : axisActions )
         {
             warnLayerOff( *pAction );
             if ( pAction->empty() == false && inputMap.getActionHandle( *pAction ).isValid() == false )

@@ -33,8 +33,8 @@ namespace sw
     MotionWarpingComponent::MotionWarpingComponent( GameObject& owner )
         : Component{ owner }
         , _binding{ *this }
-        , _listTarget{}
-        , _listWindow{}
+        , _targets{}
+        , _windows{}
         , _animatorRegistration{}
     {
         setCanEverTick( false );
@@ -53,7 +53,7 @@ namespace sw
 
     void MotionWarpingComponent::onEndPlay()
     {
-        _listWindow.clear();
+        _windows.clear();
         unlinkFromAnimator();
         Component::onEndPlay();
     }
@@ -73,18 +73,18 @@ namespace sw
 
     void MotionWarpingComponent::setWarpTarget( const hashed_string& name, const float3& position, float32 yaw )
     {
-        if ( MotionWarpTarget* pTarget = VectorUtil::findBy<&MotionWarpTarget::_name>( _listTarget, name ) )
+        if ( MotionWarpTarget* pTarget = VectorUtil::findBy<&MotionWarpTarget::_name>( _targets, name ) )
         {
             pTarget->_position = position;
             pTarget->_yaw      = yaw;
             return;
         }
-        _listTarget.push_back( MotionWarpTarget{ name, position, yaw } );
+        _targets.push_back( MotionWarpTarget{ name, position, yaw } );
     }
 
     void MotionWarpingComponent::onWorldOriginShifted( const float3& delta )
     {
-        for ( MotionWarpTarget& target : _listTarget )
+        for ( MotionWarpTarget& target : _targets )
         {
             target._position += delta;
         }
@@ -92,13 +92,13 @@ namespace sw
 
     void MotionWarpingComponent::clearWarpTarget( const hashed_string& name )
     {
-        if ( const optional<size_t> targetIndex = VectorUtil::findIndexBy<&MotionWarpTarget::_name>( _listTarget, name ) )
-            VectorUtil::removeAt( _listTarget, static_cast<size_t>( *targetIndex ) );
+        if ( const optional<size_t> targetIndex = VectorUtil::findIndexBy<&MotionWarpTarget::_name>( _targets, name ) )
+            VectorUtil::removeAt( _targets, static_cast<size_t>( *targetIndex ) );
     }
 
     const MotionWarpTarget* MotionWarpingComponent::findWarpTarget( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&MotionWarpTarget::_name>( _listTarget, name );
+        return VectorUtil::findBy<&MotionWarpTarget::_name>( _targets, name );
     }
 
     bool MotionWarpingComponent::beginWindow( const MotionWarpWindow& window )
@@ -114,7 +114,7 @@ namespace sw
                              window._target.c_str(), getOwnerName().c_str() );
             return false;
         }
-        for ( MotionWarpWindow& open : _listWindow )
+        for ( MotionWarpWindow& open : _windows )
         {
             if ( open._target == window._target && open._pClip == window._pClip )
             {
@@ -122,13 +122,13 @@ namespace sw
                 return true;
             }
         }
-        _listWindow.push_back( window );
+        _windows.push_back( window );
         return true;
     }
 
     void MotionWarpingComponent::endWindow( const hashed_string& target, const IAnimationPlayable* pClip )
     {
-        for ( MotionWarpWindow& window : _listWindow )
+        for ( MotionWarpWindow& window : _windows )
         {
             if ( window._target == target && window._pClip == pClip )
             {
@@ -143,9 +143,9 @@ namespace sw
         // 불리는 때는 모든 단계가 끝난 뒤 게임 스레드의 루트 모션 적용이다. 읽는 것은 오브젝트 루트의 월드 변환과 클립 데이터뿐이고 어떤 유닛의 본 포즈도 읽지 않는다.
         const SceneComponent* pRoot = findOwnerScene();
         const bool            bWarp = pRoot != nullptr && inoutFrame._pClip != nullptr && inoutFrame._bClipWrapped == SW_FALSE;
-        for ( size_t windowIndex = 0; bWarp && windowIndex < _listWindow.size(); ++windowIndex )
+        for ( size_t windowIndex = 0; bWarp && windowIndex < _windows.size(); ++windowIndex )
         {
-            const MotionWarpWindow& window  = _listWindow[windowIndex];
+            const MotionWarpWindow& window  = _windows[windowIndex];
             const MotionWarpTarget* pTarget = findWarpTarget( window._target );
             if ( pTarget == nullptr || window._pClip != inoutFrame._pClip )
                 continue;
@@ -185,7 +185,7 @@ namespace sw
             }
         }
         // 끝이 울린 창은 이번 프레임까지 휘고 닫는다.
-        VectorUtil::removeIf( _listWindow, []( const MotionWarpWindow& window )
+        VectorUtil::removeIf( _windows, []( const MotionWarpWindow& window )
         { return window._bEnding; } );
     }
 } // namespace sw

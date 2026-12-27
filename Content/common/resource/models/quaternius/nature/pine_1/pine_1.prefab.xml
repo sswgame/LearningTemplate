@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="pine_1">
 	<GameObject _schemaVersion="0" _name="pine_1" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _componentName="MeshComponent"
 			               _localID="1"
 			               _bActive="true"
@@ -13,6 +13,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:c1e5a10484a1efd970721266a0f96b23"
 			                      _sectionName="leaves_pine" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

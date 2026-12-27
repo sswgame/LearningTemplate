@@ -99,7 +99,7 @@ namespace sw
         static constexpr const utf8* kBrushActivity = "brush";
         static constexpr const utf8* kFeedActivity  = "feed";
         /** @brief 말이 아는 돌봄 활동 모두입니다. 말 오브젝트의 활동 목록은 이 안에서만 적는다(`isCareActivity`). */
-        static constexpr const utf8* kArrCareActivity[] = { kCalmActivity, kBrushActivity, kFeedActivity };
+        static constexpr const utf8* kCareActivities[] = { kCalmActivity, kBrushActivity, kFeedActivity };
         /** @brief @p activityID 가 말이 아는 돌봄이면 true 입니다. */
         [[nodiscard]] static bool isCareActivity( const hashed_string& activityID );
         /**
@@ -126,7 +126,7 @@ namespace sw
         float32           getHealthCore() const;
         float32           getStaminaCore() const;
         const RegenGauge& getStamina() const { return _stamina; }
-        void              pollEvents( vector<WesternHorseEvent>& outListEvent );
+        void              pollEvents( vector<WesternHorseEvent>& outEvents );
         /**
          * @brief 품종 id, 열린 능력, 체력, 스태미나 게이지, 난수, 코어, 유대(레벨 진행과 소수), 겁, 손질한 뒤 시간, 탔는지, 질주를 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 품종이 카탈로그에 없거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(품종이 다르면 그 품종의 게이지 설정으로 바꿉니다).
@@ -149,7 +149,7 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listAbility{}; ///< 지금 단계까지 열린 능력
+        vector<hashed_string> _abilityList{}; ///< 지금 단계까지 열린 능력
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
         PROPERTY( Transient )

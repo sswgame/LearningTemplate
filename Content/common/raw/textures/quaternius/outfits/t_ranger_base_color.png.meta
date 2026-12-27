@@ -1,9 +1,9 @@
 <AssetMeta _guid="7194d6985ccacac049ca833265afd11d" _source="t_ranger_base_color.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="5518883851dc3adcf0c2b7b4d06a4bad" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

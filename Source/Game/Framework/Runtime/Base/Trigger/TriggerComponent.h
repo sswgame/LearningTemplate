@@ -170,7 +170,7 @@ namespace sw
         void deliverOverlaps( GameObjectManager& manager, bool bBegin );
         /** @brief 반지름이 있을 때만 거리 판정 서브틱을, 재발동 대기가 있을 때만 대기 서브틱을 둡니다(시작 · 칸이 바뀔 때). 둘 다 없는 볼륨은 겹침만 받으므로 틱이 없다. */
         void refreshSubTicks();
-        /** @brief `_onEnter` 를 `_listEnterCall` 로 읽습니다. 틀리면 목록을 비우고 `_bEnterActionsBroken` 을 세운다. */
+        /** @brief `_onEnter` 를 `_enterCalls` 로 읽습니다. 틀리면 목록을 비우고 `_bEnterActionsBroken` 을 세운다. */
         void compileEnterActions();
         /** @brief 진입 동작을 차례로 부릅니다. 하나라도 해냈거나(`Succeeded` · `Running`) 동작이 없으면 true 입니다. */
         [[nodiscard]] bool runEnterActions( const GameObject& activator ) const;
@@ -187,7 +187,7 @@ namespace sw
                   Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Scare)); wrap text arguments holding ',' or ';' in double quotes" )
         string _onEnter{};
         PROPERTY( Transient )
-        vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
+        vector<GameActionCall> _enterCalls; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)", Units = s )
         Duration _cooldown{};
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime" )

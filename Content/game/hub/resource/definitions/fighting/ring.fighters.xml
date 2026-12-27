@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   격투 미니게임(maps/fighting)의 캐릭터 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 definitions/fighting/ring.moves.xml.
-  버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: 1 손, 2 발, 3 하단, 4 잡기.
+  버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _buttonActions)과 같은 순서다: 1 손, 2 발, 3 하단, 4 잡기.
   Boxer · Kickboxer 는 장비 둘(fists · staff)을 바꿔 든다: 뒤+1 이 다른 장비의 진입 기술이고, 지르기가 맞은 캔슬 창에서도 나간다.
   하단(3)은 서서 막지 못하고 잡기(4)는 앉아 피하거나 버튼 4 로 푼다.
   모두가 쓰는 셋: 아래+2 는 다운된 상대 밟기, 앞+4 는 레이지 아츠(체력 25% 아래에서 한 번), 앞+3 은 히트 발동(라운드마다 한 번, 5 초).

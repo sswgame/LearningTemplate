@@ -52,7 +52,7 @@ HEADER = {
     "_allowed": {"_frameP50Milliseconds": {"_ratio": 1.15, "_margin": 0.5}, "_scopeP50Milliseconds": {"_ratio": 1.3, "_margin": 0.2},
                  "_p95FrameMilliseconds": {"_ratio": 1.5, "_margin": 2.0}, "_allocationsPerFrame": {"_ratio": 1.1, "_margin": 2.0},
                  "_peakMegabytes": {"_ratio": 1.1, "_margin": 2.0}, "_onlineP95Milliseconds": {"_ratio": 1.5, "_margin": 5.0}},
-    "_growth": {"_maxTimeExponent": 1.3, "_minLargeMilliseconds": 0.2, "_listWaitScope": ["RT.wait"], "_minSmallMilliseconds": 0.02, "_maxCountExponent": 1.1, "_minLargeCount": 10.0, "_minLargeBytes": 65536,
+    "_growth": {"_maxTimeExponent": 1.3, "_minLargeMilliseconds": 0.2, "_waitScopes": ["RT.wait"], "_minSmallMilliseconds": 0.02, "_maxCountExponent": 1.1, "_minLargeCount": 10.0, "_minLargeBytes": 65536,
                 "_maxOnlineP95Ratio": 3.0, "_minOnlineP95Milliseconds": 50.0},
     "_memorySlope": {"_maxBytesPerRound": 28672, "_maxBlocksPerRound": 10},
     "_slowScopeMilliseconds": 1.0, "_fillRuns": 3,
@@ -250,7 +250,7 @@ class DeviceProfileRunTest(unittest.TestCase):
                 if return_code == 0:
                     path = root / f"{SCENARIO.name}/{index}/profile.report.json"
                     path.parent.mkdir(parents=True)
-                    path.write_text(json.dumps({**_make_report(50), ReportField._listWorstFrameMicro: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
+                    path.write_text(json.dumps({**_make_report(50), ReportField._worstFrameMicroList: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
                 return ProcessResult(return_code)
 
             items = [CtestItem(SCENARIO.test, ("App", "-unattended"), folder)]
@@ -295,7 +295,7 @@ class DeviceProfileRunTest(unittest.TestCase):
 
     def test_repository_wait_scopes_name_real_scopes(self) -> None:
         """저장소 표의 대기 스코프는 렌더러 코드에 있는 구간 이름이다. 이름이 바뀌면 그 줄이 조용히 죽어 대기가 다시 증가율로 진다(instance_churn 의 GT.Packet.submit 0.03 → 0.98 ms, 지수 2.47)."""
-        list_wait = require_table(REPO_ROOT / BUDGETS_PATH)["_growth"]["_listWaitScope"]
+        list_wait = require_table(REPO_ROOT / BUDGETS_PATH)["_growth"]["_waitScopes"]
         self.assertEqual(sorted(list_wait), ["GT.Packet.submit", "RT.BeginFrame"])
         source = "".join(path.read_text(encoding="utf-8") for path in sorted((REPO_ROOT / "Source/Engine/Rendering/Renderer").glob("*.cpp")))
         for name in list_wait:
@@ -455,8 +455,8 @@ def _make_report(scale: int, pacing_micro: int = 9000, mesh_bytes: int = 0, trac
     scopes = [{ScopeField._name: SCOPE, ScopeField._p50Micro: 1500, ScopeField._callsPerFrameX10: 10}, {ScopeField._name: SCOPE, ScopeField._p50Micro: 700, ScopeField._callsPerFrameX10: 25}]
     return {ReportField._build: CONDITION[0], ReportField._platform: CONDITION[1], ReportField._rhiBackend: CONDITION[2], ReportField._scale: scale,
             ReportField._allocationTracked: tracked, ReportField._bMemoryBaseline: True, ReportField._pacingMedianMicro: pacing_micro, ReportField._p95FrameMicro: 16650,
-            ReportField._microPerFrame: 9500, ReportField._listWorstFrameMicro: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
-            ReportField._allocationsPerFrameX10: 1234, ReportField._listMemoryTag: rows, ReportField._listScope: scopes}
+            ReportField._microPerFrame: 9500, ReportField._worstFrameMicroList: [40000, 20000], ReportField._peakResidentBytes: 700 * 1024 * 1024,
+            ReportField._allocationsPerFrameX10: 1234, ReportField._memoryTags: rows, ReportField._scopes: scopes}
 
 
 class ReadTest(unittest.TestCase):
@@ -521,7 +521,7 @@ class ReadTest(unittest.TestCase):
 
     def test_reads_online_report_by_bot_count(self) -> None:
         actions = [{ActionField._actionName: "chat", ActionField._p95Us: 12500, ActionField._errorCount: 1}, {ActionField._actionName: "login", ActionField._p95Us: 800, ActionField._errorCount: 2}]
-        self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._listAction: actions, OnlineField._connection: {ConnectionField._failed: 5}}, 200.0)
+        self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._actions: actions, OnlineField._connection: {ConnectionField._failed: 5}}, 200.0)
         measured, list_problem = collect_online_samples(self.root, 150.0)
         self.assertEqual((measured, list_problem), ({ONLINE: {400: [OnlineSample(3, 4, {"chat": 12.5, "login": 0.8}, 5)]}}, []))
 
@@ -581,7 +581,7 @@ class OnlineDeclarationTest(unittest.TestCase):
         def sum_wait(steps: list[dict]) -> int:
             total = 0
             for step in steps:
-                children = step.get("_listStep", [])
+                children = step.get("_steps", [])
                 if step["_action"] == "pick":
                     total += max(sum_wait([child]) for child in children)
                 elif step["_action"] == "repeat":
@@ -596,7 +596,7 @@ class OnlineDeclarationTest(unittest.TestCase):
             with self.subTest(scenario=name):
                 scenario = json.loads((REPO_ROOT / f"Source/Programs/OnlineLoadBot/Scenarios/{name}.json").read_text(encoding="utf-8"))
                 limit = scenario.get("_gracefulStop", scenario["_load"]["_duration"] * 1000)
-                self.assertLess(sum_wait(scenario["_listStep"]), limit)
+                self.assertLess(sum_wait(scenario["_steps"]), limit)
 
 
 class ReportLinesTest(unittest.TestCase):

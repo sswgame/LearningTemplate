@@ -27,20 +27,20 @@ namespace sw
             /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
             static constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
             /// display_encode.hlsli 가 쓰는 Rec.709 → BT.2020 행렬(binding_slots.hlsli, 행 우선)입니다.
-            static constexpr float32 kArrShaderRec709ToRec2020[3][3] = {
+            static constexpr float32 kShaderRec709ToRec2020[3][3] = {
                 {SW_DISPLAY_REC709_TO_REC2020_00, SW_DISPLAY_REC709_TO_REC2020_01, SW_DISPLAY_REC709_TO_REC2020_02},
                 {SW_DISPLAY_REC709_TO_REC2020_10, SW_DISPLAY_REC709_TO_REC2020_11, SW_DISPLAY_REC709_TO_REC2020_12},
                 {SW_DISPLAY_REC709_TO_REC2020_20, SW_DISPLAY_REC709_TO_REC2020_21, SW_DISPLAY_REC709_TO_REC2020_22},
             };
 
-            /** @brief 셰이더 행렬이 CPU 거울 `DisplayEncoding::kArrRec709ToRec2020` 과 원소마다 같으면 true 입니다. */
+            /** @brief 셰이더 행렬이 CPU 거울 `DisplayEncoding::kRec709ToRec2020` 과 원소마다 같으면 true 입니다. */
             static constexpr bool isShaderRec709ToRec2020Same()
             {
                 for ( uint32 row = 0; row < 3; ++row )
                 {
                     for ( uint32 column = 0; column < 3; ++column )
                     {
-                        if ( kArrShaderRec709ToRec2020[row][column] != DisplayEncoding::kArrRec709ToRec2020[row][column] )
+                        if ( kShaderRec709ToRec2020[row][column] != DisplayEncoding::kRec709ToRec2020[row][column] )
                             return false;
                     }
                 }

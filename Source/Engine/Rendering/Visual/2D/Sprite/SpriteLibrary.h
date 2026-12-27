@@ -53,7 +53,7 @@ namespace sw
         PROPERTY( InheritKey, Required, Tooltip = "Category a clip frame names (unique in the library)" )
         string _name{};
         PROPERTY( Tooltip = "Labels of this category" )
-        vector<SpriteLibraryLabel> _listLabel;
+        vector<SpriteLibraryLabel> _labels;
     };
 
     /** @class SpriteLibrary @brief 파일 머리말을 참고하세요. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>` 로 받아 나눠 씁니다. */
@@ -68,18 +68,18 @@ namespace sw
         /** @brief 라이브러리 파일의 접미사입니다. */
         static constexpr string_view kExtension = ".spritelib.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SpriteLibrary.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "SpriteLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "SpriteLibrary", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Atlas texture every label's frame is cut from" )
         AssetRef<Texture2D> _atlasPath;
         PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
         float2 _atlasPixelSize{ 0.0f, 0.0f };
         PROPERTY( Tooltip = "Categories of labels" )
-        vector<SpriteLibraryCategory> _listCategory;
+        vector<SpriteLibraryCategory> _categories;
 
         /** @brief 빈 라이브러리입니다. .cpp 에 두어 헤더가 `Texture2D` 를 앞선 선언으로만 안다. */
         SpriteLibrary();

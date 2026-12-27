@@ -45,30 +45,30 @@ namespace sw
     void CoopActionComponent::updateRoles( float32 deltaTime )
     {
         GameObjectManager* const pManager = findMutableManager();
-        const bool               bIdle    = _bCompleted || _listRole.empty();
+        const bool               bIdle    = _bCompleted || _roles.empty();
         if ( pManager == nullptr || bIdle )
             return;
-        _listOccupant.assign( _listRole.size(), GameObjectHandle{} );
-        _listClaim.resize( _listRole.size() );
+        _occupants.assign( _roles.size(), GameObjectHandle{} );
+        _claims.resize( _roles.size() );
         for ( const PawnComponent* pPawn : pManager->getComponentRegistry().getAll<PawnComponent>() )
         {
             const SceneComponent* pRoot = pPawn->findOwnerScene();
             if ( pRoot == nullptr || pPawn->isButtonDown( pPawn->findButton( _button ) ) == false )
                 continue;
-            for ( size_t roleIndex = 0; roleIndex < _listRole.size(); ++roleIndex )
+            for ( size_t roleIndex = 0; roleIndex < _roles.size(); ++roleIndex )
             {
                 const optional<float3> spot   = findRolePosition( roleIndex );
-                const bool             bTaken = _listOccupant[roleIndex].isValid() || spot.has_value() == false;
+                const bool             bTaken = _occupants[roleIndex].isValid() || spot.has_value() == false;
                 if ( bTaken || float3::getHorizontalDistance( *spot, pRoot->getWorldPosition() ) > _radius )
                     continue;
-                _listOccupant[roleIndex] = pPawn->getOwner().getHandle();
+                _occupants[roleIndex] = pPawn->getOwner().getHandle();
                 break; // 폰 하나는 자리 하나
             }
         }
 
         // 시작한 쪽(맡지 않은 폰)이 없으면 맡은 자리를 모두 푼다. 사라진 돕는 폰(도중 이탈)의 자리도 풀어 다음 동료가 맡는다
         const bool bStarted = isStartedByOther( GameObjectHandle{} );
-        for ( GameObjectHandle& claim : _listClaim )
+        for ( GameObjectHandle& claim : _claims )
         {
             // 풀에 돌려준 몸은 지워지지 않고 꺼진다
             const GameObject* pHelper = claim.isValid() ? pManager->resolveGameObject( claim ) : nullptr;
@@ -77,7 +77,7 @@ namespace sw
                 claim = GameObjectHandle{};
         }
 
-        const bool bAllFilled = getFilledRoleCount() == static_cast<int32>( _listRole.size() );
+        const bool bAllFilled = getFilledRoleCount() == static_cast<int32>( _roles.size() );
         _heldSeconds          = bAllFilled ? _heldSeconds + deltaTime : 0.0f;
         if ( bAllFilled && _heldSeconds >= _holdTime.toSecondsFloat32() )
             complete();
@@ -86,21 +86,21 @@ namespace sw
     optional<float3> CoopActionComponent::claimRole( const GameObjectHandle& helper )
     {
         // 자리 수가 다르면 아직 한 번도 자리를 보지 않았다
-        const bool bNotUpdated = _listOccupant.size() != _listRole.size() || _listClaim.size() != _listRole.size();
+        const bool bNotUpdated = _occupants.size() != _roles.size() || _claims.size() != _roles.size();
         if ( _bCompleted || bNotUpdated )
             return nullopt;
-        for ( size_t roleIndex = 0; roleIndex < _listClaim.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _claims.size(); ++roleIndex )
         {
-            if ( _listClaim[roleIndex] == helper )
+            if ( _claims[roleIndex] == helper )
                 return findRolePosition( roleIndex );
         }
         if ( isStartedByOther( helper ) == false )
             return nullopt;
-        for ( size_t roleIndex = 0; roleIndex < _listClaim.size(); ++roleIndex )
+        for ( size_t roleIndex = 0; roleIndex < _claims.size(); ++roleIndex )
         {
-            if ( _listClaim[roleIndex].isValid() == false && _listOccupant[roleIndex].isValid() == false )
+            if ( _claims[roleIndex].isValid() == false && _occupants[roleIndex].isValid() == false )
             {
-                _listClaim[roleIndex] = helper;
+                _claims[roleIndex] = helper;
                 return findRolePosition( roleIndex );
             }
         }
@@ -109,7 +109,7 @@ namespace sw
 
     void CoopActionComponent::releaseRole( const GameObjectHandle& helper )
     {
-        for ( GameObjectHandle& claim : _listClaim )
+        for ( GameObjectHandle& claim : _claims )
         {
             if ( claim == helper )
                 claim = GameObjectHandle{};
@@ -119,7 +119,7 @@ namespace sw
     int32 CoopActionComponent::getFilledRoleCount() const
     {
         int32 count = 0;
-        for ( const GameObjectHandle& occupant : _listOccupant )
+        for ( const GameObjectHandle& occupant : _occupants )
         {
             count += occupant.isValid() ? 1 : 0;
         }
@@ -129,17 +129,17 @@ namespace sw
     optional<float3> CoopActionComponent::findRolePosition( size_t roleIndex ) const
     {
         const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
-        if ( pRoot == nullptr || roleIndex >= _listRole.size() )
+        if ( pRoot == nullptr || roleIndex >= _roles.size() )
             return nullopt;
-        return pRoot->getWorldPosition() + _listRole[roleIndex];
+        return pRoot->getWorldPosition() + _roles[roleIndex];
     }
 
     bool CoopActionComponent::isStartedByOther( const GameObjectHandle& excluded ) const
     {
-        for ( const GameObjectHandle& occupant : _listOccupant )
+        for ( const GameObjectHandle& occupant : _occupants )
         {
             const bool bOther = occupant.isValid() && occupant != excluded;
-            if ( bOther && VectorUtil::contains( _listClaim, occupant ) == false )
+            if ( bOther && VectorUtil::contains( _claims, occupant ) == false )
                 return true;
         }
         return false;
@@ -153,7 +153,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( _rewardEffect.empty() || pManager == nullptr )
             return;
-        for ( const GameObjectHandle& occupant : _listOccupant )
+        for ( const GameObjectHandle& occupant : _occupants )
         {
             GameObject*             pObject  = pManager->resolveGameObject( occupant );
             AbilitySystemComponent* pAbility = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;

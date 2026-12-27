@@ -237,10 +237,10 @@ namespace sw
         bool getWorldBox( AABB& outBox ) const;
 
         /**
-         * @brief 자식 GameObject 를 `outListChild` 에 채웁니다(비우고 채웁니다). 이 오브젝트의 씬 컴포넌트(소켓 포함)에 primary 가 붙은 오브젝트들입니다.
+         * @brief 자식 GameObject 를 `outChildren` 에 채웁니다(비우고 채웁니다). 이 오브젝트의 씬 컴포넌트(소켓 포함)에 primary 가 붙은 오브젝트들입니다.
          * @details 부르는 쪽의 벡터를 재사용하려고 값으로 반환하지 않는다. 있는지만 볼 때는 `hasChildren` 을 쓴다.
          */
-        void getChildren( vector<GameObject*>& outListChild ) const;
+        void getChildren( vector<GameObject*>& outChildren ) const;
         /** @brief 자식 GameObject 가 하나라도 있으면 true 입니다. 목록을 만들지 않습니다. */
         bool hasChildren() const;
 
@@ -295,13 +295,13 @@ namespace sw
          * @brief 소유 Component 목록을 그대로 반환합니다. 빈 슬롯(nullptr)과 삭제 예정 컴포넌트가 섞여 있을 수 있습니다.
          * @details 걸러서 보려면 `forEachComponent` 나 `forEachComponentOfType`(할당 없음)을 쓴다.
          */
-        const ComponentList& getComponents() const { return _listComponent; }
+        const ComponentList& getComponents() const { return _components; }
 
         /** @brief 힙 할당 없이 유효한 모든 컴포넌트를 방문합니다. */
         template <typename Func>
         void forEachComponent( Func&& func ) const
         {
-            for ( Component* pComp : _listComponent )
+            for ( Component* pComp : _components )
             {
                 if ( pComp != nullptr && pComp->isPendingDestroy() == false )
                     func( pComp );
@@ -323,7 +323,7 @@ namespace sw
         template <typename TComponent, typename Func>
         void forEachComponentOfType( const TypeInfo* pToType, Func&& func ) const
         {
-            for ( Component* pComp : _listComponent )
+            for ( Component* pComp : _components )
             {
                 if ( pComp != nullptr && pComp->isPendingDestroy() == false )
                 {
@@ -409,23 +409,23 @@ namespace sw
         }
 
         /**
-         * @brief 리플렉션 인터페이스 I 를 내보내는 모든 컴포넌트의 포트를 컴포넌트 차례로 @p outListInterface 뒤에 더합니다. @p outListInterface 는 `push_back( I* )` 이 되는 목록입니다
+         * @brief 리플렉션 인터페이스 I 를 내보내는 모든 컴포넌트의 포트를 컴포넌트 차례로 @p outInterfaceList 뒤에 더합니다. @p outInterfaceList 는 `push_back( I* )` 이 되는 목록입니다
          *        (힙 없이 모으려면 `small_vector<I*, N>`).
          */
         template <typename I, typename TList>
-        void findInterfaces( TList& outListInterface ) const
+        void findInterfaces( TList& outInterfaceList ) const
         {
 #if defined( SW_DO_CHECKS )
             assertParallelTickRead();
 #endif
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            for ( Component* pComp : _listComponent )
+            for ( Component* pComp : _components )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
                     continue;
                 if ( void* pPort = pComp->findInterfacePort( pInterface ) )
-                    outListInterface.push_back( static_cast<I*>( pPort ) );
+                    outInterfaceList.push_back( static_cast<I*>( pPort ) );
             }
         }
 
@@ -436,7 +436,7 @@ namespace sw
         {
             static_assert( HasStaticType_v<I>, "I must be a REFLECT( Interface ) type with REFLECT_BODY()" );
             const TypeInfo* pInterface = TypeCastUtil::findStaticType<I>();
-            for ( Component* pComp : _listComponent )
+            for ( Component* pComp : _components )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
                     continue;
@@ -458,7 +458,7 @@ namespace sw
                 countComponentLookup();
             // T 의 TypeInfo 는 루프 밖에서 한 번 구한다. 컴포넌트마다 캐시 조회를 치르지 않는다.
             const TypeInfo* pToType = TypeCastUtil::findStaticType<T>();
-            for ( Component* pComp : _listComponent )
+            for ( Component* pComp : _components )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )
                     continue;
@@ -520,7 +520,7 @@ namespace sw
          * @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순으로 정렬되어 있습니다. `TickRegistry` 가 만들고, 디스패치는 레지스트리의 슬롯(`TickObjectEntry`)으로 읽습니다.
          * @details 레지스트리 TU 의 지역 도우미는 `ReflectAccess<GameObjectTickAccessTag>` 로 읽는다.
          */
-        const TickItemList& getTickItems() const { return _listTickItem; }
+        const TickItemList& getTickItems() const { return _tickItemList; }
         /**
          * @brief 직렬화 직전에 SceneComponent 의 부착 필드를 `_pParent` 에서 채웁니다.
          * @details 읽은 부착 필드로 계층을 연결하는 곳은 `ObjectStateBatch::finish` 하나다.
@@ -661,10 +661,10 @@ namespace sw
         atomic<bool>           _bIsActiveInHierarchy; ///< 계층을 반영한 활성 비트
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
-        uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
+        uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_gameObjects` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
         /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
         PROPERTY()
-        small_vector<Component*, 4> _listComponent{};
+        small_vector<Component*, 4> _components{};
         /**
          * @brief primary SceneComponent 캐시입니다(`getPrimarySceneComponent`). 없거나 모르면 nullptr 이고, 다음 호출이 목록에서 찾아 기록합니다.
          * @details 원자값으로 둔 이유는, 틱 중 워커들이 읽고 죽은 것을 발견한 워커가 다시 찾아 기록하기 때문이다(같은 값을 겹쳐 쓴다).
@@ -674,9 +674,9 @@ namespace sw
         /** @brief 사건 델리게이트 묶음입니다(`findEvents`). 첫 구독 때 만든다 — 듣는 쪽이 없는 오브젝트는 포인터 하나만 든다. */
         unique_ptr<GameObjectEvents> _pEvents;
         /** @brief 틱 레지스트리의 항목 목록입니다. 그룹과 순서 키 순이며, `TickRegistry` 만 만듭니다. 틱할 것이 없는 오브젝트는 비어 있습니다. */
-        TickItemList _listTickItem;
+        TickItemList _tickItemList;
         /** @brief 레지스트리의 그룹 목록에서 자기가 있는 인덱스입니다. 없으면 `TickRegistry::kNotInList` 입니다. */
-        uint32 _arrTickIndex[static_cast<uint32>( TickGroup::Count )];
+        uint32 _tickIndices[static_cast<uint32>( TickGroup::Count )];
         /** @brief 이 오브젝트의 서브틱에 등록된 선행 조건 수입니다. 레지스트리가 총수를 유지하는 데 씁니다. */
         uint32 _tickPrerequisiteCount;
         /** @brief 틱 멤버십이 바뀌어 레지스트리의 더티 목록에 올라 있는지 나타냅니다. 워커에서 표시하므로 원자값입니다. */
@@ -702,7 +702,7 @@ namespace sw
         static constexpr const utf8* kNameKey          = SW_PROPERTY_NAME_TEXT( GameObject, _name );
         static constexpr const utf8* kActiveKey        = SW_PROPERTY_NAME_TEXT( GameObject, _bActive );
         static constexpr const utf8* kAlwaysLoadedKey  = SW_PROPERTY_NAME_TEXT( GameObject, _bAlwaysLoaded );
-        static constexpr const utf8* kComponentListKey = SW_PROPERTY_NAME_TEXT( GameObject, _listComponent );
+        static constexpr const utf8* kComponentListKey = SW_PROPERTY_NAME_TEXT( GameObject, _components );
     };
 
     template <typename T, typename... Args>

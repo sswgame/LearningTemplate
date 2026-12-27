@@ -50,19 +50,19 @@ namespace sw
         const optional<int32>    panel     = director.findCutscenePanel();
         string_view              cutsceneText;
         if ( pCutscene != nullptr && panel.has_value() )
-            cutsceneText = pCutscene->_listPanel[static_cast<size_t>( *panel )]._text;
+            cutsceneText = pCutscene->_panels[static_cast<size_t>( *panel )]._text;
         (void)setField( _cutsceneText, cutsceneText, "_cutsceneText" );
 
-        vector<string> listChoice;
-        director.describeRogueChoices( listChoice );
-        string* const     arrField[]     = { &_choice1, &_choice2, &_choice3 };
-        const utf8* const arrFieldName[] = { "_choice1", "_choice2", "_choice3" };
-        for ( size_t index = 0; index < SW_COUNT_OF( arrField ); ++index )
+        vector<string> choices;
+        director.describeRogueChoices( choices );
+        string* const     fieldArray[] = { &_choice1, &_choice2, &_choice3 };
+        const utf8* const fieldNames[] = { "_choice1", "_choice2", "_choice3" };
+        for ( size_t index = 0; index < SW_COUNT_OF( fieldArray ); ++index )
         {
             string line;
-            if ( index < listChoice.size() )
-                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", listChoice[index] ).str();
-            (void)setField( *arrField[index], string_view{ line }, hashed_string( arrFieldName[index] ) );
+            if ( index < choices.size() )
+                line = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceSlot" ).addInteger( "slot", static_cast<int64>( index + 1 ) ).addKey( "choice", choices[index] ).str();
+            (void)setField( *fieldArray[index], string_view{ line }, hashed_string( fieldNames[index] ) );
         }
     }
 } // namespace sw

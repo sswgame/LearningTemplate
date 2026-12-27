@@ -43,7 +43,7 @@ namespace sw
         uint8           _flags{ 0 };
 
         /** @brief 프레임 머리(길이 LE · 종류 · 깃발)를 씁니다. 길이는 몸에 종류 · 깃발 두 바이트를 더한 값이다. 읽기(`StreamFrameDecoder::next`)와 같은 TU 에 둔다. */
-        static void writeHeader( uint8 ( &arrOutHeader )[kHeaderSize], StreamFrameType type, uint8 flags, int32 bodySize );
+        static void writeHeader( uint8 ( &outHeaders )[kHeaderSize], StreamFrameType type, uint8 flags, int32 bodySize );
 
         /**
          * @brief @p outBytes 끝에 프레임 하나를 붙입니다. 몸이 @p maxBodySize 를 넘으면 붙이지 않고 false 입니다.
@@ -54,16 +54,16 @@ namespace sw
         {
             if ( bodySize < 0 || bodySize > maxBodySize )
                 return false;
-            uint8 arrHeader[kHeaderSize]{};
-            writeHeader( arrHeader, type, flags, bodySize );
+            uint8 headers[kHeaderSize]{};
+            writeHeader( headers, type, flags, bodySize );
             if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
             {
-                outBytes.append( arrHeader, kHeaderSize );
+                outBytes.append( headers, kHeaderSize );
                 outBytes.append( pBody, static_cast<size_t>( bodySize ) );
             }
             else
             {
-                outBytes.insert( outBytes.end(), arrHeader, arrHeader + kHeaderSize );
+                outBytes.insert( outBytes.end(), headers, headers + kHeaderSize );
                 if ( bodySize > 0 )
                     outBytes.insert( outBytes.end(), pBody, pBody + bodySize );
             }

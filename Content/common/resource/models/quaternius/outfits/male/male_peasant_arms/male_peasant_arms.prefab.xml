@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="male_peasant_arms">
 	<GameObject _schemaVersion="0" _name="male_peasant_arms" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _componentName="SkeletalMeshComponent"
 			                       _localID="1"
 			                       _bActive="true"
@@ -14,6 +14,6 @@
 			                      _attachComponent="#0000000000000001"
 			                      _materialPath="guid:35a35db46913f29732b2759f6819e7b8"
 			                      _sectionName="mi_regular_male" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

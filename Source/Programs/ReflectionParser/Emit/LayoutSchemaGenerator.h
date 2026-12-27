@@ -48,8 +48,8 @@ namespace sw
         string                    _ownerFqn;   ///< 이 값을 멤버로 가진 타입입니다(비트필드 접근 함수가 씁니다). 원소면 비어 있습니다
         string                    _offsetExpr; ///< 바로 위 묶음 기준 오프셋 식입니다(`offsetof( ::sw::Foo, _x )`, 원소는 `0`)
         string                    _typeExpr;   ///< 값의 C++ 타입 식입니다(`decltype( ::sw::Foo::_x )`, 원소는 `::sw::LayoutElementType< … >`)
-        vector<LayoutSchemaBound> _listMin;    ///< 하나면 모든 원소에, 수학 타입 원소 수만큼이면 원소마다 씁니다
-        vector<LayoutSchemaBound> _listMax;
+        vector<LayoutSchemaBound> _minList;    ///< 하나면 모든 원소에, 수학 타입 원소 수만큼이면 원소마다 씁니다
+        vector<LayoutSchemaBound> _maxList;
         uint8                     _bBitField{ SW_FALSE };
     };
 
@@ -65,7 +65,7 @@ namespace sw
         };
 
         string                   _call; ///< 닫는 괄호 없는 `::sw::LayoutFieldDesc::make…( …` 글입니다
-        vector<LayoutSchemaNode> _listChild;
+        vector<LayoutSchemaNode> _children;
         ChildArgs                _childArgs;
 
         LayoutSchemaNode() noexcept;
@@ -82,9 +82,9 @@ namespace sw
     /** @brief 칸 묶음 하나(전체 스키마 또는 복제 스키마)의 표 재료입니다. 만드는 동안은 `LayoutSchemaEmitState` 가, 계획 뒤에는 `LayoutSchemaGenerator` 가 든다. */
     struct LayoutSchemaTables
     {
-        vector<LayoutSchemaNode>        _listRootNode;   ///< 최상위 필드 칸입니다
-        vector<const ParsedLayoutEnum*> _listEnum;       ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
-        vector<pair<string, string>>    _listDependency; ///< (필드 이름, FQN). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
+        vector<LayoutSchemaNode>        _rootNodes;    ///< 최상위 필드 칸입니다
+        vector<const ParsedLayoutEnum*> _enums;        ///< 열거자 값 표를 낼 열거형입니다(플래그가 아닌 것)
+        vector<pair<string, string>>    _dependencies; ///< (필드 이름, FQN). 실행 시간에 찾는 스키마입니다. 기반이 있으면 0 번입니다
     };
 
     /** @brief 정규 문자열을 짓는 버퍼입니다. 필드마다 임시 글을 만들지 않고 한 버퍼에 이어 붙인 뒤 끝에 한 번만 `string` 으로 옮깁니다. */
@@ -100,9 +100,9 @@ namespace sw
         const string*                  _pSourcePath;
         const ParsedTypeInfo*          _pRoot;
         LayoutSchemaTables             _tables;
-        vector<LayoutSchemaScopeFrame> _listScope;
-        vector<string>                 _listInlineFqn;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
-        vector<string>                 _listResolvedFqn; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
+        vector<LayoutSchemaScopeFrame> _scopes;
+        vector<string>                 _inlineFqns;   ///< 지금 펼치는 중첩 타입들입니다(순환을 막습니다)
+        vector<string>                 _resolvedFqns; ///< 펼치며 바깥 범위 이름을 푼 중첩 타입입니다
         string                         _reason;
         string                         _unresolvedName;
         string                         _unresolvedMember;
@@ -115,7 +115,7 @@ namespace sw
          * @brief 타입의 프로퍼티를 선언 순서로 서술자 칸(`::sw::LayoutFieldDesc`)과 정규 문자열에 냅니다. 앞선 필드만 범위 이름으로 볼 수 있고, 펼친 중첩 타입이면 범위 깊이가 하나 늡니다.
          * @details 값의 종류(`LayoutValueType`)마다 갈립니다. 표 · 등록 줄은 `LayoutSchemaGenerator` 가 짭니다.
          */
-        void emitProperties( const ParsedTypeInfo& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode );
+        void emitProperties( const ParsedTypeInfo& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outNodes );
         void reportError( const ParsedPropertyInfo& prop, string_view message );
         /** @brief 첫 이유만 남깁니다. 타입이 적격이 아닌 까닭은 하나면 충분합니다. 오류와 달리 생성은 계속됩니다. */
         void markIneligible( const ParsedPropertyInfo& prop, string_view reason );
@@ -168,7 +168,7 @@ namespace sw
     private:
         const ParsedHeader& _header;
         string              _sourceFilePath;
-        vector<TypePlan>    _listPlan;
+        vector<TypePlan>    _plans;
     };
 
     namespace layoutschema

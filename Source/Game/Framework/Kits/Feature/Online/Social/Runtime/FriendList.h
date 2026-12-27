@@ -54,7 +54,7 @@ namespace sw
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
         uint32         getPendingRequestCount() const { return _pendingRequestCount; }
         /** @brief 친구 줄입니다. 줄 하나는 그 친구의 접속 상태(`SocialPresence`)이고, 접속 상태를 받기 전에는 `Offline` 이다. */
-        const vector<SocialPresence>& getEntries() const { return _listEntry; }
+        const vector<SocialPresence>& getEntries() const { return _entryList; }
 
     private:
         void fail( uint16 errorCode );
@@ -63,8 +63,8 @@ namespace sw
         void sortEntries();
 
     private:
-        vector<SocialPresence>     _listEntry;
-        vector<SocialNotification> _listPolled;
+        vector<SocialPresence>     _entryList;
+        vector<SocialNotification> _polledList;
         ConsumerToken              _consumerToken;
         SocialClient*              _pClient;
         OnlineLoadStatus           _status;

@@ -36,12 +36,12 @@ namespace sw
 
     void RadioComponent::turnDial()
     {
-        _station                              = computeNextStation( _station, static_cast<int32>( _listStation.size() ) );
+        _station                              = computeNextStation( _station, static_cast<int32>( _stations.size() ) );
         AudioEmitterComponent* const pEmitter = getOwner().getComponent<AudioEmitterComponent>();
         if ( pEmitter == nullptr )
             return;
         pEmitter->stopAll( ISoundPlayer::kEventFade );
         if ( _station > 0 )
-            (void)pEmitter->post( _listStation[static_cast<size_t>( _station - 1 )] );
+            (void)pEmitter->post( _stations[static_cast<size_t>( _station - 1 )] );
     }
 } // namespace sw

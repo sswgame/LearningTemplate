@@ -59,7 +59,7 @@ namespace sw
         _host.update( now );
 
         _host.pollInbound( _inbound ); // 받은 메시지도 꺼내 버린다 — 쌓아 두면 받기 상한(`NetConnection::kMaxPendingReceiveBytes`)에 닿아 끊긴다
-        for ( const NetEndpointEvent& event : _inbound._listEvent )
+        for ( const NetEndpointEvent& event : _inbound._events )
         {
             if ( event._type == NetEndpointEvent::Type::Connected )
             {
@@ -101,7 +101,7 @@ namespace sw
                     return SocialPresenceStatus::Online;
                 SocialPresenceStatus status{};
                 if ( EnumTableUtil::tryGetEnumIf<SocialPresenceStatus>( [name]( SocialPresenceStatus key )
-                { return LoadBotStep::kArrPresenceStatus[key] == name; }, status ) == false )
+                { return LoadBotStep::kPresenceStatuses[key] == name; }, status ) == false )
                     return nullopt;
                 return status;
             }
@@ -151,9 +151,9 @@ namespace sw
             _tradeID = snapshot._tradeID;
     }
 
-    const MatchAssignment* LoadBotMatchProgress::takeResult( const vector<MatchAssignment>& listAssignment )
+    const MatchAssignment* LoadBotMatchProgress::takeResult( const vector<MatchAssignment>& assignments )
     {
-        for ( const MatchAssignment& assignment : listAssignment )
+        for ( const MatchAssignment& assignment : assignments )
         {
             if ( assignment.isForTicket( _ticketID ) == false )
                 continue;
@@ -177,18 +177,18 @@ namespace sw
         , _tradeClient{}
         , _random{ static_cast<uint32>( LoadBotInternal::makeBotKey( pRunner->getScenario()._seed, botIndex ) ) }
         , _schedule{ pRunner->getScenario()._pacing }
-        , _listFrame{}
-        , _listAccountReply{}
-        , _listChatMessage{}
-        , _listSocialNotification{}
-        , _listMatchAssignment{}
-        , _listPartySnapshot{}
-        , _listPartyInvite{}
-        , _listLobbySnapshot{}
-        , _listNewMail{}
-        , _listTradeReply{}
-        , _listTradeUpdate{}
-        , _listTradeLeg{}
+        , _frames{}
+        , _accountReplies{}
+        , _chatMessages{}
+        , _socialNotifications{}
+        , _matchAssignments{}
+        , _partySnapshots{}
+        , _partyInvites{}
+        , _lobbySnapshots{}
+        , _newMails{}
+        , _tradeReplies{}
+        , _tradeUpdates{}
+        , _tradeLegs{}
         , _displayName{}
         , _pRunner{ pRunner }
         , _connection{}
@@ -233,7 +233,7 @@ namespace sw
                                  _client.registerClientService( &_mailboxClient ) && _client.registerClientService( &_tradeClient );
         if ( bRegistered == false )
             SW_LOG_ERROR_ID( "LoadBot.LoadBotCouldNot2", "Load bot %# could not register its kit clients - two kits claim one method range", botIndex );
-        _listFrame.push_back( Frame{ &pRunner->getScenario()._listStep, 0, 1 } );
+        _frames.push_back( Frame{ &pRunner->getScenario()._steps, 0, 1 } );
     }
 
     LoadBot::~LoadBot()
@@ -383,27 +383,27 @@ namespace sw
 
     const LoadBotStep* LoadBot::findCurrentStep() const
     {
-        if ( _listFrame.empty() )
+        if ( _frames.empty() )
             return nullptr;
-        const Frame& frame = _listFrame.back();
-        if ( frame._stepIndex >= static_cast<int32>( frame._pListStep->size() ) )
+        const Frame& frame = _frames.back();
+        if ( frame._stepIndex >= static_cast<int32>( frame._pSteps->size() ) )
             return nullptr;
-        return &( *frame._pListStep )[static_cast<size_t>( frame._stepIndex )];
+        return &( *frame._pSteps )[static_cast<size_t>( frame._stepIndex )];
     }
 
     void LoadBot::advance()
     {
-        while ( _listFrame.empty() == false )
+        while ( _frames.empty() == false )
         {
-            Frame& frame = _listFrame.back();
-            if ( frame._bSingle == SW_FALSE && ++frame._stepIndex < static_cast<int32>( frame._pListStep->size() ) )
+            Frame& frame = _frames.back();
+            if ( frame._bSingle == SW_FALSE && ++frame._stepIndex < static_cast<int32>( frame._pSteps->size() ) )
                 return; // `pick` 이 고른 단계(하나만)는 다음 단계로 가지 않고 끝난다
             if ( --frame._repeatRemaining > 0 )
             {
                 frame._stepIndex = 0; // 반복 — 처음부터
                 return;
             }
-            _listFrame.pop_back(); // 이 반복이 끝났다 — 고리가 바깥 프레임의 번호를 올린다(맨 바깥이면 비어 다 돈 것이다)
+            _frames.pop_back(); // 이 반복이 끝났다 — 고리가 바깥 프레임의 번호를 올린다(맨 바깥이면 비어 다 돈 것이다)
         }
     }
 
@@ -420,7 +420,7 @@ namespace sw
         }
         if ( step._action == LoadBotAction::Repeat )
         {
-            _listFrame.push_back( Frame{ &step._listStep, 0, step.getParams<LoadBotRepeatParams>()._count, SW_FALSE } ); // 단계를 묶기만 한다 — 시각표를 건드리지 않는다
+            _frames.push_back( Frame{ &step._steps, 0, step.getParams<LoadBotRepeatParams>()._count, SW_FALSE } ); // 단계를 묶기만 한다 — 시각표를 건드리지 않는다
             return;
         }
         if ( step._action == LoadBotAction::Pick )
@@ -543,15 +543,15 @@ namespace sw
             return;
         }
         // 게스트 — 장치 비밀은 씨앗 · 봇 번호에서 정해진다(같은 시나리오를 다시 돌리면 같은 계정)
-        uint8        arrSecret[LoginConstant::kDeviceSecretSize];
+        uint8        secrets[LoginConstant::kDeviceSecretSize];
         const uint64 botKey = LoadBotInternal::makeBotKey( _pRunner->getScenario()._seed, _botIndex );
         for ( int32 wordIndex = 0; wordIndex < LoadBotInternal::kSecretWordCount; ++wordIndex )
         {
             const uint64 word = RandomMix::mix64( botKey + RandomMix::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
-            Memory::copy( arrSecret + wordIndex * static_cast<int32>( sizeof( uint64 ) ), &word, sizeof( uint64 ) );
+            Memory::copy( secrets + wordIndex * static_cast<int32>( sizeof( uint64 ) ), &word, sizeof( uint64 ) );
         }
         _pendingAccountOperation = AccountMethodID::GuestLogin;
-        (void)_accountClient.guestLogin( arrSecret );
+        (void)_accountClient.guestLogin( secrets );
     }
 
     bool LoadBot::startRemoteStep( const LoadBotStep& step )
@@ -767,19 +767,19 @@ namespace sw
     void LoadBot::startPick( const LoadBotStep& step )
     {
         int32 totalWeight = 0;
-        for ( const LoadBotStep& child : step._listStep )
+        for ( const LoadBotStep& child : step._steps )
         {
             totalWeight += child._weight;
         }
         int32 roll = _random.nextInt( 0, totalWeight - 1 ); // 읽기가 자식마다 `_weight` > 0 을 지켰다
-        for ( size_t childIndex = 0; childIndex < step._listStep.size(); ++childIndex )
+        for ( size_t childIndex = 0; childIndex < step._steps.size(); ++childIndex )
         {
-            if ( roll < step._listStep[childIndex]._weight )
+            if ( roll < step._steps[childIndex]._weight )
             {
-                _listFrame.push_back( Frame{ &step._listStep, static_cast<int32>( childIndex ), 1, SW_TRUE } );
+                _frames.push_back( Frame{ &step._steps, static_cast<int32>( childIndex ), 1, SW_TRUE } );
                 return;
             }
-            roll -= step._listStep[childIndex]._weight;
+            roll -= step._steps[childIndex]._weight;
         }
     }
 
@@ -790,11 +790,11 @@ namespace sw
             advance(); // 짝이 없다(홀수 마지막 봇) — 건너뛴다(지표에 적지 않는다)
             return;
         }
-        _listTradeLeg.clear();
+        _tradeLegs.clear();
         const LoadBotTradeParams& params = step.getParams<LoadBotTradeParams>();
         if ( ( _botIndex & 1 ) == 0 )
         {
-            LedgerAssetAmount& leg = _listTradeLeg.emplace_back();                 // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
+            LedgerAssetAmount& leg = _tradeLegs.emplace_back();                    // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
             leg._assetID           = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
             leg._amount            = params._amount;
         }
@@ -806,9 +806,9 @@ namespace sw
 
     void LoadBot::pollTrade( MonotonicNanoseconds now )
     {
-        _listTradeReply.clear();
-        (void)_tradeClient.pollReplies( _listTradeReply );
-        for ( const TradeClientReply& reply : _listTradeReply )
+        _tradeReplies.clear();
+        (void)_tradeClient.pollReplies( _tradeReplies );
+        for ( const TradeClientReply& reply : _tradeReplies )
         {
             const LoadBotTradeProgress::ReplyType type = _tradeProgress.applyReply( reply );
             if ( type == LoadBotTradeProgress::ReplyType::LateInvite )
@@ -865,10 +865,10 @@ namespace sw
             return;
         }
         // 열린 거래 — 스냅샷마다 다음 명령 하나. 짝이 제시를 바꾸면 잠금이 풀린 스냅샷이 와서 다시 잠근다
-        const TradeSide& own  = snapshot._arrSide[*sideIndex];
-        const TradeSide& peer = snapshot._arrSide[1 - *sideIndex];
-        if ( _listTradeLeg.empty() == false && own._offerRevision == 0 )
-            _tradeProgress.awaitReply( _tradeClient.setOffer( tradeID, _listTradeLeg ) );
+        const TradeSide& own  = snapshot._sides[*sideIndex];
+        const TradeSide& peer = snapshot._sides[1 - *sideIndex];
+        if ( _tradeLegs.empty() == false && own._offerRevision == 0 )
+            _tradeProgress.awaitReply( _tradeClient.setOffer( tradeID, _tradeLegs ) );
         else if ( own._bLocked == SW_FALSE )
             _tradeProgress.awaitReply( _tradeClient.lock( tradeID ) );
         else if ( peer._bLocked == SW_TRUE && own._bConfirmed == SW_FALSE )
@@ -926,21 +926,21 @@ namespace sw
 
     void LoadBot::pollNotifications()
     {
-        _listChatMessage.clear();
-        _chatClient.makeMessagePoller().takeAll( _chatToken, _listChatMessage );
-        _listPartySnapshot.clear();
-        _matchmakingClient.makePartyPoller().takeAll( _partyToken, _listPartySnapshot );
-        _listPartyInvite.clear();
-        _matchmakingClient.makeInvitePoller().takeAll( _inviteToken, _listPartyInvite );
-        _listLobbySnapshot.clear();
-        _matchmakingClient.makeLobbyPoller().takeAll( _lobbyToken, _listLobbySnapshot );
-        _listNewMail.clear();
-        _mailboxClient.makeNewMailPoller().takeAll( _mailboxToken, _listNewMail ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
-        _listTradeUpdate.clear();
-        (void)_tradeClient.pollUpdates( _listTradeUpdate ); // 거래 단계는 클라이언트의 스냅샷을 본다 — 알림은 비우기만 한다
-        _listSocialNotification.clear();
-        _socialClient.makeNotificationPoller().takeAll( _socialToken, _listSocialNotification );
-        for ( const SocialNotification& notification : _listSocialNotification )
+        _chatMessages.clear();
+        _chatClient.makeMessagePoller().takeAll( _chatToken, _chatMessages );
+        _partySnapshots.clear();
+        _matchmakingClient.makePartyPoller().takeAll( _partyToken, _partySnapshots );
+        _partyInvites.clear();
+        _matchmakingClient.makeInvitePoller().takeAll( _inviteToken, _partyInvites );
+        _lobbySnapshots.clear();
+        _matchmakingClient.makeLobbyPoller().takeAll( _lobbyToken, _lobbySnapshots );
+        _newMails.clear();
+        _mailboxClient.makeNewMailPoller().takeAll( _mailboxToken, _newMails ); // 새 우편은 `mailbox_claim_all` 이 받는다 — 알림은 비우기만 한다
+        _tradeUpdates.clear();
+        (void)_tradeClient.pollUpdates( _tradeUpdates ); // 거래 단계는 클라이언트의 스냅샷을 본다 — 알림은 비우기만 한다
+        _socialNotifications.clear();
+        _socialClient.makeNotificationPoller().takeAll( _socialToken, _socialNotifications );
+        for ( const SocialNotification& notification : _socialNotifications )
         {
             if ( notification._type == SocialNotificationType::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
                 (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialMethod::RespondFriend>{} );
@@ -949,9 +949,9 @@ namespace sw
 
     void LoadBot::pollAccountReplies()
     {
-        _listAccountReply.clear();
-        (void)_accountClient.pollReplies( _listAccountReply );
-        for ( const AccountClientReply& reply : _listAccountReply )
+        _accountReplies.clear();
+        (void)_accountClient.pollReplies( _accountReplies );
+        for ( const AccountClientReply& reply : _accountReplies )
         {
             if ( reply._bAutomatic == SW_TRUE )
             {
@@ -989,9 +989,9 @@ namespace sw
 
     void LoadBot::pollMatchResult( MonotonicNanoseconds now )
     {
-        _listMatchAssignment.clear();
-        _matchmakingClient.makeMatchPoller().takeAll( _matchToken, _listMatchAssignment );
-        if ( const MatchAssignment* const pAssignment = _matchProgress.takeResult( _listMatchAssignment ) )
+        _matchAssignments.clear();
+        _matchmakingClient.makeMatchPoller().takeAll( _matchToken, _matchAssignments );
+        if ( const MatchAssignment* const pAssignment = _matchProgress.takeResult( _matchAssignments ) )
         {
             if ( pAssignment->_result == MatchQueueResult::Found )
             {

@@ -56,15 +56,15 @@ SW_TEST_CASE( MemoryTest, SmallAlignmentKeepsTheHeaderAligned )
 {
     if ( sw::Memory::getAllocationHeaderSize() == 0 )
         return; // 배포 구성은 헤더가 없어 요청 정렬만 지킨다
-    sw::vector<void*> listBlock;
+    sw::vector<void*> blocks;
     for ( size_t size = 1; size <= 64; ++size )
     {
         void* pBlock = sw::Memory::allocateAligned( size, 8 );
         SW_REQUIRE_NOT_NULL( pBlock );
         SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( pBlock ) % 16u );
-        listBlock.push_back( pBlock );
+        blocks.push_back( pBlock );
     }
-    for ( void* pBlock : listBlock )
+    for ( void* pBlock : blocks )
     {
         sw::Memory::free( pBlock );
     }
@@ -209,8 +209,8 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
     constexpr size_t kAllocCount     = 64; // 8개 청크 생성
 
     sw::PoolAllocator pool( kBlockSize, sw::MemoryTag::EngineMisc, kBlocksPerChunk );
-    sw::vector<void*> listBlock;
-    listBlock.reserve( kAllocCount );
+    sw::vector<void*> blocks;
+    blocks.reserve( kAllocCount );
 
     // 1) 64개 블록 할당
     for ( size_t index = 0; index < kAllocCount; ++index )
@@ -218,31 +218,31 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
         sw::Memory::set( pBlock, static_cast<uint8>( index ), kBlockSize );
-        listBlock.push_back( pBlock );
+        blocks.push_back( pBlock );
     }
 
     // 2) 짝수 인덱스 32개 블록 해제
     for ( size_t index = 0; index < kAllocCount; index += 2 )
     {
-        pool.free( listBlock[index] );
+        pool.free( blocks[index] );
     }
 
     // 3) 32개 재할당
-    sw::vector<void*> listReused;
-    listReused.reserve( kAllocCount / 2 );
+    sw::vector<void*> reusedList;
+    reusedList.reserve( kAllocCount / 2 );
     for ( size_t index = 0; index < kAllocCount / 2; ++index )
     {
         void* pReused = pool.allocate();
         SW_REQUIRE_NOT_NULL( pReused );
-        listReused.push_back( pReused );
+        reusedList.push_back( pReused );
     }
 
     // 4) 전체 해제 및 클리어
     for ( size_t index = 1; index < kAllocCount; index += 2 )
     {
-        pool.free( listBlock[index] );
+        pool.free( blocks[index] );
     }
-    for ( void* pBlock : listReused )
+    for ( void* pBlock : reusedList )
     {
         pool.free( pBlock );
     }
@@ -257,20 +257,20 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
 SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutTheLowestFreeBlock )
 {
     sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 4 };
-    sw::vector<void*> listBlock;
+    sw::vector<void*> blocks;
     for ( uint32 index = 0; index < 10; ++index )
     {
-        listBlock.push_back( pool.allocate() );
-        SW_REQUIRE_NOT_NULL( listBlock.back() );
-        SW_EXPECT_EQUAL( index, pool.getBlockIndex( listBlock.back() ) );
+        blocks.push_back( pool.allocate() );
+        SW_REQUIRE_NOT_NULL( blocks.back() );
+        SW_EXPECT_EQUAL( index, pool.getBlockIndex( blocks.back() ) );
     }
-    pool.free( listBlock[1] );
-    pool.free( listBlock[9] );
-    pool.free( listBlock[6] );
+    pool.free( blocks[1] );
+    pool.free( blocks[9] );
+    pool.free( blocks[6] );
 
-    SW_EXPECT_EQUAL( listBlock[1], pool.allocate() );
-    SW_EXPECT_EQUAL( listBlock[6], pool.allocate() );
-    SW_EXPECT_EQUAL( listBlock[9], pool.allocate() );
+    SW_EXPECT_EQUAL( blocks[1], pool.allocate() );
+    SW_EXPECT_EQUAL( blocks[6], pool.allocate() );
+    SW_EXPECT_EQUAL( blocks[9], pool.allocate() );
 }
 
 /**
@@ -283,18 +283,18 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
     // 일부러 16 의 배수가 아닌 크기를 준다 — 올림이 도는지 같이 본다.
     sw::PoolAllocator pool{ 20, sw::MemoryTag::EngineMisc, 8 };
 
-    sw::vector<void*> listBlock;
+    sw::vector<void*> blocks;
     for ( uint32 index = 0; index < 32; ++index )
     {
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
         SW_EXPECT_TRUE_MSG( ( reinterpret_cast<uintptr_t>( pBlock ) % 16u ) == 0,
                             "풀 블록이 16바이트 정렬이 아니다 — SSE 타입을 담을 수 없다" );
-        listBlock.push_back( pBlock );
+        blocks.push_back( pBlock );
     }
 
     // 돌려주고 다시 받아도 정렬은 그대로다(프리 리스트 경로).
-    for ( void* pBlock : listBlock )
+    for ( void* pBlock : blocks )
     {
         pool.free( pBlock );
     }
@@ -330,7 +330,7 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorHonoursLargerAlignment )
 {
     struct alignas( 64 ) WideBlock
     {
-        float32 _arrValue[16];
+        float32 _valueArray[16];
     };
     sw::TypedPoolAllocator<WideBlock> typedPool( sw::MemoryTag::EngineMisc, 4 );
     sw::PoolAllocator                 pool{ 40, sw::MemoryTag::EngineMisc, 4, 32 }; // 블록 크기도 정렬의 배수로 올린다
@@ -355,19 +355,19 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorRejectsPointerOffABlockBoundary )
     if constexpr ( sw::test::ScopedAssertCapture::kAssertsAreActive == false )
         return; // 가로채기가 없는 구성은 단언이 멈춘다
     sw::PoolAllocator pool{ 32, sw::MemoryTag::EngineMisc, 4 };
-    sw::vector<void*> listBlock;
+    sw::vector<void*> blocks;
     for ( uint32 index = 0; index < 9; ++index ) // 청크 셋 - 표가 정렬돼 있어야 가운데 청크도 찾는다
     {
-        listBlock.push_back( pool.allocate() );
+        blocks.push_back( pool.allocate() );
     }
     uint8 foreign[32]{};
     {
         const sw::test::ScopedAssertCapture capture;
-        pool.free( static_cast<uint8*>( listBlock[4] ) + 8 ); // 블록 가운데
+        pool.free( static_cast<uint8*>( blocks[4] ) + 8 ); // 블록 가운데
         pool.free( foreign );                                 // 어느 청크도 아니다
         SW_EXPECT_EQUAL( 2u, capture.getCount() );
     }
-    for ( void* pBlock : listBlock )
+    for ( void* pBlock : blocks )
     {
         pool.free( pBlock ); // 경계에 선 주소는 모두 받는다
     }
@@ -385,40 +385,40 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 
     constexpr uint32        kThreadCount     = 4;
     constexpr uint32        kBlocksPerThread = 200;
-    sw::vector<sw::thread> listWorker;
+    sw::vector<sw::thread> workers;
     sw::mutex               collectMutex;
-    sw::vector<void*>       listAll;
+    sw::vector<void*>       allList;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
+        workers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
         {
-            sw::vector<void*> listLocal;
+            sw::vector<void*> localList;
             for ( uint32 index = 0; index < kBlocksPerThread; ++index )
             {
-                listLocal.push_back( pool.allocate() );
+                localList.push_back( pool.allocate() );
             }
 
             sw::ScopedLock<sw::mutex> lock{ collectMutex };
-            for ( void* pBlock : listLocal )
+            for ( void* pBlock : localList )
             {
-                listAll.push_back( pBlock );
+                allList.push_back( pBlock );
             }
         } );
     }
-    for ( sw::thread& worker : listWorker )
+    for ( sw::thread& worker : workers )
     {
         worker.join();
     }
 
-    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kBlocksPerThread ), listAll.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kBlocksPerThread ), allList.size() );
 
     // 같은 주소를 두 번 내줬으면 두 소유자가 같은 메모리를 쓴다.
-    sw::VectorUtil::sort( listAll );
+    sw::VectorUtil::sort( allList );
     uint32 duplicateCount = 0;
-    for ( size_t index = 1; index < listAll.size(); ++index )
+    for ( size_t index = 1; index < allList.size(); ++index )
     {
-        if ( listAll[index] == listAll[index - 1] )
+        if ( allList[index] == allList[index - 1] )
             ++duplicateCount;
     }
     SW_EXPECT_TRUE_MSG( duplicateCount == 0, "풀이 같은 블록을 두 번 내줬다" );
@@ -436,55 +436,55 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
     constexpr uint32        kThreadCount = 4;
     constexpr uint32        kRoundCount  = 2000;
     constexpr uint32        kHeldCount   = 8;
-    sw::vector<sw::thread> listWorker;
+    sw::vector<sw::thread> workers;
     sw::atomic<uint32>      failureCount{ 0 };
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&pool, &failureCount, threadIndex]()
+        workers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&pool, &failureCount, threadIndex]()
         {
-            void* arrHeld[kHeldCount] = {};
+            void* heldArray[kHeldCount] = {};
             for ( uint32 round = 0; round < kRoundCount; ++round )
             {
                 const uint32 slot = round % kHeldCount;
-                if ( arrHeld[slot] != nullptr )
+                if ( heldArray[slot] != nullptr )
                 {
                     // 받은 동안 다른 스레드가 같은 블록을 받았으면 써 둔 표시가 바뀐다.
-                    if ( *static_cast<uint32*>( arrHeld[slot] ) != threadIndex )
+                    if ( *static_cast<uint32*>( heldArray[slot] ) != threadIndex )
                         failureCount.fetch_add( 1, std::memory_order_relaxed );
-                    pool.free( arrHeld[slot] );
+                    pool.free( heldArray[slot] );
                 }
-                arrHeld[slot] = pool.allocate();
-                if ( arrHeld[slot] == nullptr )
+                heldArray[slot] = pool.allocate();
+                if ( heldArray[slot] == nullptr )
                 {
                     failureCount.fetch_add( 1, std::memory_order_relaxed );
                     continue;
                 }
-                *static_cast<uint32*>( arrHeld[slot] ) = threadIndex;
+                *static_cast<uint32*>( heldArray[slot] ) = threadIndex;
             }
-            for ( void* pBlock : arrHeld )
+            for ( void* pBlock : heldArray )
             {
                 pool.free( pBlock );
             }
         } );
     }
-    for ( sw::thread& worker : listWorker )
+    for ( sw::thread& worker : workers )
     {
         worker.join();
     }
     SW_EXPECT_EQUAL( 0u, failureCount.load() );
 
     // 모두 반납했다 — 다시 받는 블록끼리 겹치지 않아야 한다.
-    sw::vector<void*> listAll;
+    sw::vector<void*> allList;
     for ( uint32 index = 0; index < kThreadCount * kHeldCount; ++index )
     {
-        listAll.push_back( pool.allocate() );
+        allList.push_back( pool.allocate() );
     }
-    sw::VectorUtil::sort( listAll );
+    sw::VectorUtil::sort( allList );
     uint32 duplicateCount = 0;
-    for ( size_t index = 1; index < listAll.size(); ++index )
+    for ( size_t index = 1; index < allList.size(); ++index )
     {
-        if ( listAll[index] == listAll[index - 1] )
+        if ( allList[index] == allList[index - 1] )
             ++duplicateCount;
     }
     SW_EXPECT_TRUE_MSG( duplicateCount == 0, "섞어 넣은 뒤 자유 목록이 같은 블록을 두 번 내줬다" );
@@ -551,26 +551,26 @@ SW_TEST_CASE( MemoryTest, AllocatorRejectsElementCountThatOverflows )
     SW_EXPECT_TRUE_MSG( bThrew, "곱이 뒤집히는 개수에 블록을 내줬습니다 — 호출부가 그 밖으로 나갑니다" );
 
     // vector 가 말하는 한계와 실제로 같은 자리인지 못박는다.
-    sw::vector<int64> listValue;
-    SW_EXPECT_EQUAL( ~size_t( 0 ) / sizeof( int64 ), listValue.max_size() );
+    sw::vector<int64> values;
+    SW_EXPECT_EQUAL( ~size_t( 0 ) / sizeof( int64 ), values.max_size() );
 
     bool bReserveThrew = false;
     try
     {
-        listValue.reserve( overflowingCount );
+        values.reserve( overflowingCount );
     }
     catch ( const std::bad_alloc& )
     {
         bReserveThrew = true;
     }
     SW_EXPECT_TRUE_MSG( bReserveThrew, "vector 가 max_size 를 넘는 reserve 를 받아들였습니다" );
-    SW_EXPECT_TRUE( listValue.empty() );
+    SW_EXPECT_TRUE( values.empty() );
 
     // 평범한 크기는 그대로 된다 — "다 막는다" 로 굳지 않는다.
-    listValue.reserve( 16 );
-    listValue.push_back( 42 );
-    SW_EXPECT_EQUAL( size_t( 1 ), listValue.size() );
-    SW_EXPECT_EQUAL( int64( 42 ), listValue[0] );
+    values.reserve( 16 );
+    values.push_back( 42 );
+    SW_EXPECT_EQUAL( size_t( 1 ), values.size() );
+    SW_EXPECT_EQUAL( int64( 42 ), values[0] );
 }
 
 /**
@@ -589,30 +589,30 @@ SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
     constexpr uint32  kBlockCount = 16;
     sw::PoolAllocator pool{ 64, sw::MemoryTag::EngineMisc, kBlockCount };
 
-    sw::vector<void*> listBlock;
-    listBlock.reserve( kBlockCount );
+    sw::vector<void*> blocks;
+    blocks.reserve( kBlockCount );
     for ( uint32 index = 0; index < kBlockCount; ++index )
     {
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
-        listBlock.push_back( pBlock );
+        blocks.push_back( pBlock );
     }
 
-    for ( void* pBlock : listBlock )
+    for ( void* pBlock : blocks )
     {
         pool.free( pBlock );
     }
 
-    sw::unordered_set<void*> uniqueFresh;
+    sw::unordered_set<void*> freshSet;
     for ( uint32 index = 0; index < kBlockCount; ++index )
     {
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
-        uniqueFresh.insert( pBlock );
+        freshSet.insert( pBlock );
     }
 
     // 고리가 생겼으면 여기가 1 이 된다.
-    SW_EXPECT_EQUAL( size_t( kBlockCount ), uniqueFresh.size() );
+    SW_EXPECT_EQUAL( size_t( kBlockCount ), freshSet.size() );
 }
 
 namespace
@@ -624,7 +624,7 @@ namespace
 
     struct alignas( 16 ) SixteenAlignedInternal
     {
-        float32 _arrValue[4]{ 1.f, 2.f, 3.f, 4.f };
+        float32 _valueArray[4]{ 1.f, 2.f, 3.f, 4.f };
     };
 
     /**
@@ -680,9 +680,9 @@ SW_TEST_CASE( MemoryTest, MakeUniqueHonoursOverAlignmentAndFreesWithTheSameHeap 
     }
 
     // 컨테이너(`sw::Allocator`)도 원소 정렬을 지킨다.
-    sw::vector<CacheLineAlignedInternal> listLine;
-    listLine.resize( 5 );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( listLine.data() ) % 64 ) );
+    sw::vector<CacheLineAlignedInternal> lines;
+    lines.resize( 5 );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( lines.data() ) % 64 ) );
 }
 
 namespace
@@ -726,20 +726,20 @@ SW_TEST_CASE( MemoryTest, OverAlignedDerivedFreesThroughBaseOwner )
  */
 SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
 {
-    sw::FixedCountArray<CacheLineAlignedInternal, 5> arrAligned = sw::makeFixedCountArray<CacheLineAlignedInternal, 5>();
-    SW_REQUIRE_NOT_NULL( arrAligned.get() );
+    sw::FixedCountArray<CacheLineAlignedInternal, 5> alignedArray = sw::makeFixedCountArray<CacheLineAlignedInternal, 5>();
+    SW_REQUIRE_NOT_NULL( alignedArray.get() );
     for ( uint32 index = 0; index < 5; ++index )
     {
-        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( arrAligned.get() + index ) % 64 ) );
-        SW_EXPECT_EQUAL( 7u, static_cast<uint32>( arrAligned.get()[index]._value ) );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( alignedArray.get() + index ) % 64 ) );
+        SW_EXPECT_EQUAL( 7u, static_cast<uint32>( alignedArray.get()[index]._value ) );
     }
-    arrAligned.reset();
+    alignedArray.reset();
 
-    sw::unique_ptr<uint64[]> arrWord = sw::make_unique<uint64[]>( 33 );
-    SW_REQUIRE_NOT_NULL( arrWord.get() );
+    sw::unique_ptr<uint64[]> words = sw::make_unique<uint64[]>( 33 );
+    SW_REQUIRE_NOT_NULL( words.get() );
     for ( uint32 index = 0; index < 33; ++index )
     {
-        SW_EXPECT_EQUAL( 0ull, arrWord[index] );
+        SW_EXPECT_EQUAL( 0ull, words[index] );
     }
 }
 
@@ -1002,17 +1002,17 @@ SW_TEST_CASE( MemoryTest, SharedPointerReleasesOnceAcrossThreads )
     {
         sw::shared_ptr<SmartProbeInternal>     object = sw::make_shared<SmartProbeInternal>( &destroyCount );
         const sw::weak_ptr<SmartProbeInternal> weak   = object;
-        sw::vector<sw::thread>                listWorker;
+        sw::vector<sw::thread>                workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [pHeld = object, weak]() mutable
+            workers.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [pHeld = object, weak]() mutable
             {
                 pHeld.reset();
                 const sw::shared_ptr<SmartProbeInternal> pLocked = weak.lock(); // 마지막 해제와 겹친다
             } );
         }
         object.reset();
-        for ( sw::thread& worker : listWorker )
+        for ( sw::thread& worker : workers )
         {
             worker.join();
         }

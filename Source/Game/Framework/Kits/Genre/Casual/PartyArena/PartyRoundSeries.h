@@ -46,7 +46,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _winScore{ 1 };
         PROPERTY( Name = "placementPoints" )
-        vector<int32> _listPlacementPoint{}; ///< 비면 기본 설정의 순위 점수
+        vector<int32> _placementPoints{}; ///< 비면 기본 설정의 순위 점수
     };
 
     /**
@@ -62,16 +62,16 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.partyrounds.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "partyrounds";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<PartyRoundSeries>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".partyrounds.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `PartyRoundSeries.cpp` 의 줄이 로더를 더한다). 팩의 `*.partyrounds.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         PartyRoundSeries();
 
-        const vector<PartyRoundDef>& getRounds() const { return _listRound; }
+        const vector<PartyRoundDef>& getRounds() const { return _rounds; }
         /** @brief 진행이 기반 `RoundSeries` 에 넘길 순위 점수([0] 이 1위, 목록보다 낮은 순위는 0점) · 우승 점수 · 동점 규칙입니다. */
         const RoundSeriesRules& getSettings() const { return _seriesSettings; }
         int32                   getWinScore() const { return _seriesSettings._winScore; }
@@ -81,7 +81,7 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
 
     private:
-        vector<PartyRoundDef> _listRound;
+        vector<PartyRoundDef> _rounds;
         RoundSeriesRules      _seriesSettings;
     };
 

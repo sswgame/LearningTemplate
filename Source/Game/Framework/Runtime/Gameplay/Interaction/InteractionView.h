@@ -40,7 +40,7 @@ namespace sw
          *        그 씬의 물리(`ScenePhysicsRaycastQuery::hasLineOfSight`)로 검사합니다.
          * @details 시야 질의는 거리와 각을 통과한 후보에만 가까운 순으로 한다. 광선 검사가 비싸기 때문이다. 고를 후보가 없으면 비어 있다.
          */
-        static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene );
+        static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& candidates, const GameObjectManager* pLineOfSightScene );
     };
 
     /** @brief 후보 하나입니다. */
@@ -69,8 +69,8 @@ namespace sw
             candidate._objectID             = objectID;
             candidate._maxDistance          = reach;
             candidate._bRequiresLineOfSight = SW_FALSE;
-            _listItem.push_back( &item );
-            _listCandidate.push_back( candidate );
+            _itemList.push_back( &item );
+            _candidates.push_back( candidate );
         }
 
         /** @brief 닿는 항목 중 가장 가까운 것입니다. 없으면 nullptr 입니다. */
@@ -78,12 +78,12 @@ namespace sw
         {
             InteractionView viewer;
             viewer._position           = viewerPosition;
-            const optional<int32> pick = InteractionView::selectBest( viewer, _listCandidate, nullptr );
-            return pick.has_value() ? _listItem[static_cast<size_t>( *pick )] : nullptr;
+            const optional<int32> pick = InteractionView::selectBest( viewer, _candidates, nullptr );
+            return pick.has_value() ? _itemList[static_cast<size_t>( *pick )] : nullptr;
         }
 
     private:
-        vector<T*>                   _listItem;
-        vector<InteractionCandidate> _listCandidate;
+        vector<T*>                   _itemList;
+        vector<InteractionCandidate> _candidates;
     };
 } // namespace sw

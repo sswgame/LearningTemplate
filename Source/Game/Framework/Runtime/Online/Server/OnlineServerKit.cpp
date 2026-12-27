@@ -19,10 +19,10 @@ namespace sw
     }
 
     expected<void> IOnlineServerKit::exposeImplementation( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, uint64 typeHash,
-                                                           span<const utf8* const> listProviderKit, void* pObject )
+                                                           span<const utf8* const> providerKits, void* pObject )
     {
         const utf8* pProviderKit = nullptr;
-        for ( const utf8* pListed : listProviderKit )
+        for ( const utf8* pListed : providerKits )
         {
             if ( string_view( pListed ) == entry._name )
                 pProviderKit = pListed;
@@ -30,12 +30,12 @@ namespace sw
         // 제공 키트 목록이 받는 쪽의 의존 순서를 정한다 — 목록 밖 키트가 걸면 받는 쪽보다 늦게 서서 빠질 수 있다.
         if ( pProviderKit == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "the kit exposes an implementation of an interface whose provider kit list does not name it", entry._name } );
-        for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
+        for ( const OnlineServerKitContext::Implementation& implementation : context._implementations )
         {
             if ( implementation._typeHash == typeHash && implementation._pProviderKit == pProviderKit )
                 return unexpected( Error{ ErrorType::AlreadyExists, "the kit already exposes an implementation of the interface", entry._name } );
         }
-        context._listImplementation.push_back( OnlineServerKitContext::Implementation{ typeHash, pObject, pProviderKit } );
+        context._implementations.push_back( OnlineServerKitContext::Implementation{ typeHash, pObject, pProviderKit } );
         return {};
     }
 
@@ -44,7 +44,7 @@ namespace sw
         config.applySweepLimits( rule );
         if ( rule._table.empty() || rule.isSchedulable() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the TTL rule needs a table, a positive expire-after (days in the kit config), a time reader or a TTL index, and sweep limits", entry._name } );
-        for ( const ServiceTTLRule& other : context._listTTLRule )
+        for ( const ServiceTTLRule& other : context._ttlRules )
         {
             if ( other._table == rule._table && other._keyPrefix == rule._keyPrefix )
             {
@@ -53,7 +53,7 @@ namespace sw
                 return unexpected( error );
             }
         }
-        context._listTTLRule.push_back( std::move( rule ) );
+        context._ttlRules.push_back( std::move( rule ) );
         return {};
     }
 
@@ -61,7 +61,7 @@ namespace sw
     {
         if ( config._expireAfterDays == 0 )
             return {};
-        for ( const ServiceTTLRule& other : context._listTTLRule )
+        for ( const ServiceTTLRule& other : context._ttlRules )
         {
             const bool bSameRule = other._table == rule._table && other._keyPrefix == rule._keyPrefix && other._expireAfter == rule._expireAfter;
             if ( bSameRule )

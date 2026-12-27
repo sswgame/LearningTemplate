@@ -53,10 +53,10 @@ namespace sw::test
          */
         void clearTestState()
         {
-            while ( _listState.empty() == false )
+            while ( _states.empty() == false )
             {
-                shared_ptr<void> pState = std::move( _listState.back()._pState );
-                _listState.pop_back();
+                shared_ptr<void> pState = std::move( _states.back()._pState );
+                _states.pop_back();
                 pState.reset();
             }
         }
@@ -72,7 +72,7 @@ namespace sw::test
             if ( pFound != nullptr )
                 return *pFound;
             shared_ptr<T> pState = make_shared<T>();
-            _listState.push_back( StateSlot{ Hash::computeTypeKey<T>(), pState } );
+            _states.push_back( StateSlot{ Hash::computeTypeKey<T>(), pState } );
             return *pState;
         }
 
@@ -81,7 +81,7 @@ namespace sw::test
         T* findTestState()
         {
             const uint64 typeHash = Hash::computeTypeKey<T>();
-            for ( const StateSlot& slot : _listState )
+            for ( const StateSlot& slot : _states )
             {
                 if ( slot._typeHash == typeHash )
                     return static_cast<T*>( slot._pState.get() );
@@ -96,7 +96,7 @@ namespace sw::test
             shared_ptr<void> _pState;
         };
 
-        vector<StateSlot> _listState;
+        vector<StateSlot> _states;
         source_location    _location;
         uint32            _stepIndex;
     };

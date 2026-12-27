@@ -77,11 +77,11 @@ namespace
     struct MetroidvaniaMapTestUtil
     {
         /** @brief `MetroidvaniaMapState::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
-        static void writeListBytes( sw::Archive& outArchive, const sw::MetroidvaniaMapState& state, const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite,
-                                    const sw::vector<sw::hashed_string>& listPickup, const sw::vector<sw::hashed_string>& listMapArea )
+        static void writeListBytes( sw::Archive& outArchive, const sw::MetroidvaniaMapState& state, const sw::vector<sw::hashed_string>& regions, const sw::vector<sw::hashed_string>& sites,
+                                    const sw::vector<sw::hashed_string>& pickups, const sw::vector<sw::hashed_string>& mapAreas )
         {
             sw::StateBytesTestUtil::appendHeader( outArchive, state );
-            for ( const sw::vector<sw::hashed_string>* pList : { &listRegion, &listSite, &listPickup, &listMapArea } )
+            for ( const sw::vector<sw::hashed_string>* pList : { &regions, &sites, &pickups, &mapAreas } )
             {
                 outArchive << static_cast<uint32>( pList->size() );
                 for ( const sw::hashed_string& name : *pList )
@@ -150,21 +150,21 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kCurrency, 40 );
 
-    sw::vector<const sw::MetroidvaniaPickupDef*> listMarker;
-    listMarker.push_back( nullptr );
-    bench._map.collectItemMarkers( listMarker );
-    SW_EXPECT_TRUE( listMarker.empty() ); // 지도 없음
+    sw::vector<const sw::MetroidvaniaPickupDef*> markers;
+    markers.push_back( nullptr );
+    bench._map.collectItemMarkers( markers );
+    SW_EXPECT_TRUE( markers.empty() ); // 지도 없음
 
     SW_REQUIRE_TRUE( bench._map.buyRegionMap( kCrossroads, bench._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
-    bench._map.collectItemMarkers( listMarker );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listMarker.size() );
-    SW_EXPECT_EQUAL( kMask, listMarker[0]->_id );
-    SW_EXPECT_EQUAL( kVessel, listMarker[1]->_id );
+    bench._map.collectItemMarkers( markers );
+    SW_REQUIRE_EQUAL( size_t( 2 ), markers.size() );
+    SW_EXPECT_EQUAL( kMask, markers[0]->_id );
+    SW_EXPECT_EQUAL( kVessel, markers[1]->_id );
 
     SW_REQUIRE_TRUE( bench._map.enterArea( kCaveArea ) ); // 가 본 방은 표시하지 않는다
-    bench._map.collectItemMarkers( listMarker );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listMarker.size() );
-    SW_EXPECT_EQUAL( kVessel, listMarker[0]->_id );
+    bench._map.collectItemMarkers( markers );
+    SW_REQUIRE_EQUAL( size_t( 1 ), markers.size() );
+    SW_EXPECT_EQUAL( kVessel, markers[0]->_id );
 
     const sw::MetroidvaniaPickupDef* pPickup = bench._map.collectPickup( kVessel );
     SW_REQUIRE_NOT_NULL( pPickup );
@@ -172,8 +172,8 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
     SW_EXPECT_TRUE( bench._map.collectPickup( kVessel ) == nullptr );
     SW_EXPECT_TRUE( bench._map.collectPickup( sw::hashed_string( "ghost" ) ) == nullptr );
     SW_EXPECT_TRUE( bench._map.isCollected( kVessel ) );
-    bench._map.collectItemMarkers( listMarker );
-    SW_EXPECT_TRUE( listMarker.empty() );
+    bench._map.collectItemMarkers( markers );
+    SW_EXPECT_TRUE( markers.empty() );
 }
 
 /**
@@ -247,11 +247,11 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     MapFixture restored;
     SW_REQUIRE_TRUE( restored.setUp() );
     SW_REQUIRE_NOT_NULL( restored._map.collectPickup( kVessel ) );
-    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup,
-                                             const sw::vector<sw::hashed_string>& listMapArea )
+    const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& regions, const sw::vector<sw::hashed_string>& sites, const sw::vector<sw::hashed_string>& pickups,
+                                             const sw::vector<sw::hashed_string>& mapAreas )
     {
         sw::Archive bytes;
-        MetroidvaniaMapTestUtil::writeListBytes( bytes, restored._map, listRegion, listSite, listPickup, listMapArea );
+        MetroidvaniaMapTestUtil::writeListBytes( bytes, restored._map, regions, sites, pickups, mapAreas );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored._map.readState( reading ) );
         SW_EXPECT_TRUE( restored._map.isCollected( kVessel ) );

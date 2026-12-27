@@ -126,20 +126,20 @@ namespace sw
          *        시뮬레이션이 같은 목록으로 자기 범위를 얻습니다(`prepareFrame`) — 두 곳이 같은 입력에 이 함수 하나를 부르므로 범위가 어긋나지 않습니다.
          * @details 순서는 GPU 배치(목록 순서), 그 뒤 GPU 메시 방출기입니다. 상한(`GPULightBuffer::kMaxGPULight`)에 들지 않는 방출기는 라이트가 없습니다(`_overflowEmitterCount`, 부르는 쪽이 알린다).
          *          그릴 수 없는 방출기(요청이 비었다 · 메시 인스턴스 칸이 없다)는 슬롯을 받지 않는다 — 받으면 디스패치되지 않아 죽은 슬롯으로 남는다.
-         * @param outListRange 지우고 채웁니다. 크기는 배치 수 + 메시 방출기 수이고, 번호는 배치가 `batchIndex`, 메시 방출기가 `listBatch.size() + meshIndex` 입니다.
+         * @param outRanges 지우고 채웁니다. 크기는 배치 수 + 메시 방출기 수이고, 번호는 배치가 `batchIndex`, 메시 방출기가 `batches.size() + meshIndex` 입니다.
          */
-        static VFXGPULightAssignment assignLightRanges( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
-                                                        vector<VFXGPULightRange>& outListRange );
+        static VFXGPULightAssignment assignLightRanges( const vector<GPUParticleBatch>& batches, const vector<GPUVFXMeshEmitter>& meshEmitters,
+                                                        vector<VFXGPULightRange>& outRanges );
 
         /** @brief 비 가림 맵을 읽는 방출기(`VFXCollisionMethod::RainOcclusion`)가 있으면 true 입니다 — 렌더러가 맵을 그릴지 정합니다. */
-        [[nodiscard]] static bool usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
+        [[nodiscard]] static bool usesRainOcclusion( const vector<GPUParticleBatch>& batches, const vector<GPUVFXMeshEmitter>& meshEmitters );
         /**
          * @brief 이번 프레임의 GPU 배치 · GPU 메시 방출기마다 상태를 갖추고 매개변수를 올립니다. 기록 시작 전에(GPUScene 을 올린 뒤) 부릅니다.
          * @details PSO 가 없으면 한 번 오류를 남기고 그 방출기를 그리지 않는다 — CPU 로 바꿔 그리지 않는다(대상은 데이터가 정했다).
          *          파티클 라이트가 있는 방출기는 밀린 단계가 없어도 매 프레임 디스패치한다 — 라이트 구간의 위치(CPU 라이트 수)와 월드 변환이 프레임마다 바뀌므로 다시 쓴다.
          */
-        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
-                           vector_reference<const VFXGPUParticleSortJob> listSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
+        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& batches, const vector<GPUVFXMeshEmitter>& meshEmitters,
+                           vector_reference<const VFXGPUParticleSortJob> sortJobs, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
         /**
          * @brief 이번 프레임 디스패치가 쓰고 읽는 방출기 버퍼를 프레임 그래프 표 @p table 에 등록합니다(`prepareFrame` 뒤, 프레임 그래프 앞 — `FramePassRecorder::beginFrame`).
          * @details 시뮬레이션하는 방출기는 `ParticleState` · `Particles` · `ParticleArgs`(칸 = 시뮬레이션 디스패치 번호), 시뮬레이션하지 않고 정렬 · 메시 쓰기만 읽는 방출기는
@@ -151,7 +151,7 @@ namespace sw
         /** @brief 이번 프레임 시뮬레이션이 라이트 버퍼 GPU 구간에 쓰는지입니다 — 그때만 `LightBuffer` 를 등록한다(쓰지 않는 프레임에 UAV 로 오가지 않게). */
         bool writesParticleLights() const;
         /** @brief 이번 프레임 메시 입자가 인스턴스 칸에 쓰는지입니다 — 그때만 `InstanceBuffer` 를 등록한다. */
-        bool writesMeshInstances() const { return _listMeshDispatch.empty() == false; }
+        bool writesMeshInstances() const { return _meshDispatches.empty() == false; }
         /**
          * @brief 프레임 패스 `VFXSimulation` — 방출기마다 시뮬레이션 디스패치를 기록합니다(`prepareFrame` 뒤, 정렬 · 메시 쓰기 · 인스턴스 애니메이션 · 컬링 앞).
          * @details 전이는 그래프 레벨 콜백이 냈다. 다중 그룹 패스 사이 · 라이트를 쓰는 방출기 사이는 선언한 UAV 핸들의 `uavBarrier` 다. 선언 · 등록이 없는 방출기는 건너뛴다(오류는 문맥이 남겼다).
@@ -169,7 +169,7 @@ namespace sw
         /** @brief GPU 순서 버퍼(정렬 일이 쓴 입자 번호)의 SRV 입니다. 이번 프레임에 정렬 일이 없으면 무효일 수 있습니다. */
         RHIBufferSRVIndex getOrderSRV() const { return _orderBuffer._srv; }
         /** @brief 배치 @p batchIndex 의 정렬 일이 이번 프레임에 모두 기록됩니다 — 아니면 그리기는 순서 없이 그린다(옛 순서 칸을 읽지 않는다). */
-        bool isBatchSorted( uint32 batchIndex ) const { return batchIndex < _listBatchSorted.size() && _listBatchSorted[batchIndex] != SW_FALSE; }
+        bool isBatchSorted( uint32 batchIndex ) const { return batchIndex < _batchSortedList.size() && _batchSortedList[batchIndex] != SW_FALSE; }
         /** @brief 배치 @p batchIndex(`prepareFrame` 에 넘긴 목록의 번호)를 그릴 자원입니다. GPU 배치가 아니거나 준비하지 못했으면 nullptr 입니다. */
         const DrawSource* findDrawSource( uint32 batchIndex ) const;
         /** @brief 모든 상태를 놓습니다(디바이스가 없으면 핸들만 잊습니다). */
@@ -180,8 +180,8 @@ namespace sw
          * @details 그리지 않고 진행한 프레임(`FrameSkipSubsystem`) 뒤에 따라잡는 중이면 0 이 아니다 — 캡처 준비가 이것이 0 이 될 때까지 기다린다.
          */
         uint64 getPendingStepCount() const { return _pendingStepCount; }
-        /** @brief 이번 프레임에 인스턴스 칸을 쓰는 GPU 메시 방출기마다 되읽기 출처를 @p outListSource 에 채웁니다(앞의 내용은 지운다). 실린 칸이 없는 방출기는 넣지 않는다. */
-        void collectMeshProbeSources( vector<MeshProbeSource>& outListSource ) const;
+        /** @brief 이번 프레임에 인스턴스 칸을 쓰는 GPU 메시 방출기마다 되읽기 출처를 @p outSources 에 채웁니다(앞의 내용은 지운다). 실린 칸이 없는 방출기는 넣지 않는다. */
+        void collectMeshProbeSources( vector<MeshProbeSource>& outSources ) const;
 
     private:
         /** @brief 재생 한 번의 GPU 상태입니다. */
@@ -207,7 +207,7 @@ namespace sw
         /** @brief 이번 프레임의 시뮬레이션 디스패치 하나입니다. */
         struct Dispatch
         {
-            const EmitterState* _pState{ nullptr }; ///< 이번 프레임 안에서만 빌린다(`_mapState` 가 소유)
+            const EmitterState* _pState{ nullptr }; ///< 이번 프레임 안에서만 빌린다(`_stateMap` 가 소유)
             uint32              _paramRow{ 0 };
             bool                _bLights{ false }; ///< 파티클 라이트를 GPU 구간에 쓴다(u3 에 라이트 버퍼를 건다)
             bool                _bReset{ false };  ///< 재생 시작(다중 그룹 경로가 시작 패스를 돈다)
@@ -239,18 +239,18 @@ namespace sw
         /** @brief 정렬 · 메시 쓰기가 선언한 @p state 의 렌더 입력 · 인자 읽기가 있으면 true 입니다(시뮬레이션 여부로 표 이름을 고른다). */
         static bool hasDeclaredReads( const RenderGraphPassContext& context, const EmitterState& state );
 
-        /** @brief 파티클 라이트 범위를 렌더러가 구간 크기를 정할 때와 같은 함수로 구해 `_listLightRange` 에 담습니다(어긋나면 비웁니다). */
-        void assignParticleLights( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
+        /** @brief 파티클 라이트 범위를 렌더러가 구간 크기를 정할 때와 같은 함수로 구해 `_lightRanges` 에 담습니다(어긋나면 비웁니다). */
+        void assignParticleLights( const vector<GPUParticleBatch>& batches, const vector<GPUVFXMeshEmitter>& meshEmitters );
         /** @brief 파티클 배치마다 방출기 상태를 갖추고 시뮬레이션을 더합니다. */
-        void prepareParticleEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch );
+        void prepareParticleEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& batches );
         /** @brief 메시 방출기마다 방출기 상태를 갖추고 시뮬레이션과 메시 인스턴스 쓰기를 더합니다. */
-        void prepareMeshEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
+        void prepareMeshEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& batches, const vector<GPUVFXMeshEmitter>& meshEmitters );
         /** @brief 정렬 일마다 매개변수를 붙이고 GPU 순서 버퍼를 갖춥니다. 일이 기록되지 않는 배치는 순서 없이 그린다(`isBatchSorted`). */
-        void prepareParticleSortJobs( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, vector_reference<const VFXGPUParticleSortJob> listSortJob, uint32 gpuOrderCount );
+        void prepareParticleSortJobs( IRHIDevice& device, const vector<GPUParticleBatch>& batches, vector_reference<const VFXGPUParticleSortJob> sortJobs, uint32 gpuOrderCount );
         /** @brief 이번 프레임에 없고 재생 토큰이 끝난 재생(다시 재생 · 컴포넌트 제거)의 GPU 버퍼를 놓습니다. */
         void releaseStaleEmitters( IRHIDevice& device );
         /** @brief 모은 매개변수 단어를 버퍼에 올립니다. 버퍼를 잡지 못하면 이번 프레임의 디스패치를 모두 비웁니다. */
-        void uploadParamBuffer( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch );
+        void uploadParamBuffer( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& batches );
         /** @brief 이번 프레임의 디스패치 · 그리기 출처 · 정렬 표를 비웁니다(매개변수를 올리지 못한 프레임 — 낡은 인자로 돌리지 않는다). */
         void discardFrameDispatches( size_t batchCount );
         /** @brief 요청의 상태를 찾거나 만들고 버퍼를 갖춥니다. 버퍼를 만들지 못했으면 오류를 남기고 nullptr 입니다. */
@@ -259,22 +259,22 @@ namespace sw
         void appendSimulation( EmitterState& state, const VFXGPUEmitterRequest& request, const float4x4& world, bool bRibbon, const VFXGPULightRange& lightRange );
         /** @brief @p collision 의 방법이 견주는 깊이입니다 — 비 가림 맵이면 맵, 그 밖은 장면 깊이입니다. */
         const VFXDepthHistoryInput& getCollisionDepth( const VFXCollisionDef& collision ) const;
-        /** @brief @p state 의 이번 프레임 매개변수 구간을 `_listParamWord` 끝에 붙이고 디스패치할 단계 수를 돌려줍니다. */
+        /** @brief @p state 의 이번 프레임 매개변수 구간을 `_paramWords` 끝에 붙이고 디스패치할 단계 수를 돌려줍니다. */
         uint32 appendParams( EmitterState& state, const VFXGPUEmitterRequest& request, const float4x4& world, bool bRibbon, const VFXGPULightRange& lightRange );
         /** @brief 메시 방출기 @p emitter 의 인스턴스 쓰기 구간을 붙입니다. */
         void appendMeshInstance( const EmitterState& state, const GPUVFXMeshEmitter& emitter );
 
     private:
-        unordered_map<uint64, unique_ptr<EmitterState>> _mapState;
-        vector<Dispatch>                                _listDispatch;
-        vector<MeshDispatch>                            _listMeshDispatch;
-        vector<const DrawSource*>                       _listBatchDrawSource; ///< 배치마다(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
-        vector<uint32>                                  _listParamWord;       ///< 매개변수 행(uint4)을 단어로 이어 붙인 사본
-        vector<SortDispatch>                            _listSortDispatch;
-        vector<EmitterState*>                           _listBatchState;   ///< 배치마다의 상태(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
-        vector<uint8>                                   _listBatchSorted;  ///< 배치마다 정렬 일이 모두 기록되면 SW_TRUE(`isBatchSorted`)
-        vector<uint8>                                   _listBatchMissing; ///< `prepareParticleSortJobs` 의 임시 표 — 일이 하나라도 빠진 배치
-        vector<VFXGPULightRange>                        _listLightRange;   ///< 이번 프레임의 방출기별 파티클 라이트 슬롯 범위(`assignLightRanges`)
+        unordered_map<uint64, unique_ptr<EmitterState>> _stateMap;
+        vector<Dispatch>                                _dispatches;
+        vector<MeshDispatch>                            _meshDispatches;
+        vector<const DrawSource*>                       _batchDrawSources; ///< 배치마다(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
+        vector<uint32>                                  _paramWords;       ///< 매개변수 행(uint4)을 단어로 이어 붙인 사본
+        vector<SortDispatch>                            _sortDispatches;
+        vector<EmitterState*>                           _batchStates;      ///< 배치마다의 상태(GPU 배치가 아니면 nullptr) — 이번 프레임 안에서만 쓴다
+        vector<uint8>                                   _batchSortedList;  ///< 배치마다 정렬 일이 모두 기록되면 SW_TRUE(`isBatchSorted`)
+        vector<uint8>                                   _batchMissingList; ///< `prepareParticleSortJobs` 의 임시 표 — 일이 하나라도 빠진 배치
+        vector<VFXGPULightRange>                        _lightRanges;      ///< 이번 프레임의 방출기별 파티클 라이트 슬롯 범위(`assignLightRanges`)
         VFXSimulationFrameInput                         _frameInput;       ///< 이번 프레임 입력(기록이 깊이 히스토리 · 인스턴스 버퍼 · 라이트 버퍼를 건다)
         RHIStructuredBuffer                             _paramBuffer;
         RHIStructuredBuffer                             _orderBuffer;      ///< GPU 방출기 정렬 결과(입자 번호, uint32 — SRV + UAV). 구간은 정렬 일마다 게임 스레드가 잡았다

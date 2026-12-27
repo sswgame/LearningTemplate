@@ -86,16 +86,16 @@ namespace sw
                 GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
-                vector<float4> listSphere;
+                vector<float4> spheres;
                 for ( const MeshComponent* pMesh : pManager->getPrimitiveRegistry().getAll() )
                 {
                     float3  center{};
                     float32 radius = 0.0f;
                     if ( pMesh != nullptr && pMesh->getWorldBounds( center, radius ) )
-                        listSphere.push_back( float4{ center._x, center._y, center._z, radius } );
+                        spheres.push_back( float4{ center._x, center._y, center._z, radius } );
                 }
-                const uint32 occludedCount = OcclusionTileStats::countOccludedSpheres( *pSnapshot, vector_reference<const float4>( listSphere ) );
-                writer.addLineFormat( "occluded", "%# / %# primitives", occludedCount, static_cast<uint32>( listSphere.size() ) );
+                const uint32 occludedCount = OcclusionTileStats::countOccludedSpheres( *pSnapshot, vector_reference<const float4>( spheres ) );
+                writer.addLineFormat( "occluded", "%# / %# primitives", occludedCount, static_cast<uint32>( spheres.size() ) );
             }
 
             static void writeStreaming( DebugHUDSectionWriter& writer )
@@ -126,14 +126,14 @@ namespace sw
                 }
                 writer.addLine( "stop pass", settings._stopPass.empty() ? string_view{ "(whole frame)" } : string_view{ settings._stopPass }, DebugHUDLineStyle::Warning );
                 writer.addLineFormat( "stop draw", "%#", settings._stopDraw );
-                vector<FrameDebugDrawEvent> listEvent;
-                pDebug->copyDrawEvents( listEvent );
+                vector<FrameDebugDrawEvent> events;
+                pDebug->copyDrawEvents( events );
                 uint32 skippedCount = 0;
-                for ( const FrameDebugDrawEvent& event : listEvent )
+                for ( const FrameDebugDrawEvent& event : events )
                 {
                     skippedCount += event._bSkipped != SW_FALSE ? 1u : 0u;
                 }
-                writer.addLineFormat( "draws", "%# drawn, %# skipped", static_cast<uint32>( listEvent.size() ) - skippedCount, skippedCount );
+                writer.addLineFormat( "draws", "%# drawn, %# skipped", static_cast<uint32>( events.size() ) - skippedCount, skippedCount );
             }
 
             /** @brief 컬링 시점(장면 · 그림자 캐스케이드 · 국소 그림자 · 비 가림)마다의 그린 수와 빠진 까닭입니다. 읽는 동안만 컬링이 세고 몇 프레임 늦게 되읽는다. */
@@ -144,12 +144,12 @@ namespace sw
                     return;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
                 renderer.requestCullReasons();
-                vector<RenderViewCullStats> listView;
-                renderer.copyViewCullStats( listView );
-                writer.addLineFormat( "views", "%#", static_cast<uint32>( listView.size() ) );
-                for ( size_t index = 0; index < writer.getShownCount( listView.size(), kMaxCullViews ); ++index )
+                vector<RenderViewCullStats> views;
+                renderer.copyViewCullStats( views );
+                writer.addLineFormat( "views", "%#", static_cast<uint32>( views.size() ) );
+                for ( size_t index = 0; index < writer.getShownCount( views.size(), kMaxCullViews ); ++index )
                 {
-                    const RenderViewCullStats&             view = listView[index];
+                    const RenderViewCullStats&             view = views[index];
                     fixed_string<constant::buffer::kMax64> label;
                     formatTruncated( label, "%# %#", getEnumName( view._type ), view._index );
                     writer.addLineFormat( label.view(), "%# drawn, %# frustum, %# occluded", view._visibleInstances, view._frustumCulled, view._occluded );
@@ -181,12 +181,12 @@ namespace sw
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )
                         writer.addLineFormat( getEnumName( type ), "%.1f MB (%#)", toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
                 }
-                vector<RHIMemoryResourceEntry> listAllocation;
-                tracker.collectResources( listAllocation );
-                VectorUtil::sort( listAllocation, Descending<&RHIMemoryResourceEntry::_bytes>{} );
-                for ( size_t index = 0; index < writer.getShownCount( listAllocation.size(), kMaxGPUAllocations ); ++index )
+                vector<RHIMemoryResourceEntry> allocations;
+                tracker.collectResources( allocations );
+                VectorUtil::sort( allocations, Descending<&RHIMemoryResourceEntry::_bytes>{} );
+                for ( size_t index = 0; index < writer.getShownCount( allocations.size(), kMaxGPUAllocations ); ++index )
                 {
-                    const RHIMemoryResourceEntry& allocation = listAllocation[index];
+                    const RHIMemoryResourceEntry& allocation = allocations[index];
                     writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", toMegabytes( allocation._bytes ), getEnumName( allocation._type ) );
                 }
             }
@@ -197,13 +197,13 @@ namespace sw
                 const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
-                vector<RenderTargetInfo> listTarget;
-                pRegistry->snapshot( listTarget );
-                writer.addLineFormat( "targets", "%# (gpu.show <name>)", static_cast<uint32>( listTarget.size() ) );
-                for ( size_t index = 0; index < writer.getShownCount( listTarget.size(), kMaxRenderTargets ); ++index )
+                vector<RenderTargetInfo> targets;
+                pRegistry->snapshot( targets );
+                writer.addLineFormat( "targets", "%# (gpu.show <name>)", static_cast<uint32>( targets.size() ) );
+                for ( size_t index = 0; index < writer.getShownCount( targets.size(), kMaxRenderTargets ); ++index )
                 {
-                    const RenderTargetInfo& target = listTarget[index];
-                    writer.addLineFormat( target._name, "%# x %# %# by %#", target._width, target._height, getEnumName( target._format ), target._listProducer.empty() ? "-" : target._listProducer.back().c_str() );
+                    const RenderTargetInfo& target = targets[index];
+                    writer.addLineFormat( target._name, "%# x %# %# by %#", target._width, target._height, getEnumName( target._format ), target._producers.empty() ? "-" : target._producers.back().c_str() );
                 }
             }
 
@@ -214,11 +214,11 @@ namespace sw
                 if ( pHistory == nullptr )
                     return;
                 writer.addLine( "recording", pHistory->isRecording() ? "on" : "off (material.changes on)" );
-                vector<MaterialChangeRecord> listRecord;
-                pHistory->copyRecords( listRecord );
-                for ( size_t index = 0; index < writer.getShownCount( listRecord.size(), kMaxMaterialChanges ); ++index )
+                vector<MaterialChangeRecord> records;
+                pHistory->copyRecords( records );
+                for ( size_t index = 0; index < writer.getShownCount( records.size(), kMaxMaterialChanges ); ++index )
                 {
-                    const MaterialChangeRecord&             record = listRecord[index];
+                    const MaterialChangeRecord&             record = records[index];
                     fixed_string<constant::buffer::kMax128> label;
                     formatTruncated( label, "%# %# %#", getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
                     writer.addLineFormat( label.view(), "%# -> %# x%#", record._previous.c_str(), record._current.c_str(), record._count );

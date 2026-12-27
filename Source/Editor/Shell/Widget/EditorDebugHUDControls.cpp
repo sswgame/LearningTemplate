@@ -51,7 +51,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "DebugHUDNotRunning" ) );
             return;
         }
-        for ( const EditorDebugHUDSectionRow& section : state._listSection )
+        for ( const EditorDebugHUDSectionRow& section : state._sections )
         {
             bool                 bShown = section._bShown;
             const ScopedEditorID idScope( section._pName );
@@ -75,13 +75,13 @@ namespace sw::editor
     {
         if ( state._bAvailable == false )
             return;
-        const int32 cornerCount = static_cast<int32>( state._listCornerName.size() );
-        const utf8* pCornerName = 0 <= state._corner && state._corner < cornerCount ? state._listCornerName[static_cast<size_t>( state._corner )] : "";
+        const int32 cornerCount = static_cast<int32>( state._cornerNames.size() );
+        const utf8* pCornerName = 0 <= state._corner && state._corner < cornerCount ? state._cornerNames[static_cast<size_t>( state._corner )] : "";
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Corner" ), "Corner" ), pCornerName ) )
         {
             for ( int32 option = 0; option < cornerCount; ++option )
             {
-                if ( EditorWidgets::drawSelectable( { state._listCornerName[static_cast<size_t>( option )], option == state._corner } ) )
+                if ( EditorWidgets::drawSelectable( { state._cornerNames[static_cast<size_t>( option )], option == state._corner } ) )
                     EditorDebugHUDControlsViewModel::setCorner( option );
             }
         }

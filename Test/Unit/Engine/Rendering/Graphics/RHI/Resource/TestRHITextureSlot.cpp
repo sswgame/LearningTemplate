@@ -47,7 +47,7 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
     SW_EXPECT_TRUE( slot._uav != kInvalidDescriptorIndex );
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Kept ); // 같은 모양은 내용을 남긴다
     SW_EXPECT_TRUE( slot._texture == first );
-    SW_EXPECT_TRUE( device._listReleaseStep.empty() );
+    SW_EXPECT_TRUE( device._releaseSteps.empty() );
 
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 64 ), "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_FALSE( slot._texture == first );
@@ -57,11 +57,11 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
     SW_REQUIRE_TRUE( slot.ensure( device, withoutUAV, "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_TRUE( slot._uav == kInvalidDescriptorIndex );
 
-    device._listReleaseStep.clear();
+    device._releaseSteps.clear();
     slot.release( &device );
     SW_EXPECT_FALSE( slot.isValid() );
-    SW_REQUIRE_FALSE( device._listReleaseStep.empty() );
-    SW_EXPECT_EQUAL( string( "srv" ), string( device._listReleaseStep[0] ) ); // 뷰가 텍스처보다 먼저
+    SW_REQUIRE_FALSE( device._releaseSteps.empty() );
+    SW_EXPECT_EQUAL( string( "srv" ), string( device._releaseSteps[0] ) ); // 뷰가 텍스처보다 먼저
 }
 
 /**
@@ -129,13 +129,13 @@ SW_TEST_CASE( RHITextureSlotTest, StructuredBufferInitialContentFailureFailsCrea
     SW_EXPECT_LOG( "RHI.BufferInitialContentFailed" );
     test::FakeRHIDevice device;
     device._bufferUpdateResult = RHISubmitResult::Rejected;
-    const uint32  arrValue[4]{ 1, 2, 3, 4 };
+    const uint32  values[4]{ 1, 2, 3, 4 };
     RHIBufferDesc desc{};
     desc._elementSize  = sizeof( uint32 );
     desc._elementCount = 4;
-    desc._sizeBytes    = sizeof( arrValue );
+    desc._sizeBytes    = sizeof( values );
     desc._usage        = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-    desc._pInitialData = arrValue;
+    desc._pInitialData = values;
     SW_EXPECT_TRUE( RHIDeviceTestAccess::createBufferNative( device, desc ) == nullptr ); // 백엔드 생성이 공용 `uploadInitialContent` 를 거친다
 }
 

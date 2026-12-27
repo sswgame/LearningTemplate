@@ -55,11 +55,11 @@ SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
 
     SW_REQUIRE_TRUE( pMarks->markAt( PingType::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
-    vector<CoopPing> listSent;
-    pGroup->takeOutgoingMarks( listSent );
-    SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._type == PingType::Danger );
+    vector<CoopPing> sentList;
+    pGroup->takeOutgoingMarks( sentList );
+    SW_EXPECT_TRUE( sentList.size() == 1 && sentList[0]._type == PingType::Danger );
 
-    pGroup->setReplicatedMarks( listSent );
+    pGroup->setReplicatedMarks( sentList );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱 뒤에 만든 표시 오브젝트가 다음 틱에 이름 조회에 선다
     SW_EXPECT_EQUAL( 1, pMarks->countTeamMarks() );
@@ -83,9 +83,9 @@ SW_TEST_CASE( MarkComponentTest, CoopClientRemembersWhatItAskedFor )
     SW_REQUIRE_TRUE( pMarks->markAt( PingType::Enemy, float3{}, pTarget->getHandle() ) );
     SW_EXPECT_TRUE( pMarks->hasTargetMark( pTarget->getHandle() ) );
     SW_EXPECT_TRUE( pMarks->markAt( PingType::Danger, float3{} ) == false );
-    vector<CoopPing> listSent;
-    pGroup->takeOutgoingMarks( listSent );
-    SW_EXPECT_TRUE( listSent.size() == 1 );
+    vector<CoopPing> sentList;
+    pGroup->takeOutgoingMarks( sentList );
+    SW_EXPECT_TRUE( sentList.size() == 1 );
 }
 
 /** @brief [MarkComponentTest] 리슨 서버 호스트의 표식은 협동 파티의 목록에 오르고, 호스트 화면에는 한 번만 그린다 */

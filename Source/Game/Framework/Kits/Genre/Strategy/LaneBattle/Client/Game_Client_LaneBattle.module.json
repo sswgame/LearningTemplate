@@ -2,7 +2,7 @@
     "_name": "Game_Client_LaneBattle",
     "_type": "Kit",
     "_description": "공격로 대전 키트(클라이언트) — 입력 맵 액션을 판 명령으로 바꾸고 유닛 자리에 표지를 놓는다. 규칙 · 디렉터는 Game_LaneBattle",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_LaneBattle"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

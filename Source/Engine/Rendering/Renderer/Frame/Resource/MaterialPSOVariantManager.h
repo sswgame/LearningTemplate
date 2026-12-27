@@ -40,10 +40,10 @@ namespace sw
         /**
          * @param pDevice  렌더러의 `_pDevice` 변수 참조입니다(nullptr 이면 아무것도 만들지 않는다).
          * @param pCache   찾고 넣는 저장소 포인터의 참조입니다 — 미리보기 렌더러가 저장소를 바꿔 끼운다(`FramePSOManager::shareCache`).
-         * @param listPassPSOOwner 파이프라인 패스마다 그 PSO 를 가진 패스의 이름입니다(`FramePSOManager::createPassPSOs` 가 채운다).
+         * @param passPSOOwners 파이프라인 패스마다 그 PSO 를 가진 패스의 이름입니다(`FramePSOManager::createPassPSOs` 가 채운다).
          */
         MaterialPSOVariantManager( IRHIDevice* const& pDevice, RenderPSOCache* const& pCache, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene,
-                                   const RenderFrameSettings& frameSettings, const vector<hashed_string>& listPassPSOOwner );
+                                   const RenderFrameSettings& frameSettings, const vector<hashed_string>& passPSOOwners );
         MaterialPSOVariantManager( const MaterialPSOVariantManager& )            = delete;
         MaterialPSOVariantManager& operator=( const MaterialPSOVariantManager& ) = delete;
 
@@ -58,8 +58,8 @@ namespace sw
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. */
         void populateBatchPSOTable( uint32 viewModeMask );
         /** @brief 패스 PSO · 반투명 여부 · 보기 모드의 배치 PSO 줄을 찾습니다. */
-        [[nodiscard]] bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
-                                            span<const uint32>& outListVariant ) const;
+        [[nodiscard]] bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
+                                            span<const uint32>& outVariants ) const;
 
     private:
         /** @brief 이번 프레임 배치가 쓰는 PSO 변형 하나의 조건(퍼뮤테이션, 컬 반전)입니다. 퍼뮤테이션이 없으면 kInvalidShaderPermutation 입니다. */
@@ -97,13 +97,13 @@ namespace sw
         RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, hashed_string passType, const GPUShaderPermutation* pPermutation,
                                                                    RenderViewMode viewMode, bool bReverseCulling, MeshVertexFormat vertexFormat,
                                                                    RHIPipelineStateDesc& outDeferredDesc ) const;
-        void                             collectMaterialPSORequests( vector_reference<const GPUMeshBatch> listBatch, vector<MaterialPSORequest>& outListRequest, vector<uint32>& outListVariant );
+        void                             collectMaterialPSORequests( vector_reference<const GPUMeshBatch> batches, vector<MaterialPSORequest>& outRequests, vector<uint32>& outVariants );
         /**
-         * @brief 요청의 퍼뮤테이션을 찾아 @p outPermutation 에 담습니다. 퍼뮤테이션이 없는 배치(머티리얼 없는 메시)는 true 이고 nullptr 입니다.
+         * @brief 요청의 퍼뮤테이션을 찾아 @p pOutPermutation 에 담습니다. 퍼뮤테이션이 없는 배치(머티리얼 없는 메시)는 true 이고 nullptr 입니다.
          * @details 번호가 이번 스냅샷의 목록 밖이면 false 다 — 그 배치는 그리지 않는다(패스 PSO 로 대신 그리면 머티리얼 스위치가 빠진 그림이 오류 없이 나온다).
          *          만드는 쪽(`ensureRequestMaterialPSOs`)과 읽는 쪽(`resolveBatchPSO`)이 이것과 `usesPassPSOAsIs` 만 본다.
          */
-        [[nodiscard]] bool tryGetRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& outPermutation ) const;
+        [[nodiscard]] bool tryGetRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& pOutPermutation ) const;
         /** @param passViewModeMask 이 패스가 그리는 보기 모드 집합입니다(`getPassViewModeMask` 의 값). */
         void ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
                                         uint32 passViewModeMask );
@@ -120,29 +120,29 @@ namespace sw
         void            releaseHeldPSORequest( const MaterialPSOKey& key );
         GPUMeshBatchPSO resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const;
         /**
-         * @brief 배치 PSO 표가 읽는 입력을 한 줄로 접어 @p outListKey 에 담습니다(보기 모드 집합 · 저장소 · 변경 번호 · 패스 PSO · 요청과 그 퍼뮤테이션 해시).
+         * @brief 배치 PSO 표가 읽는 입력을 한 줄로 접어 @p outKeys 에 담습니다(보기 모드 집합 · 저장소 · 변경 번호 · 패스 PSO · 요청과 그 퍼뮤테이션 해시).
          * @details 앞 프레임의 값과 같으면 표의 답도 같다 — 조회가 칸마다 공유 잠금을 잡으므로 같을 때는 표를 다시 짓지 않는다(`populateBatchPSOTable`).
          */
-        void collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outListKey ) const;
+        void collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outKeys ) const;
 
     private:
         /// @brief `ensureMaterialPSOs` 가 이번 프레임 배치에서 모으는 변형 조건입니다. 중복이 없고, 프레임마다 다시 채웁니다.
-        vector<MaterialPSORequest> _listOpaquePSORequestScratch;
-        vector<MaterialPSORequest> _listTransparentPSORequestScratch;
+        vector<MaterialPSORequest> _opaquePSORequestScratchList;
+        vector<MaterialPSORequest> _transparentPSORequestScratchList;
         /// @brief 배치 번호 → 변형 조건 번호입니다(위 두 목록의 순번).
-        vector<uint32> _listOpaqueVariant;
-        vector<uint32> _listTransparentVariant;
+        vector<uint32> _opaqueVariants;
+        vector<uint32> _transparentVariants;
         /// @brief 조건을 모으는 동안의 중복 찾기 표입니다(조건을 접은 값 → 순번). 프레임마다 비운다(저장소는 남는다).
-        unordered_map<uint64, uint32> _mapRequestIndexScratch;
-        vector<BatchPSORowRange>      _listBatchPSORow;
-        vector<GPUMeshBatchPSO>       _listBatchPSO;
+        unordered_map<uint64, uint32> _requestIndexScratchMap;
+        vector<BatchPSORowRange>      _batchPSORows;
+        vector<GPUMeshBatchPSO>       _batchPSOs;
         /// @brief 위 표를 지은 입력(`collectBatchTableKey`)입니다. 다음 프레임의 입력이 같으면 표를 그대로 쓴다. 비어 있으면 표가 없다.
-        vector<uint64> _listBatchTableKey;
-        vector<uint64> _listBatchTableKeyScratch;
+        vector<uint64> _batchTableKeys;
+        vector<uint64> _batchTableKeyScratchList;
         /// @brief 변형을 마지막으로 다 올린 입력입니다(`ensureMaterialPSOs` 가 올리기 앞에서 접는다). 같으면 다시 올리지 않는다.
-        vector<uint64> _listEnsureKey;
+        vector<uint64> _ensureKeys;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
-        vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
+        vector<MaterialPSOWarmEntry> _psoWarmEntryScratchList;
         /// @brief 개발 도구가 건 요청 붙잡기(`-gv_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
         unique_ptr<IMaterialPSODelayHook> _pDelay;
         IRHIDevice* const&                _pDevice;
@@ -150,6 +150,6 @@ namespace sw
         const RenderPipelineAsset&        _pipeline;
         const GPUScene&                   _gpuScene;
         const RenderFrameSettings&        _frameSettings;
-        const vector<hashed_string>&      _listPassPSOOwner;
+        const vector<hashed_string>&      _passPSOOwners;
     };
 } // namespace sw

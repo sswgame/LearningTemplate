@@ -8,7 +8,7 @@ namespace sw::editor
 {
     void EditorComponentIconTable::validate( ValidationContext& context ) const
     {
-        for ( const EditorComponentCategoryIcon& row : _listCategory )
+        for ( const EditorComponentCategoryIcon& row : _categories )
         {
             if ( findCategory( row._category ) != &row )
                 context.addError( "EditorComponentIcon.DuplicateCategory", "Component icon table lists category '%#' twice", row._category.c_str() );
@@ -17,6 +17,6 @@ namespace sw::editor
 
     const EditorComponentCategoryIcon* EditorComponentIconTable::findCategory( string_view category ) const
     {
-        return VectorUtil::findBy<&EditorComponentCategoryIcon::_category>( _listCategory, category );
+        return VectorUtil::findBy<&EditorComponentCategoryIcon::_category>( _categories, category );
     }
 } // namespace sw::editor

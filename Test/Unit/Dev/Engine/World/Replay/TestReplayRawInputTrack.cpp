@@ -23,9 +23,9 @@ namespace
 {
     vector<RawInputEvent> emit( IVirtualInputSource& source, uint32 frameIndex )
     {
-        vector<RawInputEvent> listEvent;
-        source.emitFrame( frameIndex, listEvent );
-        return listEvent;
+        vector<RawInputEvent> events;
+        source.emitFrame( frameIndex, events );
+        return events;
     }
 
     /** @brief 세 프레임(이벤트 둘 · 없음 · 하나)을 녹화한 트랙입니다. */
@@ -48,9 +48,9 @@ namespace
         {
             const ReplayRawInputFrame& a = left.getFrames()[index];
             const ReplayRawInputFrame& b = right.getFrames()[index];
-            if ( a._deltaTime != b._deltaTime || a._listRawEvent.size() != b._listRawEvent.size() )
+            if ( a._deltaTime != b._deltaTime || a._rawEvents.size() != b._rawEvents.size() )
                 return false;
-            if ( a._listRawEvent.empty() == false && Memory::compare( a._listRawEvent.data(), b._listRawEvent.data(), a._listRawEvent.size() * sizeof( RawInputEvent ) ) != 0 )
+            if ( a._rawEvents.empty() == false && Memory::compare( a._rawEvents.data(), b._rawEvents.data(), a._rawEvents.size() * sizeof( RawInputEvent ) ) != 0 )
                 return false;
         }
         return true;
@@ -61,16 +61,16 @@ namespace
 SW_TEST_CASE( ReplayRawInputTrackTest, RecordsAndEmits )
 {
     ReplayRawInputTrack         track;
-    const vector<RawInputEvent> listEvent{ RawInputEvent::makeKeyDown( Key::A ) };
-    track.recordFrame( RealSeconds{ 0.5f }, listEvent ); // 아직 녹화 전이다
+    const vector<RawInputEvent> events{ RawInputEvent::makeKeyDown( Key::A ) };
+    track.recordFrame( RealSeconds{ 0.5f }, events ); // 아직 녹화 전이다
     SW_EXPECT_EQUAL( uint32( 0 ), track.getFrameCount() );
 
     track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     SW_EXPECT_TRUE( track.isRecording() );
-    track.recordFrame( RealSeconds{ 0.25f }, listEvent );
+    track.recordFrame( RealSeconds{ 0.25f }, events );
     track.recordFrame( RealSeconds{ 0.5f }, {} );
     track.stopRecording();
-    track.recordFrame( RealSeconds{ 0.5f }, listEvent ); // 멈춘 뒤다
+    track.recordFrame( RealSeconds{ 0.5f }, events ); // 멈춘 뒤다
 
     SW_EXPECT_EQUAL( uint32( 2 ), track.getFrameCount() );
     SW_EXPECT_NEAR( 0.75f, track.getTotalDuration(), 1.0e-5f );
@@ -137,8 +137,8 @@ SW_TEST_CASE( ReplayRawInputTrackTest, ChunksRoundTrip )
     ReplayRawInputTrack loaded;
     SW_REQUIRE_TRUE( loaded.readChunks( read, "raw-input" ) );
     SW_EXPECT_TRUE( isSameFrames( source, loaded ) );
-    SW_EXPECT_TRUE( loaded.getFrames()[0]._listRawEvent[0]._payload._keyData._key == Key::Space );
-    SW_EXPECT_EQUAL( -7, loaded.getFrames()[0]._listRawEvent[1]._payload._mouseData._x );
+    SW_EXPECT_TRUE( loaded.getFrames()[0]._rawEvents[0]._payload._keyData._key == Key::Space );
+    SW_EXPECT_EQUAL( -7, loaded.getFrames()[0]._rawEvents[1]._payload._mouseData._x );
 }
 
 /** @brief [ReplayRawInputTrackTest] 잘리거나 이벤트 수가 바이트와 다르거나 프레임이 빠진 덩이는 거절하고 있던 녹화를 지킨다(큰 할당을 하지 않는다) */
@@ -187,8 +187,8 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
     };
 
     RawInputEvent textWithoutNull = RawInputEvent::makeTextInput( "a" ); // 칸을 모두 채워 NUL 이 없다
-    Memory::set( textWithoutNull._payload._textData._arrUTF8, 'x', sizeof( textWithoutNull._payload._textData._arrUTF8 ) );
-    SW_EXPECT_EQUAL( sizeof( textWithoutNull._payload._textData._arrUTF8 ), textWithoutNull.getText().size() );
+    Memory::set( textWithoutNull._payload._textData._utf8Array, 'x', sizeof( textWithoutNull._payload._textData._utf8Array ) );
+    SW_EXPECT_EQUAL( sizeof( textWithoutNull._payload._textData._utf8Array ), textWithoutNull.getText().size() );
     refuses( textWithoutNull );
     refuses( RawInputEvent::makeGamepadAxis( 0, std::numeric_limits<float32>::quiet_NaN() ) );
     // 종류 목록의 나머지 실수 칸(휠 · 원시 이동)
@@ -202,7 +202,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
     ReplayFile file{ 1 };
     file.addChunk( ReplayTrack::RawInput, 0, makeChunk( RawInputEvent::makeTextInput( "abc" ) ) );
     SW_REQUIRE_TRUE( kept.readChunks( file, "playable" ) );
-    SW_EXPECT_TRUE( kept.getFrames()[0]._listRawEvent[0].getText() == "abc" );
+    SW_EXPECT_TRUE( kept.getFrames()[0]._rawEvents[0].getText() == "abc" );
 }
 
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹은 빌드 id 가 없어 저장을 거절한다(`ModuleRegistrationHostSubsystem::findThisBuildID`)

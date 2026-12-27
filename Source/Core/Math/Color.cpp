@@ -45,7 +45,7 @@ namespace sw
             };
 
             /** @brief 구간마다의 채널입니다. */
-            static constexpr HueSectorChannel kArrHueSectorChannel[] = {
+            static constexpr HueSectorChannel kHueSectorChannels[] = {
                 {0, 1}, // 빨강 → 노랑
                 {1, 0}, // 노랑 → 초록
                 {1, 2}, // 초록 → 청록
@@ -54,7 +54,7 @@ namespace sw
                 {0, 2}, // 자홍 → 빨강
             };
             /** @brief 색상환의 구간 수입니다(표의 줄 수). */
-            static constexpr float32 kHueSectorCount = static_cast<float32>( SW_COUNT_OF( kArrHueSectorChannel ) );
+            static constexpr float32 kHueSectorCount = static_cast<float32>( SW_COUNT_OF( kHueSectorChannels ) );
 
             /**
              * @brief 색상(0~1) · 채도 폭(span: 가장 큰 채널 − 가장 작은 채널) · 밝기 바닥(@p minimum)에서 RGB 를 만듭니다. HSV 는 폭 = 명도 × 채도, 바닥 = 명도 − 폭이다.
@@ -65,11 +65,11 @@ namespace sw
                 const float32 sector = MathUtil::repeat( hue, 1.0f ) * kHueSectorCount;
                 const float32 second = span * ( 1.0f - MathUtil::abs( MathUtil::fmod( sector, 2.0f ) - 1.0f ) );
                 // repeat 가 1 에 아주 가까운 값을 내면 sector 가 6 이 될 수 있어 마지막 구간으로 접는다. NaN 색상은 첫 구간이다(정수 변환 전에 접는다)
-                const HueSectorChannel& row       = kArrHueSectorChannel[MathUtil::floorToIntClamped<size_t>( sector, 0, SW_COUNT_OF( kArrHueSectorChannel ) - 1 )];
-                float32                 arrRGB[3] = {};
-                arrRGB[row._spanChannel]          = span;
-                arrRGB[row._secondChannel]        = second;
-                return Color{ arrRGB[0] + minimum, arrRGB[1] + minimum, arrRGB[2] + minimum, alpha };
+                const HueSectorChannel& row     = kHueSectorChannels[MathUtil::floorToIntClamped<size_t>( sector, 0, SW_COUNT_OF( kHueSectorChannels ) - 1 )];
+                float32                 rgbs[3] = {};
+                rgbs[row._spanChannel]          = span;
+                rgbs[row._secondChannel]        = second;
+                return Color{ rgbs[0] + minimum, rgbs[1] + minimum, rgbs[2] + minimum, alpha };
             }
 
             /** @brief RGB 의 색상(0~1)입니다. @p maximum · @p span 는 세 채널의 최댓값과 (최댓값 − 최솟값)이고, 폭이 0 이면 0 입니다. */
@@ -141,7 +141,7 @@ namespace sw
         if ( bInvalidHexDigitCount )
             return false;
 
-        uint32       arrChannel[4]{ 0, 0, 0, kOpaqueByte };
+        uint32       channels[4]{ 0, 0, 0, kOpaqueByte };
         const bool   bShort       = digitCount <= 4;
         const size_t channelCount = bShort ? digitCount : digitCount / 2;
         for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
@@ -160,9 +160,9 @@ namespace sw
             }
             if ( bParsed == false )
                 return false;
-            arrChannel[channelIndex] = high * ColorInternal::kHexBase + low;
+            channels[channelIndex] = high * ColorInternal::kHexBase + low;
         }
-        outColor = Color{ ColorInternal::fromByte( arrChannel[0] ), ColorInternal::fromByte( arrChannel[1] ), ColorInternal::fromByte( arrChannel[2] ), ColorInternal::fromByte( arrChannel[3] ) };
+        outColor = Color{ ColorInternal::fromByte( channels[0] ), ColorInternal::fromByte( channels[1] ), ColorInternal::fromByte( channels[2] ), ColorInternal::fromByte( channels[3] ) };
         return true;
     }
 
@@ -259,16 +259,16 @@ namespace sw
     PackedFloats PackedValueTraits<SRGBColor>::toFloats( const SRGBColor& value ) noexcept
     {
         PackedFloats result{};
-        result._arrValue[0] = value._r;
-        result._arrValue[1] = value._g;
-        result._arrValue[2] = value._b;
-        result._arrValue[3] = value._a;
+        result._valueArray[0] = value._r;
+        result._valueArray[1] = value._g;
+        result._valueArray[2] = value._b;
+        result._valueArray[3] = value._a;
         return result;
     }
 
     SRGBColor PackedValueTraits<SRGBColor>::fromFloats( const PackedFloats& floats ) noexcept
     {
-        return SRGBColor{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] };
+        return SRGBColor{ floats._valueArray[0], floats._valueArray[1], floats._valueArray[2], floats._valueArray[3] };
     }
 
     float3 Color::fromTemperature( const float32 kelvin ) noexcept

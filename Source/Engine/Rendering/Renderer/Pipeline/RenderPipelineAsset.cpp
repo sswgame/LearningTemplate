@@ -34,12 +34,12 @@ namespace sw
 {
     const RenderPassAttachment* RenderPipelineDesc::findAttachment( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&RenderPassAttachment::_name>( _listAttachment, name );
+        return VectorUtil::findBy<&RenderPassAttachment::_name>( _attachments, name );
     }
 
     optional<uint32> RenderPipelineDesc::findAttachmentIndex( const hashed_string& name ) const
     {
-        const optional<size_t> index = VectorUtil::findIndexBy<&RenderPassAttachment::_name>( _listAttachment, name );
+        const optional<size_t> index = VectorUtil::findIndexBy<&RenderPassAttachment::_name>( _attachments, name );
         return index.has_value() ? optional<uint32>{ static_cast<uint32>( *index ) } : optional<uint32>{};
     }
 
@@ -83,24 +83,24 @@ namespace sw
     {
         _lookup = PassLookup{};
         // 종류마다 칸 하나다 — 칸 수는 기동이 읽어 둔 종류 표의 줄 수다(표가 데이터라 컴파일 때 정해지지 않는다).
-        const size_t typeCount = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType.size();
-        _lookup._listTypeSlot.assign( typeCount, PassSlot{} );
-        _lookup._listFrameTypeSlot.assign( typeCount, PassSlot{} );
-        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
+        const size_t typeCount = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types.size();
+        _lookup._typeSlots.assign( typeCount, PassSlot{} );
+        _lookup._frameTypeSlots.assign( typeCount, PassSlot{} );
+        for ( size_t passIndex = 0; passIndex < _desc._passList.size(); ++passIndex )
         {
-            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
+            const RenderGraphPassDesc& pass = _desc._passList[passIndex];
             // 표에 없는 종류 이름은 칸이 없다 — 검증(`validatePassTypesKnown`)이 로드 오류로 보고한다.
             const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( pass._type );
             if ( pType != nullptr )
-                _lookup._listTypeSlot[pType->getIndex()].add( passIndex );
+                _lookup._typeSlots[pType->getIndex()].add( passIndex );
             const bool   bShadowDepthRole   = pType != nullptr && pType->hasRule( RenderPassRule::ShadowDepthRole );
             const bool   bBlendableLocation = pType != nullptr && pType->hasRule( RenderPassRule::BlendableLocation );
             const size_t depthRoleIndex     = static_cast<size_t>( pass._resolvedDepthRole );
             if ( bShadowDepthRole && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
-                _lookup._arrShadowDepthRoleSlot[depthRoleIndex].add( passIndex );
+                _lookup._shadowDepthRoleSlots[depthRoleIndex].add( passIndex );
             const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
             if ( bBlendableLocation && locationIndex < kPostProcessBlendableLocationCount )
-                _lookup._arrBlendableSlot[locationIndex].add( passIndex );
+                _lookup._blendableSlots[locationIndex].add( passIndex );
             if ( pass.usesTonemap() )
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
@@ -108,15 +108,15 @@ namespace sw
             if ( pType != nullptr && pType->usesDeferredTiles() )
                 _lookup._deferredTileSlot.add( passIndex );
         }
-        for ( const RenderPassAttachment& attachment : _desc._listAttachment )
+        for ( const RenderPassAttachment& attachment : _desc._attachments )
         {
             _lookup._bHasOutputSpaceAttachment = _lookup._bHasOutputSpaceAttachment || attachment._resolutionSpace == RenderResolutionSpace::Output;
         }
-        for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
+        for ( size_t passIndex = 0; passIndex < _desc._framePasses.size(); ++passIndex )
         {
-            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._listFramePass[passIndex]._type );
+            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._framePasses[passIndex]._type );
             if ( pType != nullptr )
-                _lookup._listFrameTypeSlot[pType->getIndex()].add( passIndex );
+                _lookup._frameTypeSlots[pType->getIndex()].add( passIndex );
         }
     }
 
@@ -131,19 +131,19 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineIssueNotLoaded", "'%#' has %# pipeline issue(s) - not loaded", sourcePath, issueCount );
             return false;
         }
-        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, getEnumName( _desc._shadingModel ), _desc._listAttachment.size(),
-                        _desc._listPass.size() );
+        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, getEnumName( _desc._shadingModel ), _desc._attachments.size(),
+                        _desc._passList.size() );
         return true;
     }
 
     bool RenderPipelineAsset::hasFramePass( RenderPassTypeKey type ) const
     {
-        return PassLookup::getTypeSlot( _lookup._listFrameTypeSlot, RenderPassTypeInfo::find( type ) )._count > 0;
+        return PassLookup::getTypeSlot( _lookup._frameTypeSlots, RenderPassTypeInfo::find( type ) )._count > 0;
     }
 
     bool RenderPipelineAsset::hasPass( RenderPassTypeKey type ) const
     {
-        return PassLookup::getTypeSlot( _lookup._listTypeSlot, RenderPassTypeInfo::find( type ) )._count > 0;
+        return PassLookup::getTypeSlot( _lookup._typeSlots, RenderPassTypeInfo::find( type ) )._count > 0;
     }
 
     namespace
@@ -152,7 +152,7 @@ namespace sw
         struct RenderPipelineFeaturePasses
         {
             static constexpr uint32 kMaxPassCount = 3;
-            const utf8*             _arrPass[kMaxPassCount];
+            const utf8*             _passArray[kMaxPassCount];
         };
 
         // 줄은 열거자와 같은 목록(`SW_RENDER_PIPELINE_FEATURE_LIST`, `PackEngineSettings.h`)에서 나온다. 패스 이름이 `kMaxPassCount` 를 넘으면 컴파일 오류다.
@@ -165,7 +165,7 @@ namespace sw
 
     bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
     {
-        for ( const utf8* const pType : kFeaturePassTable[feature]._arrPass )
+        for ( const utf8* const pType : kFeaturePassTable[feature]._passArray )
         {
             if ( pType != nullptr && hasPass( hashed_string{ pType } ) == false )
                 return false;
@@ -187,29 +187,29 @@ namespace sw
 
     bool RenderPipelineAsset::isDeclaredUnsupported( RenderPipelineFeature feature ) const
     {
-        return VectorUtil::contains( _desc._listUnsupportedFeature, feature );
+        return VectorUtil::contains( _desc._unsupportedFeatures, feature );
     }
 
-    const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
+    const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& materialDefines ) const
     {
-        const bool bSceneColor = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+        const bool bSceneColor = ContainerUtil::containsIf( _desc._passList, [&]( const RenderGraphPassDesc& pass )
         {
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( pass._type );
-            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &listMaterialDefine ) &&
-                   pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
+            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &materialDefines ) &&
+                   pass._resolvedMaterialFilter.shouldDraw( &materialDefines );
         } );
         if ( bSceneColor == false )
             return kMissingSceneColorPass;
-        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
+        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
         {
             // 줄의 글은 표가 사는 동안(엔진이 내릴 때까지) 산다 — 돌려주는 포인터가 그 글을 가리킨다.
             const string& featureDefine = info.getDefaultMaterialFilter()._requiredDefine;
             // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
             const bool bSceneColorPass = featureDefine.empty() == false && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
-            if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, featureDefine ) == false )
+            if ( bSceneColorPass == false || VectorUtil::contains( materialDefines, featureDefine ) == false )
                 continue;
-            const bool bFeaturePass = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
-            { return pass._resolvedMaterialFilter._requiredDefine == featureDefine && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
+            const bool bFeaturePass = ContainerUtil::containsIf( _desc._passList, [&]( const RenderGraphPassDesc& pass )
+            { return pass._resolvedMaterialFilter._requiredDefine == featureDefine && pass._resolvedMaterialFilter.shouldDraw( &materialDefines ); } );
             if ( bFeaturePass == false )
                 return featureDefine.c_str();
         }
@@ -236,7 +236,7 @@ namespace sw
             case RenderViewScreenBuffer::ExposureFalseColor:
                 break;
         }
-        return ContainerUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( _desc._passList, [&info, requiredInput]( const RenderGraphPassDesc& pass )
         {
             const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
             return bPass && ( requiredInput == EngineTextureRole::Invalid || pass.findInputByRole( requiredInput ) != nullptr );
@@ -247,10 +247,10 @@ namespace sw
     {
         if ( slot._count > 1 )
         {
-            SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassSlotDeclaredTwice", "%# passes are the %# (the first is '%#') - a single-pass lookup gets none", slot._count, pWhat, _desc._listPass[slot._firstIndex]._name );
+            SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassSlotDeclaredTwice", "%# passes are the %# (the first is '%#') - a single-pass lookup gets none", slot._count, pWhat, _desc._passList[slot._firstIndex]._name );
             return nullptr;
         }
-        return slot._count == 1 ? &_desc._listPass[slot._firstIndex] : nullptr;
+        return slot._count == 1 ? &_desc._passList[slot._firstIndex] : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassTypeKey type ) const
@@ -261,19 +261,19 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassRepeatableType", "Pass type %# repeats in a pipeline - there is no single pass of it (pick the pass by its description)", info.getName() );
             return nullptr;
         }
-        return findSlotPass( PassLookup::getTypeSlot( _lookup._listTypeSlot, info ), "pass of one type" );
+        return findSlotPass( PassLookup::getTypeSlot( _lookup._typeSlots, info ), "pass of one type" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findShadowPassByDepthRole( EngineTextureRole depthRole ) const
     {
         const size_t roleIndex = static_cast<size_t>( depthRole );
-        return roleIndex < static_cast<size_t>( EngineTextureRole::Count ) ? findSlotPass( _lookup._arrShadowDepthRoleSlot[roleIndex], "shadow pass of one depth role" ) : nullptr;
+        return roleIndex < static_cast<size_t>( EngineTextureRole::Count ) ? findSlotPass( _lookup._shadowDepthRoleSlots[roleIndex], "shadow pass of one depth role" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findPostProcessMaterialPass( PostProcessBlendableLocation location ) const
     {
         const uint32 locationIndex = static_cast<uint32>( location );
-        return locationIndex < kPostProcessBlendableLocationCount ? findSlotPass( _lookup._arrBlendableSlot[locationIndex], "post process material pass at one location" ) : nullptr;
+        return locationIndex < kPostProcessBlendableLocationCount ? findSlotPass( _lookup._blendableSlots[locationIndex], "post process material pass at one location" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
@@ -293,11 +293,11 @@ namespace sw
 
     size_t RenderPipelineAsset::findPostProcessStart() const
     {
-        const size_t passCount  = _desc._listPass.size();
+        const size_t passCount  = _desc._passList.size();
         size_t       startIndex = passCount;
         for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            const RenderPassTypeInfo& info         = RenderPassTypeInfo::find( _desc._listPass[passIndex]._type );
+            const RenderPassTypeInfo& info         = RenderPassTypeInfo::find( _desc._passList[passIndex]._type );
             const bool                bPostProcess = info.shouldSkipWithoutPostProcess() || info.isOutputPass();
             if ( info.shouldDrawSceneMeshes() )
                 startIndex = passCount; // 장면이 아직 그려지는 중이다 — 앞에서 찾은 효과(SSAO)는 조명의 입력이었다
@@ -310,40 +310,40 @@ namespace sw
     vector<RenderGraphResourceAccess> RenderPipelineAsset::makeFramePassAccesses( const RenderGraphPassDesc& pass ) const
     {
         // 규칙은 여기 한 곳이다 — 입력은 읽기(SRV), 출력은 버퍼면 UAV · 텍스처면 렌더 타깃(깊이 히스토리 복사 같은 그리기), 규칙 밖은 세 목록(언리얼 RDG 패스 파라미터의 접근 하나).
-        vector<RenderGraphResourceAccess> listAccess;
-        listAccess.reserve( pass._listInput.size() + pass._listOutput.size() + pass._listIndirectArgs.size() + pass._listCopySource.size() + pass._listCopyDestination.size() );
-        const auto appendOne = [this, &listAccess]( const hashed_string& name, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
+        vector<RenderGraphResourceAccess> accesses;
+        accesses.reserve( pass._inputs.size() + pass._outputs.size() + pass._indirectArgsList.size() + pass._copySources.size() + pass._copyDestinations.size() );
+        const auto appendOne = [this, &accesses]( const hashed_string& name, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
         {
             // 로드 검증이 선언한 자원만 받고 같은 이름 자원을 거절한다 — 여기 닿는 이름은 늘 하나를 찾는다
-            const RenderGraphResourceDesc* const pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( _desc._listResource, name );
+            const RenderGraphResourceDesc* const pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( _desc._resources, name );
             const RenderGraphViewableType        viewable  = pResource != nullptr ? pResource->_viewable : RenderGraphViewableType::Buffer;
             const RenderGraphAccess              access    = viewable == RenderGraphViewableType::Texture ? textureAccess : bufferAccess;
-            listAccess.push_back( RenderGraphResourceAccess{ name, access, viewable } );
+            accesses.push_back( RenderGraphResourceAccess{ name, access, viewable } );
         };
-        const auto appendNames = [&appendOne]( const vector<hashed_string>& listName, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
+        const auto appendNames = [&appendOne]( const vector<hashed_string>& names, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
         {
-            for ( const hashed_string& name : listName )
+            for ( const hashed_string& name : names )
             {
                 appendOne( name, bufferAccess, textureAccess );
             }
         };
         // 컴퓨트 종류의 텍스처 입력은 RW 텍스처로 읽는다(에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못한다. 깊이 히스토리를 읽는 HZB 짓기 · GPU 입자). UAV 읽기다.
         const RenderGraphAccess textureInputAccess = RenderPassTypeInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
-        appendNames( pass._listInput, RenderGraphAccess::ShaderRead, textureInputAccess );
-        appendNames( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
-        appendNames( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
-        appendNames( pass._listCopySource, RenderGraphAccess::CopySource, RenderGraphAccess::CopySource );
-        appendNames( pass._listCopyDestination, RenderGraphAccess::CopyDestination, RenderGraphAccess::CopyDestination );
-        return listAccess;
+        appendNames( pass._inputs, RenderGraphAccess::ShaderRead, textureInputAccess );
+        appendNames( pass._outputs, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
+        appendNames( pass._indirectArgsList, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
+        appendNames( pass._copySources, RenderGraphAccess::CopySource, RenderGraphAccess::CopySource );
+        appendNames( pass._copyDestinations, RenderGraphAccess::CopyDestination, RenderGraphAccess::CopyDestination );
+        return accesses;
     }
 
     bool RenderPipelineAsset::mergeRenderPassRefs( string_view sourcePath )
     {
         // 묶음의 원소가 앞, 이 파이프라인의 원소가 뒤다 — 세 목록이 같은 규칙이다. 이름이 겹치면 덮어쓰지 않고 검증이 알린다.
-        vector<RenderPassAttachment>    listAttachment;
-        vector<RenderGraphResourceDesc> listResource;
-        vector<RenderGraphPassDesc>     listFramePass;
-        for ( const DataPath& passRef : _desc._listRenderFeatureRef )
+        vector<RenderPassAttachment>    attachmentList;
+        vector<RenderGraphResourceDesc> resources;
+        vector<RenderGraphPassDesc>     framePasses;
+        for ( const DataPath& passRef : _desc._renderFeatureRefs )
         {
             RenderFeatureDesc refDesc;
             if ( ReflectedXMLFile::loadDesc( AssetID{ passRef.get() }, refDesc ) == false )
@@ -351,16 +351,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.RenderPassRefNotLoaded", "[%#] render pass '%#' could not be loaded", sourcePath, passRef.get() );
                 return false;
             }
-            listAttachment.insert( listAttachment.end(), std::make_move_iterator( refDesc._listAttachment.begin() ), std::make_move_iterator( refDesc._listAttachment.end() ) );
-            listResource.insert( listResource.end(), std::make_move_iterator( refDesc._listResource.begin() ), std::make_move_iterator( refDesc._listResource.end() ) );
-            listFramePass.insert( listFramePass.end(), std::make_move_iterator( refDesc._listFramePass.begin() ), std::make_move_iterator( refDesc._listFramePass.end() ) );
+            attachmentList.insert( attachmentList.end(), std::make_move_iterator( refDesc._attachments.begin() ), std::make_move_iterator( refDesc._attachments.end() ) );
+            resources.insert( resources.end(), std::make_move_iterator( refDesc._resources.begin() ), std::make_move_iterator( refDesc._resources.end() ) );
+            framePasses.insert( framePasses.end(), std::make_move_iterator( refDesc._framePasses.begin() ), std::make_move_iterator( refDesc._framePasses.end() ) );
         }
-        listAttachment.insert( listAttachment.end(), std::make_move_iterator( _desc._listAttachment.begin() ), std::make_move_iterator( _desc._listAttachment.end() ) );
-        listResource.insert( listResource.end(), std::make_move_iterator( _desc._listResource.begin() ), std::make_move_iterator( _desc._listResource.end() ) );
-        listFramePass.insert( listFramePass.end(), std::make_move_iterator( _desc._listFramePass.begin() ), std::make_move_iterator( _desc._listFramePass.end() ) );
-        _desc._listAttachment = std::move( listAttachment );
-        _desc._listResource   = std::move( listResource );
-        _desc._listFramePass  = std::move( listFramePass );
+        attachmentList.insert( attachmentList.end(), std::make_move_iterator( _desc._attachments.begin() ), std::make_move_iterator( _desc._attachments.end() ) );
+        resources.insert( resources.end(), std::make_move_iterator( _desc._resources.begin() ), std::make_move_iterator( _desc._resources.end() ) );
+        framePasses.insert( framePasses.end(), std::make_move_iterator( _desc._framePasses.begin() ), std::make_move_iterator( _desc._framePasses.end() ) );
+        _desc._attachments = std::move( attachmentList );
+        _desc._resources   = std::move( resources );
+        _desc._framePasses = std::move( framePasses );
         return true;
     }
 
@@ -394,11 +394,11 @@ namespace sw
             template <typename TPredicate>
             static string joinPassTypeNames( TPredicate isListed )
             {
-                const vector<RenderPassTypeInfo>& listType = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType;
-                return joinNames<uint32>( static_cast<uint32>( listType.size() ), [&isListed, &listType]( uint32 typeIndex )
-                { return isListed( listType[typeIndex] ); },
-                                          [&listType]( uint32 typeIndex )
-                { return listType[typeIndex].getName(); } );
+                const vector<RenderPassTypeInfo>& types = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types;
+                return joinNames<uint32>( static_cast<uint32>( types.size() ), [&isListed, &types]( uint32 typeIndex )
+                { return isListed( types[typeIndex] ); },
+                                          [&types]( uint32 typeIndex )
+                { return types[typeIndex].getName(); } );
             }
 
             /**
@@ -408,15 +408,15 @@ namespace sw
             static uint32 validatePassTypesKnown( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const vector<RenderGraphPassDesc>* pListPass : { &desc._listPass, &desc._listFramePass } )
+                for ( const vector<RenderGraphPassDesc>* pPasses : { &desc._passList, &desc._framePasses } )
                 {
-                    for ( const RenderGraphPassDesc& pass : *pListPass )
+                    for ( const RenderGraphPassDesc& pass : *pPasses )
                     {
                         if ( RenderPassTypeInfo::tryGet( pass._type ) != nullptr )
                             continue;
-                        const string listType = joinPassTypeNames( []( const RenderPassTypeInfo& info )
+                        const string types = joinPassTypeNames( []( const RenderPassTypeInfo& info )
                         { return info.isPipelinePass(); } );
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, listType );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, types );
                         ++issueCount;
                     }
                 }
@@ -442,10 +442,10 @@ namespace sw
              */
             static uint32 validateEngineNamedAttachment( const RenderPassAttachment& attachment, string_view sourcePath )
             {
-                static constexpr EngineTextureRole kArrEngineNamedRole[] = { EngineTextureRole::SceneDepth, EngineTextureRole::GBufferAlbedo };
+                static constexpr EngineTextureRole kEngineNamedRoles[] = { EngineTextureRole::SceneDepth, EngineTextureRole::GBufferAlbedo };
                 if ( attachment._resolvedRole == EngineTextureRole::Invalid )
                     return 0; // 모르는 역할은 위에서 알렸다
-                for ( const EngineTextureRole role : kArrEngineNamedRole )
+                for ( const EngineTextureRole role : kEngineNamedRoles )
                 {
                     const utf8* const pRoleName = getEngineTextureRoleName( role );
                     const bool        bNamed    = attachment._name == hashed_string( pRoleName );
@@ -462,9 +462,9 @@ namespace sw
             static uint32 validateAttachments( RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( uint32 attachmentIndex = 0; attachmentIndex < desc._listAttachment.size(); ++attachmentIndex )
+                for ( uint32 attachmentIndex = 0; attachmentIndex < desc._attachments.size(); ++attachmentIndex )
                 {
-                    RenderPassAttachment& attachment = desc._listAttachment[attachmentIndex];
+                    RenderPassAttachment& attachment = desc._attachments[attachmentIndex];
                     // 역할은 선언한 글만 받는다. 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다.
                     if ( tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
                     {
@@ -481,7 +481,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFormatCannotRender", "[%#] attachment '%#': format '%#' cannot be a render target", sourcePath, attachment._name, getEnumName( attachment._format ) );
                         ++issueCount;
                     }
-                    if ( isRepeatedBy<&RenderPassAttachment::_name>( desc._listAttachment, attachmentIndex ) )
+                    if ( isRepeatedBy<&RenderPassAttachment::_name>( desc._attachments, attachmentIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentNameDuplicated", "[%#] attachment '%#' name is duplicated", sourcePath, attachment._name );
                         ++issueCount;
@@ -545,9 +545,9 @@ namespace sw
                 uint32 issueCount{ 0 };
                 pass._resolvedRenderState                                   = RenderState{};
                 static_cast<FixedRenderState&>( pass._resolvedRenderState ) = static_cast<const FixedRenderState&>( pass );
-                if ( pass._blendPreset.empty() == false && pass._listBlendTarget.empty() == false )
+                if ( pass._blendPreset.empty() == false && pass._blendTargetList.empty() == false )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetAndTargets", "[%#] pass '%#': _blendPreset and _listBlendTarget go separately - write one of them", sourcePath, pass._name );
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetAndTargets", "[%#] pass '%#': _blendPreset and _blendTargetList go separately - write one of them", sourcePath, pass._name );
                     ++issueCount;
                 }
                 if ( pass._blendPreset.empty() == false )
@@ -563,9 +563,9 @@ namespace sw
                         ++issueCount;
                     }
                 }
-                const size_t targetCount = pass._listBlendTarget.size();
+                const size_t targetCount = pass._blendTargetList.size();
                 // 스왑체인 출력은 컬러 출력 목록에 들지 않는다 — 그 패스는 타깃이 하나다.
-                const size_t colorCount = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() ) ? 1u : pass._listResolvedColorOutput.size();
+                const size_t colorCount = VectorUtil::contains( pass._outputs, RenderGraphPassDesc::getSwapchainOutputName() ) ? 1u : pass._resolvedColorOutputs.size();
                 if ( targetCount > 1 && targetCount != colorCount )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendTargetCount", "[%#] pass '%#': %# blend targets for %# color outputs - write one (for all) or one per output", sourcePath, pass._name,
@@ -574,40 +574,40 @@ namespace sw
                 }
                 for ( size_t targetIndex = 0; targetIndex < targetCount && targetIndex < kMaxColorAttachments; ++targetIndex )
                 {
-                    const BlendTargetState& target  = pass._listBlendTarget[targetIndex];
+                    const BlendTargetState& target  = pass._blendTargetList[targetIndex];
                     const utf8* const       pReason = target.findInvalidReason();
                     if ( pReason != nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendTargetInvalid", "[%#] pass '%#': blend target %#: %#", sourcePath, pass._name, static_cast<uint32>( targetIndex ), pReason );
                         ++issueCount;
                     }
-                    pass._resolvedRenderState._arrBlendTarget[targetIndex] = target;
+                    pass._resolvedRenderState._blendTargetArray[targetIndex] = target;
                 }
                 if ( targetCount == 1 )
-                    pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
+                    pass._resolvedRenderState.setAllBlendTargets( pass._blendTargetList[0] );
                 return issueCount;
             }
 
             /** @brief 패스가 첨부로 여는 이름입니다 — 컬러 출력(선언 차례) 뒤에 깊이. 렌더 패스 하나의 첨부 집합이다. */
-            static void collectOpenedAttachments( const RenderGraphPassDesc& pass, vector<hashed_string>& outListAttachment )
+            static void collectOpenedAttachments( const RenderGraphPassDesc& pass, vector<hashed_string>& outAttachments )
             {
-                outListAttachment.clear();
-                for ( const hashed_string& output : pass._listOutput )
+                outAttachments.clear();
+                for ( const hashed_string& output : pass._outputs )
                 {
                     if ( output != pass._depthAttachment )
-                        outListAttachment.push_back( output );
+                        outAttachments.push_back( output );
                 }
                 if ( pass._depthAttachment.empty() == false )
-                    outListAttachment.push_back( pass._depthAttachment );
+                    outAttachments.push_back( pass._depthAttachment );
             }
 
             /** @brief 패스가 첨부로 여는 이름(`collectOpenedAttachments` 차례) 가운데 선언된 첨부마다 @p fn 을 부릅니다. 선언하지 않은 이름은 2-1 검사가 알린다. */
             template <typename TFunction>
             static void forEachOpenedAttachment( const RenderPipelineDesc& desc, const RenderGraphPassDesc& pass, TFunction fn )
             {
-                vector<hashed_string> listName;
-                collectOpenedAttachments( pass, listName );
-                for ( const hashed_string& name : listName )
+                vector<hashed_string> names;
+                collectOpenedAttachments( pass, names );
+                for ( const hashed_string& name : names )
                 {
                     const RenderPassAttachment* pAttachment = desc.findAttachment( name );
                     if ( pAttachment != nullptr )
@@ -623,24 +623,24 @@ namespace sw
                 const bool                bDrawsNothing = bComputePass || info.isSourceCopy();
                 if ( info.isViewPass() == false || bDrawsNothing )
                     return false;
-                return VectorUtil::allOf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                return VectorUtil::allOf( pass._resolvedColorOutputs, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                 { return output._historyResource.empty(); } );
             }
 
-            /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
-            static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
+            /** @brief @p pass 가 @p attachmentList 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
+            static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& attachmentList )
             {
-                return ContainerUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                { return pass.usesAttachmentAsTarget( input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
+                return ContainerUtil::containsIf( pass._resolvedInputs, [&pass, &attachmentList]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                { return pass.usesAttachmentAsTarget( input._attachment ) == false && VectorUtil::contains( attachmentList, input._attachment ); } );
             }
 
             /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */
-            static uint32 countWriters( const vector<RenderGraphPassDesc>& listPass, const hashed_string& name )
+            static uint32 countWriters( const vector<RenderGraphPassDesc>& passList, const hashed_string& name )
             {
                 uint32 count = 0;
-                for ( const RenderGraphPassDesc& pass : listPass )
+                for ( const RenderGraphPassDesc& pass : passList )
                 {
-                    count += VectorUtil::contains( pass._listOutput, name ) ? 1u : 0u;
+                    count += VectorUtil::contains( pass._outputs, name ) ? 1u : 0u;
                 }
                 return count;
             }
@@ -649,40 +649,40 @@ namespace sw
             static void resolvePassSelection( RenderPipelineDesc& desc )
             {
                 // 선언한 첨부마다 "앞의 늘 도는 패스가 썼다" 입니다 — 선언 차례가 도는 차례다(읽는 쪽은 쓰는 쪽보다 뒤에 선언한다).
-                vector<uint8> listWrittenByAlwaysPass;
-                listWrittenByAlwaysPass.assign( desc._listAttachment.size(), SW_FALSE );
-                const auto isWrittenByAlwaysPass = [&listWrittenByAlwaysPass]( uint32 attachmentIndex )
-                { return listWrittenByAlwaysPass[attachmentIndex] == SW_TRUE; };
-                for ( RenderGraphPassDesc& pass : desc._listPass )
+                vector<uint8> writtenByAlwaysPasses;
+                writtenByAlwaysPasses.assign( desc._attachments.size(), SW_FALSE );
+                const auto isWrittenByAlwaysPass = [&writtenByAlwaysPasses]( uint32 attachmentIndex )
+                { return writtenByAlwaysPasses[attachmentIndex] == SW_TRUE; };
+                for ( RenderGraphPassDesc& pass : desc._passList )
                 {
                     const RenderPassTypeInfo& info                = RenderPassTypeInfo::find( pass._type );
                     const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
-                    const bool                bWritesHistory      = ContainerUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                    const bool                bWritesHistory      = ContainerUtil::containsIf( pass._resolvedColorOutputs, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                     { return output._historyResource.empty() == false; } );
                     const bool                bSideEffects        = info.hasSideEffects() || info.isOutputPass() || info.writesDepth() || bWritesHistory;
                     const bool                bKeptForSideEffects = bEffectType == false && bSideEffects;
-                    const bool                bHasColorOutput     = pass._listResolvedColorOutput.empty() == false;
-                    const bool                bSoleWriter         = VectorUtil::allOf( pass._listResolvedColorOutput, [&desc]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                    { return countWriters( desc._listPass, output._attachment ) == 1; } );
+                    const bool                bHasColorOutput     = pass._resolvedColorOutputs.empty() == false;
+                    const bool                bSoleWriter         = VectorUtil::allOf( pass._resolvedColorOutputs, [&desc]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                    { return countWriters( desc._passList, output._attachment ) == 1; } );
                     pass._bSelectable                             = ( bKeptForSideEffects == false && bHasColorOutput && bSoleWriter ) ? SW_TRUE : SW_FALSE;
 
                     // 깊이 첨부는 읽기만 해도 렌더 패스에 걸려 첫 사용이 지운다 — 쓰는 첨부로 센다. 뒤 패스의 근거가 되는 쓰기는 꺼지지 않는 패스의 선언한 출력뿐이다.
                     const bool bDepthWritten    = pass._resolvedDepthIndex.has_value() == false || isWrittenByAlwaysPass( *pass._resolvedDepthIndex );
-                    pass._bDrawsOverEarlierPass = ( bDepthWritten && VectorUtil::allOf( pass._listResolvedOutputIndex, isWrittenByAlwaysPass ) ) ? SW_TRUE : SW_FALSE;
+                    pass._bDrawsOverEarlierPass = ( bDepthWritten && VectorUtil::allOf( pass._resolvedOutputIndices, isWrittenByAlwaysPass ) ) ? SW_TRUE : SW_FALSE;
                     if ( pass._bSelectable == SW_FALSE && info.isEnabledInEveryView() )
                     {
-                        for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
+                        for ( const uint32 outputIndex : pass._resolvedOutputIndices )
                         {
-                            listWrittenByAlwaysPass[outputIndex] = SW_TRUE;
+                            writtenByAlwaysPasses[outputIndex] = SW_TRUE;
                         }
                     }
 
                     bool bConsumed = false;
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._resolvedColorOutputs )
                     {
-                        for ( const RenderGraphPassDesc& other : desc._listPass )
+                        for ( const RenderGraphPassDesc& other : desc._passList )
                         {
-                            const bool bReads = ContainerUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            const bool bReads = ContainerUtil::containsIf( other._resolvedInputs, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == output._attachment; } );
                             bConsumed         = bConsumed || ( &other != &pass && bReads );
                         }
@@ -699,24 +699,24 @@ namespace sw
              */
             static void resolveRenderPassGroups( RenderPipelineDesc& desc )
             {
-                vector<hashed_string> listAttachment;
-                vector<hashed_string> listNextAttachment;
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                vector<hashed_string> attachmentList;
+                vector<hashed_string> nextAttachments;
+                for ( size_t passIndex = 0; passIndex < desc._passList.size(); ++passIndex )
                 {
-                    RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    RenderGraphPassDesc& pass = desc._passList[passIndex];
                     pass._bSuspendRenderPass  = SW_FALSE;
-                    collectOpenedAttachments( pass, listAttachment );
-                    if ( listAttachment.empty() || canShareRenderPass( pass ) == false )
+                    collectOpenedAttachments( pass, attachmentList );
+                    if ( attachmentList.empty() || canShareRenderPass( pass ) == false )
                         continue;
-                    for ( size_t nextIndex = passIndex + 1; nextIndex < desc._listPass.size(); ++nextIndex )
+                    for ( size_t nextIndex = passIndex + 1; nextIndex < desc._passList.size(); ++nextIndex )
                     {
-                        const RenderGraphPassDesc& next = desc._listPass[nextIndex];
-                        collectOpenedAttachments( next, listNextAttachment );
-                        const bool bUsesAnyAttachment = VectorUtil::findIf( listNextAttachment, [&listAttachment]( const hashed_string& name )
-                        { return VectorUtil::contains( listAttachment, name ); } ) != nullptr;
+                        const RenderGraphPassDesc& next = desc._passList[nextIndex];
+                        collectOpenedAttachments( next, nextAttachments );
+                        const bool bUsesAnyAttachment = VectorUtil::findIf( nextAttachments, [&attachmentList]( const hashed_string& name )
+                        { return VectorUtil::contains( attachmentList, name ); } ) != nullptr;
                         if ( bUsesAnyAttachment == false )
                             continue;
-                        const bool bSameRenderPass = canShareRenderPass( next ) && listNextAttachment == listAttachment && usesAnyAttachmentAsTexture( next, listAttachment ) == false;
+                        const bool bSameRenderPass = canShareRenderPass( next ) && nextAttachments == attachmentList && usesAnyAttachmentAsTexture( next, attachmentList ) == false;
                         pass._bSuspendRenderPass   = bSameRenderPass ? SW_TRUE : SW_FALSE;
                         break;
                     }
@@ -734,55 +734,55 @@ namespace sw
             }
 
             /**
-             * @brief 읽는 쪽이 없는 첨부의 마지막 쓰기를 버리게 정합니다(`RenderGraphPassDesc::_listDiscardedAttachment`, `RenderPassAttachment::_bRenderPassLocal`). 묶음(`resolveRenderPassGroups`)을 본다.
+             * @brief 읽는 쪽이 없는 첨부의 마지막 쓰기를 버리게 정합니다(`RenderGraphPassDesc::_discardedAttachments`, `RenderPassAttachment::_bRenderPassLocal`). 묶음(`resolveRenderPassGroups`)을 본다.
              * @details 버리는 첨부: 다른 패스의 텍스처 입력 · 기록 · 지난 프레임 잇기(`Load`) · RW(컴퓨트) · 엔진 읽기가 없다. 마지막으로 여는 래스터 패스 하나만 DontCare 로 닫고 앞 패스는 저장한다 —
              *          기록 차례 · 뷰마다 빠지는 패스 때문에 묶음이 끊기면 뒤 패스가 앞 내용을 불러야 한다. 여는 패스가 모두 이어 그리는 사슬이면 한 렌더 패스 안에서만 사는 첨부다.
              *          XML 이 DontCare 를 적은 첨부는 검증(3-8)이 이미 막았고 여는 패스마다 DontCare 라 여기서 다루지 않는다.
              */
             static void resolveDiscardedAttachments( RenderPipelineDesc& desc )
             {
-                for ( RenderGraphPassDesc& pass : desc._listPass )
+                for ( RenderGraphPassDesc& pass : desc._passList )
                 {
-                    pass._listDiscardedAttachment.clear();
+                    pass._discardedAttachments.clear();
                 }
-                vector<size_t> listOpener;
-                for ( RenderPassAttachment& attachment : desc._listAttachment )
+                vector<size_t> openers;
+                for ( RenderPassAttachment& attachment : desc._attachments )
                 {
                     attachment._bRenderPassLocal = SW_FALSE;
                     const hashed_string& name    = attachment._name;
                     // 엔진은 멀티샘플 첨부를 읽지 않는다(이름도 다르다, 1-1) — 멀티샘플 깊이는 마지막 장면 패스 뒤에 버린다.
                     const bool bExtracted = attachment.isMultisample() == false && isEngineExtractedRole( attachment._resolvedRole );
                     const bool bKept      = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
-                                            bExtracted || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, true ) ||
-                                            RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, name, false );
+                                            bExtracted || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._passList, name, true ) ||
+                                            RenderGraphPassDesc::isUnorderedAccessAttachment( desc._passList, name, false );
                     if ( bKept )
                         continue;
-                    listOpener.clear();
+                    openers.clear();
                     bool bRead = false;
-                    for ( size_t passIndex = 0; passIndex < desc._listPass.size() && bRead == false; ++passIndex )
+                    for ( size_t passIndex = 0; passIndex < desc._passList.size() && bRead == false; ++passIndex )
                     {
-                        const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                        const RenderGraphPassDesc& pass = desc._passList[passIndex];
                         if ( pass.usesAttachmentAsTarget( name ) )
                         {
-                            listOpener.push_back( passIndex );
+                            openers.push_back( passIndex );
                         }
                         else
                         {
-                            bRead = ContainerUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            bRead = ContainerUtil::containsIf( pass._resolvedInputs, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == name; } );
                         }
                     }
-                    const bool bNoOpener = bRead || listOpener.empty();
-                    if ( bNoOpener || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
+                    const bool bNoOpener = bRead || openers.empty();
+                    if ( bNoOpener || canShareRenderPass( desc._passList[openers.back()] ) == false )
                         continue;
-                    desc._listPass[listOpener.back()]._listDiscardedAttachment.push_back( name );
+                    desc._passList[openers.back()]._discardedAttachments.push_back( name );
                     // 후처리 머티리얼은 사슬 사이에 자기 타깃을 복사한다 — 메모리 없는 텍스처는 복사 원본이 될 수 없다(Vulkan TRANSIENT_ATTACHMENT 는 첨부 용도만 받는다,
                     // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html).
                     bool bChained = true;
-                    for ( size_t openerIndex = 0; openerIndex < listOpener.size() && bChained; ++openerIndex )
+                    for ( size_t openerIndex = 0; openerIndex < openers.size() && bChained; ++openerIndex )
                     {
-                        const RenderGraphPassDesc& opener = desc._listPass[listOpener[openerIndex]];
-                        const bool                 bLast  = openerIndex + 1 == listOpener.size();
+                        const RenderGraphPassDesc& opener = desc._passList[openers[openerIndex]];
+                        const bool                 bLast  = openerIndex + 1 == openers.size();
                         bChained                          = canShareRenderPass( opener ) && RenderPassTypeInfo::find( opener._type ).hasRule( RenderPassRule::BlendableLocation ) == false && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
                     }
                     attachment._bRenderPassLocal = bChained ? SW_TRUE : SW_FALSE;
@@ -795,15 +795,15 @@ namespace sw
             static uint32 validateAttachmentStoreOps( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderPassAttachment& attachment : desc._listAttachment )
+                for ( const RenderPassAttachment& attachment : desc._attachments )
                 {
                     if ( attachment._storeOp != RHIRenderPassStoreOp::DontCare )
                         continue;
                     uint32 useCount{ 0 };
                     bool   bRead{ false };
-                    for ( const RenderGraphPassDesc& pass : desc._listPass )
+                    for ( const RenderGraphPassDesc& pass : desc._passList )
                     {
-                        bRead = bRead || VectorUtil::contains( pass._listInput, attachment._name );
+                        bRead = bRead || VectorUtil::contains( pass._inputs, attachment._name );
                         if ( pass.usesAttachmentAsTarget( attachment._name ) )
                             ++useCount;
                     }
@@ -824,7 +824,7 @@ namespace sw
             static uint32 validatePassRenderState( RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( RenderGraphPassDesc& pass : desc._listPass )
+                for ( RenderGraphPassDesc& pass : desc._passList )
                 {
                     const RenderPassTypeInfo& info   = RenderPassTypeInfo::find( pass._type );
                     const bool                bDepth = pass._depthAttachment.empty() == false;
@@ -884,7 +884,7 @@ namespace sw
             }
 
             /**
-             * @brief 프레임 그래프(`_listResource` · `_listFramePass`)가 실행과 맞는가.
+             * @brief 프레임 그래프(`_resources` · `_framePasses`)가 실행과 맞는가.
              * @details 자원: 이름이 겹치지 않고 첨부와도 겹치지 않으며 종류가 Persistent · External 이다(Transient 는 첨부다).
              *          패스: 타입이 프레임 패스이고 한 번만 나오며(실행이 종류마다 한 번 모든 뷰를 돈다), 입출력이 선언한 자원이고, 이름이 뷰 패스와 겹치지 않는다.
              *          셰이더 · 진입점 · 퍼뮤테이션 · 깊이 첨부 칸은 비어 있어야 한다 — 셰이더는 표(`RenderPassTypeInfo`)의 것이고 쿠커 · 엔진 PSO 가 같은 표를 본다. 적어도 실행이 읽지 않으면 XML 이 거짓말을 한다.
@@ -892,9 +892,9 @@ namespace sw
             static uint32 validateFrameGraph( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t resourceIndex = 0; resourceIndex < desc._listResource.size(); ++resourceIndex )
+                for ( size_t resourceIndex = 0; resourceIndex < desc._resources.size(); ++resourceIndex )
                 {
-                    const RenderGraphResourceDesc& resource = desc._listResource[resourceIndex];
+                    const RenderGraphResourceDesc& resource = desc._resources[resourceIndex];
                     if ( resource._name.empty() )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceNoName", "[%#] frame graph: a resource needs a _name", sourcePath );
@@ -911,15 +911,15 @@ namespace sw
                         ++issueCount;
                     }
                     // 첫 칸을 찾는 자리(`findBy`)가 그 칸을 고르므로 둘째 칸부터 알린다.
-                    if ( isRepeatedBy<&RenderGraphResourceDesc::_name>( desc._listResource, resourceIndex ) )
+                    if ( isRepeatedBy<&RenderGraphResourceDesc::_name>( desc._resources, resourceIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceDuplicated", "[%#] frame graph '%#': the resource is declared twice", sourcePath, resource._name );
                         ++issueCount;
                     }
                 }
-                for ( size_t passIndex = 0; passIndex < desc._listFramePass.size(); ++passIndex )
+                for ( size_t passIndex = 0; passIndex < desc._framePasses.size(); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = desc._listFramePass[passIndex];
+                    const RenderGraphPassDesc& pass = desc._framePasses[passIndex];
                     const RenderPassTypeInfo&  info = RenderPassTypeInfo::find( pass._type );
                     if ( info.isFramePass() == false )
                     {
@@ -929,17 +929,17 @@ namespace sw
                         ++issueCount;
                     }
                     const bool bTableOwnsShader = pass._shaderPath.empty() && pass._vertexEntryPoint.empty() && pass._pixelEntryPoint.empty() && pass._computeEntryPoint.empty() &&
-                                                  pass._geometryEntryPoint.empty() && pass._hullEntryPoint.empty() && pass._domainEntryPoint.empty() && pass._listPermutation.empty();
+                                                  pass._geometryEntryPoint.empty() && pass._hullEntryPoint.empty() && pass._domainEntryPoint.empty() && pass._permutations.empty();
                     if ( bTableOwnsShader == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassShader", "[%#] frame graph '%#': a frame pass takes its shader from the pass type table - leave shader, entry point and permutation fields empty", sourcePath,
                                          pass._name );
                         ++issueCount;
                     }
-                    const bool bHasViewField = pass._depthAttachment.empty() == false || pass._minPostQuality != 0 || pass._listInputRole.empty() == false;
+                    const bool bHasViewField = pass._depthAttachment.empty() == false || pass._minPostQuality != 0 || pass._inputRoles.empty() == false;
                     if ( bHasViewField )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassViewField", "[%#] frame graph '%#': _depthAttachment, _minPostQuality and _listInputRole are view pass fields", sourcePath, pass._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassViewField", "[%#] frame graph '%#': _depthAttachment, _minPostQuality and _inputRoles are view pass fields", sourcePath, pass._name );
                         ++issueCount;
                     }
                     // 컴퓨트 큐는 드로우 · 렌더 타깃 상태를 모른다 — 표의 컴퓨트 종류만 비동기 큐에 둘 수 있다(깊이 히스토리는 풀스크린 드로우다).
@@ -948,65 +948,65 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAsyncNotCompute", "[%#] frame graph '%#': _queue AsyncCompute needs a compute pass type - this type draws on the graphics queue", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    for ( const hashed_string& name : pass._listInput )
+                    for ( const hashed_string& name : pass._inputs )
                     {
-                        if ( VectorUtil::containsBy<&RenderGraphResourceDesc::_name>( desc._listResource, name ) == false )
+                        if ( VectorUtil::containsBy<&RenderGraphResourceDesc::_name>( desc._resources, name ) == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassInputNotResource", "[%#] frame graph '%#': input '%#' is not in _listResource", sourcePath, pass._name, name );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassInputNotResource", "[%#] frame graph '%#': input '%#' is not in _resources", sourcePath, pass._name, name );
                             ++issueCount;
                         }
                     }
-                    for ( const hashed_string& name : pass._listOutput )
+                    for ( const hashed_string& name : pass._outputs )
                     {
-                        if ( VectorUtil::containsBy<&RenderGraphResourceDesc::_name>( desc._listResource, name ) == false )
+                        if ( VectorUtil::containsBy<&RenderGraphResourceDesc::_name>( desc._resources, name ) == false )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassOutputNotResource", "[%#] frame graph '%#': output '%#' is not in _listResource", sourcePath, pass._name, name );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassOutputNotResource", "[%#] frame graph '%#': output '%#' is not in _resources", sourcePath, pass._name, name );
                             ++issueCount;
                         }
                     }
                     // 규칙 밖 접근(간접 인자 · 복사)도 선언한 자원이고, 간접 인자는 버퍼다.
-                    for ( const vector<hashed_string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
+                    for ( const vector<hashed_string>* pNames : { &pass._indirectArgsList, &pass._copySources, &pass._copyDestinations } )
                     {
-                        for ( const hashed_string& name : *pListName )
+                        for ( const hashed_string& name : *pNames )
                         {
-                            const RenderGraphResourceDesc* pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( desc._listResource, name );
+                            const RenderGraphResourceDesc* pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( desc._resources, name );
                             if ( pResource == nullptr )
                             {
-                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAccessNotResource", "[%#] frame graph '%#': indirect-args or copy name '%#' is not in _listResource", sourcePath, pass._name, name );
+                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAccessNotResource", "[%#] frame graph '%#': indirect-args or copy name '%#' is not in _resources", sourcePath, pass._name, name );
                                 ++issueCount;
                             }
-                            else if ( pListName == &pass._listIndirectArgs && pResource->_viewable != RenderGraphViewableType::Buffer )
+                            else if ( pNames == &pass._indirectArgsList && pResource->_viewable != RenderGraphViewableType::Buffer )
                             {
-                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _listIndirectArgs names a texture - indirect arguments are a buffer", sourcePath, pass._name );
+                                SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _indirectArgsList names a texture - indirect arguments are a buffer", sourcePath, pass._name );
                                 ++issueCount;
                             }
                         }
                     }
                     // 한 패스의 한 이름은 접근 하나다 — 둘이면 어느 상태로 둘지 정할 수 없다(그래프의 `Renderer.GraphDuplicateAccess` 와 같은 규칙을 로드에서 먼저 막는다).
                     {
-                        vector<hashed_string> listSeen;
-                        for ( const vector<hashed_string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
+                        vector<hashed_string> seenList;
+                        for ( const vector<hashed_string>* pNames : { &pass._inputs, &pass._outputs, &pass._indirectArgsList, &pass._copySources, &pass._copyDestinations } )
                         {
-                            for ( const hashed_string& name : *pListName )
+                            for ( const hashed_string& name : *pNames )
                             {
-                                if ( VectorUtil::contains( listSeen, name ) )
+                                if ( VectorUtil::contains( seenList, name ) )
                                 {
                                     SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassDuplicateAccess",
                                                      "[%#] frame graph '%#': resource '%#' is named twice in one frame pass (input, output, indirect args, copy) - one pass has one access per resource", sourcePath, pass._name,
                                                      name );
                                     ++issueCount;
                                 }
-                                listSeen.push_back( name );
+                                seenList.push_back( name );
                             }
                         }
                     }
                     // 같은 종류를 두 번 선언하는 검사는 조회 표가 첫 패스를 쥐므로 `validatePassTypesUnique` 가 한다.
-                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._listFramePass, passIndex ) )
+                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._framePasses, passIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassNameDuplicated", "[%#] frame graph '%#': the frame pass is declared twice", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    if ( VectorUtil::containsBy<&RenderGraphPassDesc::_name>( desc._listPass, pass._name ) )
+                    if ( VectorUtil::containsBy<&RenderGraphPassDesc::_name>( desc._passList, pass._name ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassNameIsViewPass", "[%#] frame graph '%#': a view pass has the same name", sourcePath, pass._name );
                         ++issueCount;
@@ -1020,20 +1020,20 @@ namespace sw
             {
                 static constexpr size_t kMaxInputCount = 2;
                 uint32                  issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     // 이름 바인딩 · 값은 컴퓨트 패스의 루트 상수, 풀스크린 패스의 PassCB 끝 칸이다 — 다른 패스는 읽는 쪽이 없다.
                     const RenderPassTypeInfo& info             = RenderPassTypeInfo::find( pass._type );
                     const bool                bNamed           = pass._inputBinding == RenderPassInputBinding::Name;
                     const bool                bFullscreen      = info.usesNamedInputs();
                     const bool                bPipelineCompute = info.isPipelineComputePass();
-                    const bool                bUsesNamedParams = bNamed || pass._listValue.empty() == false;
+                    const bool                bUsesNamedParams = bNamed || pass._valueList.empty() == false;
                     const bool                bNamedCompute    = bNamed && bFullscreen == false;
                     const bool                bReadsNamed      = bPipelineCompute || bFullscreen;
-                    const bool                bOneColorOutput  = pass._listOutput.size() == 1 && pass._listResolvedColorOutput.size() == 1;
+                    const bool                bOneColorOutput  = pass._outputs.size() == 1 && pass._resolvedColorOutputs.size() == 1;
                     if ( bUsesNamedParams && bReadsNamed == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedBindingNotCompute", "[%#] pass '%#': _inputBinding Name and _listValue are for a Compute or Fullscreen pass", sourcePath, pass._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedBindingNotCompute", "[%#] pass '%#': _inputBinding Name and _valueList are for a Compute or Fullscreen pass", sourcePath, pass._name );
                         ++issueCount;
                     }
                     if ( bFullscreen )
@@ -1060,9 +1060,9 @@ namespace sw
                                              pass._name );
                             ++issueCount;
                         }
-                        for ( const hashed_string& inputName : pass._listInput )
+                        for ( const hashed_string& inputName : pass._inputs )
                         {
-                            if ( VectorUtil::contains( pass._listOutput, inputName ) )
+                            if ( VectorUtil::contains( pass._outputs, inputName ) )
                             {
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenInputIsOutput", "[%#] pass '%#': a Fullscreen pass cannot read the attachment it writes ('%#') - read its history instead", sourcePath,
                                                  pass._name, inputName );
@@ -1070,16 +1070,16 @@ namespace sw
                             }
                         }
                     }
-                    if ( pass._listValue.empty() == false && bNamed == false )
+                    if ( pass._valueList.empty() == false && bNamed == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueNeedsNamedBinding", "[%#] pass '%#': _listValue goes to root constants of a name-bound pass - set _inputBinding=\"Name\"", sourcePath, pass._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueNeedsNamedBinding", "[%#] pass '%#': _valueList goes to root constants of a name-bound pass - set _inputBinding=\"Name\"", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    for ( size_t valueIndex = 0; valueIndex < pass._listValue.size(); ++valueIndex )
+                    for ( size_t valueIndex = 0; valueIndex < pass._valueList.size(); ++valueIndex )
                     {
-                        if ( isRepeatedBy<&RenderPassValue::_name>( pass._listValue, valueIndex ) )
+                        if ( isRepeatedBy<&RenderPassValue::_name>( pass._valueList, valueIndex ) )
                         {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueDuplicated", "[%#] pass '%#': _listValue name '%#' is written twice", sourcePath, pass._name, pass._listValue[valueIndex]._name );
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassValueDuplicated", "[%#] pass '%#': _valueList name '%#' is written twice", sourcePath, pass._name, pass._valueList[valueIndex]._name );
                             ++issueCount;
                         }
                     }
@@ -1091,7 +1091,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 기록 · 입력은 머티리얼 칸 띠를 차례로 빌린다(`executeNamedComputePass`(ComputePassExecutor.cpp)). 루트 블록(32)이 띠보다 커서 칸 수만으로는 막지 못한다.
-                    if ( bNamedCompute && pass.countNamedParams() - static_cast<uint32>( pass._listValue.size() ) > shaderslot::kMaterialTextureCount )
+                    if ( bNamedCompute && pass.countNamedParams() - static_cast<uint32>( pass._valueList.size() ) > shaderslot::kMaterialTextureCount )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNamedTexturesFull", "[%#] pass '%#': output history and inputs do not fit the material texture band (MATERIAL_TEXTURE_COUNT)", sourcePath, pass._name );
                         ++issueCount;
@@ -1130,12 +1130,12 @@ namespace sw
                         ++issueCount;
                     }
                     // RW 칸 바인딩만 칸 수(에뮬 백엔드의 RW 칸 셋)와 깊이 형식에 묶인다 — 이름 바인딩은 입력을 셰이더 읽기 번호로 걸어 루트 상수 칸만 센다(위).
-                    if ( bNamed == false && pass._listInput.size() > kMaxInputCount )
+                    if ( bNamed == false && pass._inputs.size() > kMaxInputCount )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassComputeTooManyInputs", "[%#] pass '%#': a role-bound Compute pass reads at most two attachments - set _inputBinding=\"Name\" for more", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    for ( const hashed_string& inputName : pass._listInput )
+                    for ( const hashed_string& inputName : pass._inputs )
                     {
                         if ( bNamed == false && isDepthAttachment( desc.findAttachment( inputName ) ) )
                         {
@@ -1144,7 +1144,7 @@ namespace sw
                                              inputName );
                             ++issueCount;
                         }
-                        if ( VectorUtil::contains( pass._listOutput, inputName ) )
+                        if ( VectorUtil::contains( pass._outputs, inputName ) )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassComputeInputIsOutput", "[%#] pass '%#': a Compute pass cannot read the attachment it writes ('%#')", sourcePath, pass._name, inputName );
                             ++issueCount;
@@ -1170,7 +1170,7 @@ namespace sw
                 const uint32     declaredBits        = static_cast<uint32>( desc._requiredCapabilities );
                 uint32           requiredBits        = 0;
                 uint32           issueCount          = 0;
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const uint32 passBits = static_cast<uint32>( pass.computeRequiredCapabilities() );
                     requiredBits |= passBits;
@@ -1201,11 +1201,11 @@ namespace sw
             static uint32 validatePassNamesUnique( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                for ( size_t passIndex = 0; passIndex < desc._passList.size(); ++passIndex )
                 {
-                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._listPass, passIndex ) )
+                    if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._passList, passIndex ) )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDeclaredTwiceName", "[%#] pass '%#' is declared twice - the name is the pass key, so the later one is dropped", sourcePath, desc._listPass[passIndex]._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDeclaredTwiceName", "[%#] pass '%#' is declared twice - the name is the pass key, so the later one is dropped", sourcePath, desc._passList[passIndex]._name );
                         ++issueCount;
                     }
                 }
@@ -1222,7 +1222,7 @@ namespace sw
             static uint32 validateAttachmentHistories( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const EngineTextureRole historyRole = pass._resolvedHistoryRole;
                     if ( pass._historyRole.empty() == false && historyRole == EngineTextureRole::Invalid )
@@ -1255,14 +1255,14 @@ namespace sw
                 // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
                 const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
                 {
-                    return ContainerUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
-                    { return fnPassMatches( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
+                    return ContainerUtil::containsIf( desc._passList, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
+                    { return fnPassMatches( pass ) && pass._resolvedColorOutputs.empty() == false && pass._resolvedColorOutputs[0]._attachment == attachment._name; } );
                 };
                 const auto isTemporalPass = []( const RenderGraphPassDesc& pass )
                 { return pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE; };
                 const auto isJitterPass = []( const RenderGraphPassDesc& pass )
                 { return pass._bTemporalJitter != SW_FALSE; };
-                for ( const RenderPassAttachment& attachment : desc._listAttachment )
+                for ( const RenderPassAttachment& attachment : desc._attachments )
                 {
                     const bool bHistoryOutput = isFirstOutputOfPass( attachment, isTemporalPass );
                     if ( bHistoryOutput && attachment.hasHistory() == false )
@@ -1282,9 +1282,9 @@ namespace sw
                     }
                     // 기록은 쓰는 패스가 끝에 복사한다 — 쓰는 패스가 둘이면 어느 쪽 끝의 내용인지 정할 수 없다(언리얼 RDG 의 기록 추출도 패스 하나의 출력이다).
                     uint32 writerCount{ 0 };
-                    for ( const RenderGraphPassDesc& pass : desc._listPass )
+                    for ( const RenderGraphPassDesc& pass : desc._passList )
                     {
-                        writerCount += ContainerUtil::containsIf( pass._listResolvedColorOutput, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                        writerCount += ContainerUtil::containsIf( pass._resolvedColorOutputs, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
                         { return output._attachment == attachment._name; } )
                                          ? 1u
                                          : 0u;
@@ -1306,7 +1306,7 @@ namespace sw
             static uint32 validateShadowDepthRoles( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const EngineTextureRole role        = pass._resolvedDepthRole;
                     const bool              bShadowRole = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
@@ -1326,7 +1326,7 @@ namespace sw
             static uint32 validateShadowMomentInputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const bool bReadsDepth  = pass.findInputByRole( EngineTextureRole::ShadowMap ) != nullptr;
                     const bool bReadsMoment = pass.findInputByRole( EngineTextureRole::ShadowMoment ) != nullptr;
@@ -1346,7 +1346,7 @@ namespace sw
             static uint32 validatePassMaterialFilters( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const bool bWritten = pass._requiredMaterialDefine.empty() == false || pass._excludedMaterialDefine.empty() == false;
                     if ( bWritten && RenderPassTypeInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
@@ -1363,7 +1363,7 @@ namespace sw
                         ++issueCount;
                     }
                     const bool bSorted     = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::SortedTransparency );
-                    const bool bDrawsTwice = bSorted && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._listPass, []( const RenderGraphPassDesc& other )
+                    const bool bDrawsTwice = bSorted && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._passList, []( const RenderGraphPassDesc& other )
                     { return RenderPassTypeInfo::find( other._type ).hasRule( RenderPassRule::WeightedTransparency ); } );
                     if ( bDrawsTwice )
                     {
@@ -1382,12 +1382,12 @@ namespace sw
             static uint32 validatePassPermutations( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
-                    for ( const string& define : pass._listPermutation )
+                    for ( const string& define : pass._permutations )
                     {
                         const string_view   name   = MaterialPermutation::getDefineName( define );
-                        const string* const pFirst = VectorUtil::findIf( pass._listPermutation, [name]( const string& earlier )
+                        const string* const pFirst = VectorUtil::findIf( pass._permutations, [name]( const string& earlier )
                         { return MaterialPermutation::getDefineName( earlier ) == name; } );
                         if ( pFirst == &define )
                             continue;
@@ -1407,7 +1407,7 @@ namespace sw
                 return hashed_string( builder.view() );
             }
 
-            /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */
+            /** @brief 패스 하나의 타입 · 뎁스 · 입출력 역할을 해석해 `_resolved*` 에 채웁니다. 역할은 패스의 `_inputRoles`, 없으면 첨부가 선언한 역할(`_resolvedRole`)이다. */
             static void resolvePass( const RenderPipelineDesc& desc, RenderGraphPassDesc& pass )
             {
                 // 머티리얼 거르기 — 서술이 적은 칸이 표의 기본값을 덮는다(유니티 LightMode 태그를 렌더러 쪽에서 고르는 자리)
@@ -1419,9 +1419,9 @@ namespace sw
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : desc.findAttachment( pass._depthAttachment );
                 pass._resolvedDepthRole            = pDepth != nullptr ? pDepth->_resolvedRole : EngineTextureRole::Invalid;
                 pass._resolvedDepthIndex           = pass._depthAttachment.empty() ? optional<uint32>{} : desc.findAttachmentIndex( pass._depthAttachment );
-                pass._listResolvedInput.clear();
-                pass._listResolvedColorOutput.clear();
-                pass._listResolvedOutputIndex.clear();
+                pass._resolvedInputs.clear();
+                pass._resolvedColorOutputs.clear();
+                pass._resolvedOutputIndices.clear();
                 auto resolveAttachment = [&desc]( const hashed_string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
                 {
                     const RenderPassAttachment*             pAttachment = desc.findAttachment( attachmentName );
@@ -1440,34 +1440,34 @@ namespace sw
                     }
                     return resolved;
                 };
-                for ( const hashed_string& inputName : pass._listInput )
+                for ( const hashed_string& inputName : pass._inputs )
                 {
-                    const RenderPassInputRoleOverride* pOverride = VectorUtil::findBy<&RenderPassInputRoleOverride::_input>( pass._listInputRole, inputName );
-                    pass._listResolvedInput.push_back( resolveAttachment( inputName, pOverride != nullptr ? string_view( pOverride->_role ) : string_view{} ) );
+                    const RenderPassInputRoleOverride* pOverride = VectorUtil::findBy<&RenderPassInputRoleOverride::_input>( pass._inputRoles, inputName );
+                    pass._resolvedInputs.push_back( resolveAttachment( inputName, pOverride != nullptr ? string_view( pOverride->_role ) : string_view{} ) );
                 }
-                for ( const hashed_string& outputName : pass._listOutput )
+                for ( const hashed_string& outputName : pass._outputs )
                 {
                     const RenderPassAttachment* pOutput = desc.findAttachment( outputName );
                     if ( pOutput == nullptr )
                         continue;
-                    pass._listResolvedOutputIndex.push_back( static_cast<uint32>( pOutput - desc._listAttachment.data() ) );
+                    pass._resolvedOutputIndices.push_back( static_cast<uint32>( pOutput - desc._attachments.data() ) );
                     if ( isDepthAttachment( pOutput ) == false )
-                        pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
+                        pass._resolvedColorOutputs.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
                 if ( RenderPassTypeInfo::find( pass._type ).usesNamedInputs() )
                 {
                     // PassCB 칸 이름 `g_<첨부>Index` · `g_<첨부>HistoryIndex` — 실행이 프레임마다 그 칸에 번호를 적는다
-                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._listResolvedInput )
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._resolvedInputs )
                     {
                         resolvedInput._indexConstant = makeResolvedName( "g_%#Index", resolvedInput._attachment.c_str() );
                     }
-                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedOutput : pass._listResolvedColorOutput )
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedOutput : pass._resolvedColorOutputs )
                     {
                         if ( resolvedOutput._historyResource.empty() == false )
                             resolvedOutput._indexConstant = makeResolvedName( "g_%#Index", resolvedOutput._historyResource.c_str() );
                     }
                 }
-                for ( RenderPassValue& value : pass._listValue )
+                for ( RenderPassValue& value : pass._valueList )
                 {
                     value._resolvedConstant = makeResolvedName( "g_%#", value._name.c_str() );
                     value._resolvedValue    = value._space == RenderPassValueSpace::SRGB ? Color::decodeSRGB( value._value ) : value._value;
@@ -1480,26 +1480,26 @@ namespace sw
             }
 
             /**
-             * @brief 2-1b) 입력 역할 덮기(`_listInputRole`)는 이 패스의 입력 하나를 한 번만, 아는 역할 글로 덮는다. 이름 · RW 칸으로 거는 패스는 역할 칸이 없어 받지 않는다.
+             * @brief 2-1b) 입력 역할 덮기(`_inputRoles`)는 이 패스의 입력 하나를 한 번만, 아는 역할 글로 덮는다. 이름 · RW 칸으로 거는 패스는 역할 칸이 없어 받지 않는다.
              * @details 모르는 글을 조용히 첨부 선언으로 넘기면 덮은 사람이 왜 안 걸리는지 모른다(첨부 `_role` 의 `AttachmentUnknownRoleMust` 와 같은 규칙).
              */
             static uint32 validatePassInputRoles( const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32     issueCount{ 0 };
                 const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || RenderPassTypeInfo::find( pass._type ).isPipelineComputePass();
-                if ( pass._listInputRole.empty() == false && bNotRoleBound )
+                if ( pass._inputRoles.empty() == false && bNotRoleBound )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _listInputRole needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _inputRoles needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
                                      sourcePath, pass._name, pass._type );
                     ++issueCount;
                 }
-                for ( size_t index = 0; index < pass._listInputRole.size(); ++index )
+                for ( size_t index = 0; index < pass._inputRoles.size(); ++index )
                 {
-                    const RenderPassInputRoleOverride& entry = pass._listInputRole[index];
+                    const RenderPassInputRoleOverride& entry = pass._inputRoles[index];
                     EngineTextureRole                  role{ EngineTextureRole::Invalid };
-                    if ( VectorUtil::contains( pass._listInput, entry._input ) == false )
+                    if ( VectorUtil::contains( pass._inputs, entry._input ) == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNotInput", "[%#] pass '%#': _listInputRole names '%#', which is not in _listInput", sourcePath, pass._name, entry._input );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNotInput", "[%#] pass '%#': _inputRoles names '%#', which is not in _inputs", sourcePath, pass._name, entry._input );
                         ++issueCount;
                     }
                     if ( tryParseAttachmentRole( entry._role, role ) == false )
@@ -1510,9 +1510,9 @@ namespace sw
                     }
                     for ( size_t earlier = 0; earlier < index; ++earlier )
                     {
-                        if ( pass._listInputRole[earlier]._input != entry._input )
+                        if ( pass._inputRoles[earlier]._input != entry._input )
                             continue;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleRepeated", "[%#] pass '%#': input '%#' is overridden twice in _listInputRole", sourcePath, pass._name, entry._input );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleRepeated", "[%#] pass '%#': input '%#' is overridden twice in _inputRoles", sourcePath, pass._name, entry._input );
                         ++issueCount;
                         break;
                     }
@@ -1526,7 +1526,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 if ( RenderPassTypeInfo::find( pass._type ).isViewPass() == false )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view pass kind name (frame pass types go in _listFramePass, internal slots nowhere)",
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view pass kind name (frame pass types go in _framePasses, internal slots nowhere)",
                                      sourcePath, pass._name, pass._type );
                     ++issueCount;
                 }
@@ -1551,20 +1551,20 @@ namespace sw
                     ++issueCount;
                 }
                 // 간접 인자 · 복사 목록은 프레임 자원의 접근이다 — 뷰 패스의 입출력은 첨부라 규칙 밖 접근이 없다.
-                const bool bHasFrameAccess = pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false;
+                const bool bHasFrameAccess = pass._indirectArgsList.empty() == false || pass._copySources.empty() == false || pass._copyDestinations.empty() == false;
                 if ( bHasFrameAccess )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDestination are only for frame passes (_listFramePass)", sourcePath,
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _indirectArgsList, _copySources and _copyDestinations are only for frame passes (_framePasses)", sourcePath,
                                      pass._name );
                     ++issueCount;
                 }
                 // 뷰 그래프는 뷰마다 다시 돌고 병렬로 기록한다 — 비동기 큐는 프레임 패스만 받는다(포크 · 조인을 뷰마다 되풀이할 자리가 없다).
                 if ( pass._queue != RHIQueueType::Graphics )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAsyncNotFramePass", "[%#] pass '%#': _queue AsyncCompute is only for frame passes (_listFramePass)", sourcePath, pass._name );
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAsyncNotFramePass", "[%#] pass '%#': _queue AsyncCompute is only for frame passes (_framePasses)", sourcePath, pass._name );
                     ++issueCount;
                 }
-                for ( const hashed_string& inputName : pass._listInput )
+                for ( const hashed_string& inputName : pass._inputs )
                 {
                     if ( desc.findAttachment( inputName ) == nullptr )
                     {
@@ -1573,7 +1573,7 @@ namespace sw
                     }
                 }
                 issueCount += validatePassInputRoles( pass, sourcePath );
-                for ( const hashed_string& outputName : pass._listOutput )
+                for ( const hashed_string& outputName : pass._outputs )
                 {
                     // 스왑체인은 파이프라인이 선언하는 첨부가 아니라 디바이스가 주는 백버퍼다. 포맷이 대상마다 달라 PSO 를 대상 포맷마다 만드는
                     // 출력 패스(OutputPass)만 쓸 수 있다 — 다른 패스가 쓰면 PSO 의 렌더 타깃 포맷을 정할 근거가 없다(짐작하지 않는다).
@@ -1622,7 +1622,7 @@ namespace sw
                     }
                     return issueCount;
                 }
-                for ( const hashed_string& outputName : pass._listOutput )
+                for ( const hashed_string& outputName : pass._outputs )
                 {
                     if ( isDepthAttachment( desc.findAttachment( outputName ) ) == false )
                         continue;
@@ -1638,7 +1638,7 @@ namespace sw
             static uint32 resolveAndValidatePassAttachments( RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( RenderGraphPassDesc& pass : desc._listPass )
+                for ( RenderGraphPassDesc& pass : desc._passList )
                 {
                     resolvePass( desc, pass );
                     issueCount += validatePassTypeAndAttachments( desc, pass, sourcePath );
@@ -1651,17 +1651,17 @@ namespace sw
             static uint32 validateModuleShaderList( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t shaderIndex = 0; shaderIndex < desc._listExtensionShader.size(); ++shaderIndex )
+                for ( size_t shaderIndex = 0; shaderIndex < desc._extensionShaders.size(); ++shaderIndex )
                 {
-                    if ( desc._listExtensionShader[shaderIndex].empty() )
+                    if ( desc._extensionShaders[shaderIndex].empty() )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ListExtensionShaderEmpty", "[%#] _listExtensionShader[%#] is empty", sourcePath, static_cast<uint32>( shaderIndex ) );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ListExtensionShaderEmpty", "[%#] _extensionShaders[%#] is empty", sourcePath, static_cast<uint32>( shaderIndex ) );
                         ++issueCount;
                         continue;
                     }
-                    if ( VectorUtil::findIndex( desc._listExtensionShader, desc._listExtensionShader[shaderIndex] ) != shaderIndex )
+                    if ( VectorUtil::findIndex( desc._extensionShaders, desc._extensionShaders[shaderIndex] ) != shaderIndex )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ListExtensionShaderListsTwice", "[%#] _listExtensionShader lists '%#' twice", sourcePath, desc._listExtensionShader[shaderIndex].path() );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ListExtensionShaderListsTwice", "[%#] _extensionShaders lists '%#' twice", sourcePath, desc._extensionShaders[shaderIndex].path() );
                         ++issueCount;
                     }
                 }
@@ -1672,9 +1672,9 @@ namespace sw
             static uint32 validateColorOutputLimit( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
-                    const uint32 colorCount = static_cast<uint32>( pass._listResolvedColorOutput.size() ); // 패스 해석(2)이 깊이 아닌 출력만 담았다
+                    const uint32 colorCount = static_cast<uint32>( pass._resolvedColorOutputs.size() ); // 패스 해석(2)이 깊이 아닌 출력만 담았다
                     if ( colorCount > kMaxColorAttachments )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassColorOutputsExceed", "[%#] pass '%#': %# color outputs exceed the limit (%#)",
@@ -1694,7 +1694,7 @@ namespace sw
             static uint32 validateOutputShapes( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const RenderPassAttachment* pFirst = nullptr;
                     forEachOpenedAttachment( desc, pass, [&]( const RenderPassAttachment& attachment )
@@ -1728,7 +1728,7 @@ namespace sw
                     const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter );
                     if ( pFirst == nullptr || bJitterPass )
                         continue;
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                     {
                         if ( input._role != EngineTextureRole::SourceColor )
                             continue;
@@ -1751,19 +1751,19 @@ namespace sw
             static uint32 validateMultisampleUses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderPassAttachment& attachment : desc._listAttachment )
+                for ( const RenderPassAttachment& attachment : desc._attachments )
                 {
-                    const bool bUnordered = RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, true ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, false );
+                    const bool bUnordered = RenderGraphPassDesc::isUnorderedAccessAttachment( desc._passList, attachment._name, true ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._passList, attachment._name, false );
                     if ( attachment.isMultisample() == false || bUnordered == false )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentMultisampleUnordered", "[%#] 첨부 '%#': 컴퓨트가 RW 로 쓰거나 읽는 첨부는 멀티샘플일 수 없다", sourcePath, attachment._name );
                     ++issueCount;
                 }
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const bool                  bCopiesSource  = RenderPassTypeInfo::find( pass._type ).isSourceCopy();
                     const RenderPassAttachment* pResolveSource = nullptr;
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                     {
                         const RenderPassAttachment* pInput       = desc.findAttachment( input._attachment );
                         const bool                  bMultisample = pInput != nullptr && pInput->isMultisample();
@@ -1801,26 +1801,26 @@ namespace sw
             static uint32 validateGeometryColorOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     // 컬러를 그리는 패스(표의 DrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.
                     // 실행은 이름으로 타깃을 짐작하지 않으므로 선언이 없으면 그릴 곳이 없다(짐작하면 없는 첨부의 핸들 0, 곧 백버퍼를 연다).
                     const bool bDrawsColor = RenderPassTypeInfo::find( pass._type ).isViewPass() &&
                                              RenderPassTypeInfo::find( pass._type ).usesDeclaredColor();
-                    if ( bDrawsColor && pass._listResolvedColorOutput.empty() )
+                    if ( bDrawsColor && pass._resolvedColorOutputs.empty() )
                     {
-                        SW_LOG_ERROR_ID( "Renderer.PassNoColorOutput", "[%#] pass '%#' (%#): no color output - this pass draws to the color attachments declared in _listOutput",
+                        SW_LOG_ERROR_ID( "Renderer.PassNoColorOutput", "[%#] pass '%#' (%#): no color output - this pass draws to the color attachments declared in _outputs",
                                          sourcePath, pass._name, pass._type );
                         ++issueCount;
                     }
                     // 표가 MRT 수를 정한 종류(G버퍼 · 가중 누적)는 셰이더가 그 수만큼 타깃을 쓴다.
                     const uint32 expectedColorCount = RenderPassTypeInfo::find( pass._type ).getColorTargetCount();
                     const bool   bFixedColorCount   = expectedColorCount > 1;
-                    const bool   bCountMatches      = pass._listResolvedColorOutput.empty() || pass._listResolvedColorOutput.size() == expectedColorCount;
+                    const bool   bCountMatches      = pass._resolvedColorOutputs.empty() || pass._resolvedColorOutputs.size() == expectedColorCount;
                     if ( bFixedColorCount == false || bCountMatches )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassColorOutputsG", "[%#] pass '%#' (%#): %# color outputs - this pass writes %# targets in one MRT pass",
-                                     sourcePath, pass._name, pass._type, static_cast<uint32>( pass._listResolvedColorOutput.size() ), expectedColorCount );
+                                     sourcePath, pass._name, pass._type, static_cast<uint32>( pass._resolvedColorOutputs.size() ), expectedColorCount );
                     ++issueCount;
                 }
                 issueCount += validateGBufferLayout( desc, sourcePath );
@@ -1835,14 +1835,14 @@ namespace sw
             static uint32 validateGBufferLayout( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
-                    if ( RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() == false || pass._listResolvedColorOutput.size() != GBufferLayout::kAttachmentCount )
+                    if ( RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() == false || pass._resolvedColorOutputs.size() != GBufferLayout::kAttachmentCount )
                         continue;
                     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
                     {
-                        const GBufferAttachmentDesc& attachmentDesc = GBufferLayout::kArrAttachment[slot];
-                        const hashed_string&         outputName     = pass._listResolvedColorOutput[slot]._attachment;
+                        const GBufferAttachmentDesc& attachmentDesc = GBufferLayout::kAttachments[slot];
+                        const hashed_string&         outputName     = pass._resolvedColorOutputs[slot]._attachment;
                         const RenderPassAttachment*  pAttachment    = desc.findAttachment( outputName );
                         const bool                   bFormatMatches = pAttachment != nullptr && pAttachment->_format == attachmentDesc._format;
                         const float4                 clear          = pAttachment != nullptr ? pAttachment->_clearColor : float4{};
@@ -1868,15 +1868,15 @@ namespace sw
             static uint32 validateVelocityOutputs( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32                       issueCount{ 0 };
-                const GBufferAttachmentDesc& velocityAttachmentDesc = GBufferLayout::kArrAttachment[GBufferLayout::kVelocitySlot];
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                const GBufferAttachmentDesc& velocityAttachmentDesc = GBufferLayout::kAttachments[GBufferLayout::kVelocitySlot];
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
-                    const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor = pass._listResolvedColorOutput;
-                    for ( size_t outputIndex = 0; outputIndex < listColor.size(); ++outputIndex )
+                    const vector<RenderGraphPassDesc::ResolvedAttachment>& colors = pass._resolvedColorOutputs;
+                    for ( size_t outputIndex = 0; outputIndex < colors.size(); ++outputIndex )
                     {
-                        if ( listColor[outputIndex]._role != EngineTextureRole::Velocity )
+                        if ( colors[outputIndex]._role != EngineTextureRole::Velocity )
                             continue;
-                        const hashed_string& outputName = listColor[outputIndex]._attachment;
+                        const hashed_string& outputName = colors[outputIndex]._attachment;
                         if ( RenderPassTypeInfo::find( pass._type ).writesVelocity() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only opaque geometry passes that write depth (GBuffer, ForwardOpaque, ForwardOnlyOpaque) do",
@@ -1892,7 +1892,7 @@ namespace sw
                                              outputName.c_str(), getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
-                        const bool bForwardShape = RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() || ( listColor.size() == 2 && outputIndex == 1 );
+                        const bool bForwardShape = RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() || ( colors.size() == 2 && outputIndex == 1 );
                         if ( bForwardShape == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityOutputSlot", "[%#] pass '%#' (%#): velocity must be the second of exactly two color outputs (color, velocity) - the shader writes SV_TARGET1",
@@ -1906,19 +1906,19 @@ namespace sw
 
             /**
              * @brief 4) 풀스크린 패스의 입력이 그 타입의 계약과 맞는가. "선언만 있고 아무도 안 읽는 입력" 을 여기서 잡는다.
-             * @details 그런 입력은 오류 없이 지나가고, 그것을 만드는 패스(예: SSAO)만 매 프레임 돌고 버려진다. 실행은 같은 해석(_listResolvedInput)을 그대로 건다.
+             * @details 그런 입력은 오류 없이 지나가고, 그것을 만드는 패스(예: SSAO)만 매 프레임 돌고 버려진다. 실행은 같은 해석(_resolvedInputs)을 그대로 건다.
              */
             static uint32 validateInputContracts( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const RenderPassInputSignature* pContract = RenderPassInputSignature::find( pass._type );
                     if ( pContract == nullptr )
                         continue;
 
                     uint32 sourceColorCount{ 0 };
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                     {
                         const EngineTextureRole role = input._role;
                         if ( role == EngineTextureRole::SourceColor )
@@ -1937,7 +1937,7 @@ namespace sw
                     }
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
-                        const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
+                        const EngineTextureRole required = pContract->_requiredArray[requiredIndex];
                         if ( pass.findInputByRole( required ) != nullptr )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRequiredInputRole", "[%#] pass '%#' (%#): required input (role %#) is not declared - the shader reads kInvalidIndex",
@@ -1957,9 +1957,9 @@ namespace sw
             {
                 uint32                     issueCount{ 0 };
                 const RenderGraphPassDesc* pCanvas = nullptr;
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
-                    const bool bWritesSwapchain = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() );
+                    const bool bWritesSwapchain = VectorUtil::contains( pass._outputs, RenderGraphPassDesc::getSwapchainOutputName() );
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::SwapchainLast ) )
                     {
                         if ( bWritesSwapchain == false )
@@ -1977,7 +1977,7 @@ namespace sw
                         ++issueCount;
                     }
                 }
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::DepthAttachment ) == false || pass._depthAttachment.empty() == false )
                         continue;
@@ -2005,17 +2005,17 @@ namespace sw
                                      sourcePath, pass._name, pass._type, pAttachment->_name, pAttachment->_width, pAttachment->_height, SW_FOG_VOLUME_DIM_X, SW_FOG_VOLUME_DIM_Y * SW_FOG_VOLUME_DIM_Z );
                     ++issueCount;
                 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::FogVolumeOutput ) )
                     {
-                        for ( const hashed_string& outputName : pass._listOutput )
+                        for ( const hashed_string& outputName : pass._outputs )
                         {
                             validateExtent( pass, outputName );
                         }
                         continue;
                     }
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                     {
                         if ( input._role == EngineTextureRole::FogVolume )
                             validateExtent( pass, input._attachment );
@@ -2028,11 +2028,11 @@ namespace sw
             static uint32 validateCloudFarExtent( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::FixedSizeLoadOutput ) == false )
                         continue;
-                    for ( const hashed_string& outputName : pass._listOutput )
+                    for ( const hashed_string& outputName : pass._outputs )
                     {
                         const RenderPassAttachment* pAttachment = desc.findAttachment( outputName );
                         if ( pAttachment == nullptr )
@@ -2055,7 +2055,7 @@ namespace sw
             static uint32 validateMinPostQuality( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     const bool bSkippable = RenderPassTypeInfo::find( pass._type ).shouldSkipWithoutPostProcess();
                     if ( pass._minPostQuality < 0 )
@@ -2082,18 +2082,18 @@ namespace sw
              */
             static const hashed_string* validateSwitchedOutput( const RenderPipelineDesc& desc, size_t passIndex, const utf8* pWhenOff, string_view sourcePath, uint32& inoutIssueCount )
             {
-                const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                if ( pass._listResolvedColorOutput.size() != 1 )
+                const RenderGraphPassDesc& pass = desc._passList[passIndex];
+                if ( pass._resolvedColorOutputs.size() != 1 )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNeedsOneColor", "[%#] pass '%#' (%#): needs one color output - when the effect is off %#", sourcePath, pass._name, pass._type, pWhenOff );
                     ++inoutIssueCount;
                     return nullptr;
                 }
-                const hashed_string& outputName = pass._listResolvedColorOutput[0]._attachment;
-                for ( size_t otherIndex = 0; otherIndex < desc._listPass.size(); ++otherIndex )
+                const hashed_string& outputName = pass._resolvedColorOutputs[0]._attachment;
+                for ( size_t otherIndex = 0; otherIndex < desc._passList.size(); ++otherIndex )
                 {
-                    const RenderGraphPassDesc& other = desc._listPass[otherIndex];
-                    if ( otherIndex == passIndex || VectorUtil::contains( other._listOutput, outputName ) == false )
+                    const RenderGraphPassDesc& other = desc._passList[otherIndex];
+                    if ( otherIndex == passIndex || VectorUtil::contains( other._outputs, outputName ) == false )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAlsoWritesOutput", "[%#] pass '%#' also writes '%#', the output of '%#' (%#) - when the effect is off %#", sourcePath, other._name, outputName, pass._name,
                                      pass._type, pWhenOff );
@@ -2111,9 +2111,9 @@ namespace sw
             static uint32 validateBypassPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                for ( size_t passIndex = 0; passIndex < desc._passList.size(); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    const RenderGraphPassDesc& pass = desc._passList[passIndex];
                     if ( RenderPassTypeInfo::find( pass._type ).shouldBypassToSource() == false )
                         continue;
                     // 톤맵 대신 자리는 원본을 가리키는 끄기가 없다 — 톤맵 출력 위에 그리므로 꺼지면 아무것도 하지 않는다(validatePostProcessMaterialPasses 가 본다).
@@ -2121,7 +2121,7 @@ namespace sw
                         continue;
                     const RenderGraphPassDesc::ResolvedAttachment* pSource     = nullptr;
                     uint32                                         sourceCount = 0;
-                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                     {
                         if ( input._role != EngineTextureRole::SourceColor )
                             continue;
@@ -2130,7 +2130,7 @@ namespace sw
                     }
                     if ( sourceCount != 1 )
                         continue; // 원본이 없거나 둘이면 입력 계약 검사(4)가 이미 알렸다(이 타입들은 원본이 필수 입력이다)
-                    if ( pass._listResolvedColorOutput.empty() )
+                    if ( pass._resolvedColorOutputs.empty() )
                         continue; // 컬러 출력이 없으면 3-1 · 3-2 가 이미 알렸다(이 타입들은 모두 DrawsDeclaredColor 다)
                     const hashed_string* const pOutputName = validateSwitchedOutput( desc, passIndex, "the output names the source", sourcePath, issueCount );
                     if ( pOutputName == nullptr )
@@ -2147,10 +2147,10 @@ namespace sw
                                          sourcePath, pass._name, pass._type, outputName, sourceName );
                         ++issueCount;
                     }
-                    for ( size_t otherIndex = passIndex + 1; otherIndex < desc._listPass.size(); ++otherIndex )
+                    for ( size_t otherIndex = passIndex + 1; otherIndex < desc._passList.size(); ++otherIndex )
                     {
-                        const RenderGraphPassDesc& other = desc._listPass[otherIndex];
-                        if ( VectorUtil::contains( other._listOutput, sourceName ) )
+                        const RenderGraphPassDesc& other = desc._passList[otherIndex];
+                        if ( VectorUtil::contains( other._outputs, sourceName ) )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassWritesAfterReads", "[%#] pass '%#' writes '%#' after '%#' (%#) reads it - readers of '%#' would see the later version when the effect is off", sourcePath,
                                              other._name, sourceName, pass._name, pass._type, outputName );
@@ -2168,15 +2168,15 @@ namespace sw
             static uint32 validateDecalPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32                  issueCount{ 0 };
-                const EngineTextureRole arrExpected[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                const EngineTextureRole expectedArray[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::DBufferOutputs ) == false )
                         continue;
-                    bool bShape = pass._listResolvedColorOutput.size() == SW_COUNT_OF( arrExpected );
-                    for ( size_t index = 0; bShape && index < SW_COUNT_OF( arrExpected ); ++index )
+                    bool bShape = pass._resolvedColorOutputs.size() == SW_COUNT_OF( expectedArray );
+                    for ( size_t index = 0; bShape && index < SW_COUNT_OF( expectedArray ); ++index )
                     {
-                        bShape = pass._listResolvedColorOutput[index]._role == arrExpected[index];
+                        bShape = pass._resolvedColorOutputs[index]._role == expectedArray[index];
                     }
                     if ( bShape )
                         continue;
@@ -2194,24 +2194,24 @@ namespace sw
             static uint32 validatePostProcessMaterialPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                for ( size_t passIndex = 0; passIndex < desc._passList.size(); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    const RenderGraphPassDesc& pass = desc._passList[passIndex];
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) == false || pass._blendableLocation == PostProcessBlendableLocation::None )
                         continue;
                     if ( pass._blendableLocation != PostProcessBlendableLocation::ReplacingTonemap )
                         continue;
-                    if ( pass._listResolvedColorOutput.size() != 1 )
+                    if ( pass._resolvedColorOutputs.size() != 1 )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialReplacingOutputs", "[%#] pass '%#': a ReplacingTonemap pass draws over one tonemapped output", sourcePath, pass._name );
                         ++issueCount;
                         continue;
                     }
-                    const hashed_string& outputName = pass._listResolvedColorOutput[0]._attachment;
+                    const hashed_string& outputName = pass._resolvedColorOutputs[0]._attachment;
                     bool                 bWritten   = false;
                     for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
                     {
-                        bWritten = bWritten || VectorUtil::contains( desc._listPass[earlierIndex]._listOutput, outputName );
+                        bWritten = bWritten || VectorUtil::contains( desc._passList[earlierIndex]._outputs, outputName );
                     }
                     if ( bWritten == false )
                     {
@@ -2231,22 +2231,22 @@ namespace sw
             static uint32 validateOmittedPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                for ( size_t passIndex = 0; passIndex < desc._passList.size(); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    const RenderGraphPassDesc& pass = desc._passList[passIndex];
                     if ( RenderPassTypeInfo::find( pass._type ).isOmittedWhenOff() == false )
                         continue;
                     const hashed_string* const pOutputName = validateSwitchedOutput( desc, passIndex, "that output is absent", sourcePath, issueCount );
                     if ( pOutputName == nullptr )
                         continue;
                     const hashed_string& outputName = *pOutputName;
-                    for ( size_t otherIndex = 0; otherIndex < desc._listPass.size(); ++otherIndex )
+                    for ( size_t otherIndex = 0; otherIndex < desc._passList.size(); ++otherIndex )
                     {
                         if ( otherIndex == passIndex )
                             continue;
-                        const RenderGraphPassDesc&      other     = desc._listPass[otherIndex];
+                        const RenderGraphPassDesc&      other     = desc._passList[otherIndex];
                         const RenderPassInputSignature* pContract = RenderPassInputSignature::find( other._type );
-                        for ( const RenderGraphPassDesc::ResolvedAttachment& input : other._listResolvedInput )
+                        for ( const RenderGraphPassDesc::ResolvedAttachment& input : other._resolvedInputs )
                         {
                             if ( input._attachment != outputName )
                                 continue;
@@ -2270,15 +2270,15 @@ namespace sw
             static uint32 validateAmbientOcclusionNormals( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                for ( const RenderGraphPassDesc& pass : desc._passList )
                 {
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::AmbientOcclusionNormalSource ) == false )
                         continue;
                     const bool bGBufferNormal = pass.findInputByRole( EngineTextureRole::GBufferNormal ) != nullptr;
-                    const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
+                    const bool bFromDepth     = VectorUtil::contains( pass._permutations, kAmbientOcclusionNormalFromDepthDefine );
                     if ( bGBufferNormal != bFromDepth )
                         continue;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAONormalSource", "[%#] pass '%#' (SSAO): read GBufferNormal or add %# (gtao.hlsl) to _listPermutation - exactly one normal source", sourcePath, pass._name,
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAONormalSource", "[%#] pass '%#' (SSAO): read GBufferNormal or add %# (gtao.hlsl) to _permutations - exactly one normal source", sourcePath, pass._name,
                                      kAmbientOcclusionNormalFromDepthDefine );
                     ++issueCount;
                 }
@@ -2286,17 +2286,17 @@ namespace sw
             }
 
             /**
-             * @brief 3-11) `_listUnsupportedFeature` 에 적은 기능은 그 패스가 없어야 한다. 패스를 더하고 선언을 지우지 않으면 지원 표가 거짓이 된다.
+             * @brief 3-11) `_unsupportedFeatures` 에 적은 기능은 그 패스가 없어야 한다. 패스를 더하고 선언을 지우지 않으면 지원 표가 거짓이 된다.
              * @details 빠진 선언(패스도 선언도 없음)은 쿠커가 본다(`RenderPipelineAsset::findUndeclaredFeature`).
              */
             static uint32 validateUnsupportedFeatures( const RenderPipelineAsset& asset, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                for ( const RenderPipelineFeature feature : asset.getDesc()._listUnsupportedFeature )
+                for ( const RenderPipelineFeature feature : asset.getDesc()._unsupportedFeatures )
                 {
                     if ( asset.supportsFeature( feature ) == false )
                         continue;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFeatureHasPass", "[%#] _listUnsupportedFeature lists %# but the pipeline has its pass - remove the declaration", sourcePath, getEnumName( feature ) );
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFeatureHasPass", "[%#] _unsupportedFeatures lists %# but the pipeline has its pass - remove the declaration", sourcePath, getEnumName( feature ) );
                     ++issueCount;
                 }
                 return issueCount;
@@ -2312,51 +2312,51 @@ namespace sw
             {
                 uint32                    issueCount{ 0 };
                 const RenderPipelineDesc& desc = asset.getDesc();
-                if ( desc._listPass.empty() == false )
+                if ( desc._passList.empty() == false )
                 {
                     // 시험 그래프는 순서(순환 · 섞인 읽기)만 본다. 로드에는 모듈 · 확장 패스와 엔진이 채우는 자원이 없어 "아무도 쓰지 않는 읽기" 를 판정할 수 없다 —
                     // 그 판정은 모든 패스가 든 프레임 그래프의 경고(`RenderGraph.ResourceReadButNever`)가 한다. 그래서 XML 패스가 쓰지 않는 입력은 시험 그래프에 넣지 않는다(간선이 없어 순서에도 영향이 없다).
-                    vector<hashed_string> listWritten;
-                    vector<hashed_string> listOpened;
-                    for ( const RenderGraphPassDesc& pass : desc._listPass )
+                    vector<hashed_string> writtenList;
+                    vector<hashed_string> openedList;
+                    for ( const RenderGraphPassDesc& pass : desc._passList )
                     {
-                        collectOpenedAttachments( pass, listOpened );
-                        listWritten.insert( listWritten.end(), listOpened.begin(), listOpened.end() );
+                        collectOpenedAttachments( pass, openedList );
+                        writtenList.insert( writtenList.end(), openedList.begin(), openedList.end() );
                     }
                     RenderGraph viewGraph;
-                    for ( const RenderGraphPassDesc& pass : desc._listPass )
+                    for ( const RenderGraphPassDesc& pass : desc._passList )
                     {
-                        vector<hashed_string> listOutput;
-                        collectOpenedAttachments( pass, listOutput );
-                        vector<hashed_string> listInput;
-                        for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                        vector<hashed_string> outputs;
+                        collectOpenedAttachments( pass, outputs );
+                        vector<hashed_string> inputs;
+                        for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._resolvedInputs )
                         {
-                            if ( VectorUtil::contains( listOutput, input._attachment ) == false && VectorUtil::contains( listWritten, input._attachment ) )
-                                listInput.push_back( input._attachment );
+                            if ( VectorUtil::contains( outputs, input._attachment ) == false && VectorUtil::contains( writtenList, input._attachment ) )
+                                inputs.push_back( input._attachment );
                         }
-                        (void)viewGraph.addPass( pass._name, std::move( listInput ), std::move( listOutput ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
+                        (void)viewGraph.addPass( pass._name, std::move( inputs ), std::move( outputs ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
                     }
                     if ( viewGraph.compile() == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ViewGraphDoesNotCompile", "[%#] the view graph (_listPass) does not compile - see the render graph error above (cycle or mixed reads)", sourcePath );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.ViewGraphDoesNotCompile", "[%#] the view graph (_passList) does not compile - see the render graph error above (cycle or mixed reads)", sourcePath );
                         ++issueCount;
                     }
                 }
-                if ( desc._listFramePass.empty() == false )
+                if ( desc._framePasses.empty() == false )
                 {
                     RenderGraph frameGraph;
-                    for ( const RenderGraphResourceDesc& resource : desc._listResource )
+                    for ( const RenderGraphResourceDesc& resource : desc._resources )
                     {
                         frameGraph.declareResource( resource._name, resource._type );
                     }
-                    for ( uint32 index = 0; index < static_cast<uint32>( desc._listFramePass.size() ); ++index )
+                    for ( uint32 index = 0; index < static_cast<uint32>( desc._framePasses.size() ); ++index )
                     {
-                        const RenderGraphPassDesc& pass = desc._listFramePass[index];
+                        const RenderGraphPassDesc& pass = desc._framePasses[index];
                         (void)frameGraph.addPass( pass._name, asset.makeFramePassAccesses( pass ), RenderGraphPassExecuteFunction{}, pass._queue, index );
                     }
                     if ( frameGraph.compile() == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameGraphDoesNotCompile", "[%#] the frame graph (_listFramePass) does not compile - see the render graph error above (cycle or mixed reads)", sourcePath );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameGraphDoesNotCompile", "[%#] the frame graph (_framePasses) does not compile - see the render graph error above (cycle or mixed reads)", sourcePath );
                         ++issueCount;
                     }
                 }
@@ -2373,48 +2373,48 @@ namespace sw
     uint32 RenderPipelineAsset::validatePassTypesUnique( string_view sourcePath ) const
     {
         uint32 issueCount{ 0 };
-        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
+        for ( size_t passIndex = 0; passIndex < _desc._passList.size(); ++passIndex )
         {
-            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
+            const RenderGraphPassDesc& pass = _desc._passList[passIndex];
             if ( pass.usesTonemap() && passIndex != _lookup._tonemapSlot._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
-                                 _desc._listPass[_lookup._tonemapSlot._firstIndex]._name );
+                                 _desc._passList[_lookup._tonemapSlot._firstIndex]._name );
                 ++issueCount;
             }
             if ( pass._bTemporalJitter != SW_FALSE && passIndex != _lookup._temporalJitterSlot._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] pass '%#' declares _bTemporalJitter, and so does pass '%#' - the view projection has one jitter, so one pass owns it", sourcePath, pass._name,
-                                 _desc._listPass[_lookup._temporalJitterSlot._firstIndex]._name );
+                                 _desc._passList[_lookup._temporalJitterSlot._firstIndex]._name );
                 ++issueCount;
             }
             const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
             const bool   bTrackedLocation = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && locationIndex < kPostProcessBlendableLocationCount;
-            if ( bTrackedLocation && passIndex != _lookup._arrBlendableSlot[locationIndex]._firstIndex )
+            if ( bTrackedLocation && passIndex != _lookup._blendableSlots[locationIndex]._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
-                                 _desc._listPass[_lookup._arrBlendableSlot[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
+                                 _desc._passList[_lookup._blendableSlots[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
             const RenderPassTypeInfo* const pType      = RenderPassTypeInfo::tryGet( pass._type );
             const bool                      bUntracked = pass._type.empty() || pType == nullptr;
             if ( bUntracked || pType->isRepeatableViewPass() )
                 continue;
-            const size_t firstIndex = PassLookup::getTypeSlot( _lookup._listTypeSlot, *pType )._firstIndex;
+            const size_t firstIndex = PassLookup::getTypeSlot( _lookup._typeSlots, *pType )._firstIndex;
             if ( firstIndex != passIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
-                                 sourcePath, pass._name, pass._type, _desc._listPass[firstIndex]._name );
+                                 sourcePath, pass._name, pass._type, _desc._passList[firstIndex]._name );
                 ++issueCount;
             }
         }
         // 프레임 패스는 종류마다 한 번이다(실행이 종류마다 한 번 모든 뷰를 돈다).
-        for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
+        for ( size_t passIndex = 0; passIndex < _desc._framePasses.size(); ++passIndex )
         {
-            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._listFramePass[passIndex]._type );
-            if ( pType == nullptr || PassLookup::getTypeSlot( _lookup._listFrameTypeSlot, *pType )._firstIndex == passIndex )
+            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._framePasses[passIndex]._type );
+            if ( pType == nullptr || PassLookup::getTypeSlot( _lookup._frameTypeSlots, *pType )._firstIndex == passIndex )
                 continue;
-            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassTypeDuplicated", "[%#] frame graph '%#': the pass type is declared twice - a frame pass already covers every view", sourcePath, _desc._listFramePass[passIndex]._name );
+            SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassTypeDuplicated", "[%#] frame graph '%#': the pass type is declared twice - a frame pass already covers every view", sourcePath, _desc._framePasses[passIndex]._name );
             ++issueCount;
         }
         return issueCount;

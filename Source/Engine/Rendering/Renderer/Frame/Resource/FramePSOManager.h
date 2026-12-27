@@ -85,7 +85,7 @@ namespace sw
          */
         RHIPipelineStateHandle getEnginePSO( hashed_string passType ) const;
         /**
-         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_listPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
+         * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_passList` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
          *          컴퓨트 패스는 `findPipelineComputePSO` 다.
          */
@@ -109,7 +109,7 @@ namespace sw
          * @details 기능이 서술을 들고 오는 길이다(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기 · 확장 프로그램). `createPassPSOs` 와 같은 "앞단 병렬 → PSO 직렬 생성" 이다.
          *          짓고 꺼내지 않은 앞단은 셰이더 핫 리로드(`onShaderRecompiled`) · 해제(`release`)가 버린다.
          */
-        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc );
+        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& descs );
         /** @brief 서술체 지문 @p descHash(`RHIPipelineStateDesc::computeHash`)의 PSO 입니다(조회만). 없거나 만들지 못했으면 0 입니다. */
         [[nodiscard]] RHIPipelineStateHandle findGlobalPSO( uint64 descHash ) const;
         /**
@@ -141,11 +141,11 @@ namespace sw
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. `ensureMaterialPSOs` 와 마지막 `pollMaterialPSOBuilds` 뒤, 기록 전에 한 번 부릅니다. */
         void populateBatchPSOTable( uint32 viewModeMask );
         /**
-         * @brief 그리기 하나의 표 줄을 찾습니다 — 배치 b 의 PSO 는 `outPSO[ outListVariant[ b ] ]` 다. 이번 프레임 표에 없는 그리기(엔진 패스 PSO 가 아니거나 모으지 않은 보기 모드)면 false 입니다.
+         * @brief 그리기 하나의 표 줄을 찾습니다 — 배치 b 의 PSO 는 `pOutPSO[ outVariants[ b ] ]` 다. 이번 프레임 표에 없는 그리기(엔진 패스 PSO 가 아니거나 모으지 않은 보기 모드)면 false 입니다.
          * @details 기록 전에 풀어 둔 값이라 잠금이 없다 — 드로우가 배치마다 저장소를 물으면 병렬 기록의 스레드가 뮤텍스 하나를 배치 × 패스만큼 다툰다(언리얼은 메시 드로우 커맨드가 PSO 번호를 들고 있다).
          */
-        [[nodiscard]] bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
-                                            span<const uint32>& outListVariant ) const;
+        [[nodiscard]] bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
+                                            span<const uint32>& outVariants ) const;
 
     private:
         struct Impl;

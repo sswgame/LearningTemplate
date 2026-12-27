@@ -49,12 +49,12 @@ namespace sw::editor
             return {};
         const string_view            textureTypeID = Texture2D::kAssetType.getNameText();
         string                       current{ path };
-        vector<EditorAssetReference> listDependency;
+        vector<EditorAssetReference> dependencies;
         for ( uint32 depth = 0; depth < IEditorAssetTypeActionsInternal::kMaxBaseDepth; ++depth )
         {
-            index.findDependencies( current, listDependency );
+            index.findDependencies( current, dependencies );
             string basePath;
-            for ( const EditorAssetReference& dependency : listDependency )
+            for ( const EditorAssetReference& dependency : dependencies )
             {
                 if ( dependency._bInlined )
                 {

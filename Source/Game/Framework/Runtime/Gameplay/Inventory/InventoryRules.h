@@ -41,15 +41,15 @@ namespace sw
         PROPERTY( Min = 1.0, Tooltip = "How many times the max weight can be picked up (1: up to the limit)" )
         float32 _overloadRatio{ 1.0f };
         PROPERTY( Tooltip = "Encumbrance tiers in ascending ratio order" )
-        vector<EncumbranceTier> _listTier{};
+        vector<EncumbranceTier> _tiers{};
 
-        /** @brief 무게 비율 @p loadRatio 의 단계입니다. 0 은 과적 아님, n 은 `_listTier[n-1]` 입니다. */
+        /** @brief 무게 비율 @p loadRatio 의 단계입니다. 0 은 과적 아님, n 은 `_tiers[n-1]` 입니다. */
         int32 findTier( float32 loadRatio ) const
         {
             int32 tier = 0;
-            for ( size_t index = 0; index < _listTier.size(); ++index )
+            for ( size_t index = 0; index < _tiers.size(); ++index )
             {
-                if ( loadRatio > _listTier[index]._fromRatio )
+                if ( loadRatio > _tiers[index]._fromRatio )
                     tier = static_cast<int32>( index ) + 1;
             }
             return tier;

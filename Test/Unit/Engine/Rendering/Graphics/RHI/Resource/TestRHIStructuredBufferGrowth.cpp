@@ -49,11 +49,11 @@ SW_TEST_CASE( RHIStructuredBufferGrowthTest, InitialDataIsUploadedOnceForTheRequ
 {
     test::FakeRHIDevice  device;
     RHIStructuredBuffer  buffer;
-    const vector<uint32> listValue( 12, 7u );
+    const vector<uint32> values( 12, 7u );
 
-    SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 10, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
+    SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 10, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, values.data() ) );
     SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
-    SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 12, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
+    SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 12, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, values.data() ) );
     SW_EXPECT_EQUAL( 15u, buffer._capacityElements );
     SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
 }

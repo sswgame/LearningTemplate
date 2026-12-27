@@ -1,9 +1,9 @@
 <Prefab formatVersion="0" name="ShooterAutoPlay">
 	<GameObject _schemaVersion="0" _name="ShooterAutoPlay" _bActive="true">
-		<_listComponent>
+		<_components>
 			<ShooterAutoAimControllerComponent _localID="14420210856601955983" _componentName="ShooterAutoAimControllerComponent"
 			                                   _bActive="true"
 			                                   _behaviorTree="guid:41321acdff3b09cb5a2de8d2316ed924" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

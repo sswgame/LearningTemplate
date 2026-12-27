@@ -138,7 +138,7 @@ namespace sw
 
             static bool isCodeMacro( string_view identifier )
             {
-                for ( const utf8* pMacro : TextGatherer::kArrCodeMacro )
+                for ( const utf8* pMacro : TextGatherer::kCodeMacros )
                 {
                     if ( identifier == pMacro )
                         return true;
@@ -366,10 +366,10 @@ namespace sw
                 // `SW_LOCKEY` 와 `SW_LOCKEYFORMAT` 은 원문을 코드에 두지 않는다. 키만 읽어 "테이블에 있어야 하는 참조" 로 모은다.
                 const bool   bKeyOnly     = macroName == "SW_LOCKEY" || macroName == "SW_LOCKEYFORMAT" || macroName == "SW_LOCKEYREF" || macroName == "SW_LOCALIZED_MESSAGE";
                 const uint32 literalCount = bKeyOnly ? 2u : 3u;
-                string       arrArgument[3];
+                string       arguments[3];
                 for ( uint32 argumentIndex = 0; argumentIndex < literalCount; ++argumentIndex )
                 {
-                    if ( readConcatenatedLiteral( arrArgument[argumentIndex] ) == false )
+                    if ( readConcatenatedLiteral( arguments[argumentIndex] ) == false )
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
                         formatTruncated( issueText, "%# arguments must be string literals - the text is not gathered", macroName );
@@ -389,7 +389,7 @@ namespace sw
                     if ( bLast == false )
                         _cursor.advance();
                 }
-                if ( arrArgument[1].empty() )
+                if ( arguments[1].empty() )
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
                     formatTruncated( issueText, "%# has an empty key", macroName );
@@ -398,17 +398,17 @@ namespace sw
                 }
                 if ( bKeyOnly )
                 {
-                    _pGatherer->addKeyReference( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), _originName );
+                    _pGatherer->addKeyReference( SourceTextEntry::makeFullKey( arguments[0], arguments[1] ), _originName );
                     return;
                 }
-                const expected<void> valid = TextFormatter::validatePattern( arrArgument[2] );
+                const expected<void> valid = TextFormatter::validatePattern( arguments[2] );
                 if ( valid.has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
                     formatTruncated( issueText, "source text is not a valid message pattern: %#", valid.error().detail() );
                     _pGatherer->addIssue( makeLocation( callLine ), issueText, LogLevel::Error );
                 }
-                _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
+                _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arguments[0], arguments[1] ), arguments[2], {}, _originName );
             }
 
             /** @brief 전처리 줄 하나를 건너뜁니다(X 매크로로 열거자를 펼치는 본문). 줄 끝의 `\` 는 줄을 잇는다. */
@@ -460,13 +460,13 @@ namespace sw
                     _cursor.advance();
                 }
                 _cursor.advance(); // '{'
-                vector<GatheredEnumerator> listEnumerator;
-                readEnumBody( listEnumerator );
-                addEnumTexts( enumName, bReflected, line, listEnumerator );
+                vector<GatheredEnumerator> enumerators;
+                readEnumBody( enumerators );
+                addEnumTexts( enumName, bReflected, line, enumerators );
             }
 
             /** @brief 열거형 본문을 닫는 `}` 까지 읽어 열거자를 모읍니다. 값 식 · 매크로 인자는 괄호 깊이를 세며 건너뜁니다. */
-            void readEnumBody( vector<GatheredEnumerator>& outListEnumerator )
+            void readEnumBody( vector<GatheredEnumerator>& outEnumerators )
             {
                 while ( true )
                 {
@@ -484,7 +484,7 @@ namespace sw
                         _cursor.advance(); // 쉼표
                         continue;
                     }
-                    GatheredEnumerator& enumerator = outListEnumerator.emplace_back();
+                    GatheredEnumerator& enumerator = outEnumerators.emplace_back();
                     enumerator._line               = _line;
                     enumerator._name               = name;
                     skipSpaceAndComments();
@@ -570,9 +570,9 @@ namespace sw
              * @brief 열거형 하나의 보일 글을 모읍니다. 한 열거자라도 `DisplayName` 을 적었으면 숨기지 않은 열거자 모두가 적어야 한다(`Count` 표식 제외).
              * @details 실행 중 조회(`LocalizedText::findEnum`)는 값마다 키를 찾는다. 빠진 열거자는 배포에서 이름 글자가 그대로 보이므로 수집 오류로 막는다.
              */
-            void addEnumTexts( string_view enumName, bool bReflected, uint32 line, const vector<GatheredEnumerator>& listEnumerator )
+            void addEnumTexts( string_view enumName, bool bReflected, uint32 line, const vector<GatheredEnumerator>& enumerators )
             {
-                const bool bAnyDisplayName = ContainerUtil::containsIf( listEnumerator, []( const GatheredEnumerator& enumerator )
+                const bool bAnyDisplayName = ContainerUtil::containsIf( enumerators, []( const GatheredEnumerator& enumerator )
                 { return enumerator._bHasDisplayName != SW_FALSE; } );
                 if ( bAnyDisplayName == false )
                     return;
@@ -583,7 +583,7 @@ namespace sw
                     _pGatherer->addIssue( makeLocation( line ), issueText, LogLevel::Error );
                     return;
                 }
-                for ( const GatheredEnumerator& enumerator : listEnumerator )
+                for ( const GatheredEnumerator& enumerator : enumerators )
                 {
                     const string key = LocalizedText::makeEnumKey( enumName, enumerator._name );
                     if ( enumerator._bHasDisplayName == SW_FALSE )
@@ -746,15 +746,15 @@ namespace sw
                 }
             }
 
-            static void appendOrigin( vector<string>& inoutListOrigin, string_view origin )
+            static void appendOrigin( vector<string>& inoutOrigins, string_view origin )
             {
                 if ( origin.empty() == false )
-                    VectorUtil::addUnique( inoutListOrigin, origin );
+                    VectorUtil::addUnique( inoutOrigins, origin );
             }
 
-            static bool hasKey( const vector<const SourceStringTable*>& listTable, string_view key )
+            static bool hasKey( const vector<const SourceStringTable*>& tables, string_view key )
             {
-                return ContainerUtil::containsIf( listTable, [key]( const SourceStringTable* pTable )
+                return ContainerUtil::containsIf( tables, [key]( const SourceStringTable* pTable )
                 { return pTable != nullptr && pTable->findEntry( key ) != nullptr; } );
             }
         };
@@ -762,14 +762,14 @@ namespace sw
 
     bool TextGatherReport::hasErrors() const
     {
-        return ContainerUtil::containsIf( _listIssue, [&]( const TextGatherIssue& issue )
+        return ContainerUtil::containsIf( _issues, [&]( const TextGatherIssue& issue )
         { return issue._severity == LogLevel::Error; } );
     }
 
     TextGatherer::TextGatherer()
-        : _listText{}
-        , _mapTextIndex{}
-        , _listIssue{}
+        : _texts{}
+        , _textIndexMap{}
+        , _issues{}
         , _fileCount{ 0 }
     {
     }
@@ -822,24 +822,24 @@ namespace sw
         return wordCount >= 2;
     }
 
-    GatheredText& TextGatherer::getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded )
+    GatheredText& TextGatherer::getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& bOutAdded )
     {
-        const auto it = _mapTextIndex.find( key );
-        outbAdded     = it == _mapTextIndex.end();
-        if ( outbAdded == false )
+        const auto it = _textIndexMap.find( key );
+        bOutAdded     = it == _textIndexMap.end();
+        if ( bOutAdded == false )
         {
-            GatheredText& existing = _listText[it->second];
-            TextGathererInternal::appendOrigin( existing._listOrigin, origin );
+            GatheredText& existing = _texts[it->second];
+            TextGathererInternal::appendOrigin( existing._origins, origin );
             // 키가 있는 글(코드)이 참조보다 강하다.
             if ( type == GatheredTextType::Keyed )
                 existing._type = type;
             return existing;
         }
-        _mapTextIndex[string( key )] = _listText.size();
-        GatheredText& added          = _listText.emplace_back();
+        _textIndexMap[string( key )] = _texts.size();
+        GatheredText& added          = _texts.emplace_back();
         added._key                   = string( key );
         added._type                  = type;
-        TextGathererInternal::appendOrigin( added._listOrigin, origin );
+        TextGathererInternal::appendOrigin( added._origins, origin );
         return added;
     }
 
@@ -893,7 +893,7 @@ namespace sw
 
     void TextGatherer::addIssue( string_view location, string_view message, LogLevel severity )
     {
-        TextGatherIssue& issue = _listIssue.emplace_back();
+        TextGatherIssue& issue = _issues.emplace_back();
         issue._location        = string( location );
         issue._message         = string( message );
         issue._severity        = severity;
@@ -909,19 +909,19 @@ namespace sw
         return false;
     }
 
-    TextGatherReport TextGatherer::mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& listOtherTable ) const
+    TextGatherReport TextGatherer::mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& otherTables ) const
     {
         TextGatherReport report;
-        report._listIssue = _listIssue;
-        set<string> uniqueSeen;
+        report._issues = _issues;
+        set<string> seenSet;
 
-        for ( const GatheredText& text : _listText )
+        for ( const GatheredText& text : _texts )
         {
-            const bool bInOther = TextGathererInternal::hasKey( listOtherTable, text._key );
+            const bool bInOther = TextGathererInternal::hasKey( otherTables, text._key );
             if ( bInOther )
             {
                 // 손으로 쓴 다른 테이블의 키는 참조일 뿐이다. 코드가 다른 원문을 적었으면 알린다.
-                for ( const SourceStringTable* pTable : listOtherTable )
+                for ( const SourceStringTable* pTable : otherTables )
                 {
                     const SourceTextEntry* pEntry   = pTable != nullptr ? pTable->findEntry( text._key ) : nullptr;
                     const bool             bDiffers = pEntry != nullptr && text._type == GatheredTextType::Keyed && pEntry->_source != text._source;
@@ -929,7 +929,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> issueBuilder;
                         issueBuilder.appendFormat( "key '%#' is defined by another string table with a different source - the table wins", text._key );
-                        report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), issueBuilder.toString(), LogLevel::Warning } );
+                        report._issues.push_back( { text._origins.empty() ? string{} : text._origins.front(), issueBuilder.toString(), LogLevel::Warning } );
                     }
                 }
                 continue;
@@ -941,25 +941,25 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> issueBuilder;
                 issueBuilder.appendFormat( "key '%#' is referenced but no string table defines it", text._key );
-                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), issueBuilder.toString(), LogLevel::Error } );
+                report._issues.push_back( { text._origins.empty() ? string{} : text._origins.front(), issueBuilder.toString(), LogLevel::Error } );
                 continue;
             }
-            uniqueSeen.insert( text._key );
+            seenSet.insert( text._key );
             if ( pEntry == nullptr )
             {
                 SourceTextEntry& added = inoutGatherTable.getOrCreateEntry( text._key );
                 added._source          = text._source;
                 added._context         = text._context;
                 added._maxLength       = text._maxLength;
-                added._listOrigin      = text._listOrigin;
-                VectorUtil::sort( added._listOrigin );
-                report._listAdded.push_back( text._key );
+                added._origins         = text._origins;
+                VectorUtil::sort( added._origins );
+                report._addedList.push_back( text._key );
                 continue;
             }
             if ( text._type == GatheredTextType::Keyed && pEntry->_source != text._source )
             {
                 pEntry->_source = text._source;
-                report._listChanged.push_back( text._key );
+                report._changedList.push_back( text._key );
             }
             else
             {
@@ -969,29 +969,29 @@ namespace sw
                 pEntry->_context = text._context;
             if ( pEntry->_maxLength == 0 )
                 pEntry->_maxLength = text._maxLength;
-            pEntry->_listOrigin = text._listOrigin;
-            VectorUtil::sort( pEntry->_listOrigin );
+            pEntry->_origins = text._origins;
+            VectorUtil::sort( pEntry->_origins );
         }
 
         // 수집이 진 파일(읽기 · 파싱 실패, 깊이 초과)의 키는 "이번에 안 나온 키" 와 가를 수 없다. 수집 오류가 하나라도 있으면 지우지 않는다.
-        const bool bGatherFailed = ContainerUtil::containsIf( _listIssue, []( const TextGatherIssue& issue )
+        const bool bGatherFailed = ContainerUtil::containsIf( _issues, []( const TextGatherIssue& issue )
         { return issue._severity == LogLevel::Error; } );
         if ( bGatherFailed )
         {
-            report._listIssue.push_back( { string{}, string( "stale keys were not removed because gathering had errors" ), LogLevel::Error } );
+            report._issues.push_back( { string{}, string( "stale keys were not removed because gathering had errors" ), LogLevel::Error } );
             return report;
         }
         // 수집기가 넣었던 줄(위치가 있는 줄)이 이번에 나오지 않았으면 지운다. 손으로 넣은 줄은 둔다.
-        vector<string> listStale;
+        vector<string> staleList;
         for ( const auto& [key, entry] : inoutGatherTable.getEntries() )
         {
-            if ( entry._listOrigin.empty() == false && uniqueSeen.find( key ) == uniqueSeen.end() )
-                listStale.push_back( key );
+            if ( entry._origins.empty() == false && seenSet.find( key ) == seenSet.end() )
+                staleList.push_back( key );
         }
-        for ( const string& key : listStale )
+        for ( const string& key : staleList )
         {
             (void)inoutGatherTable.removeEntry( key ); // 방금 테이블에서 찾은 키라 항상 지워진다
-            report._listRemoved.push_back( key );
+            report._removedList.push_back( key );
         }
         return report;
     }

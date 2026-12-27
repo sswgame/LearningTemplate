@@ -26,9 +26,9 @@ namespace sw
         /** @brief 번호 @p index 를 모든 슬롯에 예약합니다. */
         void recordRewrite( RHIDescriptorIndex index )
         {
-            for ( vector<RHIDescriptorIndex>& listPending : _arrPending )
+            for ( vector<RHIDescriptorIndex>& pendingList : _pendingArray )
             {
-                (void)VectorUtil::addUnique( listPending, index );
+                (void)VectorUtil::addUnique( pendingList, index );
             }
         }
 
@@ -39,24 +39,24 @@ namespace sw
         template <typename FnWrite>
         void flushSlot( uint32 slot, FnWrite&& fnWrite )
         {
-            vector<RHIDescriptorIndex>& listPending = _arrPending[slot % constant::render::kMaxFrameCountInFlight];
-            for ( const RHIDescriptorIndex index : listPending )
+            vector<RHIDescriptorIndex>& pendingList = _pendingArray[slot % constant::render::kMaxFrameCountInFlight];
+            for ( const RHIDescriptorIndex index : pendingList )
             {
                 fnWrite( index );
             }
-            listPending.clear();
+            pendingList.clear();
         }
 
         /** @brief 모든 예약을 잊습니다(장치 종료). */
         void clear()
         {
-            for ( vector<RHIDescriptorIndex>& listPending : _arrPending )
+            for ( vector<RHIDescriptorIndex>& pendingList : _pendingArray )
             {
-                listPending.clear();
+                pendingList.clear();
             }
         }
 
     private:
-        array<vector<RHIDescriptorIndex>, constant::render::kMaxFrameCountInFlight> _arrPending;
+        array<vector<RHIDescriptorIndex>, constant::render::kMaxFrameCountInFlight> _pendingArray;
     };
 } // namespace sw

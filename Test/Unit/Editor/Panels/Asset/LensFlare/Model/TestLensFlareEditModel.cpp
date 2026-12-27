@@ -20,11 +20,11 @@ namespace
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     constexpr const utf8* kPairXML = "<LensFlareAsset _edgeFade=\"0.5\" _occlusionRadius=\"0.01\">\n"
-                                     "  <_listElement>\n"
+                                     "  <_elements>\n"
                                      "    <!-- 빛무리 -->\n"
                                      "    <LensFlareElement _shape=\"Glow\" _axisPosition=\"0\" _size=\"0.2\" _color=\"1,0.5,0\"/>\n"
                                      "    <LensFlareElement _shape=\"Disc\" _axisPosition=\"2\" _size=\"0.1\" _color=\"0,0,1\"/>\n"
-                                     "  </_listElement>\n"
+                                     "  </_elements>\n"
                                      "</LensFlareAsset>\n";
 
     constexpr const utf8* kTexturePath = "engine/textures/test/checker.dds";
@@ -49,10 +49,10 @@ SW_TEST_CASE( LensFlareEditModelTest, AddsAndRemovesElements )
     SW_REQUIRE_TRUE( model.addFlareElement( 0 ) );
     LensFlareAsset reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "LensFlareEditModelTest" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), reloaded._listElement.size() );
-    SW_EXPECT_NEAR( LensFlareEditModel::kNewElementAxisStep, reloaded._listElement[1]._axisPosition, kTolerance );
-    SW_EXPECT_TRUE( reloaded._listElement[1]._shape == LensFlareShape::Glow );
-    SW_EXPECT_NEAR( 2.0f, reloaded._listElement[2]._axisPosition, kTolerance );
+    SW_REQUIRE_EQUAL( size_t( 3 ), reloaded._elements.size() );
+    SW_EXPECT_NEAR( LensFlareEditModel::kNewElementAxisStep, reloaded._elements[1]._axisPosition, kTolerance );
+    SW_EXPECT_TRUE( reloaded._elements[1]._shape == LensFlareShape::Glow );
+    SW_EXPECT_NEAR( 2.0f, reloaded._elements[2]._axisPosition, kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 빛무리 -->" ) != string::npos );
     SW_EXPECT_FALSE( model.addFlareElement( 9 ) );
 
@@ -79,8 +79,8 @@ SW_TEST_CASE( LensFlareEditModelTest, TextureAndShapeChangeTogether )
     texture._type           = CatalogFieldType::Asset;
 
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], texture, kTexturePath ) );
-    SW_EXPECT_TRUE( model.getFlare()._listElement[1]._shape == LensFlareShape::Image );
-    SW_EXPECT_TRUE( model.getFlare()._listElement[1]._texture == string_view( kTexturePath ) );
+    SW_EXPECT_TRUE( model.getFlare()._elements[1]._shape == LensFlareShape::Image );
+    SW_EXPECT_TRUE( model.getFlare()._elements[1]._texture == string_view( kTexturePath ) );
     SW_REQUIRE_TRUE( modelStack.undo() );
     model.rebuild();
     SW_EXPECT_EQUAL( string( kPairXML ), model.getDocument().getText() );
@@ -88,17 +88,17 @@ SW_TEST_CASE( LensFlareEditModelTest, TextureAndShapeChangeTogether )
 
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], texture, kTexturePath ) );
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], makeRow( "_shape" ), "Ring" ) );
-    SW_EXPECT_TRUE( model.getFlare()._listElement[1]._shape == LensFlareShape::Ring );
-    SW_EXPECT_FALSE( model.getFlare()._listElement[1]._texture.isSet() );
+    SW_EXPECT_TRUE( model.getFlare()._elements[1]._shape == LensFlareShape::Ring );
+    SW_EXPECT_FALSE( model.getFlare()._elements[1]._texture.isSet() );
 
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], texture, kTexturePath ) );
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], texture, "" ) );
-    SW_EXPECT_TRUE( model.getFlare()._listElement[1]._shape == LensFlareShape::Glow );
-    SW_EXPECT_FALSE( model.getFlare()._listElement[1]._texture.isSet() );
+    SW_EXPECT_TRUE( model.getFlare()._elements[1]._shape == LensFlareShape::Glow );
+    SW_EXPECT_FALSE( model.getFlare()._elements[1]._texture.isSet() );
 
     SW_EXPECT_LOG( "LensFlareAsset.TextureMismatch" );
     SW_EXPECT_FALSE( model.commitField( model.getFlareElements()[0], makeRow( "_shape" ), "Image" ) );
-    SW_EXPECT_TRUE( model.getFlare()._listElement[0]._shape == LensFlareShape::Glow );
+    SW_EXPECT_TRUE( model.getFlare()._elements[0]._shape == LensFlareShape::Glow );
 }
 
 // 원소는 빛에서 화면 가운데를 지나는 축 위에 놓이고(축 자리 2 는 빛의 반대쪽), 화면 끝에 가까우면 색이 준다. Image 원소가 섞여도 스프라이트의 차례는 원소의 차례다.
@@ -108,48 +108,48 @@ SW_TEST_CASE( LensFlareEditModelTest, SpritesFollowTheLight )
     LensFlareEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kPairXML ) );
 
-    vector<LensFlarePreviewSprite> listSprite;
-    model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, listSprite );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
-    SW_EXPECT_NEAR( 0.5f, listSprite[0]._center._x, kTolerance );
-    SW_EXPECT_NEAR( -0.5f, listSprite[0]._center._y, kTolerance );
-    SW_EXPECT_NEAR( -0.5f, listSprite[1]._center._x, kTolerance );
-    SW_EXPECT_NEAR( 0.5f, listSprite[1]._center._y, kTolerance );
-    SW_EXPECT_NEAR( 0.4f, listSprite[0]._halfSize._x, kTolerance ); // 화면 높이의 0.2 — 높이가 2 인 평면에서 0.4 이고 가로도 같다
-    SW_EXPECT_NEAR( 0.4f, listSprite[0]._halfSize._y, kTolerance );
-    SW_EXPECT_NEAR( 1.0f, listSprite[0]._color._x, kTolerance );
+    vector<LensFlarePreviewSprite> sprites;
+    model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, sprites );
+    SW_REQUIRE_EQUAL( size_t( 2 ), sprites.size() );
+    SW_EXPECT_NEAR( 0.5f, sprites[0]._center._x, kTolerance );
+    SW_EXPECT_NEAR( -0.5f, sprites[0]._center._y, kTolerance );
+    SW_EXPECT_NEAR( -0.5f, sprites[1]._center._x, kTolerance );
+    SW_EXPECT_NEAR( 0.5f, sprites[1]._center._y, kTolerance );
+    SW_EXPECT_NEAR( 0.4f, sprites[0]._halfSize._x, kTolerance ); // 화면 높이의 0.2 — 높이가 2 인 평면에서 0.4 이고 가로도 같다
+    SW_EXPECT_NEAR( 0.4f, sprites[0]._halfSize._y, kTolerance );
+    SW_EXPECT_NEAR( 1.0f, sprites[0]._color._x, kTolerance );
 
-    model.collectSprites( float2{ 0.0f, 0.75f }, 2.0f, listSprite ); // 끝까지 0.25 — 감쇠 폭 0.5 의 절반
-    SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
-    SW_EXPECT_NEAR( 0.5f, listSprite[0]._color._x, kTolerance );
-    model.collectSprites( float2{ 0.0f, 1.5f }, 2.0f, listSprite );
-    SW_EXPECT_TRUE( listSprite.empty() );
+    model.collectSprites( float2{ 0.0f, 0.75f }, 2.0f, sprites ); // 끝까지 0.25 — 감쇠 폭 0.5 의 절반
+    SW_REQUIRE_EQUAL( size_t( 2 ), sprites.size() );
+    SW_EXPECT_NEAR( 0.5f, sprites[0]._color._x, kTolerance );
+    model.collectSprites( float2{ 0.0f, 1.5f }, 2.0f, sprites );
+    SW_EXPECT_TRUE( sprites.empty() );
 
     CatalogFieldRow texture = makeRow( "_texture" );
     texture._type           = CatalogFieldType::Asset;
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[0], texture, kTexturePath ) );
-    model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, listSprite );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );
-    SW_EXPECT_TRUE( listSprite[0]._shape == LensFlareShape::Image );
-    SW_EXPECT_TRUE( listSprite[1]._shape == LensFlareShape::Disc );
+    model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, sprites );
+    SW_REQUIRE_EQUAL( size_t( 2 ), sprites.size() );
+    SW_EXPECT_TRUE( sprites[0]._shape == LensFlareShape::Image );
+    SW_EXPECT_TRUE( sprites[1]._shape == LensFlareShape::Disc );
 }
 
 // 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
 SW_TEST_CASE( LensFlareEditModelTest, ConditionRemovedElementEmptiesTheRows )
 {
-    constexpr const utf8* kConditionalXML = "<LensFlareAsset _edgeFade=\"0.5\" _occlusionRadius=\"0.01\"><_listElement>"
+    constexpr const utf8* kConditionalXML = "<LensFlareAsset _edgeFade=\"0.5\" _occlusionRadius=\"0.01\"><_elements>"
                                             "<LensFlareElement _shape=\"Glow\" _axisPosition=\"0\" _size=\"0.2\" _color=\"1,0.5,0\"><_when _if=\"!platform.android\" _op=\"Remove\"/></LensFlareElement>"
                                             "<LensFlareElement _shape=\"Disc\" _axisPosition=\"2\" _size=\"0.1\" _color=\"0,0,1\"/>"
-                                            "</_listElement></LensFlareAsset>";
+                                            "</_elements></LensFlareAsset>";
     CommandStack       modelStack{ kTestLimit };
     LensFlareEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kConditionalXML ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), model.getFlare()._listElement.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getFlare()._elements.size() );
     SW_EXPECT_TRUE( model.hasRowMismatch() );
     SW_EXPECT_TRUE( model.getFlareElements().empty() );
-    vector<LensFlarePreviewSprite> listSprite;
-    model.collectSprites( float2{ 0.0f, 0.0f }, 1.0f, listSprite );
-    SW_EXPECT_TRUE( listSprite.empty() );
+    vector<LensFlarePreviewSprite> sprites;
+    model.collectSprites( float2{ 0.0f, 0.0f }, 1.0f, sprites );
+    SW_EXPECT_TRUE( sprites.empty() );
 }
 
 SW_TEST_FILE_END()

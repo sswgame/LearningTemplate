@@ -33,7 +33,7 @@ namespace sw
 
     EngineDefaultAssetsSubsystem::EngineDefaultAssetsSubsystem()
         : _defaultAssets{ make_unique<EngineDefaultAssets>( EngineDefaultAssets::ConstructKey{} ) }
-        , _listLoadedSettings{}
+        , _loadedSettingsList{}
     {
     }
 
@@ -57,14 +57,14 @@ namespace sw
                 bAllLoaded = false;
                 continue;
             }
-            _listLoadedSettings.push_back( LoadedSettings{ pAutoRegister, std::move( pValue ), string{ moduleName }, std::move( binding ) } );
+            _loadedSettingsList.push_back( LoadedSettings{ pAutoRegister, std::move( pValue ), string{ moduleName }, std::move( binding ) } );
         }
         return bAllLoaded;
     }
 
     void EngineDefaultAssetsSubsystem::releaseDefaultSettings( string_view moduleName )
     {
-        VectorUtil::removeIf( _listLoadedSettings, [moduleName]( LoadedSettings& loaded )
+        VectorUtil::removeIf( _loadedSettingsList, [moduleName]( LoadedSettings& loaded )
         {
             if ( string_view{ loaded._moduleName } != moduleName )
                 return false;
@@ -75,7 +75,7 @@ namespace sw
 
     void EngineDefaultAssetsSubsystem::releaseAllDefaultSettings()
     {
-        _listLoadedSettings.clear(); // 줄마다 걸기(`_binding`)가 값보다 먼저 풀린다
+        _loadedSettingsList.clear(); // 줄마다 걸기(`_binding`)가 값보다 먼저 풀린다
     }
 
     const AssetIdentityRules& EngineDefaultAssetsSubsystem::getIdentityRules() const
@@ -128,8 +128,8 @@ namespace sw
     span<const utf8* const> EngineDefaultAssetsSubsystem::getSubsystemDependencies() const
     {
         // 엔진 데이터의 enum 이름 풀이는 리플렉션 바인딩 뒤다. Reflection 은 위 층(Module)이라 그쪽이 이것을 역방향 의존으로 적는다.
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { AssetManager::kSubsystemName };
+        return kDependencies;
     }
 
     SW_ENGINE_SUBSYSTEM( EngineDefaultAssetsSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )

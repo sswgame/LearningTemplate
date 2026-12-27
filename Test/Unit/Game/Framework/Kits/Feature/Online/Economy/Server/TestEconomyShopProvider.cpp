@@ -18,8 +18,8 @@ namespace
     {
         OfferDef def{};
         def._id = "gem_from_gold";
-        def._listPrice.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 100 } );
-        def._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem" ), 1 } );
+        def._prices.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 100 } );
+        def._grants.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem" ), 1 } );
         def._maxCountPerPurchase = 5;
         return def;
     }
@@ -38,10 +38,10 @@ namespace
         return vector<LedgerBalance>{ makeBalance( "cur.gold", 250 ), makeBalance( "cur.gem", 0 ) };
     }
 
-    OnlineResult<EconomyPurchaseReply> makeReply( vector<LedgerBalance> listBalance, EconomyResult result = EconomyResult::Ok )
+    OnlineResult<EconomyPurchaseReply> makeReply( vector<LedgerBalance> balances, EconomyResult result = EconomyResult::Ok )
     {
         OnlineResult<EconomyPurchaseReply> reply{};
-        reply._reply._listBalance = std::move( listBalance );
+        reply._reply._balances = std::move( balances );
         reply._reply._result      = result;
         return reply;
     }
@@ -51,15 +51,15 @@ namespace
 SW_TEST_CASE( EconomyShopProviderTest, RandomOfferAcceptsOnlyADisclosedDrop )
 {
     OfferDef def = makeGemOffer();
-    def._listGrant.clear();
+    def._grants.clear();
     def._maxCountPerPurchase = 1;
     OfferDrop drop{};
     drop._assetID = LedgerAssetID::parseOrEmpty( "cur.gem" );
     drop._amount  = 1;
     drop._weight  = 1;
-    def._listDrop.push_back( drop );
+    def._drops.push_back( drop );
     drop._assetID = LedgerAssetID::parseOrEmpty( "item.hat" );
-    def._listDrop.push_back( drop );
+    def._drops.push_back( drop );
 
     ShopOffer row{};
     SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( def, row ) );
@@ -90,8 +90,8 @@ SW_TEST_CASE( EconomyShopProviderTest, SucceededOnlyWhenTheReplyMatchesTheOffer 
 SW_TEST_CASE( EconomyShopProviderTest, IssuedEquipmentInstancesMatchTheGrant )
 {
     OfferDef def = makeGemOffer();
-    def._listGrant.clear();
-    def._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "item.hat" ), 1 } );
+    def._grants.clear();
+    def._grants.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "item.hat" ), 1 } );
     const LedgerBalance gold = makeBalance( "cur.gold", 50 );
     const LedgerBalance hat  = makeBalance( "item.hat-00000000000000ab", 1 );
     const LedgerBalance next = makeBalance( "item.hat-00000000000000ac", 1 );
@@ -130,15 +130,15 @@ SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
     SW_EXPECT_TRUE( offer._currency == hashed_string( "cur.gold" ) );
 
     OfferDef realMoney = makeGemOffer();
-    realMoney._listPrice.clear();
+    realMoney._prices.clear();
     OfferProduct product{};
     product._storeName = "apple";
     product._productID = "com.x.gem";
-    realMoney._listProduct.push_back( product );
+    realMoney._products.push_back( product );
     SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( realMoney, offer ) );
 
     OfferDef twoPrices = makeGemOffer();
-    twoPrices._listPrice.push_back( twoPrices._listPrice[0] );
+    twoPrices._prices.push_back( twoPrices._prices[0] );
     SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( twoPrices, offer ) );
 }
 

@@ -34,11 +34,11 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildPickedBeforeParentIsDropped )
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     SW_REQUIRE_TRUE( pGrandchild->attachToParent( pChild ) );
 
-    const sw::vector<sw::GameObject*> listPicked{ pGrandchild, pOther, pChild, pParent };
-    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelectionSubsystem::filterTopLevel( listPicked );
-    SW_REQUIRE_TRUE( listTop.size() == 2u );
-    SW_EXPECT_TRUE( listTop[0] == pOther );
-    SW_EXPECT_TRUE( listTop[1] == pParent );
+    const sw::vector<sw::GameObject*> pickedList{ pGrandchild, pOther, pChild, pParent };
+    const sw::vector<sw::GameObject*> topList = sw::editor::EditorSelectionSubsystem::filterTopLevel( pickedList );
+    SW_REQUIRE_TRUE( topList.size() == 2u );
+    SW_EXPECT_TRUE( topList[0] == pOther );
+    SW_EXPECT_TRUE( topList[1] == pParent );
 }
 
 /**
@@ -58,10 +58,10 @@ SW_TEST_CASE( EditorSelectionTopLevelTest, ChildWithoutPickedAncestorStays )
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     SW_REQUIRE_TRUE( pGrandchild->attachToParent( pChild ) );
 
-    const sw::vector<sw::GameObject*> listPicked{ pGrandchild, nullptr, pChild };
-    const sw::vector<sw::GameObject*> listTop = sw::editor::EditorSelectionSubsystem::filterTopLevel( listPicked );
-    SW_REQUIRE_TRUE( listTop.size() == 1u );
-    SW_EXPECT_TRUE( listTop[0] == pChild );
+    const sw::vector<sw::GameObject*> pickedList{ pGrandchild, nullptr, pChild };
+    const sw::vector<sw::GameObject*> topList = sw::editor::EditorSelectionSubsystem::filterTopLevel( pickedList );
+    SW_REQUIRE_TRUE( topList.size() == 1u );
+    SW_EXPECT_TRUE( topList[0] == pChild );
 }
 
 SW_TEST_FILE_END()

@@ -35,9 +35,9 @@ namespace sw
 
     CanvasRenderer::~CanvasRenderer() = default;
 
-    void CanvasRenderer::acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource )
+    void CanvasRenderer::acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutUploads, GlyphAtlas* pSource )
     {
-        _atlas.applyUploads( inoutListUpload, pSource );
+        _atlas.applyUploads( inoutUploads, pSource );
     }
 
     void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
@@ -52,7 +52,7 @@ namespace sw
         // 경로 그림 — 게임 스레드는 디바이스가 없어 경로만 실었다. 머티리얼 텍스처와 같은 캐시에서 빌린다(기록 전이라 만들 수 있다).
         _textures.acquirePathTextures( inoutFrame.getMainOutput() );
         _textures.acquirePathTextures( inoutFrame.getDevOverlay() );
-        for ( const CanvasTargetDrawList& target : inoutFrame._listTarget )
+        for ( const CanvasTargetDrawList& target : inoutFrame._targets )
         {
             _textures.acquirePathTextures( *target._pList );
         }
@@ -86,7 +86,7 @@ namespace sw
         const RHIPhysicalExtent physical = target.getPhysicalExtent();
         const RHIScissorRect    wholeTarget{ 0, 0, physical._width, physical._height };
         uint32                  drawnBatchCount = 0;
-        for ( const CanvasBatch& batch : list._listBatch )
+        for ( const CanvasBatch& batch : list._batches )
         {
             if ( batch._quadCount == 0 )
                 continue;
@@ -103,7 +103,7 @@ namespace sw
                 RHITextureSRVIndex srv    = kInvalidDescriptorIndex;
                 const Texture2D*   pImage = nullptr;
                 if ( slot < batch._textureCount )
-                    srv = findTextureSRV( batch._arrTexture[slot], pImage );
+                    srv = findTextureSRV( batch._textureArray[slot], pImage );
                 if ( srv == kInvalidDescriptorIndex )
                 {
                     root._textures[slot] = constant::invalid_index::kUint32;
@@ -136,9 +136,9 @@ namespace sw
 
     void CanvasRenderer::drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
     {
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._targets.size() ); ++targetIndex )
         {
-            const CanvasTargetDrawList& target                 = frame._listTarget[targetIndex];
+            const CanvasTargetDrawList& target                 = frame._targets[targetIndex];
             CanvasTargetReference*      pState                 = _textures.findTarget( target._targetPath );
             const bool                  bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
             if ( bUnusableCanvasTexture )
@@ -173,11 +173,11 @@ namespace sw
 
     bool CanvasRenderer::hasAllTextures( const CanvasDrawList& list ) const
     {
-        for ( const CanvasBatch& batch : list._listBatch )
+        for ( const CanvasBatch& batch : list._batches )
         {
             for ( uint32 slot = 0; slot < batch._textureCount; ++slot )
             {
-                const CanvasTextureRef& texture  = batch._arrTexture[slot];
+                const CanvasTextureRef& texture  = batch._textureArray[slot];
                 bool                    bArrived = true;
                 if ( texture._texture != nullptr )
                     bArrived = texture._texture->isRHIValid();
@@ -192,15 +192,15 @@ namespace sw
         return true;
     }
 
-    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& outImage ) const
+    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& pOutImage ) const
     {
-        outImage = nullptr;
+        pOutImage = nullptr;
         if ( texture._texture != nullptr )
-            outImage = texture._texture.get();
+            pOutImage = texture._texture.get();
         else if ( texture._texturePath.empty() == false )
-            outImage = _textures.findPathTexture( texture._texturePath );
+            pOutImage = _textures.findPathTexture( texture._texturePath );
         else
             return _atlas.findPageSRV( texture._atlasPage );
-        return outImage != nullptr && outImage->isRHIValid() ? outImage->getSRV() : kInvalidDescriptorIndex;
+        return pOutImage != nullptr && pOutImage->isRHIValid() ? pOutImage->getSRV() : kInvalidDescriptorIndex;
     }
 } // namespace sw

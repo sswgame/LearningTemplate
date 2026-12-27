@@ -87,14 +87,14 @@ SW_TEST_CASE( UIPreviewLogicTest, TargetPathFollowsThePhysicalSize )
 
 SW_TEST_CASE( UIPreviewLogicTest, LanguageChoicesAreGameRealThenPseudo )
 {
-    vector<string> listCode;
-    UIPreviewLogic::makeLanguageChoices( { "ko", "en", "ko", "", "qps_ploc" }, listCode );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, listCode.size() );
-    SW_EXPECT_TRUE( listCode[0].empty() ); // 게임 언어 그대로
-    SW_EXPECT_TRUE( listCode[1] == "en" );
-    SW_EXPECT_TRUE( listCode[2] == "ko" );
-    SW_EXPECT_TRUE( UIPreviewLogic::isPseudoLanguage( listCode[3] ) );
-    SW_EXPECT_TRUE( UIPreviewLogic::isPseudoLanguage( listCode[4] ) );
+    vector<string> codes;
+    UIPreviewLogic::makeLanguageChoices( { "ko", "en", "ko", "", "qps_ploc" }, codes );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, codes.size() );
+    SW_EXPECT_TRUE( codes[0].empty() ); // 게임 언어 그대로
+    SW_EXPECT_TRUE( codes[1] == "en" );
+    SW_EXPECT_TRUE( codes[2] == "ko" );
+    SW_EXPECT_TRUE( UIPreviewLogic::isPseudoLanguage( codes[3] ) );
+    SW_EXPECT_TRUE( UIPreviewLogic::isPseudoLanguage( codes[4] ) );
     SW_EXPECT_FALSE( UIPreviewLogic::isPseudoLanguage( "ko" ) );
 }
 
@@ -108,12 +108,12 @@ SW_TEST_CASE( UIPreviewLogicTest, RowsAndOrdinalsFollowTheDocumentOrder )
     box.setName( hashed_string( "List" ) );
     UITestLeaf& leaf = UITestUtil::addLeaf( box, float2{} );
 
-    vector<UIPreviewWidgetRow> listRow;
-    UIPreviewLogic::collectWidgetRows( tree, listRow );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
-    SW_EXPECT_EQUAL( 0u, listRow[0]._depth );
-    SW_EXPECT_EQUAL( 2u, listRow[2]._depth );
-    SW_EXPECT_TRUE( listRow[1]._label.find( "#List" ) != string::npos );
+    vector<UIPreviewWidgetRow> rows;
+    UIPreviewLogic::collectWidgetRows( tree, rows );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, rows.size() );
+    SW_EXPECT_EQUAL( 0u, rows[0]._depth );
+    SW_EXPECT_EQUAL( 2u, rows[2]._depth );
+    SW_EXPECT_TRUE( rows[1]._label.find( "#List" ) != string::npos );
 
     SW_EXPECT_TRUE( UIPreviewLogic::findWidgetOrdinal( tree, leaf.getID() ) == 2u );
     SW_EXPECT_TRUE( UIPreviewLogic::findWidgetOrdinal( tree, kInvalidWidgetID ).has_value() == false );
@@ -297,17 +297,17 @@ SW_TEST_CASE( UIPreviewLogicTest, ReorderIndexAccountsForTheRemovedChild )
 
 SW_TEST_CASE( UIPreviewLogicTest, GridTracksAreFoundFromTheirStarts )
 {
-    vector<float32> listStart;
+    vector<float32> starts;
     float32         end = 0.0f;
-    UIPreviewLogic::makeGridTrackStarts( { 10.0f, 20.0f }, 5.0f, listStart, end );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listStart.size() );
-    SW_EXPECT_EQUAL( 15.0f, listStart[1] );
+    UIPreviewLogic::makeGridTrackStarts( { 10.0f, 20.0f }, 5.0f, starts, end );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, starts.size() );
+    SW_EXPECT_EQUAL( 15.0f, starts[1] );
     SW_EXPECT_EQUAL( 35.0f, end );
 
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( listStart, end, -3.0f ) );
-    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( listStart, end, 12.0f ) ); // 사이 간격은 앞 트랙이다
-    SW_EXPECT_EQUAL( 1u, UIPreviewLogic::findGridTrack( listStart, end, 15.0f ) );
-    SW_EXPECT_EQUAL( 2u, UIPreviewLogic::findGridTrack( listStart, end, 35.0f ) ); // 끝 너머는 새 트랙이다
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( starts, end, -3.0f ) );
+    SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( starts, end, 12.0f ) ); // 사이 간격은 앞 트랙이다
+    SW_EXPECT_EQUAL( 1u, UIPreviewLogic::findGridTrack( starts, end, 15.0f ) );
+    SW_EXPECT_EQUAL( 2u, UIPreviewLogic::findGridTrack( starts, end, 35.0f ) ); // 끝 너머는 새 트랙이다
     SW_EXPECT_EQUAL( 0u, UIPreviewLogic::findGridTrack( {}, 0.0f, 5.0f ) );
 }
 
@@ -417,15 +417,15 @@ SW_TEST_CASE( UIPreviewLogicTest, LayoutRectsSkipWidgetsUnderACollapsedAncestor 
     UITestLeaf&  leaf  = UITestUtil::addLeaf( group, float2{}, UITestUtil::makeCanvasSlot( 0.0f, 0.0f, 50.0f, 50.0f ) );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
 
-    vector<UIRect> listBounds;
-    UIPreviewLogic::collectVisibleBounds( tree, listBounds );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listBounds.size() );
+    vector<UIRect> boundsList;
+    UIPreviewLogic::collectVisibleBounds( tree, boundsList );
+    SW_EXPECT_EQUAL( size_t{ 3 }, boundsList.size() );
 
     group.setVisibility( WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( leaf.isVisible() );
     SW_EXPECT_FALSE( UIPreviewLogic::isVisibleInTree( leaf ) );
-    UIPreviewLogic::collectVisibleBounds( tree, listBounds );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listBounds.size() );
+    UIPreviewLogic::collectVisibleBounds( tree, boundsList );
+    SW_EXPECT_EQUAL( size_t{ 1 }, boundsList.size() );
 }
 
 SW_TEST_CASE( UIPreviewLogicTest, SafeZoneRectIsTheViewportMinusItsInsets )
@@ -489,7 +489,7 @@ SW_TEST_CASE( UIPreviewLogicTest, TreeFilterKeepsMatchesAndTheirAncestors )
         row._depth = depth;
         return row;
     };
-    const vector<UIPreviewWidgetRow> listRow = {
+    const vector<UIPreviewWidgetRow> rows = {
         makeRow( "Canvas", 0 ),      // 0
         makeRow( "Box #Menu", 1 ),   // 1
         makeRow( "Button #Ok", 2 ),  // 2
@@ -497,30 +497,30 @@ SW_TEST_CASE( UIPreviewLogicTest, TreeFilterKeepsMatchesAndTheirAncestors )
         makeRow( "Box #Footer", 1 ), // 4
         makeRow( "Text #Hint", 2 ),  // 5
     };
-    vector<uint32> listOrdinal;
+    vector<uint32> ordinals;
 
-    UIPreviewLogic::filterWidgetRows( listRow, EditorListFilter{ "" }, listOrdinal );
-    SW_EXPECT_EQUAL( size_t{ 6 }, listOrdinal.size() );
+    UIPreviewLogic::filterWidgetRows( rows, EditorListFilter{ "" }, ordinals );
+    SW_EXPECT_EQUAL( size_t{ 6 }, ordinals.size() );
 
-    UIPreviewLogic::filterWidgetRows( listRow, EditorListFilter{ "#ok" }, listOrdinal );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listOrdinal.size() );
-    SW_EXPECT_EQUAL( 0u, listOrdinal[0] );
-    SW_EXPECT_EQUAL( 1u, listOrdinal[1] );
-    SW_EXPECT_EQUAL( 2u, listOrdinal[2] );
+    UIPreviewLogic::filterWidgetRows( rows, EditorListFilter{ "#ok" }, ordinals );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, ordinals.size() );
+    SW_EXPECT_EQUAL( 0u, ordinals[0] );
+    SW_EXPECT_EQUAL( 1u, ordinals[1] );
+    SW_EXPECT_EQUAL( 2u, ordinals[2] );
 
     // 뒤 가지만 맞으면 앞 가지는 남지 않는다.
-    UIPreviewLogic::filterWidgetRows( listRow, EditorListFilter{ "hint" }, listOrdinal );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listOrdinal.size() );
-    SW_EXPECT_EQUAL( 0u, listOrdinal[0] );
-    SW_EXPECT_EQUAL( 4u, listOrdinal[1] );
-    SW_EXPECT_EQUAL( 5u, listOrdinal[2] );
+    UIPreviewLogic::filterWidgetRows( rows, EditorListFilter{ "hint" }, ordinals );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, ordinals.size() );
+    SW_EXPECT_EQUAL( 0u, ordinals[0] );
+    SW_EXPECT_EQUAL( 4u, ordinals[1] );
+    SW_EXPECT_EQUAL( 5u, ordinals[2] );
 
     // 두 가지가 모두 맞으면 저마다의 조상이 남는다 — 맞지 않는 Canvas · Box #Menu 도 조상이라 보인다.
-    UIPreviewLogic::filterWidgetRows( listRow, EditorListFilter{ "t" }, listOrdinal );
-    SW_EXPECT_EQUAL( size_t{ 6 }, listOrdinal.size() );
+    UIPreviewLogic::filterWidgetRows( rows, EditorListFilter{ "t" }, ordinals );
+    SW_EXPECT_EQUAL( size_t{ 6 }, ordinals.size() );
 
-    UIPreviewLogic::filterWidgetRows( listRow, EditorListFilter{ "없는 이름" }, listOrdinal );
-    SW_EXPECT_TRUE( listOrdinal.empty() );
+    UIPreviewLogic::filterWidgetRows( rows, EditorListFilter{ "없는 이름" }, ordinals );
+    SW_EXPECT_TRUE( ordinals.empty() );
 }
 
 // ---------------------------------------------------------------------- 입력 흉내
@@ -532,18 +532,18 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EnteringSendsAMoveEvenWithoutMotionAn
     input._bHovered = true;
 
     const UIPreviewPointerPlan entered = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, entered._listEvent.size() );
-    SW_EXPECT_TRUE( entered._listEvent[0]._type == UIPointerEventType::Move );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, entered._events.size() );
+    SW_EXPECT_TRUE( entered._events[0]._type == UIPointerEventType::Move );
     SW_EXPECT_TRUE( entered._bMoved );
     SW_EXPECT_FALSE( entered._bMutates ); // 호버만으로는 저장을 막지 않는다
 
-    SW_EXPECT_TRUE( tracker.step( input )._listEvent.empty() );
+    SW_EXPECT_TRUE( tracker.step( input )._events.empty() );
 
     input._position                  = float2{ 3.0f, 4.0f };
     const UIPreviewPointerPlan moved = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, moved._listEvent.size() );
-    SW_EXPECT_EQUAL( 3.0f, moved._listEvent[0]._delta._x );
-    SW_EXPECT_EQUAL( 4.0f, moved._listEvent[0]._delta._y );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, moved._events.size() );
+    SW_EXPECT_EQUAL( 3.0f, moved._events[0]._delta._x );
+    SW_EXPECT_EQUAL( 4.0f, moved._events[0]._delta._y );
 }
 
 SW_TEST_CASE( UIPreviewPointerTrackerTest, LeavingClearsTheHover )
@@ -567,9 +567,9 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, ReleaseWithoutPressInThePreviewIsIgno
     input._bHovered = true;
     (void)tracker.step( input );
 
-    input._arrReleased[0]           = true;
+    input._releasedArray[0]           = true;
     const UIPreviewPointerPlan plan = tracker.step( input );
-    SW_EXPECT_TRUE( plan._listEvent.empty() );
+    SW_EXPECT_TRUE( plan._events.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
 }
 
@@ -577,9 +577,9 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressOutsideTheImageIsIgnored )
 {
     UIPreviewPointerTracker tracker;
     UIPreviewPointerInput   input{};
-    input._arrPressed[0]            = true;
+    input._pressedArray[0]            = true;
     const UIPreviewPointerPlan plan = tracker.step( input );
-    SW_EXPECT_TRUE( plan._listEvent.empty() );
+    SW_EXPECT_TRUE( plan._events.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
 }
 
@@ -590,24 +590,24 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     UIPreviewPointerInput   input{};
     input._bHovered = true;
     (void)tracker.step( input );
-    input._arrPressed[0]            = true;
+    input._pressedArray[0]            = true;
     const UIPreviewPointerPlan down = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, down._listEvent.size() );
-    SW_EXPECT_TRUE( down._listEvent[0]._type == UIPointerEventType::Down );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, down._events.size() );
+    SW_EXPECT_TRUE( down._events[0]._type == UIPointerEventType::Down );
     SW_EXPECT_TRUE( down._bMutates );
 
-    input._arrPressed[0]            = false;
+    input._pressedArray[0]            = false;
     input._bHovered                 = false;
     input._position                 = float2{ 500.0f, 0.0f };
     const UIPreviewPointerPlan drag = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, drag._listEvent.size() );
-    SW_EXPECT_TRUE( drag._listEvent[0]._type == UIPointerEventType::Move );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, drag._events.size() );
+    SW_EXPECT_TRUE( drag._events[0]._type == UIPointerEventType::Move );
     SW_EXPECT_FALSE( drag._bClearHover ); // 잡은 동안은 호버를 둔다
 
-    input._arrReleased[0]              = true;
+    input._releasedArray[0]              = true;
     const UIPreviewPointerPlan release = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, release._listEvent.size() );
-    SW_EXPECT_TRUE( release._listEvent[0]._type == UIPointerEventType::Up );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, release._events.size() );
+    SW_EXPECT_TRUE( release._events[0]._type == UIPointerEventType::Up );
     SW_EXPECT_TRUE( release._bClearHover );
     SW_EXPECT_TRUE( release._bMutates );
 }
@@ -618,21 +618,21 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EachButtonIsTrackedOnItsOwn )
     UIPreviewPointerTracker tracker;
     UIPreviewPointerInput   input{};
     input._bHovered      = true;
-    input._arrPressed[0] = true;
-    input._arrPressed[1] = true;
-    SW_EXPECT_EQUAL( size_t{ 3 }, tracker.step( input )._listEvent.size() ); // Move, Down, Down
+    input._pressedArray[0] = true;
+    input._pressedArray[1] = true;
+    SW_EXPECT_EQUAL( size_t{ 3 }, tracker.step( input )._events.size() ); // Move, Down, Down
 
     input                 = UIPreviewPointerInput{};
     input._bHovered       = true;
-    input._arrReleased[0] = true;
-    SW_REQUIRE_EQUAL( size_t{ 1 }, tracker.step( input )._listEvent.size() );
+    input._releasedArray[0] = true;
+    SW_REQUIRE_EQUAL( size_t{ 1 }, tracker.step( input )._events.size() );
 
     input                              = UIPreviewPointerInput{};
-    input._arrReleased[1]              = true;
+    input._releasedArray[1]              = true;
     const UIPreviewPointerPlan outside = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, outside._listEvent.size() );
-    SW_EXPECT_TRUE( outside._listEvent[0]._button == MouseButton::Right );
-    SW_EXPECT_TRUE( outside._listEvent[0]._type == UIPointerEventType::Up );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, outside._events.size() );
+    SW_EXPECT_TRUE( outside._events[0]._button == MouseButton::Right );
+    SW_EXPECT_TRUE( outside._events[0]._type == UIPointerEventType::Up );
 }
 
 SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
@@ -643,52 +643,52 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
     (void)tracker.step( input );
     input._wheel                     = 1.0f;
     const UIPreviewPointerPlan wheel = tracker.step( input );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, wheel._listEvent.size() );
-    SW_EXPECT_TRUE( wheel._listEvent[0]._type == UIPointerEventType::Wheel );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, wheel._events.size() );
+    SW_EXPECT_TRUE( wheel._events[0]._type == UIPointerEventType::Wheel );
     SW_EXPECT_TRUE( wheel._bMutates );
 
     input                = UIPreviewPointerInput{};
     input._bHovered      = true;
-    input._arrPressed[0] = true;
+    input._pressedArray[0] = true;
     (void)tracker.step( input );
     tracker.reset();
     input                 = UIPreviewPointerInput{};
-    input._arrReleased[0] = true;
-    SW_EXPECT_TRUE( tracker.step( input )._listEvent.empty() ); // 트리를 새로 지었으면 옛 누름의 Up 을 보내지 않는다
+    input._releasedArray[0] = true;
+    SW_EXPECT_TRUE( tracker.step( input )._events.empty() ); // 트리를 새로 지었으면 옛 누름의 Up 을 보내지 않는다
 }
 
 // ---------------------------------------------------------------------- 맵 점검
 
 SW_TEST_CASE( MapCheckRowsTest, RowsAreFilteredAndErrorsComeFirst )
 {
-    const vector<ValidationIssue> listIssue = {
+    const vector<ValidationIssue> issues = {
         Util::makeIssue( LogLevel::Warning, "Alpha", "soft" ),
         Util::makeIssue( LogLevel::Error, "Zeta", "broken" ),
         Util::makeIssue( LogLevel::Error, "Beta", "broken" ),
     };
-    const MapCheckCounts counts = MapCheckCounts::countIssues( listIssue );
+    const MapCheckCounts counts = MapCheckCounts::countIssues( issues );
     SW_EXPECT_EQUAL( 2u, counts._errorCount );
     SW_EXPECT_EQUAL( 1u, counts._warningCount );
 
-    vector<ValidationIssue> listRow;
+    vector<ValidationIssue> rows;
     MapCheckCounts          shownCounts;
-    MapCheckCounts::populate( listIssue, MapCheckFilter{}, listRow, shownCounts );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._sourceLabel == "Beta" );
-    SW_EXPECT_TRUE( listRow[1]._sourceLabel == "Zeta" );
-    SW_EXPECT_TRUE( listRow[2]._sourceLabel == "Alpha" );
+    MapCheckCounts::populate( issues, MapCheckFilter{}, rows, shownCounts );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._sourceLabel == "Beta" );
+    SW_EXPECT_TRUE( rows[1]._sourceLabel == "Zeta" );
+    SW_EXPECT_TRUE( rows[2]._sourceLabel == "Alpha" );
 
     MapCheckFilter onlyWarnings;
     onlyWarnings._bShowErrors = false;
-    MapCheckCounts::populate( listIssue, onlyWarnings, listRow, shownCounts );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listRow.size() );
+    MapCheckCounts::populate( issues, onlyWarnings, rows, shownCounts );
+    SW_EXPECT_EQUAL( size_t{ 1 }, rows.size() );
     SW_EXPECT_EQUAL( 2u, shownCounts._errorCount ); // 수는 거르기와 상관없이 전체다
 
     MapCheckFilter search;
     search._search = "zeta";
-    MapCheckCounts::populate( listIssue, search, listRow, shownCounts );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._sourceLabel == "Zeta" );
+    MapCheckCounts::populate( issues, search, rows, shownCounts );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, rows.size() );
+    SW_EXPECT_TRUE( rows[0]._sourceLabel == "Zeta" );
 }
 
 /**

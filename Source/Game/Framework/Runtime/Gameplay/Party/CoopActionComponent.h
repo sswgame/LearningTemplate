@@ -72,7 +72,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Coop", DisplayName = "Role Offsets", Tooltip = "One spot per role, offset from this object in world axes", Units = m )
-        vector<float3> _listRole{};
+        vector<float3> _roles{};
         PROPERTY( Category = "Coop", DisplayName = "Button", Tooltip = "Pawn button a participant keeps held" )
         hashed_string _button{};
         PROPERTY( Category = "Coop", DisplayName = "Radius", Tooltip = "A pawn fills a role this close to its spot", Min = 0.1, Units = m )
@@ -85,9 +85,9 @@ namespace sw
         bool _bCompleted{ false }; // NOLINT(sw-bool-flag): PROPERTY 가 주소를 쓴다
 
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listOccupant{}; ///< 자리마다 지금 채운 폰(없으면 빈 핸들). 갱신마다 다시 적는다
+        vector<GameObjectHandle> _occupants{}; ///< 자리마다 지금 채운 폰(없으면 빈 핸들). 갱신마다 다시 적는다
         PROPERTY( Transient )
-        vector<GameObjectHandle> _listClaim{}; ///< 자리마다 맡은 돕는 폰. 실행 핸들이라 저장하지 않고 AI 가 다시 맡는다
+        vector<GameObjectHandle> _claims{}; ///< 자리마다 맡은 돕는 폰. 실행 핸들이라 저장하지 않고 AI 가 다시 맡는다
         PROPERTY( RuntimeState )
         float32 _heldSeconds{ 0.0f };
         PROPERTY( Transient )

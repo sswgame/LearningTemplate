@@ -17,11 +17,11 @@ namespace
     struct BitStreamWireTestInternal
     {
         /** @brief 아래 `writeFixedInput` 이 만드는 바이트입니다. */
-        static constexpr uint8 kArrExpectedByte[] = { 0xFB, 0xE7, 0xD5, 0xEF, 0xBE, 0xAD, 0xDE, 0xCC, 0x2A,
+        static constexpr uint8 kExpectedBytes[] = { 0xFB, 0xE7, 0xD5, 0xEF, 0xBE, 0xAD, 0xDE, 0xCC, 0x2A,
                                                       0x10, 0x21, 0x32, 0x03, 0x44, 0x55, 0x45, 0x23, 0x01 };
         /** @brief 바이트로 쓰는 값(정렬 안 된 자리 셋 · 정렬된 자리 둘)입니다. */
-        static constexpr uint8 kArrUnalignedByte[] = { 0x11, 0x22, 0x33 };
-        static constexpr uint8 kArrAlignedByte[]   = { 0x44, 0x55 };
+        static constexpr uint8 kUnalignedBytes[] = { 0x11, 0x22, 0x33 };
+        static constexpr uint8 kAlignedBytes[]   = { 0x44, 0x55 };
 
         static void writeFixedInput( sw::BitWriter& writer )
         {
@@ -33,9 +33,9 @@ namespace
             writer.writeBits( 0, 2 );
             writer.writeBits( 0x3, 2 );
             writer.writeVarUint( 300u );
-            writer.writeBytes( kArrUnalignedByte, 3 );
+            writer.writeBytes( kUnalignedBytes, 3 );
             writer.alignToByte();
-            writer.writeBytes( kArrAlignedByte, 2 );
+            writer.writeBytes( kAlignedBytes, 2 );
             writer.writeBits( 0x12345, 17 );
         }
     };
@@ -50,11 +50,11 @@ SW_TEST_CASE( BitStreamWireTest, FixedInputMakesTheSameBytes )
     BitStreamWireTestInternal::writeFixedInput( writer );
 
     const sw::vector<uint8>& bytes = writer.getBytes();
-    SW_REQUIRE_EQUAL( sizeof( BitStreamWireTestInternal::kArrExpectedByte ), bytes.size() );
+    SW_REQUIRE_EQUAL( sizeof( BitStreamWireTestInternal::kExpectedBytes ), bytes.size() );
     SW_EXPECT_EQUAL( 137, writer.getBitCount() );
     for ( size_t index = 0; index < bytes.size(); ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<uint32>( BitStreamWireTestInternal::kArrExpectedByte[index] ), static_cast<uint32>( bytes[index] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( BitStreamWireTestInternal::kExpectedBytes[index] ), static_cast<uint32>( bytes[index] ) );
     }
 }
 
@@ -63,7 +63,7 @@ SW_TEST_CASE( BitStreamWireTest, FixedInputMakesTheSameBytes )
  */
 SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
 {
-    sw::BitReader reader( BitStreamWireTestInternal::kArrExpectedByte, static_cast<int32>( sizeof( BitStreamWireTestInternal::kArrExpectedByte ) ) );
+    sw::BitReader reader( BitStreamWireTestInternal::kExpectedBytes, static_cast<int32>( sizeof( BitStreamWireTestInternal::kExpectedBytes ) ) );
     SW_EXPECT_EQUAL( 1u, reader.readBits( 1 ) );
     SW_EXPECT_EQUAL( 0x5u, reader.readBits( 3 ) );
     SW_EXPECT_EQUAL( 0x7Fu, reader.readBits( 7 ) );
@@ -72,14 +72,14 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
     SW_EXPECT_EQUAL( 0u, reader.readBits( 2 ) );
     SW_EXPECT_EQUAL( 0x3u, reader.readBits( 2 ) );
     SW_EXPECT_EQUAL( uint64{ 300 }, reader.readVarUint() );
-    uint8 arrUnaligned[3]{};
-    SW_REQUIRE_TRUE( reader.readBytes( arrUnaligned, 3 ) );
-    SW_EXPECT_EQUAL( 0x11u, static_cast<uint32>( arrUnaligned[0] ) );
-    SW_EXPECT_EQUAL( 0x33u, static_cast<uint32>( arrUnaligned[2] ) );
+    uint8 unalignedArray[3]{};
+    SW_REQUIRE_TRUE( reader.readBytes( unalignedArray, 3 ) );
+    SW_EXPECT_EQUAL( 0x11u, static_cast<uint32>( unalignedArray[0] ) );
+    SW_EXPECT_EQUAL( 0x33u, static_cast<uint32>( unalignedArray[2] ) );
     reader.alignToByte();
-    uint8 arrAligned[2]{};
-    SW_REQUIRE_TRUE( reader.readBytes( arrAligned, 2 ) );
-    SW_EXPECT_EQUAL( 0x55u, static_cast<uint32>( arrAligned[1] ) );
+    uint8 alignedArray[2]{};
+    SW_REQUIRE_TRUE( reader.readBytes( alignedArray, 2 ) );
+    SW_EXPECT_EQUAL( 0x55u, static_cast<uint32>( alignedArray[1] ) );
     SW_EXPECT_EQUAL( 0x12345u, reader.readBits( 17 ) );
     SW_EXPECT_FALSE( reader.hasFailed() );
 }
@@ -89,15 +89,15 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
  */
 SW_TEST_CASE( BitStreamWireTest, UnalignedBytesMatchByteByByte )
 {
-    constexpr uint8 kArrByte[] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB };
-    constexpr int32 kByteCount = static_cast<int32>( sizeof( kArrByte ) );
+    constexpr uint8 kBytes[] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB };
+    constexpr int32 kByteCount = static_cast<int32>( sizeof( kBytes ) );
 
     sw::BitWriter writer;
     sw::BitWriter expected;
     writer.writeBits( 0x5, 3 );
     expected.writeBits( 0x5, 3 );
-    writer.writeBytes( kArrByte, kByteCount );
-    for ( const uint8 byte : kArrByte )
+    writer.writeBytes( kBytes, kByteCount );
+    for ( const uint8 byte : kBytes )
     {
         expected.writeBits( byte, 8 );
     }
@@ -109,11 +109,11 @@ SW_TEST_CASE( BitStreamWireTest, UnalignedBytesMatchByteByByte )
 
     sw::BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
     SW_EXPECT_EQUAL( 0x5u, reader.readBits( 3 ) );
-    uint8 arrRead[sizeof( kArrByte )]{};
-    SW_REQUIRE_TRUE( reader.readBytes( arrRead, kByteCount ) );
+    uint8 reads[sizeof( kBytes )]{};
+    SW_REQUIRE_TRUE( reader.readBytes( reads, kByteCount ) );
     for ( int32 index = 0; index < kByteCount; ++index )
     {
-        SW_EXPECT_EQUAL( static_cast<uint32>( kArrByte[index] ), static_cast<uint32>( arrRead[index] ) );
+        SW_EXPECT_EQUAL( static_cast<uint32>( kBytes[index] ), static_cast<uint32>( reads[index] ) );
     }
 }
 

@@ -161,12 +161,12 @@ namespace sw
 
     private:
         PendingRequestTable<uint64, LoginCompletion> _logins; ///< 로그인 서비스에 맡기고 완료를 기다리는 호출(호출 번호 → 연결)이다
-        unordered_map<AccountID, BoundSession>       _mapAccountToSession;
-        unordered_map<AccountID, string>             _mapAccountToReasonCode;
-        unordered_map<uint64, uint64>                _mapLoginConnectionToCall; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed) → 호출 번호다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
-        unordered_map<uint64, AppealGrant>           _mapConnectionToAppeal;    ///< 연결 → 좁은 자격
-        vector<LoginCompletion>                      _listCompletionScratch;
-        vector<LoginEvent>                           _listEventScratch;
+        unordered_map<AccountID, BoundSession>       _accountToSession;
+        unordered_map<AccountID, string>             _accountToReasonCode;
+        unordered_map<uint64, uint64>                _loginConnectionToCall; ///< 로그인을 맡겨 두고 완료를 기다리는 연결(packed) → 호출 번호다 — 묶기 전이라 호스트의 연결 주체로는 겹친 로그인을 가리지 못한다
+        unordered_map<uint64, AppealGrant>           _connectionToAppeal;    ///< 연결 → 좁은 자격
+        vector<LoginCompletion>                      _completionScratchList;
+        vector<LoginEvent>                           _eventScratchList;
         MetricRegistry&                              _metricRegistry; ///< 호출 표 지표를 올린다(`initialize`)
         OnlinePushRelayLog                           _relayLog;       ///< 다른 서버가 보낸 중계를 바꾸지 못한 일의 지표다. 접속 상태보다 오래 산다
         CacheAccountPresence                         _presence;

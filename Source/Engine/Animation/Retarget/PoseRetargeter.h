@@ -76,7 +76,7 @@ namespace sw
         /** @brief 대상 레퍼런스 포즈입니다(덮어쓰기 포함). */
         const Pose& getTargetReference() const { return _targetReference; }
         /** @brief 짝지은 대상 본 수입니다(루트 · 골반 · 사슬 · 이름 테이블 · 같은 이름, 겹침 제외). 나머지 대상 본은 레퍼런스 그대로입니다. */
-        uint32 getMappedBoneCount() const { return static_cast<uint32>( _listPair.size() ); }
+        uint32 getMappedBoneCount() const { return static_cast<uint32>( _pairs.size() ); }
         /** @brief 원본과 대상의 루트 본 번호입니다(루트 모션 트랙 쌍). */
         uint32 getSourceRootBone() const { return _sourceRoot; }
         uint32 getTargetRootBone() const { return _targetRoot; }
@@ -95,29 +95,29 @@ namespace sw
 
         struct IKChain
         {
-            vector<uint32> _listTargetBone{};
+            vector<uint32> _targetBones{};
             float3         _sourceEndReference{};
             float3         _targetEndReference{};
             uint32         _sourceEnd{ 0 };
         };
 
         /** @brief 사슬 본마다 레퍼런스 포즈에서 사슬을 따라 잰 길이 비율(첫 본 0 · 끝 본 1)입니다. 길이가 없는 사슬(본 하나)은 모두 0 입니다. */
-        [[nodiscard]] static vector<float32> makeChainParameters( RigPoseBuffer& buffer, const vector<uint32>& listChainBone );
+        [[nodiscard]] static vector<float32> makeChainParameters( RigPoseBuffer& buffer, const vector<uint32>& chainBones );
         /** @brief 사슬의 원본 · 대상 본을 짝지어 더하고(대상 본마다 길이 비율이 가장 가까운 원본 본) IK 사슬을 모읍니다. 본을 못 찾으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool collectChainBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutListSourceBone,
-                                              vector<uint32>& inoutListTargetBone );
+        [[nodiscard]] bool collectChainBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutSourceBones,
+                                              vector<uint32>& inoutTargetBones );
         /** @brief 본 이름 짝과 같은 이름 매핑을 더합니다. 본을 못 찾으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool collectNamedBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutListSourceBone,
-                                              vector<uint32>& inoutListTargetBone ) const;
+        [[nodiscard]] bool collectNamedBones( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, vector<uint32>& inoutSourceBones,
+                                              vector<uint32>& inoutTargetBones ) const;
         /** @brief 모은 본 짝에서 대상 본이 겹치지 않게(먼저 모은 짝이 이긴다) 짝 목록을 만들고 대상 본 순서(부모가 먼저)로 세웁니다. */
-        void populatePairs( const vector<uint32>& listSourceBone, const vector<uint32>& listTargetBone );
+        void populatePairs( const vector<uint32>& sourceBones, const vector<uint32>& targetBones );
 
     private:
-        vector<BonePair>        _listPair; ///< 대상 본 순서(부모가 먼저)
-        vector<IKChain>         _listIKChain;
-        vector<float3>          _listGoal; ///< IK 목표(사슬마다, 재사용)
-        vector<int32>           _listSourceParent;
-        vector<int32>           _listTargetParent;
+        vector<BonePair>        _pairs; ///< 대상 본 순서(부모가 먼저)
+        vector<IKChain>         _ikChains;
+        vector<float3>          _goals; ///< IK 목표(사슬마다, 재사용)
+        vector<int32>           _sourceParents;
+        vector<int32>           _targetParents;
         Pose                    _targetReference;
         RigPoseBuffer           _sourceBuffer;
         RigPoseBuffer           _targetBuffer;

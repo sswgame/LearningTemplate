@@ -57,13 +57,13 @@ namespace sw
         uint32 getNonMaterialVersion() const { return _nonMaterialVersion; }
 
         /** @brief 엔진 텍스처 @p role 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
-        const RHIBindlessTexture& getTexture( EngineTextureRole role ) const { return _arrTexture[role]; }
+        const RHIBindlessTexture& getTexture( EngineTextureRole role ) const { return _textureArray[role]; }
         /** @brief 엔진 구조 버퍼 @p buffer 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
-        const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
+        const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _buffers[buffer]; }
 
     private:
-        EnumArray<EngineTextureRole, RHIBindlessTexture>    _arrTexture;
-        EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
+        EnumArray<EngineTextureRole, RHIBindlessTexture>    _textureArray;
+        EnumArray<EngineStructuredBuffer, RegisteredBuffer> _buffers;
         uint32                                              _version{ 0 };
         uint32                                              _nonMaterialVersion{ 0 };
     };

@@ -26,9 +26,9 @@ namespace sw
         return engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._type == constant::path::kGameSettingsType;
     }
 
-    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
+    bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outAssets )
     {
-        outListAsset.clear();
+        outAssets.clear();
         XMLDocument     doc;
         AssetReadOrigin origin;
         if ( doc.loadAsset( settingsAssetID, &origin ) == false )
@@ -36,12 +36,12 @@ namespace sw
             SW_LOG_ERROR_ID( "InputMapSourceList.SettingsUnreadable", "Input map bundle: could not read %#", settingsAssetID.c_str() );
             return false;
         }
-        return collectAssets( doc.getRoot( "GameSettings" ), origin.toString(), outListAsset );
+        return collectAssets( doc.getRoot( "GameSettings" ), origin.toString(), outAssets );
     }
 
-    bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outListAsset )
+    bool InputMapSourceList::collectAssets( const XMLNode& root, string_view sourceName, vector<AssetID>& outAssets )
     {
-        outListAsset.clear();
+        outAssets.clear();
         // 적은 줄 차례다. 게임 차이가 맨 뒤라 공통 액션을 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
         for ( const XMLNode line : root.children( kSettingsElement ) )
         {
@@ -49,20 +49,20 @@ namespace sw
             if ( bParamsRead == false || params._path.isSet() == false )
             {
                 SW_LOG_ERROR_ID( "InputMapSourceList.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
-                outListAsset.clear();
+                outAssets.clear();
                 return false;
             }
-            outListAsset.push_back( AssetID{ params._path.get() } );
+            outAssets.push_back( AssetID{ params._path.get() } );
         }
         return true;
     }
 
     bool InputMapSourceList::loadFromSettings( InputMap& map, const AssetID& settingsAssetID )
     {
-        vector<AssetID> listAsset;
-        if ( collectAssets( settingsAssetID, listAsset ) == false )
+        vector<AssetID> assets;
+        if ( collectAssets( settingsAssetID, assets ) == false )
             return false;
-        return listAsset.empty() || map.loadSources( listAsset );
+        return assets.empty() || map.loadSources( assets );
     }
 
     bool InputMapSourceList::validateSettings( const AssetID& settingsAssetID )

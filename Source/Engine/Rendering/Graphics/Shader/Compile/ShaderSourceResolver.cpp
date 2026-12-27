@@ -23,11 +23,11 @@ namespace sw
         {
             /** @brief 문제 한 줄을 서식으로 만들어 더합니다. */
             template <typename... Args>
-            static void appendProblem( vector<string>& outListProblem, const utf8* pFormat, const Args&... args )
+            static void appendProblem( vector<string>& outProblems, const utf8* pFormat, const Args&... args )
             {
                 StringBuilder<constant::buffer::kMax512> sb;
                 sb.appendFormat( pFormat, args... );
-                outListProblem.emplace_back( sb.c_str(), sb.size() );
+                outProblems.emplace_back( sb.c_str(), sb.size() );
             }
 
             /** @brief 소스 절대 경로를 @p shadersDir 기준 소문자 상대 경로로 바꿉니다. 그 아래가 아니면 빈 글입니다. */
@@ -40,18 +40,18 @@ namespace sw
             }
 
             /** @brief 도메인 발견의 기준인 우선순위 설정이 쓸 수 있으면 true 입니다. 비었거나 도메인 종류(engine · common)가 빠졌으면 오류를 남깁니다. */
-            [[nodiscard]] static bool validatePriority( const vector<string>& listPriority )
+            [[nodiscard]] static bool validatePriority( const vector<string>& priorities )
             {
-                if ( listPriority.empty() )
+                if ( priorities.empty() )
                 {
-                    SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) is empty" );
+                    SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _assetSearchPriorities (EngineConfig.json) is empty" );
                     return false;
                 }
-                for ( const utf8* pType : constant::path::kArrSharedPack )
+                for ( const utf8* pType : constant::path::kSharedPacks )
                 {
-                    if ( VectorUtil::contains( listPriority, string( pType ) ) == false )
+                    if ( VectorUtil::contains( priorities, string( pType ) ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) has no '%#' (the shader include root kind)", pType );
+                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _assetSearchPriorities (EngineConfig.json) has no '%#' (the shader include root kind)", pType );
                         return false;
                     }
                 }
@@ -59,41 +59,41 @@ namespace sw
             }
 
             /** @brief @p shadersDir(`<도메인>/shaders`)의 `.hlsli` 가 include 루트 도메인의 `.hlsli` 와 같은 상대 경로이면 그 쌍을 적습니다. 문제가 없으면 true 입니다. */
-            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
+            [[nodiscard]] static bool validateNoShadowedHeadersInFolder( const vector<ShaderIncludeRootDomain>& rootDomains, const DiskPath& shadersDir, vector<string>& outProblems )
             {
-                vector<DiskPath> listOwn;
-                if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
+                vector<DiskPath> ownList;
+                if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", ownList, ScanDepth::Recursive ) == false )
                 {
-                    appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
+                    appendProblem( outProblems, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
                     return false;
                 }
                 // 모으는 것은 `.hlsli` 뿐이라 쿠킹 바이너리(`shaders/bin`)는 섞이지 않는다. 절대 경로 글로 거르면 저장소 경로의 `bin` 폴더가 헤더를 통째로 뺀다.
-                unordered_set<string> uniqueOwnKey;
-                for ( const DiskPath& ownPath : listOwn )
+                unordered_set<string> ownKeySet;
+                for ( const DiskPath& ownPath : ownList )
                 {
-                    uniqueOwnKey.insert( makeRelativeKey( ownPath.str(), shadersDir.str() ) );
+                    ownKeySet.insert( makeRelativeKey( ownPath.str(), shadersDir.str() ) );
                 }
 
                 const string ownDirLower = StringUtil::toLower( shadersDir.c_str() );
                 bool         bClean      = true;
-                for ( const ShaderIncludeRootDomain& rootDomain : listRootDomain )
+                for ( const ShaderIncludeRootDomain& rootDomain : rootDomains )
                 {
                     const DiskPath rootDir = rootDomain._shadersFolder;
                     if ( StringUtil::toLower( rootDir.c_str() ) == ownDirLower )
                         continue;
-                    vector<DiskPath> listRootHeader;
-                    if ( FileUtil::collectFiles( rootDir, ".hlsli", listRootHeader, ScanDepth::Recursive ) == false )
+                    vector<DiskPath> rootHeaders;
+                    if ( FileUtil::collectFiles( rootDir, ".hlsli", rootHeaders, ScanDepth::Recursive ) == false )
                     {
-                        appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", rootDir.str() );
+                        appendProblem( outProblems, "%#: the headers could not all be listed - shadowing is not known", rootDir.str() );
                         bClean = false;
                         continue;
                     }
-                    for ( const DiskPath& headerPath : listRootHeader )
+                    for ( const DiskPath& headerPath : rootHeaders )
                     {
                         const string key = makeRelativeKey( headerPath.str(), rootDir.str() );
-                        if ( key.empty() == false && uniqueOwnKey.find( key ) != uniqueOwnKey.end() )
+                        if ( key.empty() == false && ownKeySet.find( key ) != ownKeySet.end() )
                         {
-                            appendProblem( outListProblem, "%#: header '%#' has the same name as '%#/shaders/%#' and would hide it (rename it)", shadersDir.str(), key, rootDomain._domain, key );
+                            appendProblem( outProblems, "%#: header '%#' has the same name as '%#/shaders/%#' and would hide it (rename it)", shadersDir.str(), key, rootDomain._domain, key );
                             bClean = false;
                         }
                     }
@@ -159,14 +159,14 @@ namespace sw
 
     optional<RHIBackend> ShaderBinaryLocation::findBinaryFormat( string_view path )
     {
-        const vector<string_view> listPart = StringUtil::split( path, "/", StringUtil::kSplitDropEmpty );
-        for ( size_t index = 0; index + 3 < listPart.size(); ++index ) // `shaders` · `bin` · 형식 폴더 · 파일
+        const vector<string_view> parts = StringUtil::split( path, "/", StringUtil::kSplitDropEmpty );
+        for ( size_t index = 0; index + 3 < parts.size(); ++index ) // `shaders` · `bin` · 형식 폴더 · 파일
         {
-            if ( StringUtil::equals( listPart[index], constant::path::kShaderFolder, TextCase::IgnoreCase ) == false )
+            if ( StringUtil::equals( parts[index], constant::path::kShaderFolder, TextCase::IgnoreCase ) == false )
                 continue;
-            if ( StringUtil::equals( listPart[index + 1], kBinFolder, TextCase::IgnoreCase ) == false )
+            if ( StringUtil::equals( parts[index + 1], kBinFolder, TextCase::IgnoreCase ) == false )
                 return nullopt;
-            return ShaderCooker::findFormatForSubfolder( listPart[index + 2] );
+            return ShaderCooker::findFormatForSubfolder( parts[index + 2] );
         }
         return nullopt;
     }
@@ -178,7 +178,7 @@ namespace sw
 
     ShaderIncludeCache::ShaderIncludeCache()
         : _mutex{}
-        , _mapFile{}
+        , _fileMap{}
     {
     }
 
@@ -186,14 +186,14 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        iter = _mapFile.find( candidate.str() );
-            if ( iter != _mapFile.end() )
+            const auto        iter = _fileMap.find( candidate.str() );
+            if ( iter != _fileMap.end() )
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 읽는다 — 두 워커가 함께 읽어도 먼저 넣은 것을 둘 다 쓴다.
         sw::shared_ptr<File> pFile = sw::make_shared<File>( readFromDisk( candidate ) );
         ScopedLock<mutex>    lock{ _mutex };
-        return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
+        return _fileMap.emplace( candidate.str(), std::move( pFile ) ).first->second;
     }
 
     ShaderIncludeCache::File ShaderIncludeCache::readFromDisk( const DiskPath& candidate )
@@ -211,15 +211,15 @@ namespace sw
         return file;
     }
 
-    ShaderIncludeResolver::ShaderIncludeResolver( vector<ShaderIncludeRootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache )
-        : _listRootDomain{ std::move( listRootDomain ) }
+    ShaderIncludeResolver::ShaderIncludeResolver( vector<ShaderIncludeRootDomain> rootDomains, shared_ptr<ShaderIncludeCache> pCache )
+        : _rootDomains{ std::move( rootDomains ) }
         , _pCache{ std::move( pCache ) }
     {
     }
 
     optional<DiskPath> ShaderIncludeResolver::findInclude( const ShaderCompileInput& input, string_view includeName, vector<uint8>& outBytes ) const
     {
-        for ( const DiskPath& root : input._listIncludeRoot )
+        for ( const DiskPath& root : input._includeRoots )
         {
             const optional<AbsolutePath> candidate = AbsolutePath::isStrictAbsolute( includeName ) ? nullopt : AbsolutePath::tryResolve( includeName, root );
             if ( candidate.has_value() == false )
@@ -251,9 +251,9 @@ namespace sw
         return candidate;
     }
 
-    bool ShaderIncludeResolver::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem ) const
+    bool ShaderIncludeResolver::validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outProblems ) const
     {
-        return ShaderSourceResolverInternal::validateNoShadowedHeadersInFolder( _listRootDomain, shadersFolder, outListProblem );
+        return ShaderSourceResolverInternal::validateNoShadowedHeadersInFolder( _rootDomains, shadersFolder, outProblems );
     }
 
     ShaderSourceResolver::ShaderSourceResolver( const AssetPaths& assetPaths, ShaderIncludeResolver includeResolver )
@@ -267,8 +267,8 @@ namespace sw
         if ( ShaderSourceResolverInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
             return nullopt; // 오류는 위 함수가 남겼다
         // 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)의 `<도메인>/shaders` 다.
-        vector<ShaderIncludeRootDomain> listRootDomain;
-        for ( const utf8* pDomain : constant::path::kArrSharedPack )
+        vector<ShaderIncludeRootDomain> rootDomains;
+        for ( const utf8* pDomain : constant::path::kSharedPacks )
         {
             const string             domain{ pDomain };
             const optional<DiskPath> folder = assetPaths.toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
@@ -281,10 +281,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShaderSource.ShaderIncludeRootNo", "Shader include root '%#/%#' has no folder on disk - the engine headers cannot be found", domain, constant::path::kShaderFolder );
                 return nullopt;
             }
-            listRootDomain.push_back( ShaderIncludeRootDomain{ domain, *folder } );
+            rootDomains.push_back( ShaderIncludeRootDomain{ domain, *folder } );
         }
         return ShaderSourceResolver{
-            assetPaths, ShaderIncludeResolver{ std::move( listRootDomain ), std::move( pCache ) }
+            assetPaths, ShaderIncludeResolver{ std::move( rootDomains ), std::move( pCache ) }
         };
     }
 
@@ -308,12 +308,12 @@ namespace sw
         const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathUtil::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
-        vector<DiskPath> listIncludeRoot{ *sourceDir };
+        vector<DiskPath> includeRoots{ *sourceDir };
         for ( const ShaderIncludeRootDomain& rootDomain : _includeResolver.getRootDomains() )
         {
-            listIncludeRoot.push_back( rootDomain._shadersFolder );
+            includeRoots.push_back( rootDomain._shadersFolder );
         }
-        return ShaderCompileInput{ *sourceFile, *shadersFolder, std::move( listIncludeRoot ) };
+        return ShaderCompileInput{ *sourceFile, *shadersFolder, std::move( includeRoots ) };
     }
 
     optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const

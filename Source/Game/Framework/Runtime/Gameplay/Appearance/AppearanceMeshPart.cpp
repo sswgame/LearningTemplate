@@ -40,19 +40,19 @@ namespace sw
              */
             struct BakedEntry
             {
-                vector<shared_ptr<Mesh>> _listMesh{};          ///< 구운 메시. 원본을 그리는 부품은 nullptr
-                vector<shared_ptr<Mesh>> _listSource{};        ///< 키에 섞은 원본 메시 — 쥐어 두어 다음 씬도 같은 원본 객체(같은 내용 토큰 → 같은 키)를 받는다
-                vector<IdentityToken>    _listSourceContent{}; ///< 구울 때의 원본 내용 토큰 — 원본이 다시 읽혀(핫 리로드) 토큰이 바뀌면 낡은 항목이다
-                uint64                   _byteCount{ 0 };      ///< 구운 메시와 쥔 원본의 정점 · 인덱스 바이트(예산 계산 — 원본을 여러 항목이 나누면 겹쳐 센다)
+                vector<shared_ptr<Mesh>> _meshes{};         ///< 구운 메시. 원본을 그리는 부품은 nullptr
+                vector<shared_ptr<Mesh>> _sources{};        ///< 키에 섞은 원본 메시 — 쥐어 두어 다음 씬도 같은 원본 객체(같은 내용 토큰 → 같은 키)를 받는다
+                vector<IdentityToken>    _sourceContents{}; ///< 구울 때의 원본 내용 토큰 — 원본이 다시 읽혀(핫 리로드) 토큰이 바뀌면 낡은 항목이다
+                uint64                   _byteCount{ 0 };   ///< 구운 메시와 쥔 원본의 정점 · 인덱스 바이트(예산 계산 — 원본을 여러 항목이 나누면 겹쳐 센다)
             };
 
             /** @brief 원본마다 지금 내용 토큰이 구울 때와 같으면 true 입니다(다시 읽힌 원본의 낡은 결과를 내주지 않는다). */
             static bool isCurrent( const BakedEntry& entry )
             {
-                for ( size_t index = 0; index < entry._listSource.size(); ++index )
+                for ( size_t index = 0; index < entry._sources.size(); ++index )
                 {
-                    const shared_ptr<Mesh>& source = entry._listSource[index];
-                    const bool              bSame  = source != nullptr ? source->getContentID() == entry._listSourceContent[index] : entry._listSourceContent[index].isValid() == false;
+                    const shared_ptr<Mesh>& source = entry._sources[index];
+                    const bool              bSame  = source != nullptr ? source->getContentID() == entry._sourceContents[index] : entry._sourceContents[index].isValid() == false;
                     if ( bSame == false )
                         return false;
                 }
@@ -62,7 +62,7 @@ namespace sw
             /** @brief 캐시 말고 다른 쪽(그리는 유닛)이 구운 메시를 쥐고 있으면 true 입니다 — 빼도 메모리가 줄지 않는다. */
             static bool isHeldOutside( const BakedEntry& entry )
             {
-                for ( const shared_ptr<Mesh>& mesh : entry._listMesh )
+                for ( const shared_ptr<Mesh>& mesh : entry._meshes )
                 {
                     if ( mesh != nullptr && mesh.use_count() > 1 )
                         return true;
@@ -79,32 +79,32 @@ namespace sw
             }
 
             /** @brief 몸 모프(주인이 빈 것) 위에 그 주인의 모프를 얹은 가중치입니다. 같은 이름이면 주인의 것이 이긴다. */
-            static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<BodyMorphWeight>& outListWeight )
+            static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<BodyMorphWeight>& outWeights )
             {
-                outListWeight.clear();
-                for ( const ResolvedMorph& morph : resolved._listMorph )
+                outWeights.clear();
+                for ( const ResolvedMorph& morph : resolved._morphs )
                 {
                     if ( morph._owner.empty() )
-                        outListWeight.push_back( BodyMorphWeight{ morph._name, morph._weight } );
+                        outWeights.push_back( BodyMorphWeight{ morph._name, morph._weight } );
                 }
                 if ( owner.empty() )
                     return;
-                for ( const ResolvedMorph& morph : resolved._listMorph )
+                for ( const ResolvedMorph& morph : resolved._morphs )
                 {
                     if ( morph._owner != owner )
                         continue;
-                    BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( outListWeight, morph._name );
+                    BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( outWeights, morph._name );
                     if ( pExisting != nullptr )
                         pExisting->_weight = morph._weight;
                     else
-                        outListWeight.push_back( BodyMorphWeight{ morph._name, morph._weight } );
+                        outWeights.push_back( BodyMorphWeight{ morph._name, morph._weight } );
                 }
             }
 
             /** @brief 메시에 그 이름의 타깃이 있고 가중치가 0 이 아닌 모프가 하나라도 있으면 true 입니다(구울 것이 있다). */
-            static bool hasBakedMorph( const Mesh& mesh, const vector<BodyMorphWeight>& listWeight )
+            static bool hasBakedMorph( const Mesh& mesh, const vector<BodyMorphWeight>& weightList )
             {
-                for ( const BodyMorphWeight& weight : listWeight )
+                for ( const BodyMorphWeight& weight : weightList )
                 {
                     if ( weight._weight != 0.0f && mesh.findMorphTargetIndex( weight._morph ).has_value() )
                         return true;
@@ -114,17 +114,17 @@ namespace sw
 
             /**
              * @brief 몸에서 해석의 숨김 영역(몸 수정 `HideRegion`)을 뺍니다. 꼭짓점이 모두 그 영역들에 든 삼각형을 숨깁니다(부품 피팅 데이터의 숨김과 같은 규칙).
-             * @details 정점 영역은 피팅이 같은 형상 · 바인드 본으로 이미 구한 표(`FitPartResult::_listVertexRegion`)를 읽는다.
+             * @details 정점 영역은 피팅이 같은 형상 · 바인드 본으로 이미 구한 표(`FitPartResult::_vertexRegions`)를 읽는다.
              * @return 표에 없는 영역 이름이 있으면 보고에 남기고 false 입니다.
              */
             [[nodiscard]] static bool hideResolvedRegions( const ResolvedAppearance& resolved, const FitTables& tables, const AppearanceGeometry& body, FitPartResult& inoutResult,
                                                            string& inoutReport )
             {
-                if ( resolved._listHiddenRegion.empty() )
+                if ( resolved._hiddenRegions.empty() )
                     return true;
-                vector<uint8> listRegionHidden; ///< 영역 번호 → 숨김. 삼각형 모서리마다 숨긴 영역 목록을 훑지 않는다(몸 삼각형 수만 × 모서리 3 × 숨긴 영역 수)
+                vector<uint8> regionHiddenList; ///< 영역 번호 → 숨김. 삼각형 모서리마다 숨긴 영역 목록을 훑지 않는다(몸 삼각형 수만 × 모서리 3 × 숨긴 영역 수)
                 bool          bValid = true;
-                for ( const hashed_string& region : resolved._listHiddenRegion )
+                for ( const hashed_string& region : resolved._hiddenRegions )
                 {
                     const optional<uint32> regionIndex = tables.findRegionIndex( region );
                     if ( regionIndex.has_value() == false )
@@ -133,28 +133,28 @@ namespace sw
                         bValid = false;
                         continue;
                     }
-                    if ( *regionIndex >= listRegionHidden.size() )
-                        listRegionHidden.resize( *regionIndex + 1, SW_FALSE );
-                    listRegionHidden[*regionIndex] = SW_TRUE;
+                    if ( *regionIndex >= regionHiddenList.size() )
+                        regionHiddenList.resize( *regionIndex + 1, SW_FALSE );
+                    regionHiddenList[*regionIndex] = SW_TRUE;
                 }
-                const vector<uint16>& listVertexRegion = inoutResult._listVertexRegion;
-                if ( listVertexRegion.size() != body.getVertexCount() )
+                const vector<uint16>& vertexRegions = inoutResult._vertexRegions;
+                if ( vertexRegions.size() != body.getVertexCount() )
                 {
-                    AppearanceMeshPart::appendReport( inoutReport, "fit result has %# vertex regions for %# body vertices", static_cast<uint32>( listVertexRegion.size() ), body.getVertexCount() );
+                    AppearanceMeshPart::appendReport( inoutReport, "fit result has %# vertex regions for %# body vertices", static_cast<uint32>( vertexRegions.size() ), body.getVertexCount() );
                     return false;
                 }
-                vector<uint8> listTriangleHidden( body.getTriangleCount(), SW_FALSE );
+                vector<uint8> triangleHiddenList( body.getTriangleCount(), SW_FALSE );
                 for ( uint32 triangle = 0; triangle < body.getTriangleCount(); ++triangle )
                 {
                     bool bAllHidden = true;
                     for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                     {
-                        const uint16 region = listVertexRegion[body._listIndex[triangle * 3 + corner]];
-                        bAllHidden          = region < listRegionHidden.size() && listRegionHidden[region] == SW_TRUE;
+                        const uint16 region = vertexRegions[body._indexList[triangle * 3 + corner]];
+                        bAllHidden          = region < regionHiddenList.size() && regionHiddenList[region] == SW_TRUE;
                     }
-                    listTriangleHidden[triangle] = bAllHidden ? SW_TRUE : SW_FALSE;
+                    triangleHiddenList[triangle] = bAllHidden ? SW_TRUE : SW_FALSE;
                 }
-                (void)inoutResult.hideTriangles( vector_reference<const uint8>( listTriangleHidden.data(), listTriangleHidden.size() ) );
+                (void)inoutResult.hideTriangles( vector_reference<const uint8>( triangleHiddenList.data(), triangleHiddenList.size() ) );
                 return bValid;
             }
         };
@@ -176,7 +176,7 @@ namespace sw
             using EntryMap = LRUCache<uint64, AppearanceMeshPartInternal::BakedEntry>;
 
             mutable mutex       _mutex;
-            EntryMap _mapEntry  SW_GUARDED_BY( _mutex );      ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다
+            EntryMap _entryMap  SW_GUARDED_BY( _mutex );      ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다
             uint64 _cachedBytes SW_GUARDED_BY( _mutex ){ 0 }; ///< 항목 바이트의 합
             DevCounter          _hitCount;                    ///< `tryGet` 이 내준 횟수(감시 값만 읽는 개발 전용 칸 — 원자라 잠금 밖에서도 된다)
 
@@ -197,7 +197,7 @@ namespace sw
             const utf8* findGameInstanceStateName() const override
             {
                 ScopedLock<mutex> lock{ _mutex };
-                return _mapEntry.empty() ? nullptr : "baked appearance meshes";
+                return _entryMap.empty() ? nullptr : "baked appearance meshes";
             }
 
             /** @brief 모든 항목을 뺍니다. 메시는 잠금을 놓은 뒤 놓는다(`retired` 가 잠금보다 늦게 사라진다). */
@@ -205,19 +205,19 @@ namespace sw
             {
                 EntryMap          retired;
                 ScopedLock<mutex> lock{ _mutex };
-                std::swap( retired, _mapEntry );
+                std::swap( retired, _entryMap );
                 _cachedBytes = 0;
             }
 
             /**
              * @brief @p budgetBytes 를 넘는 동안 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺍니다. @p keepKey 는 방금 넣은 항목이다.
-             * @param outListEvicted 뺀 항목 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(메시 하나가 수 MB 이고 GPU 자원까지 놓는다).
+             * @param outEvictedList 뺀 항목 — 부르는 쪽이 잠금을 놓은 뒤 놓는다(메시 하나가 수 MB 이고 GPU 자원까지 놓는다).
              */
-            void evictOverBudgetLocked( uint64 keepKey, uint64 budgetBytes, vector<AppearanceMeshPartInternal::BakedEntry>& outListEvicted ) SW_REQUIRES_LOCK( _mutex )
+            void evictOverBudgetLocked( uint64 keepKey, uint64 budgetBytes, vector<AppearanceMeshPartInternal::BakedEntry>& outEvictedList ) SW_REQUIRES_LOCK( _mutex )
             {
                 // 가장 오래 안 쓴 것부터 한 번 걷는다 — 그리는 쪽이 있는 것만 건너뛴다.
-                auto it = _mapEntry.begin();
-                while ( _cachedBytes > budgetBytes && it != _mapEntry.end() )
+                auto it = _entryMap.begin();
+                while ( _cachedBytes > budgetBytes && it != _entryMap.end() )
                 {
                     const bool bEvictable = it->_key != keepKey && AppearanceMeshPartInternal::isHeldOutside( it->_value ) == false;
                     if ( bEvictable == false )
@@ -226,8 +226,8 @@ namespace sw
                         continue;
                     }
                     _cachedBytes -= it->_value._byteCount;
-                    outListEvicted.push_back( std::move( _mapEntry.valueAt( it ) ) );
-                    it = _mapEntry.erase( it );
+                    outEvictedList.push_back( std::move( _entryMap.valueAt( it ) ) );
+                    it = _entryMap.erase( it );
                 }
                 // 다 걸었는데도 넘으면 남은 것은 모두 그리는 중이다 — 예산을 넘긴 채 둔다
             }
@@ -241,26 +241,26 @@ namespace sw
         inoutReport += line;
     }
 
-    bool AppearanceMeshPart::assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
-                                       const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult )
+    bool AppearanceMeshPart::assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> parts, const FitTables* pTables,
+                                       const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outMeshes, string& outReport, FitResult* pOutFitResult )
     {
         using Internal = AppearanceMeshPartInternal;
-        outListMesh.clear();
-        const size_t partCount = listPart.size();
+        outMeshes.clear();
+        const size_t partCount = parts.size();
 
         // 피팅에 들어갈 부품 — 위치로 이은 형상에 그 부품의 체형 모프를 건다(피팅은 체형을 적용한 바인드 공간에서 푼다).
-        // 굽기는 이 형상의 번호(`_listIndex`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
-        vector<vector<BodyMorphWeight>> listPartWeight( partCount );
-        vector<AppearanceGeometry>      listMorphed( partCount );
+        // 굽기는 이 형상의 번호(`_indexList`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
+        vector<vector<BodyMorphWeight>> partWeights( partCount );
+        vector<AppearanceGeometry>      morphedList( partCount );
         FitInput                        input;
-        vector<uint32>                  listInputPart;
-        Internal::collectMorphWeights( resolved, hashed_string{}, input._listMorphWeight );
+        vector<uint32>                  inputParts;
+        Internal::collectMorphWeights( resolved, hashed_string{}, input._morphWeights );
         input._pBindBones = &bindBones;
         bool bValid       = true;
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            const AppearanceMeshPart& part = listPart[partIndex];
-            Internal::collectMorphWeights( resolved, part._owner, listPartWeight[partIndex] );
+            const AppearanceMeshPart& part = parts[partIndex];
+            Internal::collectMorphWeights( resolved, part._owner, partWeights[partIndex] );
             if ( part._pMesh == nullptr )
             {
                 appendReport( outReport, "part '%#' has no mesh", part._name.c_str() );
@@ -284,64 +284,64 @@ namespace sw
             }
             {
                 SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
-                CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const BodyMorphWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ),
-                                                              listMorphed[partIndex] );
+                CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const BodyMorphWeight>( partWeights[partIndex].data(), partWeights[partIndex].size() ),
+                                                              morphedList[partIndex] );
             }
             // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
             ValidationContext fitIssues;
-            if ( part._pFitData->validate( &bindBones, &listMorphed[partIndex], fitIssues ) == false )
+            if ( part._pFitData->validate( &bindBones, &morphedList[partIndex], fitIssues ) == false )
             {
                 appendReport( outReport, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
                 bValid = false;
                 continue;
             }
-            input._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
-            listInputPart.push_back( static_cast<uint32>( partIndex ) );
+            input._parts.push_back( FitPartInput{ part._name, &morphedList[partIndex], part._pFitData } );
+            inputParts.push_back( static_cast<uint32>( partIndex ) );
         }
         if ( bValid == false )
             return false;
 
         FitResult result;
-        if ( input._listPart.empty() == false )
+        if ( input._parts.empty() == false )
         {
             const FitSolver solver;
             SW_PROFILE_SCOPE( "Appearance.Assemble.solve" );
             if ( solver.solve( *pTables, input, result ) == false )
             {
-                for ( const string& message : result._report._listMessage )
+                for ( const string& message : result._report._messages )
                 {
                     appendReportLine( outReport, message );
                 }
                 return false;
             }
-            for ( size_t inputIndex = 0; inputIndex < listInputPart.size(); ++inputIndex )
+            for ( size_t inputIndex = 0; inputIndex < inputParts.size(); ++inputIndex )
             {
-                const uint32 partIndex = listInputPart[inputIndex];
-                if ( listPart[partIndex]._owner.empty() == false )
+                const uint32 partIndex = inputParts[inputIndex];
+                if ( parts[partIndex]._owner.empty() == false )
                     continue;
-                if ( Internal::hideResolvedRegions( resolved, *pTables, listMorphed[partIndex], result._listPart[inputIndex], outReport ) == false )
+                if ( Internal::hideResolvedRegions( resolved, *pTables, morphedList[partIndex], result._parts[inputIndex], outReport ) == false )
                     return false;
             }
         }
 
-        outListMesh.assign( partCount, nullptr );
-        size_t fitCursor = 0; // listInputPart 는 부품 번호 오름차순이라 부품을 훑는 순서대로 한 칸씩 따라간다(부품마다 다시 찾지 않는다)
+        outMeshes.assign( partCount, nullptr );
+        size_t fitCursor = 0; // inputParts 는 부품 번호 오름차순이라 부품을 훑는 순서대로 한 칸씩 따라간다(부품마다 다시 찾지 않는다)
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            const AppearanceMeshPart&                     part = listPart[partIndex];
-            const vector_reference<const BodyMorphWeight> weights( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
-            const bool                                    bFitted  = fitCursor < listInputPart.size() && listInputPart[fitCursor] == partIndex;
+            const AppearanceMeshPart&                     part = parts[partIndex];
+            const vector_reference<const BodyMorphWeight> weights( partWeights[partIndex].data(), partWeights[partIndex].size() );
+            const bool                                    bFitted  = fitCursor < inputParts.size() && inputParts[fitCursor] == partIndex;
             const size_t                                  fitIndex = fitCursor;
             fitCursor += bFitted ? 1 : 0;
-            if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
+            if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, partWeights[partIndex] ) == false )
                 continue; // 바꿀 것이 없다 — 원본을 그린다
-            const FitPartResult* pFit = bFitted ? &result._listPart[fitIndex] : nullptr;
+            const FitPartResult* pFit = bFitted ? &result._parts[fitIndex] : nullptr;
             SW_PROFILE_SCOPE( "Appearance.Assemble.bake" );
-            outListMesh[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &listMorphed[partIndex] : nullptr, pFit );
-            if ( outListMesh[partIndex] == nullptr )
+            outMeshes[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &morphedList[partIndex] : nullptr, pFit );
+            if ( outMeshes[partIndex] == nullptr )
             {
                 appendReport( outReport, "part '%#' could not be baked", part._name.c_str() );
-                outListMesh.clear();
+                outMeshes.clear();
                 return false;
             }
         }
@@ -363,74 +363,74 @@ namespace sw
     {
         MeshMergePart merge{ makeSectionName( part ), part._material, &mesh };
         // 이름 없는 구간은 메시 전체다(구간을 나누지 않은 메시) — 고를 구간 없이 그 머티리얼로 부품을 통째로 합친다.
-        if ( part._listSection.size() == 1 && part._listSection.front()._name.empty() )
+        if ( part._sections.size() == 1 && part._sections.front()._name.empty() )
         {
-            merge._material = part._listSection.front()._material.getKey();
+            merge._material = part._sections.front()._material.getKey();
             return merge;
         }
-        for ( const AppearanceSectionDef& section : part._listSection ) // 변형 · 규칙을 반영한 구간 머티리얼 — 병합해도 구간마다 머티리얼이 남는다
+        for ( const AppearanceSectionDef& section : part._sections ) // 변형 · 규칙을 반영한 구간 머티리얼 — 병합해도 구간마다 머티리얼이 남는다
         {
             StringBuilder<constant::buffer::kMax256> mergedName;
             if ( bBody == false )
                 mergedName.appendFormat( "%#/%#", merge._name.c_str(), section._name.c_str() );
             const hashed_string name = bBody ? section._name : hashed_string( mergedName.view() );
-            merge._listSection.push_back( MeshMergeSectionSelection{ section._name, name, section._material.getKey() } );
+            merge._sections.push_back( MeshMergeSectionSelection{ section._name, name, section._material.getKey() } );
         }
         return merge;
     }
 
-    void AppearanceMeshPart::appendLODRules( const ResolvedPart& part, const MeshMergePart& merge, vector<CharacterLODSectionRule>& inoutListRule )
+    void AppearanceMeshPart::appendLODRules( const ResolvedPart& part, const MeshMergePart& merge, vector<CharacterLODSectionRule>& inoutRules )
     {
-        if ( merge._listSection.empty() )
+        if ( merge._sections.empty() )
         {
-            inoutListRule.push_back( CharacterLODSectionRule{ merge._name, part._lodDetail, part._lodDropLevel } );
+            inoutRules.push_back( CharacterLODSectionRule{ merge._name, part._lodDetail, part._lodDropLevel } );
             return;
         }
-        for ( size_t index = 0; index < merge._listSection.size() && index < part._listSection.size(); ++index )
+        for ( size_t index = 0; index < merge._sections.size() && index < part._sections.size(); ++index )
         {
-            const AppearanceSectionDef& section = part._listSection[index]; // `makeMergePart` 가 같은 순서로 조각을 만들었다
+            const AppearanceSectionDef& section = part._sections[index]; // `makeMergePart` 가 같은 순서로 조각을 만들었다
             const float32               detail  = section._lodDetail != 1.0f ? section._lodDetail : part._lodDetail;
             const uint32                drop    = section._lodDropLevel != 0 ? section._lodDropLevel : part._lodDropLevel;
-            inoutListRule.push_back( CharacterLODSectionRule{ merge._listSection[index]._name, detail, drop } );
+            inoutRules.push_back( CharacterLODSectionRule{ merge._sections[index]._name, detail, drop } );
         }
     }
 
-    expected<shared_ptr<Mesh>> AppearanceMeshPart::mergeParts( vector_reference<const MeshMergePart> listMergePart, const CharacterLODSettings& lodSettings,
-                                                               const vector<CharacterLODSectionRule>& listLODRule )
+    expected<shared_ptr<Mesh>> AppearanceMeshPart::mergeParts( vector_reference<const MeshMergePart> mergePartList, const CharacterLODSettings& lodSettings,
+                                                               const vector<CharacterLODSectionRule>& lodRules )
     {
-        expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listMergePart, nullptr );
+        expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( mergePartList, nullptr );
         if ( result.has_value() == false )
             return unexpected( result.error() );
         // 합친 메시의 LOD 는 여기서 한 번 만든다(조립한 메시라 임포트 LOD 가 없다). 만들지 못하면 populateLODs 가 오류를 남기고 LOD 0 만 그린다.
-        (void)CharacterLODSettings::populateLODs( *result->_mesh, lodSettings, listLODRule );
+        (void)CharacterLODSettings::populateLODs( *result->_mesh, lodSettings, lodRules );
         return std::move( result->_mesh );
     }
 
-    bool AppearanceBakedMeshCache::tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh )
+    bool AppearanceBakedMeshCache::tryGet( uint64 key, vector<shared_ptr<Mesh>>& outMeshes )
     {
         using Internal = AppearanceMeshPartInternal;
-        outListMesh.clear();
+        outMeshes.clear();
         AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return false;            // 게임 서비스가 없는 실행 — 표가 없어 매번 굽는다
         Internal::BakedEntry  stale; // 잠금을 놓은 뒤 놓는다
         ScopedLock<mutex>     lock{ pTable->_mutex };
-        Internal::BakedEntry* pEntry = pTable->_mapEntry.touch( key );
+        Internal::BakedEntry* pEntry = pTable->_entryMap.touch( key );
         if ( pEntry == nullptr )
             return false;
         if ( Internal::isCurrent( *pEntry ) == false )
         {
             pTable->_cachedBytes -= pEntry->_byteCount; // 원본이 다시 읽혔다 — 낡은 결과를 내주지 않고 치운다
             stale = std::move( *pEntry );
-            (void)pTable->_mapEntry.erase( key );
+            (void)pTable->_entryMap.erase( key );
             return false;
         }
         pTable->_hitCount.add();
-        outListMesh = pEntry->_listMesh;
+        outMeshes = pEntry->_meshes;
         return true;
     }
 
-    void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent )
+    void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& meshes, const vector<shared_ptr<Mesh>>& sources, const vector<IdentityToken>& sourceContents )
     {
         using Internal                             = AppearanceMeshPartInternal;
         AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
@@ -445,23 +445,23 @@ namespace sw
             return;
         }
         const uint64 budgetBytes = static_cast<uint64>( config._budgetMegabytes ) * constant::memory::kBytesPerMegabyte;
-        SW_ASSERT( listSource.size() == listSourceContent.size() );
+        SW_ASSERT( sources.size() == sourceContents.size() );
         Internal::BakedEntry entry;
-        for ( const shared_ptr<Mesh>& mesh : listMesh )
+        for ( const shared_ptr<Mesh>& mesh : meshes )
         {
-            entry._listMesh.push_back( mesh );
+            entry._meshes.push_back( mesh );
             entry._byteCount += Internal::computeMeshBytes( mesh.get() );
         }
-        for ( const shared_ptr<Mesh>& source : listSource )
+        for ( const shared_ptr<Mesh>& source : sources )
         {
             entry._byteCount += Internal::computeMeshBytes( source.get() );
         }
-        entry._listSource        = listSource;
-        entry._listSourceContent = listSourceContent;
-        vector<Internal::BakedEntry> listEvicted; // 잠금을 놓은 뒤 놓는다(`entry` 로 나온 옛 항목도 같다)
+        entry._sources        = sources;
+        entry._sourceContents = sourceContents;
+        vector<Internal::BakedEntry> evictedList; // 잠금을 놓은 뒤 놓는다(`entry` 로 나온 옛 항목도 같다)
         ScopedLock<mutex>            lock{ pTable->_mutex };
         pTable->_cachedBytes += entry._byteCount;
-        Internal::BakedEntry* pReplaced = pTable->_mapEntry.touch( key );
+        Internal::BakedEntry* pReplaced = pTable->_entryMap.touch( key );
         if ( pReplaced != nullptr )
         {
             pTable->_cachedBytes -= pReplaced->_byteCount; // 같은 차림을 둘이 지었다 — 뒤의 것으로 바꾼다
@@ -469,9 +469,9 @@ namespace sw
         }
         else
         {
-            pTable->_mapEntry.insertOrAssign( key, std::move( entry ) );
+            pTable->_entryMap.insertOrAssign( key, std::move( entry ) );
         }
-        pTable->evictOverBudgetLocked( key, budgetBytes, listEvicted );
+        pTable->evictOverBudgetLocked( key, budgetBytes, evictedList );
     }
 
     AppearanceBakedMeshCounters AppearanceBakedMeshCache::readCounters()
@@ -483,7 +483,7 @@ namespace sw
         ScopedLock<mutex> lock{ pTable->_mutex };
         counters._hitCount    = pTable->_hitCount.get();
         counters._cachedBytes = pTable->_cachedBytes;
-        counters._entryCount  = static_cast<uint32>( pTable->_mapEntry.size() );
+        counters._entryCount  = static_cast<uint32>( pTable->_entryMap.size() );
         return counters;
     }
 

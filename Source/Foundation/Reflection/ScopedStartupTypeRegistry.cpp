@@ -27,7 +27,7 @@ namespace sw
         }
     } // namespace
 
-    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> listStructFQN )
+    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> structFQNs )
         : _typeRegistry{}
     {
         SubsystemSlot& slot = SubsystemSlotOf<TypeRegistry>::getSlot();
@@ -41,7 +41,7 @@ namespace sw
             if ( ( desc._flags & TypeDescFlag::kPrimitive ) != 0u )
                 _typeRegistry->registerType( desc );
         }
-        for ( const hashed_string& structFQN : listStructFQN )
+        for ( const hashed_string& structFQN : structFQNs )
         {
             _typeRegistry->registerType( getPendingTypeDesc( structFQN ) );
         }

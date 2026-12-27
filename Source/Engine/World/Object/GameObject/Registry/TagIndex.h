@@ -15,7 +15,7 @@
  * 질의는 잠그지 않고 마지막에 낸 스냅샷(칸 표의 사본과 그 세대)을 읽는다. 쓰기는 잠금 아래 작업 표를 고치고 세대를 올리며, 세대가 지난 스냅샷을 본 첫 질의가
  * 잠금 아래 새 스냅샷을 내고 다음 질의들은 다시 잠그지 않는다(기믹가 고정 스텝 워커에서 함께 묻는다 — 예전에는 질의마다 공유 잠금을 잡았다). 옛 스냅샷은
  * 읽는 쪽이 아직 들고 있을 수 있어 바로 지우지 않고, 틱이 없는 프레임 자리(`Destroy` 단계)에서 `releaseRetiredSnapshots` 가 놓는다.
- * 새 스냅샷은 칸 목록을 통째로 복사하지 않는다 — 칸은 고치지 않는 공유 목록이라 지난 스냅샷의 칸 포인터를 그대로 받고, 지난 스냅샷 뒤에 바뀐 칸(`_listDirtyKey`)만
+ * 새 스냅샷은 칸 목록을 통째로 복사하지 않는다 — 칸은 고치지 않는 공유 목록이라 지난 스냅샷의 칸 포인터를 그대로 받고, 지난 스냅샷 뒤에 바뀐 칸(`_dirtyKeys`)만
  * 새로 복사한다(태그 하나를 바꾼 뒤의 첫 질의가 오브젝트 수가 아니라 칸 수와 바뀐 칸 크기에 비례한다 — 언리얼 Mass 가 바뀐 청크만 다시 짓는 것과 같은 자리).
  * 언리얼 Mass 의 아키타입 버전 · 유니티 `EntityQuery` 의 순서 버전처럼 세대가 같으면 지난 답의 바탕을 그대로 쓴다.
  */
@@ -61,14 +61,14 @@ namespace sw
         void remove( const TagComponent& tagComponent );
 
         /**
-         * @brief @p required 의 태그를 모두 가진(`TagContainer::hasAllTags` — 하위 태그도 인정) 살아 있는 오브젝트를 @p outListObject 에 채웁니다(비우고 채운다).
+         * @brief @p required 의 태그를 모두 가진(`TagContainer::hasAllTags` — 하위 태그도 인정) 살아 있는 오브젝트를 @p outObjects 에 채웁니다(비우고 채운다).
          *        @p required 가 비면 비어 있습니다.
          * @details 요구 태그마다 칸을 찾아 가장 작은 칸 하나만 돈다. 요구 태그가 둘 이상이면 그 칸의 오브젝트마다 나머지를 컨테이너로 확인한다.
          *          삭제 대기 오브젝트는 건너뛴다(오브젝트 순회와 같은 답). 활성 여부는 부르는 쪽이 본다. 순서는 약속하지 않는다.
          *          콜백을 받지 않고 목록을 돌려주는 까닭: 잠금을 쥔 채 부르는 쪽 코드를 돌리면, 그 코드가 태그를 바꿀 때 같은 스레드가 자기 공유 잠금을
          *          기다리며 멈춘다(잠금은 재진입하지 않는다). 목록을 복사하고 잠금을 놓은 뒤 돌게 하면 그 모양이 생길 수 없다. 버퍼는 부르는 쪽이 들고 재사용한다.
          */
-        void findObjectsWithTags( const TagContainer& required, vector<GameObject*>& outListObject ) const;
+        void findObjectsWithTags( const TagContainer& required, vector<GameObject*>& outObjects ) const;
 
         /** @brief 칸이 바뀔 때마다 오르는 세대입니다. 태그 필터 결과를 캐시하는 쪽(계층 창)이 마지막 값과 비교합니다. 읽기는 잠금이 없습니다. */
         uint64 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
@@ -80,7 +80,7 @@ namespace sw
         /** @brief 질의가 읽는 칸 표의 사본입니다. 내면 고치지 않습니다. */
         struct Snapshot
         {
-            unordered_map<uint64, shared_ptr<const vector<GameObject*>>> _mapKeyToObject{}; ///< 빈 칸은 넣지 않는다. 칸은 스냅샷끼리 나눠 갖는다
+            unordered_map<uint64, shared_ptr<const vector<GameObject*>>> _keyToObject{}; ///< 빈 칸은 넣지 않는다. 칸은 스냅샷끼리 나눠 갖는다
             uint64                                                       _generation{ 0 };
         };
 
@@ -91,23 +91,23 @@ namespace sw
         struct Record
         {
             GameObject*    _pOwner;
-            vector<uint64> _listKey; ///< 정렬 · 중복 없음. 태그마다 자기와 조상의 `TagID::getID` 다. TagID 를 키로 두면 이 다이어트 헤더가 TagID.h 를 끌고, 키는 .cpp 의 `appendTagKeys` 만 짓는다
+            vector<uint64> _keys; ///< 정렬 · 중복 없음. 태그마다 자기와 조상의 `TagID::getID` 다. TagID 를 키로 두면 이 다이어트 헤더가 TagID.h 를 끌고, 키는 .cpp 의 `appendTagKeys` 만 짓는다
         };
 
         /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다(그 칸의 수를 하나 내리고 0 이면 뺀다). */
         void removeFromBucketsLocked( const Record& record ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 작업 칸 하나를 질의가 도는 목록 사본으로 만듭니다. 오브젝트는 한 번씩 든다(태그 컴포넌트가 둘이어도). */
-        static shared_ptr<const vector<GameObject*>> createBucketSnapshot( const unordered_map<GameObject*, uint32>& mapBucket );
+        static shared_ptr<const vector<GameObject*>> createBucketSnapshot( const unordered_map<GameObject*, uint32>& bucketMap );
 
     private:
         mutable shared_mutex _mutex;
         /// 태그 id(조상 포함) → 오브젝트와 그 오브젝트를 이 칸에 넣은 태그 컴포넌트 수. 빈 칸도 용량을 위해 남긴다. 목록이 아니라 표인 까닭: 같은 태그의 오브젝트 N 개를 한 프레임에 지우면 빼기가 목록 훑기라 N² 였다
-        unordered_map<uint64, unordered_map<GameObject*, uint32>> _mapKeyToObject SW_GUARDED_BY( _mutex );
-        unordered_map<const TagComponent*, Record> _mapComponentToRecord          SW_GUARDED_BY( _mutex );
-        vector<uint64> _listScratchKey                                            SW_GUARDED_BY( _mutex ); ///< `update` 가 새 칸을 모으는 버퍼
-        mutable vector<uint64> _listDirtyKey                                      SW_GUARDED_BY( _mutex ); ///< 지금 낸 스냅샷 뒤에 바뀐 칸(중복 있음). 새 스냅샷은 이 칸만 복사한다
-        mutable vector<unique_ptr<Snapshot>> _listSnapshot                        SW_GUARDED_BY( _mutex ); ///< 낸 스냅샷 전부(끝이 지금 것). 옛 것은 `releaseRetiredSnapshots` 가 놓는다
-        mutable atomic<const Snapshot*>                                           _pPublished;             ///< 질의가 읽는 스냅샷(늘 차 있다)
-        atomic<uint64>                                                            _generation;
+        unordered_map<uint64, unordered_map<GameObject*, uint32>> _keyToObject SW_GUARDED_BY( _mutex );
+        unordered_map<const TagComponent*, Record> _componentToRecord          SW_GUARDED_BY( _mutex );
+        vector<uint64> _scratchKeys                                            SW_GUARDED_BY( _mutex ); ///< `update` 가 새 칸을 모으는 버퍼
+        mutable vector<uint64> _dirtyKeys                                      SW_GUARDED_BY( _mutex ); ///< 지금 낸 스냅샷 뒤에 바뀐 칸(중복 있음). 새 스냅샷은 이 칸만 복사한다
+        mutable vector<unique_ptr<Snapshot>> _snapshots                        SW_GUARDED_BY( _mutex ); ///< 낸 스냅샷 전부(끝이 지금 것). 옛 것은 `releaseRetiredSnapshots` 가 놓는다
+        mutable atomic<const Snapshot*>                                        _pPublished;             ///< 질의가 읽는 스냅샷(늘 차 있다)
+        atomic<uint64>                                                         _generation;
     };
 } // namespace sw

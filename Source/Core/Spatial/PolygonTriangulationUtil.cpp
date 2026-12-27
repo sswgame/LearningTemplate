@@ -35,13 +35,13 @@ namespace sw
             }
 
             /** @brief 고리 하나의 변 중에서 @p from 에서 @p to 로 가는 선분과 교차하는 것이 있는지 반환합니다. 그 두 점에 닿은 변은 뺍니다. */
-            static bool intersectsLoop( vector_reference<const float2> listPoint, const vector<uint32>& listLoopIndex, const float2& from, const float2& to )
+            static bool intersectsLoop( vector_reference<const float2> points, const vector<uint32>& loopIndices, const float2& from, const float2& to )
             {
-                const size_t count = listLoopIndex.size();
+                const size_t count = loopIndices.size();
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    const float2& edgeFrom = listPoint[listLoopIndex[index]];
-                    const float2& edgeTo   = listPoint[listLoopIndex[( index + 1 ) % count]];
+                    const float2& edgeFrom = points[loopIndices[index]];
+                    const float2& edgeTo   = points[loopIndices[( index + 1 ) % count]];
                     const bool    bTouches = isSamePoint( edgeFrom, from ) || isSamePoint( edgeFrom, to ) || isSamePoint( edgeTo, from ) || isSamePoint( edgeTo, to );
                     if ( bTouches == false && doSegmentsCross( from, to, edgeFrom, edgeTo ) )
                         return true;
@@ -53,12 +53,12 @@ namespace sw
              * @brief 다각형(감은 방향 @p sign)의 @p index 번째 꼭짓점에서 @p target 으로 가는 방향이 그 모서리의 안쪽 원뿔에 드는지 반환합니다(earcut `locallyInside`).
              * @details 다리를 놓은 꼭짓점은 목록에 두 번 든다 — 같은 자리라도 사본마다 안쪽 원뿔이 달라, 원뿔 밖의 사본으로 다리를 놓으면 고리가 꼬여 귀 자르기가 막힌다.
              */
-            static bool isLocallyInside( vector_reference<const float2> listPoint, const vector<uint32>& listPolygon, size_t index, const float2& target, float32 sign )
+            static bool isLocallyInside( vector_reference<const float2> points, const vector<uint32>& polygons, size_t index, const float2& target, float32 sign )
             {
-                const size_t  count    = listPolygon.size();
-                const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
-                const float2& current  = listPoint[listPolygon[index]];
-                const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
+                const size_t  count    = polygons.size();
+                const float2& previous = points[polygons[( index + count - 1 ) % count]];
+                const float2& current  = points[polygons[index]];
+                const float2& next     = points[polygons[( index + 1 ) % count]];
                 const bool    bLeftIn  = MathUtil::computeOrientation2D( previous, current, target ) * sign >= 0.0f; // 안쪽은 들어오는 변의 왼쪽(sign 이 + 일 때)
                 const bool    bLeftOut = MathUtil::computeOrientation2D( current, next, target ) * sign >= 0.0f;     // 나가는 변의 왼쪽
                 const bool    bConvex  = MathUtil::computeOrientation2D( previous, current, next ) * sign >= 0.0f;
@@ -69,36 +69,36 @@ namespace sw
              * @brief 구멍을 바깥 다각형에 다리로 이어 붙입니다. 구멍의 가장 오른쪽 점에서 보이는 가장 가까운 바깥 점을 고릅니다.
              * @return 다리를 놓았으면 true 입니다.
              */
-            static bool bridgeHole( vector_reference<const float2> listPoint, vector<uint32>& inoutListPolygon, const vector<uint32>& listHole,
-                                    const vector<vector<uint32>>& listOtherHole, float32 sign )
+            static bool bridgeHole( vector_reference<const float2> points, vector<uint32>& inoutPolygons, const vector<uint32>& holes,
+                                    const vector<vector<uint32>>& otherHoles, float32 sign )
             {
                 size_t holeStart = 0;
-                for ( size_t index = 1; index < listHole.size(); ++index )
+                for ( size_t index = 1; index < holes.size(); ++index )
                 {
-                    const float2& candidate     = listPoint[listHole[index]];
-                    const float2& best          = listPoint[listHole[holeStart]];
+                    const float2& candidate     = points[holes[index]];
+                    const float2& best          = points[holes[holeStart]];
                     const bool    bLowerAtSameX = candidate._x == best._x && candidate._y < best._y;
                     if ( candidate._x > best._x || bLowerAtSameX )
                         holeStart = index;
                 }
-                const float2& holePoint = listPoint[listHole[holeStart]];
+                const float2& holePoint = points[holes[holeStart]];
 
-                size_t  bestPolygonIndex = inoutListPolygon.size();
+                size_t  bestPolygonIndex = inoutPolygons.size();
                 float32 bestDistance     = MathUtil::kMaxFloat;
-                for ( size_t index = 0; index < inoutListPolygon.size(); ++index )
+                for ( size_t index = 0; index < inoutPolygons.size(); ++index )
                 {
-                    const float2& candidate = listPoint[inoutListPolygon[index]];
+                    const float2& candidate = points[inoutPolygons[index]];
                     const float32 distance  = float2::getDistanceSquared( candidate, holePoint );
                     if ( distance >= bestDistance )
                         continue;
-                    if ( isLocallyInside( listPoint, inoutListPolygon, index, holePoint, sign ) == false )
+                    if ( isLocallyInside( points, inoutPolygons, index, holePoint, sign ) == false )
                         continue;
-                    if ( intersectsLoop( listPoint, inoutListPolygon, holePoint, candidate ) || intersectsLoop( listPoint, listHole, holePoint, candidate ) )
+                    if ( intersectsLoop( points, inoutPolygons, holePoint, candidate ) || intersectsLoop( points, holes, holePoint, candidate ) )
                         continue;
                     bool bBlocked = false;
-                    for ( const vector<uint32>& listOther : listOtherHole )
+                    for ( const vector<uint32>& otherList : otherHoles )
                     {
-                        if ( &listOther != &listHole && intersectsLoop( listPoint, listOther, holePoint, candidate ) )
+                        if ( &otherList != &holes && intersectsLoop( points, otherList, holePoint, candidate ) )
                         {
                             bBlocked = true;
                             break;
@@ -109,35 +109,35 @@ namespace sw
                     bestDistance     = distance;
                     bestPolygonIndex = index;
                 }
-                if ( bestPolygonIndex == inoutListPolygon.size() )
+                if ( bestPolygonIndex == inoutPolygons.size() )
                     return false;
 
                 // [.. V] + [H .. 구멍 한 바퀴 .. H] + [V ..]
-                vector<uint32> listMerged;
-                listMerged.reserve( inoutListPolygon.size() + listHole.size() + 2 );
+                vector<uint32> mergedList;
+                mergedList.reserve( inoutPolygons.size() + holes.size() + 2 );
                 for ( size_t index = 0; index <= bestPolygonIndex; ++index )
                 {
-                    listMerged.push_back( inoutListPolygon[index] );
+                    mergedList.push_back( inoutPolygons[index] );
                 }
-                for ( size_t step = 0; step <= listHole.size(); ++step )
+                for ( size_t step = 0; step <= holes.size(); ++step )
                 {
-                    listMerged.push_back( listHole[( holeStart + step ) % listHole.size()] );
+                    mergedList.push_back( holes[( holeStart + step ) % holes.size()] );
                 }
-                for ( size_t index = bestPolygonIndex; index < inoutListPolygon.size(); ++index )
+                for ( size_t index = bestPolygonIndex; index < inoutPolygons.size(); ++index )
                 {
-                    listMerged.push_back( inoutListPolygon[index] );
+                    mergedList.push_back( inoutPolygons[index] );
                 }
-                inoutListPolygon = std::move( listMerged );
+                inoutPolygons = std::move( mergedList );
                 return true;
             }
 
             /** @brief 귀 자르기를 합니다. 막히면 남은 부분을 부채꼴로 막고 false 를 반환합니다. */
-            static bool clipEars( vector_reference<const float2> listPoint, vector<uint32> listPolygon, float32 sign, vector<uint32>& outListIndex )
+            static bool clipEars( vector_reference<const float2> points, vector<uint32> polygons, float32 sign, vector<uint32>& outIndices )
             {
                 bool bComplete = true;
-                while ( listPolygon.size() > 3 )
+                while ( polygons.size() > 3 )
                 {
-                    const size_t count = listPolygon.size();
+                    const size_t count = polygons.size();
                     bool         bClip = false;
                     size_t       earAt = 0;
                     bool         bEmit = true;
@@ -145,9 +145,9 @@ namespace sw
                     // 평면에 투영해 같은 위치가 된 서로 다른 점(셋이 만나는 꼭짓점 둘레의 아주 짧은 변)은 넓이 0 인 삼각형으로 빼서 이음을 지킨다.
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        const uint32 current = listPolygon[index];
-                        const uint32 next    = listPolygon[( index + 1 ) % count];
-                        if ( current == next || isSamePoint( listPoint[current], listPoint[next] ) )
+                        const uint32 current = polygons[index];
+                        const uint32 next    = polygons[( index + 1 ) % count];
+                        if ( current == next || isSamePoint( points[current], points[next] ) )
                         {
                             earAt = index;
                             bEmit = current != next;
@@ -157,16 +157,16 @@ namespace sw
                     }
                     for ( size_t index = 0; bClip == false && index < count; ++index )
                     {
-                        const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
-                        const float2& current  = listPoint[listPolygon[index]];
-                        const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
+                        const float2& previous = points[polygons[( index + count - 1 ) % count]];
+                        const float2& current  = points[polygons[index]];
+                        const float2& next     = points[polygons[( index + 1 ) % count]];
                         const float32 turn     = MathUtil::computeOrientation2D( previous, current, next ) * sign;
                         if ( turn <= 0.0f )
                             continue;
                         bool bContainsOther = false;
                         for ( size_t other = 0; other < count; ++other )
                         {
-                            const float2& point                 = listPoint[listPolygon[other]];
+                            const float2& point                 = points[polygons[other]];
                             const bool    bSharesTriangleVertex = isSamePoint( point, previous ) || isSamePoint( point, current ) || isSamePoint( point, next );
                             if ( bSharesTriangleVertex )
                                 continue;
@@ -188,56 +188,56 @@ namespace sw
                     }
                     if ( bEmit )
                     {
-                        outListIndex.push_back( listPolygon[( earAt + count - 1 ) % count] );
-                        outListIndex.push_back( listPolygon[earAt] );
-                        outListIndex.push_back( listPolygon[( earAt + 1 ) % count] );
+                        outIndices.push_back( polygons[( earAt + count - 1 ) % count] );
+                        outIndices.push_back( polygons[earAt] );
+                        outIndices.push_back( polygons[( earAt + 1 ) % count] );
                     }
-                    VectorUtil::removeAt( listPolygon, earAt );
+                    VectorUtil::removeAt( polygons, earAt );
                 }
-                if ( listPolygon.size() == 3 )
+                if ( polygons.size() == 3 )
                 {
-                    const bool bDistinct = listPolygon[0] != listPolygon[1] && listPolygon[1] != listPolygon[2] && listPolygon[2] != listPolygon[0];
+                    const bool bDistinct = polygons[0] != polygons[1] && polygons[1] != polygons[2] && polygons[2] != polygons[0];
                     if ( bDistinct )
                     {
-                        outListIndex.push_back( listPolygon[0] );
-                        outListIndex.push_back( listPolygon[1] );
-                        outListIndex.push_back( listPolygon[2] );
+                        outIndices.push_back( polygons[0] );
+                        outIndices.push_back( polygons[1] );
+                        outIndices.push_back( polygons[2] );
                     }
                     return bComplete;
                 }
                 // 막힌 나머지(자기 교차)는 부채꼴로 막는다.
-                for ( size_t index = 1; index + 1 < listPolygon.size(); ++index )
+                for ( size_t index = 1; index + 1 < polygons.size(); ++index )
                 {
-                    outListIndex.push_back( listPolygon[0] );
-                    outListIndex.push_back( listPolygon[index] );
-                    outListIndex.push_back( listPolygon[index + 1] );
+                    outIndices.push_back( polygons[0] );
+                    outIndices.push_back( polygons[index] );
+                    outIndices.push_back( polygons[index + 1] );
                 }
                 return false;
             }
         };
     } // namespace
 
-    float32 PolygonTriangulationUtil::computeSignedArea( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex )
+    float32 PolygonTriangulationUtil::computeSignedArea( vector_reference<const float2> points, vector_reference<const uint32> loopIndices )
     {
         float32      twiceArea = 0.0f;
-        const size_t count     = listLoopIndex.size();
+        const size_t count     = loopIndices.size();
         for ( size_t index = 0; index < count; ++index )
         {
-            const float2& from = listPoint[listLoopIndex[index]];
-            const float2& to   = listPoint[listLoopIndex[( index + 1 ) % count]];
+            const float2& from = points[loopIndices[index]];
+            const float2& to   = points[loopIndices[( index + 1 ) % count]];
             twiceArea += from._x * to._y - to._x * from._y;
         }
         return twiceArea * 0.5f;
     }
 
-    bool PolygonTriangulationUtil::isPointInLoop( vector_reference<const float2> listPoint, vector_reference<const uint32> listLoopIndex, const float2& point )
+    bool PolygonTriangulationUtil::isPointInLoop( vector_reference<const float2> points, vector_reference<const uint32> loopIndices, const float2& point )
     {
         bool         bInside = false;
-        const size_t count   = listLoopIndex.size();
+        const size_t count   = loopIndices.size();
         for ( size_t index = 0, previousIndex = count - 1; index < count; previousIndex = index++ )
         {
-            const float2& from      = listPoint[listLoopIndex[index]];
-            const float2& to        = listPoint[listLoopIndex[previousIndex]];
+            const float2& from      = points[loopIndices[index]];
+            const float2& to        = points[loopIndices[previousIndex]];
             const bool    bStraddle = ( from._y > point._y ) != ( to._y > point._y );
             if ( bStraddle && point._x < ( to._x - from._x ) * ( point._y - from._y ) / ( to._y - from._y ) + from._x )
                 bInside = bInside == false;
@@ -245,16 +245,16 @@ namespace sw
         return bInside;
     }
 
-    bool PolygonTriangulationUtil::triangulate( vector_reference<const float2> listPoint, const vector<vector<uint32>>& listLoop, vector<uint32>& outListIndex )
+    bool PolygonTriangulationUtil::triangulate( vector_reference<const float2> points, const vector<vector<uint32>>& loops, vector<uint32>& outIndices )
     {
-        vector<float32> listArea;
-        listArea.reserve( listLoop.size() );
+        vector<float32> areas;
+        areas.reserve( loops.size() );
         float32 largestArea = 0.0f;
         float32 sign        = 1.0f;
-        for ( const vector<uint32>& listLoopIndex : listLoop )
+        for ( const vector<uint32>& loopIndices : loops )
         {
-            const float32 area = listLoopIndex.size() >= 3 ? computeSignedArea( listPoint, listLoopIndex ) : 0.0f;
-            listArea.push_back( area );
+            const float32 area = loopIndices.size() >= 3 ? computeSignedArea( points, loopIndices ) : 0.0f;
+            areas.push_back( area );
             if ( MathUtil::abs( area ) > largestArea )
             {
                 largestArea = MathUtil::abs( area );
@@ -264,65 +264,65 @@ namespace sw
         if ( largestArea <= PolygonTriangulationUtilInternal::kAreaEpsilon )
             return true;
 
-        vector<uint32> listShellLoop;
-        vector<uint32> listHole;
-        for ( uint32 loopIndex = 0; loopIndex < static_cast<uint32>( listLoop.size() ); ++loopIndex )
+        vector<uint32> shellLoops;
+        vector<uint32> holes;
+        for ( uint32 loopIndex = 0; loopIndex < static_cast<uint32>( loops.size() ); ++loopIndex )
         {
-            const float32 area = listArea[loopIndex] * sign;
+            const float32 area = areas[loopIndex] * sign;
             if ( area > PolygonTriangulationUtilInternal::kAreaEpsilon )
-                listShellLoop.push_back( loopIndex );
+                shellLoops.push_back( loopIndex );
             else if ( area < -PolygonTriangulationUtilInternal::kAreaEpsilon )
-                listHole.push_back( loopIndex );
+                holes.push_back( loopIndex );
         }
 
         // 구멍마다 그 구멍을 포함한 가장 작은 바깥 고리를 고른다. 어느 고리에도 들지 않은 구멍은 잇지 못하므로
         // 다리를 못 놓은 구멍과 같이 미완성으로 알린다(구멍이 메워진 채 "다 됐다" 로 돌아가면 안 된다).
         bool                           bComplete = true;
-        vector<vector<vector<uint32>>> listHoleOfOuter( listShellLoop.size() );
-        for ( const uint32 holeIndex : listHole )
+        vector<vector<vector<uint32>>> holesOfOuter( shellLoops.size() );
+        for ( const uint32 holeIndex : holes )
         {
-            const vector<uint32>& listHole  = listLoop[holeIndex];
-            const float2&         probe     = listPoint[listHole[0]];
-            size_t                bestOuter = listShellLoop.size();
+            const vector<uint32>& holes     = loops[holeIndex];
+            const float2&         probe     = points[holes[0]];
+            size_t                bestOuter = shellLoops.size();
             float32               bestArea  = MathUtil::kMaxFloat;
-            for ( size_t outer = 0; outer < listShellLoop.size(); ++outer )
+            for ( size_t outer = 0; outer < shellLoops.size(); ++outer )
             {
-                const float32 area = MathUtil::abs( listArea[listShellLoop[outer]] );
-                if ( area < bestArea && isPointInLoop( listPoint, listLoop[listShellLoop[outer]], probe ) )
+                const float32 area = MathUtil::abs( areas[shellLoops[outer]] );
+                if ( area < bestArea && isPointInLoop( points, loops[shellLoops[outer]], probe ) )
                 {
                     bestArea  = area;
                     bestOuter = outer;
                 }
             }
-            if ( bestOuter < listShellLoop.size() )
-                listHoleOfOuter[bestOuter].push_back( listHole );
+            if ( bestOuter < shellLoops.size() )
+                holesOfOuter[bestOuter].push_back( holes );
             else
                 bComplete = false;
         }
 
-        for ( size_t outer = 0; outer < listShellLoop.size(); ++outer )
+        for ( size_t outer = 0; outer < shellLoops.size(); ++outer )
         {
-            vector<uint32>          listPolygon = listLoop[listShellLoop[outer]];
-            vector<vector<uint32>>& listOwnHole = listHoleOfOuter[outer];
+            vector<uint32>          polygons = loops[shellLoops[outer]];
+            vector<vector<uint32>>& ownHoles = holesOfOuter[outer];
             // 오른쪽 구멍부터 이어 붙인다. 먼저 이은 다리가 뒤 구멍의 시야를 덜 막는다.
-            vector<size_t>  listOrder( listOwnHole.size() );
-            vector<float32> listMaxX( listOwnHole.size(), -MathUtil::kMaxFloat ); // 비교마다 고리를 다시 훑지 않는다
-            for ( size_t index = 0; index < listOrder.size(); ++index )
+            vector<size_t>  orders( ownHoles.size() );
+            vector<float32> maxXs( ownHoles.size(), -MathUtil::kMaxFloat ); // 비교마다 고리를 다시 훑지 않는다
+            for ( size_t index = 0; index < orders.size(); ++index )
             {
-                listOrder[index] = index;
-                for ( const uint32 pointIndex : listOwnHole[index] )
+                orders[index] = index;
+                for ( const uint32 pointIndex : ownHoles[index] )
                 {
-                    listMaxX[index] = MathUtil::max( listMaxX[index], listPoint[pointIndex]._x );
+                    maxXs[index] = MathUtil::max( maxXs[index], points[pointIndex]._x );
                 }
             }
-            VectorUtil::sort( listOrder, [&listMaxX]( size_t lhs, size_t rhs )
-            { return listMaxX[lhs] > listMaxX[rhs] || ( listMaxX[lhs] == listMaxX[rhs] && lhs < rhs ); } );
-            for ( const size_t holeOrder : listOrder )
+            VectorUtil::sort( orders, [&maxXs]( size_t lhs, size_t rhs )
+            { return maxXs[lhs] > maxXs[rhs] || ( maxXs[lhs] == maxXs[rhs] && lhs < rhs ); } );
+            for ( const size_t holeOrder : orders )
             {
-                if ( PolygonTriangulationUtilInternal::bridgeHole( listPoint, listPolygon, listOwnHole[holeOrder], listOwnHole, sign ) == false )
+                if ( PolygonTriangulationUtilInternal::bridgeHole( points, polygons, ownHoles[holeOrder], ownHoles, sign ) == false )
                     bComplete = false;
             }
-            if ( PolygonTriangulationUtilInternal::clipEars( listPoint, std::move( listPolygon ), sign, outListIndex ) == false )
+            if ( PolygonTriangulationUtilInternal::clipEars( points, std::move( polygons ), sign, outIndices ) == false )
                 bComplete = false;
         }
         return bComplete;

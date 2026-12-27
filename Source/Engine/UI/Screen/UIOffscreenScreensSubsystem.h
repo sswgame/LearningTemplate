@@ -92,9 +92,9 @@ namespace sw
         void setTargetPath( UIScreenHandle handle, const hashed_string& targetPath );
         /** @brief 화면 @p handle 의 입력 방식을 정합니다(탐색이면 `:focus-visible` 상태가 켜진다). 방식이 바뀌면 스타일을 다시 맞춥니다. */
         void setNavigationMode( UIScreenHandle handle, bool bNavigationMode );
-        bool isEmpty() const { return _listOffscreen.empty(); }
+        bool isEmpty() const { return _offscreenList.empty(); }
         /** @brief 뷰포트가 있는 화면마다 렌더 텍스처 대상 그리기 목록을 덧붙입니다(불투명 바탕으로 지웁니다). 렌더 패킷이 캔버스 대상 목록에 넣습니다. */
-        void appendCanvases( vector<CanvasTargetDrawList>& inoutListTarget ) const;
+        void appendCanvases( vector<CanvasTargetDrawList>& inoutTargets ) const;
 
     private:
         /** @brief UI 갱신의 레이아웃 뒤 칸입니다 —미리보기가 튼 애니메이션을 진행하고(스택 밖 화면은 `Open` 을 틀지 않는다) 화면마다 스타일, 레이아웃, 그리기를 돌립니다. */
@@ -108,7 +108,7 @@ namespace sw
         void paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
 
     private:
-        vector<UIOffscreenScreen> _listOffscreen;
+        vector<UIOffscreenScreen> _offscreenList;
         UISubsystem*              _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트, 기동이 찾는다)
         Subscription              _updateSubscription; ///< UI 갱신의 레이아웃 뒤 칸(`UISubsystem::onUpdateAfterLayout`) 구독
 

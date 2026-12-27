@@ -128,10 +128,10 @@ namespace sw
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.
         uint32                  seed      = _match.getSeed();
         uint32                  stepCount = _match.getStepCount();
-        vector<SurvivalCommand> listLog   = _match.getCommandLog();
+        vector<SurvivalCommand> logs      = _match.getCommandLog();
         io.value( seed );
         io.value( stepCount );
-        io.list( listLog, sizeof( uint32 ), [&io]( SurvivalCommand& command )
+        io.list( logs, sizeof( uint32 ), [&io]( SurvivalCommand& command )
         {
             io.enumValue( command._type, SurvivalCommandType::SetBot );
             io.value( command._survivor );
@@ -144,7 +144,7 @@ namespace sw
         if ( io.isOk() && io.isWriting() == false )
         {
             const bool bBound = _pCatalog != nullptr && _pRecipes != nullptr && _pLoot != nullptr;
-            io.validate( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, listLog, stepCount ) );
+            io.validate( bBound && _match.replay( *_pCatalog, *_pRecipes, *_pLoot, seed, logs, stepCount ) );
         }
         if ( io.isOk() )
             io.end();

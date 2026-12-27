@@ -35,7 +35,7 @@ namespace sw
          * @brief 커서 모양의 Win32 표준 커서 자원 번호(`IDC_*`)입니다.
          * @details `IDC_*` 는 `MAKEINTRESOURCE` 포인터라 constexpr 표에 못 담아 WinUser.h 의 번호를 적고 쓰는 곳에서 `MAKEINTRESOURCEW` 로 바꾼다.
          */
-        constexpr auto kArrWin32CursorID = EnumArray<CursorShape, WORD>::makeKeyed( {
+        constexpr auto kWin32CursorIDs = EnumArray<CursorShape, WORD>::makeKeyed( {
             {           CursorShape::Arrow, 32512}, // IDC_ARROW
             {            CursorShape::Hand, 32649}, // IDC_HAND
             {        CursorShape::TextBeam, 32513}, // IDC_IBEAM
@@ -425,14 +425,14 @@ namespace sw
                 MouseButton _button;
                 int32       _virtualKey;
             };
-            static constexpr PolledButton kArrPolledButton[]{
+            static constexpr PolledButton kPolledButtons[]{
                 {  MouseButton::Left,  VK_LBUTTON},
                 { MouseButton::Right,  VK_RBUTTON},
                 {MouseButton::Middle,  VK_MBUTTON},
                 {    MouseButton::X1, VK_XBUTTON1},
                 {    MouseButton::X2, VK_XBUTTON2}
             };
-            for ( const PolledButton& polled : kArrPolledButton )
+            for ( const PolledButton& polled : kPolledButtons )
             {
                 const bool bDown = isMouseButtonConsumed( polled._button ) == false && ( GetAsyncKeyState( polled._virtualKey ) & kKeyDownStateBit ) != 0;
                 _pMouse->setButtonDown( polled._button, bDown );
@@ -473,7 +473,7 @@ namespace sw
         HWND                             pHwnd       = pWindow != nullptr ? static_cast<HWND>( pWindow->tryGetWin32Handle() ) : nullptr;
         if ( pHwnd == nullptr )
             return;
-        const LPCWSTR pCursorName = MAKEINTRESOURCEW( kArrWin32CursorID[_cursorShape] );
+        const LPCWSTR pCursorName = MAKEINTRESOURCEW( kWin32CursorIDs[_cursorShape] );
         // 창 클래스 커서를 바꾼다 — 마우스가 움직일 때마다 `DefWindowProc` 의 WM_SETCURSOR 가 그 커서로 되돌리므로 `SetCursor` 만으로는 다음 이동에 사라진다.
         HCURSOR pCursor = LoadCursorW( nullptr, pCursorName );
         SetClassLongPtrW( pHwnd, GCLP_HCURSOR, reinterpret_cast<LONG_PTR>( pCursor ) );
@@ -566,21 +566,21 @@ namespace sw
         // 바꾸는 것은 dwFlags 뿐이다 — 끄기 전 dwFlags 만 적어 두고, 되돌릴 때 그 사이 사용자가 바꾼 다른 칸(필터 키 시간 …)은 그대로 둔다.
         STICKYKEYS stickyKeys{ sizeof( STICKYKEYS ), 0 };
         SystemParametersInfoW( SPI_GETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
-        _arrSavedAccessibilityFlags[0] = stickyKeys.dwFlags;
+        _savedAccessibilityFlags[0] = stickyKeys.dwFlags;
         if ( ( stickyKeys.dwFlags & SKF_STICKYKEYSON ) == 0 ) // 사용자가 켠 기능은 그대로 둔다 — 단축키만 끈다(감사 P-11, 언리얼 FWindowsApplication 과 같다)
             stickyKeys.dwFlags &= static_cast<DWORD>( ~SKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
 
         TOGGLEKEYS toggleKeys{ sizeof( TOGGLEKEYS ), 0 };
         SystemParametersInfoW( SPI_GETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
-        _arrSavedAccessibilityFlags[1] = toggleKeys.dwFlags;
+        _savedAccessibilityFlags[1] = toggleKeys.dwFlags;
         if ( ( toggleKeys.dwFlags & TKF_TOGGLEKEYSON ) == 0 )
             toggleKeys.dwFlags &= static_cast<DWORD>( ~TKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
 
         FILTERKEYS filterKeys{ sizeof( FILTERKEYS ), 0, 0, 0, 0, 0 };
         SystemParametersInfoW( SPI_GETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
-        _arrSavedAccessibilityFlags[2] = filterKeys.dwFlags;
+        _savedAccessibilityFlags[2] = filterKeys.dwFlags;
         if ( ( filterKeys.dwFlags & FKF_FILTERKEYSON ) == 0 )
             filterKeys.dwFlags &= static_cast<DWORD>( ~FKF_HOTKEYACTIVE );
         SystemParametersInfoW( SPI_SETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
@@ -595,17 +595,17 @@ namespace sw
             return;
         STICKYKEYS stickyKeys{ sizeof( STICKYKEYS ), 0 };
         SystemParametersInfoW( SPI_GETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
-        stickyKeys.dwFlags = _arrSavedAccessibilityFlags[0];
+        stickyKeys.dwFlags = _savedAccessibilityFlags[0];
         SystemParametersInfoW( SPI_SETSTICKYKEYS, sizeof( STICKYKEYS ), &stickyKeys, 0 );
 
         TOGGLEKEYS toggleKeys{ sizeof( TOGGLEKEYS ), 0 };
         SystemParametersInfoW( SPI_GETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
-        toggleKeys.dwFlags = _arrSavedAccessibilityFlags[1];
+        toggleKeys.dwFlags = _savedAccessibilityFlags[1];
         SystemParametersInfoW( SPI_SETTOGGLEKEYS, sizeof( TOGGLEKEYS ), &toggleKeys, 0 );
 
         FILTERKEYS filterKeys{ sizeof( FILTERKEYS ), 0, 0, 0, 0, 0 };
         SystemParametersInfoW( SPI_GETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
-        filterKeys.dwFlags = _arrSavedAccessibilityFlags[2];
+        filterKeys.dwFlags = _savedAccessibilityFlags[2];
         SystemParametersInfoW( SPI_SETFILTERKEYS, sizeof( FILTERKEYS ), &filterKeys, 0 );
 
         _bAccessibilityShortcutsDisabled = SW_FALSE;

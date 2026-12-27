@@ -45,7 +45,7 @@ namespace sw
         , _innerVerifications{}
         , _verificationBuffer{}
         , _revocationBuffer{}
-        , _listInnerScratch{}
+        , _innerScratchList{}
         , _exchangeTable{}
         , _pSecurity{ pSecurity }
         , _pAppleHTTPClient{ pAppleHTTPClient }
@@ -70,8 +70,8 @@ namespace sw
 
     const string& AppleLoginProvider::getClientID() const
     {
-        SW_ASSERT( _settings._listClientID.empty() == false && "the apple provider settings need a client id (PlatformLoginProviderConfig::isValidSettings)" );
-        return _settings._listClientID.front();
+        SW_ASSERT( _settings._clientIDs.empty() == false && "the apple provider settings need a client id (PlatformLoginProviderConfig::isValidSettings)" );
+        return _settings._clientIDs.front();
     }
 
     SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
@@ -93,15 +93,15 @@ namespace sw
         return _clientSecret;
     }
 
-    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm )
+    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& forms )
     {
         HTTPClientRequest request;
         request._method  = HTTPMethod::Post;
         request._url     = url;
         request._timeout = _settings._requestTimeout;
-        HTTPHeader::encodeForm( listForm, request._bodyBytes );
-        request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
-        request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
+        HTTPHeader::encodeForm( forms, request._bodyBytes );
+        request._headers.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
+        request._headers.push_back( HTTPHeader{ "Accept", "application/json" } );
         return _pAppleHTTPClient->submitRequest( request );
     }
 
@@ -140,12 +140,12 @@ namespace sw
             _verificationBuffer.push( std::move( verified ) ); // 연동 비밀 없이 끝낸다 — 로그인은 성공이다
             return;
         }
-        vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
-        listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
-        listForm.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
-        listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
-        (void)_exchangeTable.track( submitForm( _tokenURL, listForm ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
+        vector<HTTPHeader> forms;
+        forms.push_back( HTTPHeader{ "client_id", getClientID() } );
+        forms.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
+        forms.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
+        forms.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
+        (void)_exchangeTable.track( submitForm( _tokenURL, forms ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
         { finishExchange( verified, response ); } ); // 요청 번호는 겹치지 않는다
     }
 
@@ -167,25 +167,25 @@ namespace sw
         _verificationBuffer.push( std::move( verified ) );
     }
 
-    int32 AppleLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
+    int32 AppleLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outVerifications )
     {
-        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outVerifications ) );
     }
 
     void AppleLoginProvider::update( UnixMilliseconds now )
     {
         _now = now;
         _oidc.update( now );
-        _listInnerScratch.clear();
-        (void)_oidc.pollVerifications( _listInnerScratch );
-        for ( const PlatformLoginVerification& inner : _listInnerScratch )
+        _innerScratchList.clear();
+        (void)_oidc.pollVerifications( _innerScratchList );
+        for ( const PlatformLoginVerification& inner : _innerScratchList )
         {
             (void)_innerVerifications.answer( inner._verificationID, inner );
         }
         _pAppleHTTPClient->update();
-        vector<HTTPClientResponse> listResponse;
-        (void)_pAppleHTTPClient->pollResponses( listResponse );
-        for ( const HTTPClientResponse& response : listResponse )
+        vector<HTTPClientResponse> responses;
+        (void)_pAppleHTTPClient->pollResponses( responses );
+        for ( const HTTPClientResponse& response : responses )
         {
             (void)_exchangeTable.answer( response._requestID, response );
         }
@@ -203,12 +203,12 @@ namespace sw
             done._bUnavailable            = SW_TRUE;
             return revocationID;
         }
-        vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
-        listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
-        listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
-        listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
-        (void)_exchangeTable.track( submitForm( _revokeURL, listForm ), 0, [this, revocationID]( const HTTPClientResponse& response )
+        vector<HTTPHeader> forms;
+        forms.push_back( HTTPHeader{ "client_id", getClientID() } );
+        forms.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
+        forms.push_back( HTTPHeader{ "token", string( linkSecret ) } );
+        forms.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
+        (void)_exchangeTable.track( submitForm( _revokeURL, forms ), 0, [this, revocationID]( const HTTPClientResponse& response )
         { finishRevocation( revocationID, response ); } ); // 요청 번호는 겹치지 않는다
         return revocationID;
     }
@@ -228,8 +228,8 @@ namespace sw
         done._bUnavailable = SW_TRUE;
     }
 
-    int32 AppleLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outListRevocation )
+    int32 AppleLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outRevocations )
     {
-        return static_cast<int32>( _revocationBuffer.takeAll( outListRevocation ) );
+        return static_cast<int32>( _revocationBuffer.takeAll( outRevocations ) );
     }
 } // namespace sw

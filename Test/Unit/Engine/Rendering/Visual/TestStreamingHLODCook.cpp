@@ -35,8 +35,8 @@ namespace
                                 const utf8* pObjectFlags = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
-            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"%#><_listComponent><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"%#\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"%#\" _bVisible=\"%#\" /></_listComponent></GameObject></node>",
+            builder.appendFormat( "<node id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"%#><_components><MeshComponent _localPosition=\"%#\" _localRotation=\"0,0,0\" "
+                                  "_localScale=\"%#\" _attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"%#\" _bStatic=\"%#\" _bVisible=\"%#\" /></_components></GameObject></node>",
                                   pID, pName, pName, pObjectFlags, pPosition, pScale, pMesh, pStatic, pVisible );
             return string( builder.view() );
         }
@@ -79,7 +79,7 @@ namespace
 
         static const SceneDocument::StreamingCell* findCell( const SceneDocument& doc, int32 x )
         {
-            for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
+            for ( const SceneDocument::StreamingCell& cell : doc._streamingCells )
             {
                 if ( cell._cell == StreamingCellCoord{ x, 0 } )
                     return &cell;
@@ -96,9 +96,9 @@ SW_TEST_CASE( StreamingHLODCookTest, CookKeysArePropertiesOfTheMeshTypes )
     struct TypeKeys
     {
         const TypeInfo*     _pType;
-        vector<const utf8*> _listKey;
+        vector<const utf8*> _keys;
     };
-    const TypeKeys arrTypeKeys[] = {
+    const TypeKeys typeKeysArray[] = {
         { MeshComponent::StaticType(),
           { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kRenderFlags, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible, SceneMeshKeys::kCustomData0,
             SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale } },
@@ -107,10 +107,10 @@ SW_TEST_CASE( StreamingHLODCookTest, CookKeysArePropertiesOfTheMeshTypes )
         { InstancedMeshTransform::StaticType(), { SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
         { HLODMeshPart::StaticType(), { SceneMeshKeys::kMeshID, SceneMeshKeys::kSectionName, SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
     };
-    for ( const TypeKeys& typeKeys : arrTypeKeys )
+    for ( const TypeKeys& typeKeys : typeKeysArray )
     {
         SW_REQUIRE_NOT_NULL( typeKeys._pType );
-        for ( const utf8* pKey : typeKeys._listKey )
+        for ( const utf8* pKey : typeKeys._keys )
         {
             SW_EXPECT_TRUE_MSG( typeKeys._pType->findProperty( hashed_string( pKey ) ) != nullptr, pKey );
         }
@@ -126,7 +126,7 @@ SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes
     SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
-    SW_REQUIRE_EQUAL( size_t{ 3 }, doc._listStreamingCell.size() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, doc._streamingCells.size() );
     const SceneDocument::StreamingCell* pFirst      = Util::findCell( doc, 0 );
     const SceneDocument::StreamingCell* pMovingCell = Util::findCell( doc, 1 );
     const SceneDocument::StreamingCell* pScaled     = Util::findCell( doc, 2 );
@@ -142,14 +142,14 @@ SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes
 
     // 기본 목록: Ground + 대리 둘. 대리의 파일 id 는 씬 오브젝트와 겹치지 않는다.
     uint32 proxyCount = 0;
-    for ( const SceneDocument::GameObjectNode& node : doc._listGameObjectNode )
+    for ( const SceneDocument::GameObjectNode& node : doc._gameObjectNodes )
     {
         const bool bProxy = node._fileID == pFirst->_hlodFileID || node._fileID == pScaled->_hlodFileID;
         proxyCount += bProxy ? 1u : 0u;
         SW_EXPECT_TRUE( bProxy == false || node._fileID > 6 );
     }
     SW_EXPECT_EQUAL( 2u, proxyCount );
-    SW_EXPECT_EQUAL( size_t{ 3 }, doc._listGameObjectNode.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, doc._gameObjectNodes.size() );
 }
 
 /** @brief [StreamingHLODCookTest] 대리를 지으면 (메시, 머티리얼, 구간)마다 인스턴스 메시 하나이고 인스턴스 자리 · 스케일은 원본의 월드 값이며, 대리는 늘 올라 있다 */
@@ -223,17 +223,17 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
     HLODMeshPart part;
     part._position = float3{ 10.0f, 0.0f, 0.0f };
     part._scale    = float3{ 2.0f, 1.0f, 1.0f };
-    vector<MeshVertex> listVertex;
-    vector<uint32>     listIndex;
-    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( part, *cube, listVertex, listIndex ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( cube->getIndexCount() ), listIndex.size() );
-    const size_t firstVertexCount = listVertex.size();
+    vector<MeshVertex> vertices;
+    vector<uint32>     indices;
+    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( part, *cube, vertices, indices ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( cube->getIndexCount() ), indices.size() );
+    const size_t firstVertexCount = vertices.size();
     float32      minX             = MathUtil::kMaxFloat;
     float32      maxX             = -MathUtil::kMaxFloat;
-    for ( const MeshVertex& vertex : listVertex )
+    for ( const MeshVertex& vertex : vertices )
     {
-        minX = MathUtil::min( minX, vertex._arrPosition[0] );
-        maxX = MathUtil::max( maxX, vertex._arrPosition[0] );
+        minX = MathUtil::min( minX, vertex._positionArray[0] );
+        maxX = MathUtil::max( maxX, vertex._positionArray[0] );
         SW_EXPECT_NEAR( 1.0f, vertex.getNormal().getLength(), 1e-4f );
     }
     const float32 cubeWidth = cube->getLocalBoundsMax()._x - cube->getLocalBoundsMin()._x;
@@ -242,17 +242,17 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
 
     HLODMeshPart mirrored;
     mirrored._scale = float3{ -1.0f, 1.0f, 1.0f };
-    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( mirrored, *cube, listVertex, listIndex ) );
-    SW_EXPECT_EQUAL( firstVertexCount * 2, listVertex.size() );
+    SW_REQUIRE_TRUE( InstancedMeshComponent::appendPart( mirrored, *cube, vertices, indices ) );
+    SW_EXPECT_EQUAL( firstVertexCount * 2, vertices.size() );
     // 거울상도 바깥을 본다 — 첫 삼각형의 기하 노멀이 정점 노멀과 같은 쪽이다.
     const size_t firstMirrored = static_cast<size_t>( cube->getIndexCount() );
-    const auto   position      = [&listVertex, &listIndex]( size_t index )
+    const auto   position      = [&vertices, &indices]( size_t index )
     {
-        const MeshVertex& vertex = listVertex[listIndex[index]];
+        const MeshVertex& vertex = vertices[indices[index]];
         return vertex.getPosition();
     };
-    const MeshVertex& corner = listVertex[listIndex[firstMirrored]];
-    const float3      originalNormal = listVertex[listIndex[0]].getNormal();
+    const MeshVertex& corner = vertices[indices[firstMirrored]];
+    const float3      originalNormal = vertices[indices[0]].getNormal();
     const float3      originalFace = ( position( 1 ) - position( 0 ) ).cross( position( 2 ) - position( 0 ) );
     const float3      mirroredNormal = corner.getNormal();
     const float3      mirroredFace = ( position( firstMirrored + 1 ) - position( firstMirrored ) ).cross( position( firstMirrored + 2 ) - position( firstMirrored ) );
@@ -260,8 +260,8 @@ SW_TEST_CASE( StreamingHLODCookTest, PartsAppendIntoOneMesh )
 
     HLODMeshPart missing;
     missing._sectionName = hashed_string( "NoSuchSection" );
-    SW_EXPECT_FALSE( InstancedMeshComponent::appendPart( missing, *cube, listVertex, listIndex ) );
-    SW_EXPECT_EQUAL( firstVertexCount * 2, listVertex.size() );
+    SW_EXPECT_FALSE( InstancedMeshComponent::appendPart( missing, *cube, vertices, indices ) );
+    SW_EXPECT_EQUAL( firstVertexCount * 2, vertices.size() );
 }
 
 /** @brief [StreamingHLODCookTest] 셀에 든 인스턴스 메시(씬 인스턴스를 묶은 것)도 인스턴스마다 대리에 들고, 같은 메시의 정적 메시와 한 묶음이다 */
@@ -271,9 +271,9 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     StringBuilder<constant::buffer::kMax4096> text;
     text.append( "<gameObjects>" );
     text.append( Util::makeMesh( "1", "Rock", "Cube", "2,0,2", "1,1,1", "true" ) );
-    text.append( "<node id=\"2\" name=\"Props\"><GameObject _schemaVersion=\"0\" _name=\"Props\" _bActive=\"true\"><_listComponent><InstancedMeshComponent _localPosition=\"4,0,4\" "
-                 "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\"><_listInstance><InstancedMeshTransform _position=\"0,0,0\" /><InstancedMeshTransform _position=\"1,0,0\" _scale=\"2,2,2\" />"
-                 "</_listInstance></InstancedMeshComponent></_listComponent></GameObject></node></gameObjects>" );
+    text.append( "<node id=\"2\" name=\"Props\"><GameObject _schemaVersion=\"0\" _name=\"Props\" _bActive=\"true\"><_components><InstancedMeshComponent _localPosition=\"4,0,4\" "
+                 "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\"><_instances><InstancedMeshTransform _position=\"0,0,0\" /><InstancedMeshTransform _position=\"1,0,0\" _scale=\"2,2,2\" />"
+                 "</_instances></InstancedMeshComponent></_components></GameObject></node></gameObjects>" );
     test::SceneSettingsFixture settings{};
     settings._bStreaming                   = true;
     settings._maxCellLoadsPerFrame         = 8;
@@ -306,8 +306,8 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
     const auto makeRock = []( const utf8* pID, const utf8* pPosition, bool bNoShadow )
     {
         StringBuilder<constant::buffer::kMax1024> builder;
-        builder.appendFormat( "<node id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" "
-                              "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_listComponent></GameObject></node>",
+        builder.appendFormat( "<node id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_components><MeshComponent _localPosition=\"%#\" "
+                              "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_components></GameObject></node>",
                               pID, pID, pID, pPosition, bNoShadow ? "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" />" : "" );
         return string( builder.view() );
     };

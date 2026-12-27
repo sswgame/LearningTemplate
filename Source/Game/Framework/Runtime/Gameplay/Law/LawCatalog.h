@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxWanted{ 5 };
         PROPERTY( Name = "ignores" )
-        vector<hashed_string> _listIgnoredCrime{}; ///< 이 지역에서는 죄가 아닌 범죄(엘더스크롤 · 킹덤 컴의 지역별 법)
+        vector<hashed_string> _ignoredCrimes{}; ///< 이 지역에서는 죄가 아닌 범죄(엘더스크롤 · 킹덤 컴의 지역별 법)
         PROPERTY( Min = 1 )
         int32 _bountyPerJailDay{ 25 }; ///< 형기 하루로 치는 현상금
         PROPERTY( Min = 1 )
@@ -141,7 +141,7 @@ namespace sw
     private:
         GameCatalog<LawCrimeDef>  _crimeCatalog;
         GameCatalog<LawRegionDef> _regionCatalog;
-        vector<LawPursuitDef>     _listPursuit; ///< 낮은 단계부터
+        vector<LawPursuitDef>     _pursuits; ///< 낮은 단계부터
         hashed_string             _currency;
     };
 

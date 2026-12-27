@@ -46,7 +46,7 @@ namespace sw
         , _field{}
         , _ai{}
         , _eventToken{}
-        , _listEvent{}
+        , _events{}
         , _growthLog{}
     {
         constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
@@ -58,26 +58,26 @@ namespace sw
     bool SRPGGameModeComponent::validateCampaignData() const
     {
         bool bValid = true;
-        if ( _listNodeRule.empty() || _listRosterStart.empty() )
+        if ( _nodeRules.empty() || _rosterStarts.empty() )
         {
-            SW_LOG_ERROR_ID( "SRPG.CampaignDataEmpty", "SRPG game mode: the campaign needs at least one node kind (%#) and one roster unit (%#) - the campaign does not open", _listNodeRule.size(), _listRosterStart.size() );
+            SW_LOG_ERROR_ID( "SRPG.CampaignDataEmpty", "SRPG game mode: the campaign needs at least one node kind (%#) and one roster unit (%#) - the campaign does not open", _nodeRules.size(), _rosterStarts.size() );
             bValid = false;
         }
-        for ( const RunNodeRule& rule : _listNodeRule )
+        for ( const RunNodeRule& rule : _nodeRules )
         {
-            if ( VectorUtil::containsBy<&SRPGMissionLayout::_type>( _listMission, rule._type ) == false )
+            if ( VectorUtil::containsBy<&SRPGMissionLayout::_type>( _missions, rule._type ) == false )
             {
                 SW_LOG_ERROR_ID( "SRPG.NodeTypeNoMission", "SRPG game mode: node kind '%#' has no mission battle - the campaign does not open", rule._type.c_str() );
                 bValid = false;
             }
         }
-        for ( const SRPGMissionLayout& layout : _listMission )
+        for ( const SRPGMissionLayout& layout : _missions )
         {
-            const bool bFits = layout._listEnemyPlacement.empty() == false && _listRosterStart.size() <= layout._listDeployCell.size();
+            const bool bFits = layout._enemyPlacements.empty() == false && _rosterStarts.size() <= layout._deployCells.size();
             if ( bFits == false )
             {
                 SW_LOG_ERROR_ID( "SRPG.MissionLayoutInvalid", "SRPG game mode: mission '%#' needs an enemy and a deploy cell for every roster unit (enemies %#, deploy cells %#, roster %#) - the campaign does not open",
-                                 layout._type.c_str(), layout._listEnemyPlacement.size(), layout._listDeployCell.size(), _listRosterStart.size() );
+                                 layout._type.c_str(), layout._enemyPlacements.size(), layout._deployCells.size(), _rosterStarts.size() );
                 bValid = false;
             }
         }
@@ -87,11 +87,11 @@ namespace sw
     const SRPGMissionLayout* SRPGGameModeComponent::findMissionLayout( const SRPGCampaign& campaign ) const
     {
         const hashed_string type  = campaign.getMissionType();
-        const int32         count = VectorUtil::countBy<&SRPGMissionLayout::_type>( _listMission, type );
+        const int32         count = VectorUtil::countBy<&SRPGMissionLayout::_type>( _missions, type );
         if ( count <= 0 )
             return nullptr;
         int32 pick = static_cast<int32>( campaign.getMissionSeed() % static_cast<uint32>( count ) ); // 같은 판의 같은 노드는 같은 전장이다
-        for ( const SRPGMissionLayout& layout : _listMission )
+        for ( const SRPGMissionLayout& layout : _missions )
         {
             if ( layout._type == type && pick-- == 0 )
                 return &layout;
@@ -110,7 +110,7 @@ namespace sw
         optional<SRPGBattlefield> field;
         field.emplace( *_pCatalog, layout._width, layout._height, layout._defaultTerrain.key(), _campaign.getMissionSeed() ); // 규칙은 카탈로그의 `<Rules>` 다
         // 지형은 유닛보다 먼저 칠한다(놓을 칸의 이동 비용이 지형으로 정해진다). 칠한 칸 수가 사각형과 다르면 격자 밖이거나 모르는 지형이다.
-        for ( const SRPGTerrainPatch& patch : layout._listTerrainPatch )
+        for ( const SRPGTerrainPatch& patch : layout._terrainPatches )
         {
             const int32 painted = field->fillTerrain( patch._from, patch._to, patch._terrainID.key() );
             if ( painted != SRPGGameModeComponentInternal::countRectCells( patch._from, patch._to ) )
@@ -122,20 +122,20 @@ namespace sw
             SW_LOG_INFO_ID( "SRPG.TerrainPainted", "[SRPG] terrain '%#' painted on %# cells", patch._terrainID.c_str(), painted );
         }
         // 아군(명단)이 먼저 선다 — 유닛 번호가 아군부터 이어진다. 명단은 줄어들 수만 있어 서지 못한 유닛이 있으면 칸이 막힌 것이다.
-        const int32  expectedCount = MathUtil::min( VectorUtil::countBy<&SRPGRosterEntry::_bLost>( _campaign.getRoster(), SW_FALSE ), static_cast<int32>( layout._listDeployCell.size() ) );
-        vector<int2> listDeployCell;
-        for ( const SRPGDeployCell& deploy : layout._listDeployCell )
+        const int32  expectedCount = MathUtil::min( VectorUtil::countBy<&SRPGRosterEntry::_bLost>( _campaign.getRoster(), SW_FALSE ), static_cast<int32>( layout._deployCells.size() ) );
+        vector<int2> deployCells;
+        for ( const SRPGDeployCell& deploy : layout._deployCells )
         {
-            listDeployCell.push_back( deploy._cell );
+            deployCells.push_back( deploy._cell );
         }
-        const int32 placedCount = _campaign.deployRoster( *field, listDeployCell );
+        const int32 placedCount = _campaign.deployRoster( *field, deployCells );
         if ( placedCount != expectedCount )
         {
             SW_LOG_ERROR_ID( "SRPG.RosterNotDeployed", "SRPG game mode: mission '%#' deployed %# of %# roster units - a deploy cell is outside the field, taken or impassable; the battle does not open", layout._type.c_str(),
                              placedCount, expectedCount );
             return nullopt;
         }
-        for ( const SRPGUnitPlacement& placement : layout._listEnemyPlacement )
+        for ( const SRPGUnitPlacement& placement : layout._enemyPlacements )
         {
             const expected<int32> unitIndex = field->addUnit( placement._unitID.key(), _pilot.key(), kEnemyTeam, placement._cell );
             if ( unitIndex.has_value() )
@@ -201,13 +201,13 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false || validateCampaignData() == false )
             return false;
         RunMapRules mapRules;
-        mapRules._listRule    = _listNodeRule;
+        mapRules._ruleList    = _nodeRules;
         mapRules._floorCount  = _floorCount;
         mapRules._columnCount = SRPGGameModeComponentInternal::kMapColumnCount;
         mapRules._pathCount   = SRPGGameModeComponentInternal::kMapPathCount;
         if ( _campaign.initialize( mapRules, getSeed() ) == false )
             return false; // 까닭은 지도가 남겼다
-        for ( const SRPGRosterStart& start : _listRosterStart )
+        for ( const SRPGRosterStart& start : _rosterStarts )
         {
             const expected<int32> entry = _campaign.addRosterEntry( *_pCatalog, start._unitID.key(), _pilot.key(), 1, start._bCommander == SW_TRUE );
             if ( entry.has_value() == false )
@@ -216,11 +216,11 @@ namespace sw
                 return false;
             }
         }
-        vector<int32> listChoice;
-        _campaign.collectChoices( listChoice );
-        if ( listChoice.size() != 1 ) // 한 줄 지도라 첫 층도 노드 하나다
+        vector<int32> choices;
+        _campaign.collectChoices( choices );
+        if ( choices.size() != 1 ) // 한 줄 지도라 첫 층도 노드 하나다
         {
-            SW_LOG_ERROR_ID( "SRPG.FirstMissionAmbiguous", "SRPG game mode: the first floor has %# nodes, the campaign map is one node per floor - the campaign does not open", listChoice.size() );
+            SW_LOG_ERROR_ID( "SRPG.FirstMissionAmbiguous", "SRPG game mode: the first floor has %# nodes, the campaign map is one node per floor - the campaign does not open", choices.size() );
             return false;
         }
         // AI 걸음 간격을 둔 판만 배속이 있다. 간격이 0 이면 프레임마다 한 유닛이라 배율을 곱할 시간이 없다.
@@ -228,9 +228,9 @@ namespace sw
             return false; // 까닭은 배속이 남겼다
         _aiStepTimer.start( _aiStepInterval );
         _ai.setSettings( _aiSettings );
-        _listEvent.clear();
+        _events.clear();
         _growthLog.clear();
-        return openMission( listChoice.front() );
+        return openMission( choices.front() );
     }
 
     void SRPGGameModeComponent::onGameStarted()
@@ -295,7 +295,7 @@ namespace sw
     {
         const SRPGUnit* pUnit   = requireField().findUnit( _selectedUnit );
         const SRPGUnit* pTarget = requireField().findUnit( targetIndex );
-        for ( int32 weaponIndex = 0; pUnit != nullptr && pTarget != nullptr && weaponIndex < static_cast<int32>( pUnit->_listWeapon.size() ); ++weaponIndex )
+        for ( int32 weaponIndex = 0; pUnit != nullptr && pTarget != nullptr && weaponIndex < static_cast<int32>( pUnit->_weaponList.size() ); ++weaponIndex )
         {
             // 무기를 쓸 수 있는지(EN · 탄 · 사거리)는 executeAttack · executeMapAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
             // 단일 대상 무기가 닿지 않을 때 MAP 병기(범위 · 맞을 적이 있어야 쏜다)가 이어 받는다.
@@ -377,9 +377,9 @@ namespace sw
     {
         if ( isAwaitingCommand() == false || _selectedUnit < 0 )
             return false;
-        vector<hashed_string> listChoice;
-        requireField().collectDevelopChoices( _selectedUnit, listChoice );
-        if ( listChoice.empty() || requireField().upgradeUnit( _selectedUnit, listChoice.front() ) == false )
+        vector<hashed_string> choices;
+        requireField().collectDevelopChoices( _selectedUnit, choices );
+        if ( choices.empty() || requireField().upgradeUnit( _selectedUnit, choices.front() ) == false )
         {
             SW_LOG_INFO_ID( "SRPG.CannotDevelop", "[SRPG] unit %# has no develop branch it can take (unit level too low or none defined)", _selectedUnit );
             return false;
@@ -431,12 +431,12 @@ namespace sw
 
     void SRPGGameModeComponent::settle()
     {
-        _listEvent.clear();
-        requireField().makeEventPoller().takeAll( _eventToken, _listEvent );
+        _events.clear();
+        requireField().makeEventPoller().takeAll( _eventToken, _events );
         fixed_string<constant::buffer::kMax64> cause; // 레벨 오름의 출처 — 같은 이벤트 묶음에서 그 앞의 명중 · 격파다(전장은 경험치를 그 자리에서 준다)
-        for ( const SRPGEvent& event : _listEvent )
+        for ( const SRPGEvent& event : _events )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            getSoundQueue().queueEvent( _eventSounds[event._type] );
             if ( event._type == SRPGEvent::Type::Destroyed )
                 SW_LOG_INFO_ID( "SRPG.Destroyed", "[SRPG] unit %# destroyed by %#", event._unit.value(), event._other.has_value() ? to_string( *event._other ).c_str() : "nothing" );
             else if ( event._type == SRPGEvent::Type::PhaseStarted )
@@ -491,9 +491,9 @@ namespace sw
         if ( _campaign.getResult() == MatchResult::Ongoing )
         {
             SW_LOG_INFO_ID( "SRPG.MissionWon", "[SRPG] mission %# won on turn %#", missionNumber, endTurn );
-            vector<int32> listChoice;
-            _campaign.collectChoices( listChoice );
-            if ( listChoice.size() == 1 && openMission( listChoice.front() ) )
+            vector<int32> choices;
+            _campaign.collectChoices( choices );
+            if ( choices.size() == 1 && openMission( choices.front() ) )
                 return;
             SW_LOG_ERROR_ID( "SRPG.NextMissionNotOpen", "SRPG game mode: the mission after %# does not open - the campaign ends in defeat", missionNumber );
             finishMatch( MatchResult::Lose );

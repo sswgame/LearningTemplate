@@ -2,7 +2,7 @@
     "_name": "Game_Client_AreaSurvival",
     "_type": "Kit",
     "_description": "구역 생존 키트(클라이언트) — 입력 맵 액션을 판 명령으로 바꾸고 유닛 자리에 표지를 놓는다. 규칙 · 디렉터는 Game_AreaSurvival",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_AreaSurvival"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

@@ -50,7 +50,7 @@ namespace sw
          */
         [[nodiscard]] bool isCurrent() const;
         /** @brief 적힌 읽기가 하나도 없으면 true 입니다 — 기록이 감싼 일이 이 스레드에서 아무것도 읽지 않았다(든 값을 그대로 받았다). */
-        [[nodiscard]] bool empty() const { return _listEntry.empty(); }
+        [[nodiscard]] bool empty() const { return _entryList.empty(); }
 
     private:
         friend class AssetReadTrace;
@@ -64,7 +64,7 @@ namespace sw
             AssetReadType _type{ AssetReadType::Content };
         };
 
-        vector<Entry>    _listEntry;
+        vector<Entry>    _entryList;
         optional<uint64> _readContextRevision; ///< 기록을 시작할 때의 읽기 문맥 번호(`AssetPaths::getReadContextRevision`). 경로 서비스가 없는 호스트(도구)는 비었다
         uint8            _bComplete    : 1;    ///< 적힌 줄만으로 대조할 수 있다(기록이 만든 지문이고 되짚을 수 없는 읽기가 없었다)
         uint8            _bContextRead : 1;    ///< 읽는 동안 합성 문맥(태그 · 층)을 봤다 — 문맥 번호가 오르면 낡는다
@@ -96,7 +96,7 @@ namespace sw
         /** @brief 에셋 @p id 가 있는지 봤습니다(못 찾은 읽기도 이것이다). */
         static void recordPresence( const AssetID& id, bool bFound );
         /** @brief 폴더 @p folderID 를 @p extension 으로 걸러 나열했습니다. */
-        static void recordListing( const AssetID& folderID, string_view extension, AssetFolderListing listing, const vector<AssetID>& listID );
+        static void recordListing( const AssetID& folderID, string_view extension, AssetFolderListing listing, const vector<AssetID>& ids );
         /** @brief 되짚을 수 없는 읽기(구간 · 비동기 · 크기만 · 디스크 경로)가 있었습니다. 이 기록의 지문은 늘 낡은 것으로 답한다. */
         static void recordUntracked();
         /** @brief 합성 문맥(로드 축 태그 · 덮어쓰기 층)을 봤습니다. 문맥을 내주는 자리가 부른다 — 이 기록의 지문은 문맥 번호가 오르면 낡는다. */
@@ -105,7 +105,7 @@ namespace sw
         static void replay( const AssetReadDigest& digest );
 
         /** @brief 나열 결과의 해시입니다(기록과 대조가 같은 함수를 쓴다). */
-        [[nodiscard]] static uint64 computeListingHash( AssetFolderListing listing, const vector<AssetID>& listID );
+        [[nodiscard]] static uint64 computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids );
 
     private:
         /** @brief 줄 하나를 이 기록과 바깥 기록에 적습니다. 같은 것을 다르게 본 줄이 겹치면(읽는 사이 바뀌었다) 대조할 수 없는 기록이 된다. */
@@ -113,7 +113,7 @@ namespace sw
 
     private:
         AssetReadDigest               _digest;
-        unordered_map<string, uint32> _mapKeyToIndex; ///< (종류 묶음, id, 확장자) → `_digest._listEntry` 번호. 넣는 자리가 `addEntry` 하나라 어긋나지 않는다
+        unordered_map<string, uint32> _keyToIndex; ///< (종류 묶음, id, 확장자) → `_digest._entryList` 번호. 넣는 자리가 `addEntry` 하나라 어긋나지 않는다
         AssetReadTrace*               _pOuter;
     };
 } // namespace sw

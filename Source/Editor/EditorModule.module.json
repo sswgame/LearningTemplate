@@ -2,11 +2,11 @@
     "_name": "EditorModule",
     "_type": "Editor",
     "_description": "인게임 에디터 모듈(Dev 전용, -EnableEditor 로 올린다)",
-    "_listDependency": [],
-    "_listConfiguration": [
+    "_dependencies": [],
+    "_configurations": [
         "Dev"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

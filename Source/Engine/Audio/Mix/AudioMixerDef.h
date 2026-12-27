@@ -75,12 +75,12 @@ namespace sw
      * @brief 버스의 이펙트 하나입니다. 종류는 `AudioEffectRegistry` 의 이름이고, 적지 않은 파라미터는 종류의 기본값입니다.
      * @code
      *     <AudioEffectDef _type="Compressor" _name="Glue">
-     *         <_listParameter><AudioEffectParameterDef _name="thresholdDb" _value="-18" /></_listParameter>
+     *         <_parameterList><AudioEffectParameterDef _name="thresholdDb" _value="-18" /></_parameterList>
      *     </AudioEffectDef>
      *     <AudioEffectDef _type="ConvolutionReverb" _impulse="game/mygame/audio/hall_ir.wav" />
      * @endcode
      * @details 컨볼루션 리버브는 임펄스 응답 클립(`_impulse`)이 필수다. 없으면 믹서 에셋을 읽을 때(`validate`) 오류로 멈추고, 읽지 못하면 믹서를 만들 때 멈춘다.
-     *          열쇠 칸을 두지 않았다 — 이름이 비면 종류 이름을 쓰는 규칙이라 열쇠가 비는 원소가 있다. 믹서 변형이 버스의 `_listEffect` 를 적으면 통째로 바뀐다(이펙트는 순서가 곧 의미이기도 하다).
+     *          열쇠 칸을 두지 않았다 — 이름이 비면 종류 이름을 쓰는 규칙이라 열쇠가 비는 원소가 있다. 믹서 변형이 버스의 `_effectList` 를 적으면 통째로 바뀐다(이펙트는 순서가 곧 의미이기도 하다).
      */
     REFLECT()
     struct SW_API AudioEffectDef
@@ -92,7 +92,7 @@ namespace sw
         PROPERTY( Tooltip = "Name snapshots use to reach this effect; empty means the type name" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Parameter values" )
-        vector<AudioEffectParameterDef> _listParameter{};
+        vector<AudioEffectParameterDef> _parameterList{};
         PROPERTY( Tooltip = "Impulse response clip (ConvolutionReverb only; mono or stereo, up to 3 s)" )
         DataPath _impulse;
 
@@ -108,7 +108,7 @@ namespace sw
      *          덕이 여럿이면 가장 깊은 것을 씁니다(합치지 않음).
      * @code
      *     <AudioBusDef _name="music" _parent="master">
-     *         <_listDuck><AudioDuckDef _sourceBus="voice" _thresholdDb="-40" _depthDb="-9" /></_listDuck>
+     *         <_ducks><AudioDuckDef _sourceBus="voice" _thresholdDb="-40" _depthDb="-9" /></_ducks>
      *     </AudioBusDef>
      * @endcode
      */
@@ -133,7 +133,7 @@ namespace sw
      * @brief 버스(서브믹스) 하나입니다. 입력은 이 버스로 보낸 보이스, 자식 버스, 센드의 합이며, 이펙트 체인을 지나 페이더를 거친 뒤 부모로 갑니다.
      * @code
      *     <AudioBusDef _name="sfx" _parent="master" _volumeDb="0">
-     *         <_listSend><AudioSendDef _bus="reverb" _levelDb="-12" /></_listSend>
+     *         <_sends><AudioSendDef _bus="reverb" _levelDb="-12" /></_sends>
      *     </AudioBusDef>
      *     <AudioBusDef _name="ui" _parent="master" _channels="Stereo" />
      * @endcode
@@ -148,11 +148,11 @@ namespace sw
         PROPERTY( Tooltip = "Parent bus; only the master bus has none" )
         hashed_string _parent{};
         PROPERTY( Tooltip = "Sends to other buses (effect returns)" )
-        vector<AudioSendDef> _listSend{};
+        vector<AudioSendDef> _sends{};
         PROPERTY( Tooltip = "Insert effects, in order, before the sends and the fader" )
-        vector<AudioEffectDef> _listEffect{};
+        vector<AudioEffectDef> _effectList{};
         PROPERTY( Tooltip = "Sidechain ducks: other buses whose output presses this bus down" )
-        vector<AudioDuckDef> _listDuck{};
+        vector<AudioDuckDef> _ducks{};
         PROPERTY( Tooltip = "Bus fader", Meta = "Units=dB" )
         float32 _volumeDb{ 0.0f };
         PROPERTY( Tooltip = "Channels the bus mixes in: the output layout, or always stereo (front pair; folds down from wider buses)" )
@@ -214,7 +214,7 @@ namespace sw
      *          버스 오프셋은 세기 × dB 를 더하고, 센드와 이펙트 파라미터는 켠 순서대로 현재 값에서 스냅샷 값으로 세기만큼 보간한다.
      * @code
      *     <AudioSnapshotDef _name="Underwater" _fadeIn="0.3" _fadeOut="0.6">
-     *         <_listEffectParameter><AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="600" /></_listEffectParameter>
+     *         <_effectParameters><AudioSnapshotEffectDef _bus="master" _effect="Muffle" _parameter="frequencyHz" _value="600" /></_effectParameters>
      *     </AudioSnapshotDef>
      * @endcode
      */
@@ -226,11 +226,11 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Snapshot name" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Bus fader offsets" )
-        vector<AudioSnapshotBusDef> _listBusVolume{};
+        vector<AudioSnapshotBusDef> _busVolumes{};
         PROPERTY( Tooltip = "Send levels" )
-        vector<AudioSnapshotSendDef> _listSend{};
+        vector<AudioSnapshotSendDef> _sends{};
         PROPERTY( Tooltip = "Effect parameters" )
-        vector<AudioSnapshotEffectDef> _listEffectParameter{};
+        vector<AudioSnapshotEffectDef> _effectParameters{};
         PROPERTY( Min = 0.0, Tooltip = "Time to reach full intensity", Units = s )
         Duration _fadeIn{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Min = 0.0, Tooltip = "Time to fall back to zero", Units = s )
@@ -255,22 +255,22 @@ namespace sw
         static constexpr utf8 kBusSFX[]    = "sfx";
         static constexpr utf8 kBusUI[]     = "ui";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `AudioMixerDef.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "AudioMixerDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "AudioMixerDef", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Buses (submixes); the master bus is the only root" )
-        vector<AudioBusDef> _listBus{};
+        vector<AudioBusDef> _buses{};
         PROPERTY( Tooltip = "Distance attenuation presets every sound can pick by name" )
-        vector<AudioAttenuationDef> _listAttenuation{};
+        vector<AudioAttenuationDef> _attenuations{};
         PROPERTY( Tooltip = "How occlusion (0..1) turns into volume and low-pass" )
         AudioOcclusionDef _occlusion{};
         PROPERTY( Tooltip = "Split screen: measure each sound from the loudest listener, or sum every listener by power" )
         AudioListenerMixMode _listenerMix{ AudioListenerMixMode::Loudest };
         PROPERTY( Tooltip = "Mix snapshots (bus, send and effect parameter sets blended over time)" )
-        vector<AudioSnapshotDef> _listSnapshot{};
+        vector<AudioSnapshotDef> _snapshots{};
         PROPERTY( Min = 1, Tooltip = "Most voices alive at once (real and virtual)" )
         uint32 _maxVoiceCount{ 256 };
         PROPERTY( Min = 1, Tooltip = "Most voices mixed at once; the quietest lowest-priority rest go virtual" )
@@ -299,10 +299,10 @@ namespace sw
          * @brief 처리 순서(보내는 버스가 받는 버스보다 앞)를 만듭니다. 부모와 센드를 간선으로 본 위상 정렬입니다.
          * @return 고리가 있으면 false 를 반환합니다.
          */
-        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outListBusIndex ) const;
+        [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outBusIndices ) const;
 
         /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 키 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
-        static void validateAttenuations( const vector<AudioAttenuationDef>& listAttenuation, ValidationContext& context );
+        static void validateAttenuations( const vector<AudioAttenuationDef>& attenuations, ValidationContext& context );
         /** @brief 스냅샷이 가리키는 버스, 센드, 이펙트, 파라미터가 그래프에 있는지 검사합니다. */
         void validateSnapshots( ValidationContext& context ) const;
     };

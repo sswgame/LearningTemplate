@@ -315,7 +315,7 @@ namespace sw
                     {
                         case NavigateDirection_Parent:
                         {
-                            const optional<uint32>& parent = pSnapshot->_listNode[self]._parent;
+                            const optional<uint32>& parent = pSnapshot->_nodes[self]._parent;
                             if ( parent.has_value() == false )
                             {
                                 *ppOutFragment = createElement( *_pCore, 0, kInvalidWidgetID, true );
@@ -348,7 +348,7 @@ namespace sw
                 }
                 if ( target.has_value() == false )
                     return S_OK;
-                const AccessibleNode& node = pSnapshot->_listNode[*target];
+                const AccessibleNode& node = pSnapshot->_nodes[*target];
                 *ppOutFragment             = createElement( *_pCore, node._screen, node._widget, false );
                 return S_OK;
             }
@@ -360,14 +360,14 @@ namespace sw
                     return S_OK; // 루트의 번호는 호스트(창)가 갖는다
                 // 위젯 토큰의 키(64 비트 — 요소가 토큰을 들고 있어 살아 있는 동안 유일하다)를 아래 · 위 32 비트 두 칸으로 싣는다.
                 const uint64 widgetKey = _widget.getKey();
-                const int32  arrID[4]  = { UiaAppendRuntimeId, static_cast<int32>( _screen ), static_cast<int32>( static_cast<uint32>( widgetKey ) ),
+                const int32  ids[4]    = { UiaAppendRuntimeId, static_cast<int32>( _screen ), static_cast<int32>( static_cast<uint32>( widgetKey ) ),
                                            static_cast<int32>( static_cast<uint32>( widgetKey >> 32 ) ) };
                 SAFEARRAY*   pArray    = SafeArrayCreateVector( VT_I4, 0, 4 );
                 if ( pArray == nullptr )
                     return E_OUTOFMEMORY;
                 for ( LONG index = 0; index < 4; ++index )
                 {
-                    (void)SafeArrayPutElement( pArray, &index, const_cast<int32*>( &arrID[index] ) );
+                    (void)SafeArrayPutElement( pArray, &index, const_cast<int32*>( &ids[index] ) );
                 }
                 *ppOutRuntimeID = pArray;
                 return S_OK;
@@ -391,7 +391,7 @@ namespace sw
                 const optional<uint32>         node      = pSnapshot != nullptr ? pSnapshot->findNode( _screen, _widget ) : nullopt;
                 if ( node.has_value() == false || hwnd == nullptr )
                     return makeElementNotAvailable();
-                const float4 client = _pCore->_pUI->getViewport().toClientRect( pSnapshot->_listNode[*node]._bounds );
+                const float4 client = _pCore->_pUI->getViewport().toClientRect( pSnapshot->_nodes[*node]._bounds );
                 POINT        topLeft{ static_cast<LONG>( client._x ), static_cast<LONG>( client._y ) };
                 (void)ClientToScreen( hwnd, &topLeft );
                 *pRetValue = UiaRect{ static_cast<float64>( topLeft.x ), static_cast<float64>( topLeft.y ), static_cast<float64>( client._z ), static_cast<float64>( client._w ) };
@@ -430,7 +430,7 @@ namespace sw
                 const UIViewport&      viewport = _pCore->_pUI->getViewport();
                 const optional<uint32> found    = pSnapshot->findNodeAt( viewport.toUIPoint( int2{ static_cast<int32>( clientPoint.x ), static_cast<int32>( clientPoint.y ) } ) );
                 if ( found.has_value() )
-                    *ppOutFragment = createElement( *_pCore, pSnapshot->_listNode[*found]._screen, pSnapshot->_listNode[*found]._widget, false );
+                    *ppOutFragment = createElement( *_pCore, pSnapshot->_nodes[*found]._screen, pSnapshot->_nodes[*found]._widget, false );
                 return S_OK;
             }
 
@@ -440,7 +440,7 @@ namespace sw
                 const UIAccessibilitySnapshot* pSnapshot = _pCore->findSnapshot();
                 if ( pSnapshot == nullptr || pSnapshot->_focusedNode.has_value() == false )
                     return S_OK;
-                const AccessibleNode& node = pSnapshot->_listNode[*pSnapshot->_focusedNode];
+                const AccessibleNode& node = pSnapshot->_nodes[*pSnapshot->_focusedNode];
                 *ppOutFragment             = createElement( *_pCore, node._screen, node._widget, false );
                 return S_OK;
             }
@@ -507,7 +507,7 @@ namespace sw
             {
                 const UIAccessibilitySnapshot* pSnapshot = _pCore->findSnapshot();
                 const optional<uint32>         node      = pSnapshot != nullptr ? pSnapshot->findNode( _screen, _widget ) : nullopt;
-                return node.has_value() ? &pSnapshot->_listNode[*node]._info : nullptr;
+                return node.has_value() ? &pSnapshot->_nodes[*node]._info : nullptr;
             }
 
             HRESULT readRange( float64* pRetValue, float32 AccessibleInfo::* pMember )
@@ -571,11 +571,11 @@ namespace sw
 
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
-                UIAccessibleFocusChange arrChange[2]{};
-                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, arrChange );
+                UIAccessibleFocusChange changes[2]{};
+                const uint32            changeCount = UIAccessibleFocus::computeChanges( previous, current, changes );
                 for ( uint32 index = 0; index < changeCount; ++index )
                 {
-                    const UIAccessibleFocusChange& change   = arrChange[index];
+                    const UIAccessibleFocusChange& change   = changes[index];
                     Element*                       pElement = createElement( *_pCore, change._screen, change._widget, false );
                     if ( change._bGained )
                     {
@@ -639,7 +639,7 @@ namespace sw
     namespace
     {
         /** @brief 역할마다의 UIA 컨트롤 형식 번호입니다(`None` 은 0 — 트리에 넣지 않는다). */
-        constexpr auto kArrControlType = EnumArray<AccessibleRole, int32>::makeKeyed( {
+        constexpr auto kControlTypes = EnumArray<AccessibleRole, int32>::makeKeyed( {
             {       AccessibleRole::None,                            0},
             {      AccessibleRole::Group,       UIA_GroupControlTypeId},
             {       AccessibleRole::Text,        UIA_TextControlTypeId},
@@ -657,7 +657,7 @@ namespace sw
 
     int32 UIAAccessibility::getControlType( AccessibleRole role )
     {
-        return kArrControlType[role];
+        return kControlTypes[role];
     }
 
     unique_ptr<IUIAccessibilityBridge> UIAAccessibility::createBridge( UISubsystem& ui, GenericWindow& window )

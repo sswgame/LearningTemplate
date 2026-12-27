@@ -89,7 +89,7 @@ namespace sw
                                    kMaxScenarioTimeScale );
 
     AutomationStepTimeline::AutomationStepTimeline()
-        : _listPendingScreenshot{}
+        : _pendingScreenshots{}
         , _currentStepType{}
         , _clockHolderName{}
         , _exitDeadline{}
@@ -139,16 +139,16 @@ namespace sw
 
     void AutomationStepTimeline::requestScreenshot( PacketScreenshotRequest request )
     {
-        _listPendingScreenshot.push_back( std::move( request ) );
+        _pendingScreenshots.push_back( std::move( request ) );
         ++_screenshotRequestedCount;
     }
 
     optional<PacketScreenshotRequest> AutomationStepTimeline::takePendingScreenshot()
     {
-        if ( _listPendingScreenshot.empty() )
+        if ( _pendingScreenshots.empty() )
             return nullopt;
-        optional<PacketScreenshotRequest> request = std::move( _listPendingScreenshot.front() );
-        _listPendingScreenshot.erase( _listPendingScreenshot.begin() );
+        optional<PacketScreenshotRequest> request = std::move( _pendingScreenshots.front() );
+        _pendingScreenshots.erase( _pendingScreenshots.begin() );
         return request;
     }
 
@@ -330,7 +330,7 @@ namespace sw
     {
         // 사본 id 는 시나리오가 적은 그대로다 — 작업 도메인이 이 프로세스의 실행 뿌리 아래라(`AssetPaths::getScratchFolderPath`) 나란히 도는 App 과 겹치지 않는다.
         _scenario.setOutputFolder( _outputFolder.str() ); // `{out}` — 산출물 폴더도 프로세스마다다(두 시작 길 모두 여기를 지난다)
-        for ( const AutomationScratchFolder& folder : _scenario.getTestParams()._listScratchFolder )
+        for ( const AutomationScratchFolder& folder : _scenario.getTestParams()._scratchFolders )
         {
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
             if ( prepared.has_value() == false )
@@ -350,7 +350,7 @@ namespace sw
     {
         // 키트 · 에디터 확장에 기대는 시나리오는 그 모듈이 없는 빌드(그 키트를 쓰지 않는 활성 게임)에서 건너뛴다 — 단계 검사가 "없는 감시 값" 으로 읽기 오류를 내기 전에 본다.
         const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
-        for ( const string& moduleName : _scenario.getTestParams()._listRequiredModule )
+        for ( const string& moduleName : _scenario.getTestParams()._requiredModuleList )
         {
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )
                 continue;
@@ -364,18 +364,18 @@ namespace sw
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
     {
-        for ( const pair<AbsolutePath, string>& entry : _listFileRestore )
+        for ( const pair<AbsolutePath, string>& entry : _fileRestores )
         {
             if ( entry.first.isSamePath( absolutePath ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
         }
-        _listFileRestore.emplace_back( absolutePath, std::move( originalText ) );
+        _fileRestores.emplace_back( absolutePath, std::move( originalText ) );
     }
 
     bool AutomationRunner::restoreFilesNow()
     {
         bool bAllWritten = true;
-        for ( auto it = _listFileRestore.rbegin(); it != _listFileRestore.rend(); ++it )
+        for ( auto it = _fileRestores.rbegin(); it != _fileRestores.rend(); ++it )
         {
             if ( FileUtil::writeFile( it->first, it->second ).has_value() == false )
             {
@@ -383,7 +383,7 @@ namespace sw
                 bAllWritten = false;
             }
         }
-        _listFileRestore.clear();
+        _fileRestores.clear();
         return bAllWritten;
     }
 
@@ -528,13 +528,13 @@ namespace sw
                 skipDrawingThisFrame();
         }
         // 액션 계층 단계(레지스트리의 `_bBeforeInput`)는 그 프레임의 입력 재생과 게임 틱 전에 넣는다.
-        const vector<AutomationStep>& listStep = _scenario.getSteps();
-        for ( size_t stepIndex = _run._nextStepIndex; stepIndex < listStep.size() && listStep[stepIndex]._frameIndex == _run._frameIndex; ++stepIndex )
+        const vector<AutomationStep>& steps = _scenario.getSteps();
+        for ( size_t stepIndex = _run._nextStepIndex; stepIndex < steps.size() && steps[stepIndex]._frameIndex == _run._frameIndex; ++stepIndex )
         {
-            const AutomationStepRegistration* pRegistration    = AutomationStepRegistry::find( listStep[stepIndex]._type );
+            const AutomationStepRegistration* pRegistration    = AutomationStepRegistry::find( steps[stepIndex]._type );
             const bool                        bRunsBeforeInput = pRegistration != nullptr && pRegistration->_bBeforeInput && pRegistration->_pRun != nullptr;
-            if ( bRunsBeforeInput && pRegistration->_pRun( *this, listStep[stepIndex] ) == false )
-                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "the step could not run", listStep[stepIndex].describe() ) );
+            if ( bRunsBeforeInput && pRegistration->_pRun( *this, steps[stepIndex] ) == false )
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "the step could not run", steps[stepIndex].describe() ) );
         }
     }
 
@@ -548,10 +548,10 @@ namespace sw
         if ( _run._holdFrameCount > 0 && _run._bSimulationOnlyWait )
             return false;
         // 차례를 묻는 단계(`_pStepReadiness`)는 렌더 스레드가 올린 값(정착 조건 · 남은 PSO · 감시 값)으로 정한다 — 방금 제출한 패킷까지 그린 값을 읽어야 놓는 프레임이 실행마다 같다.
-        const vector<AutomationStep>& listStep = _scenario.getSteps();
-        for ( size_t stepIndex = _run._nextStepIndex; stepIndex < listStep.size() && listStep[stepIndex]._frameIndex <= _run._frameIndex; ++stepIndex )
+        const vector<AutomationStep>& steps = _scenario.getSteps();
+        for ( size_t stepIndex = _run._nextStepIndex; stepIndex < steps.size() && steps[stepIndex]._frameIndex <= _run._frameIndex; ++stepIndex )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( listStep[stepIndex]._type );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( steps[stepIndex]._type );
             if ( pRegistration != nullptr && pRegistration->_pStepReadiness != nullptr )
                 return true;
         }
@@ -574,15 +574,15 @@ namespace sw
         if ( bRunsSteps )
         {
             _evaluator.sampleWatches( *this );
-            const vector<AutomationStep>& listStep = _scenario.getSteps();
+            const vector<AutomationStep>& steps = _scenario.getSteps();
             // `<=` 이므로 스크린샷을 기다리느라 밀린 단계는 다음 프레임에 이어서 돈다.
             bool bStepsLeftBehindShot = false;
             while ( true )
             {
-                const bool bNextStepDue = _run._nextStepIndex < listStep.size() && listStep[_run._nextStepIndex]._frameIndex <= _run._frameIndex && isActive();
+                const bool bNextStepDue = _run._nextStepIndex < steps.size() && steps[_run._nextStepIndex]._frameIndex <= _run._frameIndex && isActive();
                 if ( bNextStepDue == false )
                     break;
-                const AutomationStep&             step          = listStep[_run._nextStepIndex];
+                const AutomationStep&             step          = steps[_run._nextStepIndex];
                 const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                 const AutomationStepReadiness     hold          = pRegistration != nullptr && pRegistration->_pStepReadiness != nullptr ? pRegistration->_pStepReadiness( *this, step, input )
                                                                                                                                         : AutomationStepReadiness::Run;
@@ -618,7 +618,7 @@ namespace sw
                 // 사진은 다음 렌더 패킷이 찍는다 — 같은 프레임에 뒤 단계가 돌면 그 변화가 사진에 들어간다. 사진을 요청한 프레임은 여기서 닫고 뒤 단계는 다음 프레임에 돈다.
                 if ( _run._screenshotRequestedCount != requestedBefore )
                 {
-                    bStepsLeftBehindShot = _run._nextStepIndex < listStep.size() && listStep[_run._nextStepIndex]._frameIndex <= _run._frameIndex;
+                    bStepsLeftBehindShot = _run._nextStepIndex < steps.size() && steps[_run._nextStepIndex]._frameIndex <= _run._frameIndex;
                     break;
                 }
             }
@@ -647,7 +647,7 @@ namespace sw
             finishIfFrameTimeoutReached();
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
             // 창이 닫히지 않거나 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
-            const bool bLoadFinished = isLoadWindowClosed() && _run._nextStepIndex >= listStep.size();
+            const bool bLoadFinished = isLoadWindowClosed() && _run._nextStepIndex >= steps.size();
             if ( isActive() && bLoadFinished )
                 finish( AutomationRunResult::passed() );
         }
@@ -727,9 +727,9 @@ namespace sw
         LocalCalendarTime calendar{};
         if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
-        utf8 arrText[LocalCalendarTime::kDisplayTextLength + 1];
-        calendar.writeDisplayText( arrText );
-        _startedAt = arrText;
+        utf8 texts[LocalCalendarTime::kDisplayTextLength + 1];
+        calendar.writeDisplayText( texts );
+        _startedAt = texts;
     }
 
     void AutomationRunner::recordTimelineFrame( size_t stepIndexBefore )
@@ -998,10 +998,10 @@ namespace sw
     string AutomationRunner::makeReproduceCommand() const
     {
         AutomationReproduceInput reproduceInput = _reproduceInput;
-        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._launchVariables )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
-            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._extraArguments, "-%#=%#", variable._name, variable._value );
         }
         return AutomationRunTitleInput::makeReproduceCommand( reproduceInput );
     }
@@ -1107,14 +1107,14 @@ namespace sw
         _renderStablePause.reset();
         endPlannedSteps(); // 건 배속도 남기지 않는다(걸음 처리기는 `endRun` 이 푼다 — 처리기 안에서 끝맺을 수 있다)
         // 통과로 끝맺었는데 적힌 실패가 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 실패의 까닭으로 남지 않는다.
-        const vector<string>& listFailure = _evaluator.getFailures();
-        _runResult                        = runResult.concludeWithFailures( listFailure.empty() ? string_view{} : string_view{ listFailure.front() }, _evaluator.getFirstFailureType() );
+        const vector<string>& failures = _evaluator.getFailures();
+        _runResult                     = runResult.concludeWithFailures( failures.empty() ? string_view{} : string_view{ failures.front() }, _evaluator.getFirstFailureType() );
     }
 
     expected<void, string> AutomationRunner::prepare()
     {
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
-        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._launchVariables )
         {
             const GlobalVariableInfo* pInfo           = engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name );
             bool                      bMatched        = false;
@@ -1516,14 +1516,14 @@ namespace sw
         report._exitCode             = AutomationExitCodeUtil::getExitStatus( result );
         report._frameCount           = _run._frameIndex;
         report._pRunResult           = &runResult;
-        report._pListFailure         = &_evaluator.getFailures();
-        report._pListUpdatedGolden   = &_evaluator.getUpdatedGoldens();
-        report._pListNearLimitGolden = &_evaluator.getNearLimitGoldens();
-        report._pListGoldenSample    = &_evaluator.getGoldenSamples();
-        report._pListUnhandledLog    = &_evaluator.getUnhandledLogs();
-        report._pListAllowedLog      = &_evaluator.getAllowedLogIDs();
-        report._pListMetric          = &_evaluator.getMetricLines();
-        report._pListRecord          = &_evaluator.getRecords();
+        report._pFailures            = &_evaluator.getFailures();
+        report._pUpdatedGoldenList   = &_evaluator.getUpdatedGoldens();
+        report._pNearLimitGoldenList = &_evaluator.getNearLimitGoldens();
+        report._pGoldenSamples       = &_evaluator.getGoldenSamples();
+        report._pUnhandledLogs       = &_evaluator.getUnhandledLogs();
+        report._pAllowedLogs         = &_evaluator.getAllowedLogIDs();
+        report._pMetrics             = &_evaluator.getMetricLines();
+        report._pRecords             = &_evaluator.getRecords();
         // 실행 환경 — 이 보고만으로 어디서 어떻게 돌았고 어떻게 다시 돌리는지 알게 한다.
         const string   backendName    = findBackendName();
         const string   lastStep       = describeRunPosition();

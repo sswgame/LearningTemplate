@@ -47,8 +47,8 @@ namespace
         {
             string         outText;
             bool           bChanged = false;
-            vector<string> listLoadTag;
-            SW_EXPECT_TRUE( AssetComposer::resolveConditions( text, "test", AssetTagTiming::Load, makeLow(), outText, bChanged, listLoadTag ) );
+            vector<string> loadTags;
+            SW_EXPECT_TRUE( AssetComposer::resolveConditions( text, "test", AssetTagTiming::Load, makeLow(), outText, bChanged, loadTags ) );
             return bChanged ? outText : string( text );
         }
     };
@@ -237,13 +237,13 @@ SW_TEST_CASE( AssetSaveConditionTest, TagOverrideVariantIsReloadedWhenItsTagChan
     AssetComposition composition;
     composition.recordVariant( composition.beginRead(), "ui/menu.ui.xml", vector<string>{ "screen.phone" } );
     composition.notifyTagsChanged( vector<string>{ "screen.phone" } );
-    vector<string> listReload;
-    composition.takePendingReload( listReload );
-    SW_EXPECT_EQUAL( size_t( 1 ), listReload.size() );
-    vector<AssetDigestEntry> listDigest;
+    vector<string> reloads;
+    composition.takePendingReload( reloads );
+    SW_EXPECT_EQUAL( size_t( 1 ), reloads.size() );
+    vector<AssetDigestEntry> digests;
     uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
-    composition.collectTagDependentChanges( digestRevision, listDigest );
-    SW_EXPECT_TRUE( listDigest.empty() );
+    composition.collectTagDependentChanges( digestRevision, digests );
+    SW_EXPECT_TRUE( digests.empty() );
 }
 
 /**
@@ -259,7 +259,7 @@ SW_TEST_CASE( AssetSaveConditionTest, TextIsNotWrittenWithoutIdentityRules )
     SW_EXPECT_FALSE( FileUtil::isRegularFile( path ) );
 
     AssetIdentityRules rules;
-    rules._listSkipPattern = { "*" }; // 곁 `.meta` 를 만들지 않는 글만 본다
+    rules._skipPatterns = { "*" }; // 곁 `.meta` 를 만들지 않는 글만 본다
     composition.setIdentityRules( rules );
     composition.clear();
     SW_REQUIRE_TRUE( composition.writeAssetText( path, "<Doc />" ) );

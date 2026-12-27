@@ -23,9 +23,9 @@
  * 스테이지를 뒤에 실행합니다. 그래서 선행 조건이 기본 경로의 항목(다른 오브젝트의 주 틱이나 서브틱)이어도 순서가 맞습니다. 스테이지는 이 레지스트리가 소유한
  * 스테이지 그래프(`TickStageGraph`)가 만들고 보관합니다. 선행 조건을 가진 오브젝트와 그것이 가리키는 오브젝트가 바뀔 때만 다시 만듭니다. 체인 밖 오브젝트의 스폰과
  * 파괴는 스테이지를 건드리지 않습니다. 언리얼이 선행 조건 없는 틱 함수를 그룹 안에서 바로 실행하고 선행 조건이 있는 것만 기다리게 하는 것과 같습니다.
- * 스테이지 안은 자리 키(`TickStageItem` — 순서 키, 타입, 서브틱, 오브젝트)로 같은 타입 · 서브틱의 이웃을 붙여 두고 파도와 같은 일괄 목록(`TickStage::_listBatch`)으로
+ * 스테이지 안은 자리 키(`TickStageItem` — 순서 키, 타입, 서브틱, 오브젝트)로 같은 타입 · 서브틱의 이웃을 붙여 두고 파도와 같은 일괄 목록(`TickStage::_batches`)으로
  * 돕니다(1b). 간선은 종류(`TickPrerequisiteType`)로 갈립니다 — 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용하므로(`_bApplyBefore`), 선행이 쓴 자리를
- * 읽는 간선(`ReadsWrites`)만 레벨 장벽을 넘고, 순서만인 간선(`OrderOnly`)은 같은 레벨 · 같은 스테이지 안의 태스크 간선(`TickStage::_listEdge` →
+ * 읽는 간선(`ReadsWrites`)만 레벨 장벽을 넘고, 순서만인 간선(`OrderOnly`)은 같은 레벨 · 같은 스테이지 안의 태스크 간선(`TickStage::_edges` →
  * `TaskHandle::runAfter`)이 됩니다(언리얼은 쓰기가 즉시라 간선 하나로 됩니다).
  *
  * 모드는 타입이 선언한 성격(`TickMode`)으로 가릅니다(5-3 1c — 상용 엔진처럼 측정한 비용이 아니라 선언). 그룹마다 오브젝트는 셋 중 한 모드에 듭니다.
@@ -33,10 +33,10 @@
  *   별 연속 목록(`TickBatchList`)을 그 타입의 함수 하나에 넘깁니다(가상 호출 없음). 파도 사이는 장벽이라 오브젝트 안 순서가 스레드 대신 파도로 지켜지고,
  *   한 오브젝트의 두 항목은 다른 파도에만 들어 형제 컴포넌트를 잠금 없이 만지는 규칙이 그대로입니다. 서브틱 · 여러 항목 오브젝트도 이 길을 탑니다(1b).
  *   유니티 DOTS(시스템 순서 = 장벽, 시스템 안 = 청크 병렬) · 언리얼 Mass 프로세서의 자리입니다.
- * - Task — 오브젝트 칸: 그 오브젝트의 항목을 한 태스크가 순서대로 돕니다(`_arrListEntry`). 파도 장벽에 묶이지 않습니다(언리얼 TickFunction · Godot
+ * - Task — 오브젝트 칸: 그 오브젝트의 항목을 한 태스크가 순서대로 돕니다(`_entryLists`). 파도 장벽에 묶이지 않습니다(언리얼 TickFunction · Godot
  *   `process_thread_group`). 일괄 경로를 끈 레지스트리(`setBatchPathEnabled( false )` — 동등성 테스트의 기준 길)는 모든 오브젝트가 여기로 갑니다.
- * - Main(메인 칸): 게임 스레드에서 차례로 돕니다(`_arrListMainEntry`, 입력 · UI · 렌더 큐를 만지는 틱. 언리얼 기본 틱 · 유니티 `Update`).
- * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `_arrTickIndex` 가 듭니다.
+ * - Main(메인 칸): 게임 스레드에서 차례로 돕니다(`_mainEntryLists`, 입력 · UI · 렌더 큐를 만지는 틱. 언리얼 기본 틱 · 유니티 `Update`).
+ * 오브젝트의 그룹 항목 중 하나라도 Main 이면 Main, Task 면 Task 입니다(오브젝트 안 순서를 한 스레드가 지키게). 칸 목록의 위치는 `_tickIndices` 가 듭니다.
  *
  * 파도의 일괄 목록은 (타입 등록 번호, 컴포넌트 풀 블록 번호) 순입니다 — 워커가 컴포넌트 메모리를 앞으로만 읽고, 빠졌다 다시 드는 오브젝트가 끝으로 가지 않습니다.
  * 항목은 위치 대신 이 키(`_batchKey`)를 들고, `refresh` 안의 빼기는 자리만 비우고 더하기는 따로 모았다가 끝에 목록마다 한 번 병합합니다.
@@ -123,10 +123,10 @@ namespace sw
         /** @brief @p pComp 타입의 모드 · 일괄 함수입니다. 표가 없는 매니저(엔진 없는 테스트)이거나 함수 등록이 없으면 가상 호출 함수(`TickBatchUtil::tickVirtual`)입니다. */
         TickTypeDispatch resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp );
         /** @brief 기억을 비웁니다. */
-        void clear() { _mapTypeDispatch.clear(); }
+        void clear() { _typeDispatchMap.clear(); }
 
     private:
-        unordered_map<const TypeInfo*, TickTypeDispatch> _mapTypeDispatch; ///< 타입 → 모드 · 함수
+        unordered_map<const TypeInfo*, TickTypeDispatch> _typeDispatchMap; ///< 타입 → 모드 · 함수
     };
 
     /**
@@ -159,13 +159,13 @@ namespace sw
         TickBatchFunction        _pFunction{ nullptr }; ///< 이 목록 타입의 일괄 틱 함수(목록 키의 첫 칸)
         uint32                   _subTickID{ 0 };       ///< 목록 키의 둘째 칸 — 0 은 주 틱
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
-        vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
+        vector<TickBatchElement> _elements;             ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
         ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
 
         // 아래 셋은 파도 목록만 쓴다(파일 머리말). 스테이지 목록은 자리 키 순이라 비어 있다.
-        // 정렬 벡터로 두는 까닭(`sw::set` 으로 옮기지 않는다): 틱마다 `_listElement` 를 자리 순으로 이어 훑고, 키는 같은 자리의 나란한 배열이며, 뺀 원소는 키를 남긴 빈 자리로 둔다 — 집합은 자리 · 빈 자리 · 겹친 키를 못 든다.
-        vector<uint64>             _listSortKey;       ///< `_listElement` 와 같은 자리의 정렬 키(오름차순)
-        vector<PendingTickElement> _listPending;       ///< `refresh` 끝의 병합을 기다리는 원소
+        // 정렬 벡터로 두는 까닭(`sw::set` 으로 옮기지 않는다): 틱마다 `_elements` 를 자리 순으로 이어 훑고, 키는 같은 자리의 나란한 배열이며, 뺀 원소는 키를 남긴 빈 자리로 둔다 — 집합은 자리 · 빈 자리 · 겹친 키를 못 든다.
+        vector<uint64>             _sortKeys;          ///< `_elements` 와 같은 자리의 정렬 키(오름차순)
+        vector<PendingTickElement> _pendingList;       ///< `refresh` 끝의 병합을 기다리는 원소
         uint32                     _removedCount{ 0 }; ///< 자리만 비운(컴포넌트 nullptr) 원소 수
 
         /** @brief @p item 을 함수 @p pFunction 으로 돌 때의 키가 이 목록의 키와 같으면 true 입니다. 파도와 스테이지가 같은 키를 씁니다. */
@@ -187,7 +187,7 @@ namespace sw
     {
         uint8                 _orderKey{ 0 }; ///< `TickPhase` + 우선순위
         uint8                 _ordinal{ 0 };  ///< 같은 순서 키끼리의 오브젝트 안 순번
-        vector<TickBatchList> _listBatch;     ///< 이 파도의 (함수, 서브틱 id) 별 목록 — 한 오브젝트의 원소는 파도마다 하나뿐이다
+        vector<TickBatchList> _batches;       ///< 이 파도의 (함수, 서브틱 id) 별 목록 — 한 오브젝트의 원소는 파도마다 하나뿐이다
     };
 
     /**
@@ -205,7 +205,7 @@ namespace sw
         uint64   _typeSortKey{ 0 }; ///< (타입 등록 번호 << 32) | 서브틱 id. 기준 길은 0
     };
 
-    /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_listItem` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
+    /** @struct TickStageEdge @brief 스테이지 안의 순서만 간선 하나입니다 — `_itemList` 의 @c _source 항목이 끝난 뒤 @c _target 항목이 돈다(태스크 간선). */
     struct TickStageEdge
     {
         uint32 _source{ 0 };
@@ -218,16 +218,16 @@ namespace sw
      * @details `_bApplyBefore` 가 켜져 있으면 매니저가 이 스테이지를 실행하기 전에 그때까지 쌓인 틱 중 트랜스폼 쓰기를 적용한다
      *          (`SceneTickScheduler`). 앞에서 실행된 선행 조건이 옮긴 위치를 이 스테이지가 같은 프레임에 읽게 하려는 것이다.
      *          기다리는 항목이 없는 스테이지(레벨 0, 같은 레벨을 오브젝트별로 나눈 둘째 이후)에는 켜지 않는다.
-     *          항목(`_listItem`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_listBatch`)만 읽는다 — 파도와 같은
-     *          모양이라 같은 잡이 돈다. 간선(`_listEdge`)이 있으면 일괄 목록이 항목마다 하나(`_listBatch[i]` = `_listItem[i]`)이고, 디스패치는 항목마다 태스크를
+     *          항목(`_itemList`)이 편집의 정본이고, 디스패치는 `refresh` 끝이 거기서 지은 일괄 목록(`_batches`)만 읽는다 — 파도와 같은
+     *          모양이라 같은 잡이 돈다. 간선(`_edges`)이 있으면 일괄 목록이 항목마다 하나(`_batches[i]` = `_itemList[i]`)이고, 디스패치는 항목마다 태스크를
      *          띄워 간선을 `runAfter` 로 건다 — 같은 레벨의 순서만 간선이 장벽 없이 지켜진다.
      */
     struct TickStage
     {
-        vector<TickStageItem> _listItem;                 ///< 자리 키(`TickStageItem`) 순의 항목이다
-        vector<TickStageEdge> _listEdge;                 ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
-        vector<TickBatchList> _listBatch;                ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_listItem` 에서 짓는다)
-        vector<uint32>        _listRunOrder;             ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
+        vector<TickStageItem> _itemList;                 ///< 자리 키(`TickStageItem`) 순의 항목이다
+        vector<TickStageEdge> _edges;                    ///< 이 스테이지 항목 사이의 순서만 간선이다(비면 항목 사이에 기다림이 없다 — 일괄 포크-조인)
+        vector<TickBatchList> _batches;                  ///< 이웃한 같은 (타입 함수, 서브틱 id) 항목의 일괄 목록이다(`refresh` 끝이 `_itemList` 에서 짓는다)
+        vector<uint32>        _runOrders;                ///< 간선이 있으면 항목 번호의 위상 순서다(`refresh` 끝이 짓는다 — 디스패치 순번이 이 순서로 오른다). 없으면 비어 있다
         uint32                _level{ 0 };               ///< 이 스테이지가 속한 선행 조건 레벨이다(0 = 후보 사이에 기다릴 것이 없는 레벨, 순환의 남은 항목은 최댓값)
         uint8                 _group{ 0 };               ///< 이 스테이지 항목의 그룹이다(한 스테이지는 한 그룹)
         uint8                 _bApplyBefore{ SW_FALSE }; ///< 실행하기 전에 틱 중 트랜스폼 쓰기를 적용할지 나타낸다
@@ -276,11 +276,11 @@ namespace sw
         void clear();
 
         /** @brief 이 그룹의 Task 모드 오브젝트 칸입니다(일괄 경로를 끄면 모든 오브젝트). 칸마다 태스크 하나가 그 오브젝트의 항목을 순서대로 돕니다. */
-        const vector<TickObjectEntry>& getEntries( uint32 group ) const { return _arrListEntry[group]; }
+        const vector<TickObjectEntry>& getEntries( uint32 group ) const { return _entryLists[group]; }
         /** @brief 이 그룹의 Main 모드 오브젝트 칸입니다. 게임 스레드가 차례로 돕니다. */
-        const vector<TickObjectEntry>& getMainEntries( uint32 group ) const { return _arrListMainEntry[group]; }
+        const vector<TickObjectEntry>& getMainEntries( uint32 group ) const { return _mainEntryLists[group]; }
         /** @brief 이 그룹의 파도(Batch 모드)입니다. 파도 키 순이며, 디스패치는 파도마다 한 번의 포크-조인(사이가 장벽)으로 돕니다. 빈 파도 · 목록은 `refresh` 가 걷는다. */
-        const vector<TickWave>& getWaves( uint32 group ) const { return _arrListWave[group]; }
+        const vector<TickWave>& getWaves( uint32 group ) const { return _waveLists[group]; }
         /**
          * @brief 일괄 경로(파도 · 모드)를 켜고 끕니다. 끄면 모든 오브젝트가 오브젝트 칸(한 오브젝트 = 한 스레드)으로 갑니다 — 동등성 테스트의 기준 길입니다.
          * @details 바뀌면 다음 `refresh` 가 모두 다시 훑고 스테이지도 다시 짓는다(자리 키가 바뀐다 — `TickStageItem`). 게임 코드는 부르지 않는다(측정 · 테스트).
@@ -302,12 +302,12 @@ namespace sw
     private:
         /** @brief 오브젝트 하나의 항목을 컴포넌트에서 다시 만들고 그룹 멤버십을 맞춘 뒤 스테이지 그래프에 알립니다. */
         void refreshObject( GameObjectManager& manager, GameObject* pObject );
-        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_listTickItem`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
+        /** @brief 오브젝트를 모든 그룹의 모드(파도 원소 · 칸)에서 뺍니다. 지금 항목 버퍼(`_tickItemList`)의 위치로 찾으므로 버퍼를 다시 짓기 전에 부릅니다. */
         void removeMembership( GameObject* pObject );
         /** @brief 오브젝트의 이 그룹 항목 [@p begin, @p end) 를 그 모드(파도 · Task 칸 · Main 칸)에 넣습니다. 계층에서 켜진 오브젝트만 부릅니다. */
         void addMembership( TickBatchRegistrySubsystem* pBatchRegistry, GameObject* pObject, uint32 group, uint32 begin, uint32 end );
         /** @brief 칸 목록에서 오브젝트 칸을 뺍니다(끝 칸을 그 자리로 옮기고 옮긴 오브젝트의 위치를 고친다). */
-        static void removeEntry( vector<TickObjectEntry>& listEntry, uint32 group, uint32 index );
+        static void removeEntry( vector<TickObjectEntry>& entries, uint32 group, uint32 index );
         /** @brief 파도 원소 하나를 뺍니다(자리만 비운다 — `commitBatchLists` 가 메운다). */
         void removeWaveElement( GameObject* pObject, TickItem& item );
         /** @brief 빈 자리를 순서를 지켜 메우고 모은 원소를 키 순으로 병합합니다. 디스패치는 이 뒤의 목록만 봅니다. */
@@ -318,18 +318,18 @@ namespace sw
         void removeEmptyBatchLists();
 
     private:
-        vector<TickObjectEntry>           _arrListEntry[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
-        vector<TickObjectEntry>           _arrListMainEntry[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
-        vector<TickWave>                  _arrListWave[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순 정렬 벡터 — 틱마다 차례로 훑고 `getWaves` 가 벡터째 내준다). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
-        TickTypeDispatchCache             _typeDispatchCache;             ///< 타입 → 모드 · 함수 기억(파도 · 스테이지 일괄 목록이 함께 쓴다)
-        uint8                             _bBatchPathEnabled;             ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
-        uint32                            _batchGeneration;               ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
-        vector<uint64> _listDirtyObjectID SW_GUARDED_BY( _dirtyLock );    ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
-        vector<uint64>                    _listProcessingObjectID;        ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
-        SpinLock                          _dirtyLock;                     ///< `_listDirtyObjectID` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
-        atomic<uint8>                     _bAllDirty;                     ///< 전부 다시 훑을지 여부
-        uint32                            _prerequisiteCount;             ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
-        uint8                             _bBatchListDirty;               ///< 빈 자리나 병합을 기다리는 원소가 있다
-        unique_ptr<TickStageGraph>        _pStageGraph;                   ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
+        vector<TickObjectEntry>        _entryLists[kGroupCount];     ///< 그룹마다 Task 모드 오브젝트 칸이다(일괄 경로를 끄면 모든 오브젝트). 오브젝트를 소유하지 않는다
+        vector<TickObjectEntry>        _mainEntryLists[kGroupCount]; ///< 그룹마다 Main 모드 오브젝트 칸이다
+        vector<TickWave>               _waveLists[kGroupCount];      ///< 그룹마다 Batch 모드의 파도다(키 순 정렬 벡터 — 틱마다 차례로 훑고 `getWaves` 가 벡터째 내준다). 오브젝트는 그룹마다 세 모드 중 한 곳에만 있다
+        TickTypeDispatchCache          _typeDispatchCache;           ///< 타입 → 모드 · 함수 기억(파도 · 스테이지 일괄 목록이 함께 쓴다)
+        uint8                          _bBatchPathEnabled;           ///< 일괄 경로를 쓰는지(`setBatchPathEnabled`)
+        uint32                         _batchGeneration;             ///< 마지막으로 본 `TickBatchRegistrySubsystem::getGeneration`(표가 없으면 0) — 바뀌면 모두 다시 훑는다
+        vector<uint64> _dirtyObjectIDs SW_GUARDED_BY( _dirtyLock );  ///< 다시 훑을 오브젝트 id 다. 사라졌으면 해석 결과가 비어 건너뛴다
+        vector<uint64>                 _processingObjectIDs;         ///< `refresh` 가 위 목록과 바꿔 쓰는 버퍼(할당 재사용)
+        SpinLock                       _dirtyLock;                   ///< `_dirtyObjectIDs` 의 잠금이다. 워커에서 표시할 수 있다 — 넣기 하나뿐이라 스핀(`NavTileRebaker::_dirtyLock` 과 같은 모양)
+        atomic<uint8>                  _bAllDirty;                   ///< 전부 다시 훑을지 여부
+        uint32                         _prerequisiteCount;           ///< 등록된 틱(주 틱 · 서브틱) 선행 조건의 총수
+        uint8                          _bBatchListDirty;             ///< 빈 자리나 병합을 기다리는 원소가 있다
+        unique_ptr<TickStageGraph>     _pStageGraph;                 ///< 선행 조건을 가진 항목의 스테이지(늘 있다 — 생성자가 만든다)
     };
 } // namespace sw

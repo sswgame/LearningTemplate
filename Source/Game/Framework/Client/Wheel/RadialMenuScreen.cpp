@@ -34,19 +34,19 @@ namespace sw
     RadialMenuScreen::RadialMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
         , _onSelect{}
-        , _listButton{}
+        , _buttons{}
     {
     }
 
     RadialMenuScreen::~RadialMenuScreen() = default;
 
-    UIScreenHandle RadialMenuScreen::open( UISubsystem& ui, string_view documentPath, const vector<string>& listLabel, const SelectDelegate& onSelect )
+    UIScreenHandle RadialMenuScreen::open( UISubsystem& ui, string_view documentPath, const vector<string>& labels, const SelectDelegate& onSelect )
     {
         // 단추는 올리기 전에 짓는다 — 패드로 열면 올리는 순간 기본 포커스(`Wheel0`)가 서야 한다.
-        return ui.openScreen<RadialMenuScreen>( documentPath, [&listLabel, &onSelect]( RadialMenuScreen& screen )
+        return ui.openScreen<RadialMenuScreen>( documentPath, [&labels, &onSelect]( RadialMenuScreen& screen )
         {
             screen._onSelect = onSelect;
-            return screen.populateWidgets( listLabel );
+            return screen.populateWidgets( labels );
         } );
     }
 
@@ -72,9 +72,9 @@ namespace sw
         if ( pPad == nullptr || pUI == nullptr )
             return;
         // 스틱을 놓으면 마지막 칸의 포커스가 남아 확인 단추로 고른다.
-        const optional<int32> slot = findStickSlot( pPad->getRightStick(), static_cast<int32>( _listButton.size() ), RadialMenuScreenInternal::kStickDeadZone );
+        const optional<int32> slot = findStickSlot( pPad->getRightStick(), static_cast<int32>( _buttons.size() ), RadialMenuScreenInternal::kStickDeadZone );
         if ( slot.has_value() )
-            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listButton[static_cast<size_t>( *slot )]->getID() );
+            (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _buttons[static_cast<size_t>( *slot )]->getID() );
     }
 
     float2 RadialMenuScreen::computeSlotOffset( int32 index, int32 count, float32 radius )
@@ -83,7 +83,7 @@ namespace sw
         return float2{ MathUtil::sin( angle ) * radius, -MathUtil::cos( angle ) * radius };
     }
 
-    bool RadialMenuScreen::populateWidgets( const vector<string>& listLabel )
+    bool RadialMenuScreen::populateWidgets( const vector<string>& labels )
     {
         using Internal     = RadialMenuScreenInternal;
         PanelWidget* pRing = getTree().findWidget<PanelWidget>( hashed_string( kRingName ) );
@@ -93,8 +93,8 @@ namespace sw
             return false;
         }
         pRing->clearChildren();
-        _listButton.clear();
-        const int32 count = static_cast<int32>( listLabel.size() );
+        _buttons.clear();
+        const int32 count = static_cast<int32>( labels.size() );
         for ( int32 index = 0; index < count; ++index )
         {
             unique_ptr<ButtonWidget>                button = make_unique<ButtonWidget>();
@@ -110,9 +110,9 @@ namespace sw
             slot._offsetMax         = float2{ center._x + Internal::kHalfWidth, center._y + Internal::kHalfHeight };
             button->setLayoutSlot( slot );
             unique_ptr<TextWidget> label = make_unique<TextWidget>();
-            label->setText( listLabel[static_cast<size_t>( index )] );
+            label->setText( labels[static_cast<size_t>( index )] );
             (void)button->addChild( std::move( label ) );
-            _listButton.push_back( button.get() );
+            _buttons.push_back( button.get() );
             (void)pRing->addChild( std::move( button ) );
         }
         return true;
@@ -121,9 +121,9 @@ namespace sw
     void RadialMenuScreen::pickSlot()
     {
         const Widget* const pSource = getCommandSource();
-        for ( size_t index = 0; index < _listButton.size(); ++index )
+        for ( size_t index = 0; index < _buttons.size(); ++index )
         {
-            if ( _listButton[index] != pSource )
+            if ( _buttons[index] != pSource )
                 continue;
             close(); // 고른 것이 다른 화면을 열 수 있어 먼저 닫는다
             if ( _onSelect.isBound() )

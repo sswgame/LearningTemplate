@@ -40,25 +40,25 @@ namespace sw
              *        청크 목록 항목은 세지 않는다 — 런타임은 설치된 기본 팩의 목록만 읽고 패치로 바꾸지 않는다.
              *        DLC 팩(AppID > 0)도 뺀다 — 패치 팩에는 AppID 가 없어 바뀐 DLC 파일을 담으면 사지 않은 플레이어에게도 붙는다. DLC 는 그 팩을 다시 구워(`-cook-dlc`) 스토어가 갱신한다.
              *        AppID 가 빠진 DLC 팩은 `PackReader::open` 이 열지 않아 오류로 멈춘다.
-             * @param outListReader 연 팩(@p outListPackPath 차례). 바뀐 파일을 쓰는 쪽(`writeChangedFiles`)이 다시 열지 않고 읽는다
+             * @param outReaders 연 팩(@p outPackPaths 차례). 바뀐 파일을 쓰는 쪽(`writeChangedFiles`)이 다시 열지 않고 읽는다
              */
-            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<PackReader>& outListReader, vector<Source>& outListSource )
+            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outPackPaths, vector<PackReader>& outReaders, vector<Source>& outSources )
             {
-                outListPackPath.clear();
-                outListReader.clear();
-                outListSource.clear();
+                outPackPaths.clear();
+                outReaders.clear();
+                outSources.clear();
                 if ( packsFolder.empty() || FileUtil::isFolder( packsFolder ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderDoesNot", "Pack folder '%#' does not exist", packsFolder.str() );
                     return false;
                 }
-                vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( packsFolder, "", listFile, ScanDepth::TopOnly ) == false )
+                vector<AbsolutePath> files;
+                if ( FileUtil::collectFiles( packsFolder, "", files, ScanDepth::TopOnly ) == false )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", packsFolder.str() );
                     return false;
                 }
-                for ( const AbsolutePath& file : listFile )
+                for ( const AbsolutePath& file : files )
                 {
                     if ( StringUtil::endsWith( file.str(), PackPatchManifest::kExtension, TextCase::IgnoreCase ) )
                     {
@@ -66,22 +66,22 @@ namespace sw
                         return false;
                     }
                 }
-                vector<AbsolutePath> listSubFolder{ packsFolder.join( PackFolderLayout::kChunkFolder ) };
+                vector<AbsolutePath> subFolders{ packsFolder.join( PackFolderLayout::kChunkFolder ) };
                 for ( const string& domainFolder : AssetPaths::collectReferenceDomains() )
                 {
-                    listSubFolder.push_back( packsFolder.join( domainFolder ) );
+                    subFolders.push_back( packsFolder.join( domainFolder ) );
                 }
-                vector<AbsolutePath> listFoundPack;
-                for ( const AbsolutePath& folder : listSubFolder )
+                vector<AbsolutePath> foundPacks;
+                for ( const AbsolutePath& folder : subFolders )
                 {
-                    if ( FileUtil::isFolder( folder ) && FileUtil::collectFiles( folder, kPackExtension, listFoundPack, ScanDepth::TopOnly ) == false )
+                    if ( FileUtil::isFolder( folder ) && FileUtil::collectFiles( folder, kPackExtension, foundPacks, ScanDepth::TopOnly ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", folder.str() );
                         return false;
                     }
                 }
-                VectorUtil::sort( listFoundPack );
-                for ( const AbsolutePath& packPath : listFoundPack )
+                VectorUtil::sort( foundPacks );
+                for ( const AbsolutePath& packPath : foundPacks )
                 {
                     PackReader reader;
                     if ( reader.open( DiskContentFileSource{}, packPath ) == false )
@@ -91,25 +91,25 @@ namespace sw
                     }
                     if ( reader.getDLCAppID() != 0 )
                         continue;
-                    const size_t packIndex = outListPackPath.size(); // 연 팩의 차례와 같다
-                    outListPackPath.push_back( packPath );
+                    const size_t packIndex = outPackPaths.size(); // 연 팩의 차례와 같다
+                    outPackPaths.push_back( packPath );
                     // 도메인은 팩이 적은 마운트 도메인이다(파일 이름에서 추측하면 런타임 마운트와 같은 사실을 따로 셈한다).
                     const string domain = reader.getMountDomain();
                     if ( domain.empty() )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackNoMountDomain", "Pack '%#' has no mount domain - it is a patch pack, give the base packs of the build", outListPackPath[packIndex].str() );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackNoMountDomain", "Pack '%#' has no mount domain - it is a patch pack, give the base packs of the build", outPackPaths[packIndex].str() );
                         return false;
                     }
-                    vector<string> listPathInPack;
-                    reader.collectAllEntryPaths( listPathInPack );
+                    vector<string> pathsInPack;
+                    reader.collectAllEntryPaths( pathsInPack );
                     vector<uint8> bytes; // 파일마다 다시 할당하지 않는다(`readFile` 이 비우고 용량은 둔다)
-                    for ( const string& pathInPack : listPathInPack )
+                    for ( const string& pathInPack : pathsInPack )
                     {
                         if ( pathInPack == PackChunkManifest::kEntryName || pathInPack == PackChunkManifest::kSignatureEntryName )
                             continue;
                         if ( reader.readFile( pathInPack, ByteRange::whole(), bytes ) == false )
                         {
-                            SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );
+                            SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outPackPaths[packIndex].str(), pathInPack );
                             return false;
                         }
                         Source source;
@@ -117,18 +117,18 @@ namespace sw
                         source._contentHash = Hash::compute( bytes.data(), bytes.size() );
                         source._packIndex   = packIndex;
                         source._pathInPack  = pathInPack;
-                        outListSource.push_back( std::move( source ) );
+                        outSources.push_back( std::move( source ) );
                     }
-                    outListReader.push_back( std::move( reader ) );
+                    outReaders.push_back( std::move( reader ) );
                 }
-                VectorUtil::sort( outListSource, []( const Source& left, const Source& right )
+                VectorUtil::sort( outSources, []( const Source& left, const Source& right )
                 { return left._fullPath < right._fullPath; } );
                 // 정렬한 뒤라 같은 경로는 이웃한다 — 경로마다 맵을 짓지 않고 이웃끼리 견준다.
-                for ( size_t sourceIndex = 1; sourceIndex < outListSource.size(); ++sourceIndex )
+                for ( size_t sourceIndex = 1; sourceIndex < outSources.size(); ++sourceIndex )
                 {
-                    if ( outListSource[sourceIndex]._fullPath == outListSource[sourceIndex - 1]._fullPath )
+                    if ( outSources[sourceIndex]._fullPath == outSources[sourceIndex - 1]._fullPath )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", outListSource[sourceIndex]._fullPath, packsFolder.str() );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", outSources[sourceIndex]._fullPath, packsFolder.str() );
                         return false;
                     }
                 }
@@ -153,15 +153,15 @@ namespace sw
                 return false;
             }
 
-            static vector<PackContentEntry> makeEntries( const vector<Source>& listSource )
+            static vector<PackContentEntry> makeEntries( const vector<Source>& sources )
             {
-                vector<PackContentEntry> listEntry;
-                listEntry.reserve( listSource.size() );
-                for ( const Source& source : listSource )
+                vector<PackContentEntry> entries;
+                entries.reserve( sources.size() );
+                for ( const Source& source : sources )
                 {
-                    listEntry.push_back( PackContentEntry{ source._fullPath, source._contentHash } );
+                    entries.push_back( PackContentEntry{ source._fullPath, source._contentHash } );
                 }
-                return listEntry;
+                return entries;
             }
 
             /**
@@ -206,27 +206,27 @@ namespace sw
              * @brief 바뀐 파일을 새 빌드의 팩에서 하나씩 읽어 전체 경로로 @p packPath 에 스트림으로 씁니다(경로 해시 순). 팩을 열지 못하거나 파일을 읽지 못하거나
              *        쓰지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& listPackPath, const vector<PackReader>& listReader, const vector<Source>& listSource,
+            [[nodiscard]] static bool writeChangedFiles( const PackPatchBuildParams& params, const vector<AbsolutePath>& packPaths, const vector<PackReader>& readers, const vector<Source>& sources,
                                                          const PackDelta& delta, const AbsolutePath& packPath, PackWriteResult& outResult )
             {
                 // 경로 해시는 구분자를 접느라 글을 새로 짓는다 — 비교마다 두 번 구하지 않고 경로마다 한 번만 구해 해시 순으로 세운다.
-                vector<pair<uint64, const string*>> listChangedPath;
-                listChangedPath.reserve( delta._listChangedPath.size() );
-                for ( const string& path : delta._listChangedPath )
+                vector<pair<uint64, const string*>> changedPaths;
+                changedPaths.reserve( delta._changedPaths.size() );
+                for ( const string& path : delta._changedPaths )
                 {
-                    listChangedPath.emplace_back( PackStreamWriter::makePathHash( path ), &path );
+                    changedPaths.emplace_back( PackStreamWriter::makePathHash( path ), &path );
                 }
-                VectorUtil::sort( listChangedPath, []( const pair<uint64, const string*>& left, const pair<uint64, const string*>& right )
+                VectorUtil::sort( changedPaths, []( const pair<uint64, const string*>& left, const pair<uint64, const string*>& right )
                 { return left.first < right.first; } );
                 // 서명하는 패치는 블록 해시 표를 쓰고 색인 요약을 센다 — 서명이 이 요약에 걸린다(팩을 다시 읽지 않는다).
                 PackWriterDesc writerDesc   = params._writerDesc;
                 writerDesc._pDigestProvider = params._signer.has_value() ? &params._signer->getProvider() : nullptr;
                 PackStreamWriter writer;
                 expected<void>   step = writer.open( packPath, writerDesc );
-                for ( size_t index = 0; index < listChangedPath.size() && step.has_value(); ++index )
+                for ( size_t index = 0; index < changedPaths.size() && step.has_value(); ++index )
                 {
-                    const string& changedPath = *listChangedPath[index].second;
-                    const Source* pSource     = VectorUtil::findSortedBy<&Source::_fullPath>( listSource, changedPath ); // `scanPacks` 가 전체 경로 순으로 세웠다
+                    const string& changedPath = *changedPaths[index].second;
+                    const Source* pSource     = VectorUtil::findSortedBy<&Source::_fullPath>( sources, changedPath ); // `scanPacks` 가 전체 경로 순으로 세웠다
                     if ( pSource == nullptr )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsFolder.str() );
@@ -235,9 +235,9 @@ namespace sw
                     const Source& source = *pSource;
                     vector<uint8> bytes;
                     PackFileEntry sourceEntry;
-                    if ( listReader[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
+                    if ( readers[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || readers[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", listPackPath[source._packIndex].str(), source._pathInPack );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", packPaths[source._packIndex].str(), source._pathInPack );
                         return false;
                     }
                     step = writer.append( changedPath, sourceEntry._storage, std::move( bytes ) ); // 저장 방식은 새 빌드의 팩이 정한 그대로
@@ -313,15 +313,15 @@ namespace sw
         return build != "." && build != "..";
     }
 
-    bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outListEntry )
+    bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outEntries )
     {
-        vector<AbsolutePath>                     listPackPath;
-        vector<PackReader>                       listReader;
-        vector<PackPatchBuilderInternal::Source> listSource;
-        outListEntry.clear();
-        if ( PackPatchBuilderInternal::scanPacks( packsFolder, listPackPath, listReader, listSource ) == false )
+        vector<AbsolutePath>                     packPaths;
+        vector<PackReader>                       readers;
+        vector<PackPatchBuilderInternal::Source> sources;
+        outEntries.clear();
+        if ( PackPatchBuilderInternal::scanPacks( packsFolder, packPaths, readers, sources ) == false )
             return false;
-        outListEntry = PackPatchBuilderInternal::makeEntries( listSource );
+        outEntries = PackPatchBuilderInternal::makeEntries( sources );
         return true;
     }
 
@@ -334,9 +334,9 @@ namespace sw
         }
         PackBuildRecord record;
         record._build = string( build );
-        if ( collectBuildEntries( packsFolder, record._listEntry ) == false || PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
+        if ( collectBuildEntries( packsFolder, record._entryList ) == false || PackPatchBuilderInternal::writeRecord( record, recordPath ) == false )
             return false;
-        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild", "Pack build record: build %# lists %# files -> %#", build, record._listEntry.size(), recordPath.str() );
+        SW_LOG_INFO_ID( "PackPatchBuilder.PackBuildRecordBuild", "Pack build record: build %# lists %# files -> %#", build, record._entryList.size(), recordPath.str() );
         return true;
     }
 
@@ -357,18 +357,18 @@ namespace sw
         if ( Internal::readPreviousRecord( params, previous ) == false )
             return false;
 
-        vector<AbsolutePath>     listPackPath;
-        vector<PackReader>       listReader;
-        vector<Internal::Source> listSource;
-        if ( Internal::scanPacks( params._packsFolder, listPackPath, listReader, listSource ) == false )
+        vector<AbsolutePath>     packPaths;
+        vector<PackReader>       readers;
+        vector<Internal::Source> sources;
+        if ( Internal::scanPacks( params._packsFolder, packPaths, readers, sources ) == false )
             return false;
         PackBuildRecord current;
         current._build     = params._newBuild;
-        current._listEntry = Internal::makeEntries( listSource );
+        current._entryList = Internal::makeEntries( sources );
         PackDelta delta;
-        if ( PackDelta::compute( previous._listEntry, current._listEntry, delta ) == false )
+        if ( PackDelta::compute( previous._entryList, current._entryList, delta ) == false )
             return false;
-        if ( delta._listChangedPath.empty() && delta._listRemovedPath.empty() )
+        if ( delta._changedPaths.empty() && delta._removedPaths.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatchBuilder.BuildsSameContentNothing", "Builds '%#' and '%#' have the same content - there is nothing to patch", previous._build, params._newBuild );
             return false;
@@ -378,14 +378,14 @@ namespace sw
         manifest._fromBuild                                   = previous._build;
         manifest._toBuild                                     = params._newBuild;
         manifest._packFileName                                = makePatchPackFileName( params._newBuild );
-        manifest._listRemovedPath                             = delta._listRemovedPath;
+        manifest._removedPaths                                = delta._removedPaths;
         const AbsolutePath                       packPath     = params._outputFolder.join( manifest._packFileName );
         const AbsolutePath                       manifestPath = params._outputFolder.join( makeManifestFileName( params._newBuild ) );
         StringBuilder<constant::buffer::kMax128> recordFileName;
         recordFileName.appendFormat( "%#%#", params._newBuild, PackBuildRecord::kExtension );
         const AbsolutePath recordPath = params._outputFolder.join( recordFileName.view() );
         PackWriteResult    writeResult;
-        if ( Internal::writeChangedFiles( params, listPackPath, listReader, listSource, delta, packPath, writeResult ) == false )
+        if ( Internal::writeChangedFiles( params, packPaths, readers, sources, delta, packPath, writeResult ) == false )
             return false;
         // 팩을 바꿔 끼운 뒤의 실패는 쓴 것을 지운다. 목록 없이 남은 patch_ 팩을 그 폴더째 내보내면 PackManager 가 도메인 팩으로 마운트하려다 Pack.MountDomainMismatch 로 거절한다.
         if ( Internal::signAndWriteLists( params, writeResult, packPath, manifestPath, recordPath, current, manifest ) == false )
@@ -393,7 +393,7 @@ namespace sw
             (void)FileUtil::removeFile( packPath );
             return false;
         }
-        SW_LOG_INFO_ID( "PackPatchBuilder.PackPatchChangedRemoved", "Pack patch %# -> %#: %# changed, %# removed -> %#", previous._build, params._newBuild, delta._listChangedPath.size(), delta._listRemovedPath.size(), packPath.str() );
+        SW_LOG_INFO_ID( "PackPatchBuilder.PackPatchChangedRemoved", "Pack patch %# -> %#: %# changed, %# removed -> %#", previous._build, params._newBuild, delta._changedPaths.size(), delta._removedPaths.size(), packPath.str() );
         return true;
     }
 } // namespace sw

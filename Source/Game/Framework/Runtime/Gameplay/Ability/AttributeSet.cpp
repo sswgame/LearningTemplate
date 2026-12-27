@@ -13,10 +13,10 @@ namespace sw
     }
 
     AttributeSet::AttributeSet()
-        : _mapAttribute{}
-        , _mapRange{}
-        , _listAttributeName{}
-        , _listUndefinedName{}
+        : _attributeMap{}
+        , _rangeMap{}
+        , _attributeNames{}
+        , _undefinedNames{}
         , _pOwningAbilitySystem{ nullptr }
     {
     }
@@ -26,20 +26,20 @@ namespace sw
         if ( name.empty() )
             return;
 
-        const auto [attributeIt, bInserted] = _mapAttribute.try_emplace( name );
+        const auto [attributeIt, bInserted] = _attributeMap.try_emplace( name );
         if ( bInserted )
-            _listAttributeName.push_back( name );
+            _attributeNames.push_back( name );
 
         AttributeData& attribute = attributeIt->second;
         attribute._baseValue     = baseValue;
         attribute._currentValue  = baseValue;
-        VectorUtil::removeSingle( _listUndefinedName, name );
+        VectorUtil::removeSingle( _undefinedNames, name );
     }
 
     void AttributeSet::requireAttribute( const hashed_string& name )
     {
         defineAttribute( name, 0.0f );
-        _listUndefinedName.push_back( name );
+        _undefinedNames.push_back( name );
     }
 
     void AttributeSet::setAttributeRange( const hashed_string& name, float32 minValue, float32 maxValue )
@@ -47,7 +47,7 @@ namespace sw
         if ( name.empty() )
             return;
         SW_ASSERT( minValue <= maxValue ); // 뒤바뀌거나 NaN 인 범위는 호출 쪽 잘못이다. 데이터의 범위는 카탈로그가 먼저 거절한다(AbilitySetAttributeRangeInverted)
-        _mapRange.insert_or_assign( name, AttributeRange{ minValue, maxValue } );
+        _rangeMap.insert_or_assign( name, AttributeRange{ minValue, maxValue } );
     }
 
     bool AttributeSet::hasAttribute( const hashed_string& name ) const
@@ -84,14 +84,14 @@ namespace sw
 
     AttributeData* AttributeSet::findAttributeMutable( const hashed_string& name )
     {
-        const auto mapIter = _mapAttribute.find( name );
-        return mapIter != _mapAttribute.end() ? &mapIter->second : nullptr;
+        const auto mapIter = _attributeMap.find( name );
+        return mapIter != _attributeMap.end() ? &mapIter->second : nullptr;
     }
 
     void AttributeSet::clampToRange( const hashed_string& name, float32& inoutValue ) const
     {
-        const auto mapIter = _mapRange.find( name );
-        if ( mapIter == _mapRange.end() )
+        const auto mapIter = _rangeMap.find( name );
+        if ( mapIter == _rangeMap.end() )
             return;
         inoutValue = MathUtil::clamp( inoutValue, mapIter->second._minValue, mapIter->second._maxValue );
     }

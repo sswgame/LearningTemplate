@@ -1,12 +1,12 @@
 <SpriteClipAsset _atlasPath="guid:752e5a0b2bae004fef68781fb00b1e70" _atlasPixelSize="768,256">
-	<_listFrame>
+	<_frames>
 		<SpriteClipFrame _uvRect="0.0,0.0,0.04166667,0.125" _borderPixels="0,0,0,0" _durationMs="400" />
 		<SpriteClipFrame _uvRect="0.04166667,0.0,0.04166667,0.125" _borderPixels="0,0,0,0" _durationMs="400" />
-	</_listFrame>
-	<_listKey />
-	<_listAnimation>
+	</_frames>
+	<_keys />
+	<_animations>
 		<SpriteClipAnimation _name="idle_Down" _firstFrame="0" _frameCount="2" _loopMode="Loop">
-			<_listNotify />
+			<_notifies />
 		</SpriteClipAnimation>
-	</_listAnimation>
+	</_animations>
 </SpriteClipAsset>

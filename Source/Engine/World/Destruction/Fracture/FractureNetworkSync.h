@@ -70,23 +70,23 @@ namespace sw
          */
         [[nodiscard]] bool queueDriveTarget( const FractureGroupPose& target );
         /** @brief 쌓인 자세 목표를 모두 꺼냅니다. 쌓인 순서 그대로입니다. */
-        void takeDriveTargets( vector<FractureGroupPose>& outListTarget );
+        void takeDriveTargets( vector<FractureGroupPose>& outTargets );
 
         /** @brief 구조 상태 바이트(`DestructionState::writeSnapshot`)와 떨어진 그룹 자세를 스냅샷 바이트로 씁니다. 사라진 그룹은 번호와 사라짐 비트만 씁니다. */
-        static void writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes );
+        static void writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& poses, vector<uint8>& outBytes );
         /**
          * @brief `writeSnapshot` 이 쓴 바이트를 읽습니다. 구조 상태 바이트는 해석하지 않고 그대로 돌려줍니다(그래프에 맞는지는 부르는 쪽이 봅니다).
          * @return 머리의 표 · 판이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 ·
          *         자세가 `kMaxDriveTargets` 개를 넘거나 · 그룹 번호가 오름차순이 아니거나 · 그룹 회전이 단위 사원수가 아니면(`MathUtil::kCoarseEpsilon`) `Invalid` 입니다.
-         *         어느 부분에서 졌는지는 @p outStateBytes 가 말한다: 비었으면 머리 · 상태 바이트, 남았으면 자세다(그때 @p outListPose 는 비운다).
+         *         어느 부분에서 졌는지는 @p outStateBytes 가 말한다: 비었으면 머리 · 상태 바이트, 남았으면 자세다(그때 @p outPoses 는 비운다).
          */
-        [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );
+        [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outPoses );
 
     private:
         mutable mutex                               _driveMutex;
         vector<FractureGroupPose> _listPendingDrive SW_GUARDED_BY( _driveMutex ); ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것, 쌓인 순서).
         /// 그룹 번호 → `_listPendingDrive` 의 자리. 같은 그룹을 찾으려고 쌓인 것을 훑으면 그룹 4096 개의 스냅샷 하나가 800 만 번을 견준다(쌓기마다 선형).
         unordered_map<uint32, uint32> _mapPendingDriveSlot SW_GUARDED_BY( _driveMutex );
-        KeyedRingBuffer<uint64>                            _listRecentHash; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
+        KeyedRingBuffer<uint64>                            _recentHashes; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
     };
 } // namespace sw

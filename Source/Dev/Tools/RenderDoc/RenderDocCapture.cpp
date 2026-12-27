@@ -22,8 +22,8 @@ namespace sw
             /** @brief 캡처 파일 경로 템플릿입니다(RenderDoc 이 `_frame<N>.rdc` 를 붙입니다). 실행 산출물 루트(`ProcessRoots::_output`) 아래다. */
             static string makeCaptureFilePathTemplate() { return ProcessRoots::get()._output.join( "RenderDoc/capture" ).str(); }
 
-            inline static RENDERDOC_API_1_6_0* _s_pAPI = nullptr;
-            inline static atomic<bool>         _s_bTried{ false };
+            inline static RENDERDOC_API_1_6_0* s_pAPI = nullptr;
+            inline static atomic<bool>         s_bTried{ false };
 
             /**
              * @brief RenderDoc 라이브러리를 로드하고 프로세스 끝까지 둡니다(API 포인터가 기댄다). 없으면 빈 뷰입니다.
@@ -35,15 +35,15 @@ namespace sw
                 // 프로젝트가 받아 두는 RenderDoc 폴더(프로젝트 루트 기준)다. `py -3 -m Scripts setup --install` 이 판을 고정해 받는 자리와 같다
                 // (`Config/Environment/SearchPaths.defaults.json` 의 `renderdoc_tools_subdir`). 판을 저장소가 정해 기계마다 같은 RenderDoc 을 쓴다.
                 static constexpr const utf8* kToolsFolder = "Tools/RenderDoc";
-                vector<AbsolutePath>         listFolder{ ProcessRoots::get()._project.join( kToolsFolder ) };
+                vector<AbsolutePath>         folders{ ProcessRoots::get()._project.join( kToolsFolder ) };
                 string                       programFiles;
                 if ( Process::tryReadEnvironmentNonEmpty( "ProgramFiles", programFiles ) )
                 {
                     const optional<AbsolutePath> programFilesPath = AbsolutePath::tryMake( programFiles );
                     if ( programFilesPath.has_value() )
-                        listFolder.push_back( programFilesPath->join( "RenderDoc" ) );
+                        folders.push_back( programFilesPath->join( "RenderDoc" ) );
                 }
-                for ( const AbsolutePath& folder : listFolder )
+                for ( const AbsolutePath& folder : folders )
                 {
                     const AbsolutePath libraryPath = folder.join( libraryName );
                     if ( FileUtil::isRegularFile( libraryPath ) )
@@ -63,7 +63,7 @@ namespace sw
              */
             static pRENDERDOC_GetAPI findGetAPI( bool bLoadIfMissing )
             {
-                // 주입된 RenderDoc 은 참조 없이 빌리지 않는다 - 고정해 API 포인터(`_s_pAPI`)가 사는 동안 내려가지 않게 한다.
+                // 주입된 RenderDoc 은 참조 없이 빌리지 않는다 - 고정해 API 포인터(`s_pAPI`)가 사는 동안 내려가지 않게 한다.
                 const string       libraryName = DynamicLibrary::formatSharedLibraryName( "renderdoc" );
                 DynamicLibraryView renderDoc   = DynamicLibraryView::findLoadedAndPin( libraryName );
                 if ( renderDoc.isValid() == false && bLoadIfMissing )
@@ -71,7 +71,7 @@ namespace sw
                 return reinterpret_cast<pRENDERDOC_GetAPI>( renderDoc.findSymbol( "RENDERDOC_GetAPI" ) ); // 모듈이 없으면 nullptr
             }
 
-            static DevCommandResult runCapture( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runCapture( const vector<string>& /*arguments*/ )
             {
                 if ( RenderDocCapture::isAvailable() == false )
                     return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
@@ -79,7 +79,7 @@ namespace sw
                 return DevCommandReply::ok( "capturing the next frame" );
             }
 
-            static DevCommandResult runUI( const vector<string>& /*listArgument*/ )
+            static DevCommandResult runUI( const vector<string>& /*arguments*/ )
             {
                 if ( RenderDocCapture::launchReplayUI() == false )
                     return DevCommandFailure::make( "RenderDoc replay UI could not be started" );
@@ -94,7 +94,7 @@ namespace sw
 
     void RenderDocCapture::initialize( bool bLoadIfMissing )
     {
-        if ( RenderDocCaptureInternal::_s_bTried.exchange( true ) ) // 첫 호출 하나만 초기화한다
+        if ( RenderDocCaptureInternal::s_bTried.exchange( true ) ) // 첫 호출 하나만 초기화한다
             return;
 
         const pRENDERDOC_GetAPI pfnGetAPI = RenderDocCaptureInternal::findGetAPI( bLoadIfMissing );
@@ -110,33 +110,33 @@ namespace sw
             SW_LOG_WARNING_ID( "RenderDoc.RenderDocLoadedButDid", "RenderDoc is loaded but did not provide API 1.6.0 - captures are unavailable" );
             return;
         }
-        RenderDocCaptureInternal::_s_pAPI = static_cast<RENDERDOC_API_1_6_0*>( pAPI );
-        const string captureTemplate      = RenderDocCaptureInternal::makeCaptureFilePathTemplate();
-        RenderDocCaptureInternal::_s_pAPI->SetCaptureFilePathTemplate( captureTemplate.c_str() );
+        RenderDocCaptureInternal::s_pAPI = static_cast<RENDERDOC_API_1_6_0*>( pAPI );
+        const string captureTemplate     = RenderDocCaptureInternal::makeCaptureFilePathTemplate();
+        RenderDocCaptureInternal::s_pAPI->SetCaptureFilePathTemplate( captureTemplate.c_str() );
         // 화면 글자를 끈다. 캡처하지 않는 프레임의 스크린샷과 픽셀 테스트가 흔들리지 않게 하기 위해서다.
-        RenderDocCaptureInternal::_s_pAPI->MaskOverlayBits( eRENDERDOC_Overlay_None, eRENDERDOC_Overlay_None );
+        RenderDocCaptureInternal::s_pAPI->MaskOverlayBits( eRENDERDOC_Overlay_None, eRENDERDOC_Overlay_None );
         SW_LOG_INFO_ID( "RenderDoc.RenderDocAttachedCapturesGo", "RenderDoc attached - captures go to %#_frame<N>.rdc", captureTemplate );
     }
 
     bool RenderDocCapture::isAvailable()
     {
-        return RenderDocCaptureInternal::_s_pAPI != nullptr;
+        return RenderDocCaptureInternal::s_pAPI != nullptr;
     }
 
     void RenderDocCapture::triggerCapture()
     {
-        if ( RenderDocCaptureInternal::_s_pAPI == nullptr )
+        if ( RenderDocCaptureInternal::s_pAPI == nullptr )
             return;
-        RenderDocCaptureInternal::_s_pAPI->TriggerCapture();
+        RenderDocCaptureInternal::s_pAPI->TriggerCapture();
         SW_LOG_INFO_ID( "RenderDoc.CaptureRequested", "RenderDoc capture requested for the next frame" );
     }
 
     bool RenderDocCapture::launchReplayUI()
     {
-        if ( RenderDocCaptureInternal::_s_pAPI == nullptr )
+        if ( RenderDocCaptureInternal::s_pAPI == nullptr )
             return false;
-        if ( RenderDocCaptureInternal::_s_pAPI->IsTargetControlConnected() != 0 )
-            return RenderDocCaptureInternal::_s_pAPI->ShowReplayUI() != 0;
-        return RenderDocCaptureInternal::_s_pAPI->LaunchReplayUI( 1, nullptr ) != 0;
+        if ( RenderDocCaptureInternal::s_pAPI->IsTargetControlConnected() != 0 )
+            return RenderDocCaptureInternal::s_pAPI->ShowReplayUI() != 0;
+        return RenderDocCaptureInternal::s_pAPI->LaunchReplayUI( 1, nullptr ) != 0;
     }
 } // namespace sw

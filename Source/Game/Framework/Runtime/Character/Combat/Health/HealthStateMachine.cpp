@@ -296,9 +296,9 @@ namespace sw
         enterDead( std::move( instigatorID ) );
     }
 
-    void HealthStateMachine::pollEvents( vector<HealthEvent>& outListEvent )
+    void HealthStateMachine::pollEvents( vector<HealthEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     float32 HealthStateMachine::getHealthRatio() const

@@ -35,7 +35,7 @@ namespace sw
 
             static bool isInsideWall( const HiddenRoleRules& rules, const float2& point )
             {
-                for ( const HiddenRoleWall& wall : rules._listWall )
+                for ( const HiddenRoleWall& wall : rules._walls )
                 {
                     const bool bInX = MathUtil::abs( point._x - wall._center._x ) < wall._half._x;
                     const bool bInY = MathUtil::abs( point._y - wall._center._y ) < wall._half._y;
@@ -54,7 +54,7 @@ namespace sw
                 Ray ray;
                 ray._origin    = float3::fromHorizontal( from );
                 ray._direction = float3{ ( to._x - from._x ) / distance, 0.0f, ( to._y - from._y ) / distance };
-                for ( const HiddenRoleWall& wall : rules._listWall )
+                for ( const HiddenRoleWall& wall : rules._walls )
                 {
                     const float3 boxMin{ wall._center._x - wall._half._x, -1.0f, wall._center._y - wall._half._y };
                     const float3 boxMax{ wall._center._x + wall._half._x, 1.0f, wall._center._y + wall._half._y };
@@ -75,7 +75,7 @@ namespace sw
 
     bool HiddenRoleRound::start( const HiddenRoleRules& rules, HiddenRoleRole preferred, uint32 seed, int32 preferredSeat )
     {
-        const int32 taskCount    = static_cast<int32>( rules._listTaskPosition.size() );
+        const int32 taskCount    = static_cast<int32>( rules._taskPositions.size() );
         const int32 specialCount = rules._impostorCount + ( rules._bSheriff ? 1 : 0 ) + ( rules._bVulture ? 1 : 0 );
         const bool  bTasksFit    = rules._taskPerPlayer <= taskCount && taskCount <= HiddenRolePlayer::kMaxTaskCount;
         const bool  bSeatFits    = 0 <= preferredSeat && preferredSeat < rules._playerCount;
@@ -83,56 +83,56 @@ namespace sw
         if ( bFits == false || specialCount >= rules._playerCount )
             return false;
 
-        _listPlayer.clear();
-        _listPlayer.resize( static_cast<size_t>( rules._playerCount ) );
+        _players.clear();
+        _players.resize( static_cast<size_t>( rules._playerCount ) );
         _random = DeterministicRandom32{ seed };
 
-        vector<HiddenRoleRole> listRole;
+        vector<HiddenRoleRole> roles;
         for ( int32 index = 0; index < rules._impostorCount; ++index )
         {
-            listRole.push_back( HiddenRoleRole::Impostor );
+            roles.push_back( HiddenRoleRole::Impostor );
         }
         if ( rules._bSheriff )
-            listRole.push_back( HiddenRoleRole::Sheriff );
+            roles.push_back( HiddenRoleRole::Sheriff );
         if ( rules._bVulture )
-            listRole.push_back( HiddenRoleRole::Vulture );
-        while ( static_cast<int32>( listRole.size() ) < rules._playerCount )
+            roles.push_back( HiddenRoleRole::Vulture );
+        while ( static_cast<int32>( roles.size() ) < rules._playerCount )
         {
-            listRole.push_back( HiddenRoleRole::Crew );
+            roles.push_back( HiddenRoleRole::Crew );
         }
         for ( int32 index = rules._playerCount - 1; index > 0; --index )
         {
             const int32 other = _random.nextInt( 0, index );
-            std::swap( listRole[static_cast<size_t>( index )], listRole[static_cast<size_t>( other )] );
+            std::swap( roles[static_cast<size_t>( index )], roles[static_cast<size_t>( other )] );
         }
         if ( preferred != HiddenRoleRole::Random )
         {
-            for ( HiddenRoleRole& role : listRole )
+            for ( HiddenRoleRole& role : roles )
             {
                 if ( role != preferred )
                     continue;
-                std::swap( role, listRole[static_cast<size_t>( preferredSeat )] );
+                std::swap( role, roles[static_cast<size_t>( preferredSeat )] );
                 break;
             }
         }
 
         for ( int32 index = 0; index < rules._playerCount; ++index )
         {
-            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
-            player._role             = listRole[static_cast<size_t>( index )];
+            HiddenRolePlayer& player = _players[static_cast<size_t>( index )];
+            player._role             = roles[static_cast<size_t>( index )];
             player._position         = HiddenRoleRoundInternal::computeSeat( rules, index );
             player._emergencyLeft    = rules._emergencyCount;
             player._killTimer.start( rules._killCooldown );
-            vector<int32> listTask;
+            vector<int32> tasks;
             for ( int32 task = 0; task < taskCount; ++task )
             {
-                listTask.push_back( task );
+                tasks.push_back( task );
             }
             for ( int32 count = 0; count < rules._taskPerPlayer; ++count )
             {
-                const int32 picked = _random.nextInt( 0, static_cast<int32>( listTask.size() ) - 1 );
-                player._taskMask |= 1u << listTask[static_cast<size_t>( picked )];
-                listTask.erase( listTask.begin() + picked );
+                const int32 picked = _random.nextInt( 0, static_cast<int32>( tasks.size() ) - 1 );
+                player._taskMask |= 1u << tasks[static_cast<size_t>( picked )];
+                tasks.erase( tasks.begin() + picked );
             }
         }
         _sabotageTimer.start( rules._sabotageCooldown );
@@ -151,7 +151,7 @@ namespace sw
 
     void HiddenRoleRound::update( const HiddenRoleRules& rules, GameSeconds deltaTime, bool bControlLocal )
     {
-        for ( HiddenRolePlayer& player : _listPlayer )
+        for ( HiddenRolePlayer& player : _players )
         {
             (void)player._speakTimer.update( deltaTime );
         }
@@ -170,9 +170,9 @@ namespace sw
         if ( _phase != HiddenRolePhase::Playing )
             return;
         (void)_sabotageTimer.update( deltaTime );
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            (void)_listPlayer[static_cast<size_t>( index )]._killTimer.update( deltaTime );
+            (void)_players[static_cast<size_t>( index )]._killTimer.update( deltaTime );
             const bool bHuman = ( _humanMask & ( 1u << index ) ) != 0;
             const bool bBot   = bHuman == false && ( index != kLocalPlayer || bControlLocal );
             if ( bBot && _bBotsFrozen == false )
@@ -187,13 +187,13 @@ namespace sw
     {
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return;
-        HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         player._position         = computeMove( rules, playerIndex, player._position, direction, deltaTime.count() );
     }
 
     float2 HiddenRoleRound::computeMove( const HiddenRoleRules& rules, int32 playerIndex, const float2& position, const float2& direction, float32 seconds ) const
     {
-        const bool    bGhost = _listPlayer[static_cast<size_t>( playerIndex )]._bAlive == false;
+        const bool    bGhost = _players[static_cast<size_t>( playerIndex )]._bAlive == false;
         const float32 step   = rules._moveSpeed * seconds;
         const float32 limit  = rules._halfExtent;
         // 축마다 따로 옮겨 벽을 따라 미끄러진다. 유령은 벽을 지난다.
@@ -213,12 +213,12 @@ namespace sw
     {
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return false;
-        HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         if ( player._bAlive )
         {
-            for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+            for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
             {
-                HiddenRolePlayer& body = _listPlayer[static_cast<size_t>( index )];
+                HiddenRolePlayer& body = _players[static_cast<size_t>( index )];
                 if ( body._bBody == false )
                     continue;
                 const bool bNear  = float2::getDistance( player._position, body._bodyPosition ) <= rules._interactRange;
@@ -254,12 +254,12 @@ namespace sw
             }
             if ( player._role == HiddenRoleRole::Impostor )
             {
-                const int32 ventCount = static_cast<int32>( rules._listVentPosition.size() );
+                const int32 ventCount = static_cast<int32>( rules._ventPositions.size() );
                 for ( int32 vent = 0; vent < ventCount; ++vent )
                 {
-                    if ( float2::getDistance( player._position, rules._listVentPosition[static_cast<size_t>( vent )] ) > rules._interactRange )
+                    if ( float2::getDistance( player._position, rules._ventPositions[static_cast<size_t>( vent )] ) > rules._interactRange )
                         continue;
-                    player._position = rules._listVentPosition[static_cast<size_t>( ( vent + 1 ) % ventCount )];
+                    player._position = rules._ventPositions[static_cast<size_t>( ( vent + 1 ) % ventCount )];
                     return true;
                 }
             }
@@ -267,11 +267,11 @@ namespace sw
         // 임무는 시민 편만(살아 있든 유령이든) 한다
         if ( HiddenRoleRoundInternal::isCrewSide( player._role ) == false )
             return false;
-        const int32 taskCount = static_cast<int32>( rules._listTaskPosition.size() );
+        const int32 taskCount = static_cast<int32>( rules._taskPositions.size() );
         for ( int32 task = 0; task < taskCount; ++task )
         {
             const bool bOpen = ( player._taskMask & ( 1u << task ) ) != 0 && ( player._doneMask & ( 1u << task ) ) == 0;
-            if ( bOpen == false || float2::getDistance( player._position, rules._listTaskPosition[static_cast<size_t>( task )] ) > rules._interactRange )
+            if ( bOpen == false || float2::getDistance( player._position, rules._taskPositions[static_cast<size_t>( task )] ) > rules._interactRange )
                 continue;
             if ( player._currentTask == task )
                 return true;
@@ -284,10 +284,10 @@ namespace sw
 
     void HiddenRoleRound::updateTask( const HiddenRoleRules& rules, int32 playerIndex, GameSeconds deltaTime )
     {
-        HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         if ( player._currentTask == HiddenRolePlayer::kNoTask )
             return;
-        const float2& site = rules._listTaskPosition[static_cast<size_t>( player._currentTask )];
+        const float2& site = rules._taskPositions[static_cast<size_t>( player._currentTask )];
         if ( float2::getDistance( player._position, site ) > rules._interactRange )
         {
             player._currentTask = HiddenRolePlayer::kNoTask; // 자리를 뜨면 처음부터다
@@ -304,16 +304,16 @@ namespace sw
     {
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return false;
-        HiddenRolePlayer& attacker  = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& attacker  = _players[static_cast<size_t>( playerIndex )];
         const bool        bArmed    = attacker._role == HiddenRoleRole::Impostor || attacker._role == HiddenRoleRole::Sheriff;
         const bool        bCanSwing = attacker._bAlive && attacker._killTimer.isActive() == false;
         if ( bArmed == false || bCanSwing == false )
             return false;
         int32   target  = kNoPlayer;
         float32 nearest = rules._killRange;
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            const HiddenRolePlayer& other          = _listPlayer[static_cast<size_t>( index )];
+            const HiddenRolePlayer& other          = _players[static_cast<size_t>( index )];
             const bool              bPartner       = attacker._role == HiddenRoleRole::Impostor && other._role == HiddenRoleRole::Impostor;
             const bool              bSelfOrPartner = index == playerIndex || bPartner;
             if ( bSelfOrPartner || other._bAlive == false )
@@ -327,20 +327,20 @@ namespace sw
         if ( target == kNoPlayer )
             return false;
         attacker._killTimer.start( rules._killCooldown );
-        const bool bWrongShot = attacker._role == HiddenRoleRole::Sheriff && HiddenRoleRoundInternal::isCrewSide( _listPlayer[static_cast<size_t>( target )]._role );
+        const bool bWrongShot = attacker._role == HiddenRoleRole::Sheriff && HiddenRoleRoundInternal::isCrewSide( _players[static_cast<size_t>( target )]._role );
         // 본 사람은 범인을 알고 소리친다(근접 음성) — 들은 사람도 안다
-        vector<int32> listWitness;
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        vector<int32> witnesses;
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
             const bool bThirdParty = index != playerIndex && index != target;
-            const bool bStanding   = bThirdParty && _listPlayer[static_cast<size_t>( index )]._bAlive;
+            const bool bStanding   = bThirdParty && _players[static_cast<size_t>( index )]._bAlive;
             if ( bStanding && canSee( rules, index, attacker._position ) )
-                listWitness.push_back( index );
+                witnesses.push_back( index );
         }
         downPlayer( rules, target );
-        for ( const int32 witness : listWitness )
+        for ( const int32 witness : witnesses )
         {
-            _listPlayer[static_cast<size_t>( witness )]._suspect = playerIndex;
+            _players[static_cast<size_t>( witness )]._suspect = playerIndex;
             speak( rules, witness );
         }
         if ( bWrongShot )
@@ -352,7 +352,7 @@ namespace sw
     {
         if ( _phase != HiddenRolePhase::Playing || isValidPlayer( playerIndex ) == false )
             return false;
-        const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        const HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         const bool              bReady = _bLightsOut == false && _sabotageTimer.isActive() == false;
         if ( player._role != HiddenRoleRole::Impostor || bReady == false )
             return false;
@@ -366,13 +366,13 @@ namespace sw
     {
         if ( isVotingOpen() == false || isValidPlayer( voterIndex ) == false )
             return false;
-        HiddenRolePlayer& voter    = _listPlayer[static_cast<size_t>( voterIndex )];
-        const bool        bTarget  = target == HiddenRolePlayer::kSkip || ( isValidPlayer( target ) && _listPlayer[static_cast<size_t>( target )]._bAlive );
+        HiddenRolePlayer& voter    = _players[static_cast<size_t>( voterIndex )];
+        const bool        bTarget  = target == HiddenRolePlayer::kSkip || ( isValidPlayer( target ) && _players[static_cast<size_t>( target )]._bAlive );
         const bool        bCanVote = voter._bAlive && voter._vote == HiddenRolePlayer::kNoVote;
         if ( bCanVote == false || bTarget == false )
             return false;
         voter._vote = target;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             if ( player._bAlive && player._vote == HiddenRolePlayer::kNoVote )
                 return true;
@@ -385,16 +385,16 @@ namespace sw
     {
         if ( isValidPlayer( speakerIndex ) == false )
             return;
-        HiddenRolePlayer& speaker = _listPlayer[static_cast<size_t>( speakerIndex )];
+        HiddenRolePlayer& speaker = _players[static_cast<size_t>( speakerIndex )];
         if ( speaker._speakTimer.isActive() )
             return; // 마이크가 계속 잡는 소리는 한 마디다
         speaker._speakTimer.start( rules._speechTime );
         setEvent( HiddenRoleEvent::Spoke, speakerIndex );
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
             if ( canHear( rules, index, speakerIndex ) == false )
                 continue;
-            HiddenRolePlayer& listener = _listPlayer[static_cast<size_t>( index )];
+            HiddenRolePlayer& listener = _players[static_cast<size_t>( index )];
             if ( speaker._suspect >= 0 && speaker._suspect != index )
                 listener._suspect = speaker._suspect;
             listener._calledPosition = speaker._position;
@@ -404,9 +404,9 @@ namespace sw
 
     void HiddenRoleRound::downPlayer( const HiddenRoleRules& rules, int32 playerIndex )
     {
-        if ( isValidPlayer( playerIndex ) == false || _listPlayer[static_cast<size_t>( playerIndex )]._bAlive == false )
+        if ( isValidPlayer( playerIndex ) == false || _players[static_cast<size_t>( playerIndex )]._bAlive == false )
             return;
-        HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         player._bAlive           = false;
         player._bBody            = true;
         player._bodyPosition     = player._position;
@@ -418,14 +418,14 @@ namespace sw
     void HiddenRoleRound::placePlayer( int32 playerIndex, const float2& position )
     {
         if ( isValidPlayer( playerIndex ) )
-            _listPlayer[static_cast<size_t>( playerIndex )]._position = position;
+            _players[static_cast<size_t>( playerIndex )]._position = position;
     }
 
     void HiddenRoleRound::setSuspect( int32 suspect )
     {
-        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _players.size() ); ++index )
         {
-            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            HiddenRolePlayer& player = _players[static_cast<size_t>( index )];
             if ( player._bAlive && index != suspect )
                 player._suspect = suspect;
         }
@@ -435,7 +435,7 @@ namespace sw
     {
         if ( isValidPlayer( viewerIndex ) == false )
             return false;
-        const HiddenRolePlayer& viewer = _listPlayer[static_cast<size_t>( viewerIndex )];
+        const HiddenRolePlayer& viewer = _players[static_cast<size_t>( viewerIndex )];
         if ( viewer._bAlive == false )
             return true;
         // 살인자는 꺼진 조명에도 본다
@@ -449,8 +449,8 @@ namespace sw
         const bool bPair = isValidPlayer( listenerIndex ) && isValidPlayer( speakerIndex );
         if ( bPair == false || listenerIndex == speakerIndex )
             return false;
-        const HiddenRolePlayer& listener = _listPlayer[static_cast<size_t>( listenerIndex )];
-        const HiddenRolePlayer& speaker  = _listPlayer[static_cast<size_t>( speakerIndex )];
+        const HiddenRolePlayer& listener = _players[static_cast<size_t>( listenerIndex )];
+        const HiddenRolePlayer& speaker  = _players[static_cast<size_t>( speakerIndex )];
         if ( speaker._bAlive == false && listener._bAlive )
             return false; // 산 사람은 유령을 못 듣는다
         if ( _phase == HiddenRolePhase::Meeting )
@@ -463,9 +463,9 @@ namespace sw
     int32 HiddenRoleRound::countListeners( const HiddenRoleRules& rules, int32 speakerIndex ) const
     {
         int32 count = 0;
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            if ( _listPlayer[static_cast<size_t>( index )]._bAlive && canHear( rules, index, speakerIndex ) )
+            if ( _players[static_cast<size_t>( index )]._bAlive && canHear( rules, index, speakerIndex ) )
                 ++count;
         }
         return count;
@@ -475,7 +475,7 @@ namespace sw
     {
         if ( isValidPlayer( playerIndex ) == false )
             return nullopt;
-        const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( playerIndex )];
+        const HiddenRolePlayer& player = _players[static_cast<size_t>( playerIndex )];
         for ( int32 task = 0; task < HiddenRolePlayer::kMaxTaskCount; ++task )
         {
             if ( ( player._taskMask & ~player._doneMask & ( 1u << task ) ) != 0 )
@@ -486,9 +486,9 @@ namespace sw
 
     optional<int32> HiddenRoleRound::findLivingOther( HiddenRoleRole role ) const
     {
-        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _players.size() ); ++index )
         {
-            const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            const HiddenRolePlayer& player = _players[static_cast<size_t>( index )];
             if ( player._bAlive && player._role == role )
                 return optional<int32>{ index };
         }
@@ -497,9 +497,9 @@ namespace sw
 
     optional<int32> HiddenRoleRound::findBody() const
     {
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            if ( _listPlayer[static_cast<size_t>( index )]._bBody )
+            if ( _players[static_cast<size_t>( index )]._bBody )
                 return optional<int32>{ index };
         }
         return nullopt;
@@ -508,7 +508,7 @@ namespace sw
     int32 HiddenRoleRound::getAliveCount() const
     {
         int32 count = 0;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             count += player._bAlive ? 1 : 0;
         }
@@ -518,7 +518,7 @@ namespace sw
     int32 HiddenRoleRound::getTaskDoneCount() const
     {
         int32 count = _hiddenTaskDone;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             if ( HiddenRoleRoundInternal::isCrewSide( player._role ) )
                 count += HiddenRoleRoundInternal::countBits( player._doneMask );
@@ -529,7 +529,7 @@ namespace sw
     int32 HiddenRoleRound::getTaskTotalCount() const
     {
         int32 count = _hiddenTaskTotal;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             if ( HiddenRoleRoundInternal::isCrewSide( player._role ) )
                 count += HiddenRoleRoundInternal::countBits( player._taskMask );
@@ -541,8 +541,8 @@ namespace sw
     {
         if ( canHear( rules, listenerIndex, speakerIndex ) == false )
             return 0.0f;
-        const HiddenRolePlayer& listener = _listPlayer[static_cast<size_t>( listenerIndex )];
-        const HiddenRolePlayer& speaker  = _listPlayer[static_cast<size_t>( speakerIndex )];
+        const HiddenRolePlayer& listener = _players[static_cast<size_t>( listenerIndex )];
+        const HiddenRolePlayer& speaker  = _players[static_cast<size_t>( speakerIndex )];
         if ( _phase == HiddenRolePhase::Meeting )
             return 1.0f;
         const float32 distance = float2::getDistance( listener._position, speaker._position );
@@ -556,16 +556,16 @@ namespace sw
         view._eatenCount     = 0;
         if ( _phase == HiddenRolePhase::Finished || isValidPlayer( seat ) == false )
             return view;
-        const HiddenRolePlayer& viewer      = _listPlayer[static_cast<size_t>( seat )];
+        const HiddenRolePlayer& viewer      = _players[static_cast<size_t>( seat )];
         const bool              bImpostor   = viewer._role == HiddenRoleRole::Impostor;
         const bool              bHideUnseen = viewer._bAlive && _phase == HiddenRolePhase::Playing;
         const float2            unseen{ kUnseenCoordinate, kUnseenCoordinate };
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
             if ( index == seat )
                 continue;
-            const HiddenRolePlayer& real   = _listPlayer[static_cast<size_t>( index )];
-            HiddenRolePlayer&       hidden = view._listPlayer[static_cast<size_t>( index )];
+            const HiddenRolePlayer& real   = _players[static_cast<size_t>( index )];
+            HiddenRolePlayer&       hidden = view._players[static_cast<size_t>( index )];
             if ( HiddenRoleRoundInternal::isCrewSide( real._role ) )
             {
                 view._hiddenTaskDone += HiddenRoleRoundInternal::countBits( real._doneMask );
@@ -599,7 +599,7 @@ namespace sw
         {
             const bool bHeard = _event == HiddenRoleEvent::Spoke && canHear( rules, seat, _eventSubject );
             const bool bDown  = _event == HiddenRoleEvent::Downed && isValidPlayer( _eventSubject );
-            const bool bSeen  = bDown && canSee( rules, seat, _listPlayer[static_cast<size_t>( _eventSubject )]._bodyPosition );
+            const bool bSeen  = bDown && canSee( rules, seat, _players[static_cast<size_t>( _eventSubject )]._bodyPosition );
             const bool bKnown = bHeard || bSeen;
             if ( _eventSubject != seat && bKnown == false )
                 view.setEvent( HiddenRoleEvent::None, kNoPlayer );
@@ -614,7 +614,7 @@ namespace sw
     {
         if ( isValidPlayer( seat ) == false )
             return false;
-        const HiddenRoleRole role = _listPlayer[static_cast<size_t>( seat )]._role;
+        const HiddenRoleRole role = _players[static_cast<size_t>( seat )]._role;
         if ( _winner == HiddenRoleWinner::Crew )
             return HiddenRoleRoundInternal::isCrewSide( role );
         if ( _winner == HiddenRoleWinner::Impostor )
@@ -624,13 +624,13 @@ namespace sw
 
     void HiddenRoleRound::walkTo( const HiddenRoleRules& rules, int32 playerIndex, const float2& goal, GameSeconds deltaTime )
     {
-        const HiddenRolePlayer& player   = _listPlayer[static_cast<size_t>( playerIndex )];
+        const HiddenRolePlayer& player   = _players[static_cast<size_t>( playerIndex )];
         float2                  waypoint = goal;
         if ( player._bAlive && HiddenRoleRoundInternal::isClear( rules, player._position, goal ) == false )
         {
             // 벽에 가렸으면 보이는 벽 모서리 가운데 목표까지 가장 짧은 곳을 먼저 간다
             float32 best = MathUtil::kMaxFloat;
-            for ( const HiddenRoleWall& wall : rules._listWall )
+            for ( const HiddenRoleWall& wall : rules._walls )
             {
                 for ( int32 corner = 0; corner < HiddenRoleRoundInternal::kCornerCount; ++corner )
                 {
@@ -657,16 +657,16 @@ namespace sw
 
     void HiddenRoleRound::updateBot( const HiddenRoleRules& rules, int32 playerIndex, GameSeconds deltaTime )
     {
-        HiddenRolePlayer& bot = _listPlayer[static_cast<size_t>( playerIndex )];
+        HiddenRolePlayer& bot = _players[static_cast<size_t>( playerIndex )];
         if ( bot._currentTask != HiddenRolePlayer::kNoTask )
             return; // 임무 중에는 서 있는다
         if ( bot._bAlive )
         {
             const optional<int32> body      = findBody();
             const bool            bReporter = body.has_value() && bot._role != HiddenRoleRole::Impostor;
-            if ( bReporter && canSee( rules, playerIndex, _listPlayer[static_cast<size_t>( *body )]._bodyPosition ) )
+            if ( bReporter && canSee( rules, playerIndex, _players[static_cast<size_t>( *body )]._bodyPosition ) )
             {
-                walkTo( rules, playerIndex, _listPlayer[static_cast<size_t>( *body )]._bodyPosition, deltaTime );
+                walkTo( rules, playerIndex, _players[static_cast<size_t>( *body )]._bodyPosition, deltaTime );
                 (void)interact( rules, playerIndex, false );
                 return;
             }
@@ -674,9 +674,9 @@ namespace sw
             {
                 int32 victim  = kNoPlayer;
                 int32 visible = 0;
-                for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+                for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
                 {
-                    const HiddenRolePlayer& other   = _listPlayer[static_cast<size_t>( index )];
+                    const HiddenRolePlayer& other   = _players[static_cast<size_t>( index )];
                     const bool              bTarget = other._bAlive && other._role != HiddenRoleRole::Impostor;
                     if ( bTarget == false || canSee( rules, playerIndex, other._position ) == false )
                         continue;
@@ -686,17 +686,17 @@ namespace sw
                 // 혼자 있는 사람만 노린다
                 if ( visible == 1 && bot._killTimer.isActive() == false )
                 {
-                    walkTo( rules, playerIndex, _listPlayer[static_cast<size_t>( victim )]._position, deltaTime );
+                    walkTo( rules, playerIndex, _players[static_cast<size_t>( victim )]._position, deltaTime );
                     (void)attack( rules, playerIndex );
                     return;
                 }
                 (void)sabotage( rules, playerIndex );
             }
-            else if ( bot._suspect >= 0 && _listPlayer[static_cast<size_t>( bot._suspect )]._bAlive )
+            else if ( bot._suspect >= 0 && _players[static_cast<size_t>( bot._suspect )]._bAlive )
             {
-                if ( bot._role == HiddenRoleRole::Sheriff && canSee( rules, playerIndex, _listPlayer[static_cast<size_t>( bot._suspect )]._position ) )
+                if ( bot._role == HiddenRoleRole::Sheriff && canSee( rules, playerIndex, _players[static_cast<size_t>( bot._suspect )]._position ) )
                 {
-                    walkTo( rules, playerIndex, _listPlayer[static_cast<size_t>( bot._suspect )]._position, deltaTime );
+                    walkTo( rules, playerIndex, _players[static_cast<size_t>( bot._suspect )]._position, deltaTime );
                     (void)attack( rules, playerIndex );
                     return;
                 }
@@ -726,10 +726,10 @@ namespace sw
                 return;
             }
         }
-        const int32           taskCount = static_cast<int32>( rules._listTaskPosition.size() );
+        const int32           taskCount = static_cast<int32>( rules._taskPositions.size() );
         const optional<int32> nextTask  = findNextTask( playerIndex );
         const int32           task      = nextTask.has_value() ? *nextTask : playerIndex % taskCount; // 할 일이 없으면 임무 자리를 서성인다
-        walkTo( rules, playerIndex, rules._listTaskPosition[static_cast<size_t>( task )], deltaTime );
+        walkTo( rules, playerIndex, rules._taskPositions[static_cast<size_t>( task )], deltaTime );
         (void)interact( rules, playerIndex, false );
     }
 
@@ -740,9 +740,9 @@ namespace sw
         _bLightsOut = false;
         _discussionTimer.start( rules._discussionTime );
         _votingTimer.start( rules._votingTime );
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            HiddenRolePlayer& player = _players[static_cast<size_t>( index )];
             player._vote             = HiddenRolePlayer::kNoVote;
             player._bBody            = false;
             player._bCalled          = false;
@@ -755,25 +755,25 @@ namespace sw
 
     void HiddenRoleRound::castBotVotes( const HiddenRoleRules& rules )
     {
-        vector<int32> listCrew;
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        vector<int32> crews;
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            const HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
+            const HiddenRolePlayer& player = _players[static_cast<size_t>( index )];
             if ( player._bAlive && player._role != HiddenRoleRole::Impostor )
-                listCrew.push_back( index );
+                crews.push_back( index );
         }
-        for ( int32 index = 0; index < static_cast<int32>( _listPlayer.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _players.size() ); ++index )
         {
-            const HiddenRolePlayer& bot = _listPlayer[static_cast<size_t>( index )];
+            const HiddenRolePlayer& bot = _players[static_cast<size_t>( index )];
             if ( isVotingOpen() == false )
                 break; // 앞 표로 회의가 닫혔다
             const bool bPerson = index == kLocalPlayer || ( _humanMask & ( 1u << index ) ) != 0;
             if ( bPerson || bot._bAlive == false )
                 continue;
-            const bool bHasSuspect = isValidPlayer( bot._suspect ) && _listPlayer[static_cast<size_t>( bot._suspect )]._bAlive;
+            const bool bHasSuspect = isValidPlayer( bot._suspect ) && _players[static_cast<size_t>( bot._suspect )]._bAlive;
             int32      target      = bHasSuspect ? bot._suspect : HiddenRolePlayer::kSkip;
-            if ( bot._role == HiddenRoleRole::Impostor && listCrew.empty() == false )
-                target = listCrew[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listCrew.size() ) - 1 ) )];
+            if ( bot._role == HiddenRoleRole::Impostor && crews.empty() == false )
+                target = crews[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( crews.size() ) - 1 ) )];
             (void)vote( rules, index, target );
         }
     }
@@ -781,24 +781,24 @@ namespace sw
     void HiddenRoleRound::closeMeeting( const HiddenRoleRules& rules )
     {
         // 가장 많은 표를 받은 한 사람만 나간다. 건너뛰기가 같거나 많으면, 또는 동점이면 아무도 안 나간다.
-        const int32   playerCount = static_cast<int32>( _listPlayer.size() );
-        vector<int32> listVoteCount;
-        listVoteCount.resize( static_cast<size_t>( playerCount ), 0 );
+        const int32   playerCount = static_cast<int32>( _players.size() );
+        vector<int32> voteCounts;
+        voteCounts.resize( static_cast<size_t>( playerCount ), 0 );
         int32 skipCount = 0;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             if ( player._bAlive == false || player._vote == HiddenRolePlayer::kNoVote )
                 continue;
             if ( player._vote == HiddenRolePlayer::kSkip )
                 ++skipCount;
             else
-                ++listVoteCount[static_cast<size_t>( player._vote )];
+                ++voteCounts[static_cast<size_t>( player._vote )];
         }
         int32 ejected = kNoPlayer;
         int32 top     = skipCount;
         for ( int32 index = 0; index < playerCount; ++index )
         {
-            const int32 count = listVoteCount[static_cast<size_t>( index )];
+            const int32 count = voteCounts[static_cast<size_t>( index )];
             if ( count > top )
             {
                 top     = count;
@@ -812,7 +812,7 @@ namespace sw
         _phase = HiddenRolePhase::Playing;
         _discussionTimer.clear();
         _votingTimer.clear();
-        for ( HiddenRolePlayer& player : _listPlayer )
+        for ( HiddenRolePlayer& player : _players )
         {
             player._killTimer.start( rules._killCooldown );
         }
@@ -821,7 +821,7 @@ namespace sw
             setEvent( HiddenRoleEvent::NobodyEjected, kNoPlayer );
             return;
         }
-        _listPlayer[static_cast<size_t>( ejected )]._bAlive = false; // 추방은 시신을 남기지 않는다
+        _players[static_cast<size_t>( ejected )]._bAlive = false; // 추방은 시신을 남기지 않는다
         setEvent( HiddenRoleEvent::Ejected, ejected );
         decideWinner( rules );
     }
@@ -830,7 +830,7 @@ namespace sw
     {
         int32 impostorCount = 0;
         int32 otherCount    = 0;
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             if ( player._bAlive == false )
                 continue;
@@ -865,7 +865,7 @@ namespace sw
 
     void HiddenRoleRound::validateRead( ValidationContext& context ) const
     {
-        for ( const HiddenRolePlayer& player : _listPlayer )
+        for ( const HiddenRolePlayer& player : _players )
         {
             const bool bSuspect = player._suspect == HiddenRolePlayer::kSkip || isValidPlayer( player._suspect );
             const bool bVote    = player._vote == HiddenRolePlayer::kNoVote || player._vote == HiddenRolePlayer::kSkip || isValidPlayer( player._vote );

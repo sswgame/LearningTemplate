@@ -56,7 +56,7 @@ namespace sw::editor
 
         bool isRunning() const { return _bRunning == SW_TRUE; }
         /** @brief 이번 베이크의 대상 수입니다. */
-        uint32 getTargetCount() const { return static_cast<uint32>( _listObjectID.size() ); }
+        uint32 getTargetCount() const { return static_cast<uint32>( _objectIDs.size() ); }
         /** @brief 지금까지 꺼내 간(굽기 시작했거나 실패한) 대상 수입니다. */
         uint32 getStartedTargetCount() const { return _nextTargetIndex; }
         /**
@@ -119,7 +119,7 @@ namespace sw::editor
         explicit EditorBakeSubsystem( const BakeText& text );
 
         /** @brief 굽을 대상의 오브젝트 id 를 모읍니다. 보통 `collectTargetsOf<TComponent>` 한 줄이다. */
-        virtual void collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const = 0;
+        virtual void collectTargets( GameObjectManager& manager, vector<uint64>& outObjectIDs ) const = 0;
         /** @brief 지금 시작하면 안 되는 이유(정적 문자열)입니다. 시작해도 되면 nullptr 입니다. */
         [[nodiscard]] virtual const utf8* findStartBlocker() const { return nullptr; }
         /** @brief 이번 프레임의 몫을 굽습니다. 남은 대상이 없고 하던 일이 끝났으면 `finish( false )` 를 부른다. */
@@ -129,14 +129,14 @@ namespace sw::editor
 
         /** @brief 선택한 오브젝트 중 TComponent 가 있는 것, 없으면 씬의 모든 TComponent 의 오브젝트 id 입니다(프레임을 넘어 포인터를 들지 않는다). */
         template <class TComponent>
-        static void collectTargetsOf( GameObjectManager& manager, vector<uint64>& outListObjectID );
+        static void collectTargetsOf( GameObjectManager& manager, vector<uint64>& outObjectIDs );
         /** @brief 활성 씬의 오브젝트 @p objectID 의 TComponent 입니다. 사라졌으면 nullptr 입니다. */
         template <class TComponent>
         [[nodiscard]] static TComponent* findTargetOf( uint64 objectID );
 
-        [[nodiscard]] bool hasNextTarget() const { return _nextTargetIndex < _listObjectID.size(); }
+        [[nodiscard]] bool hasNextTarget() const { return _nextTargetIndex < _objectIDs.size(); }
         /** @brief 다음 대상의 오브젝트 id 를 꺼냅니다. `hasNextTarget` 이 true 일 때만 부른다. */
-        [[nodiscard]] uint64 takeNextTarget() { return _listObjectID[_nextTargetIndex++]; }
+        [[nodiscard]] uint64 takeNextTarget() { return _objectIDs[_nextTargetIndex++]; }
         /** @brief 대상 하나를 구워 넘겼습니다. 씬 dirty 는 잠금을 푼 뒤 `finish` 가 표시한다(잠긴 동안의 표시는 잠금을 지나친 편집으로 센다). */
         void recordBakedTarget() { ++_bakedCount; }
         /** @brief 실패를 오류 로그로 남기고 끝 알림에 싣습니다. */
@@ -163,7 +163,7 @@ namespace sw::editor
 
     private:
         BakeText            _text;
-        vector<uint64>      _listObjectID; ///< 굽을 대상의 오브젝트
+        vector<uint64>      _objectIDs; ///< 굽을 대상의 오브젝트
         string              _lastError;
         uint64              _sceneGeneration;            ///< 시작할 때의 씬 세대 — 바뀌면 멈춘다
         uint64              _finishedRunSceneGeneration; ///< `_finishedRunCount` 를 센 씬 세대

@@ -9,7 +9,7 @@
 	<gameObjects>
 		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _localPosition="4,9,-6"
 					                 _localRotation="0.785,0,0"
 					                 _localScale="1,1,1"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
 					                           _localRotation="0.356582,-0.138715,0"
 					                           _localScale="1,1,1"
@@ -39,12 +39,12 @@
 					                           _shadowExtent="10"
 					                           _shadowDistance="30"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
-				<_listComponent>
+				<_components>
 					<MeshComponent _localID="163493842152903304" _localPosition="4,-0.05,3"
 					               _localRotation="0,0,0"
 					               _localScale="16,0.1,14"
@@ -55,12 +55,12 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="4" name="HousingPlot">
 			<GameObject _schemaVersion="0" _name="HousingPlot" _bActive="true">
-				<_listComponent>
+				<_components>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
 					                _localRotation="0,0,0"
 					                _localScale="1,1,1"
@@ -73,7 +73,7 @@
 					                      _ghostBlockedPrefab="guid:82eaf011b81e5bead985714a705638f1">
 						<_settings _plotID="home" _sizeX="8" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="true" />
 					</HousingPlotComponent>
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

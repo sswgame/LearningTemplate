@@ -37,7 +37,7 @@ namespace sw::editor
         void draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPosition, const float2& canvasSize,
                    const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark );
         /** @brief 지난 `draw` 가 낸 명령입니다(Model 이 적용한다). */
-        const vector<EditorGizmoCommand>& getCommands() const { return _listCommand; }
+        const vector<EditorGizmoCommand>& getCommands() const { return _commands; }
 
         /** @brief 기즈모를 끄는 중이면 true 입니다. 호버 강조를 막는 데 씁니다. */
         bool isDragging() const { return _tracker.isTracking(); }
@@ -62,10 +62,10 @@ namespace sw::editor
                                       const float2& canvasSize );
 
     private:
-        vector<EditorGizmoCommand> _listCommand;    ///< 이번 프레임에 낸 명령
-        vector<EditorGizmoTarget>  _listDragTarget; ///< 그룹 드래그의 대상과 그룹 기준 상대 행렬(누른 순간) — 드래그 중간 값
+        vector<EditorGizmoCommand> _commands;    ///< 이번 프레임에 낸 명령
+        vector<EditorGizmoTarget>  _dragTargets; ///< 그룹 드래그의 대상과 그룹 기준 상대 행렬(누른 순간) — 드래그 중간 값
         static constexpr uint32    kGroupMatrixSize = 16;
-        float32                    _arrGroupMatrix[kGroupMatrixSize]; ///< 그룹 기즈모 행렬(ImGuizmo 가 고친다)
+        float32                    _groupMatrices[kGroupMatrixSize]; ///< 그룹 기즈모 행렬(ImGuizmo 가 고친다)
         PROPERTY( Transient )
         int32 _lastDrawFrame; ///< 기즈모를 마지막으로 그린 ImGui 프레임 번호. -1 이면 아직 그린 적이 없다(자체 테스트가 개발 구성 칸으로 읽는다)
         PROPERTY( Transient )

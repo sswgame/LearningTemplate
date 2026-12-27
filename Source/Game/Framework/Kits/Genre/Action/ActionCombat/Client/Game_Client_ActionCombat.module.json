@@ -2,7 +2,7 @@
     "_name": "Game_Client_ActionCombat",
     "_type": "Kit",
     "_description": "액션 컴뱃 키트(클라이언트) — 입력 맵 액션을 디렉터 입력 명령으로 바꾸고 룸 · 플레이어 · HP 바를 그린다(뷰 · 입력 · HUD). 규칙 · 디렉터는 Game_ActionCombat",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_ActionCombat"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

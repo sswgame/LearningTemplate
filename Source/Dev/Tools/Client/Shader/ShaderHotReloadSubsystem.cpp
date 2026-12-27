@@ -64,15 +64,15 @@ namespace sw
         _bReady = SW_FALSE;
     }
 
-    void ShaderHotReloadSubsystem::discardShaders( const vector<string>& listSourceFolder )
+    void ShaderHotReloadSubsystem::discardShaders( const vector<string>& sourceFolders )
     {
         engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
-        notifyRenderers( listSourceFolder, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
+        notifyRenderers( sourceFolders, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
     }
 
-    void ShaderHotReloadSubsystem::onShaderRecompiled( const vector<string>& listShaderPath )
+    void ShaderHotReloadSubsystem::onShaderRecompiled( const vector<string>& shaderPaths )
     {
-        notifyRenderers( listShaderPath, true );
+        notifyRenderers( shaderPaths, true );
     }
 
     Subscription ShaderHotReloadSubsystem::subscribeRendererReload( RendererReloadDelegate onReload )
@@ -87,7 +87,7 @@ namespace sw
             _shaderRecompiler->reportPipelineKept( desc, label );
     }
 
-    void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious )
+    void ShaderHotReloadSubsystem::notifyRenderers( const vector<string>& shaderPaths, bool bKeepsPrevious )
     {
         FrameRenderer* const           pFrameRenderer      = &_frameRendererSubsystem.getFrameRenderer();
         OffscreenSceneRenderers* const pOffscreenRenderers = &_frameRendererSubsystem.getOffscreenRenderers();
@@ -97,36 +97,36 @@ namespace sw
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
-            pFrameRenderer->onShaderRecompiled( listShaderPath );
+            pFrameRenderer->onShaderRecompiled( shaderPaths );
             if ( bKeepsPrevious == false )
                 pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( listShaderPath );
-            _pRendererReload->broadcast( listShaderPath );
+            pOffscreenRenderers->onShaderRecompiled( shaderPaths );
+            _pRendererReload->broadcast( shaderPaths );
             return;
         }
         // 목록 · 구독 목록 · 깃발은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태 하나로 붙잡는다.
         struct ReloadNotification
         {
-            vector<string>                   _listShaderPath;
+            vector<string>                   _shaderPaths;
             shared_ptr<RendererReloadSignal> _pRendererReload;
             bool                             _bKeepsPrevious{ true };
         };
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pNotification = sw::make_shared<const ReloadNotification>( ReloadNotification{ listShaderPath, _pRendererReload, bKeepsPrevious } )]( IRHIDevice& )
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pNotification = sw::make_shared<const ReloadNotification>( ReloadNotification{ shaderPaths, _pRendererReload, bKeepsPrevious } )]( IRHIDevice& )
         {
-            pFrameRenderer->onShaderRecompiled( pNotification->_listShaderPath );
+            pFrameRenderer->onShaderRecompiled( pNotification->_shaderPaths );
             if ( pNotification->_bKeepsPrevious == false )
                 pFrameRenderer->releaseMaterialPSOVariants();
-            pOffscreenRenderers->onShaderRecompiled( pNotification->_listShaderPath );
+            pOffscreenRenderers->onShaderRecompiled( pNotification->_shaderPaths );
             // 주 렌더러가 레이아웃 · PSO 를 고친 뒤다 — 제 PSO 를 든 렌더러(에디터 UI)가 새 바이트코드로 다시 만든다.
-            pNotification->_pRendererReload->broadcast( pNotification->_listShaderPath );
+            pNotification->_pRendererReload->broadcast( pNotification->_shaderPaths );
         } ) );
     }
 
     span<const utf8* const> ShaderHotReloadSubsystem::getSubsystemDependencies() const
     {
         // 셰이더 캐시 뒤에 서야 캐시보다 먼저 사라져 다시 컴파일 창 등록을 놓는다.
-        static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemHostMask ShaderHotReloadSubsystem::getSubsystemHost() const

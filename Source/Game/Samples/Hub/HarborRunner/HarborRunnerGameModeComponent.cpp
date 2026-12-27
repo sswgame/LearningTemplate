@@ -57,7 +57,7 @@ namespace sw
         , _pLawCatalog{}
         , _pLaw{}
         , _respawn{}
-        , _listWitness{}
+        , _witnesses{}
         , _hudViewModel{}
     {
     }
@@ -67,13 +67,13 @@ namespace sw
     const HarborMissionType* HarborRunnerGameModeComponent::findMissionType( const hashed_string& type )
     {
         // 목표 종류의 표다. 새 종류는 여기 한 줄이고, 걸기 · 판정 함수가 그 종류의 구현이다.
-        static constexpr HarborMissionType kArrType[] = {
+        static constexpr HarborMissionType kTypes[] = {
             {"Drive", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateDrive},
             {"Reach", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateReach},
             { "Tail",    &HarborRunnerGameModeComponent::armTail,  &HarborRunnerGameModeComponent::evaluateTail},
             {"Evade",   &HarborRunnerGameModeComponent::armEvade, &HarborRunnerGameModeComponent::evaluateEvade},
         };
-        for ( const HarborMissionType& row : kArrType )
+        for ( const HarborMissionType& row : kTypes )
         {
             if ( hashed_string::isSameNameText( type.view(), row._pType ) )
                 return &row;
@@ -116,7 +116,7 @@ namespace sw
         retry._type    = RespawnPolicyType::LastCheckpoint;
         retry._maxUses = _retryLimit;
         RespawnRules rules;
-        rules._listPolicy.push_back( retry );
+        rules._policies.push_back( retry );
         rules._delay = _retryDelay;
         return rules;
     }
@@ -194,8 +194,8 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || _lawRegion.empty() )
             return;
-        LawWitnessComponent::collect( *pManager, _listWitness );
-        _pLaw->updateSeenByLaw( _lawRegion, senses._position, _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
+        LawWitnessComponent::collect( *pManager, _witnesses );
+        _pLaw->updateSeenByLaw( _lawRegion, senses._position, _witnesses, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
         _pLaw->update( frameTime );
         // 수배가 풀리거나 지워지면 추적 단계가 없다 — 0 명을 보내 초소가 모두 거두게 한다.
         const LawPursuitDef* const pPursuit    = _pLaw->findPursuit( _lawRegion );
@@ -235,7 +235,7 @@ namespace sw
             armStage( log, *pStage, senses );
             return; // 건 걸음에는 판정하지 않는다 — 걸기가 바꾼 법 · 걷는 이는 다음 걸음에 보인다
         }
-        for ( const QuestObjective& objective : pStage->_listObjective )
+        for ( const QuestObjective& objective : pStage->_objectives )
         {
             const HarborMissionType* const pType = findMissionType( objective._type );
             if ( pType == nullptr || log.isObjectiveOpen( _questID, objective._type, objective.getTargetName() ) == false )
@@ -261,7 +261,7 @@ namespace sw
         checkpoint._order     = static_cast<int32>( _checkpoints.getActivated().size() );
         checkpoint._bReusable = true;
         (void)_checkpoints.activate( checkpoint, senses._absolutePosition, senses._yaw ); // 다시 걸 때의 `AlreadyCurrent` 도 정상이다
-        for ( const QuestObjective& objective : stage._listObjective )
+        for ( const QuestObjective& objective : stage._objectives )
         {
             const HarborMissionType* const pType = findMissionType( objective._type );
             if ( pType == nullptr || ( this->*pType->_arm )( objective ) )
@@ -364,7 +364,7 @@ namespace sw
     {
         // 이번 걸음의 목격 후보(`updateLaw`) 가운데 가장 가까운 보안관이다. 초소에 돌아가 꺼진 추적자는 후보에 없다.
         optional<float32> lawmanDistance;
-        for ( const LawWitness& witness : _listWitness )
+        for ( const LawWitness& witness : _witnesses )
         {
             if ( witness._bLawman == SW_FALSE )
                 continue;

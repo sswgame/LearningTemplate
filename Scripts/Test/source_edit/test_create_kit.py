@@ -142,10 +142,10 @@ class NewKitTest(unittest.TestCase):
 
     def test_manifests_name_the_kit_and_its_editor_extension(self) -> None:
         kit = json.loads(self._files["Game_ZzFishing.module.json"])
-        self.assertEqual((kit["_type"], kit["_listTarget"]), ("Kit", ["Client", "Server"]))
+        self.assertEqual((kit["_type"], kit["_targets"]), ("Kit", ["Client", "Server"]))
         extension = json.loads(self._files["Editor/Game_EditorPlugin_ZzFishing.module.json"])
-        self.assertEqual(extension["_listConfiguration"], ["Dev"])
-        self.assertEqual([row["_name"] for row in extension["_listDependency"]], ["EditorModule", "Game_ZzFishing"])
+        self.assertEqual(extension["_configurations"], ["Dev"])
+        self.assertEqual([row["_name"] for row in extension["_dependencies"]], ["EditorModule", "Game_ZzFishing"])
         self.assertEqual([relative for relative in self._files if relative.endswith("CMakeLists.txt")], [])   # 타깃은 매니페스트로 만든다(`sw_add_modules_of_kind`)
 
     def test_includes_inside_the_kit_point_at_written_files(self) -> None:
@@ -213,9 +213,9 @@ class NewKitTest(unittest.TestCase):
             self.assertIsNone(find_genre_base_module(root, "ActionBase", "Genre/Action"))   # 바탕 키트는 자신에게 기대지 않는다
             self.assertIsNone(find_genre_base_module(root, "ZzParty", "Genre/Casual"))      # 바탕 키트가 없는 장르
             self.assertIsNone(find_genre_base_module(root, "ZzFishing", "Feature/World"))   # 기능 키트는 장르 바탕을 보지 않는다
-        list_name = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_listDependency"]]
+        list_name = [row["_name"] for row in json.loads(make_files("ZzDuel", "Genre/Action", "Game_ActionBase")["Game_ZzDuel.module.json"])["_dependencies"]]
         self.assertEqual(list_name, ["GameFramework", "Game_ActionBase"])
-        self.assertEqual([row["_name"] for row in json.loads(self._files["Game_ZzFishing.module.json"])["_listDependency"]], ["GameFramework"])
+        self.assertEqual([row["_name"] for row in json.loads(self._files["Game_ZzFishing.module.json"])["_dependencies"]], ["GameFramework"])
 
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -257,9 +257,9 @@ class NewOnlineKitTest(unittest.TestCase):
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
         shared = json.loads(self._files[f"Runtime/Game_{NAME}.module.json"])
         server = json.loads(self._files[f"Server/Game_Server_{NAME}.module.json"])
-        self.assertEqual((shared["_name"], shared["_type"], shared["_listTarget"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
-        self.assertEqual((server["_name"], server["_type"], server["_listTarget"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
-        self.assertEqual([row["_name"] for row in server["_listDependency"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
+        self.assertEqual((shared["_name"], shared["_type"], shared["_targets"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
+        self.assertEqual((server["_name"], server["_type"], server["_targets"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
+        self.assertEqual([row["_name"] for row in server["_dependencies"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),

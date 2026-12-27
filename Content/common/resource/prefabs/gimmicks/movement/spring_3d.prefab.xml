@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="Spring3D">
 	<GameObject _schemaVersion="0" _name="Spring3D" _bActive="true">
-		<_listComponent>
+		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="0.5,0.25,0.5"
 					                    _radius="0.5"
@@ -28,10 +28,10 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
@@ -47,6 +47,6 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
 			<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

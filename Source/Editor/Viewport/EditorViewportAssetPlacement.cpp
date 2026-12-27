@@ -127,17 +127,17 @@ namespace sw::editor
         const ImU32        markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
         constexpr EditorPx kMarkerLineWidth{ 2.0f };
         const float32      lineWidth = kMarkerLineWidth.toScreen();
-        ImVec2             arrRing[Internal::kGhostRingSegments];
+        ImVec2             rings[Internal::kGhostRingSegments];
         uint32             ringCount = 0;
         for ( uint32 index = 0; index < Internal::kGhostRingSegments; ++index )
         {
             const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( Internal::kGhostRingSegments );
             const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * Internal::kGhostRingRadius;
-            if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPosition, canvasSize, arrRing[ringCount] ) )
+            if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPosition, canvasSize, rings[ringCount] ) )
                 ++ringCount;
         }
         if ( ringCount == Internal::kGhostRingSegments )
-            pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
+            pDrawList->AddPolyline( rings, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
         ImVec2 base{};
         ImVec2 tip{};
         if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )

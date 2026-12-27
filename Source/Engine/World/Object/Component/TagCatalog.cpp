@@ -18,19 +18,19 @@
 namespace sw
 {
     TagCatalog::TagCatalog()
-        : _listRow{}
+        : _rows{}
     {
     }
 
     bool TagCatalog::loadFromAsset( const AssetID& assetID )
     {
-        _listRow.clear();
+        _rows.clear();
         return XMLReadUtil::loadAssetDocument( assetID, "Tags", *this, &TagCatalog::readRoot );
     }
 
     bool TagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        _listRow.clear();
+        _rows.clear();
         return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Tags", *this, &TagCatalog::readRoot );
     }
 
@@ -38,13 +38,13 @@ namespace sw
     {
         readChildren( root, kNoParent, context );
         if ( context.hasError() )
-            _listRow.clear();
+            _rows.clear();
         return context.hasError() == false;
     }
 
     void TagCatalog::readChildren( const XMLNode& node, uint32 parentIndex, ValidationContext& context )
     {
-        const size_t firstSibling = _listRow.size();
+        const size_t firstSibling = _rows.size();
         for ( const XMLNode child : node.children() )
         {
             if ( child.isNamed( "Tag" ) == false )
@@ -61,37 +61,37 @@ namespace sw
                 continue;
             }
             bool bDuplicate = false;
-            for ( size_t index = firstSibling; index < _listRow.size(); ++index )
+            for ( size_t index = firstSibling; index < _rows.size(); ++index )
             {
-                bDuplicate = bDuplicate || ( _listRow[index]._parentIndex == parentIndex && StringUtil::equals( string_view( _listRow[index]._name ), string_view( params._name ), TextCase::IgnoreCase ) );
+                bDuplicate = bDuplicate || ( _rows[index]._parentIndex == parentIndex && StringUtil::equals( string_view( _rows[index]._name ), string_view( params._name ), TextCase::IgnoreCase ) );
             }
             if ( bDuplicate )
             {
                 context.addError( "TagCatalog.NameDuplicate", "<Tag name=\"%#\"> is listed twice under the same parent", params._name.c_str() );
                 continue;
             }
-            const uint32 rowIndex = static_cast<uint32>( _listRow.size() );
-            _listRow.push_back( Row{ parentIndex, std::move( params._name ) } );
+            const uint32 rowIndex = static_cast<uint32>( _rows.size() );
+            _rows.push_back( Row{ parentIndex, std::move( params._name ) } );
             readChildren( child, rowIndex, context );
         }
     }
 
-    bool TagCatalog::declareAll( string_view sourceName, vector<TagID>* pOutListAdded ) const
+    bool TagCatalog::declareAll( string_view sourceName, vector<TagID>* pOutAddedList ) const
     {
-        vector<TagID> listDeclared;
-        listDeclared.reserve( _listRow.size() );
-        for ( const Row& row : _listRow )
+        vector<TagID> declaredList;
+        declaredList.reserve( _rows.size() );
+        for ( const Row& row : _rows )
         {
-            const TagID                               parent   = row._parentIndex == kNoParent ? TagID{} : listDeclared[row._parentIndex];
+            const TagID                               parent   = row._parentIndex == kNoParent ? TagID{} : declaredList[row._parentIndex];
             const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( parent, row._name );
             if ( declared.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TagCatalog.DeclareFailed", "%#: tag '%#' could not be declared: %#", sourceName, row._name, declared.error() );
                 return false;
             }
-            if ( pOutListAdded != nullptr && declared->_bAdded )
-                pOutListAdded->push_back( declared->_name );
-            listDeclared.push_back( declared->_name );
+            if ( pOutAddedList != nullptr && declared->_bAdded )
+                pOutAddedList->push_back( declared->_name );
+            declaredList.push_back( declared->_name );
         }
         return true;
     }

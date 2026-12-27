@@ -26,11 +26,11 @@ SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )
 {
     ContentRuleDef blood;
     blood._maxValue = 2;
-    blood._listAgeLimit.resize( 2 );
-    blood._listAgeLimit[0]._belowAge = 18;
-    blood._listAgeLimit[0]._maxValue = 1;
-    blood._listAgeLimit[1]._belowAge = 12;
-    blood._listAgeLimit[1]._maxValue = 0;
+    blood._ageLimits.resize( 2 );
+    blood._ageLimits[0]._belowAge = 18;
+    blood._ageLimits[0]._maxValue = 1;
+    blood._ageLimits[1]._belowAge = 12;
+    blood._ageLimits[1]._maxValue = 0;
     SW_EXPECT_EQUAL( 2, blood.limitValue( 9, 18 ) );
     SW_EXPECT_EQUAL( 1, blood.limitValue( 2, 15 ) );
     SW_EXPECT_EQUAL( 0, blood.limitValue( 2, 11 ) );
@@ -41,7 +41,7 @@ SW_TEST_CASE( ContentRulesTest, AgeLimitsLowerTheValue )
 SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
 {
     ContentRuleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2" listChoice="Off, Reduced, Full"><AgeLimit belowAge="18" maxValue="1"/></Rule><Policy defaultRegion="kr" parentalLimitLow="12"/></ContentRuleCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2" choiceList="Off, Reduced, Full"><AgeLimit belowAge="18" maxValue="1"/></Rule><Policy defaultRegion="kr" parentalLimitLow="12"/></ContentRuleCatalog>)", "test" ) );
     const ContentRuleDef* const pBlood = catalog.find( hashed_string( "content.blood" ) );
     SW_REQUIRE_TRUE( pBlood != nullptr );
     SW_EXPECT_EQUAL( 1, pBlood->limitValue( 2, 15 ) );
@@ -98,18 +98,18 @@ SW_TEST_CASE( ContentRulesTest, RatingCatalogComesFromGameSettings )
 /** @brief [ContentRulesTest] 허용 나이는 지역 등급 · 확인한 나이 · 보호자 상한 가운데 가장 작고, 모르는 지역은 가장 낮은 등급이다 */
 SW_TEST_CASE( ContentRulesTest, AllowedAgeIsTheStrictest )
 {
-    vector<ContentRegionRating> listRating;
-    listRating.resize( 2 );
-    listRating[0]._region = hashed_string( "kr" );
-    listRating[0]._age    = 15;
-    listRating[1]._region = hashed_string( "us" );
-    listRating[1]._age    = 17;
+    vector<ContentRegionRating> ratings;
+    ratings.resize( 2 );
+    ratings[0]._region = hashed_string( "kr" );
+    ratings[0]._age    = 15;
+    ratings[1]._region = hashed_string( "us" );
+    ratings[1]._age    = 17;
     constexpr int32 kNone = ContentRegionRating::kUnknownAge;
 
-    SW_EXPECT_EQUAL( 17, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "us" ), kNone, kNone ) );
-    SW_EXPECT_EQUAL( 15, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "jp" ), kNone, kNone ) );
-    SW_EXPECT_EQUAL( 13, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "us" ), 13, kNone ) );
-    SW_EXPECT_EQUAL( 12, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "us" ), 30, 12 ) );
+    SW_EXPECT_EQUAL( 17, ContentRegionRating::computeAllowedAge( ratings, hashed_string( "us" ), kNone, kNone ) );
+    SW_EXPECT_EQUAL( 15, ContentRegionRating::computeAllowedAge( ratings, hashed_string( "jp" ), kNone, kNone ) );
+    SW_EXPECT_EQUAL( 13, ContentRegionRating::computeAllowedAge( ratings, hashed_string( "us" ), 13, kNone ) );
+    SW_EXPECT_EQUAL( 12, ContentRegionRating::computeAllowedAge( ratings, hashed_string( "us" ), 30, 12 ) );
     SW_EXPECT_EQUAL( MathUtil::kMaxInt32, ContentRegionRating::computeAllowedAge( {}, hashed_string( "kr" ), kNone, kNone ) );
 }
 
@@ -125,18 +125,18 @@ SW_TEST_CASE( ContentRulesTest, AgeAndBand )
     SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2027, 1, today ) );
     SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2000, 13, today ) );
 
-    vector<ContentAgeBand> listBand;
-    listBand.resize( 3 );
-    listBand[0]._minAge = 0;
-    listBand[1]._minAge = 7;
-    listBand[2]._minAge = 19;
-    SW_EXPECT_EQUAL( 7, ContentAgeProfile::findBand( listBand, 11 ) );
-    SW_EXPECT_EQUAL( 19, ContentAgeProfile::findBand( listBand, 40 ) );
+    vector<ContentAgeBand> bands;
+    bands.resize( 3 );
+    bands[0]._minAge = 0;
+    bands[1]._minAge = 7;
+    bands[2]._minAge = 19;
+    SW_EXPECT_EQUAL( 7, ContentAgeProfile::findBand( bands, 11 ) );
+    SW_EXPECT_EQUAL( 19, ContentAgeProfile::findBand( bands, 40 ) );
 
     ContentAgeProfile profile;
-    SW_EXPECT_TRUE( profile.submitBirthDate( 2015, 1, today, listBand ) );
+    SW_EXPECT_TRUE( profile.submitBirthDate( 2015, 1, today, bands ) );
     SW_EXPECT_EQUAL( 7, profile.getPlayerAge() );
-    SW_EXPECT_TRUE( profile.submitBirthDate( 1990, 1, today, listBand ) == false ); // 한 번만 답한다
+    SW_EXPECT_TRUE( profile.submitBirthDate( 1990, 1, today, bands ) == false ); // 한 번만 답한다
 }
 
 /** @brief [ContentRulesTest] PIN 은 자리수가 맞아야 만들고, 정책 횟수만큼 틀리면 잠기며, 아동 구간에서 만든 PIN 은 신뢰하지 않는다. 기록은 글로 오간다 */
@@ -180,21 +180,21 @@ SW_TEST_CASE( ContentRulesTest, PinAndRecord )
 /** @brief [ContentRulesTest] 가릴 말은 글자마다 `*` 가 되고, ASCII 낱말은 다른 낱말 속에서는 남으며, 한국어는 조사가 붙어도 가린다 */
 SW_TEST_CASE( ContentRulesTest, MaskWords )
 {
-    vector<ContentProfanityWord> listWord;
-    listWord.resize( 2 );
-    listWord[0]._word = "hell";
-    listWord[1]._word = "젠장";
+    vector<ContentProfanityWord> words;
+    words.resize( 2 );
+    words[0]._word = "hell";
+    words[1]._word = "젠장";
 
     string text{ "Hello, HELL!" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( text, listWord ) );
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( text, words ) );
     SW_EXPECT_TRUE( text == "Hello, ****!" );
 
     string korean{ "젠장맞을 등불" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( korean, listWord ) );
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( korean, words ) );
     SW_EXPECT_TRUE( korean == "**맞을 등불" );
 
     string clean{ "shell" };
-    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( clean, listWord ) == false );
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( clean, words ) == false );
     SW_EXPECT_TRUE( clean == "shell" );
 }
 

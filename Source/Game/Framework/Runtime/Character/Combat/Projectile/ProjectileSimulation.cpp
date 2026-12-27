@@ -65,7 +65,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
             }
 
-            static void pushEvent( vector<ProjectileEvent>& outListEvent, const ProjectileState& projectile, const ProjectileHit& hit, ProjectileEvent::Type type,
+            static void pushEvent( vector<ProjectileEvent>& outEvents, const ProjectileState& projectile, const ProjectileHit& hit, ProjectileEvent::Type type,
                                    const SurfaceReactionDef* pReaction = nullptr )
             {
                 ProjectileEvent event;
@@ -74,20 +74,20 @@ namespace sw
                 event._pReaction  = pReaction;
                 event._result     = pReaction != nullptr ? pReaction->_result : SurfaceProjectileResult::Default;
                 event._type       = type;
-                outListEvent.push_back( event );
+                outEvents.push_back( event );
             }
 
             /** @brief 탄을 끝내고 `Expired` 를 냅니다. */
-            static void expire( ProjectileState& projectile, vector<ProjectileEvent>& outListEvent )
+            static void expire( ProjectileState& projectile, vector<ProjectileEvent>& outEvents )
             {
                 projectile._bAlive = SW_FALSE;
                 ProjectileHit none;
                 none._position = projectile._position;
-                pushEvent( outListEvent, projectile, none, ProjectileEvent::Type::Expired );
+                pushEvent( outEvents, projectile, none, ProjectileEvent::Type::Expired );
             }
 
             /** @brief 박힌 탄의 걸음입니다. 맞은 물체를 따라가고, 시간이 다하거나 물체가 없어지면 끝납니다. */
-            static void stepStuck( ProjectileState& projectile, float32 deltaTime, const IProjectileWorld& world, vector<ProjectileEvent>& outListEvent )
+            static void stepStuck( ProjectileState& projectile, float32 deltaTime, const IProjectileWorld& world, vector<ProjectileEvent>& outEvents )
             {
                 projectile._stuckAge += deltaTime;
                 const bool bTimed  = projectile._stuckLifetime > Duration::zero();
@@ -96,7 +96,7 @@ namespace sw
                 const bool bAnchorLost = projectile._stuckObject != 0 && world.tryGetAnchorTransform( projectile._stuckObject, anchor ) == false;
                 if ( bTimeUp || bAnchorLost )
                 {
-                    expire( projectile, outListEvent );
+                    expire( projectile, outEvents );
                     return;
                 }
                 if ( projectile._stuckObject != 0 )
@@ -141,19 +141,19 @@ namespace sw
             }
 
             /** @brief 탄 하나를 한 걸음 진행합니다. */
-            static void stepOne( ProjectileState& projectile, float32 deltaTime, const float3& planeNormal, const IProjectileWorld& world, vector<ProjectileEvent>& outListEvent )
+            static void stepOne( ProjectileState& projectile, float32 deltaTime, const float3& planeNormal, const IProjectileWorld& world, vector<ProjectileEvent>& outEvents )
             {
                 projectile._previousPosition = projectile._position;
                 if ( projectile._bStuck == SW_TRUE )
                 {
-                    stepStuck( projectile, deltaTime, world, outListEvent );
+                    stepStuck( projectile, deltaTime, world, outEvents );
                     return;
                 }
                 projectile._age += deltaTime;
                 // float32 누적기와 견주는 자리는 여기 하나다(같은 바이트면 같은 걸음에 끝난다).
                 if ( projectile._lifetime > Duration::zero() && projectile._age >= projectile._lifetime.toSecondsFloat32() )
                 {
-                    expire( projectile, outListEvent );
+                    expire( projectile, outEvents );
                     return;
                 }
 
@@ -211,7 +211,7 @@ namespace sw
                         const float3 direction = projectile._velocity.normalized();
                         projectile._position   = hit._position + direction * kBounceLift;
                         if ( pReaction != nullptr )
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
+                            pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                         if ( ( to - projectile._position ).dot( direction ) <= 0.0f || ++surfaceHits >= kMaxSurfaceHits )
                             return;
                         hit = ProjectileHit{};
@@ -222,7 +222,7 @@ namespace sw
                     if ( bAtStart && result == SurfaceProjectileResult::Pierce )
                     {
                         projectile._bAlive = SW_FALSE;
-                        pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit );
+                        pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit );
                         return;
                     }
                     switch ( result )
@@ -240,14 +240,14 @@ namespace sw
                                 projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * projectile._restitution, planeNormal );
                                 projectile._position = hit._position + hit._normal * kBounceLift;
                                 projectile.clearHits();
-                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
+                                pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
                                 return;
                             }
                             if ( hit._type == ProjectileHitType::Target && projectile._pierceLeft > 0 )
                             {
                                 --projectile._pierceLeft;
                                 projectile.rememberHit( hit._other );
-                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
+                                pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                                 hit = ProjectileHit{}; // 다음 답이 채우지 않은 칸(법선)을 이 답에서 물려받지 않는다
                                 continue;
                             }
@@ -265,7 +265,7 @@ namespace sw
                         case SurfaceProjectileResult::Stick:
                         {
                             stick( projectile, hit, *pReaction, world );
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
+                            pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                             return;
                         }
                         case SurfaceProjectileResult::Bounce:
@@ -278,7 +278,7 @@ namespace sw
                             projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * ( projectile._restitution * pReaction->_speedScale ), planeNormal );
                             projectile._position = hit._position + hit._normal * kBounceLift;
                             projectile.clearHits();
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
+                            pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
                             return;
                         }
                         case SurfaceProjectileResult::Pierce:
@@ -296,7 +296,7 @@ namespace sw
                             if ( bSink )
                                 projectile._fluidDrag = pReaction->_fluidDrag;
                             projectile.rememberHit( hit._other );
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
+                            pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                             // 뚫은 두께가 남은 선분보다 길거나 횟수를 다 쓰면 그 걸음은 뚫고 나온 자리에서 끝난다.
                             if ( ( to - projectile._position ).dot( direction ) <= 0.0f || ++surfaceHits >= kMaxSurfaceHits )
                                 return;
@@ -305,13 +305,13 @@ namespace sw
                         }
                     }
                     projectile._bAlive = SW_FALSE;
-                    pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
+                    pushEvent( outEvents, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                     return;
                 }
                 projectile._travelled = bRangeEnd ? projectile._range : projectile._travelled + float3::getDistance( projectile._position, to );
                 projectile._position  = to;
                 if ( bRangeEnd )
-                    expire( projectile, outListEvent );
+                    expire( projectile, outEvents );
             }
         };
     } // namespace
@@ -345,7 +345,7 @@ namespace sw
         , _target{}
         , _pierceLeft{ 0 }
         , _bounceLeft{ 0 }
-        , _listHitTarget{}
+        , _hitTargets{}
         , _bAlive{ SW_TRUE }
         , _bReflected{ SW_FALSE }
         , _bStuck{ SW_FALSE }
@@ -355,18 +355,18 @@ namespace sw
 
     bool ProjectileState::hasHit( ProjectileTargetID other ) const
     {
-        return other.isValid() && VectorUtil::contains( _listHitTarget, other );
+        return other.isValid() && VectorUtil::contains( _hitTargets, other );
     }
 
     void ProjectileState::rememberHit( ProjectileTargetID other )
     {
         if ( other.isValid() && hasHit( other ) == false )
-            _listHitTarget.push_back( other );
+            _hitTargets.push_back( other );
     }
 
     void ProjectileState::clearHits()
     {
-        _listHitTarget.clear();
+        _hitTargets.clear();
     }
 
     ProjectileState ProjectileState::launch( const ResolvedShot& shot, const float3& origin, const float3& direction, float32 gravity )
@@ -402,8 +402,8 @@ namespace sw
     }
 
     ProjectileSimulation::ProjectileSimulation()
-        : _listProjectile{}
-        , _listEventScratch{}
+        : _projectileList{}
+        , _eventScratchList{}
         , _planeNormal{}
         , _projectileIDAllocator{}
     {
@@ -438,7 +438,7 @@ namespace sw
 
     uint32 ProjectileSimulation::spawn( const ProjectileState& projectile )
     {
-        ProjectileState& added = _listProjectile.emplace_back( projectile );
+        ProjectileState& added = _projectileList.emplace_back( projectile );
         added._id              = _projectileIDAllocator.allocate();
         added._bAlive          = SW_TRUE;
         added._velocity        = ProjectileSimulationInternal::constrain( added._velocity, _planeNormal );
@@ -447,24 +447,24 @@ namespace sw
 
     const vector<ProjectileEvent>& ProjectileSimulation::step( float32 deltaTime, const IProjectileWorld& world )
     {
-        _listEventScratch.clear();
+        _eventScratchList.clear();
         if ( deltaTime <= 0.0f )
-            return _listEventScratch;
+            return _eventScratchList;
         uint32 maxStuck = 0;
-        for ( ProjectileState& projectile : _listProjectile )
+        for ( ProjectileState& projectile : _projectileList )
         {
             if ( projectile._bAlive == SW_FALSE )
                 continue;
-            const size_t eventCount = _listEventScratch.size();
-            ProjectileSimulationInternal::stepOne( projectile, deltaTime, _planeNormal, world, _listEventScratch );
-            const bool bNewlyStuck = _listEventScratch.size() > eventCount && _listEventScratch.back()._result == SurfaceProjectileResult::Stick;
+            const size_t eventCount = _eventScratchList.size();
+            ProjectileSimulationInternal::stepOne( projectile, deltaTime, _planeNormal, world, _eventScratchList );
+            const bool bNewlyStuck = _eventScratchList.size() > eventCount && _eventScratchList.back()._result == SurfaceProjectileResult::Stick;
             if ( bNewlyStuck )
-                maxStuck = _listEventScratch.back()._pReaction->_maxStuck;
+                maxStuck = _eventScratchList.back()._pReaction->_maxStuck;
         }
         if ( maxStuck > 0 )
             limitStuck( maxStuck );
         removeDead();
-        return _listEventScratch;
+        return _eventScratchList;
     }
 
     void ProjectileSimulation::limitStuck( uint32 maxStuck )
@@ -473,7 +473,7 @@ namespace sw
         {
             uint32           stuckCount = 0;
             ProjectileState* pOldest    = nullptr;
-            for ( ProjectileState& projectile : _listProjectile )
+            for ( ProjectileState& projectile : _projectileList )
             {
                 if ( projectile._bAlive == SW_FALSE || projectile._bStuck == SW_FALSE )
                     continue;
@@ -483,48 +483,48 @@ namespace sw
             }
             if ( stuckCount <= maxStuck )
                 return;
-            ProjectileSimulationInternal::expire( *pOldest, _listEventScratch );
+            ProjectileSimulationInternal::expire( *pOldest, _eventScratchList );
         }
     }
 
-    uint32 ProjectileSimulation::takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outListProjectile )
+    uint32 ProjectileSimulation::takeStuck( const float3& center, float32 radius, vector<ProjectileState>& outProjectiles )
     {
-        outListProjectile.clear();
-        for ( ProjectileState& projectile : _listProjectile )
+        outProjectiles.clear();
+        for ( ProjectileState& projectile : _projectileList )
         {
             const bool bStuck = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_TRUE;
             if ( bStuck && float3::getDistanceSquared( projectile._position, center ) <= radius * radius )
             {
-                outListProjectile.push_back( projectile );
+                outProjectiles.push_back( projectile );
                 projectile._bAlive = SW_FALSE;
             }
         }
         removeDead();
-        return static_cast<uint32>( outListProjectile.size() );
+        return static_cast<uint32>( outProjectiles.size() );
     }
 
-    uint32 ProjectileSimulation::takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )
+    uint32 ProjectileSimulation::takeFlying( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outProjectiles )
     {
-        outListProjectile.clear();
-        for ( ProjectileState& projectile : _listProjectile )
+        outProjectiles.clear();
+        for ( ProjectileState& projectile : _projectileList )
         {
             const bool bFlying = projectile._bAlive == SW_TRUE && projectile._bStuck == SW_FALSE;
-            const bool bRoom   = outListProjectile.size() < maxCount;
+            const bool bRoom   = outProjectiles.size() < maxCount;
             const bool bInside = float3::getDistanceSquared( projectile._position, center ) <= radius * radius;
             const bool bTake   = bFlying && bRoom;
             if ( bTake && bInside )
             {
-                outListProjectile.push_back( projectile );
+                outProjectiles.push_back( projectile );
                 projectile._bAlive = SW_FALSE;
             }
         }
         removeDead();
-        return static_cast<uint32>( outListProjectile.size() );
+        return static_cast<uint32>( outProjectiles.size() );
     }
 
     void ProjectileSimulation::applyWorldOffset( const float3& delta )
     {
-        for ( ProjectileState& projectile : _listProjectile )
+        for ( ProjectileState& projectile : _projectileList )
         {
             projectile._position += delta;
             projectile._previousPosition += delta;
@@ -533,13 +533,13 @@ namespace sw
 
     void ProjectileSimulation::removeDead()
     {
-        VectorUtil::removeIf( _listProjectile, []( const ProjectileState& projectile )
+        VectorUtil::removeIf( _projectileList, []( const ProjectileState& projectile )
         { return projectile._bAlive == SW_FALSE; } );
     }
 
     void ProjectileSimulation::clear()
     {
-        _listProjectile.clear();
+        _projectileList.clear();
     }
 
     void ProjectileSimulation::serializeState( StateIO& io )
@@ -547,7 +547,7 @@ namespace sw
         using Internal = ProjectileSimulationInternal;
         // 쓰는 쪽이 끝냈지만 아직 빼지 않은 탄(`removeDead` 전)은 싣지 않는다 — 읽기는 살아 있는 탄만 받는다.
         uint32 projectileCount = 0;
-        for ( const ProjectileState& projectile : _listProjectile )
+        for ( const ProjectileState& projectile : _projectileList )
         {
             projectileCount += projectile._bAlive == SW_TRUE ? 1u : 0u;
         }
@@ -561,12 +561,12 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            _listProjectile.clear();
-            _listProjectile.resize( projectileCount );
+            _projectileList.clear();
+            _projectileList.resize( projectileCount );
         }
         // 탄은 `spawn` 이 오르는 id 로 뒤에 붙이고 `removeDead` 가 차례를 지켜 빼므로 목록의 id 는 늘 오름차순이다 — 겹치거나 거꾸로인 id 는 깨진 바이트다(id 로 찾는 쪽이 다른 탄을 집는다).
         uint32 previousID = 0;
-        for ( ProjectileState& projectile : _listProjectile )
+        for ( ProjectileState& projectile : _projectileList )
         {
             if ( io.isWriting() && projectile._bAlive == SW_FALSE )
                 continue;
@@ -597,7 +597,7 @@ namespace sw
             io.value( projectile._owner._value );
             io.value( projectile._team );
             io.value( projectile._target._value );
-            io.list( projectile._listHitTarget, sizeof( uint32 ), [&io]( ProjectileTargetID& target )
+            io.list( projectile._hitTargets, sizeof( uint32 ), [&io]( ProjectileTargetID& target )
             {
                 io.value( target._value );
                 io.validate( target.isValid() ); // 겹침은 아래에서 본다
@@ -614,7 +614,7 @@ namespace sw
                                 0.0f <= projectile._fluidDrag && 0.0f <= projectile._density && 0.0f <= projectile._stuckAge && Duration::zero() <= projectile._stuckLifetime;
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.
             const bool bCounts = previousID < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
-                                 VectorUtil::findDuplicate( projectile._listHitTarget ) == nullptr &&
+                                 VectorUtil::findDuplicate( projectile._hitTargets ) == nullptr &&
                                  ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected | Internal::kFlagStuck );
             if ( io.validate( bRange && bCounts ) == false )
                 return;

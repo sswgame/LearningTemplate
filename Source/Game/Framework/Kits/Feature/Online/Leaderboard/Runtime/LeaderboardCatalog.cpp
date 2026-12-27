@@ -13,12 +13,12 @@ namespace sw
     XMLElementReadResult LeaderboardCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 정의의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값 · 모르는 열거 이름은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        using Element                          = XMLCatalogElement<LeaderboardCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<LeaderboardCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&LeaderboardCatalog::loadBoard>( "Board" ),
             Element::of<&LeaderboardCatalog::loadAchievement>( "Achievement" ),
         };
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool LeaderboardCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
@@ -56,8 +56,8 @@ namespace sw
         {
             auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
             read._bValid               = bSeasonRead && read._bValid;
-            read._bValid               = GameDataXML::readChildrenInto( seasonNode, "Reward", context, season._listRewardTier ) && read._bValid;
-            read._value._listSeason.push_back( std::move( season ) );
+            read._bValid               = GameDataXML::readChildrenInto( seasonNode, "Reward", context, season._rewardTiers ) && read._bValid;
+            read._value._seasons.push_back( std::move( season ) );
         }
         return read;
     }

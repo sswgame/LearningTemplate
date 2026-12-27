@@ -15,59 +15,59 @@ namespace sw
         struct DependencyGraphInternal
         {
             /** @brief 경로에서 @p node 가 처음 나온 자리부터 끝까지에 @p node 를 붙여 순환 경로로 담습니다. */
-            static void takeCycle( const vector<uint32>& listPath, uint32 node, vector<uint32>& outListCycle )
+            static void takeCycle( const vector<uint32>& paths, uint32 node, vector<uint32>& outCycles )
             {
                 size_t start = 0;
-                while ( listPath[start] != node )
+                while ( paths[start] != node )
                 {
                     ++start;
                 }
-                outListCycle.assign( listPath.begin() + static_cast<std::ptrdiff_t>( start ), listPath.end() );
-                outListCycle.push_back( node );
+                outCycles.assign( paths.begin() + static_cast<std::ptrdiff_t>( start ), paths.end() );
+                outCycles.push_back( node );
             }
 
-            /** @brief @p node 를 경로에 올립니다. @p listNextEdge 는 경로와 짝인 "다음에 볼 간선 번호" 스택입니다. */
-            static void pushPath( uint32 node, vector<DepthFirstMark>& listState, vector<uint32>& listPath, vector<uint32>& listNextEdge )
+            /** @brief @p node 를 경로에 올립니다. @p nextEdges 는 경로와 짝인 "다음에 볼 간선 번호" 스택입니다. */
+            static void pushPath( uint32 node, vector<DepthFirstMark>& states, vector<uint32>& paths, vector<uint32>& nextEdges )
             {
-                listState[node] = DepthFirstMark::OnPath;
-                listPath.push_back( node );
-                listNextEdge.push_back( 0 );
+                states[node] = DepthFirstMark::OnPath;
+                paths.push_back( node );
+                nextEdges.push_back( 0 );
             }
 
             /**
-             * @brief @p root 에서 깊이 우선으로 내려갑니다. 경로 위의 노드를 다시 만나면 @p outListCycle 에 순환을 담고 false 입니다. 이미 방문한 @p root 면 바로 true 입니다.
+             * @brief @p root 에서 깊이 우선으로 내려갑니다. 경로 위의 노드를 다시 만나면 @p outCycles 에 순환을 담고 false 입니다. 이미 방문한 @p root 면 바로 true 입니다.
              * @details 재귀 대신 명시적 스택으로 돈다. 사슬 길이만큼 호출 스택이 깊어지면 긴 데이터 사슬에서 스택이 넘친다.
-             *          @p pCandidateMask 가 있으면 켜진 노드만 따라가고(순환 찾기), @p pOutListOrder 가 있으면 다 내려간 노드를 후위로 담는다(의존을 간선을 더한 차례로 먼저).
+             *          @p pCandidateMask 가 있으면 켜진 노드만 따라가고(순환 찾기), @p pOutOrders 가 있으면 다 내려간 노드를 후위로 담는다(의존을 간선을 더한 차례로 먼저).
              */
-            static bool visitDepthFirst( uint32 root, const vector<vector<uint32>>& listDependency, const vector<uint8>* pCandidateMask, vector<DepthFirstMark>& listState,
-                                         vector<uint32>& listPath, vector<uint32>& listNextEdge, vector<uint32>* pOutListOrder, vector<uint32>& outListCycle )
+            static bool visitDepthFirst( uint32 root, const vector<vector<uint32>>& dependencies, const vector<uint8>* pCandidateMask, vector<DepthFirstMark>& states,
+                                         vector<uint32>& paths, vector<uint32>& nextEdges, vector<uint32>* pOutOrders, vector<uint32>& outCycles )
             {
-                if ( listState[root] != DepthFirstMark::Unvisited )
+                if ( states[root] != DepthFirstMark::Unvisited )
                     return true;
-                pushPath( root, listState, listPath, listNextEdge );
-                while ( listPath.empty() == false )
+                pushPath( root, states, paths, nextEdges );
+                while ( paths.empty() == false )
                 {
-                    const uint32          node         = listPath.back();
-                    const vector<uint32>& listOutgoing = listDependency[node];
-                    if ( listNextEdge.back() == listOutgoing.size() )
+                    const uint32          node         = paths.back();
+                    const vector<uint32>& outgoingList = dependencies[node];
+                    if ( nextEdges.back() == outgoingList.size() )
                     {
-                        listPath.pop_back();
-                        listNextEdge.pop_back();
-                        listState[node] = DepthFirstMark::Done;
-                        if ( pOutListOrder != nullptr )
-                            pOutListOrder->push_back( node );
+                        paths.pop_back();
+                        nextEdges.pop_back();
+                        states[node] = DepthFirstMark::Done;
+                        if ( pOutOrders != nullptr )
+                            pOutOrders->push_back( node );
                         continue;
                     }
-                    const uint32 dependency = listOutgoing[listNextEdge.back()++];
+                    const uint32 dependency = outgoingList[nextEdges.back()++];
                     if ( pCandidateMask != nullptr && ( *pCandidateMask )[dependency] == SW_FALSE )
                         continue;
-                    if ( listState[dependency] == DepthFirstMark::OnPath )
+                    if ( states[dependency] == DepthFirstMark::OnPath )
                     {
-                        takeCycle( listPath, dependency, outListCycle );
+                        takeCycle( paths, dependency, outCycles );
                         return false;
                     }
-                    if ( listState[dependency] == DepthFirstMark::Unvisited )
-                        pushPath( dependency, listState, listPath, listNextEdge );
+                    if ( states[dependency] == DepthFirstMark::Unvisited )
+                        pushPath( dependency, states, paths, nextEdges );
                 }
                 return true;
             }
@@ -75,146 +75,146 @@ namespace sw
     } // namespace
 
     DependencyGraph::DependencyGraph( uint32 nodeCount )
-        : _listDependency( nodeCount )
+        : _dependencies( nodeCount )
     {
     }
 
     void DependencyGraph::addDependency( uint32 node, uint32 dependency )
     {
-        SW_ASSERT( node < _listDependency.size() && dependency < _listDependency.size() && "DependencyGraph: node index out of range" );
-        _listDependency[node].push_back( dependency );
+        SW_ASSERT( node < _dependencies.size() && dependency < _dependencies.size() && "DependencyGraph: node index out of range" );
+        _dependencies[node].push_back( dependency );
     }
 
     uint32 DependencyGraph::getNodeCount() const
     {
-        return static_cast<uint32>( _listDependency.size() );
+        return static_cast<uint32>( _dependencies.size() );
     }
 
     const vector<uint32>& DependencyGraph::getDependencies( uint32 node ) const
     {
-        return _listDependency[node];
+        return _dependencies[node];
     }
 
     DependencyOrder DependencyGraph::sortInDataOrder() const
     {
-        vector<uint32> listRank( _listDependency.size(), 0 );
+        vector<uint32> ranks( _dependencies.size(), 0 );
         for ( uint32 nodeIndex = 0; nodeIndex < getNodeCount(); ++nodeIndex )
         {
-            listRank[nodeIndex] = nodeIndex;
+            ranks[nodeIndex] = nodeIndex;
         }
-        return sortByRank( listRank );
+        return sortByRank( ranks );
     }
 
-    DependencyOrder DependencyGraph::sortByName( const vector<string_view>& listName ) const
+    DependencyOrder DependencyGraph::sortByName( const vector<string_view>& names ) const
     {
-        SW_ASSERT( listName.size() == _listDependency.size() && "DependencyGraph::sortByName: one name per node" );
+        SW_ASSERT( names.size() == _dependencies.size() && "DependencyGraph::sortByName: one name per node" );
         // 이름 순서를 번호로 한 번 바꿔 두면 데이터 순서 정렬과 같은 Kahn 이다. 같은 이름은 안정 정렬이라 번호가 작은 쪽이 앞이다.
-        vector<uint32> listByName( _listDependency.size(), 0 );
+        vector<uint32> byNameList( _dependencies.size(), 0 );
         for ( uint32 nodeIndex = 0; nodeIndex < getNodeCount(); ++nodeIndex )
         {
-            listByName[nodeIndex] = nodeIndex;
+            byNameList[nodeIndex] = nodeIndex;
         }
-        VectorUtil::sort<SortStability::Stable>( listByName, [&listName]( uint32 left, uint32 right )
-        { return listName[left] < listName[right]; } );
-        vector<uint32> listRank( _listDependency.size(), 0 );
+        VectorUtil::sort<SortStability::Stable>( byNameList, [&names]( uint32 left, uint32 right )
+        { return names[left] < names[right]; } );
+        vector<uint32> ranks( _dependencies.size(), 0 );
         for ( uint32 rank = 0; rank < getNodeCount(); ++rank )
         {
-            listRank[listByName[rank]] = rank;
+            ranks[byNameList[rank]] = rank;
         }
-        return sortByRank( listRank );
+        return sortByRank( ranks );
     }
 
-    DependencyOrder DependencyGraph::sortDepthFirst( const vector<uint32>& listRoot ) const
+    DependencyOrder DependencyGraph::sortDepthFirst( const vector<uint32>& roots ) const
     {
         DependencyOrder        order;
-        vector<DepthFirstMark> listState( _listDependency.size(), DepthFirstMark::Unvisited );
-        vector<uint32>         listPath;
-        vector<uint32>         listNextEdge;
-        for ( const uint32 root : listRoot )
+        vector<DepthFirstMark> states( _dependencies.size(), DepthFirstMark::Unvisited );
+        vector<uint32>         paths;
+        vector<uint32>         nextEdges;
+        for ( const uint32 root : roots )
         {
-            SW_ASSERT( root < _listDependency.size() && "DependencyGraph::sortDepthFirst: root out of range" );
-            if ( DependencyGraphInternal::visitDepthFirst( root, _listDependency, nullptr, listState, listPath, listNextEdge, &order._listOrder, order._listCycle ) == false )
+            SW_ASSERT( root < _dependencies.size() && "DependencyGraph::sortDepthFirst: root out of range" );
+            if ( DependencyGraphInternal::visitDepthFirst( root, _dependencies, nullptr, states, paths, nextEdges, &order._orders, order._cycles ) == false )
             {
-                order._listOrder.clear();
+                order._orders.clear();
                 return order;
             }
         }
         return order;
     }
 
-    vector<uint32> DependencyGraph::findCycle( const vector<uint32>& listCandidate ) const
+    vector<uint32> DependencyGraph::findCycle( const vector<uint32>& candidates ) const
     {
-        vector<uint32> listCycle;
-        vector<uint8>  listCandidateMask( _listDependency.size(), SW_FALSE );
-        for ( const uint32 node : listCandidate )
+        vector<uint32> cycles;
+        vector<uint8>  candidateMasks( _dependencies.size(), SW_FALSE );
+        for ( const uint32 node : candidates )
         {
-            SW_ASSERT( node < _listDependency.size() && "DependencyGraph::findCycle: candidate out of range" );
-            listCandidateMask[node] = SW_TRUE;
+            SW_ASSERT( node < _dependencies.size() && "DependencyGraph::findCycle: candidate out of range" );
+            candidateMasks[node] = SW_TRUE;
         }
-        vector<DepthFirstMark> listState( _listDependency.size(), DepthFirstMark::Unvisited );
-        vector<uint32>         listPath;
-        vector<uint32>         listNextEdge;
-        for ( const uint32 node : listCandidate )
+        vector<DepthFirstMark> states( _dependencies.size(), DepthFirstMark::Unvisited );
+        vector<uint32>         paths;
+        vector<uint32>         nextEdges;
+        for ( const uint32 node : candidates )
         {
-            if ( DependencyGraphInternal::visitDepthFirst( node, _listDependency, &listCandidateMask, listState, listPath, listNextEdge, nullptr, listCycle ) == false )
+            if ( DependencyGraphInternal::visitDepthFirst( node, _dependencies, &candidateMasks, states, paths, nextEdges, nullptr, cycles ) == false )
                 break;
         }
-        return listCycle;
+        return cycles;
     }
 
-    DependencyOrder DependencyGraph::sortByRank( const vector<uint32>& listRank ) const
+    DependencyOrder DependencyGraph::sortByRank( const vector<uint32>& ranks ) const
     {
         const uint32    nodeCount = getNodeCount();
         DependencyOrder order;
-        order._listOrder.reserve( nodeCount );
+        order._orders.reserve( nodeCount );
 
-        vector<uint32>         listRemaining( nodeCount, 0 );
-        vector<vector<uint32>> listDependent( nodeCount );
+        vector<uint32>         remainingList( nodeCount, 0 );
+        vector<vector<uint32>> dependentList( nodeCount );
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
-            listRemaining[nodeIndex] = static_cast<uint32>( _listDependency[nodeIndex].size() );
-            for ( const uint32 dependency : _listDependency[nodeIndex] )
+            remainingList[nodeIndex] = static_cast<uint32>( _dependencies[nodeIndex].size() );
+            for ( const uint32 dependency : _dependencies[nodeIndex] )
             {
-                listDependent[dependency].push_back( nodeIndex );
+                dependentList[dependency].push_back( nodeIndex );
             }
         }
-        vector<uint8> listEmitted( nodeCount, SW_FALSE );
+        vector<uint8> emittedList( nodeCount, SW_FALSE );
 
         // 준비된 노드의 최소 힙 — (순위, 번호)로 줄 세워 순위가 같으면 번호가 작은 쪽이 먼저다.
         using ReadyNode = pair<uint32, uint32>;
-        vector<ReadyNode> listReady;
+        vector<ReadyNode> readyList;
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
-            if ( listRemaining[nodeIndex] == 0 )
-                listReady.push_back( ReadyNode{ listRank[nodeIndex], nodeIndex } );
+            if ( remainingList[nodeIndex] == 0 )
+                readyList.push_back( ReadyNode{ ranks[nodeIndex], nodeIndex } );
         }
-        std::make_heap( listReady.begin(), listReady.end(), std::greater<ReadyNode>{} );
+        std::make_heap( readyList.begin(), readyList.end(), std::greater<ReadyNode>{} );
 
-        while ( listReady.empty() == false )
+        while ( readyList.empty() == false )
         {
-            std::pop_heap( listReady.begin(), listReady.end(), std::greater<ReadyNode>{} );
-            const uint32 readyIndex = listReady.back().second;
-            listReady.pop_back();
+            std::pop_heap( readyList.begin(), readyList.end(), std::greater<ReadyNode>{} );
+            const uint32 readyIndex = readyList.back().second;
+            readyList.pop_back();
 
-            listEmitted[readyIndex] = SW_TRUE;
-            order._listOrder.push_back( readyIndex );
-            for ( const uint32 dependent : listDependent[readyIndex] )
+            emittedList[readyIndex] = SW_TRUE;
+            order._orders.push_back( readyIndex );
+            for ( const uint32 dependent : dependentList[readyIndex] )
             {
-                if ( --listRemaining[dependent] != 0 )
+                if ( --remainingList[dependent] != 0 )
                     continue;
-                listReady.push_back( ReadyNode{ listRank[dependent], dependent } );
-                std::push_heap( listReady.begin(), listReady.end(), std::greater<ReadyNode>{} );
+                readyList.push_back( ReadyNode{ ranks[dependent], dependent } );
+                std::push_heap( readyList.begin(), readyList.end(), std::greater<ReadyNode>{} );
             }
         }
 
-        if ( order._listOrder.size() < nodeCount )
+        if ( order._orders.size() < nodeCount )
         {
             for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
             {
-                if ( listEmitted[nodeIndex] == SW_FALSE )
-                    order._listUnsorted.push_back( nodeIndex );
+                if ( emittedList[nodeIndex] == SW_FALSE )
+                    order._unsortedList.push_back( nodeIndex );
             }
-            order._listCycle = findCycle( order._listUnsorted );
+            order._cycles = findCycle( order._unsortedList );
         }
         return order;
     }

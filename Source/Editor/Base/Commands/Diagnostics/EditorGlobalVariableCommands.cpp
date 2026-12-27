@@ -85,9 +85,9 @@ namespace sw::editor
         head._name = presetName;
         XMLFields::writeProperties( root, head );
 
-        vector<GlobalVariableInfo*> listVariable;
-        gvm.collectVariables( listVariable );
-        for ( const GlobalVariableInfo* pInfo : listVariable )
+        vector<GlobalVariableInfo*> variables;
+        gvm.collectVariables( variables );
+        for ( const GlobalVariableInfo* pInfo : variables )
         {
             // 테스트용은 저장하지 않는다. 프리셋에 `gv_profileFrames` 가 들어가면 불러온 에디터가 N 프레임 뒤 스스로 꺼지고,
             // `gv_crashTest` 가 들어가면 일부러 죽는다. 실행 한 번에만 줄 스위치다.
@@ -133,25 +133,25 @@ namespace sw::editor
 
     vector<string> EditorGlobalVariableCommands::collectPresetVariables( const DiskPath& filePath )
     {
-        vector<string> listName;
+        vector<string> names;
         XMLDocument    doc;
         if ( doc.loadFromFile( filePath ) )
         {
-            EditorGlobalVariableCommandsInternal::forEachVariable( doc, [&listName]( const GlobalVariableInfo& info, const utf8* /*pValue*/ )
+            EditorGlobalVariableCommandsInternal::forEachVariable( doc, [&names]( const GlobalVariableInfo& info, const utf8* /*pValue*/ )
             {
                 if ( info._bTestOnly == false )
-                    listName.push_back( info._name );
+                    names.push_back( info._name );
             } );
         }
-        return listName;
+        return names;
     }
 
-    string EditorGlobalVariableCommands::captureValues( const vector<string>& listName )
+    string EditorGlobalVariableCommands::captureValues( const vector<string>& names )
     {
         GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
         XMLDocument            doc;
         XMLNode                root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
-        for ( const string& name : listName )
+        for ( const string& name : names )
         {
             const GlobalVariableInfo* pInfo = gvm.findVariable( name );
             if ( pInfo != nullptr )

@@ -28,39 +28,39 @@ namespace sw
              * @details 스택이 차면 자식을 버리게 되므로 단언이 알립니다(균형 트리에서는 닿지 않는 자리지만, 닿으면 질의 결과가 빠집니다).
              */
             template <typename OverlapFn>
-            static void collectOverlapping( const vector<BVHNode3D>& listNode, int32 rootIndex, OverlapFn&& overlaps,
-                                            vector<SlotHandle>& outListHandle )
+            static void collectOverlapping( const vector<BVHNode3D>& nodes, int32 rootIndex, OverlapFn&& overlaps,
+                                            vector<SlotHandle>& outHandles )
             {
                 if ( rootIndex == constant::invalid_index::kInt32 )
                     return;
 
-                int32 arrStack[kTraversalStackCapacity];
-                int32 stackCount       = 0;
-                arrStack[stackCount++] = rootIndex;
+                int32 stacks[kTraversalStackCapacity];
+                int32 stackCount     = 0;
+                stacks[stackCount++] = rootIndex;
                 while ( stackCount > 0 )
                 {
-                    const BVHNode3D& node = listNode[static_cast<size_t>( arrStack[--stackCount] )];
+                    const BVHNode3D& node = nodes[static_cast<size_t>( stacks[--stackCount] )];
                     if ( overlaps( node._bounds ) == false )
                         continue;
                     if ( node.isLeaf() )
                     {
-                        outListHandle.push_back( node._handle );
+                        outHandles.push_back( node._handle );
                         continue;
                     }
                     SW_ASSERT( stackCount + 2 <= kTraversalStackCapacity );
                     if ( node._leftChild != constant::invalid_index::kInt32 && stackCount < kTraversalStackCapacity )
-                        arrStack[stackCount++] = node._leftChild;
+                        stacks[stackCount++] = node._leftChild;
                     if ( node._rightChild != constant::invalid_index::kInt32 && stackCount < kTraversalStackCapacity )
-                        arrStack[stackCount++] = node._rightChild;
+                        stacks[stackCount++] = node._rightChild;
                 }
             }
         };
     } // namespace
 
     BVHTree3D::BVHTree3D()
-        : _listNode{}
+        : _nodes{}
         , _freeNode{}
-        , _mapHandleToNode{}
+        , _handleToNode{}
         , _rootIndex{ constant::invalid_index::kInt32 }
         , _bHandleMapPending{ SW_FALSE }
     {
@@ -82,13 +82,13 @@ namespace sw
     int32 BVHTree3D::allocateNode()
     {
         // 재사용 칸도 새 칸도 기본 노드로 채운다.
-        return static_cast<int32>( _freeNode.allocate( _listNode, BVHNode3D{} ) );
+        return static_cast<int32>( _freeNode.allocate( _nodes, BVHNode3D{} ) );
     }
 
     void BVHTree3D::freeNode( int32 nodeIndex )
     {
         // 칸은 비우지 않는다 — `allocateNode` 가 다시 줄 때 기본 노드로 덮는다.
-        if ( 0 <= nodeIndex && static_cast<size_t>( nodeIndex ) < _listNode.size() )
+        if ( 0 <= nodeIndex && static_cast<size_t>( nodeIndex ) < _nodes.size() )
             _freeNode.push( static_cast<uint32>( nodeIndex ) );
     }
 
@@ -99,67 +99,67 @@ namespace sw
             return;
 
         ensureHandleMap();
-        if ( _mapHandleToNode.find( handle ) != _mapHandleToNode.end() )
+        if ( _handleToNode.find( handle ) != _handleToNode.end() )
             remove( handle );
 
         const int32 leafIndex = allocateNode();
-        BVHNode3D&  leaf      = _listNode[static_cast<size_t>( leafIndex )];
+        BVHNode3D&  leaf      = _nodes[static_cast<size_t>( leafIndex )];
         leaf._bounds          = bounds;
         leaf._handle          = handle;
         leaf._height          = 0;
 
         insertLeaf( leafIndex );
-        _mapHandleToNode[handle] = leafIndex;
+        _handleToNode[handle] = leafIndex;
     }
 
     void BVHTree3D::remove( SlotHandle handle )
     {
         ensureHandleMap();
-        auto it = _mapHandleToNode.find( handle );
-        if ( it == _mapHandleToNode.end() )
+        auto it = _handleToNode.find( handle );
+        if ( it == _handleToNode.end() )
             return;
 
         const int32 leafIndex = it->second;
         removeLeaf( leafIndex );
         freeNode( leafIndex );
-        _mapHandleToNode.erase( it );
+        _handleToNode.erase( it );
     }
 
     void BVHTree3D::clear()
     {
         _rootIndex = constant::invalid_index::kInt32;
-        _listNode.clear();
+        _nodes.clear();
         _freeNode.clear();
-        _mapHandleToNode.clear();
+        _handleToNode.clear();
         _bHandleMapPending = SW_FALSE;
     }
 
-    void BVHTree3D::build( vector<BVHBuildItem> listItem )
+    void BVHTree3D::build( vector<BVHBuildItem> items )
     {
         clear();
         // 무효 핸들은 `insert` 처럼 단언하고 넣지 않는다. 겹친 핸들은 검사 구성에서만 본다(정렬 한 번 — 배포 구성의 일괄 구성 시간을 늘리지 않는다).
         // 겹치면 핸들 → 잎 표가 한 잎만 가리켜 `remove` 뒤에도 다른 잎이 질의에 남는다.
-        const size_t invalidCount = VectorUtil::removeIf( listItem, []( const BVHBuildItem& item )
+        const size_t invalidCount = VectorUtil::removeIf( items, []( const BVHBuildItem& item )
         { return item._handle.isValid() == false; } );
         SW_ASSERT( invalidCount == 0 && "BVHTree3D::build 에 무효 핸들이 들어왔다" );
         if constexpr ( sw::build::kDoChecks )
         {
-            vector<SlotHandle> listHandle;
-            listHandle.reserve( listItem.size() );
-            for ( const BVHBuildItem& item : listItem )
+            vector<SlotHandle> handles;
+            handles.reserve( items.size() );
+            for ( const BVHBuildItem& item : items )
             {
-                listHandle.push_back( item._handle );
+                handles.push_back( item._handle );
             }
-            VectorUtil::sortUnique( listHandle );
-            SW_ASSERT( listHandle.size() == listItem.size() && "BVHTree3D::build 에 같은 핸들이 두 번 들어왔다" );
+            VectorUtil::sortUnique( handles );
+            SW_ASSERT( handles.size() == items.size() && "BVHTree3D::build 에 같은 핸들이 두 번 들어왔다" );
         }
-        _listNode.reserve( listItem.size() * 2 );
-        if ( listItem.empty() )
+        _nodes.reserve( items.size() * 2 );
+        if ( items.empty() )
             return;
         // 핸들 → 잎 표는 `insert` · `remove` 만 읽는다. 질의만 하는 트리(피팅 표면 · 소켓)가 잎마다 해시 표에 넣지 않게 첫 고침까지 미룬다.
-        _bHandleMapPending                                   = SW_TRUE;
-        _rootIndex                                           = buildRange( listItem, 0, listItem.size() );
-        _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+        _bHandleMapPending                                = SW_TRUE;
+        _rootIndex                                        = buildRange( items, 0, items.size() );
+        _nodes[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
     }
 
     void BVHTree3D::ensureHandleMap()
@@ -168,33 +168,33 @@ namespace sw
             return;
         _bHandleMapPending = SW_FALSE;
         // `build` 뒤 첫 고침이라 빈 칸이 없다 — 노드는 모두 살아 있다.
-        _mapHandleToNode.reserve( ( _listNode.size() + 1 ) / 2 );
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        _handleToNode.reserve( ( _nodes.size() + 1 ) / 2 );
+        for ( size_t nodeIndex = 0; nodeIndex < _nodes.size(); ++nodeIndex )
         {
-            if ( _listNode[nodeIndex].isLeaf() )
-                _mapHandleToNode[_listNode[nodeIndex]._handle] = static_cast<int32>( nodeIndex );
+            if ( _nodes[nodeIndex].isLeaf() )
+                _handleToNode[_nodes[nodeIndex]._handle] = static_cast<int32>( nodeIndex );
         }
     }
 
-    int32 BVHTree3D::buildRange( vector<BVHBuildItem>& inoutListItem, size_t first, size_t last )
+    int32 BVHTree3D::buildRange( vector<BVHBuildItem>& inoutItems, size_t first, size_t last )
     {
         if ( last - first == 1 )
         {
-            const BVHBuildItem& item      = inoutListItem[first];
+            const BVHBuildItem& item      = inoutItems[first];
             const int32         leafIndex = allocateNode();
-            BVHNode3D&          leaf      = _listNode[static_cast<size_t>( leafIndex )];
+            BVHNode3D&          leaf      = _nodes[static_cast<size_t>( leafIndex )];
             leaf._bounds                  = item._bounds;
             leaf._handle                  = item._handle;
             leaf._height                  = 0;
             return leafIndex;
         }
         // 중심점이 가장 넓게 퍼진 축에서 중간값으로 가른다(두 쪽의 개수 차 1 이하라 높이 차도 1 이하다).
-        const float3 firstCenter = ( inoutListItem[first]._bounds._min + inoutListItem[first]._bounds._max ) * 0.5f;
+        const float3 firstCenter = ( inoutItems[first]._bounds._min + inoutItems[first]._bounds._max ) * 0.5f;
         float3       centerMin   = firstCenter;
         float3       centerMax   = firstCenter;
         for ( size_t index = first + 1; index < last; ++index )
         {
-            const float3 center = ( inoutListItem[index]._bounds._min + inoutListItem[index]._bounds._max ) * 0.5f;
+            const float3 center = ( inoutItems[index]._bounds._min + inoutItems[index]._bounds._max ) * 0.5f;
             centerMin           = float3::min( centerMin, center );
             centerMax           = float3::max( centerMax, center );
         }
@@ -205,19 +205,19 @@ namespace sw
             const float3 sum = item._bounds._min + item._bounds._max;
             return axis == 0 ? sum._x : ( axis == 1 ? sum._y : sum._z );
         };
-        BVHBuildItem* pData = inoutListItem.data();
+        BVHBuildItem* pData = inoutItems.data();
         const size_t  mid   = first + ( last - first ) / 2;
         std::nth_element( pData + first, pData + mid, pData + last, [&center]( const BVHBuildItem& lhs, const BVHBuildItem& rhs )
         { return center( lhs ) < center( rhs ); } );
 
-        const int32 leftIndex   = buildRange( inoutListItem, first, mid );
-        const int32 rightIndex  = buildRange( inoutListItem, mid, last );
+        const int32 leftIndex   = buildRange( inoutItems, first, mid );
+        const int32 rightIndex  = buildRange( inoutItems, mid, last );
         const int32 parentIndex = allocateNode(); // 재귀가 끝난 뒤 받는다(노드 배열이 자라 참조가 무효가 된다)
-        BVHNode3D&  parent      = _listNode[static_cast<size_t>( parentIndex )];
+        BVHNode3D&  parent      = _nodes[static_cast<size_t>( parentIndex )];
         parent._leftChild       = leftIndex;
         parent._rightChild      = rightIndex;
-        BVHNode3D& left         = _listNode[static_cast<size_t>( leftIndex )];
-        BVHNode3D& right        = _listNode[static_cast<size_t>( rightIndex )];
+        BVHNode3D& left         = _nodes[static_cast<size_t>( leftIndex )];
+        BVHNode3D& right        = _nodes[static_cast<size_t>( rightIndex )];
         left._parent            = parentIndex;
         right._parent           = parentIndex;
         parent._bounds          = combineAABB( left._bounds, right._bounds );
@@ -227,7 +227,7 @@ namespace sw
 
     float32 BVHTree3D::computeDescentCost( int32 childIndex, const AABB& leafAABB, float32 inheritanceCost ) const
     {
-        const BVHNode3D& child = _listNode[static_cast<size_t>( childIndex )];
+        const BVHNode3D& child = _nodes[static_cast<size_t>( childIndex )];
         const AABB       aabb  = combineAABB( child._bounds, leafAABB );
         if ( child.isLeaf() )
             return getSurfaceArea( aabb ) + inheritanceCost;
@@ -238,13 +238,13 @@ namespace sw
     {
         // 표면적 휴리스틱(SAH)으로 가장 좋은 형제 노드를 찾는다
         int32 index = _rootIndex;
-        while ( _listNode[static_cast<size_t>( index )].isLeaf() == false )
+        while ( _nodes[static_cast<size_t>( index )].isLeaf() == false )
         {
-            const int32 leftChild  = _listNode[static_cast<size_t>( index )]._leftChild;
-            const int32 rightChild = _listNode[static_cast<size_t>( index )]._rightChild;
+            const int32 leftChild  = _nodes[static_cast<size_t>( index )]._leftChild;
+            const int32 rightChild = _nodes[static_cast<size_t>( index )]._rightChild;
 
-            const float32 area         = getSurfaceArea( _listNode[static_cast<size_t>( index )]._bounds );
-            const AABB    combinedAABB = combineAABB( _listNode[static_cast<size_t>( index )]._bounds, leafAABB );
+            const float32 area         = getSurfaceArea( _nodes[static_cast<size_t>( index )]._bounds );
+            const AABB    combinedAABB = combineAABB( _nodes[static_cast<size_t>( index )]._bounds, leafAABB );
             const float32 combinedArea = getSurfaceArea( combinedAABB );
 
             const float32 cost            = BVHTree3DInternal::kSurfaceAreaFactor * combinedArea;
@@ -268,13 +268,13 @@ namespace sw
         {
             index = balance( index );
 
-            const int32 leftChild  = _listNode[static_cast<size_t>( index )]._leftChild;
-            const int32 rightChild = _listNode[static_cast<size_t>( index )]._rightChild;
+            const int32 leftChild  = _nodes[static_cast<size_t>( index )]._leftChild;
+            const int32 rightChild = _nodes[static_cast<size_t>( index )]._rightChild;
 
-            _listNode[static_cast<size_t>( index )]._height = 1 + MathUtil::max( _listNode[static_cast<size_t>( leftChild )]._height, _listNode[static_cast<size_t>( rightChild )]._height );
-            _listNode[static_cast<size_t>( index )]._bounds = combineAABB( _listNode[static_cast<size_t>( leftChild )]._bounds, _listNode[static_cast<size_t>( rightChild )]._bounds );
+            _nodes[static_cast<size_t>( index )]._height = 1 + MathUtil::max( _nodes[static_cast<size_t>( leftChild )]._height, _nodes[static_cast<size_t>( rightChild )]._height );
+            _nodes[static_cast<size_t>( index )]._bounds = combineAABB( _nodes[static_cast<size_t>( leftChild )]._bounds, _nodes[static_cast<size_t>( rightChild )]._bounds );
 
-            index = _listNode[static_cast<size_t>( index )]._parent;
+            index = _nodes[static_cast<size_t>( index )]._parent;
         }
     }
 
@@ -282,33 +282,33 @@ namespace sw
     {
         if ( _rootIndex == constant::invalid_index::kInt32 )
         {
-            _rootIndex                                           = leafIndex;
-            _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+            _rootIndex                                        = leafIndex;
+            _nodes[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
             return;
         }
 
-        const AABB  leafAABB = _listNode[static_cast<size_t>( leafIndex )]._bounds;
+        const AABB  leafAABB = _nodes[static_cast<size_t>( leafIndex )]._bounds;
         const int32 sibling  = findBestSibling( leafAABB );
 
         // 새 부모 노드를 만든다
-        const int32 oldParent = _listNode[static_cast<size_t>( sibling )]._parent;
+        const int32 oldParent = _nodes[static_cast<size_t>( sibling )]._parent;
         const int32 newParent = allocateNode();
 
-        _listNode[static_cast<size_t>( newParent )]._parent     = oldParent;
-        _listNode[static_cast<size_t>( newParent )]._bounds     = combineAABB( leafAABB, _listNode[static_cast<size_t>( sibling )]._bounds );
-        _listNode[static_cast<size_t>( newParent )]._height     = _listNode[static_cast<size_t>( sibling )]._height + 1;
-        _listNode[static_cast<size_t>( newParent )]._leftChild  = sibling;
-        _listNode[static_cast<size_t>( newParent )]._rightChild = leafIndex;
+        _nodes[static_cast<size_t>( newParent )]._parent     = oldParent;
+        _nodes[static_cast<size_t>( newParent )]._bounds     = combineAABB( leafAABB, _nodes[static_cast<size_t>( sibling )]._bounds );
+        _nodes[static_cast<size_t>( newParent )]._height     = _nodes[static_cast<size_t>( sibling )]._height + 1;
+        _nodes[static_cast<size_t>( newParent )]._leftChild  = sibling;
+        _nodes[static_cast<size_t>( newParent )]._rightChild = leafIndex;
 
-        _listNode[static_cast<size_t>( sibling )]._parent   = newParent;
-        _listNode[static_cast<size_t>( leafIndex )]._parent = newParent;
+        _nodes[static_cast<size_t>( sibling )]._parent   = newParent;
+        _nodes[static_cast<size_t>( leafIndex )]._parent = newParent;
 
         if ( oldParent != constant::invalid_index::kInt32 )
         {
-            if ( _listNode[static_cast<size_t>( oldParent )]._leftChild == sibling )
-                _listNode[static_cast<size_t>( oldParent )]._leftChild = newParent;
+            if ( _nodes[static_cast<size_t>( oldParent )]._leftChild == sibling )
+                _nodes[static_cast<size_t>( oldParent )]._leftChild = newParent;
             else
-                _listNode[static_cast<size_t>( oldParent )]._rightChild = newParent;
+                _nodes[static_cast<size_t>( oldParent )]._rightChild = newParent;
         }
         else
         {
@@ -316,7 +316,7 @@ namespace sw
         }
 
         // 트리를 거슬러 올라가며 AABB 를 다시 맞추고 균형을 잡는다
-        refitUpward( _listNode[static_cast<size_t>( leafIndex )]._parent );
+        refitUpward( _nodes[static_cast<size_t>( leafIndex )]._parent );
     }
 
     void BVHTree3D::removeLeaf( int32 leafIndex )
@@ -327,40 +327,40 @@ namespace sw
             return;
         }
 
-        const int32 parent      = _listNode[static_cast<size_t>( leafIndex )]._parent;
-        const int32 grandParent = _listNode[static_cast<size_t>( parent )]._parent;
-        const int32 sibling     = ( _listNode[static_cast<size_t>( parent )]._leftChild == leafIndex )
-                                    ? _listNode[static_cast<size_t>( parent )]._rightChild
-                                    : _listNode[static_cast<size_t>( parent )]._leftChild;
+        const int32 parent      = _nodes[static_cast<size_t>( leafIndex )]._parent;
+        const int32 grandParent = _nodes[static_cast<size_t>( parent )]._parent;
+        const int32 sibling     = ( _nodes[static_cast<size_t>( parent )]._leftChild == leafIndex )
+                                    ? _nodes[static_cast<size_t>( parent )]._rightChild
+                                    : _nodes[static_cast<size_t>( parent )]._leftChild;
 
         if ( grandParent != constant::invalid_index::kInt32 )
         {
-            if ( _listNode[static_cast<size_t>( grandParent )]._leftChild == parent )
-                _listNode[static_cast<size_t>( grandParent )]._leftChild = sibling;
+            if ( _nodes[static_cast<size_t>( grandParent )]._leftChild == parent )
+                _nodes[static_cast<size_t>( grandParent )]._leftChild = sibling;
             else
-                _listNode[static_cast<size_t>( grandParent )]._rightChild = sibling;
+                _nodes[static_cast<size_t>( grandParent )]._rightChild = sibling;
 
-            _listNode[static_cast<size_t>( sibling )]._parent = grandParent;
+            _nodes[static_cast<size_t>( sibling )]._parent = grandParent;
             freeNode( parent );
             refitUpward( grandParent );
         }
         else
         {
-            _rootIndex                                        = sibling;
-            _listNode[static_cast<size_t>( sibling )]._parent = constant::invalid_index::kInt32;
+            _rootIndex                                     = sibling;
+            _nodes[static_cast<size_t>( sibling )]._parent = constant::invalid_index::kInt32;
             freeNode( parent );
         }
     }
 
     void BVHTree3D::rotateUp( int32 nodeIndex, int32 upIndex, int32 stayIndex, bool bUpIsRight )
     {
-        BVHNode3D&  A  = _listNode[static_cast<size_t>( nodeIndex )];
-        BVHNode3D&  U  = _listNode[static_cast<size_t>( upIndex )];
-        BVHNode3D&  S  = _listNode[static_cast<size_t>( stayIndex )];
+        BVHNode3D&  A  = _nodes[static_cast<size_t>( nodeIndex )];
+        BVHNode3D&  U  = _nodes[static_cast<size_t>( upIndex )];
+        BVHNode3D&  S  = _nodes[static_cast<size_t>( stayIndex )];
         const int32 iX = U._leftChild;
         const int32 iY = U._rightChild;
-        BVHNode3D&  X  = _listNode[static_cast<size_t>( iX )];
-        BVHNode3D&  Y  = _listNode[static_cast<size_t>( iY )];
+        BVHNode3D&  X  = _nodes[static_cast<size_t>( iX )];
+        BVHNode3D&  Y  = _nodes[static_cast<size_t>( iY )];
 
         U._leftChild = nodeIndex;
         U._parent    = A._parent;
@@ -368,10 +368,10 @@ namespace sw
 
         if ( U._parent != constant::invalid_index::kInt32 )
         {
-            if ( _listNode[static_cast<size_t>( U._parent )]._leftChild == nodeIndex )
-                _listNode[static_cast<size_t>( U._parent )]._leftChild = upIndex;
+            if ( _nodes[static_cast<size_t>( U._parent )]._leftChild == nodeIndex )
+                _nodes[static_cast<size_t>( U._parent )]._leftChild = upIndex;
             else
-                _listNode[static_cast<size_t>( U._parent )]._rightChild = upIndex;
+                _nodes[static_cast<size_t>( U._parent )]._rightChild = upIndex;
         }
         else
         {
@@ -398,13 +398,13 @@ namespace sw
 
     int32 BVHTree3D::balance( int32 nodeIndex )
     {
-        const BVHNode3D& A = _listNode[static_cast<size_t>( nodeIndex )];
+        const BVHNode3D& A = _nodes[static_cast<size_t>( nodeIndex )];
         if ( A.isLeaf() || A._height < 2 )
             return nodeIndex;
 
         const int32 iB            = A._leftChild;
         const int32 iC            = A._rightChild;
-        const int32 balanceFactor = _listNode[static_cast<size_t>( iC )]._height - _listNode[static_cast<size_t>( iB )]._height;
+        const int32 balanceFactor = _nodes[static_cast<size_t>( iC )]._height - _nodes[static_cast<size_t>( iB )]._height;
         if ( balanceFactor > BVHTree3DInternal::kMaxHeightDifference )
         {
             rotateUp( nodeIndex, iC, iB, true ); // C 를 위로 회전한다
@@ -418,19 +418,19 @@ namespace sw
         return nodeIndex;
     }
 
-    void BVHTree3D::queryAABB( const AABB& queryBox, vector<SlotHandle>& outListHandle ) const
+    void BVHTree3D::queryAABB( const AABB& queryBox, vector<SlotHandle>& outHandles ) const
     {
         // 먼저 비운다(트리가 비어도). 덧붙이기만 하면 부르는 쪽이 벡터 하나를 돌려 쓸 때 지난 질의의 답이 이번 답인 척 남는다.
         // 형제들(`SpatialHashGrid2D`)도 비우고 시작한다.
-        outListHandle.clear();
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, [&queryBox]( const AABB& box )
+        outHandles.clear();
+        BVHTree3DInternal::collectOverlapping( _nodes, _rootIndex, [&queryBox]( const AABB& box )
         { return box.intersects( queryBox ); },
-                                               outListHandle );
+                                               outHandles );
     }
 
-    void BVHTree3D::queryRay( const float3& origin, const float3& direction, float32 maxDist, vector<SlotHandle>& outListHandle ) const
+    void BVHTree3D::queryRay( const float3& origin, const float3& direction, float32 maxDist, vector<SlotHandle>& outHandles ) const
     {
-        outListHandle.clear();
+        outHandles.clear();
         if ( maxDist <= 0.0f )
             return;
 
@@ -450,12 +450,12 @@ namespace sw
                    Ray::clipSlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar ) &&
                    Ray::clipSlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar );
         };
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, rayIntersects, outListHandle );
+        BVHTree3DInternal::collectOverlapping( _nodes, _rootIndex, rayIntersects, outHandles );
     }
 
-    void BVHTree3D::querySphere( const float3& center, float32 radius, vector<SlotHandle>& outListHandle ) const
+    void BVHTree3D::querySphere( const float3& center, float32 radius, vector<SlotHandle>& outHandles ) const
     {
-        outListHandle.clear();
+        outHandles.clear();
         if ( radius <= 0.0f )
             return;
 
@@ -465,24 +465,24 @@ namespace sw
             const float3 closestPoint = center.clamped( box._min, box._max );
             return float3::getDistanceSquared( center, closestPoint ) <= radiusSquared;
         };
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, sphereIntersects, outListHandle );
+        BVHTree3DInternal::collectOverlapping( _nodes, _rootIndex, sphereIntersects, outHandles );
     }
 
     size_t BVHTree3D::getHandleCount() const
     {
         // 미룬 동안은 `build` 가 지은 그대로다 — 잎 N 개에 노드 2N - 1 개.
-        return _bHandleMapPending == SW_TRUE ? ( _listNode.size() + 1 ) / 2 : _mapHandleToNode.size();
+        return _bHandleMapPending == SW_TRUE ? ( _nodes.size() + 1 ) / 2 : _handleToNode.size();
     }
 
     size_t BVHTree3D::getNodeCount() const
     {
-        return _listNode.size() - _freeNode.size();
+        return _nodes.size() - _freeNode.size();
     }
 
     int32 BVHTree3D::getTreeHeight() const
     {
         if ( _rootIndex == constant::invalid_index::kInt32 )
             return 0;
-        return _listNode[static_cast<size_t>( _rootIndex )]._height;
+        return _nodes[static_cast<size_t>( _rootIndex )]._height;
     }
 } // namespace sw

@@ -40,7 +40,7 @@ namespace sw::editor
         const utf8* getPopupTitle() const override { return "Hierarchy / Skeleton View"; }
 
     protected:
-        void drawContent( bool& inoutbKeepOpen ) override;
+        void drawContent( bool& bInOutKeepOpen ) override;
 
     private:
         /** @brief 펴 둔 줄 가운데 화면에 보이는 것만 그립니다. 접은 것은 ViewModel 에 알립니다. */
@@ -62,9 +62,9 @@ namespace sw::editor
     {
     }
 
-    void BoneHierarchyPopup::drawContent( bool& inoutbKeepOpen )
+    void BoneHierarchyPopup::drawContent( bool& bInOutKeepOpen )
     {
-        const ScopedEditorChrome panel = EditorChrome::beginPanel( getPopupTitle(), &inoutbKeepOpen );
+        const ScopedEditorChrome panel = EditorChrome::beginPanel( getPopupTitle(), &bInOutKeepOpen );
         if ( panel.isVisible() == false )
             return;
 
@@ -96,12 +96,12 @@ namespace sw::editor
     void BoneHierarchyPopup::drawTree()
     {
         const float32     indentWidth = SW_THEME_METRIC( "Spacing", "Indent" ) * SW_THEME_METRIC( "Layout", "Density" ); // 논리 px(스타일 IndentSpacing 의 DPI 곱하기 전 값)
-        EditorVirtualList list( static_cast<int32>( _viewState._listRow.size() ) );
+        EditorVirtualList list( static_cast<int32>( _viewState._rows.size() ) );
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const BoneHierarchyRow&  row         = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const BoneHierarchyRow&  row         = _viewState._rows[static_cast<size_t>( rowIndex )];
                 const ScopedEditorChrome indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
 
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다

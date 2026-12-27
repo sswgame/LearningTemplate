@@ -36,10 +36,10 @@ SW_TEST_FILE_BEGIN( TestReflectionValidation )
 namespace
 {
     /** @brief 결과 중 메시지에 @p pText 가 든 것의 수입니다. */
-    uint32 countIssues( const sw::vector<sw::ValidationIssue>& listIssue, const utf8* pText )
+    uint32 countIssues( const sw::vector<sw::ValidationIssue>& issues, const utf8* pText )
     {
         uint32 count = 0;
-        for ( const sw::ValidationIssue& issue : listIssue )
+        for ( const sw::ValidationIssue& issue : issues )
         {
             if ( issue._message.find( pText ) != sw::string::npos )
                 ++count;
@@ -58,7 +58,7 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
     sw::ValidatedSubject clean;
-    clean._listPart.resize( 2 );
+    clean._parts.resize( 2 );
     sw::ValidationContext cleanContext;
     SW_EXPECT_EQUAL( 0u, sw::ReflectionValidation::validateObject( *pType, &clean, cleanContext, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
 
@@ -66,18 +66,18 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     broken._name         = "";
     broken._min          = 20;
     broken._part._weight = -1.0f;
-    broken._listPart.resize( 3 );
-    broken._listPart[2]._weight = -5.0f;
+    broken._parts.resize( 3 );
+    broken._parts[2]._weight = -5.0f;
     sw::ValidationContext context;
     context.setSource( 7, "BrokenActor" );
     SW_EXPECT_EQUAL( 4u, sw::ReflectionValidation::validateObject( *pType, &broken, context, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_TRUE( context.hasError() );
 
-    const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
-    SW_EXPECT_EQUAL( 1u, countIssues( listIssue, "name is empty" ) );
-    SW_EXPECT_EQUAL( 2u, countIssues( listIssue, "weight is negative" ) ); // 값 구조체 하나 + 시퀀스 원소 하나
-    SW_EXPECT_EQUAL( 1u, countIssues( listIssue, "min is greater than max" ) );
-    for ( const sw::ValidationIssue& issue : listIssue )
+    const sw::vector<sw::ValidationIssue>& issues = context.getIssues();
+    SW_EXPECT_EQUAL( 1u, countIssues( issues, "name is empty" ) );
+    SW_EXPECT_EQUAL( 2u, countIssues( issues, "weight is negative" ) ); // 값 구조체 하나 + 시퀀스 원소 하나
+    SW_EXPECT_EQUAL( 1u, countIssues( issues, "min is greater than max" ) );
+    for ( const sw::ValidationIssue& issue : issues )
     {
         SW_EXPECT_EQUAL( sw::string( "BrokenActor" ), issue._sourceLabel );
         if ( issue._message == "name is empty" )
@@ -190,12 +190,12 @@ SW_TEST_CASE( ReflectionValidationTest, FixDefaultsToScopeProperty )
     context.setScope( sw::hashed_string( "sw::PointLightComponent" ), sw::hashed_string( "_radius" ) );
     context.addErrorWithFix( "radius is 0", sw::ValidationPropertyEdit{ sw::hashed_string{}, "6", "Set Radius to 6 m" } );
     context.addWarning( "no fix here" );
-    const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listIssue.size() );
-    SW_EXPECT_TRUE( listIssue[0]._fix.isValid() );
-    SW_EXPECT_TRUE( listIssue[0]._fix._propertyName == sw::hashed_string( "_radius" ) );
-    SW_EXPECT_EQUAL( sw::string( "6" ), listIssue[0]._fix._valueText );
-    SW_EXPECT_FALSE( listIssue[1]._fix.isValid() );
+    const sw::vector<sw::ValidationIssue>& issues = context.getIssues();
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), issues.size() );
+    SW_EXPECT_TRUE( issues[0]._fix.isValid() );
+    SW_EXPECT_TRUE( issues[0]._fix._propertyName == sw::hashed_string( "_radius" ) );
+    SW_EXPECT_EQUAL( sw::string( "6" ), issues[0]._fix._valueText );
+    SW_EXPECT_FALSE( issues[1]._fix.isValid() );
 }
 
 /**
@@ -206,23 +206,23 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
 {
     const sw::test::ScopedTestModule scopedModule( "TestValidatorCycle" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    const sw::PropertyInfo*          pList    = sw::ValidatedSubject::StaticType()->findProperty( sw::hashed_string( "_listPart" ) );
+    const sw::PropertyInfo*          pList    = sw::ValidatedSubject::StaticType()->findProperty( sw::hashed_string( "_parts" ) );
     SW_REQUIRE_NOT_NULL( pList );
     SW_REQUIRE_NOT_NULL( pList->_container._pWrapper );
 
     constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
     const sw::PropertyContainerDesc listOfB{ sw::ContainerCategory::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_container._pWrapper, nullptr };
     const sw::PropertyContainerDesc listOfA{ sw::ContainerCategory::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_container._pWrapper, nullptr };
-    const sw::PropertyDesc          arrPropertiesA[] = {
+    const sw::PropertyDesc          propertiesAs[] = {
         { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
         { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },
     };
-    const sw::PropertyDesc arrPropertiesB[] = {
+    const sw::PropertyDesc propertiesBs[] = {
         { "_first", "vector<swtest::ValidatorCycleA>", 0u, nullptr, &listOfA },
         { "_second", "vector<swtest::ValidatorCycleA>", listSize, nullptr, &listOfA },
     };
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesA ) );
-    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( arrPropertiesB ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleA", "swtest::ValidatorCycleA", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesAs ) );
+    registry.registerType( sw::TypeDesc{ "ValidatorCycleB", "swtest::ValidatorCycleB", "", "TestValidatorCycle", listSize * 2 }.withProperties( propertiesBs ) );
     const sw::TypeInfo* pA = registry.findType( sw::hashed_string( "swtest::ValidatorCycleA" ) );
     SW_REQUIRE_NOT_NULL( pA );
     SW_EXPECT_FALSE( pA->hasValidator() );
@@ -241,8 +241,8 @@ SW_TEST_CASE( ReflectionValidationTest, NestedElementCost, ._tags = "bench" )
     const sw::TypeInfo* pType = sw::ValidatedSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     sw::ValidatedSubject subject;
-    subject._listPart.resize( kElementCount );
-    subject._listPart[kElementCount / 2]._weight = -1.0f;
+    subject._parts.resize( kElementCount );
+    subject._parts[kElementCount / 2]._weight = -1.0f;
 
     const sw::MonotonicNanoseconds start = sw::MonotonicClock::now();
     for ( int32 repeat = 0; repeat < kRepeatCount; ++repeat )

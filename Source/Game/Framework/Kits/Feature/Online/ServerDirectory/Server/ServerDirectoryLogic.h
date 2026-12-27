@@ -4,7 +4,7 @@
  * @details - 점검과 공지는 영속 테이블(`sd_maintenance`, `sd_notice`)에 있다. 주기(기본 30초)마다 다시 읽고, 다른 서버가 바꿨다는 버스 알림(`notifyChanged`, 바인딩이 부른다)이 오면 바로 읽는다.
  *            버스는 최대 한 번만 배달하므로 주기적인 읽기가 놓친 변경을 메운다. 바꾼 서버는 쓰기가 끝나면 버스 `sd.changed` 를 낸다.
  *          - 보이는 내용(기간 안의 점검과 공지)의 해시가 바뀌면 `takeStatusChange` 가 true 이다. 다시 읽기나 기간 경계에서 바뀌며, 시작과 끝은 다시 읽지 않아도 보이는 내용이 바뀐다. 바인딩이 이 서버의 모든 클라이언트에 알린다.
- *          - 배정은 서버 종류마다 기반 계층의 `ServerDirectoryReader` 하나(설정 `_listServerType`)의 스냅샷으로 고른다. 기반 계층의 `ServerSelectionQuery` 규칙을 따른다.
+ *          - 배정은 서버 종류마다 기반 계층의 `ServerDirectoryReader` 하나(설정 `_serverTypes`)의 스냅샷으로 고른다. 기반 계층의 `ServerSelectionQuery` 규칙을 따른다.
  *            점검이 걸린 종류는 허용 계정만 배정받으며, 그들은 Maintenance 상태의 서버도 후보가 된다.
  *          - 게임 포트도 같은 점검을 본다. 로직이 든 받아들이기 정책(`MaintenanceConnectAdmission`)을 키트가 문맥에 내놓고, 계정 키트의 `gameConnect` 가 배정을 거치지 않고
  *            바로 붙는 연결을 그 정책으로 거절한다.
@@ -69,8 +69,8 @@ namespace sw
 
         /** @brief 이 서버의 종류를 받습니다. 창을 넘기기 전에 서비스 스레드에서 부릅니다. */
         void setServerType( string_view type ) { _type = string( type ); }
-        /** @brief 다시 읽은 점검 창 전체 @p listSpan 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
-        void replaceSpans( const vector<MaintenanceSpan>& listSpan );
+        /** @brief 다시 읽은 점검 창 전체 @p spans 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
+        void replaceSpans( const vector<MaintenanceSpan>& spans );
         void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
         bool isAccepted( AccountID accountID ) const override;
@@ -78,11 +78,11 @@ namespace sw
         bool isLoaded() const;
 
     private:
-        mutable mutex                       _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
-        vector<MaintenanceSpan> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
-        string                              _type;                   ///< 서비스 스레드만 쓴다
-        atomic<UnixMilliseconds>            _now;
-        uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
+        mutable mutex                    _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
+        vector<MaintenanceSpan> _windows SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
+        string                           _type;                   ///< 서비스 스레드만 쓴다
+        atomic<UnixMilliseconds>         _now;
+        uint8 _bLoaded                   SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
 
     /** @brief 빌려 쓰는 객체들입니다. 로직보다 오래 살아야 합니다. */
@@ -150,7 +150,7 @@ namespace sw
         ServerDirectoryStatus makeStatus( UnixMilliseconds now ) const;
         /** @brief 서버를 고릅니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownType`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
         [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment );
-        [[nodiscard]] ServerDirectoryServiceResult listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const;
+        [[nodiscard]] ServerDirectoryServiceResult listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outEntries ) const;
         /** @brief 지금 @p type 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutSpan 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */
         bool isBlockedByMaintenance( string_view type, AccountID accountID, UnixMilliseconds now, MaintenanceSpan* pOutSpan = nullptr ) const;
         /** @brief 게임 포트의 점검 받아들이기 정책입니다. 키트가 `initialize` 에서 문맥에 내놓습니다(로직과 수명이 같다). */
@@ -162,12 +162,12 @@ namespace sw
         void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
 
-        void takeCompletions( vector<ServerDirectoryCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
+        void takeCompletions( vector<ServerDirectoryCompletion>& outCompletions ) { _writeQueue.takeCompletions( outCompletions ); }
 
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
-        void pollControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.pollControlCompletions( outListCompletion ); }
+        void pollControlCompletions( vector<ServiceControlCompletion>& outCompletions ) override { _writeQueue.pollControlCompletions( outCompletions ); }
 
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
@@ -181,9 +181,9 @@ namespace sw
         void             submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
 
     private:
-        vector<unique_ptr<ServerDirectoryReader>>       _listReader;
-        vector<MaintenanceSpan>                         _listMaintenance;
-        vector<ServiceAnnouncement>                     _listAnnouncement; ///< 우선순위 내림차순이다
+        vector<unique_ptr<ServerDirectoryReader>>       _readers;
+        vector<MaintenanceSpan>                         _maintenances;
+        vector<ServiceAnnouncement>                     _announcements; ///< 우선순위 내림차순이다
         ServiceAuditedWriteQueue<ServerDirectoryResult> _writeQueue;
         ServerDirectoryLogicDesc                        _settings;
         ServerDirectoryDependencies                     _dependencies;

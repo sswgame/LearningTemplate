@@ -48,11 +48,11 @@ namespace sw
 
         /**
          * @brief 압축 높이장(영역 칠하기까지 끝난 것)을 층으로 나눠 층 묶음 바이트를 만듭니다. 입력만 읽으므로 워커에서 돌아도 됩니다.
-         * @param listLink 시작점이 이 타일에 있는 오프 메시 링크입니다(층에서 지을 때마다 다시 싣는다).
+         * @param links 시작점이 이 타일에 있는 오프 메시 링크입니다(층에서 지을 때마다 다시 싣는다).
          * @return 층을 나누거나 압축하다 실패하면 false 입니다. 걸을 곳이 없으면 바이트가 빈 채로 true 입니다.
          */
         [[nodiscard]] static bool makeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
-                                                 const vector<NavOffMeshLink>& listLink, vector<uint8>& outBytes );
+                                                 const vector<NavOffMeshLink>& links, vector<uint8>& outBytes );
 
         /**
          * @brief 층 묶음을 끼웁니다. 그 자리의 옛 층 · 내비메시 타일을 빼고, 새 층을 넣고, 지금 장애물로 내비메시 타일을 짓습니다. 바이트가 비면 빼기만 합니다.
@@ -60,7 +60,7 @@ namespace sw
          */
         [[nodiscard]] bool installPack( const NavTileData& pack, dtNavMesh& navMesh );
         /** @brief 끼운 층 묶음을 (Z, X) 순으로 모두 베껴 냅니다(쿠킹). */
-        void collectPacks( vector<NavTileData>& outListPack ) const;
+        void collectPacks( vector<NavTileData>& outPacks ) const;
 
         /** @brief 장애물을 넣습니다(다음 `update` 가 닿은 타일을 다시 짓는다). 캐시가 가득하면 오류를 남기고 0 입니다. */
         NavObstacleRef addObstacle( const NavCacheObstacleDesc& desc );
@@ -80,7 +80,7 @@ namespace sw
         struct Parts;
         unique_ptr<Parts>   _pParts;     ///< 할당기 · 압축기 · 메시 처리기(라이브러리 타입 — .cpp 에만 있다)
         dtTileCache*        _pTileCache; ///< 층과 장애물
-        vector<NavTileData> _listPack;   ///< 타일 자리(`NavTileGrid::getTileIndex`)마다 끼운 층 묶음. 바이트가 비면 없다(쿠킹 · 메시 처리기의 링크 찾기)
-        NavTileGrid         _grid;       ///< `_listPack` 의 첨자 격자
+        vector<NavTileData> _packs;      ///< 타일 자리(`NavTileGrid::getTileIndex`)마다 끼운 층 묶음. 바이트가 비면 없다(쿠킹 · 메시 처리기의 링크 찾기)
+        NavTileGrid         _grid;       ///< `_packs` 의 첨자 격자
     };
 } // namespace sw

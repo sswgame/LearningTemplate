@@ -48,14 +48,14 @@ namespace sw
         uint32             _rawSize{ 0 };
         uint32             _crc32{ 0 };
         ICompressionCodec* _pCodec{ nullptr }; ///< 이 블록의 코덱. 팩 코덱이 `None` 이거나 항목이 `Stored` 면 nullptr 이고 원본을 그대로 쓴다
-        vector<uint8>      _listPayload;       ///< 코덱이 낸 바이트. 코덱이 없으면 비어 있다. 코덱이 있는데 비면 압축이 실패한 것이다(빈 블록은 없다)
+        vector<uint8>      _payloads;          ///< 코덱이 낸 바이트. 코덱이 없으면 비어 있다. 코덱이 있는데 비면 압축이 실패한 것이다(빈 블록은 없다)
         uint64             _storedHash{ 0 };   ///< 저장 바이트의 해시(같은 페이로드 찾기)
         int64              _nanos{ 0 };
 
         /** @brief 파일에 쓸 바이트입니다. */
-        const uint8* getStoredData() const { return _pCodec != nullptr ? _listPayload.data() : _pSource; }
+        const uint8* getStoredData() const { return _pCodec != nullptr ? _payloads.data() : _pSource; }
         /** @brief 파일에 쓸 크기입니다. */
-        size_t getStoredSize() const { return _pCodec != nullptr ? _listPayload.size() : _rawSize; }
+        size_t getStoredSize() const { return _pCodec != nullptr ? _payloads.size() : _rawSize; }
     };
 
     /**
@@ -77,9 +77,9 @@ namespace sw
             {
                 const size_t bound = pCodec->compressBound( inoutSlot._rawSize );
                 size_t       compressedSize{ 0 };
-                inoutSlot._listPayload.resize( bound );
-                const bool bCompressed = bound != 0 && pCodec->compress( inoutSlot._pSource, inoutSlot._rawSize, inoutSlot._listPayload.data(), bound, compressedSize, _compressionLevel );
-                inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
+                inoutSlot._payloads.resize( bound );
+                const bool bCompressed = bound != 0 && pCodec->compress( inoutSlot._pSource, inoutSlot._rawSize, inoutSlot._payloads.data(), bound, compressedSize, _compressionLevel );
+                inoutSlot._payloads.resize( bCompressed ? compressedSize : 0 );
             }
             inoutSlot._storedHash = Hash::compute( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
             inoutSlot._nanos      = stopwatch.getElapsed().toNanoseconds();
@@ -91,14 +91,14 @@ namespace sw
         , _file{}
         , _packPath{}
         , _pCodec{ nullptr }
-        , _listPending{}
+        , _pendingList{}
         , _pendingBytes{ 0 }
-        , _listDiskEntry{}
-        , _listBlock{}
-        , _listBlockDigest{}
+        , _diskEntries{}
+        , _blockList{}
+        , _blockDigests{}
         , _stringPoolBytes{}
-        , _mapStoredPayload{}
-        , _mapPreviousSlot{}
+        , _storedPayloadMap{}
+        , _previousSlotMap{}
         , _payloadEnd{ 0 }
         , _usedPayloadBytes{ 0 }
         , _contentHash{ ContentHash::kInitialState }
@@ -120,7 +120,7 @@ namespace sw
     unexpected<Error> PackStreamWriter::fail( Error error )
     {
         _state = State::Failed;
-        _listPending.clear();
+        _pendingList.clear();
         return unexpected( error );
     }
 
@@ -175,7 +175,7 @@ namespace sw
             uint64 _offset{ 0 };
             uint64 _size{ 0 };
         };
-        vector<Placed> listPlaced;
+        vector<Placed> placedList;
         {
             PackReader reader; // 이 블록을 나가며 닫는다 — 바꿔 끼울 때 앞 팩을 쥐고 있지 않게
             if ( reader.open( DiskContentFileSource{}, _desc._previousPackPath ) == false )
@@ -183,34 +183,34 @@ namespace sw
                 SW_LOG_WARNING_ID( "PackWriter.PackLayoutPreviousPack", "Pack layout: previous pack '%#' could not be opened - the slot layout starts without it", _desc._previousPackPath.str() );
                 return {};
             }
-            vector<string> listPath;
-            reader.collectAllEntryPaths( listPath );
-            listPlaced.reserve( listPath.size() );
-            for ( const string& path : listPath )
+            vector<string> paths;
+            reader.collectAllEntryPaths( paths );
+            placedList.reserve( paths.size() );
+            for ( const string& path : paths )
             {
                 PackFileEntry entry;
                 if ( reader.getFileEntry( path, entry ) && entry._compressedSize != 0 )                    // 빈 항목은 자리를 차지하지 않는다
-                    listPlaced.push_back( { entry._pathHash, entry._dataOffset, entry._compressedSize } ); // 조회 결과(`PackFileEntry`)의 오프셋이다
+                    placedList.push_back( { entry._pathHash, entry._dataOffset, entry._compressedSize } ); // 조회 결과(`PackFileEntry`)의 오프셋이다
             }
         }
-        VectorUtil::sort( listPlaced, []( const Placed& left, const Placed& right )
+        VectorUtil::sort( placedList, []( const Placed& left, const Placed& right )
         { return left._offset < right._offset; } );
         uint64 payloadEnd = 0;
-        for ( size_t index = 0; index < listPlaced.size(); ++index )
+        for ( size_t index = 0; index < placedList.size(); ++index )
         {
-            const Placed& placed    = listPlaced[index];
+            const Placed& placed    = placedList[index];
             const uint64  usedEnd   = PackStreamWriterInternal::alignToPackSector( placed._offset + placed._size );
-            const uint64  nextBegin = index + 1 < listPlaced.size() ? listPlaced[index + 1]._offset : usedEnd;
+            const uint64  nextBegin = index + 1 < placedList.size() ? placedList[index + 1]._offset : usedEnd;
             if ( nextBegin < placed._offset + placed._size )
             {
                 SW_LOG_WARNING_ID( "PackWriter.PackLayoutPreviousPack3", "Pack layout: previous pack '%#' has overlapping payloads - the slot layout starts without it", _desc._previousPackPath.str() );
-                _mapPreviousSlot.clear();
+                _previousSlotMap.clear();
                 return {};
             }
-            _mapPreviousSlot[placed._hash] = { placed._offset, nextBegin - placed._offset };
+            _previousSlotMap[placed._hash] = { placed._offset, nextBegin - placed._offset };
             payloadEnd                     = payloadEnd > usedEnd ? payloadEnd : usedEnd;
         }
-        if ( _mapPreviousSlot.empty() )
+        if ( _previousSlotMap.empty() )
             return {};
         // 빈 자리 판정은 이번 빌드가 다 쓴 뒤에 한다(`close`).
         // 앞 자리를 덮어쓸 구역을 0 으로 늘린다(성긴 파일의 구멍 — 디스크를 쓰지 않는다). 이 뒤의 쓰기는 앞 자리면 덮고 아니면 끝에 붙는다.
@@ -247,7 +247,7 @@ namespace sw
         ++_entryCount;
         _stats._inputBytes += entry._bytes.size();
         _pendingBytes += entry._bytes.size();
-        _listPending.push_back( std::move( entry ) );
+        _pendingList.push_back( std::move( entry ) );
         if ( _pendingBytes < _desc._writeWindowBytes )
             return {};
         const expected<void> flushed = flushPending();
@@ -259,8 +259,8 @@ namespace sw
     expected<void> PackStreamWriter::flushPending()
     {
         // 1. 블록 칸을 만든다 — 항목마다 `_blockSize` 로 자른다. 빈 항목은 블록이 없다.
-        vector<BlockSlot> listSlot;
-        for ( const PendingEntry& entry : _listPending )
+        vector<BlockSlot> slots;
+        for ( const PendingEntry& entry : _pendingList )
         {
             for ( size_t offset = 0; offset < entry._bytes.size(); offset += _desc._blockSize )
             {
@@ -268,33 +268,33 @@ namespace sw
                 slot._pSource = entry._bytes.data() + offset;
                 slot._rawSize = static_cast<uint32>( entry._bytes.size() - offset < _desc._blockSize ? entry._bytes.size() - offset : _desc._blockSize );
                 slot._pCodec  = entry._storage == PackEntryStorage::Stored ? nullptr : _pCodec.get();
-                listSlot.push_back( std::move( slot ) );
+                slots.push_back( std::move( slot ) );
             }
         }
-        if ( _listBlock.size() + listSlot.size() > MathUtil::kMaxUInt32 )
+        if ( _blockList.size() + slots.size() > MathUtil::kMaxUInt32 )
             return unexpected( Error{ ErrorType::InvalidArgument, "pack block count does not fit the 32-bit entry fields", _packPath.str() } );
 
         // 2. 압축 · CRC 는 블록마다 독립이라 병렬이다. 작은 창은 나누지 않는다 — 서비스가 없거나 워커가 없으면 `parallelFor` 이 이 스레드에서 차례로 돈다.
         CompressJob job;
         job._compressionLevel     = _desc._compressionLevel;
-        const uint32    slotCount = static_cast<uint32>( listSlot.size() );
+        const uint32    slotCount = static_cast<uint32>( slots.size() );
         const uint32    threshold = _pendingBytes >= PackStreamWriterInternal::kMinParallelBytes ? PackStreamWriterInternal::kMinParallelBlockCount : slotCount + 1;
         const Stopwatch compressWatch;
-        engine::parallelFor( span<BlockSlot>( listSlot ), ParallelSchedule::serialBelow( threshold ), job );
+        engine::parallelFor( span<BlockSlot>( slots ), ParallelSchedule::serialBelow( threshold ), job );
         _stats._compressWallNanos += compressWatch.getElapsed().toNanoseconds();
 
         // 3. 받은 순서(경로 해시 순)로 쓴다. 블록 칸은 항목 순서 그대로 이어져 있다.
         size_t slotIndex = 0;
-        for ( const PendingEntry& entry : _listPending )
+        for ( const PendingEntry& entry : _pendingList )
         {
             const size_t blockCount = ( entry._bytes.size() + _desc._blockSize - 1 ) / _desc._blockSize;
             uint64       storedSize = 0;
             Hasher       storedHasher;
             for ( size_t index = slotIndex; index < slotIndex + blockCount; ++index )
             {
-                const BlockSlot& slot = listSlot[index];
+                const BlockSlot& slot = slots[index];
                 _stats._compressCPUNanos += slot._nanos;
-                if ( slot._pCodec != nullptr && slot._listPayload.empty() )
+                if ( slot._pCodec != nullptr && slot._payloads.empty() )
                     return unexpected( Error{ ErrorType::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
                 storedSize += slot.getStoredSize();
                 storedHasher.add( slot._storedHash );
@@ -305,13 +305,13 @@ namespace sw
 
             // 슬롯 배치는 앞 빌드의 자리에 들어가면 그 자리를 덮고, 아니면 끝(섹터 정렬)에 붙인다.
             uint64     dataOffset = _payloadEnd;
-            const auto slotIt     = _mapPreviousSlot.find( entry._pathHash );
-            const bool bKeepSlot  = storedSize > 0 && slotIt != _mapPreviousSlot.end() && storedSize <= slotIt->second._capacity;
+            const auto slotIt     = _previousSlotMap.find( entry._pathHash );
+            const bool bKeepSlot  = storedSize > 0 && slotIt != _previousSlotMap.end() && storedSize <= slotIt->second._capacity;
             if ( bKeepSlot )
                 dataOffset = slotIt->second._offset;
-            StoredPayload        payload{ 0, static_cast<uint32>( storedSize ), static_cast<uint32>( entry._bytes.size() ), static_cast<uint32>( _listBlock.size() ) };
+            StoredPayload        payload{ 0, static_cast<uint32>( storedSize ), static_cast<uint32>( entry._bytes.size() ), static_cast<uint32>( _blockList.size() ) };
             const bool           bShareable = storedSize > 0 && _desc._layoutMode == PackLayoutMode::Sorted;
-            const StoredPayload* pShared    = bShareable ? findStoredPayload( storedHash, payload, &listSlot[slotIndex], blockCount ) : nullptr;
+            const StoredPayload* pShared    = bShareable ? findStoredPayload( storedHash, payload, &slots[slotIndex], blockCount ) : nullptr;
             if ( pShared != nullptr )
             {
                 dataOffset = pShared->_offset;
@@ -325,7 +325,7 @@ namespace sw
             }
             payload._offset = dataOffset;
             if ( bShareable && pShared == nullptr )
-                _mapStoredPayload.emplace( storedHash, payload ); // 해시가 겹친 다른 바이트면 처음 것이 남는다 — 이 페이로드는 나눠 쓰이지 않을 뿐이다
+                _storedPayloadMap.emplace( storedHash, payload ); // 해시가 겹친 다른 바이트면 처음 것이 남는다 — 이 페이로드는 나눠 쓰이지 않을 뿐이다
 
             PackFileEntryOnDisk diskEntry{};
             diskEntry._pathHash = entry._pathHash;
@@ -333,46 +333,46 @@ namespace sw
                 return unexpected( Error{ ErrorType::InvalidArgument, "pack payload offset does not fit the 56-bit placement field", entry._relativePath } );
             diskEntry._compressedSize   = static_cast<uint32>( storedSize );
             diskEntry._uncompressedSize = static_cast<uint32>( entry._bytes.size() );
-            diskEntry._firstBlock       = static_cast<uint32>( _listBlock.size() );
+            diskEntry._firstBlock       = static_cast<uint32>( _blockList.size() );
             diskEntry._stringPoolOffset = static_cast<uint32>( _stringPoolBytes.size() );
             uint32 compressedEnd        = 0;
             for ( size_t blockIndex = 0; blockIndex < blockCount; ++blockIndex, ++slotIndex )
             {
-                const BlockSlot& slot    = listSlot[slotIndex];
+                const BlockSlot& slot    = slots[slotIndex];
                 const uint8*     pStored = slot.getStoredData();
                 const size_t     size    = slot.getStoredSize();
                 expected<void>   written = pShared == nullptr ? writeBytes( dataOffset + compressedEnd, pStored, size ) : expected<void>{}; // 같은 바이트를 이미 썼다
                 if ( written.has_value() == false )
                     return written;
                 compressedEnd += static_cast<uint32>( size );
-                _listBlock.push_back( PackBlockEntryOnDisk{ compressedEnd, slot._crc32 } );
+                _blockList.push_back( PackBlockEntryOnDisk{ compressedEnd, slot._crc32 } );
                 if ( _desc._pDigestProvider != nullptr )
                 {
                     // 블록 요약은 저장 바이트에 건다 — 읽는 쪽이 풀기 전에 견준다(바뀐 바이트가 코덱에 닿지 않는다). 블록은 256 KiB 이하라 32 비트 크기에 든다.
                     PackDigest blockDigest;
-                    if ( _desc._pDigestProvider->tryComputeSHA256( pStored, static_cast<int32>( size ), blockDigest._arrByte ) == false )
+                    if ( _desc._pDigestProvider->tryComputeSHA256( pStored, static_cast<int32>( size ), blockDigest._byteArray ) == false )
                         return unexpected( Error{ ErrorType::ExternalFailure, "pack block digest could not be computed", entry._relativePath } );
-                    _listBlockDigest.push_back( blockDigest );
+                    _blockDigests.push_back( blockDigest );
                 }
             }
             const bool bNewPayload = bKeepSlot == false && pShared == nullptr;
             if ( bNewPayload && storedSize > 0 )
                 _payloadEnd = _file.getSize();
             _usedPayloadBytes += PackStreamWriterInternal::alignToPackSector( storedSize );
-            _listDiskEntry.push_back( diskEntry );
+            _diskEntries.push_back( diskEntry );
             // 항목 경로 목록은 늘 담는다 — 런타임 폴더 나열이 이것으로 항목 이름을 알고, 리더는 없는 팩을 거절한다.
             _stringPoolBytes.insert( _stringPoolBytes.end(), entry._relativePath.begin(), entry._relativePath.end() );
             _stringPoolBytes.push_back( 0 );
         }
-        _listPending.clear();
+        _pendingList.clear();
         _pendingBytes = 0;
         return {};
     }
 
     const PackStreamWriter::StoredPayload* PackStreamWriter::findStoredPayload( uint64 storedHash, const StoredPayload& candidate, const BlockSlot* pSlot, size_t blockCount ) const
     {
-        const auto iter = _mapStoredPayload.find( storedHash );
-        if ( iter == _mapStoredPayload.end() )
+        const auto iter = _storedPayloadMap.find( storedHash );
+        if ( iter == _storedPayloadMap.end() )
             return nullptr;
         if ( iter->second._storedSize != candidate._storedSize || iter->second._rawSize != candidate._rawSize )
             return nullptr;
@@ -381,7 +381,7 @@ namespace sw
         for ( size_t index = 0; index < blockCount; ++index )
         {
             storedEnd += static_cast<uint32>( pSlot[index].getStoredSize() );
-            const PackBlockEntryOnDisk& block = _listBlock[iter->second._firstBlock + index];
+            const PackBlockEntryOnDisk& block = _blockList[iter->second._firstBlock + index];
             if ( block._compressedEnd != storedEnd || block._crc32 != pSlot[index]._crc32 )
                 return nullptr;
         }
@@ -395,7 +395,7 @@ namespace sw
         if ( offset == _file.getSize() )
         {
             written = _file.append( pData, size );
-            if ( _mapPreviousSlot.empty() )
+            if ( _previousSlotMap.empty() )
                 _contentHash = ContentHash::appendBytes( _contentHash, pData, size );
         }
         else
@@ -408,10 +408,10 @@ namespace sw
 
     expected<void> PackStreamWriter::padToSector()
     {
-        static const uint8 arrZero[kPackSectorAlignment]{};
+        static const uint8 zeros[kPackSectorAlignment]{};
         const uint64       fileSize = _file.getSize();
         const uint64       padding  = PackStreamWriterInternal::alignToPackSector( fileSize ) - fileSize;
-        return padding == 0 ? expected<void>{} : writeBytes( fileSize, arrZero, static_cast<size_t>( padding ) );
+        return padding == 0 ? expected<void>{} : writeBytes( fileSize, zeros, static_cast<size_t>( padding ) );
     }
 
     expected<PackWriteResult> PackStreamWriter::close()
@@ -426,7 +426,7 @@ namespace sw
             return fail( flushed.error() );
 
         // 슬롯 배치의 빈 자리는 이번 빌드가 다 쓴 뒤에 판정한다 — 앞 빌드의 빈 자리와 이번에 지운 · 옮긴 항목의 자리를 함께 센다.
-        const bool   bSlotLayout = _mapPreviousSlot.empty() == false;
+        const bool   bSlotLayout = _previousSlotMap.empty() == false;
         const uint64 regionBytes = _payloadEnd;
         const uint64 holeBytes   = regionBytes > _usedPayloadBytes ? regionBytes - _usedPayloadBytes : 0;
         const bool   bCompact    = bSlotLayout && holeBytes * constant::ratio::kPercent<uint64> > regionBytes * _desc._maxHolePercent;
@@ -475,38 +475,38 @@ namespace sw
         const bool bBlockHash      = _desc._pDigestProvider != nullptr;
         header._flags              = static_cast<uint16>( static_cast<uint16>( PackFlag::HasCRC32 ) | static_cast<uint16>( PackFlag::HasStringPool ) |
                                                           ( bBlockHash ? static_cast<uint16>( PackFlag::HasBlockHash ) : uint16{ 0 } ) );
-        header._fileCount          = static_cast<uint32>( _listDiskEntry.size() );
+        header._fileCount          = static_cast<uint32>( _diskEntries.size() );
         header._indexOffset        = _file.getSize();
-        header._indexSize          = static_cast<uint64>( _listDiskEntry.size() ) * sizeof( PackFileEntryOnDisk );
+        header._indexSize          = static_cast<uint64>( _diskEntries.size() ) * sizeof( PackFileEntryOnDisk );
         header._blockTableOffset   = header._indexOffset + header._indexSize;
-        header._blockCount         = static_cast<uint32>( _listBlock.size() );
+        header._blockCount         = static_cast<uint32>( _blockList.size() );
         header._blockSize          = _desc._blockSize;
-        const uint64 blockTableEnd = header._blockTableOffset + static_cast<uint64>( _listBlock.size() ) * sizeof( PackBlockEntryOnDisk );
+        const uint64 blockTableEnd = header._blockTableOffset + static_cast<uint64>( _blockList.size() ) * sizeof( PackBlockEntryOnDisk );
         header._blockHashOffset    = bBlockHash ? blockTableEnd : 0;
-        header._stringPoolOffset   = blockTableEnd + static_cast<uint64>( _listBlockDigest.size() ) * sizeof( PackDigest );
+        header._stringPoolOffset   = blockTableEnd + static_cast<uint64>( _blockDigests.size() ) * sizeof( PackDigest );
         header._stringPoolSize     = _stringPoolBytes.size();
         header._totalDataSize      = payloadEnd;
         // 색인 구역을 한 벡터로 이어 한 번에 쓴다 — 서명 채널은 이 바이트의 SHA-256 이 색인 요약이다(다시 읽지 않는다).
-        vector<uint8> listIndexByte;
-        const auto    appendIndex = [&listIndexByte]( const void* pData, size_t size )
+        vector<uint8> indexBytes;
+        const auto    appendIndex = [&indexBytes]( const void* pData, size_t size )
         {
             const uint8* pByte = static_cast<const uint8*>( pData );
-            listIndexByte.insert( listIndexByte.end(), pByte, pByte + size );
+            indexBytes.insert( indexBytes.end(), pByte, pByte + size );
         };
-        appendIndex( _listDiskEntry.data(), static_cast<size_t>( header._indexSize ) );
-        appendIndex( _listBlock.data(), _listBlock.size() * sizeof( PackBlockEntryOnDisk ) );
-        appendIndex( _listBlockDigest.data(), _listBlockDigest.size() * sizeof( PackDigest ) );
+        appendIndex( _diskEntries.data(), static_cast<size_t>( header._indexSize ) );
+        appendIndex( _blockList.data(), _blockList.size() * sizeof( PackBlockEntryOnDisk ) );
+        appendIndex( _blockDigests.data(), _blockDigests.size() * sizeof( PackDigest ) );
         appendIndex( _stringPoolBytes.data(), _stringPoolBytes.size() );
         appendIndex( &header, sizeof( PackHeader ) );
-        if ( writeBytes( _file.getSize(), listIndexByte.data(), listIndexByte.size() ).has_value() == false )
+        if ( writeBytes( _file.getSize(), indexBytes.data(), indexBytes.size() ).has_value() == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "pack index could not be written (disk full?)", _packPath.str() } );
 
         PackWriteResult result;
         if ( bBlockHash )
         {
             PackDigest indexDigest;
-            if ( listIndexByte.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) ||
-                 _desc._pDigestProvider->tryComputeSHA256( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte ) == false )
+            if ( indexBytes.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) ||
+                 _desc._pDigestProvider->tryComputeSHA256( indexBytes.data(), static_cast<int32>( indexBytes.size() ), indexDigest._byteArray ) == false )
                 return unexpected( Error{ ErrorType::ExternalFailure, "pack index digest could not be computed", _packPath.str() } );
             result._indexDigest = indexDigest;
         }
@@ -525,13 +525,13 @@ namespace sw
     {
         // 바꿔 끼운 슬롯 배치 팩에서 페이로드를 FAT 순서로 촘촘히 옮겨 같은 자리에 다시 쓴다. 블록 표 · 요약은 항목 기준이라 그대로이고 오프셋만 바뀐다.
         // 원본은 조각으로 읽고(한 벡터로 들지 않는다) 새 파일은 임시 파일에 써서 바꿔 끼운다. 모두 덧붙이기라 내용 해시를 쓰면서 센다.
-        _mapPreviousSlot.clear();
+        _previousSlotMap.clear();
         _contentHash                = ContentHash::kInitialState;
         const expected<void> opened = _file.open( _packPath );
         if ( opened.has_value() == false )
             return unexpected( opened.error() );
         vector<uint8> chunk;
-        for ( PackFileEntryOnDisk& diskEntry : _listDiskEntry )
+        for ( PackFileEntryOnDisk& diskEntry : _diskEntries )
         {
             const PackEntryStorage storage    = static_cast<PackEntryStorage>( diskEntry.getStorageValue() );
             const uint64           oldOffset  = diskEntry.getDataOffset();

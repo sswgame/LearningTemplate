@@ -11,24 +11,24 @@ namespace sw
 {
     void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )
     {
-        _mapTraits.insert_or_assign( canonical, traits );
+        _traitsMap.insert_or_assign( canonical, traits );
     }
 
     const BuiltinTypeTraits* TypeNameMap::findTraits( const string& canonical ) const
     {
-        const auto it = _mapTraits.find( canonical );
-        return it != _mapTraits.end() ? &it->second : nullptr;
+        const auto it = _traitsMap.find( canonical );
+        return it != _traitsMap.end() ? &it->second : nullptr;
     }
 
     void TypeNameMap::addKey( const string& key, const string& canonical )
     {
         if ( key.empty() )
             return;
-        _mapAliasToCanonical.insert_or_assign( key, canonical );
+        _aliasToCanonical.insert_or_assign( key, canonical );
     }
 
     void TypeNameMap::registerEntry( const string& canonical, const string& nameSpace,
-                                     const vector<string>& listAlias )
+                                     const vector<string>& aliases )
     {
         if ( canonical.empty() )
             return;
@@ -37,7 +37,7 @@ namespace sw
         if ( nameSpace.empty() == false )
             addKey( TypeSpelling::joinScope( nameSpace, canonical ), canonical );
 
-        for ( const string& alias : listAlias )
+        for ( const string& alias : aliases )
         {
             addKey( alias, canonical );
             if ( nameSpace.empty() == false )
@@ -53,7 +53,7 @@ namespace sw
         while ( bStripped && spelling.empty() == false )
         {
             bStripped = false;
-            for ( const string& prefix : _listStripPrefix )
+            for ( const string& prefix : _stripPrefixes )
             {
                 if ( StringUtil::startsWith( spelling, prefix ) )
                 {
@@ -76,11 +76,11 @@ namespace sw
     {
         string_view key = stripDecorations( clangSpelling );
         // 이종 조회는 `ContainerUtil::find` 로 연다(자체 unordered_map 의 멤버 find 는 키로 바뀌는 인자만 받는다)
-        if ( ContainerUtil::contains( _mapAliasToCanonical, key ) )
+        if ( ContainerUtil::contains( _aliasToCanonical, key ) )
             return true;
         if ( StringUtil::startsWith( key, TypeSpelling::kEngineScopePrefix ) )
             key = key.substr( TypeSpelling::kEngineScopePrefix.size() );
-        return ContainerUtil::contains( _mapAliasToCanonical, key );
+        return ContainerUtil::contains( _aliasToCanonical, key );
     }
 
     string TypeNameMap::normalize( const string& clangSpelling ) const
@@ -109,17 +109,17 @@ namespace sw
             const string stem  = string{ StringUtil::trim( string_view{ result }.substr( 0, openAngle ) ) };
             const string inner = string{ StringUtil::trim( string_view{ result }.substr( openAngle + 1, closeAngle - openAngle - 1 ) ) };
 
-            vector<string> listArgument = TypeSpelling::splitCommaRespectingAngles( inner );
-            for ( string& argument : listArgument )
+            vector<string> argumentList = TypeSpelling::splitCommaRespectingAngles( inner );
+            for ( string& argument : argumentList )
             {
                 argument = normalize( argument );
             }
-            return TypeSpelling::joinTemplate( normalize( stem ), listArgument );
+            return TypeSpelling::joinTemplate( normalize( stem ), argumentList );
         }
 
         // 3) 사전(ReflectBuiltins 등)에서 직접 일치 확인
-        const auto it = _mapAliasToCanonical.find( result );
-        if ( it != _mapAliasToCanonical.end() )
+        const auto it = _aliasToCanonical.find( result );
+        if ( it != _aliasToCanonical.end() )
         {
             result = it->second;
             return result;
@@ -130,8 +130,8 @@ namespace sw
         if ( StringUtil::startsWith( result, TypeSpelling::kEngineScopePrefix ) )
         {
             result                = result.substr( TypeSpelling::kEngineScopePrefix.size() );
-            const auto itStripped = _mapAliasToCanonical.find( result );
-            if ( itStripped != _mapAliasToCanonical.end() )
+            const auto itStripped = _aliasToCanonical.find( result );
+            if ( itStripped != _aliasToCanonical.end() )
                 result = itStripped->second;
             else
                 result = string{ TypeSpelling::getScopeLeaf( result ) };
@@ -142,8 +142,8 @@ namespace sw
         const string_view bare = TypeSpelling::getScopeLeaf( result );
         if ( bare != result )
         {
-            const auto itBare = ContainerUtil::find( _mapAliasToCanonical, bare );
-            if ( itBare != _mapAliasToCanonical.end() )
+            const auto itBare = ContainerUtil::find( _aliasToCanonical, bare );
+            if ( itBare != _aliasToCanonical.end() )
                 result = itBare->second;
         }
 
@@ -152,17 +152,17 @@ namespace sw
 
     void ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
     {
-        _listRule.push_back( rule );
+        _ruleList.push_back( rule );
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_match>( _listRule, match );
+        return VectorUtil::findBy<&ContainerTypeRule::_match>( _ruleList, match );
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
     {
-        return VectorUtil::findBy<&ContainerTypeRule::_type>( _listRule, wrapperStem );
+        return VectorUtil::findBy<&ContainerTypeRule::_type>( _ruleList, wrapperStem );
     }
 
     const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
@@ -179,7 +179,7 @@ namespace sw
     }
 
     BuiltinTypeTraits::BuiltinTypeTraits()
-        : _listMember{}
+        : _members{}
         , _layout{ ReflectBuiltinLayout::None }
         , _roles{ ReflectBuiltinRole::None }
         , _bPacked{ SW_FALSE }
@@ -203,9 +203,9 @@ namespace sw
         return joined;
     }
 
-    string TypeSpelling::joinTemplate( const string_view stem, const vector<string>& listArgument )
+    string TypeSpelling::joinTemplate( const string_view stem, const vector<string>& argumentList )
     {
-        const string arguments = StringUtil::join( listArgument, ", " );
+        const string arguments = StringUtil::join( argumentList, ", " );
         string       joined;
         joined.reserve( stem.size() + arguments.size() + 2 );
         joined.append( stem.data(), stem.size() );
@@ -230,15 +230,15 @@ namespace sw
 
     vector<string_view> TypeSpelling::splitScopes( string_view name )
     {
-        vector<string_view> listPart;
+        vector<string_view> parts;
         const string_view   delimiter = constant::reflection::kScopeDelimiter;
         for ( size_t separator = name.find( delimiter ); separator != string_view::npos; separator = name.find( delimiter ) )
         {
-            listPart.push_back( name.substr( 0, separator ) );
+            parts.push_back( name.substr( 0, separator ) );
             name.remove_prefix( separator + delimiter.size() );
         }
-        listPart.push_back( name );
-        return listPart;
+        parts.push_back( name );
+        return parts;
     }
 
     bool TypeSpelling::isScopedIdentifier( const string_view name )

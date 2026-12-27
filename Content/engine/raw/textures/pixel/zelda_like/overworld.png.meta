@@ -1,8 +1,8 @@
 <AssetMeta _guid="efb383052268fd756f84fec1d028246d" _source="overworld.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="34ec60d1eac19e63b2f4ef6838b8dab1" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

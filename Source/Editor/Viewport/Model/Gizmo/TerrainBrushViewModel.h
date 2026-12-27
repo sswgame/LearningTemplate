@@ -29,8 +29,8 @@ namespace sw::editor
     struct TerrainBrushViewState
     {
         float3         _hit{};                  ///< 커서 레이가 지형에 닿은 점
-        vector<float3> _listCircle;             ///< 브러시 반경 원(지형 높이를 따라 띄운 꺾은선, 월드)
-        vector<float3> _listInnerCircle;        ///< 감쇠가 시작되는 안쪽 원(없으면 비었다)
+        vector<float3> _circles;                ///< 브러시 반경 원(지형 높이를 따라 띄운 꺾은선, 월드)
+        vector<float3> _innerCircles;           ///< 감쇠가 시작되는 안쪽 원(없으면 비었다)
         uint32         _currentResolution{ 0 }; ///< 크기 바꾸기 대상 지형의 해상도(대상이 없으면 0)
         uint32         _resizeResolution{ 0 };  ///< 설정 창이 고른 새 해상도
         bool           _bHit{ false };
@@ -92,12 +92,12 @@ namespace sw::editor
         struct State;
 
         /** @brief 붓질 명령 순서를 정합니다 — 쓸 수 없으면 끝, 붓질 중이면 놓았을 때 끝 · 닿았으면 적용, 아니면 누름이 시작 + 적용이다(ImGui · 씬 없이 테스트한다). */
-        static void stepStroke( const TerrainBrushStrokeInput& input, vector<TerrainBrushCommand>& outListCommand );
+        static void stepStroke( const TerrainBrushStrokeInput& input, vector<TerrainBrushCommand>& outCommands );
         /**
          * @brief 활성 씬의 폴리지 레이어를 모읍니다(비우고 채운다). 폴리지 칠하기는 그 레이어의 밀도 지형 레이어를 칠하는 것이다 — 배치는 지형을 따라 다시 계산된다(`FoliageTerrainFollowerSubsystem`).
          * @details 인스턴스를 따로 찍어 저장하지 않는다 — 배치는 규칙에서 나온다(언리얼 Landscape Grass 가 레이어 가중치를 따르는 것과 같다).
          */
-        static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outListLayer );
+        static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outLayers );
         /**
          * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
          *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
@@ -113,13 +113,13 @@ namespace sw::editor
         /** @brief 커서 레이 @p pRay(캔버스 밖이면 nullptr)로 지형을 맞추고 브러시 원 · 설정 창 값을 모읍니다. 맞은 지형은 크기 바꾸기 대상의 다음 후보로 남긴다. */
         void gather( const Ray* pRay, TerrainBrushViewState& outState );
         /** @brief 명령들을 차례로 적용합니다. */
-        void apply( const vector<TerrainBrushCommand>& listCommand );
+        void apply( const vector<TerrainBrushCommand>& commands );
         /** @brief 브러시 설정입니다(설정 창과 개발 명령 `terrain.brush` 가 고칩니다). */
         TerrainBrushParams& getParams();
         /** @brief 설정 창이 새 해상도를 골랐습니다. */
         void setResizeResolution( uint32 resolution );
         /** @brief 크기 바꾸기 대상이 받는 해상도(청크 칸의 배수 + 1)를 모읍니다. 대상이 없으면 비었다. */
-        void collectUsableResolutions( vector<uint32>& outListResolution ) const;
+        void collectUsableResolutions( vector<uint32>& outResolutions ) const;
         /** @brief 도구가 UI 프레임 @p uiFrame 에 돌았다고 적습니다(감시 값 `Editor.TerrainBrushToolActive` — 프레임 번호는 View 가 준다). */
         void markActive( int32 uiFrame );
         /** @brief 도구가 마지막으로 돈 UI 프레임입니다. 돈 적이 없으면 비어 있다. */

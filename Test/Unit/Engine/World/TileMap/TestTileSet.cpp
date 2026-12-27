@@ -33,10 +33,10 @@ namespace
                                         "</TileSet>";
 
     /** @brief 칸 하나의 모습이 보이는 아틀라스 칸입니다(빈 칸은 비어 있다). */
-    sw::optional<int32> displayedCell( const sw::TileSetAsset& tileSet, const sw::vector<uint16>& listBrushIndex, int32 width, int32 height, int32 x, int32 y,
+    sw::optional<int32> displayedCell( const sw::TileSetAsset& tileSet, const sw::vector<uint16>& brushIndices, int32 width, int32 height, int32 x, int32 y,
                                        float32 seconds )
     {
-        const sw::TileVisual* pVisual = tileSet.resolveVisual( listBrushIndex, width, height, x, y );
+        const sw::TileVisual* pVisual = tileSet.resolveVisual( brushIndices, width, height, x, y );
         return ( pVisual != nullptr ) ? pVisual->computeCellAt( sw::Duration::fromSeconds( seconds ) ) : sw::nullopt;
     }
 } // namespace
@@ -55,7 +55,7 @@ SW_TEST_CASE( TileSetTest, AnimationFrameRateIsCappedAndLongPlayStaysOnFrame )
                                                    "<test>" ) );
 
     sw::TileVisual visual;
-    visual._listFrameCell   = { 12, 13, 14, 15 };
+    visual._frameCells   = { 12, 13, 14, 15 };
     visual._framesPerSecond = 1.0e30f; // 코드로 채운 모습도 상한에서 자른다
     SW_EXPECT_TRUE( visual.computeCellAt( sw::Duration::fromSeconds( 100000 ) ).has_value() );
 
@@ -83,24 +83,24 @@ SW_TEST_CASE( TileSetTest, RuleTilesResolveByNeighborsAndFollowPainting )
 
     constexpr int32    kWidth  = 4;
     constexpr int32    kHeight = 3;
-    sw::vector<uint16> listCell   = { 0, 0, 0, 0, ground, ground, ground, 0, ground, ground, ground, water };
-    SW_EXPECT_FALSE( displayedCell( tileSet, listCell, kWidth, kHeight, 0, 0, 0.0f ).has_value() );
-    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 1, 0.0f ) );
-    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 2, 0.0f ) );
+    sw::vector<uint16> cells   = { 0, 0, 0, 0, ground, ground, ground, 0, ground, ground, ground, water };
+    SW_EXPECT_FALSE( displayedCell( tileSet, cells, kWidth, kHeight, 0, 0, 0.0f ).has_value() );
+    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, cells, kWidth, kHeight, 1, 1, 0.0f ) );
+    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, cells, kWidth, kHeight, 1, 2, 0.0f ) );
 
-    listCell[1] = ground; // (1, 0)
-    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 1, 0.0f ) );
-    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, listCell, kWidth, kHeight, 1, 0, 0.0f ) );
+    cells[1] = ground; // (1, 0)
+    SW_EXPECT_EQUAL( 5, displayedCell( tileSet, cells, kWidth, kHeight, 1, 1, 0.0f ) );
+    SW_EXPECT_EQUAL( 1, displayedCell( tileSet, cells, kWidth, kHeight, 1, 0, 0.0f ) );
 
     // 사방이 빈 땅 한 칸은 외톨이(0)다 — 앞 규칙이 먼저 맞는다.
-    sw::vector<uint16> listLonely = { 0, 0, 0, 0, ground, 0, 0, 0, 0 };
-    SW_EXPECT_EQUAL( 0, displayedCell( tileSet, listLonely, 3, 3, 1, 1, 0.0f ) );
+    sw::vector<uint16> lonelyList = { 0, 0, 0, 0, ground, 0, 0, 0, 0 };
+    SW_EXPECT_EQUAL( 0, displayedCell( tileSet, lonelyList, 3, 3, 1, 1, 0.0f ) );
 
     // 애니메이션 타일: 4 fps 로 12 → 13 → … 이고 한 바퀴(1 초) 뒤 다시 12.
-    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.0f ) );
-    SW_EXPECT_EQUAL( 13, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.26f ) );
-    SW_EXPECT_EQUAL( 15, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 0.76f ) );
-    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, listCell, kWidth, kHeight, 3, 2, 1.01f ) );
+    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.0f ) );
+    SW_EXPECT_EQUAL( 13, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.26f ) );
+    SW_EXPECT_EQUAL( 15, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 0.76f ) );
+    SW_EXPECT_EQUAL( 12, displayedCell( tileSet, cells, kWidth, kHeight, 3, 2, 1.01f ) );
 
     // UV 사각형은 4 × 4 아틀라스의 칸이다(행 우선).
     const sw::float4 uv = tileSet.computeCellUVRect( 6 );
@@ -124,7 +124,7 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
     SW_EXPECT_TRUE( map.setTileBrush( 2, 1, "water" ) );
     SW_EXPECT_TRUE( map.setTileBrush( 1, 1, "ground" ) );
     SW_EXPECT_FALSE( map.setTileBrush( 3, 0, "ground" ) ); // 맵 밖
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( map._listPaletteName.size() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( map._paletteNames.size() ) );
 
     sw::TileMapData reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( map.toXML() ) );
@@ -136,15 +136,15 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
     // 타일셋 브러시 번호로 옮긴다 — 맵의 팔레트 순서(ground, water)와 타일셋 순서(ground, water, grass)가 달라도 이름이 같으면 같다.
     sw::TileSetAsset tileSet;
     SW_REQUIRE_TRUE( tileSet.loadFromDetachedText( kTileSetXML, "<test>" ) );
-    sw::vector<uint16> listBrushIndex;
-    SW_EXPECT_TRUE( reread.mapTileCells( tileSet, listBrushIndex ) );
-    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( listBrushIndex.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "water" ) ).value() + 1u ), listBrushIndex[5] );
+    sw::vector<uint16> brushIndices;
+    SW_EXPECT_TRUE( reread.mapTileCells( tileSet, brushIndices ) );
+    SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( brushIndices.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint16>( tileSet.findBrush( sw::hashed_string( "water" ) ).value() + 1u ), brushIndices[5] );
 
     // 타일셋에 없는 이름은 데이터 오류다(그 칸은 빈다).
     SW_EXPECT_TRUE( reread.setTileBrush( 0, 0, "lava" ) );
-    SW_EXPECT_FALSE( reread.mapTileCells( tileSet, listBrushIndex ) );
-    SW_EXPECT_EQUAL( 0, static_cast<int32>( listBrushIndex[0] ) );
+    SW_EXPECT_FALSE( reread.mapTileCells( tileSet, brushIndices ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( brushIndices[0] ) );
 }
 
 namespace
@@ -156,7 +156,7 @@ namespace
         const utf8* _pExpectedID;
     };
 
-    const BadTileSet kArrBadTileSet[] = {
+    const BadTileSet kBadTileSets[] = {
         {                                                        "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"4\"/></TileSet>",        "TileSet.Invalid"}, // 아틀라스 밖 칸
         {                           "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\"/><Tile name=\"a\" cell=\"1\"/></TileSet>",        "TileSet.Invalid"}, // 같은 이름 둘
         {                                          "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\" cell=\"0\" color=\"red\"/></TileSet>", "XMLFields.UnknownField"}, // 모르는 속성
@@ -175,7 +175,7 @@ namespace
         const utf8* _pValueLogID;
     };
 
-    const BadTileLayer kArrBadTileLayer[] = {
+    const BadTileLayer kBadTileLayers[] = {
         {  "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1</cells></tileLayer></TileMap>",                     nullptr}, // 칸 수가 맞지 않다
         {"<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1 2</cells></tileLayer></TileMap>",                     nullptr}, // 팔레트 밖 번호
         {                        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette/><cells>0 a</cells></tileLayer></TileMap>", "XMLFields.ValueUnreadable"}, // 숫자가 아니다
@@ -185,7 +185,7 @@ namespace
 /**
  * @brief [TileSetTest] 틀린 타일셋은 읽기 오류다 — 모르는 요소 · 속성, 같은 이름 둘, 아틀라스 밖 칸, 아홉 글자가 아닌 패턴, 규칙 없는 규칙 타일, fps 없는 애니메이션
  */
-SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
+SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kBadTileSets )
 {
     SW_EXPECT_LOG( param._pExpectedID );
     sw::TileSetAsset tileSet;
@@ -195,7 +195,7 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
 /**
  * @brief [TileSetTest] 칸 수가 맞지 않는 타일 레이어 · 팔레트 밖 번호 · 숫자가 아닌 칸은 맵째 읽기 오류다
  */
-SW_TEST_CASE_EACH( TileSetTest, MalformedTileLayerIsALoadError, kArrBadTileLayer )
+SW_TEST_CASE_EACH( TileSetTest, MalformedTileLayerIsALoadError, kBadTileLayers )
 {
     SW_EXPECT_LOG( "TileMap.InvalidTileLayer" );
     if ( param._pValueLogID != nullptr )
@@ -251,25 +251,25 @@ SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
     SW_EXPECT_TRUE( before._atlasPath == after._atlasPath );
     SW_EXPECT_EQUAL( before._columnCount, after._columnCount );
     SW_EXPECT_EQUAL( before._rowCount, after._rowCount );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( before._listBrush.size() ), static_cast<uint32>( after._listBrush.size() ) );
-    for ( size_t brushIndex = 0; brushIndex < before._listBrush.size(); ++brushIndex )
+    SW_REQUIRE_EQUAL( static_cast<uint32>( before._brushes.size() ), static_cast<uint32>( after._brushes.size() ) );
+    for ( size_t brushIndex = 0; brushIndex < before._brushes.size(); ++brushIndex )
     {
-        const sw::TileBrush& a = before._listBrush[brushIndex];
-        const sw::TileBrush& b = after._listBrush[brushIndex];
+        const sw::TileBrush& a = before._brushes[brushIndex];
+        const sw::TileBrush& b = after._brushes[brushIndex];
         SW_EXPECT_TRUE( a._name == b._name );
-        SW_EXPECT_TRUE( a._defaultVisual._listFrameCell == b._defaultVisual._listFrameCell );
+        SW_EXPECT_TRUE( a._defaultVisual._frameCells == b._defaultVisual._frameCells );
         SW_EXPECT_NEAR( a._defaultVisual._framesPerSecond, b._defaultVisual._framesPerSecond, 1e-6 );
         SW_EXPECT_EQUAL( a._navCost, b._navCost );
         SW_EXPECT_EQUAL( a._bSolid, b._bSolid );
         SW_EXPECT_EQUAL( a._bOutsideIsSame, b._bOutsideIsSame );
-        SW_REQUIRE_EQUAL( static_cast<uint32>( a._listRule.size() ), static_cast<uint32>( b._listRule.size() ) );
-        for ( size_t ruleIndex = 0; ruleIndex < a._listRule.size(); ++ruleIndex )
+        SW_REQUIRE_EQUAL( static_cast<uint32>( a._ruleList.size() ), static_cast<uint32>( b._ruleList.size() ) );
+        for ( size_t ruleIndex = 0; ruleIndex < a._ruleList.size(); ++ruleIndex )
         {
             for ( uint32 neighbor = 0; neighbor < 8; ++neighbor )
             {
-                SW_EXPECT_TRUE( a._listRule[ruleIndex]._arrNeighbor[neighbor] == b._listRule[ruleIndex]._arrNeighbor[neighbor] );
+                SW_EXPECT_TRUE( a._ruleList[ruleIndex]._neighbors[neighbor] == b._ruleList[ruleIndex]._neighbors[neighbor] );
             }
-            SW_EXPECT_TRUE( a._listRule[ruleIndex]._visual._listFrameCell == b._listRule[ruleIndex]._visual._listFrameCell );
+            SW_EXPECT_TRUE( a._ruleList[ruleIndex]._visual._frameCells == b._ruleList[ruleIndex]._visual._frameCells );
         }
     }
 }
@@ -286,12 +286,12 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
     content.validate( issues );
     SW_EXPECT_TRUE( issues.getIssues().empty() );
 
-    content._listBrush[0]._listRule[1]._visual._listFrameCell[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
-    content._listBrush[2]._name                                  = content._listBrush[1]._name;
+    content._brushes[0]._ruleList[1]._visual._frameCells[0] = 99; // ground 의 둘째 규칙 — 4 × 4 아틀라스 밖
+    content._brushes[2]._name                                  = content._brushes[1]._name;
     content.validate( issues );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( issues.getIssues().size() ) );
-    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[0]._listRule[1]" ), issues.getIssues()[0]._propertyName.view() );
-    SW_EXPECT_EQUAL( sw::string_view( "_listBrush[2]" ), issues.getIssues()[1]._propertyName.view() );
+    SW_EXPECT_EQUAL( sw::string_view( "_brushes[0]._ruleList[1]" ), issues.getIssues()[0]._propertyName.view() );
+    SW_EXPECT_EQUAL( sw::string_view( "_brushes[2]" ), issues.getIssues()[1]._propertyName.view() );
 
     SW_EXPECT_LOG( "TileSet.Invalid" );
     sw::TileSetAsset rejected;

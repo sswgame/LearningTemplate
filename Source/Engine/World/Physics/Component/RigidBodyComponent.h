@@ -66,9 +66,9 @@ namespace sw
          */
         [[nodiscard]] bool tryGetDynamicBodyPose( const IPhysicsScene3D& scene, PhysicsBodyHandle& outBody, float3& outPosition, quaternion& outRotation ) const;
 
-        const vector<PhysicsShapeDesc3D>& getShapes() const { return _listShape; }
+        const vector<PhysicsShapeDesc3D>& getShapes() const { return _shapeList; }
         /** @brief 셰이프를 바꿉니다(바디를 다시 짓는다). */
-        void setShapes( const vector<PhysicsShapeDesc3D>& listShape );
+        void setShapes( const vector<PhysicsShapeDesc3D>& shapes );
         /** @brief 셰이프 하나로 바꿉니다. */
         void setShape( const PhysicsShapeDesc3D& shape );
 
@@ -123,7 +123,7 @@ namespace sw
         /** @brief 동적 바디만 바닥 없이 떨어진다. */
         bool needsStreamingFloor() const override { return getBodyType() == PhysicsBodyType::Dynamic; }
         /** @brief 바디의 셰이프 전부입니다(동적 바디가 쓰지 못하는 삼각 메시는 빼고). */
-        void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const override;
+        void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outShapes ) const override;
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
@@ -135,7 +135,7 @@ namespace sw
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }
         /** @brief 정적이고 트리거가 아니면 지금 자리의 바디 서술자 하나를 냅니다(바디를 만들 때와 같은 서술자). */
-        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
+        void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outBodies ) const override;
 
     private:
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
@@ -143,7 +143,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
-        vector<PhysicsShapeDesc3D> _listShape{ PhysicsShapeDesc3D{} };
+        vector<PhysicsShapeDesc3D> _shapeList{ PhysicsShapeDesc3D{} };
 
         PROPERTY( Transient )
         RigidBodyMotion<PhysicsDimension3D> _motion; ///< 바디 몸통(강체 칸 · 키네마틱 목표 · 읽어 둔 월드 자세)

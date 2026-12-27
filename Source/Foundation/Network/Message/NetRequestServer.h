@@ -120,7 +120,7 @@ namespace sw
         struct IdempotencyEntry
         {
             SecretBuffer            _body{};       ///< 기억한 응답(로그인 답의 토큰이 실린다). 내보낼 때 지운다
-            vector<NetRequestToken> _listWaiter{}; ///< 처리 중에 같은 키로 온 요청. 첫 응답을 함께 받는다.
+            vector<NetRequestToken> _waiters{};    ///< 처리 중에 같은 키로 온 요청. 첫 응답을 함께 받는다.
             MonotonicNanoseconds    _expireTime{}; ///< 끝난 기억은 잊는 때, 처리 중이면 처리 중 요청의 시한(지나면 새 대기자를 받지 않는다)
             NetRequestStatus        _status{ NetRequestStatus::Ok };
             uint8                   _bInProgress{ SW_FALSE }; ///< 처리기가 아직 응답하지 않았다.
@@ -166,7 +166,7 @@ namespace sw
         void             evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 멱등 기억 하나를 지우고 전체 · 주인 몫에서 뺍니다. */
         void removeIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief `_mapInFlight` 에서 뺀 처리 중 기록의 요청 번호 칸을 지우고 연결의 처리 중 수에서 뺍니다. */
+        /** @brief `_inFlightMap` 에서 뺀 처리 중 기록의 요청 번호 칸을 지우고 연결의 처리 중 수에서 뺍니다. */
         void            releaseInFlightLocked( const InFlight& inFlight ) SW_REQUIRES_LOCK( _mutex );
         static OwnerKey makeOwnerKey( const ScopeKey& scope ) { return OwnerKey{ scope._owner, scope._bConnectionScope }; }
         /** @brief 멱등 범위를 만들고 서버 비밀 키로 해시를 채웁니다. */
@@ -176,14 +176,14 @@ namespace sw
         ClockReference                                            _clock;        ///< 시한 · 기억 수명을 재는 시계
         SipHashKey                                                _scopeHashKey; ///< 멱등 범위 해시의 비밀 키(서버마다 운영체제 난수). 생성 뒤 바뀌지 않는다
         mutable mutex                                             _mutex;
-        unordered_map<uint16, NetRequestFunction> _mapHandler     SW_GUARDED_BY( _mutex );
-        unordered_map<uint32, InFlight> _mapInFlight              SW_GUARDED_BY( _mutex ); ///< 일련번호에서 처리 중인 요청으로 가는 맵.
-        unordered_map<RequestKey, uint32> _mapSerialByRequest     SW_GUARDED_BY( _mutex );
-        unordered_map<uint64, int32> _mapInFlightCount            SW_GUARDED_BY( _mutex ); ///< 연결에서 처리 중인 요청 수로 가는 맵.
-        unordered_map<uint64, uint64> _mapPrincipal               SW_GUARDED_BY( _mutex ); ///< 연결에서 주체로 가는 맵.
-        unordered_map<ScopeKey, IdempotencyEntry> _mapIdempotency SW_GUARDED_BY( _mutex );
-        unordered_map<OwnerKey, OwnerUsage> _mapOwnerUsage        SW_GUARDED_BY( _mutex ); ///< 주인마다 쥔 멱등 기억(`_maxIdempotencyEntriesPerOwner` · `_maxIdempotencyBytesPerOwner` 와 견준다)
-        deque<pair<ScopeKey, MonotonicNanoseconds>> _listExpiry   SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
+        unordered_map<uint16, NetRequestFunction> _handlerMap     SW_GUARDED_BY( _mutex );
+        unordered_map<uint32, InFlight> _inFlightMap              SW_GUARDED_BY( _mutex ); ///< 일련번호에서 처리 중인 요청으로 가는 맵.
+        unordered_map<RequestKey, uint32> _serialByRequest        SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, int32> _inFlightCountMap            SW_GUARDED_BY( _mutex ); ///< 연결에서 처리 중인 요청 수로 가는 맵.
+        unordered_map<uint64, uint64> _principalMap               SW_GUARDED_BY( _mutex ); ///< 연결에서 주체로 가는 맵.
+        unordered_map<ScopeKey, IdempotencyEntry> _idempotencyMap SW_GUARDED_BY( _mutex );
+        unordered_map<OwnerKey, OwnerUsage> _ownerUsageMap        SW_GUARDED_BY( _mutex ); ///< 주인마다 쥔 멱등 기억(`_maxIdempotencyEntriesPerOwner` · `_maxIdempotencyBytesPerOwner` 와 견준다)
+        deque<pair<ScopeKey, MonotonicNanoseconds>> _expiries     SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
         mutex                                                     _writerMutex;
         BitWriter _writer                                         SW_GUARDED_BY( _writerMutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 응답의 세션 토큰이 지나가므로 다시 쓸 때 · 사라질 때 지운다.
         OnceInit<NetRequestServerDesc> _settings                  SW_GUARDED_BY( _mutex );       ///< initialize 가 정하고 shutdown 이 놓는다. 없으면 꺼진 서버라 요청을 받지 않는다(`RequestAdmission::Action::Closed`).

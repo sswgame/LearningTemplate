@@ -50,7 +50,7 @@ namespace
 
         vector<TrainingDrillDef>& drillList()
         {
-            return test::ReflectedFieldRead::edit<vector<TrainingDrillDef>>( *_pTraining, "_listDrill" );
+            return test::ReflectedFieldRead::edit<vector<TrainingDrillDef>>( *_pTraining, "_drills" );
         }
 
         void addDrill( const utf8* pID, int64 cost, int32 fatigue )

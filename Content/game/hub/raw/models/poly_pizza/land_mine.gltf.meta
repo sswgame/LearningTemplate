@@ -1,5 +1,5 @@
 <AssetMeta _guid="525220202da3af7cae734e24320298c0" _source="land_mine.gltf">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="bd2095a0bb819275d2e18dd0ad8174fb" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

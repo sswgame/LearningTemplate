@@ -98,12 +98,12 @@ namespace sw
     }
 
     optional<float32> GimmickUtil::findNearestTaggedDistance( const GameObjectManager& manager, const TagContainer& tags, const float3& origin, uint64 excludeObjectID, bool bPlanar,
-                                                              vector<GameObject*>& inoutListTagged )
+                                                              vector<GameObject*>& inoutTaggedList )
     {
         optional<float32> nearest;
         // 태그를 가진 것만 태그 색인에서 받는다(씬을 훑지 않는다).
-        manager.getTagIndex().findObjectsWithTags( tags, inoutListTagged );
-        for ( const GameObject* pObject : inoutListTagged )
+        manager.getTagIndex().findObjectsWithTags( tags, inoutTaggedList );
+        for ( const GameObject* pObject : inoutTaggedList )
         {
             const SceneComponent* pOther         = pObject->getPrimarySceneComponent();
             const bool            bSkipCandidate = pOther == nullptr || pObject->getObjectID() == excludeObjectID || pObject->isActiveInHierarchy() == false;

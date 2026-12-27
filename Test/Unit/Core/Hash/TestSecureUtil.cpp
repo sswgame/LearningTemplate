@@ -12,14 +12,14 @@ SW_TEST_FILE_BEGIN( TestSecureUtil )
 SW_TEST_CASE( SecureUtilTest, SipHashMatchesReferenceVectors )
 {
     const sw::SipHashKey key{ 0x0706050403020100ull, 0x0F0E0D0C0B0A0908ull };
-    uint8                arrInput[16]{};
+    uint8                inputs[16]{};
     for ( uint8 index = 0; index < 16; ++index )
     {
-        arrInput[index] = index;
+        inputs[index] = index;
     }
-    SW_EXPECT_EQUAL( uint64{ 0x726FDB47DD0E0E31ull }, sw::SecureUtil::sipHash24( key, arrInput, 0 ) );
-    SW_EXPECT_EQUAL( uint64{ 0x93F5F5799A932462ull }, sw::SecureUtil::sipHash24( key, arrInput, 8 ) );
-    SW_EXPECT_EQUAL( uint64{ 0xA129CA6149BE45E5ull }, sw::SecureUtil::sipHash24( key, arrInput, 15 ) );
+    SW_EXPECT_EQUAL( uint64{ 0x726FDB47DD0E0E31ull }, sw::SecureUtil::sipHash24( key, inputs, 0 ) );
+    SW_EXPECT_EQUAL( uint64{ 0x93F5F5799A932462ull }, sw::SecureUtil::sipHash24( key, inputs, 8 ) );
+    SW_EXPECT_EQUAL( uint64{ 0xA129CA6149BE45E5ull }, sw::SecureUtil::sipHash24( key, inputs, 15 ) );
 }
 
 /**
@@ -27,11 +27,11 @@ SW_TEST_CASE( SecureUtilTest, SipHashMatchesReferenceVectors )
  */
 SW_TEST_CASE( SecureUtilTest, ConstantTimeEqualityMatchesPlainEquality )
 {
-    const uint8 arrLeft[4]  = { 1, 2, 3, 4 };
-    const uint8 arrRight[4] = { 1, 2, 3, 5 };
-    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( arrLeft, arrLeft, 4 ) );
-    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( arrLeft, arrRight, 4 ) );
-    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( arrLeft, arrRight, 3 ) );
+    const uint8 leftArray[4]  = { 1, 2, 3, 4 };
+    const uint8 rightArray[4] = { 1, 2, 3, 5 };
+    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( leftArray, leftArray, 4 ) );
+    SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( leftArray, rightArray, 4 ) );
+    SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( leftArray, rightArray, 3 ) );
     SW_EXPECT_TRUE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "token" ) ) );
     SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "tokem" ) ) );
     SW_EXPECT_FALSE( sw::SecureUtil::equalsConstantTime( sw::string_view( "token" ), sw::string_view( "token2" ) ) );

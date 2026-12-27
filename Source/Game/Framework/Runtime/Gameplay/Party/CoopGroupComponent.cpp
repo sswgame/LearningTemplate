@@ -87,7 +87,7 @@ namespace sw
     void CoopGroupComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        for ( Seat& seat : _listSeat )
+        for ( Seat& seat : _seats )
         {
             (void)seat._marks.advance( context.getDeltaTime() );
         }
@@ -129,7 +129,7 @@ namespace sw
         const bool bInReach = pRoot != nullptr && float3::getDistance( pRoot->getWorldPosition(), spot ) <= _markRules._aimDistance;
         if ( bInReach == false )
             return false;
-        const MarkResult result = _listSeat[*seat]._marks.place( type, spot, _markRules, target );
+        const MarkResult result = _seats[*seat]._marks.place( type, spot, _markRules, target );
         if ( result == MarkResult::TooSoon )
             return false;
         if ( result == MarkResult::Placed )
@@ -140,57 +140,57 @@ namespace sw
     void CoopGroupComponent::commandHostParty( PingType type, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
-        const int32                    holder     = _listSeat.empty() ? kNoConnection : _listSeat[0]._connectionID;
+        const int32                    holder     = _seats.empty() ? kNoConnection : _seats[0]._connectionID;
         const bool                     bSeatTaken = holder != kNoConnection && holder != kHostConnection;
         if ( pManager == nullptr || bSeatTaken )
             return;
         CoopGroupComponentInternal::commandParty( findParty( 0 ), *pManager, type, position, target );
     }
 
-    void CoopGroupComponent::takeOutgoingMarks( vector<CoopPing>& outListMark )
+    void CoopGroupComponent::takeOutgoingMarks( vector<CoopPing>& outMarks )
     {
-        outListMark = std::move( _listOutgoingMark );
-        _listOutgoingMark.clear();
+        outMarks = std::move( _outgoingMarks );
+        _outgoingMarks.clear();
     }
 
-    void CoopGroupComponent::appendSeatMarks( vector<CoopPing>& outListMark ) const
+    void CoopGroupComponent::appendSeatMarks( vector<CoopPing>& outMarks ) const
     {
         const GameObjectManager* const pManager = findManager();
-        for ( const Seat& seat : _listSeat )
+        for ( const Seat& seat : _seats )
         {
             for ( const Mark& mark : seat._marks.getMarks() )
             {
                 const bool bGone = mark._target.isValid() && ( pManager == nullptr || pManager->resolveGameObject( mark._target ) == nullptr );
                 if ( bGone == false )
-                    outListMark.push_back( CoopPing{ mark._position, mark._type, mark._target } );
+                    outMarks.push_back( CoopPing{ mark._position, mark._type, mark._target } );
             }
         }
     }
 
     vector<CoopPing> CoopGroupComponent::collectMarks() const
     {
-        vector<CoopPing> listMark;
-        appendSeatMarks( listMark );
-        for ( const CoopPing& mark : _listHostMark )
+        vector<CoopPing> marks;
+        appendSeatMarks( marks );
+        for ( const CoopPing& mark : _hostMarks )
         {
-            listMark.push_back( mark );
+            marks.push_back( mark );
         }
-        return listMark;
+        return marks;
     }
 
     vector<CoopPing> CoopGroupComponent::collectVisibleMarks() const
     {
         if ( CoopGroupComponentInternal::isServerWorld( findManager() ) == false )
-            return _listReplicatedMark;
-        vector<CoopPing> listMark;
-        appendSeatMarks( listMark );
-        return listMark;
+            return _replicatedMarks;
+        vector<CoopPing> marks;
+        appendSeatMarks( marks );
+        return marks;
     }
 
     int32 CoopGroupComponent::countMarks() const
     {
         const bool bAuthority = CoopGroupComponentInternal::isServerWorld( findManager() );
-        return static_cast<int32>( bAuthority ? collectMarks().size() : _listReplicatedMark.size() );
+        return static_cast<int32>( bAuthority ? collectMarks().size() : _replicatedMarks.size() );
     }
 
     bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& typeName, const hashed_string& targetName )
@@ -225,16 +225,16 @@ namespace sw
     void CoopGroupComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _listSeatDef.size() > kMaxSeat )
-            SW_LOG_ERROR_ID( "Coop.TooManySeats", "협동 파티 자리가 %#개라 %#개까지만 씁니다", static_cast<uint32>( _listSeatDef.size() ), kMaxSeat );
+        if ( _seatDefs.size() > kMaxSeat )
+            SW_LOG_ERROR_ID( "Coop.TooManySeats", "협동 파티 자리가 %#개라 %#개까지만 씁니다", static_cast<uint32>( _seatDefs.size() ), kMaxSeat );
     }
 
     void CoopGroupComponent::ensureSeats()
     {
-        if ( _listSeat.size() != getSeatCount() )
-            _listSeat.resize( getSeatCount() );
-        if ( _listSeatSave.size() != getSeatCount() ) // 세이브에서 온 목록은 자리 수가 다를 수 있다
-            _listSeatSave.resize( getSeatCount() );
+        if ( _seats.size() != getSeatCount() )
+            _seats.resize( getSeatCount() );
+        if ( _seatSaves.size() != getSeatCount() ) // 세이브에서 온 목록은 자리 수가 다를 수 있다
+            _seatSaves.resize( getSeatCount() );
     }
 
     void CoopGroupComponent::ensureSeeded()
@@ -256,12 +256,12 @@ namespace sw
         optional<uint32> own;
         optional<uint32> fresh;
         optional<uint32> open;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listSeat.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _seats.size() ); ++index )
         {
-            const Seat& seat = _listSeat[index];
+            const Seat& seat = _seats[index];
             if ( seat._connectionID != kNoConnection )
                 continue;
-            const uint64 owner    = _listSeatSave[index]._principal;
+            const uint64 owner    = _seatSaves[index]._principal;
             const bool   bOwnSeat = principal != 0 && owner == principal;
             const bool   bUnused  = seat._bClaimed == false && owner == 0;
             if ( bOwnSeat && own.has_value() == false )
@@ -283,13 +283,13 @@ namespace sw
     {
         // 접속이 세운 플레이어 오브젝트(`_spawnedPlayer`)는 이 기계의 것이 아니라 씬에 적은 것만 본다
         const GameObjectManager* const pManager = findManager();
-        const bool                     bPlayer  = pManager != nullptr && getSeatCount() > 0 && pManager->resolveGameObject( _listSeatDef[0]._player ) != nullptr;
+        const bool                     bPlayer  = pManager != nullptr && getSeatCount() > 0 && pManager->resolveGameObject( _seatDefs[0]._player ) != nullptr;
         if ( bPlayer == false )
             return false; // 이 기계의 플레이어가 자리의 것이 아닌 배치다
         ensureSeats();
-        if ( _listSeat[0]._connectionID == kHostConnection )
+        if ( _seats[0]._connectionID == kHostConnection )
             return true;
-        if ( _listSeat[0]._connectionID != kNoConnection )
+        if ( _seats[0]._connectionID != kNoConnection )
             return false;
         occupySeat( 0, kHostConnection, 0 );
         SW_LOG_INFO_ID( "Coop.HostJoined", "호스트가 협동 파티 자리 0에 앉았습니다" );
@@ -298,9 +298,9 @@ namespace sw
 
     void CoopGroupComponent::occupySeat( uint32 seat, int32 connectionID, uint64 principal )
     {
-        _listSeat[seat]._connectionID       = connectionID;
-        _listSeat[seat]._bClaimed           = true;
-        _listSeatSave[seat]._principal      = principal;
+        _seats[seat]._connectionID          = connectionID;
+        _seats[seat]._bClaimed              = true;
+        _seatSaves[seat]._principal         = principal;
         GameObjectManager* const pManager   = findMutableManager();
         const bool               bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
         if ( bAuthority && connectionID != kHostConnection )
@@ -324,8 +324,8 @@ namespace sw
         RemoteControllerComponent* const pRemote  = pPlayer != nullptr ? pPlayer->getComponent<RemoteControllerComponent>() : nullptr;
         if ( pRemote != nullptr )
             pRemote->clearReceived(); // 떠난 연결의 의도를 되풀이하지 않는다
-        _listSeat[*seat]._connectionID = kNoConnection;
-        _listSeat[*seat]._marks        = PingBoard{};
+        _seats[*seat]._connectionID = kNoConnection;
+        _seats[*seat]._marks        = PingBoard{};
         SW_LOG_INFO_ID( "Coop.Left", "연결 %#이(가) 협동 파티 자리 %#을(를) 비웠습니다", connectionID, *seat );
     }
 
@@ -334,7 +334,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return;
-        const CoopSeatDef&      def    = _listSeatDef[seat];
+        const CoopSeatDef&      def    = _seatDefs[seat];
         const GameObjectHandle  player = findPlayerHandle( seat );
         const GameObjectHandle  source = bToPlayer ? def._aiController : player;
         const GameObjectHandle  target = bToPlayer ? player : def._aiController;
@@ -350,9 +350,9 @@ namespace sw
         if ( pFollower == nullptr )
             return;
         // 대신 조종하는 AI 는 남은 사람을 따라간다(레프트 4 데드의 봇)
-        for ( uint32 other = 0; other < static_cast<uint32>( _listSeat.size() ); ++other )
+        for ( uint32 other = 0; other < static_cast<uint32>( _seats.size() ); ++other )
         {
-            const bool bOtherHuman = other != seat && _listSeat[other]._connectionID != kNoConnection;
+            const bool bOtherHuman = other != seat && _seats[other]._connectionID != kNoConnection;
             if ( bOtherHuman == false )
                 continue;
             const PawnComponent* const pLeader = CoopGroupComponentInternal::findPawnOf( *pManager, findPlayerHandle( other ) );
@@ -364,9 +364,9 @@ namespace sw
 
     optional<uint32> CoopGroupComponent::findSeatOf( int32 connectionID ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listSeat.size() ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( _seats.size() ); ++index )
         {
-            if ( connectionID >= 0 && _listSeat[index]._connectionID == connectionID )
+            if ( connectionID >= 0 && _seats[index]._connectionID == connectionID )
                 return index;
         }
         return nullopt;
@@ -392,15 +392,15 @@ namespace sw
     {
         if ( seat >= getSeatCount() )
             return GameObjectHandle{};
-        if ( _listSeatDef[seat]._player.isValid() )
-            return _listSeatDef[seat]._player;
-        return seat < _listSeatSave.size() ? _listSeatSave[seat]._spawnedPlayer : GameObjectHandle{};
+        if ( _seatDefs[seat]._player.isValid() )
+            return _seatDefs[seat]._player;
+        return seat < _seatSaves.size() ? _seatSaves[seat]._spawnedPlayer : GameObjectHandle{};
     }
 
     GameObjectHandle CoopGroupComponent::findControllerOf( uint32 seat ) const
     {
-        const bool bHuman = seat < _listSeat.size() && _listSeat[seat]._connectionID != kNoConnection;
-        return bHuman ? findPlayerHandle( seat ) : _listSeatDef[seat]._aiController;
+        const bool bHuman = seat < _seats.size() && _seats[seat]._connectionID != kNoConnection;
+        return bHuman ? findPlayerHandle( seat ) : _seatDefs[seat]._aiController;
     }
 
     void CoopGroupComponent::preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID )
@@ -418,9 +418,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "Coop.PlayerNotSpawned", "협동 파티 자리 %#의 플레이어 프리팹 '%#' 을 세우지 못했습니다", seat, _playerPrefab.path().c_str() );
                 return;
             }
-            _listSeatSave[seat]._spawnedPlayer = pPlayer->getHandle();
+            _seatSaves[seat]._spawnedPlayer = pPlayer->getHandle();
         }
-        if ( _listSeatDef[seat]._player.isValid() == false )
+        if ( _seatDefs[seat]._player.isValid() == false )
             openPlayerState( manager, *pPlayer ); // 되살린 플레이어의 보관 중인 세이브 바이트도 여기서 적용된다
         RemoteControllerComponent* const pRemote = pPlayer->getComponent<RemoteControllerComponent>();
         if ( pRemote != nullptr )
@@ -486,27 +486,27 @@ namespace sw
 
     void CoopGroupComponent::shareQuests( const GameObjectManager& manager ) const
     {
-        vector<QuestLogComponent*> listLog;
-        for ( uint32 seat = 0; seat < static_cast<uint32>( _listSeat.size() ); ++seat )
+        vector<QuestLogComponent*> logs;
+        for ( uint32 seat = 0; seat < static_cast<uint32>( _seats.size() ); ++seat )
         {
-            if ( _listSeat[seat]._connectionID == kNoConnection )
+            if ( _seats[seat]._connectionID == kNoConnection )
                 continue;
             const GameObject* const  pPlayer = manager.resolveGameObject( findPlayerHandle( seat ) );
             QuestLogComponent* const pLog    = pPlayer != nullptr ? pPlayer->getComponent<QuestLogComponent>() : nullptr;
             if ( pLog != nullptr && pLog->isOpen() )
-                listLog.push_back( pLog );
+                logs.push_back( pLog );
         }
-        if ( listLog.size() < 2 )
+        if ( logs.size() < 2 )
             return;
-        for ( const hashed_string& questID : _listSharedQuest )
+        for ( const hashed_string& questID : _sharedQuests )
         {
-            for ( QuestLogComponent* const pLog : listLog )
+            for ( QuestLogComponent* const pLog : logs )
             {
                 QuestLog& log = pLog->requireQuestLog();
                 if ( log.getStatus( questID ) != QuestStatus::NotStarted )
                     continue;
                 bool bCopied = false;
-                for ( const QuestLogComponent* const pOther : listLog )
+                for ( const QuestLogComponent* const pOther : logs )
                 {
                     if ( pOther != pLog && log.copyProgressFrom( pOther->requireQuestLog(), questID ) )
                     {
@@ -574,7 +574,7 @@ namespace sw
         const GameObjectHandle handle = object.getHandle();
         for ( uint32 index = 0; index < getSeatCount(); ++index )
         {
-            if ( findPlayerHandle( index ) == handle || _listSeatDef[index]._aiController == handle )
+            if ( findPlayerHandle( index ) == handle || _seatDefs[index]._aiController == handle )
                 return index;
         }
         return nullopt;
@@ -612,30 +612,30 @@ namespace sw
         const bool              bMember     = findSeatOfController( collector ).has_value() || ( pController != nullptr && findSeatOfController( *pController ).has_value() );
         if ( bMember == false )
             return nullptr;
-        vector<const GameObject*> listEligible;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listSeat.size() ); ++index )
+        vector<const GameObject*> eligibleList;
+        for ( uint32 index = 0; index < static_cast<uint32>( _seats.size() ); ++index )
         {
-            if ( _listSeat[index]._connectionID == kNoConnection )
+            if ( _seats[index]._connectionID == kNoConnection )
                 continue;
             const GameObject* const pPlayer = pManager->resolveGameObject( findPlayerHandle( index ) );
             if ( pPlayer != nullptr && IItemCollector::findBagObject( *pPlayer ) != nullptr ) // 받을 가방이 없는 자리에 차례가 멈추면 아무도 줍지 못한다
-                listEligible.push_back( pPlayer );
+                eligibleList.push_back( pPlayer );
         }
-        const int32 count = static_cast<int32>( listEligible.size() );
+        const int32 count = static_cast<int32>( eligibleList.size() );
         if ( count < 2 )
             return nullptr;
         if ( _lootRule == CoopLootRule::Roll )
         {
             ensureSeeded();
-            return listEligible[static_cast<size_t>( _random.nextInt( 0, count - 1 ) )];
+            return eligibleList[static_cast<size_t>( _random.nextInt( 0, count - 1 ) )];
         }
-        return listEligible[_lootCursor % static_cast<uint32>( count )];
+        return eligibleList[_lootCursor % static_cast<uint32>( count )];
     }
 
     int32 CoopGroupComponent::getHumanCount() const
     {
         int32 count = 0;
-        for ( const Seat& seat : _listSeat )
+        for ( const Seat& seat : _seats )
         {
             count += seat._connectionID != kNoConnection ? 1 : 0;
         }

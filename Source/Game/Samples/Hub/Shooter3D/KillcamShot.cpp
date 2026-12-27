@@ -67,32 +67,32 @@ namespace sw
         , _bKilled{ SW_FALSE }
         , _bSevered{ SW_FALSE }
         , _reserved{ 0 }
-        , _listBoneSegment{}
+        , _boneSegments{}
     {
     }
 
     void KillcamHit::captureSkeleton( const GameObject& target )
     {
-        _listBoneSegment.clear();
+        _boneSegments.clear();
         const SkeletalMeshComponent* const pMesh = target.getComponent<SkeletalMeshComponent>();
         if ( pMesh == nullptr || pMesh->hasDataSkeleton() == false )
             return;
-        const float4x4          world      = pMesh->getWorldMatrix();
-        const vector<int32>&    listParent = pMesh->getSkeleton().getParentIndices();
-        const vector<float4x4>& listModel  = pMesh->getModelSpaceTransforms();
-        const size_t            boneCount  = MathUtil::min( listParent.size(), listModel.size() );
+        const float4x4          world     = pMesh->getWorldMatrix();
+        const vector<int32>&    parents   = pMesh->getSkeleton().getParentIndices();
+        const vector<float4x4>& models    = pMesh->getModelSpaceTransforms();
+        const size_t            boneCount = MathUtil::min( parents.size(), models.size() );
         for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32 parentIndex = listParent[boneIndex];
+            const int32 parentIndex = parents[boneIndex];
             if ( parentIndex < 0 )
                 continue;
-            _listBoneSegment.push_back( float3::transform( listModel[static_cast<size_t>( parentIndex )].getTranslation(), world ) );
-            _listBoneSegment.push_back( float3::transform( listModel[boneIndex].getTranslation(), world ) );
+            _boneSegments.push_back( float3::transform( models[static_cast<size_t>( parentIndex )].getTranslation(), world ) );
+            _boneSegments.push_back( float3::transform( models[boneIndex].getTranslation(), world ) );
         }
     }
 
     KillcamShot::KillcamShot()
-        : _listHit{}
+        : _hits{}
         , _time{ 0.0 }
         , _origin{}
         , _direction{ float3::Forward }
@@ -102,7 +102,7 @@ namespace sw
 
     void KillcamShot::begin( const float3& origin, const float3& direction, float64 time )
     {
-        _listHit.clear();
+        _hits.clear();
         _origin    = origin;
         _direction = direction.normalizedOr( float3::Forward, MathUtil::kEpsilon );
         _end       = origin;
@@ -111,15 +111,15 @@ namespace sw
 
     bool KillcamShot::addHit( const KillcamHit& hit )
     {
-        if ( _listHit.size() >= kMaxHits )
+        if ( _hits.size() >= kMaxHits )
             return false;
         // 거리 순 자리 — 판정이 차례로 넣지 않아도(산탄 · 병렬 질의) 연출은 출발점에서 먼 쪽으로 간다.
-        auto it = _listHit.begin();
-        while ( it != _listHit.end() && it->_distance <= hit._distance )
+        auto it = _hits.begin();
+        while ( it != _hits.end() && it->_distance <= hit._distance )
         {
             ++it;
         }
-        _listHit.insert( it, hit );
+        _hits.insert( it, hit );
         return true;
     }
 
@@ -143,10 +143,10 @@ namespace sw
 
     void KillcamShot::applyWorldOffset( const float3& delta )
     {
-        for ( KillcamHit& hit : _listHit )
+        for ( KillcamHit& hit : _hits )
         {
             hit._position += delta;
-            for ( float3& point : hit._listBoneSegment )
+            for ( float3& point : hit._boneSegments )
             {
                 point += delta;
             }
@@ -157,7 +157,7 @@ namespace sw
 
     bool KillcamShot::hasKill() const
     {
-        return ContainerUtil::containsIf( _listHit, []( const KillcamHit& hit )
+        return ContainerUtil::containsIf( _hits, []( const KillcamHit& hit )
         { return hit._bKilled == SW_TRUE; } );
     }
 
@@ -188,25 +188,25 @@ namespace sw
 
     KillcamPose KillcamShot::sampleClamped( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds )
     {
-        using Internal                    = KillcamShotInternal;
-        const vector<KillcamHit>& listHit = shot.getHits();
-        if ( listHit.empty() )
+        using Internal                 = KillcamShotInternal;
+        const vector<KillcamHit>& hits = shot.getHits();
+        if ( hits.empty() )
             return Internal::makeFollowPose( shot, settings, MathUtil::min( seconds * settings._bulletSpeed, Internal::computeEndDistance( shot ) ), constant::invalid_index::kInt32 );
         float32 left      = seconds;
         float32 travelled = 0.0f;
-        for ( int32 hitIndex = 0; hitIndex < static_cast<int32>( listHit.size() ); ++hitIndex )
+        for ( int32 hitIndex = 0; hitIndex < static_cast<int32>( hits.size() ); ++hitIndex )
         {
-            const KillcamHit& hit           = listHit[static_cast<size_t>( hitIndex )];
+            const KillcamHit& hit           = hits[static_cast<size_t>( hitIndex )];
             const float32     followSeconds = Internal::computeFollowSeconds( travelled, hit._distance, settings ).toSecondsFloat32();
             if ( left < followSeconds )
                 return Internal::makeFollowPose( shot, settings, travelled + left * settings._bulletSpeed, hitIndex );
             left -= followSeconds;
-            const bool bLastHit = hitIndex + 1 == static_cast<int32>( listHit.size() );
+            const bool bLastHit = hitIndex + 1 == static_cast<int32>( hits.size() );
             if ( left < settings._hitHold.toSecondsFloat32() || bLastHit )
                 return Internal::makeHoldPose( shot, settings, hitIndex );
             left -= settings._hitHold.toSecondsFloat32();
             travelled = MathUtil::max( travelled, hit._distance );
         }
-        return Internal::makeHoldPose( shot, settings, static_cast<int32>( listHit.size() ) - 1 );
+        return Internal::makeHoldPose( shot, settings, static_cast<int32>( hits.size() ) - 1 );
     }
 } // namespace sw

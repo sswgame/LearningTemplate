@@ -39,7 +39,7 @@ namespace sw
     } // namespace
 
     BattleRoyaleMatch::BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog )
-        : _listPlayer{}
+        : _players{}
         , _eventBuffer{}
         , _pCatalog{ &catalog }
         , _pItemCatalog{ &itemCatalog }
@@ -57,7 +57,7 @@ namespace sw
     {
         const BattleRoyaleSupplyDropDef& supplyDrop = catalog.getSupplyDropSettings();
         const bool                       bNoTable   = pLootCatalog == nullptr || pLootCatalog->find( supplyDrop._tableID.key() ) == nullptr;
-        if ( supplyDrop._listTime.empty() == false && bNoTable )
+        if ( supplyDrop._times.empty() == false && bNoTable )
         {
             SW_LOG_ERROR_ID( "BattleRoyaleMatch.SupplyDropNoTable", "BattleRoyaleMatch: refused - the catalog has supply drops but the loot table '%#' is %#", supplyDrop._tableID.c_str(),
                              pLootCatalog == nullptr ? "not given (no loot catalog)" : "not in the loot catalog" );
@@ -92,7 +92,7 @@ namespace sw
             return unexpected( Error{ ErrorType::InvalidArgument, "the catalog player health settings are out of range" } );
         const int32 added = _matchState.addParticipant( team, hashed_string{} ).value(); // 팀은 위에서 확인했다
         SW_ASSERT( added == participant );
-        _listPlayer.push_back( std::move( player ) );
+        _players.push_back( std::move( player ) );
         return added;
     }
 
@@ -143,15 +143,15 @@ namespace sw
 
     float32 BattleRoyaleMatch::applyDamage( int32 victim, int32 attacker, float32 damage, BattleRoyaleHitZone hitZone )
     {
-        const bool bDamageRejected = VectorUtil::isValidIndex( _listPlayer, victim ) == false || ( damage > 0.0f ) == false || _matchState.getPhase() != MatchPhase::InProgress;
+        const bool bDamageRejected = VectorUtil::isValidIndex( _players, victim ) == false || ( damage > 0.0f ) == false || _matchState.getPhase() != MatchPhase::InProgress;
         if ( bDamageRejected )
             return 0.0f;
         // 없는 사람은 환경이다. 그 번호가 `_downedBy` 에 남으면 세이브를 읽을 수 없다.
-        const optional<int32> instigator = VectorUtil::isValidIndex( _listPlayer, attacker ) ? optional<int32>( attacker ) : nullopt;
-        BattleRoyalePlayer&   target     = _listPlayer[static_cast<size_t>( victim )];
+        const optional<int32> instigator = VectorUtil::isValidIndex( _players, attacker ) ? optional<int32>( attacker ) : nullopt;
+        BattleRoyalePlayer&   target     = _players[static_cast<size_t>( victim )];
         if ( target.isDead() )
             return 0.0f;
-        const bool bFriendlyFire = VectorUtil::isValidIndex( _listPlayer, attacker ) && attacker != victim && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( attacker )]._team, target._team );
+        const bool bFriendlyFire = VectorUtil::isValidIndex( _players, attacker ) && attacker != victim && TeamAttitudeInfo::isFriendlyTeam( _players[static_cast<size_t>( attacker )]._team, target._team );
         if ( bFriendlyFire )
             return 0.0f;
 
@@ -163,13 +163,13 @@ namespace sw
             if ( armor._bBroken == SW_TRUE )
                 pushEvent( BattleRoyaleEvent::Type::ArmorBroken, victim, instigator, target._team, static_cast<int32>( hitZone ) );
         }
-        else if ( target._revive.getParticipantCount() > 0 && VectorUtil::isValidIndex( _listPlayer, attacker ) )
+        else if ( target._revive.getParticipantCount() > 0 && VectorUtil::isValidIndex( _players, attacker ) )
         {
             interruptRevive( victim, true ); // 기절한 사람이 적에게 맞으면 부활이 처음부터 다시 시작된다
         }
         const HealthDamageResult result = target._healthStateMachine.applyDamage( bodyDamage, 0.0f, instigator );
         const float32            dealt  = result._shieldAbsorbed + result._healthDamage;
-        if ( VectorUtil::isValidIndex( _listPlayer, attacker ) && dealt > 0.0f )
+        if ( VectorUtil::isValidIndex( _players, attacker ) && dealt > 0.0f )
             _matchState.reportDamage( attacker, victim, dealt );
         processHealthStateMachine( victim );
         return dealt;
@@ -177,11 +177,11 @@ namespace sw
 
     bool BattleRoyaleMatch::beginRevive( int32 reviver, int32 target )
     {
-        const bool bReviveRejected = VectorUtil::isValidIndex( _listPlayer, reviver ) == false || VectorUtil::isValidIndex( _listPlayer, target ) == false || reviver == target;
+        const bool bReviveRejected = VectorUtil::isValidIndex( _players, reviver ) == false || VectorUtil::isValidIndex( _players, target ) == false || reviver == target;
         if ( bReviveRejected )
             return false;
-        BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
-        BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
+        BattleRoyalePlayer& helper = _players[static_cast<size_t>( reviver )];
+        BattleRoyalePlayer& downed = _players[static_cast<size_t>( target )];
         const bool          bValid = TeamAttitudeInfo::isFriendlyTeam( helper._team, downed._team ) && helper.isAlive() && downed.isDowned() && helper._revivingTarget < 0;
         if ( bValid == false || downed._revive.join( static_cast<uint32>( reviver ) ) == false )
             return false;
@@ -197,38 +197,38 @@ namespace sw
 
     void BattleRoyaleMatch::endRevive( int32 reviver )
     {
-        if ( VectorUtil::isValidIndex( _listPlayer, reviver ) == false )
+        if ( VectorUtil::isValidIndex( _players, reviver ) == false )
             return;
-        BattleRoyalePlayer& helper = _listPlayer[static_cast<size_t>( reviver )];
+        BattleRoyalePlayer& helper = _players[static_cast<size_t>( reviver )];
         const int32         target = helper._revivingTarget;
         helper._revivingTarget     = constant::invalid_index::kInt32;
-        if ( VectorUtil::isValidIndex( _listPlayer, target ) == false )
+        if ( VectorUtil::isValidIndex( _players, target ) == false )
             return;
-        BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
+        BattleRoyalePlayer& downed = _players[static_cast<size_t>( target )];
         (void)downed._revive.leave( static_cast<uint32>( reviver ) );
         if ( downed._revive.getParticipantCount() == 0 )
             downed._healthStateMachine.stopRevive();
     }
 
-    void BattleRoyaleMatch::pollEvents( vector<BattleRoyaleEvent>& outListEvent )
+    void BattleRoyaleMatch::pollEvents( vector<BattleRoyaleEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     const BattleRoyalePlayer* BattleRoyaleMatch::findPlayer( int32 player ) const
     {
-        return VectorUtil::findAt( _listPlayer, player );
+        return VectorUtil::findAt( _players, player );
     }
 
     BattleRoyalePlayer* BattleRoyaleMatch::findPlayerMutable( int32 player )
     {
-        return VectorUtil::findAt( _listPlayer, player );
+        return VectorUtil::findAt( _players, player );
     }
 
     int32 BattleRoyaleMatch::countRemainingPlayers() const
     {
         int32 count = 0;
-        for ( const BattleRoyalePlayer& player : _listPlayer )
+        for ( const BattleRoyalePlayer& player : _players )
         {
             count += player.isDead() ? 0 : 1;
         }
@@ -246,7 +246,7 @@ namespace sw
             for ( int32 offset = 1; offset <= count; ++offset )
             {
                 const int32               index       = ( after + offset ) % count;
-                const BattleRoyalePlayer& candidate   = _listPlayer[static_cast<size_t>( index )];
+                const BattleRoyalePlayer& candidate   = _players[static_cast<size_t>( index )];
                 const bool                bTeamFits   = bTeamOnly == false || candidate._team == pViewer->_team;
                 const bool                bOtherAlive = index != viewer && candidate.isDead() == false;
                 if ( bOtherAlive && bTeamFits )
@@ -268,36 +268,36 @@ namespace sw
         // 판이 끝난 틱에는 남은 사람을 더 깎지 않는다. 이긴 팀이 끝난 뒤에 죽는 킬 피드가 나오면 안 된다.
         // 한 틱에 함께 죽을 때 먼저 쓰러지는 사람이 지는 사람이다. 입장 순서가 아니라 체력이 적은 쪽부터 깎는다(같으면 입장 순서 - 결정적이다).
         // 자기장 밖에 있는 사람만 모은다(안쪽은 피해 0 이라 순서에 끼지 않고, 대부분의 틱에서 목록이 비어 할당이 없다).
-        vector<int32> listZoneOrder;
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        vector<int32> zoneOrders;
+        for ( size_t index = 0; index < _players.size(); ++index )
         {
-            const BattleRoyalePlayer& player = _listPlayer[index];
+            const BattleRoyalePlayer& player = _players[index];
             if ( player.isDead() == false && _zone.isInside( player._position ) == false )
-                listZoneOrder.push_back( static_cast<int32>( index ) );
+                zoneOrders.push_back( static_cast<int32>( index ) );
         }
-        VectorUtil::sort<SortStability::Stable>( listZoneOrder, [this]( int32 left, int32 right )
+        VectorUtil::sort<SortStability::Stable>( zoneOrders, [this]( int32 left, int32 right )
         {
-            const BattleRoyalePlayer& leftPlayer  = _listPlayer[static_cast<size_t>( left )];
-            const BattleRoyalePlayer& rightPlayer = _listPlayer[static_cast<size_t>( right )];
+            const BattleRoyalePlayer& leftPlayer  = _players[static_cast<size_t>( left )];
+            const BattleRoyalePlayer& rightPlayer = _players[static_cast<size_t>( right )];
             if ( leftPlayer.isDowned() != rightPlayer.isDowned() )
                 return leftPlayer.isDowned();
             return leftPlayer.isDowned() ? leftPlayer._healthStateMachine.getDownedHealth() < rightPlayer._healthStateMachine.getDownedHealth() : leftPlayer._healthStateMachine.getHealth() < rightPlayer._healthStateMachine.getHealth();
         } );
-        for ( size_t order = 0; order < listZoneOrder.size() && _matchState.getPhase() == MatchPhase::InProgress; ++order )
+        for ( size_t order = 0; order < zoneOrders.size() && _matchState.getPhase() == MatchPhase::InProgress; ++order )
         {
-            BattleRoyalePlayer& player = _listPlayer[static_cast<size_t>( listZoneOrder[order] )];
+            BattleRoyalePlayer& player = _players[static_cast<size_t>( zoneOrders[order] )];
             if ( player.isDead() )
                 continue;
             const float32 zoneDamage = _zone.computeDamagePerSecond( player._position ) * deltaTime;
             if ( zoneDamage > 0.0f )
             {
                 (void)player._healthStateMachine.applyDamage( zoneDamage, 0.0f, nullopt ); // 결과는 processHealthStateMachine 가 사건으로 읽는다
-                processHealthStateMachine( listZoneOrder[order] );
+                processHealthStateMachine( zoneOrders[order] );
             }
         }
-        for ( size_t index = 0; index < _listPlayer.size() && _matchState.getPhase() == MatchPhase::InProgress; ++index )
+        for ( size_t index = 0; index < _players.size() && _matchState.getPhase() == MatchPhase::InProgress; ++index )
         {
-            BattleRoyalePlayer& player = _listPlayer[index];
+            BattleRoyalePlayer& player = _players[index];
             if ( player.isDead() )
                 continue;
             player._healthStateMachine.update( step );
@@ -309,9 +309,9 @@ namespace sw
                     finishRevive( static_cast<int32>( index ) );
             }
         }
-        const vector<float32>& listTime = _pCatalog->getSupplyDropSettings()._listTime;
-        const float32          elapsed  = _stepCount.getElapsed( step ).count();
-        while ( _nextSupplyDrop < static_cast<int32>( listTime.size() ) && elapsed >= listTime[static_cast<size_t>( _nextSupplyDrop )] )
+        const vector<float32>& times   = _pCatalog->getSupplyDropSettings()._times;
+        const float32          elapsed = _stepCount.getElapsed( step ).count();
+        while ( _nextSupplyDrop < static_cast<int32>( times.size() ) && elapsed >= times[static_cast<size_t>( _nextSupplyDrop )] )
         {
             dropSupply();
             ++_nextSupplyDrop;
@@ -321,11 +321,11 @@ namespace sw
 
     void BattleRoyaleMatch::processHealthStateMachine( int32 player )
     {
-        BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
+        BattleRoyalePlayer& target = _players[static_cast<size_t>( player )];
         // 지역 목록에 복사해 둔다. 처리 중에 다른 사람의 알림을 다시 꺼내기 때문이다(팀 전멸).
-        vector<HealthEvent> listEvent;
-        target._healthStateMachine.pollEvents( listEvent );
-        for ( const HealthEvent& event : listEvent )
+        vector<HealthEvent> events;
+        target._healthStateMachine.pollEvents( events );
+        for ( const HealthEvent& event : events )
         {
             if ( event._type == HealthEventType::Downed )
                 handleDowned( player, event._instigatorID );
@@ -336,7 +336,7 @@ namespace sw
 
     void BattleRoyaleMatch::handleDowned( int32 player, const optional<int32>& instigator )
     {
-        BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
+        BattleRoyalePlayer& target = _players[static_cast<size_t>( player )];
         target._downedBy           = instigator.value_or( constant::invalid_index::kInt32 ); // 상태 바이트 칸이라 없으면 -1
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
@@ -348,9 +348,9 @@ namespace sw
 
     void BattleRoyaleMatch::handleDeath( int32 player, optional<int32> instigator )
     {
-        BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
+        BattleRoyalePlayer& target = _players[static_cast<size_t>( player )];
         // 기절한 뒤의 죽음(출혈, 자기장, 전멸)은 기절시킨 사람의 처치로 센다.
-        const optional<int32> killer = instigator.has_value() && VectorUtil::isValidIndex( _listPlayer, *instigator ) ? instigator : target.findDownedBy();
+        const optional<int32> killer = instigator.has_value() && VectorUtil::isValidIndex( _players, *instigator ) ? instigator : target.findDownedBy();
         endRevive( player );
         (void)releaseRevivers( player );
         target._revive.reset();
@@ -363,7 +363,7 @@ namespace sw
 
     void BattleRoyaleMatch::interruptRevive( int32 target, bool bNotify )
     {
-        BattleRoyalePlayer& downed = _listPlayer[static_cast<size_t>( target )];
+        BattleRoyalePlayer& downed = _players[static_cast<size_t>( target )];
         (void)releaseRevivers( target );
         downed._revive.reset();
         downed._healthStateMachine.stopRevive();
@@ -373,7 +373,7 @@ namespace sw
 
     void BattleRoyaleMatch::finishRevive( int32 target )
     {
-        BattleRoyalePlayer&   downed  = _listPlayer[static_cast<size_t>( target )];
+        BattleRoyalePlayer&   downed  = _players[static_cast<size_t>( target )];
         const optional<int32> reviver = releaseRevivers( target );
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
         (void)downed._healthStateMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
@@ -387,28 +387,28 @@ namespace sw
     optional<int32> BattleRoyaleMatch::releaseRevivers( int32 target )
     {
         optional<int32> first{};
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        for ( size_t index = 0; index < _players.size(); ++index )
         {
-            if ( _listPlayer[index]._revivingTarget != target )
+            if ( _players[index]._revivingTarget != target )
                 continue;
             if ( first.has_value() == false )
                 first = static_cast<int32>( index );
-            _listPlayer[index]._revivingTarget = constant::invalid_index::kInt32;
+            _players[index]._revivingTarget = constant::invalid_index::kInt32;
         }
         return first;
     }
 
     void BattleRoyaleMatch::resolveTeamWipe( int32 team )
     {
-        for ( const BattleRoyalePlayer& player : _listPlayer )
+        for ( const BattleRoyalePlayer& player : _players )
         {
             if ( player._team == team && player.isAlive() )
                 return;
         }
         // 서 있는 팀원이 없으면 기절한 팀원은 모두 죽는다.
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        for ( size_t index = 0; index < _players.size(); ++index )
         {
-            BattleRoyalePlayer& player = _listPlayer[index];
+            BattleRoyalePlayer& player = _players[index];
             if ( player._team != team || player.isDowned() == false )
                 continue;
             player._healthStateMachine.kill( player.findDownedBy() );
@@ -435,11 +435,11 @@ namespace sw
             return false;
         BattleRoyaleSupplyDrop drop;
         drop._position = position;
-        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._listItem );
-        _listSupplyDrop.push_back( drop );
+        (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._itemList );
+        _supplyDrops.push_back( drop );
         BattleRoyaleEvent event;
         event._type     = BattleRoyaleEvent::Type::SupplyDropLanded;
-        event._value    = static_cast<int32>( _listSupplyDrop.size() ) - 1;
+        event._value    = static_cast<int32>( _supplyDrops.size() ) - 1;
         event._position = drop._position;
         _eventBuffer.push( event );
         return true;
@@ -464,8 +464,8 @@ namespace sw
         event._other  = std::move( other );
         event._team   = std::move( team );
         event._value  = value;
-        if ( player.has_value() && VectorUtil::isValidIndex( _listPlayer, *player ) )
-            event._position = _listPlayer[static_cast<size_t>( *player )]._position;
+        if ( player.has_value() && VectorUtil::isValidIndex( _players, *player ) )
+            event._position = _players[static_cast<size_t>( *player )]._position;
         _eventBuffer.push( event );
     }
 
@@ -475,25 +475,25 @@ namespace sw
         io.reflected( *this );
         if ( io.isOk() == false )
             return;
-        uint32 playerCount = static_cast<uint32>( _listPlayer.size() );
+        uint32 playerCount = static_cast<uint32>( _players.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
         io.count( BattleRoyaleMatchInternal::kMinPlayerStateBytes, playerCount );
         if ( io.validate( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
             return;
         if ( io.isReading() )
         {
-            _listPlayer.clear();
-            _listPlayer.reserve( playerCount );
+            _players.clear();
+            _players.reserve( playerCount );
             for ( uint32 index = 0; index < playerCount; ++index )
             {
-                _listPlayer.emplace_back( *_pCatalog, *_pItemCatalog );
+                _players.emplace_back( *_pCatalog, *_pItemCatalog );
             }
             _eventBuffer.clear();
         }
         const int32 playerLimit = static_cast<int32>( playerCount );
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        for ( size_t index = 0; index < _players.size(); ++index )
         {
-            BattleRoyalePlayer& player = _listPlayer[index];
+            BattleRoyalePlayer& player = _players[index];
             int32               team   = player._team;
             io.value( team );
             if ( io.isReading() )

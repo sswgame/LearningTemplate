@@ -96,7 +96,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, FrontFailingAfterCompileKeepsTheLayout )
     RHIPipelineStateDesc     desc;
     desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     desc._pixelShaderPath  = "engine/shaders/surface/forward_lit.hlsl";
-    desc._numRenderTargets = 1;
+    desc._renderTargetCount = 1;
     PreparedGraphicsPSO prepared;
     prepared.prepare( device, desc, layoutCache );
     SW_EXPECT_FALSE( prepared._bCompiled );

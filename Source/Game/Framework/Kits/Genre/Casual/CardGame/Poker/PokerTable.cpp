@@ -35,12 +35,12 @@ namespace sw
             }
 
             /** @brief 읽은 더미와 홀 카드가 트럼프 52장 안에서 겹치지 않는지 봅니다. 진행 중인 판의 자리는 홀 카드 두 장을 다 가집니다. */
-            [[nodiscard]] static bool isEveryCardValid( const vector<PokerSeat>& listSeat, const CardPile& deck, const CardPile& board, bool bHandRunning )
+            [[nodiscard]] static bool isEveryCardValid( const vector<PokerSeat>& seats, const CardPile& deck, const CardPile& board, bool bHandRunning )
             {
                 CardPile holes;
-                for ( const PokerSeat& seat : listSeat )
+                for ( const PokerSeat& seat : seats )
                 {
-                    for ( const Card& card : seat._arrHole )
+                    for ( const Card& card : seat._holes )
                     {
                         if ( card.isValid() )
                             holes.push( card );
@@ -53,73 +53,73 @@ namespace sw
         };
     } // namespace
 
-    void PokerPot::makePots( const vector<int32>& listContribution, const vector<uint8>& listFolded, vector<PokerPot>& outListPot )
+    void PokerPot::makePots( const vector<int32>& contributions, const vector<uint8>& foldedList, vector<PokerPot>& outPots )
     {
-        outListPot.clear();
-        vector<int32> listLevel;
-        for ( const int32 contribution : listContribution )
+        outPots.clear();
+        vector<int32> levels;
+        for ( const int32 contribution : contributions )
         {
             if ( contribution > 0 )
-                VectorUtil::addUnique( listLevel, contribution );
+                VectorUtil::addUnique( levels, contribution );
         }
-        VectorUtil::sort( listLevel );
+        VectorUtil::sort( levels );
 
         int32 previousLevel = 0;
-        for ( const int32 level : listLevel )
+        for ( const int32 level : levels )
         {
             PokerPot pot;
-            for ( size_t seat = 0; seat < listContribution.size(); ++seat )
+            for ( size_t seat = 0; seat < contributions.size(); ++seat )
             {
-                const int32 contribution = listContribution[seat];
+                const int32 contribution = contributions[seat];
                 pot._amount += MathUtil::min( contribution, level ) - MathUtil::min( contribution, previousLevel );
-                const bool bFolded = seat < listFolded.size() && listFolded[seat] != SW_FALSE;
+                const bool bFolded = seat < foldedList.size() && foldedList[seat] != SW_FALSE;
                 if ( bFolded == false && contribution >= level )
-                    pot._listEligibleSeat.push_back( static_cast<int32>( seat ) );
+                    pot._eligibleSeats.push_back( static_cast<int32>( seat ) );
             }
             previousLevel = level;
             if ( pot._amount <= 0 )
                 continue;
             // 아무도 못 가져가는 몫(폴드한 사람만 낸 꼭대기)과, 가져갈 사람이 같은 이웃 팟은 아래 팟에 붙인다.
-            const bool bMerge = outListPot.empty() == false &&
-                                ( pot._listEligibleSeat.empty() || pot._listEligibleSeat == outListPot.back()._listEligibleSeat );
+            const bool bMerge = outPots.empty() == false &&
+                                ( pot._eligibleSeats.empty() || pot._eligibleSeats == outPots.back()._eligibleSeats );
             if ( bMerge )
-                outListPot.back()._amount += pot._amount;
+                outPots.back()._amount += pot._amount;
             else
-                outListPot.push_back( pot );
+                outPots.push_back( pot );
         }
     }
 
-    void PokerPot::distributePots( const vector<PokerPot>& listPot, const vector<uint32>& listScore, int32 firstSeat, vector<int32>& outListWon )
+    void PokerPot::distributePots( const vector<PokerPot>& pots, const vector<uint32>& scores, int32 firstSeat, vector<int32>& outWonList )
     {
-        const int32 seatCount = static_cast<int32>( listScore.size() );
-        outListWon.clear();
-        outListWon.resize( listScore.size(), 0 );
+        const int32 seatCount = static_cast<int32>( scores.size() );
+        outWonList.clear();
+        outWonList.resize( scores.size(), 0 );
         if ( seatCount == 0 )
             return;
-        for ( const PokerPot& pot : listPot )
+        for ( const PokerPot& pot : pots )
         {
-            if ( pot._listEligibleSeat.empty() )
+            if ( pot._eligibleSeats.empty() )
                 continue;
             uint32 bestScore = 0;
-            for ( const int32 seat : pot._listEligibleSeat )
+            for ( const int32 seat : pot._eligibleSeats )
             {
-                bestScore = MathUtil::max( bestScore, listScore[static_cast<size_t>( seat )] );
+                bestScore = MathUtil::max( bestScore, scores[static_cast<size_t>( seat )] );
             }
             // 이긴 자리를 버튼 왼쪽부터의 순서로 정렬한다. 나머지 칩이 그 순서로 돌아간다.
-            vector<int32> listWinner;
+            vector<int32> winners;
             for ( int32 offset = 0; offset < seatCount; ++offset )
             {
                 const int32 seat      = ( firstSeat + offset ) % seatCount;
-                const bool  bEligible = VectorUtil::contains( pot._listEligibleSeat, seat );
-                if ( bEligible && listScore[static_cast<size_t>( seat )] == bestScore )
-                    listWinner.push_back( seat );
+                const bool  bEligible = VectorUtil::contains( pot._eligibleSeats, seat );
+                if ( bEligible && scores[static_cast<size_t>( seat )] == bestScore )
+                    winners.push_back( seat );
             }
-            const int32 winnerCount = static_cast<int32>( listWinner.size() );
+            const int32 winnerCount = static_cast<int32>( winners.size() );
             const int32 share       = pot._amount / winnerCount;
             const int32 remainder   = pot._amount % winnerCount;
             for ( int32 index = 0; index < winnerCount; ++index )
             {
-                outListWon[static_cast<size_t>( listWinner[static_cast<size_t>( index )] )] += share + ( index < remainder ? 1 : 0 );
+                outWonList[static_cast<size_t>( winners[static_cast<size_t>( index )] )] += share + ( index < remainder ? 1 : 0 );
             }
         }
     }
@@ -130,11 +130,11 @@ namespace sw
     {
     }
 
-    bool PokerTable::initialize( const PokerRules& settings, const vector<int32>& listStack )
+    bool PokerTable::initialize( const PokerRules& settings, const vector<int32>& stacks )
     {
         if ( ConfigRangeUtil::validateRanges( settings, "PokerTable" ) == false )
             return false;
-        for ( const int32 stack : listStack )
+        for ( const int32 stack : stacks )
         {
             if ( stack < 0 )
             {
@@ -143,13 +143,13 @@ namespace sw
             }
         }
         _settings = settings;
-        _listSeat.clear();
-        _listSeat.resize( listStack.size() );
-        for ( size_t seat = 0; seat < listStack.size(); ++seat )
+        _seats.clear();
+        _seats.resize( stacks.size() );
+        for ( size_t seat = 0; seat < stacks.size(); ++seat )
         {
-            _listSeat[seat]._stack = listStack[seat];
+            _seats[seat]._stack = stacks[seat];
         }
-        _button        = static_cast<int32>( listStack.size() ) - 1;
+        _button        = static_cast<int32>( stacks.size() ) - 1;
         _currentSeat   = constant::invalid_index::kInt32;
         _currentBet    = 0;
         _lastRaiseSize = 0;
@@ -157,7 +157,7 @@ namespace sw
         _deck.clear();
         _board.clear();
         _eventBuffer.clear();
-        _listLastPot.clear();
+        _lastPots.clear();
         return true;
     }
 
@@ -189,20 +189,20 @@ namespace sw
 
     bool PokerTable::canAct( int32 seat ) const
     {
-        const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
+        const PokerSeat& pokerSeat = _seats[static_cast<size_t>( seat )];
         return pokerSeat._bInHand == SW_TRUE && pokerSeat._bFolded == SW_FALSE && pokerSeat._bAllIn == SW_FALSE;
     }
 
     bool PokerTable::needsAction( int32 seat ) const
     {
-        const PokerSeat& pokerSeat   = _listSeat[static_cast<size_t>( seat )];
+        const PokerSeat& pokerSeat   = _seats[static_cast<size_t>( seat )];
         const bool       bMatchedBet = pokerSeat._bActed == SW_TRUE && pokerSeat._committed >= _currentBet;
         if ( canAct( seat ) == false || bMatchedBet )
             return false;
         // 겨룰 상대가 모두 올인이고 그만큼 이미 냈으면 더 걸 곳이 없다.
         for ( int32 other = 0; other < getSeatCount(); ++other )
         {
-            const PokerSeat& otherSeat    = _listSeat[static_cast<size_t>( other )];
+            const PokerSeat& otherSeat    = _seats[static_cast<size_t>( other )];
             const bool       bLive        = other != seat && otherSeat._bInHand == SW_TRUE && otherSeat._bFolded == SW_FALSE;
             const bool       bCanStillBet = otherSeat._bAllIn == SW_FALSE || otherSeat._committed > pokerSeat._committed;
             if ( bLive && bCanStillBet )
@@ -216,7 +216,7 @@ namespace sw
         const bool bActingSeat = 0 <= seat && seat < getSeatCount() && canAct( seat );
         if ( bActingSeat == false )
             return false;
-        const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
+        const PokerSeat& pokerSeat = _seats[static_cast<size_t>( seat )];
         return pokerSeat._bActed == SW_FALSE || _currentBet - pokerSeat._committed >= _lastRaiseSize;
     }
 
@@ -226,7 +226,7 @@ namespace sw
         for ( int32 offset = 1; offset <= seatCount; ++offset )
         {
             const int32      seat      = MathUtil::wrapIndex( fromSeat + offset, seatCount );
-            const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
+            const PokerSeat& pokerSeat = _seats[static_cast<size_t>( seat )];
             if ( pokerSeat._bInHand == SW_FALSE || pokerSeat._bFolded == SW_TRUE )
                 continue;
             if ( filter == PokerSeatFilter::InHand || canAct( seat ) )
@@ -237,7 +237,7 @@ namespace sw
 
     void PokerTable::commitChips( int32 seat, int32 amount )
     {
-        PokerSeat&  pokerSeat = _listSeat[static_cast<size_t>( seat )];
+        PokerSeat&  pokerSeat = _seats[static_cast<size_t>( seat )];
         const int32 paid      = MathUtil::clamp( amount, 0, pokerSeat._stack );
         pokerSeat._stack -= paid;
         pokerSeat._committed += paid;
@@ -249,7 +249,7 @@ namespace sw
     bool PokerTable::openHand()
     {
         int32 playerCount = 0;
-        for ( PokerSeat& pokerSeat : _listSeat )
+        for ( PokerSeat& pokerSeat : _seats )
         {
             pokerSeat._bInHand     = pokerSeat._stack > 0 ? SW_TRUE : SW_FALSE;
             pokerSeat._bFolded     = SW_FALSE;
@@ -258,8 +258,8 @@ namespace sw
             pokerSeat._committed   = 0;
             pokerSeat._contributed = 0;
             pokerSeat._won         = 0;
-            pokerSeat._arrHole[0]  = Card{};
-            pokerSeat._arrHole[1]  = Card{};
+            pokerSeat._holes[0]    = Card{};
+            pokerSeat._holes[1]    = Card{};
             if ( pokerSeat._bInHand == SW_TRUE )
                 ++playerCount;
         }
@@ -267,15 +267,15 @@ namespace sw
         if ( playerCount < 2 || _deck.getCount() < playerCount * PokerTableInternal::kHoleCount + PokerTableInternal::kBoardCount )
             return false;
         _board.clear();
-        _listLastPot.clear();
+        _lastPots.clear();
         // 아래 다음 자리 찾기는 핸드에 둘 이상이 있을 때다(위에서 셌다) — 비면 결함이라 value 가 단언한다.
         _button                    = findNextSeat( _button, PokerSeatFilter::InHand ).value();
         const int32 smallBlindSeat = playerCount == 2 ? _button : findNextSeat( _button, PokerSeatFilter::InHand ).value();
         const int32 bigBlindSeat   = findNextSeat( smallBlindSeat, PokerSeatFilter::InHand ).value();
         commitChips( smallBlindSeat, _settings._smallBlind );
-        _eventBuffer.push( PokerEvent{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Type::Blind } );
+        _eventBuffer.push( PokerEvent{ smallBlindSeat, _seats[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Type::Blind } );
         commitChips( bigBlindSeat, _settings._bigBlind );
-        _eventBuffer.push( PokerEvent{ bigBlindSeat, _listSeat[static_cast<size_t>( bigBlindSeat )]._committed, PokerEvent::Type::Blind } );
+        _eventBuffer.push( PokerEvent{ bigBlindSeat, _seats[static_cast<size_t>( bigBlindSeat )]._committed, PokerEvent::Type::Blind } );
         _currentBet    = _settings._bigBlind; // 모자란 빅 블라인드도 들어오는 값을 낮추지 않는다
         _lastRaiseSize = _settings._bigBlind;
 
@@ -288,8 +288,8 @@ namespace sw
                 Card card;
                 if ( _deck.draw( card ) == false )
                     return false;
-                _listSeat[static_cast<size_t>( seat )]._arrHole[holeIndex] = card;
-                seat                                                       = findNextSeat( seat, PokerSeatFilter::InHand ).value();
+                _seats[static_cast<size_t>( seat )]._holes[holeIndex] = card;
+                seat                                                  = findNextSeat( seat, PokerSeatFilter::InHand ).value();
             }
         }
         _street      = PokerStreet::Preflop;
@@ -303,7 +303,7 @@ namespace sw
         const bool bActionNotAllowed = _street == PokerStreet::HandOver || seat != _currentSeat || seat < 0 || canAct( seat ) == false;
         if ( bActionNotAllowed )
             return false;
-        PokerSeat&  pokerSeat = _listSeat[static_cast<size_t>( seat )];
+        PokerSeat&  pokerSeat = _seats[static_cast<size_t>( seat )];
         const int32 toCall    = _currentBet - pokerSeat._committed;
         int32       raiseTo   = constant::invalid_index::kInt32;
         switch ( type )
@@ -369,7 +369,7 @@ namespace sw
                 if ( increase >= _lastRaiseSize ) // 모자란 올인은 최소 증액을 바꾸지 않고 베팅도 다시 열지 않는다
                 {
                     _lastRaiseSize = increase;
-                    for ( PokerSeat& other : _listSeat )
+                    for ( PokerSeat& other : _seats )
                     {
                         other._bActed = SW_FALSE;
                     }
@@ -395,7 +395,7 @@ namespace sw
         int32 liveSeat  = constant::invalid_index::kInt32;
         for ( int32 index = 0; index < getSeatCount(); ++index )
         {
-            const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( index )];
+            const PokerSeat& pokerSeat = _seats[static_cast<size_t>( index )];
             if ( pokerSeat._bInHand == SW_TRUE && pokerSeat._bFolded == SW_FALSE )
             {
                 ++liveCount;
@@ -437,7 +437,7 @@ namespace sw
     void PokerTable::beginStreet( PokerStreet street )
     {
         _street = street;
-        for ( PokerSeat& pokerSeat : _listSeat )
+        for ( PokerSeat& pokerSeat : _seats )
         {
             pokerSeat._committed = 0;
             pokerSeat._bActed    = SW_FALSE;
@@ -461,7 +461,7 @@ namespace sw
     int32 PokerTable::computePotTotal() const
     {
         int32 total = 0;
-        for ( const PokerSeat& pokerSeat : _listSeat )
+        for ( const PokerSeat& pokerSeat : _seats )
         {
             total += pokerSeat._contributed;
         }
@@ -470,37 +470,37 @@ namespace sw
 
     void PokerTable::finishShowdown()
     {
-        vector<int32>  listContribution;
-        vector<uint8>  listFolded;
-        vector<uint32> listScore;
+        vector<int32>  contributions;
+        vector<uint8>  foldedList;
+        vector<uint32> scores;
         for ( int32 seat = 0; seat < getSeatCount(); ++seat )
         {
-            const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
+            const PokerSeat& pokerSeat = _seats[static_cast<size_t>( seat )];
             const bool       bLive     = pokerSeat._bInHand == SW_TRUE && pokerSeat._bFolded == SW_FALSE;
-            listContribution.push_back( pokerSeat._contributed );
-            listFolded.push_back( bLive ? SW_FALSE : SW_TRUE );
+            contributions.push_back( pokerSeat._contributed );
+            foldedList.push_back( bLive ? SW_FALSE : SW_TRUE );
             uint32 score = 0;
             if ( bLive )
             {
-                Card  arrCard[PokerTableInternal::kHoleCount + PokerTableInternal::kBoardCount]{};
-                int32 cardCount      = 0;
-                arrCard[cardCount++] = pokerSeat._arrHole[0];
-                arrCard[cardCount++] = pokerSeat._arrHole[1];
+                Card  cards[PokerTableInternal::kHoleCount + PokerTableInternal::kBoardCount]{};
+                int32 cardCount    = 0;
+                cards[cardCount++] = pokerSeat._holes[0];
+                cards[cardCount++] = pokerSeat._holes[1];
                 for ( int32 index = 0; index < _board.getCount(); ++index )
                 {
-                    arrCard[cardCount++] = _board.getAt( index );
+                    cards[cardCount++] = _board.getAt( index );
                 }
-                score = PokerHandValue::evaluateBest( arrCard, cardCount )._score;
+                score = PokerHandValue::evaluateBest( cards, cardCount )._score;
             }
-            listScore.push_back( score );
+            scores.push_back( score );
         }
-        PokerPot::makePots( listContribution, listFolded, _listLastPot );
-        vector<int32> listWon;
-        PokerPot::distributePots( _listLastPot, listScore, findNextSeat( _button, PokerSeatFilter::InHand ).value(), listWon ); // 쇼다운에는 핸드에 남은 자리가 있다
+        PokerPot::makePots( contributions, foldedList, _lastPots );
+        vector<int32> wonList;
+        PokerPot::distributePots( _lastPots, scores, findNextSeat( _button, PokerSeatFilter::InHand ).value(), wonList ); // 쇼다운에는 핸드에 남은 자리가 있다
         for ( int32 seat = 0; seat < getSeatCount(); ++seat )
         {
-            PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
-            pokerSeat._won       = listWon[static_cast<size_t>( seat )];
+            PokerSeat& pokerSeat = _seats[static_cast<size_t>( seat )];
+            pokerSeat._won       = wonList[static_cast<size_t>( seat )];
             pokerSeat._stack += pokerSeat._won;
             if ( pokerSeat._won > 0 )
                 _eventBuffer.push( PokerEvent{ seat, pokerSeat._won, PokerEvent::Type::Win } );
@@ -511,15 +511,15 @@ namespace sw
 
     void PokerTable::finishUncontested( int32 winnerSeat )
     {
-        vector<int32> listContribution;
-        vector<uint8> listFolded;
+        vector<int32> contributions;
+        vector<uint8> foldedList;
         for ( int32 seat = 0; seat < getSeatCount(); ++seat )
         {
-            listContribution.push_back( _listSeat[static_cast<size_t>( seat )]._contributed );
-            listFolded.push_back( seat == winnerSeat ? SW_FALSE : SW_TRUE );
+            contributions.push_back( _seats[static_cast<size_t>( seat )]._contributed );
+            foldedList.push_back( seat == winnerSeat ? SW_FALSE : SW_TRUE );
         }
-        PokerPot::makePots( listContribution, listFolded, _listLastPot );
-        PokerSeat& winner = _listSeat[static_cast<size_t>( winnerSeat )];
+        PokerPot::makePots( contributions, foldedList, _lastPots );
+        PokerSeat& winner = _seats[static_cast<size_t>( winnerSeat )];
         winner._won       = computePotTotal();
         winner._stack += winner._won;
         _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Type::Win } );
@@ -527,20 +527,20 @@ namespace sw
         _currentSeat = constant::invalid_index::kInt32;
     }
 
-    void PokerTable::pollEvents( vector<PokerEvent>& outListEvent )
+    void PokerTable::pollEvents( vector<PokerEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void PokerTable::serializeState( StateIO& io )
     {
-        const size_t savedSeatCount = _listSeat.size(); // 자리 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
-        io.reflected( *this );                          // 자리 · 지난 팟 · 버튼 · 차례 · 베팅 · 스트리트 · 덱 · 보드 — 칸 범위는 `PROPERTY( Min · Max )`, 더미의 빈 카드 · 겹침은 `CardPile::validateRead`
-        if ( io.isWriting() || io.validate( _listSeat.size() == savedSeatCount ) == false )
+        const size_t savedSeatCount = _seats.size(); // 자리 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
+        io.reflected( *this );                       // 자리 · 지난 팟 · 버튼 · 차례 · 베팅 · 스트리트 · 덱 · 보드 — 칸 범위는 `PROPERTY( Min · Max )`, 더미의 빈 카드 · 겹침은 `CardPile::validateRead`
+        if ( io.isWriting() || io.validate( _seats.size() == savedSeatCount ) == false )
             return;
-        const int32 seatCount = static_cast<int32>( _listSeat.size() );
+        const int32 seatCount = static_cast<int32>( _seats.size() );
         int64       chipTotal = 0;
-        for ( const PokerSeat& seat : _listSeat )
+        for ( const PokerSeat& seat : _seats )
         {
             if ( io.validate( PokerTableInternal::isSeatValid( seat ) ) == false )
                 return;
@@ -549,15 +549,15 @@ namespace sw
         // 칩을 더하는 곳(`computePotTotal`, 레이즈 투)이 넘치지 않게 판 전체의 칩이 int32 안이어야 한다.
         io.validate( chipTotal <= std::numeric_limits<int32>::max() );
         // 팟은 낸 금액의 단계마다 하나라 자리 수를 넘지 않는다(`makePots`). 겹친 자리는 이긴 수를 부풀려 몫을 나누어 준다. 팟은 판의 칩을 넘지 못한다.
-        for ( const PokerPot& pot : _listLastPot )
+        for ( const PokerPot& pot : _lastPots )
         {
-            for ( const int32 seat : pot._listEligibleSeat )
+            for ( const int32 seat : pot._eligibleSeats )
             {
                 io.validate( 0 <= seat && seat < seatCount );
             }
-            io.validate( static_cast<int64>( pot._listEligibleSeat.size() ) <= seatCount && pot._amount <= chipTotal && VectorUtil::findDuplicate( pot._listEligibleSeat ) == nullptr );
+            io.validate( static_cast<int64>( pot._eligibleSeats.size() ) <= seatCount && pot._amount <= chipTotal && VectorUtil::findDuplicate( pot._eligibleSeats ) == nullptr );
         }
-        io.validate( static_cast<int64>( _listLastPot.size() ) <= seatCount );
+        io.validate( static_cast<int64>( _lastPots.size() ) <= seatCount );
         if ( io.isOk() == false )
             return;
         io.validate( constant::invalid_index::kInt32 <= _button && _button < seatCount && constant::invalid_index::kInt32 <= _currentSeat && _currentSeat < seatCount );
@@ -569,7 +569,7 @@ namespace sw
         // 진행 중인 판은 차례인 자리가 있어야 이어진다. 끝난 판에는 차례가 없다.
         const bool bHandRunning = _street != PokerStreet::HandOver;
         io.validate( bHandRunning ? _currentSeat >= 0 && canAct( _currentSeat ) : _currentSeat < 0 );
-        io.validate( PokerTableInternal::isEveryCardValid( _listSeat, _deck, _board, bHandRunning ) );
+        io.validate( PokerTableInternal::isEveryCardValid( _seats, _deck, _board, bHandRunning ) );
         _eventBuffer.clear();
     }
 
@@ -584,17 +584,17 @@ namespace sw
             /** @brief 숫자별 장수를 (장수 내림, 숫자 내림) 순서로 늘어놓고, 서로 다른 숫자의 개수를 반환합니다. */
             static int32 makeGroups( const uint8* pRank, uint8* pOutGroupRank, uint8* pOutGroupCount )
             {
-                uint8 arrCount[PokerHandValue::kAceHigh + 1]{};
+                uint8 counts[PokerHandValue::kAceHigh + 1]{};
                 for ( int32 index = 0; index < kHandSize; ++index )
                 {
-                    ++arrCount[pRank[index]];
+                    ++counts[pRank[index]];
                 }
                 int32 groupCount = 0;
                 for ( int32 count = 4; count >= 1; --count )
                 {
                     for ( int32 rank = PokerHandValue::kAceHigh; rank >= 2; --rank )
                     {
-                        if ( arrCount[rank] != count )
+                        if ( counts[rank] != count )
                             continue;
                         pOutGroupRank[groupCount]  = static_cast<uint8>( rank );
                         pOutGroupCount[groupCount] = static_cast<uint8>( count );
@@ -628,50 +628,50 @@ namespace sw
     PokerHandValue PokerHandValue::evaluateFive( const Card* pCard )
     {
         PokerHandValue value;
-        uint8          arrRank[PokerHandInternal::kHandSize]{};
+        uint8          ranks[PokerHandInternal::kHandSize]{};
         bool           bFlush = true;
         for ( int32 index = 0; index < PokerHandInternal::kHandSize; ++index )
         {
-            value._arrBest[index] = pCard[index];
-            arrRank[index]        = toPokerRank( pCard[index]._rank );
+            value._bestArray[index] = pCard[index];
+            ranks[index]            = toPokerRank( pCard[index]._rank );
             if ( pCard[index]._suit != pCard[0]._suit )
                 bFlush = false;
         }
-        uint8       arrGroupRank[PokerHandInternal::kHandSize]{};
-        uint8       arrGroupCount[PokerHandInternal::kHandSize]{};
-        const int32 groupCount = PokerHandInternal::makeGroups( arrRank, arrGroupRank, arrGroupCount );
+        uint8       groupRanks[PokerHandInternal::kHandSize]{};
+        uint8       groupCounts[PokerHandInternal::kHandSize]{};
+        const int32 groupCount = PokerHandInternal::makeGroups( ranks, groupRanks, groupCounts );
 
         uint8 straightHigh = 0;
         if ( groupCount == PokerHandInternal::kHandSize )
-            straightHigh = PokerHandInternal::findStraightHigh( arrGroupRank );
+            straightHigh = PokerHandInternal::findStraightHigh( groupRanks );
 
         if ( straightHigh > 0 )
         {
-            value._rank           = bFlush ? ( straightHigh == kAceHigh ? PokerHandRank::RoyalFlush : PokerHandRank::StraightFlush ) : PokerHandRank::Straight;
-            value._arrTieBreak[0] = straightHigh;
+            value._rank         = bFlush ? ( straightHigh == kAceHigh ? PokerHandRank::RoyalFlush : PokerHandRank::StraightFlush ) : PokerHandRank::Straight;
+            value._tieBreaks[0] = straightHigh;
         }
         else
         {
             for ( int32 index = 0; index < groupCount; ++index )
             {
-                value._arrTieBreak[index] = arrGroupRank[index];
+                value._tieBreaks[index] = groupRanks[index];
             }
-            if ( arrGroupCount[0] == 4 )
+            if ( groupCounts[0] == 4 )
                 value._rank = PokerHandRank::FourOfAKind;
-            else if ( arrGroupCount[0] == 3 && arrGroupCount[1] == 2 )
+            else if ( groupCounts[0] == 3 && groupCounts[1] == 2 )
                 value._rank = PokerHandRank::FullHouse;
             else if ( bFlush )
                 value._rank = PokerHandRank::Flush;
-            else if ( arrGroupCount[0] == 3 )
+            else if ( groupCounts[0] == 3 )
                 value._rank = PokerHandRank::ThreeOfAKind;
-            else if ( arrGroupCount[0] == 2 && arrGroupCount[1] == 2 )
+            else if ( groupCounts[0] == 2 && groupCounts[1] == 2 )
                 value._rank = PokerHandRank::TwoPair;
-            else if ( arrGroupCount[0] == 2 )
+            else if ( groupCounts[0] == 2 )
                 value._rank = PokerHandRank::OnePair;
             else
                 value._rank = PokerHandRank::HighCard;
         }
-        value._score = PokerHandInternal::makeScore( value._rank, value._arrTieBreak );
+        value._score = PokerHandInternal::makeScore( value._rank, value._tieBreaks );
         return value;
     }
 
@@ -692,14 +692,14 @@ namespace sw
             }
             if ( bitCount != PokerHandInternal::kHandSize )
                 continue;
-            Card  arrPick[PokerHandInternal::kHandSize]{};
+            Card  picks[PokerHandInternal::kHandSize]{};
             int32 pickCount = 0;
             for ( int32 bit = 0; bit < count; ++bit )
             {
                 if ( ( mask >> bit ) & 1u )
-                    arrPick[pickCount++] = pCard[bit];
+                    picks[pickCount++] = pCard[bit];
             }
-            const PokerHandValue value = evaluateFive( arrPick );
+            const PokerHandValue value = evaluateFive( picks );
             if ( bFound == false || value._score > best._score )
             {
                 best   = value;

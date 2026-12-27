@@ -52,10 +52,10 @@ SW_TEST_CASE( JSONDocumentTest, KeysIgnoreCaseAndWarnOnMismatch )
     SW_EXPECT_TRUE( root.has( "COUNT" ) );
 
     root.set( "Count" ).setInt( 8 );
-    const sw::vector<sw::string> listName = root.getMemberNames();
-    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
-    SW_EXPECT_TRUE( listName[0] == "Child" || listName[1] == "Child" );
-    SW_EXPECT_TRUE( listName[0] == "Count" || listName[1] == "Count" );
+    const sw::vector<sw::string> names = root.getMemberNames();
+    SW_REQUIRE_EQUAL( size_t( 2 ), names.size() );
+    SW_EXPECT_TRUE( names[0] == "Child" || names[1] == "Child" );
+    SW_EXPECT_TRUE( names[0] == "Count" || names[1] == "Count" );
     SW_EXPECT_EQUAL( 8, root.get( "Count" ).read<int32>().value_or( -1 ) );
 
     SW_EXPECT_LOG( "JSON.ParseError" );
@@ -196,9 +196,9 @@ SW_TEST_CASE( JSONDocumentTest, KeepsOrderAndRoundTripsTheWriter )
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( text->view() ) );
-    const sw::vector<sw::string> listName = document.getRoot().getMemberNames();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listName.size() );
-    SW_EXPECT_EQUAL( sw::string( "zeta" ), listName[0] );
+    const sw::vector<sw::string> names = document.getRoot().getMemberNames();
+    SW_REQUIRE_EQUAL( size_t( 3 ), names.size() );
+    SW_EXPECT_EQUAL( sw::string( "zeta" ), names[0] );
     SW_EXPECT_EQUAL( sw::string( "quote\" and \\ and \n" ), document.getRoot().get( "alpha" ).asString() );
     SW_EXPECT_TRUE( document.getRoot().get( "list" ).at( 1 ).isNull() );
     SW_EXPECT_FALSE( document.getRoot().get( "list" ).at( 2 ).isValid() ); // 범위 밖은 무효 핸들

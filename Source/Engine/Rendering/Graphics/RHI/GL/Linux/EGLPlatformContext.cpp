@@ -71,18 +71,18 @@ namespace sw
 
         // 깊이 · 스텐실은 GLX 가 고르는 창 비주얼처럼 24/8 이상을 요구한다. 색은 8/8/8 을 정확히 고른다: eglChooseConfig 는 요청한 색 비트의 합이 큰
         // 설정을 앞에 두어 10 비트 설정이 먼저 온다(https://registry.khronos.org/EGL/sdk/docs/man/html/eglChooseConfig.xhtml). 알파는 요구하지 않는다 — 같은 색 비트에서는 버퍼가 작은(알파 없는) 설정이 먼저다.
-        const EGLint      arrConfigAttrib[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, kEGLDepthBits, EGL_STENCIL_SIZE, 8, EGL_NONE };
+        const EGLint      configAttribs[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, kEGLDepthBits, EGL_STENCIL_SIZE, 8, EGL_NONE };
         EGLint            configCount{ 0 };
-        vector<EGLConfig> listConfig;
-        if ( eglChooseConfig( display, arrConfigAttrib, nullptr, 0, &configCount ) != EGL_FALSE && configCount > 0 )
+        vector<EGLConfig> configs;
+        if ( eglChooseConfig( display, configAttribs, nullptr, 0, &configCount ) != EGL_FALSE && configCount > 0 )
         {
-            listConfig.resize( static_cast<size_t>( configCount ) );
-            if ( eglChooseConfig( display, arrConfigAttrib, listConfig.data(), configCount, &configCount ) == EGL_FALSE )
+            configs.resize( static_cast<size_t>( configCount ) );
+            if ( eglChooseConfig( display, configAttribs, configs.data(), configCount, &configCount ) == EGL_FALSE )
                 configCount = 0;
-            listConfig.resize( static_cast<size_t>( configCount ) );
+            configs.resize( static_cast<size_t>( configCount ) );
         }
         EGLConfig config{ nullptr };
-        for ( const EGLConfig candidate : listConfig )
+        for ( const EGLConfig candidate : configs )
         {
             EGLint     redSize{ 0 };
             EGLint     greenSize{ 0 };
@@ -122,16 +122,16 @@ namespace sw
         _pEGLSurface = surface;
 
         EGLContext context{ EGL_NO_CONTEXT };
-        for ( const int32( &ver )[2] : kArrContextVersion )
+        for ( const int32( &ver )[2] : kContextVersions )
         {
-            const EGLint arrContextAttrib[] = {
+            const EGLint contextAttribs[] = {
                 EGL_CONTEXT_MAJOR_VERSION, ver[0],
                 EGL_CONTEXT_MINOR_VERSION, ver[1],
                 EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
                 // 디버그 컨텍스트는 진단을 켜는 빌드에서만 켠다(WGL · GLX 와 같다). KHR_debug 메시지는 이 비트가 있어야 드라이버가 만들 의무가 있다.
                 EGL_CONTEXT_OPENGL_DEBUG, kDebugContext ? EGL_TRUE : EGL_FALSE,
                 EGL_NONE };
-            context = eglCreateContext( display, config, EGL_NO_CONTEXT, arrContextAttrib );
+            context = eglCreateContext( display, config, EGL_NO_CONTEXT, contextAttribs );
             if ( context != EGL_NO_CONTEXT )
             {
                 SW_LOG_TRACE_ID( "OpenGL.EGLCoreContext", "EGL core context %#.%#", static_cast<int32>( ver[0] ), static_cast<int32>( ver[1] ) );

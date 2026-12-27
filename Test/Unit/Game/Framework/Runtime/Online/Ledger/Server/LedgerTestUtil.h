@@ -23,10 +23,10 @@ namespace sw::test
         /** @brief 계정 @p accountID 가 가진 장비 개체의 수입니다. 읽기가 지면 단언 실패로 적는다. */
         static int32 countAccountItems( IServiceStoreConnection& connection, AccountID accountID )
         {
-            vector<LedgerBalance> listBalance;
-            SW_EXPECT_TRUE( LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), listBalance ) == ServiceStoreResult::Ok );
+            vector<LedgerBalance> balances;
+            SW_EXPECT_TRUE( LedgerStore::listBalances( connection, LedgerHolder::makeAccount( accountID ), balances ) == ServiceStoreResult::Ok );
             int32 count = 0;
-            for ( const LedgerBalance& balance : listBalance )
+            for ( const LedgerBalance& balance : balances )
             {
                 count += balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 ? 1 : 0;
             }
@@ -39,7 +39,7 @@ namespace sw::test
             LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
             const LedgerAssetID   asset   = LedgerAssetID::parseOrEmpty( assetID );
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), asset, 1 );
-            request._listMintItem.push_back( LedgerItem{ asset, state } );
+            request._mintItems.push_back( LedgerItem{ asset, state } );
             execute( connection, request, journalKey, "test.mint" );
         }
 

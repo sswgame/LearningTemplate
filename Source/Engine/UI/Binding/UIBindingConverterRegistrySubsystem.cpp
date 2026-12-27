@@ -22,10 +22,10 @@ namespace sw
             /** @brief 0..1 비율을 "75%" 로 씁니다(반올림). */
             [[nodiscard]] static bool convertPercent( const UIBindingValue& in, UIBindingValue& outValue )
             {
-                utf8 arrBuffer[constant::buffer::kMax64];
-                StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( in.toNumber() * kPercentScale ) );
+                utf8 buffers[constant::buffer::kMax64];
+                StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( in.toNumber() * kPercentScale ) );
                 fixed_string<constant::buffer::kMax64> text;
-                formatTruncated( text, "%#%%", static_cast<const utf8*>( arrBuffer ) );
+                formatTruncated( text, "%#%%", static_cast<const utf8*>( buffers ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }
@@ -54,12 +54,12 @@ namespace sw
                 const int64 totalSeconds = MathUtil::roundToIntClamped<int64>( MathUtil::ceil( MathUtil::max( 0.0, in.toNumber() ) ) );
                 const int64 minutes      = totalSeconds / constant::time::kSecondsPerMinute;
                 const int64 seconds      = totalSeconds % constant::time::kSecondsPerMinute;
-                utf8        arrMinuteText[constant::buffer::kMax32];
-                utf8        arrSecondText[constant::buffer::kMax32];
-                StringUtil::formatNumber( arrMinuteText, sizeof( arrMinuteText ), minutes );
-                StringUtil::formatNumber( arrSecondText, sizeof( arrSecondText ), seconds );
+                utf8        minuteTexts[constant::buffer::kMax32];
+                utf8        secondTexts[constant::buffer::kMax32];
+                StringUtil::formatNumber( minuteTexts, sizeof( minuteTexts ), minutes );
+                StringUtil::formatNumber( secondTexts, sizeof( secondTexts ), seconds );
                 fixed_string<constant::buffer::kMax64> text;
-                formatTruncated( text, "%#%#%#", static_cast<const utf8*>( arrMinuteText ), seconds < StringUtil::kDecimalBase ? ":0" : ":", static_cast<const utf8*>( arrSecondText ) );
+                formatTruncated( text, "%#%#%#", static_cast<const utf8*>( minuteTexts ), seconds < StringUtil::kDecimalBase ? ":0" : ":", static_cast<const utf8*>( secondTexts ) );
                 outValue = UIBindingValue::makeText( text );
                 return true;
             }
@@ -74,15 +74,15 @@ namespace sw
 
     void UIBindingConverterRegistrySubsystem::registerEngineConverters()
     {
-        using Internal                                = UIBindingConverterRegistrySubsystemInternal;
-        const UIBindingConverter arrEngineConverter[] = {
+        using Internal                              = UIBindingConverterRegistrySubsystemInternal;
+        const UIBindingConverter engineConverters[] = {
             UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinType::Number, ReflectBuiltinType::Text},
             UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinType::Bool, ReflectBuiltinType::Bool},
             UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinType::Text, ReflectBuiltinType::Bool},
             UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinType::Number, ReflectBuiltinType::Bool},
             UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text},
         };
-        for ( const UIBindingConverter& converter : arrEngineConverter )
+        for ( const UIBindingConverter& converter : engineConverters )
         {
             (void)_registry.addOwnedLogged( make_unique<UIBindingConverter>( converter ), "UI binding converter", converter._name.view() ); // 빈 표의 엔진 이름이다 — 겹치면 위 등록이 오류로 알린다
         }

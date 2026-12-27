@@ -102,7 +102,7 @@ namespace sw
             /** @brief 이동을 붙이고 바뀐 잔액을 응답에 담습니다. 다리가 없으면(값 없는 작업) 할 일이 없습니다. */
             [[nodiscard]] static EconomyServiceResult stageLedger( const Target& target, const LedgerTransferRequest& request, ServiceTransaction& inoutTransaction, EconomyWorkshopReply& outReply )
             {
-                if ( request._listPosting.empty() )
+                if ( request._postings.empty() )
                     return EconomyResult::Ok;
                 LedgerTransferResult ledger;
                 const LedgerResult   staged = LedgerStore::stageTransfer( target._connection, request, inoutTransaction, ledger );
@@ -110,7 +110,7 @@ namespace sw
                     return LedgerStore::toRequestResult<EconomyResult>( staged );
                 if ( ledger._bReplayed == SW_TRUE )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 멱등 기록에는 없는데 분개만 있다 — 응답을 되살릴 수 없으니 새로 굴리지 않는다
-                EconomyStoreLogic::collectAccountBalances( ledger, target._input._accountID, outReply._listBalance );
+                EconomyStoreLogic::collectAccountBalances( ledger, target._input._accountID, outReply._balances );
                 return EconomyResult::Ok;
             }
 
@@ -128,7 +128,7 @@ namespace sw
             [[nodiscard]] static bool appendDestruction( const Target& target, LedgerTransferRequest& inoutRequest )
             {
                 inoutRequest.addPosting( target._account, LedgerHolder::makeSink(), target._item._assetID, 1 );
-                for ( const LedgerAssetID& socketed : target._item._state._listSocketed )
+                for ( const LedgerAssetID& socketed : target._item._state._socketedList )
                 {
                     if ( socketed.isEmpty() == false )
                         inoutRequest.addPosting( LedgerHolder::makeMint(), target._account, socketed, 1 );
@@ -179,12 +179,12 @@ namespace sw
             {
                 const ItemCatalog&    catalog = *target._input._pItemCatalog;
                 const ItemDef* const  pForm   = catalog.find( hashed_string( targetID.getName() ) );
-                vector<hashed_string> listSocketed;
-                for ( const LedgerAssetID& socketed : state._listSocketed )
+                vector<hashed_string> socketedList;
+                for ( const LedgerAssetID& socketed : state._socketedList )
                 {
-                    listSocketed.push_back( socketed.isEmpty() ? hashed_string{} : hashed_string( socketed.getName() ) );
+                    socketedList.push_back( socketed.isEmpty() ? hashed_string{} : hashed_string( socketed.getName() ) );
                 }
-                if ( pForm == nullptr || ItemWorkshop::canHoldForm( catalog, target._def, *pForm, listSocketed, state._enhanceLevel ) == false )
+                if ( pForm == nullptr || ItemWorkshop::canHoldForm( catalog, target._def, *pForm, socketedList, state._enhanceLevel ) == false )
                     return EconomyResult::ActionNotAllowed;
                 optional<LedgerItem> form = target._issuer.issueItem( targetID.getText(), target._input._randomRoll );
                 if ( form.has_value() == false )
@@ -202,7 +202,7 @@ namespace sw
                     form->_state._transferLeft = fresh._transferLeft;
                 request.addPosting( target._account, LedgerHolder::makeSink(), target._item._assetID, 1 );
                 request.addPosting( LedgerHolder::makeMint(), target._account, form->_assetID, 1 );
-                request._listMintItem.push_back( *form );
+                request._mintItems.push_back( *form );
                 request._previousFormID           = target._item._assetID;
                 const EconomyServiceResult staged = stageLedger( target, request, inoutTransaction, outReply );
                 if ( staged == EconomyResult::Ok )
@@ -217,7 +217,7 @@ namespace sw
                 EvolutionContext     context;
                 context._level              = target._item._state._enhanceLevel;
                 EconomyServiceResult result = EconomyResult::ActionNotAllowed;
-                for ( const EvolutionDef& evolution : target._def._listEvolution )
+                for ( const EvolutionDef& evolution : target._def._evolutions )
                 {
                     context._itemID = evolution._itemID.key();
                     // 요청의 글로 이름 표를 늘리지 않게 카탈로그 쪽을 자산 id 로 바꿔 견준다
@@ -230,9 +230,9 @@ namespace sw
                         continue;
                     LedgerItemState state = target._item._state;
                     if ( evolution._bRevertible )
-                        state._listPastForm.push_back( target._item._assetID.getDefinitionID() );
+                        state._pastForms.push_back( target._item._assetID.getDefinitionID() );
                     else
-                        state._listPastForm.clear();
+                        state._pastForms.clear();
                     result = stageForm( target, targetID, std::move( state ), std::move( request ), inoutTransaction, outReply );
                     if ( result.hasError( OnlineError::kInsufficientFunds ) == false )
                         return result;
@@ -243,10 +243,10 @@ namespace sw
             [[nodiscard]] static EconomyServiceResult stageDevolve( const Target& target, ServiceTransaction& inoutTransaction, EconomyWorkshopReply& outReply )
             {
                 LedgerItemState state = target._item._state;
-                if ( state._listPastForm.empty() )
+                if ( state._pastForms.empty() )
                     return EconomyResult::ActionNotAllowed;
-                const LedgerAssetID pastID = state._listPastForm.back();
-                state._listPastForm.pop_back();
+                const LedgerAssetID pastID = state._pastForms.back();
+                state._pastForms.pop_back();
                 return stageForm( target, pastID, std::move( state ), makeRequest( target ), inoutTransaction, outReply );
             }
 

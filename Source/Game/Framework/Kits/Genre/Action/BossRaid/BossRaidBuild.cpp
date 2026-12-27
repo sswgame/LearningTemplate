@@ -15,16 +15,16 @@ namespace sw
         struct BossRaidBuildInternal
         {
             /** @brief 고른 갈래를 스킬 트리 규칙(선행 · 층 · 배타 그룹)으로 배울 수 있고 점수 상한 안인지 답합니다. */
-            static bool isAllowed( const SkillTreeDef& tree, const vector<hashed_string>& listTripod, int32 skillPoints )
+            static bool isAllowed( const SkillTreeDef& tree, const vector<hashed_string>& tripods, int32 skillPoints )
             {
-                vector<SkillRank> listRank;
-                for ( const hashed_string& nodeID : listTripod )
+                vector<SkillRank> ranks;
+                for ( const hashed_string& nodeID : tripods )
                 {
-                    listRank.push_back( SkillRank{ nodeID, 1 } );
+                    ranks.push_back( SkillRank{ nodeID, 1 } );
                 }
                 SkillTreeState state;
                 state.initialize( &tree );
-                return state.restoreRankList( listRank, 0, 0 ) && state.getSpentPoints() <= skillPoints;
+                return state.restoreRankList( ranks, 0, 0 ) && state.getSpentPoints() <= skillPoints;
             }
         };
     } // namespace
@@ -32,11 +32,11 @@ namespace sw
     void BossRaidBuild::reset( const BossRaidCatalog& catalog )
     {
         _classIndex = 0;
-        _listTripod.clear();
-        _listEngravingLevel.assign( catalog.getEngravings().size(), 0 );
-        _listGem.clear();
+        _tripods.clear();
+        _engravingLevels.assign( catalog.getEngravings().size(), 0 );
+        _gems.clear();
         if ( catalog.getClasses().empty() == false )
-            _listGem.assign( catalog.getClasses().front()._listSkill.size(), BossRaidGemType::None );
+            _gems.assign( catalog.getClasses().front()._skillList.size(), BossRaidGemType::None );
     }
 
     void BossRaidBuild::cycleClass( const BossRaidCatalog& catalog, int32 step )
@@ -45,28 +45,28 @@ namespace sw
         if ( count == 0 )
             return;
         _classIndex = MathUtil::wrapIndex( _classIndex + step, count );
-        _listTripod.clear();
-        _listGem.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._listSkill.size(), BossRaidGemType::None );
+        _tripods.clear();
+        _gems.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._skillList.size(), BossRaidGemType::None );
     }
 
-    void BossRaidBuild::collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outListGroup )
+    void BossRaidBuild::collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outGroups )
     {
-        outListGroup.clear();
-        for ( const hashed_string& nodeID : skill._listTripod )
+        outGroups.clear();
+        for ( const hashed_string& nodeID : skill._tripods )
         {
             const SkillDef* const pNode = tree.findSkill( nodeID );
-            if ( pNode != nullptr && VectorUtil::contains( outListGroup, pNode->_group ) == false )
-                outListGroup.push_back( pNode->_group );
+            if ( pNode != nullptr && VectorUtil::contains( outGroups, pNode->_group ) == false )
+                outGroups.push_back( pNode->_group );
         }
     }
 
     hashed_string BossRaidBuild::findSelectedSkillModifier( const BossRaidSkillDef& skill, const SkillTreeDef& tree, const hashed_string& group ) const
     {
-        for ( const hashed_string& nodeID : skill._listTripod )
+        for ( const hashed_string& nodeID : skill._tripods )
         {
             const SkillDef* const pNode    = tree.findSkill( nodeID );
             const bool            bInGroup = pNode != nullptr && pNode->_group == group;
-            if ( bInGroup && VectorUtil::contains( _listTripod, nodeID ) )
+            if ( bInGroup && VectorUtil::contains( _tripods, nodeID ) )
                 return nodeID;
         }
         return hashed_string{};
@@ -75,39 +75,39 @@ namespace sw
     bool BossRaidBuild::cycleSkillModifier( const BossRaidCatalog& catalog, const SkillTreeDef& tree, int32 skillIndex, const hashed_string& group )
     {
         const BossRaidClassDef& classDef = catalog.getClasses()[static_cast<size_t>( _classIndex )];
-        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( classDef._listSkill.size() ) )
+        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( classDef._skillList.size() ) )
             return false;
-        const BossRaidSkillDef& skill = classDef._listSkill[static_cast<size_t>( skillIndex )];
+        const BossRaidSkillDef& skill = classDef._skillList[static_cast<size_t>( skillIndex )];
 
         // 선택지: 없음 + 이 묶음의 마디(스킬이 적은 순서)
-        vector<hashed_string> listOption{ hashed_string{} };
-        for ( const hashed_string& nodeID : skill._listTripod )
+        vector<hashed_string> optionList{ hashed_string{} };
+        for ( const hashed_string& nodeID : skill._tripods )
         {
             const SkillDef* const pNode = tree.findSkill( nodeID );
             if ( pNode != nullptr && pNode->_group == group )
-                listOption.push_back( nodeID );
+                optionList.push_back( nodeID );
         }
         const hashed_string picked  = findSelectedSkillModifier( skill, tree, group );
         size_t              current = 0;
-        for ( size_t index = 1; index < listOption.size(); ++index )
+        for ( size_t index = 1; index < optionList.size(); ++index )
         {
-            if ( listOption[index] == picked )
+            if ( optionList[index] == picked )
                 current = index;
         }
-        for ( size_t offset = 1; offset < listOption.size(); ++offset )
+        for ( size_t offset = 1; offset < optionList.size(); ++offset )
         {
-            const hashed_string&  next = listOption[( current + offset ) % listOption.size()];
-            vector<hashed_string> listCandidate;
-            for ( const hashed_string& nodeID : _listTripod )
+            const hashed_string&  next = optionList[( current + offset ) % optionList.size()];
+            vector<hashed_string> candidates;
+            for ( const hashed_string& nodeID : _tripods )
             {
                 if ( picked.empty() || nodeID != picked )
-                    listCandidate.push_back( nodeID );
+                    candidates.push_back( nodeID );
             }
             if ( next.empty() == false )
-                listCandidate.push_back( next );
-            if ( BossRaidBuildInternal::isAllowed( tree, listCandidate, catalog.getRules()._skillPoints ) )
+                candidates.push_back( next );
+            if ( BossRaidBuildInternal::isAllowed( tree, candidates, catalog.getRules()._skillPoints ) )
             {
-                _listTripod = std::move( listCandidate );
+                _tripods = std::move( candidates );
                 return true;
             }
         }
@@ -116,26 +116,26 @@ namespace sw
 
     void BossRaidBuild::cycleEngraving( const BossRaidCatalog& catalog, int32 engravingIndex )
     {
-        if ( engravingIndex < 0 || engravingIndex >= static_cast<int32>( _listEngravingLevel.size() ) )
+        if ( engravingIndex < 0 || engravingIndex >= static_cast<int32>( _engravingLevels.size() ) )
             return;
         int32 others = 0;
-        for ( int32 index = 0; index < static_cast<int32>( _listEngravingLevel.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _engravingLevels.size() ); ++index )
         {
-            others += index == engravingIndex ? 0 : _listEngravingLevel[static_cast<size_t>( index )];
+            others += index == engravingIndex ? 0 : _engravingLevels[static_cast<size_t>( index )];
         }
         const int32 maxLevel = catalog.getEngravings()[static_cast<size_t>( engravingIndex )]._maxLevel;
-        int32&      level    = _listEngravingLevel[static_cast<size_t>( engravingIndex )];
+        int32&      level    = _engravingLevels[static_cast<size_t>( engravingIndex )];
         const bool  bRoom    = level < maxLevel && others + level + 1 <= catalog.getRules()._engravingPoints;
         level                = bRoom ? level + 1 : 0;
     }
 
     void BossRaidBuild::cycleGem( const BossRaidCatalog& catalog, int32 skillIndex )
     {
-        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( _listGem.size() ) )
+        if ( skillIndex < 0 || skillIndex >= static_cast<int32>( _gems.size() ) )
             return;
-        BossRaidGemType& gem  = _listGem[static_cast<size_t>( skillIndex )];
+        BossRaidGemType& gem  = _gems[static_cast<size_t>( skillIndex )];
         int32            used = 0;
-        for ( const BossRaidGemType type : _listGem )
+        for ( const BossRaidGemType type : _gems )
         {
             used += type == BossRaidGemType::None ? 0 : 1;
         }
@@ -147,11 +147,11 @@ namespace sw
 
     int32 BossRaidBuild::getEngravingLevel( int32 index ) const
     {
-        return 0 <= index && index < static_cast<int32>( _listEngravingLevel.size() ) ? _listEngravingLevel[static_cast<size_t>( index )] : 0;
+        return 0 <= index && index < static_cast<int32>( _engravingLevels.size() ) ? _engravingLevels[static_cast<size_t>( index )] : 0;
     }
 
     BossRaidGemType BossRaidBuild::getGem( int32 skillIndex ) const
     {
-        return 0 <= skillIndex && skillIndex < static_cast<int32>( _listGem.size() ) ? _listGem[static_cast<size_t>( skillIndex )] : BossRaidGemType::None;
+        return 0 <= skillIndex && skillIndex < static_cast<int32>( _gems.size() ) ? _gems[static_cast<size_t>( skillIndex )] : BossRaidGemType::None;
     }
 } // namespace sw

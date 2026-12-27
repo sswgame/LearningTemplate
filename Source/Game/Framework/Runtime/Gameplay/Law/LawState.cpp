@@ -41,15 +41,15 @@ namespace sw
     void LawState::validateRead( ValidationContext& context ) const
     {
         // 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. 여기서는 카탈로그 · 칸 사이만 본다
-        for ( const RegionRecord& record : _listRecord )
+        for ( const RegionRecord& record : _records )
         {
             const LawRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion == nullptr || record._wantedLevel > pRegion->_maxWanted )
                 context.addError( "law record names an unknown region or is above its wanted cap" );
         }
-        if ( VectorUtil::findDuplicateBy<&RegionRecord::_regionID>( _listRecord ) != nullptr ) // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
+        if ( VectorUtil::findDuplicateBy<&RegionRecord::_regionID>( _records ) != nullptr ) // 찾기는 앞의 것만 돌려주어 뒤의 것은 조회되지 않은 채 식는다
             context.addError( "law has two records for one region" );
-        for ( const PendingReport& report : _listPending )
+        for ( const PendingReport& report : _pendingList )
         {
             if ( _pCatalog->findCrime( report._crimeID ) == nullptr || _pCatalog->findRegion( report._regionID ) == nullptr )
                 context.addError( "pending report names an unknown crime or region" );
@@ -65,7 +65,7 @@ namespace sw
     }
 
     uint32 LawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
-                                  const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight, bool bMasked, bool* pOutWitnessed )
+                                  const vector<LawWitness>& candidates, const ILawWitnessSight& sight, bool bMasked, bool* pOutWitnessed )
     {
         if ( pOutWitnessed != nullptr )
             *pOutWitnessed = false;
@@ -74,7 +74,7 @@ namespace sw
         const LawCrimeDef* pCrime     = _pCatalog->findCrime( crimeID );
         const uint32       incidentID = _incidentIDAllocator.allocate();
         bool               bWitnessed = false;
-        for ( const LawWitness& witness : listCandidate )
+        for ( const LawWitness& witness : candidates )
         {
             if ( sight.canWitnessSee( witness, position ) == false )
                 continue;
@@ -95,7 +95,7 @@ namespace sw
                 discardIncident( incidentID );
                 return incidentID;
             }
-            _listPending.push_back( report );
+            _pendingList.push_back( report );
             pushEvent( LawEvent::Type::Witnessed, regionID, 0, incidentID, crimeID, witness._id );
         }
         if ( bWitnessed == false )
@@ -118,30 +118,30 @@ namespace sw
     bool LawState::isPunishable( const hashed_string& crimeID, const hashed_string& regionID ) const
     {
         const LawRegionDef* pRegion = _pCatalog->findRegion( regionID );
-        return pRegion != nullptr && _pCatalog->findCrime( crimeID ) != nullptr && VectorUtil::contains( pRegion->_listIgnoredCrime, crimeID ) == false;
+        return pRegion != nullptr && _pCatalog->findCrime( crimeID ) != nullptr && VectorUtil::contains( pRegion->_ignoredCrimes, crimeID ) == false;
     }
 
     bool LawState::silenceWitness( uint64 witnessID )
     {
-        const vector<PendingReport> listRemoved = VectorUtil::extractIf( _listPending, [witnessID]( const PendingReport& report )
+        const vector<PendingReport> removedList = VectorUtil::extractIf( _pendingList, [witnessID]( const PendingReport& report )
         { return report._witnessID == witnessID; } );
         // 사건의 마지막 남은 신고가 빠질 때 한 번 알린다 — 뒤에서부터 보며, 남은 신고도 같은 증인의 앞선 신고도 없는 것만 센다.
-        for ( size_t index = listRemoved.size(); index > 0; --index )
+        for ( size_t index = removedList.size(); index > 0; --index )
         {
-            const PendingReport& report = listRemoved[index - 1];
-            if ( VectorUtil::containsBy<&PendingReport::_incidentID>( _listPending, report._incidentID ) )
+            const PendingReport& report = removedList[index - 1];
+            if ( VectorUtil::containsBy<&PendingReport::_incidentID>( _pendingList, report._incidentID ) )
                 continue;
-            const bool bEarlierOfIncident = std::any_of( listRemoved.begin(), listRemoved.begin() + static_cast<ptrdiff_t>( index - 1 ), [&report]( const PendingReport& earlier )
+            const bool bEarlierOfIncident = std::any_of( removedList.begin(), removedList.begin() + static_cast<ptrdiff_t>( index - 1 ), [&report]( const PendingReport& earlier )
             { return earlier._incidentID == report._incidentID; } );
             if ( bEarlierOfIncident == false )
                 pushEvent( LawEvent::Type::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
         }
-        return listRemoved.empty() == false;
+        return removedList.empty() == false;
     }
 
     void LawState::discardIncident( uint32 incidentID )
     {
-        (void)VectorUtil::removeIf( _listPending, [incidentID]( const PendingReport& pending )
+        (void)VectorUtil::removeIf( _pendingList, [incidentID]( const PendingReport& pending )
         { return pending._incidentID == incidentID; } );
     }
 
@@ -156,7 +156,7 @@ namespace sw
             record._unseenCycle.reset();
     }
 
-    void LawState::updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate,
+    void LawState::updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& candidates,
                                     const ILawWitnessSight& sight )
     {
         const LawPursuitDef* const pPursuit = findPursuit( regionID );
@@ -165,25 +165,25 @@ namespace sw
             setSeenByLaw( regionID, false );
             return;
         }
-        vector<const LawWitness*> listLawman;
-        for ( const LawWitness& witness : listCandidate )
+        vector<const LawWitness*> lawmans;
+        for ( const LawWitness& witness : candidates )
         {
             if ( witness._bLawman != SW_FALSE )
-                listLawman.push_back( &witness );
+                lawmans.push_back( &witness );
         }
         // 번호 순으로 고르면 멀리 선 순찰이 자리를 차지해, 새로 보낸 보안관이 눈앞에 있어도 보지 못한 것이 된다
-        VectorUtil::sort( listLawman, [&position]( const LawWitness* pLhs, const LawWitness* pRhs )
+        VectorUtil::sort( lawmans, [&position]( const LawWitness* pLhs, const LawWitness* pRhs )
         {
             const float32 lhsDistance = float3::getDistanceSquared( pLhs->_position, position );
             const float32 rhsDistance = float3::getDistanceSquared( pRhs->_position, position );
             return lhsDistance != rhsDistance ? lhsDistance < rhsDistance : pLhs->_id < pRhs->_id;
         } );
         bool bSeen = false;
-        for ( size_t index = 0; index < listLawman.size() && bSeen == false; ++index )
+        for ( size_t index = 0; index < lawmans.size() && bSeen == false; ++index )
         {
             if ( static_cast<int32>( index ) >= pPursuit->_lawmen )
                 break;
-            bSeen = sight.canWitnessSee( *listLawman[index], position );
+            bSeen = sight.canWitnessSee( *lawmans[index], position );
         }
         setSeenByLaw( regionID, bSeen );
     }
@@ -194,24 +194,24 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         // 먼저 도착한 목격자가 신고하면 같은 사건의 나머지는 지운다. 넣은 순서대로 확인하므로 결과가 항상 같다.
-        for ( PendingReport& report : _listPending )
+        for ( PendingReport& report : _pendingList )
         {
             report._remaining.update( frameTime );
         }
-        for ( size_t index = 0; index < _listPending.size(); )
+        for ( size_t index = 0; index < _pendingList.size(); )
         {
-            if ( _listPending[index]._remaining.isActive() )
+            if ( _pendingList[index]._remaining.isActive() )
             {
                 ++index;
                 continue;
             }
-            const PendingReport report = _listPending[index];
+            const PendingReport report = _pendingList[index];
             applyReport( report );
             discardIncident( report._incidentID );
             index = 0;
         }
 
-        for ( RegionRecord& record : _listRecord )
+        for ( RegionRecord& record : _records )
         {
             if ( record._wantedLevel <= 0 || record._bSeenByLaw != SW_FALSE )
                 continue;
@@ -235,7 +235,7 @@ namespace sw
 
     void LawState::advanceDay()
     {
-        for ( RegionRecord& record : _listRecord )
+        for ( RegionRecord& record : _records )
         {
             const LawRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion != nullptr )
@@ -271,7 +271,7 @@ namespace sw
 
     void LawState::clearRecord( const hashed_string& regionID )
     {
-        (void)VectorUtil::removeIf( _listPending, [&regionID]( const PendingReport& pending )
+        (void)VectorUtil::removeIf( _pendingList, [&regionID]( const PendingReport& pending )
         { return pending._regionID == regionID; } );
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord == nullptr )
@@ -308,14 +308,14 @@ namespace sw
         return _pCatalog->findPursuit( getWantedLevel( regionID ) );
     }
 
-    void LawState::pollEvents( vector<LawEvent>& outListEvent )
+    void LawState::pollEvents( vector<LawEvent>& outEvents )
     {
-        _eventBuffer.takeAll( outListEvent );
+        _eventBuffer.takeAll( outEvents );
     }
 
     void LawState::remapObjectIDs( const StateIO& io )
     {
-        for ( PendingReport& report : _listPending )
+        for ( PendingReport& report : _pendingList )
         {
             io.remapObjectID( report._witnessID );
         }
@@ -330,12 +330,12 @@ namespace sw
 
     LawState::RegionRecord* LawState::findRecordMutable( const hashed_string& regionID )
     {
-        return VectorUtil::findBy<&RegionRecord::_regionID>( _listRecord, regionID );
+        return VectorUtil::findBy<&RegionRecord::_regionID>( _records, regionID );
     }
 
     const LawState::RegionRecord* LawState::findRecord( const hashed_string& regionID ) const
     {
-        return VectorUtil::findBy<&RegionRecord::_regionID>( _listRecord, regionID );
+        return VectorUtil::findBy<&RegionRecord::_regionID>( _records, regionID );
     }
 
     LawState::RegionRecord& LawState::getOrCreateRecord( const hashed_string& regionID )
@@ -345,8 +345,8 @@ namespace sw
             return *pRecord;
         RegionRecord record;
         record._regionID = regionID;
-        _listRecord.push_back( record );
-        return _listRecord.back();
+        _records.push_back( record );
+        return _records.back();
     }
 
     void LawState::applyReport( const PendingReport& report )

@@ -60,15 +60,15 @@ SW_TEST_CASE( MatchModeEditModelTest, RatingWindowsWidenEverySecondUpToTheCap )
     MatchModeEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kModeXML ) );
 
-    vector<float32> listWindow;
-    model.collectRatingWindows( 0, listWindow );
-    SW_REQUIRE_EQUAL( size_t( 5 ), listWindow.size() );
-    SW_EXPECT_NEAR( 100.0f, listWindow[0], kTolerance );
-    SW_EXPECT_NEAR( 200.0f, listWindow[2], kTolerance );
-    SW_EXPECT_NEAR( 220.0f, listWindow[3], kTolerance );
-    SW_EXPECT_NEAR( 220.0f, listWindow[4], kTolerance );
-    model.collectRatingWindows( 9, listWindow );
-    SW_EXPECT_TRUE( listWindow.empty() );
+    vector<float32> windows;
+    model.collectRatingWindows( 0, windows );
+    SW_REQUIRE_EQUAL( size_t( 5 ), windows.size() );
+    SW_EXPECT_NEAR( 100.0f, windows[0], kTolerance );
+    SW_EXPECT_NEAR( 200.0f, windows[2], kTolerance );
+    SW_EXPECT_NEAR( 220.0f, windows[3], kTolerance );
+    SW_EXPECT_NEAR( 220.0f, windows[4], kTolerance );
+    model.collectRatingWindows( 9, windows );
+    SW_EXPECT_TRUE( windows.empty() );
 }
 
 // 정원보다 큰 시작 인원과 모드 안 필수 칸을 비우는 편집은 매칭 규칙이 거절한다. 문서와 행은 그대로고 까닭이 남는다.

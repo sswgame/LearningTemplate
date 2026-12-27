@@ -36,7 +36,7 @@ namespace sw::test
             uint32 _last{ 0 };
         };
 
-        vector<CodepointRange> _listRange{};        ///< 가진 코드 포인트 범위(비면 모두 가진다)
+        vector<CodepointRange> _ranges{};        ///< 가진 코드 포인트 범위(비면 모두 가진다)
         float32                _ascender{ 0.8f };   ///< em 비율
         float32                _descender{ -0.2f }; ///< em 비율
         float32                _lineGap{ 0.0f };    ///< em 비율
@@ -44,15 +44,15 @@ namespace sw::test
         /** @brief 가진 범위를 더합니다(체이닝). */
         FakeFontFaceDesc& addRange( uint32 first, uint32 last )
         {
-            _listRange.push_back( CodepointRange{ first, last } );
+            _ranges.push_back( CodepointRange{ first, last } );
             return *this;
         }
 
         bool hasCodepoint( uint32 codepoint ) const
         {
-            if ( _listRange.empty() )
+            if ( _ranges.empty() )
                 return true;
-            for ( const CodepointRange& range : _listRange )
+            for ( const CodepointRange& range : _ranges )
             {
                 if ( range._first <= codepoint && codepoint <= range._last )
                     return true;
@@ -70,9 +70,9 @@ namespace sw::test
         static constexpr uint32  kSDFSize      = 4;     ///< SDF 한 변의 기본값(래스터 픽셀)
 
         /** @brief 그 경로로 열릴 면의 설정을 적습니다. 적지 않은 경로는 모든 코드 포인트를 가진 기본 설정입니다. */
-        void setFaceConfig( const string& path, const FakeFontFaceDesc& config ) { _mapConfigByPath[path] = config; }
+        void setFaceConfig( const string& path, const FakeFontFaceDesc& config ) { _configByPath[path] = config; }
         /** @brief 두 코드 포인트 사이 커닝(em)을 적습니다(모든 면 공통). */
-        void setKerning( uint32 leftCodepoint, uint32 rightCodepoint, float32 kerning ) { _mapKerning[makePairKey( leftCodepoint, rightCodepoint )] = kerning; }
+        void setKerning( uint32 leftCodepoint, uint32 rightCodepoint, float32 kerning ) { _kerningMap[makePairKey( leftCodepoint, rightCodepoint )] = kerning; }
         /** @brief SDF 비트맵 한 변을 바꿉니다(아틀라스를 빨리 채우는 테스트). */
         void setSDFSize( uint32 size ) { _sdfSize = size; }
         /** @brief 글리프 메트릭의 그리기 상자 높이(em)를 바꿉니다(윤곽 상자가 터무니없이 큰 꾸민 글꼴 흉내). 비트맵 크기(`setSDFSize`)는 그대로다. */
@@ -93,18 +93,18 @@ namespace sw::test
             if ( source.getBytes().empty() )
                 return kInvalidFontFaceID;
             ++_loadCount;
-            const auto       iter = _mapConfigByPath.find( string( debugName ) );
+            const auto       iter = _configByPath.find( string( debugName ) );
             const FontFaceID faceID{ _nextFaceID++ };
-            _mapFace[faceID] = iter != _mapConfigByPath.end() ? iter->second : FakeFontFaceDesc{};
+            _faceMap[faceID] = iter != _configByPath.end() ? iter->second : FakeFontFaceDesc{};
             return faceID;
         }
 
-        void unloadFace( FontFaceID face ) override { _mapFace.erase( face ); }
+        void unloadFace( FontFaceID face ) override { _faceMap.erase( face ); }
 
         [[nodiscard]] bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
         {
-            const auto iter = _mapFace.find( face );
-            if ( iter == _mapFace.end() )
+            const auto iter = _faceMap.find( face );
+            if ( iter == _faceMap.end() )
                 return false;
             outMetrics            = FontFaceMetrics{};
             outMetrics._ascender  = iter->second._ascender;
@@ -115,15 +115,15 @@ namespace sw::test
 
         sw::optional<uint32> findGlyphIndex( FontFaceID face, uint32 codepoint ) const override
         {
-            const auto iter = _mapFace.find( face );
-            if ( iter == _mapFace.end() || iter->second.hasCodepoint( codepoint ) == false )
+            const auto iter = _faceMap.find( face );
+            if ( iter == _faceMap.end() || iter->second.hasCodepoint( codepoint ) == false )
                 return sw::nullopt;
             return codepoint;
         }
 
         [[nodiscard]] bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
         {
-            if ( _mapFace.find( face ) == _mapFace.end() )
+            if ( _faceMap.find( face ) == _faceMap.end() )
                 return false;
             outMetrics          = GlyphMetrics{};
             outMetrics._advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;
@@ -135,8 +135,8 @@ namespace sw::test
         float32 getKerning( FontFaceID face, uint32 leftGlyph, uint32 rightGlyph ) const override
         {
             (void)face;
-            const auto iter = _mapKerning.find( makePairKey( leftGlyph, rightGlyph ) );
-            return iter != _mapKerning.end() ? iter->second : 0.0f;
+            const auto iter = _kerningMap.find( makePairKey( leftGlyph, rightGlyph ) );
+            return iter != _kerningMap.end() ? iter->second : 0.0f;
         }
 
         /** @brief 가짜 면에는 폰트 바이트가 없어 HarfBuzz 가 셰이핑할 수 없다 — cmap 만 보는 단순 셰이퍼에 `setShapingOffset` 을 얹어 낸다(복합 문자 빌드에서도 같다). */
@@ -150,7 +150,7 @@ namespace sw::test
 
         bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) override
         {
-            if ( _mapFace.find( face ) == _mapFace.end() )
+            if ( _faceMap.find( face ) == _faceMap.end() )
                 return false;
             ++_rasterizeCount;
             const float32 advance = glyphIndex == ' ' ? kSpaceAdvance : kGlyphAdvance;
@@ -189,14 +189,14 @@ namespace sw::test
         class OffsetShaper final : public ITextShaper
         {
         public:
-            void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override
+            void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutGlyphs ) const override
             {
-                const size_t first = inoutListGlyph.size();
-                _simple->shape( rasterizer, run, inoutListGlyph );
+                const size_t first = inoutGlyphs.size();
+                _simple->shape( rasterizer, run, inoutGlyphs );
                 const float2& offset = static_cast<const FakeFontRasterizer&>( rasterizer ).getShapingOffset();
-                for ( size_t index = first; index < inoutListGlyph.size(); ++index )
+                for ( size_t index = first; index < inoutGlyphs.size(); ++index )
                 {
-                    inoutListGlyph[index]._offset = offset;
+                    inoutGlyphs[index]._offset = offset;
                 }
             }
 
@@ -206,9 +206,9 @@ namespace sw::test
 
         static uint64 makePairKey( uint32 left, uint32 right ) { return ( static_cast<uint64>( left ) << 32 ) | right; }
 
-        unordered_map<string, FakeFontFaceDesc>     _mapConfigByPath{};
-        unordered_map<FontFaceID, FakeFontFaceDesc> _mapFace{};
-        unordered_map<uint64, float32>              _mapKerning{};
+        unordered_map<string, FakeFontFaceDesc>     _configByPath{};
+        unordered_map<FontFaceID, FakeFontFaceDesc> _faceMap{};
+        unordered_map<uint64, float32>              _kerningMap{};
         uint32                                      _nextFaceID{ 1 };
         uint32                                      _rasterizeCount{ 0 };
         uint32                                      _msdfRasterizeCount{ 0 };
@@ -243,9 +243,9 @@ namespace sw::test
         /** @brief 카탈로그의 모든 저장소 면 경로를 메모리 글꼴로 등록하고 시작합니다. */
         [[nodiscard]] bool initialize( const FontCatalogDef& catalog ) const
         {
-            for ( const FontFamilyDef& family : catalog._listFamily )
+            for ( const FontFamilyDef& family : catalog._families )
             {
-                for ( const FontFaceDef& face : family._listFace )
+                for ( const FontFaceDef& face : family._faceList )
                 {
                     _fontService->registerMemoryFontFile( face._path, vector<uint8>( 1, static_cast<uint8>( 1 ) ) );
                 }
@@ -279,8 +279,8 @@ namespace sw::test
             FontFaceDef face{};
             face._path   = path;
             face._weight = weight;
-            family._listFace.push_back( face );
-            inoutCatalog._listFamily.push_back( family );
+            family._faceList.push_back( face );
+            inoutCatalog._families.push_back( family );
         }
     };
 } // namespace sw::test

@@ -45,19 +45,19 @@ namespace sw
             /** @brief 스킨 구속 — 뼈마다 역바인드, 정점마다 뼈 가중(남는 칸은 가중 0)을 넣습니다. 법선은 면에서 구한다(되받침 거리를 쓰지 않아도 Jolt 가 요구한다). 최적화(구속 재배열) 앞에 부른다. */
             static void addSkinConstraints( JPH::SoftBodySharedSettings& inoutShared, const PhysicsSoftBodyDesc& desc )
             {
-                inoutShared.mInvBindMatrices.reserve( desc._listInverseBind.size() );
-                for ( uint32 jointIndex = 0; jointIndex < desc._listInverseBind.size(); ++jointIndex )
+                inoutShared.mInvBindMatrices.reserve( desc._inverseBinds.size() );
+                for ( uint32 jointIndex = 0; jointIndex < desc._inverseBinds.size(); ++jointIndex )
                 {
-                    inoutShared.mInvBindMatrices.push_back( JPH::SoftBodySharedSettings::InvBind{ jointIndex, toJoltMatrix( desc._listInverseBind[jointIndex] ) } );
+                    inoutShared.mInvBindMatrices.push_back( JPH::SoftBodySharedSettings::InvBind{ jointIndex, toJoltMatrix( desc._inverseBinds[jointIndex] ) } );
                 }
-                inoutShared.mSkinnedConstraints.reserve( desc._listSkinnedVertex.size() );
-                for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._listSkinnedVertex )
+                inoutShared.mSkinnedConstraints.reserve( desc._skinnedVertices.size() );
+                for ( const PhysicsSoftBodySkinnedVertex& skinned : desc._skinnedVertices )
                 {
                     JPH::SoftBodySharedSettings::Skinned constraint{ skinned._vertex, skinned._maxDistance, 0.0f, 0.0f };
                     for ( uint32 weightIndex = 0; weightIndex < JPH::SoftBodySharedSettings::Skinned::cMaxSkinWeights; ++weightIndex )
                     {
                         const bool bUsed                 = weightIndex < skinned._weightCount;
-                        constraint.mWeights[weightIndex] = bUsed ? JPH::SoftBodySharedSettings::SkinWeight{ skinned._arrWeight[weightIndex]._jointIndex, skinned._arrWeight[weightIndex]._weight }
+                        constraint.mWeights[weightIndex] = bUsed ? JPH::SoftBodySharedSettings::SkinWeight{ skinned._weights[weightIndex]._jointIndex, skinned._weights[weightIndex]._weight }
                                                                  : JPH::SoftBodySharedSettings::SkinWeight{ 0, 0.0f };
                     }
                     inoutShared.mSkinnedConstraints.push_back( constraint );
@@ -71,9 +71,9 @@ namespace sw
             static JPH::Ref<JPH::SoftBodySharedSettings> makeSharedSettings( const PhysicsSoftBodyDesc& desc )
             {
                 JPH::Ref<JPH::SoftBodySharedSettings> pShared = JoltUtil::createObject<JPH::SoftBodySharedSettings>(); // Jolt 참조 카운트 객체다. 바디가 들고 Ref 가 해제한다.
-                pShared->mVertices.reserve( desc._listVertex.size() );
+                pShared->mVertices.reserve( desc._vertexList.size() );
                 const float32 inverseMass = 1.0f / desc._vertexMass;
-                for ( const float3& position : desc._listVertex )
+                for ( const float3& position : desc._vertexList )
                 {
                     pShared->mVertices.push_back( JPH::SoftBodySharedSettings::Vertex{
                         JPH::Float3{position._x, position._y, position._z},
@@ -81,19 +81,19 @@ namespace sw
                         inverseMass
                     } );
                 }
-                for ( const uint32 vertexIndex : desc._listPinnedVertex )
+                for ( const uint32 vertexIndex : desc._pinnedVertices )
                 {
                     pShared->mVertices[vertexIndex].mInvMass = 0.0f;
                 }
-                for ( size_t index = 0; index < desc._listTriangleIndex.size(); index += 3 )
+                for ( size_t index = 0; index < desc._triangleIndices.size(); index += 3 )
                 {
-                    pShared->AddFace( JPH::SoftBodySharedSettings::Face{ desc._listTriangleIndex[index], desc._listTriangleIndex[index + 1], desc._listTriangleIndex[index + 2] } );
+                    pShared->AddFace( JPH::SoftBodySharedSettings::Face{ desc._triangleIndices[index], desc._triangleIndices[index + 1], desc._triangleIndices[index + 2] } );
                 }
                 // 정점 속성 하나를 모든 정점이 나눠 쓴다(속성 수가 정점보다 적으면 Jolt 가 마지막 것을 되풀이한다).
                 const bool                                          bBend = desc._bendCompliance >= 0.0f;
                 const JPH::SoftBodySharedSettings::VertexAttributes attributes{ desc._stretchCompliance, desc._shearCompliance, bBend ? desc._bendCompliance : FLT_MAX };
                 pShared->CreateConstraints( &attributes, 1, bBend ? JPH::SoftBodySharedSettings::EBendType::Distance : JPH::SoftBodySharedSettings::EBendType::None );
-                if ( desc._listSkinnedVertex.empty() == false )
+                if ( desc._skinnedVertices.empty() == false )
                     addSkinConstraints( *pShared, desc );
                 pShared->Optimize();
                 return pShared;
@@ -120,16 +120,16 @@ namespace sw
         }
 
         Record record;
-        record._bodyID           = bodyID;
-        record._userData         = desc._userData;
-        record._listPinnedVertex = desc._listPinnedVertex;
-        record._listPinnedRestLocal.reserve( desc._listPinnedVertex.size() );
-        for ( const uint32 vertexIndex : desc._listPinnedVertex )
+        record._bodyID         = bodyID;
+        record._userData       = desc._userData;
+        record._pinnedVertices = desc._pinnedVertices;
+        record._pinnedRestLocalList.reserve( desc._pinnedVertices.size() );
+        for ( const uint32 vertexIndex : desc._pinnedVertices )
         {
-            record._listPinnedRestLocal.push_back( desc._listVertex[vertexIndex] );
+            record._pinnedRestLocalList.push_back( desc._vertexList[vertexIndex] );
         }
-        record._jointCount  = desc._listSkinnedVertex.empty() ? 0u : static_cast<uint32>( desc._listInverseBind.size() );
-        record._vertexCount = static_cast<uint32>( desc._listVertex.size() );
+        record._jointCount  = desc._skinnedVertices.empty() ? 0u : static_cast<uint32>( desc._inverseBinds.size() );
+        record._vertexCount = static_cast<uint32>( desc._vertexList.size() );
         _vertexCount += record._vertexCount;
         return PhysicsSoftBodyHandle::fromSlot( _softBodies.insert( std::move( record ) ) );
     }
@@ -157,9 +157,9 @@ namespace sw
         return _softBodies.find( softBody.getSlot() ) != nullptr;
     }
 
-    bool JoltSoftBodyManager::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
+    bool JoltSoftBodyManager::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outPositions ) const
     {
-        outListPosition.clear();
+        outPositions.clear();
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
             return false;
@@ -169,10 +169,10 @@ namespace sw
         const JPH::Body&                     body      = lock.GetBody();
         const JPH::SoftBodyMotionProperties* pMotion   = JoltSoftBodyManagerInternal::getMotion( body );
         const JPH::RMat44                    transform = body.GetCenterOfMassTransform();
-        outListPosition.reserve( pMotion->GetVertices().size() );
+        outPositions.reserve( pMotion->GetVertices().size() );
         for ( const JPH::SoftBodyVertex& vertex : pMotion->GetVertices() )
         {
-            outListPosition.push_back( JoltUtil::toEngine( JPH::Vec3( transform * vertex.mPosition ) ) );
+            outPositions.push_back( JoltUtil::toEngine( JPH::Vec3( transform * vertex.mPosition ) ) );
         }
         return true;
     }
@@ -180,7 +180,7 @@ namespace sw
     void JoltSoftBodyManager::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
-        if ( pRecord == nullptr || pRecord->_listPinnedVertex.empty() )
+        if ( pRecord == nullptr || pRecord->_pinnedVertices.empty() )
             return;
         {
             JPH::BodyLockWrite lock( _system.GetBodyLockInterface(), pRecord->_bodyID );
@@ -191,10 +191,10 @@ namespace sw
             // 서술자 로컬 → 월드(고정 자세) → 질량 중심 기준(Jolt 정점의 좌표)
             const JPH::RMat44 pinnedToBody = body.GetCenterOfMassTransform().InversedRotationTranslation() *
                                              JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) );
-            for ( size_t pinnedIndex = 0; pinnedIndex < pRecord->_listPinnedVertex.size(); ++pinnedIndex )
+            for ( size_t pinnedIndex = 0; pinnedIndex < pRecord->_pinnedVertices.size(); ++pinnedIndex )
             {
-                JPH::SoftBodyVertex& vertex = pMotion->GetVertex( pRecord->_listPinnedVertex[pinnedIndex] );
-                vertex.mPosition            = JPH::Vec3( pinnedToBody * JoltUtil::toJolt( pRecord->_listPinnedRestLocal[pinnedIndex] ) );
+                JPH::SoftBodyVertex& vertex = pMotion->GetVertex( pRecord->_pinnedVertices[pinnedIndex] );
+                vertex.mPosition            = JPH::Vec3( pinnedToBody * JoltUtil::toJolt( pRecord->_pinnedRestLocalList[pinnedIndex] ) );
                 vertex.mVelocity            = JPH::Vec3::sZero();
             }
         }
@@ -202,14 +202,14 @@ namespace sw
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
 
-    void JoltSoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
+    void JoltSoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& jointWorlds, bool bHardSkinAll )
     {
         const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
             return;
-        if ( pRecord->_jointCount == 0 || listJointWorld.size() != pRecord->_jointCount )
+        if ( pRecord->_jointCount == 0 || jointWorlds.size() != pRecord->_jointCount )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinningPose", "Soft body skinning pose has %# joints, the body expects %#", listJointWorld.size(), pRecord->_jointCount );
+            SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinningPose", "Soft body skinning pose has %# joints, the body expects %#", jointWorlds.size(), pRecord->_jointCount );
             return;
         }
         {
@@ -221,12 +221,12 @@ namespace sw
             // Jolt 는 뼈 행렬을 질량 중심 변환 기준으로 받는다 — 월드 뼈를 그 역으로 옮긴다.
             const JPH::RMat44 centerOfMass = body.GetCenterOfMassTransform();
             const JPH::Mat44  worldToBody  = centerOfMass.InversedRotationTranslation().ToMat44();
-            _listJointScratch.clear();
-            for ( const float4x4& jointWorld : listJointWorld )
+            _jointScratchList.clear();
+            for ( const float4x4& jointWorld : jointWorlds )
             {
-                _listJointScratch.push_back( worldToBody * JoltSoftBodyManagerInternal::toJoltMatrix( jointWorld ) );
+                _jointScratchList.push_back( worldToBody * JoltSoftBodyManagerInternal::toJoltMatrix( jointWorld ) );
             }
-            pMotion->SkinVertices( centerOfMass, _listJointScratch.data(), static_cast<JPH::uint>( _listJointScratch.size() ), bHardSkinAll, _tempAllocator );
+            pMotion->SkinVertices( centerOfMass, _jointScratchList.data(), static_cast<JPH::uint>( _jointScratchList.size() ), bHardSkinAll, _tempAllocator );
         }
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }
@@ -275,7 +275,7 @@ namespace sw
             JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( body );
             // 정점의 자리 · 속도는 몸 로컬이다 — 바람을 몸 로컬로 돌려 면마다 잰다.
             const JPH::Vec3 wind = body.GetRotation().Conjugated() * JoltUtil::toJolt( windVelocity );
-            _listWindForce.assign( pMotion->GetVertices().size(), float3{} );
+            _windForces.assign( pMotion->GetVertices().size(), float3{} );
             for ( const JPH::SoftBodySharedSettings::Face& face : pMotion->GetFaces() )
             {
                 const JPH::SoftBodyVertex& vertexA    = pMotion->GetVertex( face.mVertex[0] );
@@ -291,15 +291,15 @@ namespace sw
                 const float3    force       = JoltUtil::toEngine( normal * ( 0.5f * dragDensity * area * MathUtil::abs( normalSpeed ) * normalSpeed * JoltSoftBodyManagerInternal::kFaceVertexShare ) );
                 for ( const JPH::uint32 vertexIndex : face.mVertex )
                 {
-                    _listWindForce[vertexIndex] += force;
+                    _windForces[vertexIndex] += force;
                 }
             }
-            for ( size_t vertexIndex = 0; vertexIndex < _listWindForce.size(); ++vertexIndex )
+            for ( size_t vertexIndex = 0; vertexIndex < _windForces.size(); ++vertexIndex )
             {
                 JPH::SoftBodyVertex& vertex = pMotion->GetVertex( static_cast<JPH::uint>( vertexIndex ) );
                 if ( vertex.mInvMass <= 0.0f )
                     continue; // 고정 정점
-                const JPH::Vec3 change  = JoltUtil::toJolt( _listWindForce[vertexIndex] ) * ( vertex.mInvMass * seconds );
+                const JPH::Vec3 change  = JoltUtil::toJolt( _windForces[vertexIndex] ) * ( vertex.mInvMass * seconds );
                 const float32   length  = change.Length();
                 const float32   maximum = ( wind - vertex.mVelocity ).Length();
                 vertex.mVelocity += length > maximum ? change * ( maximum / length ) : change;

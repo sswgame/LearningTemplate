@@ -71,13 +71,13 @@ namespace
     }
 
     /** @brief @p pObject 에 기록 컴포넌트를 붙이고 번호 · 기록을 겁니다. */
-    EventListenerTestComponent* addListenerComponent( GameObject* pObject, uint32 id, vector<uint32>& listLog )
+    EventListenerTestComponent* addListenerComponent( GameObject* pObject, uint32 id, vector<uint32>& logs )
     {
         EventListenerTestComponent* pListener = pObject->addComponent<EventListenerTestComponent>();
         if ( pListener != nullptr )
         {
             pListener->_id   = id;
-            pListener->_pLog = &listLog;
+            pListener->_pLog = &logs;
         }
         return pListener;
     }
@@ -93,11 +93,11 @@ SW_TEST_CASE( GameObjectEventsTest, NoListenerMeansNoEventBlock )
     SW_EXPECT_TRUE( pObject->findEvents() == nullptr );
     broadcastHit( *pObject ); // 묶음이 없으면 그냥 돌아온다
 
-    vector<uint32> listLog;
-    SW_REQUIRE_NOT_NULL( addListenerComponent( pObject, 1, listLog ) );
+    vector<uint32> logs;
+    SW_REQUIRE_NOT_NULL( addListenerComponent( pObject, 1, logs ) );
     SW_REQUIRE_NOT_NULL( pObject->findEvents() );
     broadcastHit( *pObject );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listLog.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, logs.size() );
 }
 
 /** @brief [GameObjectEventsTest] 같은 오브젝트의 여러 컴포넌트가 구독하면 모두 구독 차례로 받고, 남의 오브젝트 · 다른 사건으로는 가지 않는다 */
@@ -107,22 +107,22 @@ SW_TEST_CASE( GameObjectEventsTest, SeveralComponentsReceiveInSubscriptionOrder 
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     GameObject*       pOther  = manager.createGameObject( hashed_string( "Other" ) );
     SW_REQUIRE_TRUE( pObject != nullptr && pOther != nullptr );
-    vector<uint32>              listLog;
-    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, listLog );
-    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, listLog );
-    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, listLog );
-    EventListenerTestComponent* pOthers = addListenerComponent( pOther, 9, listLog );
+    vector<uint32>              logs;
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, logs );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, logs );
+    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, logs );
+    EventListenerTestComponent* pOthers = addListenerComponent( pOther, 9, logs );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pThird != nullptr && pOthers != nullptr );
 
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listLog.size() );
-    SW_EXPECT_EQUAL( 1u, listLog[0] );
-    SW_EXPECT_EQUAL( 2u, listLog[1] );
-    SW_EXPECT_EQUAL( 3u, listLog[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, logs.size() );
+    SW_EXPECT_EQUAL( 1u, logs[0] );
+    SW_EXPECT_EQUAL( 2u, logs[1] );
+    SW_EXPECT_EQUAL( 3u, logs[2] );
 
     // 접촉 시작은 맞음과 다른 칸이다. 맞음 기록은 늘지 않고 접촉 수만 는다.
     GameObjectEvents::broadcast( *pObject, &GameObjectEvents::_collisionBegin, CollisionInfo{} );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listLog.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, logs.size() );
     SW_EXPECT_EQUAL( 1u, pFirst->_collisionBeginCount );
     SW_EXPECT_EQUAL( 1u, pThird->_collisionBeginCount );
     SW_EXPECT_EQUAL( 0u, pOthers->_collisionBeginCount );
@@ -134,19 +134,19 @@ SW_TEST_CASE( GameObjectEventsTest, InactiveComponentIsSkipped )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    vector<uint32>              listLog;
-    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, listLog );
-    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, listLog );
+    vector<uint32>              logs;
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, logs );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, logs );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr );
 
     pFirst->setActive( false );
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLog.size() );
-    SW_EXPECT_EQUAL( 2u, listLog[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, logs.size() );
+    SW_EXPECT_EQUAL( 2u, logs[0] );
 
     pFirst->setActive( true );
     broadcastHit( *pObject );
-    SW_EXPECT_EQUAL( size_t{ 3 }, listLog.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, logs.size() );
 }
 
 /** @brief [GameObjectEventsTest] 사건 안에서 뒤 구독을 풀면 그 사건부터 받지 않는다 — 자기 구독을 풀어도 남은 차례는 이어진다 */
@@ -155,31 +155,31 @@ SW_TEST_CASE( GameObjectEventsTest, ReleaseDuringDispatch )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    vector<uint32>              listLog;
-    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, listLog );
-    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, listLog );
-    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, listLog );
+    vector<uint32>              logs;
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, logs );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, logs );
+    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, logs );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pThird != nullptr );
 
     pFirst->_pReleaseOnHit = &pSecond->_hitSubscription; // 첫째가 둘째의 구독을 푼다
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listLog.size() );
-    SW_EXPECT_EQUAL( 1u, listLog[0] );
-    SW_EXPECT_EQUAL( 3u, listLog[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, logs.size() );
+    SW_EXPECT_EQUAL( 1u, logs[0] );
+    SW_EXPECT_EQUAL( 3u, logs[1] );
     SW_EXPECT_FALSE( pSecond->_hitSubscription.isActive() );
 
-    listLog.clear();
+    logs.clear();
     pFirst->_pReleaseOnHit = &pFirst->_hitSubscription; // 자기 구독을 푼다 — 셋째는 이번에도 받는다
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listLog.size() );
-    SW_EXPECT_EQUAL( 1u, listLog[0] );
-    SW_EXPECT_EQUAL( 3u, listLog[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, logs.size() );
+    SW_EXPECT_EQUAL( 1u, logs[0] );
+    SW_EXPECT_EQUAL( 3u, logs[1] );
 
-    listLog.clear();
+    logs.clear();
     pFirst->_pReleaseOnHit = nullptr;
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLog.size() );
-    SW_EXPECT_EQUAL( 3u, listLog[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, logs.size() );
+    SW_EXPECT_EQUAL( 3u, logs[0] );
 }
 
 /** @brief [GameObjectEventsTest] 컴포넌트를 떼면 구독이 함께 풀린다 — 남은 쪽만 받고, 마지막 구독이 풀리면 칸이 빈다 */
@@ -188,15 +188,15 @@ SW_TEST_CASE( GameObjectEventsTest, RemovedComponentReleasesItsSubscription )
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    vector<uint32>              listLog;
-    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, listLog );
-    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, listLog );
+    vector<uint32>              logs;
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, logs );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, logs );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr );
 
     SW_REQUIRE_TRUE( pObject->removeComponent( pFirst ) );
     broadcastHit( *pObject );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLog.size() );
-    SW_EXPECT_EQUAL( 2u, listLog[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, logs.size() );
+    SW_EXPECT_EQUAL( 2u, logs[0] );
 
     SW_REQUIRE_TRUE( pObject->removeComponent( pSecond ) );
     SW_REQUIRE_NOT_NULL( pObject->findEvents() );

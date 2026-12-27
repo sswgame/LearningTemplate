@@ -15,22 +15,22 @@ using namespace sw;
  */
 SW_TEST_CASE( WebGPUShaderContainerTest, PackRoundTripsAndRejectsTruncatedBytes )
 {
-    const uint8       arrSPIRV[] = { 0x03, 0x02, 0x23, 0x07, 0x11, 0x22, 0x33, 0x44 };
+    const uint8       spirvs[] = { 0x03, 0x02, 0x23, 0x07, 0x11, 0x22, 0x33, 0x44 };
     const string_view wgsl       = "@vertex fn VSMain() -> @builtin(position) vec4f { return vec4f(); }";
     vector<uint8>     container;
-    WebGPUShaderContainer::pack( arrSPIRV, wgsl, container );
+    WebGPUShaderContainer::pack( spirvs, wgsl, container );
 
     vector_reference<const uint8> spirv;
     string_view                   foundWgsl;
     SW_REQUIRE_TRUE( WebGPUShaderContainer::findSPIRV( container, spirv ) );
     SW_REQUIRE_TRUE( WebGPUShaderContainer::findWgsl( container, foundWgsl ) );
-    SW_EXPECT_EQUAL( sizeof( arrSPIRV ), spirv.size() );
+    SW_EXPECT_EQUAL( sizeof( spirvs ), spirv.size() );
     SW_EXPECT_TRUE( spirv[0] == 0x03 && spirv[7] == 0x44 );
     SW_EXPECT_TRUE( foundWgsl == wgsl );
 
     vector<uint8> truncated( container.begin(), container.end() - 1 );
     SW_EXPECT_FALSE( WebGPUShaderContainer::findWgsl( truncated, foundWgsl ) );
-    SW_EXPECT_FALSE( WebGPUShaderContainer::findSPIRV( vector<uint8>( arrSPIRV, arrSPIRV + sizeof( arrSPIRV ) ), spirv ) );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::findSPIRV( vector<uint8>( spirvs, spirvs + sizeof( spirvs ) ), spirv ) );
 }
 
 /**
@@ -44,12 +44,12 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsGroupZeroOnly )
                              "@group(0) @binding(137) var g_SwSampler0 : sampler;\n"
                              "@group(0) @binding(68) var<storage, read> again : S;\n"
                              "@group(0) @binding() var broken : sampler;\n";
-    vector<WebGPUShaderBinding> listBinding;
-    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listBinding.size() );
-    SW_EXPECT_EQUAL( 2u, listBinding[0]._binding );
-    SW_EXPECT_EQUAL( 68u, listBinding[1]._binding );
-    SW_EXPECT_EQUAL( 137u, listBinding[2]._binding );
+    vector<WebGPUShaderBinding> bindings;
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, bindings ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, bindings.size() );
+    SW_EXPECT_EQUAL( 2u, bindings[0]._binding );
+    SW_EXPECT_EQUAL( 68u, bindings[1]._binding );
+    SW_EXPECT_EQUAL( 137u, bindings[2]._binding );
 }
 
 /**
@@ -67,22 +67,22 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
                              "@group(0) @binding(35) var t_msaa : texture_multisampled_2d<f32>;\n"
                              "@group(0) @binding(48) var s_shadow : sampler_comparison;\n"
                              "@group(0) @binding(70) var u_image : texture_storage_2d<rgba16float, write>;\n";
-    vector<Binding>   listBinding;
-    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 9 }, listBinding.size() );
-    SW_EXPECT_TRUE( listBinding[0]._type == Binding::Type::UniformBuffer );
-    SW_EXPECT_TRUE( listBinding[1]._type == Binding::Type::ReadOnlyStorageBuffer );
-    SW_EXPECT_TRUE( listBinding[2]._type == Binding::Type::StorageBuffer );
-    SW_EXPECT_TRUE( listBinding[3]._type == Binding::Type::Texture && listBinding[3]._dimension == Binding::Dimension::D2Array && listBinding[3]._sampleType == Binding::SampleType::Float );
-    SW_EXPECT_TRUE( listBinding[4]._type == Binding::Type::Texture && listBinding[4]._sampleType == Binding::SampleType::UnsignedInt );
-    SW_EXPECT_TRUE( listBinding[5]._type == Binding::Type::DepthTexture && listBinding[5]._dimension == Binding::Dimension::D2 );
-    SW_EXPECT_TRUE( listBinding[6]._type == Binding::Type::Texture && listBinding[6]._bMultisample != SW_FALSE );
-    SW_EXPECT_TRUE( listBinding[7]._type == Binding::Type::ComparisonSampler );
-    SW_EXPECT_TRUE( listBinding[8]._type == Binding::Type::StorageTexture && listBinding[8]._access == Binding::Access::Write );
-    SW_EXPECT_TRUE( listBinding[8]._texelFormat == "rgba16float" );
+    vector<Binding>   bindings;
+    SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, bindings ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 9 }, bindings.size() );
+    SW_EXPECT_TRUE( bindings[0]._type == Binding::Type::UniformBuffer );
+    SW_EXPECT_TRUE( bindings[1]._type == Binding::Type::ReadOnlyStorageBuffer );
+    SW_EXPECT_TRUE( bindings[2]._type == Binding::Type::StorageBuffer );
+    SW_EXPECT_TRUE( bindings[3]._type == Binding::Type::Texture && bindings[3]._dimension == Binding::Dimension::D2Array && bindings[3]._sampleType == Binding::SampleType::Float );
+    SW_EXPECT_TRUE( bindings[4]._type == Binding::Type::Texture && bindings[4]._sampleType == Binding::SampleType::UnsignedInt );
+    SW_EXPECT_TRUE( bindings[5]._type == Binding::Type::DepthTexture && bindings[5]._dimension == Binding::Dimension::D2 );
+    SW_EXPECT_TRUE( bindings[6]._type == Binding::Type::Texture && bindings[6]._bMultisample != SW_FALSE );
+    SW_EXPECT_TRUE( bindings[7]._type == Binding::Type::ComparisonSampler );
+    SW_EXPECT_TRUE( bindings[8]._type == Binding::Type::StorageTexture && bindings[8]._access == Binding::Access::Write );
+    SW_EXPECT_TRUE( bindings[8]._texelFormat == "rgba16float" );
 
-    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var t : texture_external;\n", listBinding ).has_value() );
-    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var<workgroup> w : f32;\n", listBinding ).has_value() );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var t : texture_external;\n", bindings ).has_value() );
+    SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var<workgroup> w : f32;\n", bindings ).has_value() );
 }
 
 SW_TEST_FILE_END()

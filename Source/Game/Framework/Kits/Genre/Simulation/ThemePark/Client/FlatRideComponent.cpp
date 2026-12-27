@@ -39,10 +39,10 @@ namespace sw
         const ParkGameModeComponent* pGameMode = findGameMode<ParkGameModeComponent>();
         if ( pGameMode == nullptr )
             return;
-        const vector<ParkRide>& listRide = pGameMode->getSimulation().getRides();
-        const bool              bInRange = VectorUtil::isValidIndex( listRide, _rideIndex );
-        const ParkRide*         pRide    = bInRange ? listRide.data() + _rideIndex : nullptr;
-        if ( pRide == nullptr || pRide->_listRider.empty() )
+        const vector<ParkRide>& rides    = pGameMode->getSimulation().getRides();
+        const bool              bInRange = VectorUtil::isValidIndex( rides, _rideIndex );
+        const ParkRide*         pRide    = bInRange ? rides.data() + _rideIndex : nullptr;
+        if ( pRide == nullptr || pRide->_riders.empty() )
             return;
         _angle = MathUtil::wrapAngle( _angle + _spin * context.getDeltaTime().count() ); // 감지 않으면 오래 돌수록 float 자리가 모자라 회전이 끊긴다
         _transform.setLocalRotation( float3{ 0.0f, _angle, 0.0f } );

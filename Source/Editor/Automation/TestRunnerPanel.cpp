@@ -72,7 +72,7 @@ namespace sw::editor
                 const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, group._name.c_str(), groupFlags } );
                 if ( groupNode.isOpen() == false )
                     continue;
-                for ( const uint32 index : group._listCaseIndex )
+                for ( const uint32 index : group._caseIndices )
                 {
                     const string&                            id = selection.getCases()[index];
                     StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
@@ -143,18 +143,18 @@ namespace sw::editor
         };
 
         unique_ptr<EditorExternalToolJob>  _pJob;
-        EditorTestSelection                _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
-        EditorTestSelection                _unitTests;          ///< 단위 테스트 목록 · 체크
-        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
-        vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
-        unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
-        unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
-        vector<string>                     _listExternalLine;   ///< 마지막 외부 실행의 출력
-        string                             _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
-        utf8                               _arrFilter[constant::buffer::kMax128];
+        EditorTestSelection                _selfTests;         ///< 자체 테스트 목록 · 체크 · 검색
+        EditorTestSelection                _unitTests;         ///< 단위 테스트 목록 · 체크
+        EditorScenarioList                 _scenarios;         ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
+        vector<TestRunCaseResult>          _unitTestResults;   ///< 마지막 단위 테스트 실행의 결과
+        unordered_map<string_view, uint32> _unitTestResultMap; ///< 케이스 이름 → `_unitTestResults` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
+        unordered_map<string_view, uint32> _selfTestResultMap; ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
+        vector<string>                     _externalLines;     ///< 마지막 외부 실행의 출력
+        string                             _externalTitle;     ///< 마지막 외부 실행이 무엇이었는지
+        utf8                               _filters[constant::buffer::kMax128];
         optional<int32>                    _externalExitCode;       ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
         uint32                             _externalErrorCount;     ///< 출력의 `[Error]` 줄 수
-        uint32                             _selfTestResultRevision; ///< `_mapSelfTestResult` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
+        uint32                             _selfTestResultRevision; ///< `_selfTestResultMap` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
         ExternalRunType                    _externalRunType;
         uint8                              _bScenarioListDirty : 1;
         uint8                              _bUnitTestListDirty : 1;
@@ -171,12 +171,12 @@ namespace sw::editor
         , _selfTests{}
         , _unitTests{}
         , _scenarios{}
-        , _listUnitTestResult{}
-        , _mapUnitTestResult{}
-        , _mapSelfTestResult{}
-        , _listExternalLine{}
+        , _unitTestResults{}
+        , _unitTestResultMap{}
+        , _selfTestResultMap{}
+        , _externalLines{}
         , _externalTitle{}
-        , _arrFilter{}
+        , _filters{}
         , _externalExitCode{}
         , _externalErrorCount{ 0 }
         , _selfTestResultRevision{ 0 }
@@ -220,8 +220,8 @@ namespace sw::editor
 
         constexpr float32 kFilterColumns = 31.0f; ///< 글자 칸 수
         EditorChrome::setNextItemWidthColumns( kFilterColumns );
-        (void)EditorWidgets::drawHintField( "##SelfTestFilter", _arrFilter, sizeof( _arrFilter ), "Filter tests...", "testRunner.filter" );
-        _selfTests.setFilter( _arrFilter );
+        (void)EditorWidgets::drawHintField( "##SelfTestFilter", _filters, sizeof( _filters ), "Filter tests...", "testRunner.filter" );
+        _selfTests.setFilter( _filters );
 
         ImGui::SameLine();
         {
@@ -243,25 +243,25 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
         // 줄마다 결과 목록을 처음부터 훑으면 줄 수 × 결과 수다. 결과가 바뀐 프레임(도는 동안 판정마다)에만 이름표를 다시 채운다 — 이름표 글은 그 목록을 가리키므로 세대가 같으면 아직 맞다.
-        const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-        const uint32                                       revision   = EditorSelfTestRunner::getResultRevision();
+        const vector_reference<const EditorSelfTestResult> results  = EditorSelfTestRunner::getResults();
+        const uint32                                       revision = EditorSelfTestRunner::getResultRevision();
         if ( revision != _selfTestResultRevision )
         {
             _selfTestResultRevision = revision;
-            _mapSelfTestResult.clear();
-            for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( listResult.size() ); ++resultIndex )
+            _selfTestResultMap.clear();
+            for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( results.size() ); ++resultIndex )
             {
-                _mapSelfTestResult[string_view( listResult[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
+                _selfTestResultMap[string_view( results[resultIndex]._id )] = resultIndex; // 같은 이름이 둘이면 뒤(마지막 실행)가 이긴다
             }
         }
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
-            drawCaseGroups( _selfTests, EditorTreeNodeFlags::DefaultOpen, [this, &listResult]( const string& id )
+            drawCaseGroups( _selfTests, EditorTreeNodeFlags::DefaultOpen, [this, &results]( const string& id )
             {
-                const auto itResult = _mapSelfTestResult.find( string_view( id ) );
-                if ( itResult == _mapSelfTestResult.end() )
+                const auto itResult = _selfTestResultMap.find( string_view( id ) );
+                if ( itResult == _selfTestResultMap.end() )
                     return;
-                const EditorSelfTestResult& result = listResult[itResult->second];
+                const EditorSelfTestResult& result = results[itResult->second];
                 ImGui::SameLine();
                 drawResultText( result._bPassed, SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
             } );
@@ -274,10 +274,10 @@ namespace sw::editor
         {
             _bScenarioListDirty       = SW_FALSE;
             const AbsolutePath   root = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-            vector<AbsolutePath> listFilePath;
-            if ( AssetPaths::collectContentFiles( root, ".xml", listFilePath ) == false )
-                listFilePath.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
-            _scenarios.setFromFiles( listFilePath, root );
+            vector<AbsolutePath> filePaths;
+            if ( AssetPaths::collectContentFiles( root, ".xml", filePaths ) == false )
+                filePaths.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
+            _scenarios.setFromFiles( filePaths, root );
         }
 
         const bool bBusy           = _pJob->isPending();
@@ -343,10 +343,10 @@ namespace sw::editor
         {
             drawCaseGroups( _unitTests, EditorTreeNodeFlags::None, [this]( const string& name )
             {
-                const auto itResult = _mapUnitTestResult.find( string_view( name ) );
-                if ( itResult == _mapUnitTestResult.end() )
+                const auto itResult = _unitTestResultMap.find( string_view( name ) );
+                if ( itResult == _unitTestResultMap.end() )
                     return;
-                const TestRunCaseResult&                result = _listUnitTestResult[itResult->second];
+                const TestRunCaseResult&                result = _unitTestResults[itResult->second];
                 StringBuilder<constant::buffer::kMax64> text;
                 text.appendFormat( "%# %# ms", result.getStateText(), Fmt( result._milliseconds, Format( 1 ) ) );
                 ImGui::SameLine();
@@ -380,17 +380,17 @@ namespace sw::editor
         EditorExternalToolResult result;
         if ( _pJob->take( result ) != EditorJobPoll::Ready )
             return;
-        _listExternalLine   = std::move( result._listLine );
+        _externalLines      = std::move( result._lines );
         _externalExitCode   = result._exitCode;
         _bExternalLaunched  = result._bLaunched ? SW_TRUE : SW_FALSE;
-        _externalErrorCount = TestRunOutputParser::countUndeclaredErrorLines( _listExternalLine );
+        _externalErrorCount = TestRunOutputParser::countUndeclaredErrorLines( _externalLines );
         if ( _externalRunType != ExternalRunType::UnitTestRun )
             return;
-        TestRunOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
-        _mapUnitTestResult.clear();
-        for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( _listUnitTestResult.size() ); ++resultIndex )
+        TestRunOutputParser::collectResults( _externalLines, _unitTestResults );
+        _unitTestResultMap.clear();
+        for ( uint32 resultIndex = 0; resultIndex < static_cast<uint32>( _unitTestResults.size() ); ++resultIndex )
         {
-            _mapUnitTestResult[string_view( _listUnitTestResult[resultIndex]._name )] = resultIndex;
+            _unitTestResultMap[string_view( _unitTestResults[resultIndex]._name )] = resultIndex;
         }
     }
 
@@ -412,23 +412,23 @@ namespace sw::editor
         if ( _externalExitCode.has_value() == false )
         {
             // 기다리지 못한 실행은 종료 코드가 없다 — 숫자를 꾸미지 않고 까닭(도구 작업이 남긴 출력 끝 줄)을 실패 색으로 보인다
-            EditorThemeUtil::textError( _listExternalLine.empty() ? "" : _listExternalLine.back().c_str() );
+            EditorThemeUtil::textError( _externalLines.empty() ? "" : _externalLines.back().c_str() );
             return;
         }
         const bool bPassed = *_externalExitCode == 0;
         drawResultText( bPassed, SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
-        const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine );
+        const string_view resultLine = TestRunOutputParser::findResultLine( _externalLines );
         if ( resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ExternalOutput", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
-            const size_t first = _listExternalLine.size() > kVisibleTailLineCount
-                                   ? _listExternalLine.size() - kVisibleTailLineCount
+            const size_t first = _externalLines.size() > kVisibleTailLineCount
+                                   ? _externalLines.size() - kVisibleTailLineCount
                                    : 0;
-            for ( size_t index = first; index < _listExternalLine.size(); ++index )
+            for ( size_t index = first; index < _externalLines.size(); ++index )
             {
-                ImGui::TextUnformatted( _listExternalLine[index].c_str() );
+                ImGui::TextUnformatted( _externalLines[index].c_str() );
             }
         }
     }

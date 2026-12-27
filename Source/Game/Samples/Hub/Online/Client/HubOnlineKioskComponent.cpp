@@ -84,11 +84,11 @@ namespace sw
 
     HubOnlineKioskComponent::HubOnlineKioskComponent( GameObject& owner )
         : Component{ owner }
-        , _listRow{}
-        , _listShownParcel{}
-        , _listShownRecipient{}
-        , _listShownID{}
-        , _listShownName{}
+        , _rows{}
+        , _shownParcels{}
+        , _shownRecipients{}
+        , _shownIDs{}
+        , _shownNames{}
         , _screen{}
         , _usedSubscription{}
     {
@@ -172,9 +172,9 @@ namespace sw
     {
         if ( action.empty() )
             return false;
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
+        vector<PanelRow> rows;
+        populateRows( rows );
+        const optional<int32> row = RowPanelScreen::findNthRow( rows, hashed_string( action.c_str() ), nth );
         if ( row.has_value() == false )
             return false;
         handleRow( *row );
@@ -183,9 +183,9 @@ namespace sw
 
     bool HubOnlineKioskComponent::pickRow( int32 row )
     {
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        if ( VectorUtil::isValidIndex( listRow, row ) == false || listRow[static_cast<size_t>( row )]._command.empty() )
+        vector<PanelRow> rows;
+        populateRows( rows );
+        if ( VectorUtil::isValidIndex( rows, row ) == false || rows[static_cast<size_t>( row )]._command.empty() )
             return false;
         handleRow( row );
         return true;
@@ -212,26 +212,26 @@ namespace sw
 
     void HubOnlineKioskComponent::addRow( string label, const utf8* pCommand, int32 argument )
     {
-        _listRow.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
+        _rows.push_back( PanelRow{ std::move( label ), hashed_string{}, pCommand != nullptr ? hashed_string( pCommand ) : hashed_string{}, argument } );
     }
 
     uint64 HubOnlineKioskComponent::findShownID( int32 argument ) const
     {
-        return VectorUtil::isValidIndex( _listShownID, argument ) ? _listShownID[static_cast<size_t>( argument )] : 0;
+        return VectorUtil::isValidIndex( _shownIDs, argument ) ? _shownIDs[static_cast<size_t>( argument )] : 0;
     }
 
     string HubOnlineKioskComponent::findShownName( int32 argument ) const
     {
-        return VectorUtil::isValidIndex( _listShownName, argument ) ? _listShownName[static_cast<size_t>( argument )] : string{};
+        return VectorUtil::isValidIndex( _shownNames, argument ) ? _shownNames[static_cast<size_t>( argument )] : string{};
     }
 
-    void HubOnlineKioskComponent::populateRows( vector<PanelRow>& outListRow )
+    void HubOnlineKioskComponent::populateRows( vector<PanelRow>& outRows )
     {
-        _listRow.clear();
-        _listShownParcel.clear();
-        _listShownRecipient.clear();
-        _listShownID.clear();
-        _listShownName.clear();
+        _rows.clear();
+        _shownParcels.clear();
+        _shownRecipients.clear();
+        _shownIDs.clear();
+        _shownNames.clear();
         OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
         const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
         if ( HubOnlineKioskComponentInternal::isLoggedIn( pSession ) == false || pFlow == nullptr )
@@ -244,14 +244,14 @@ namespace sw
             populateGuildRows( *pSession, pFlow->getGuildModel() );
         else
             populateStashRows( *pSession );
-        outListRow = _listRow;
+        outRows = _rows;
     }
 
     void HubOnlineKioskComponent::addTargetRow( string label, const utf8* pCommand, uint64 id, string name )
     {
-        addRow( std::move( label ), pCommand, static_cast<int32>( _listShownID.size() ) );
-        _listShownID.push_back( id );
-        _listShownName.push_back( std::move( name ) );
+        addRow( std::move( label ), pCommand, static_cast<int32>( _shownIDs.size() ) );
+        _shownIDs.push_back( id );
+        _shownNames.push_back( std::move( name ) );
     }
 
     void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
@@ -261,11 +261,11 @@ namespace sw
         if ( model.getGuildID() == 0 )
         {
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "CreateGuild" ).addText( "name", _guildName.c_str() ).str(), "guildCreate", 0 );
-            for ( const GuildListEntry& entry : model.getBrowse()._listInvite )
+            for ( const GuildListEntry& entry : model.getBrowse()._invites )
             {
                 addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "JoinInvited" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildAccept", entry._guildID );
             }
-            for ( const GuildListEntry& entry : model.getBrowse()._listOpen )
+            for ( const GuildListEntry& entry : model.getBrowse()._openList )
             {
                 addTargetRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Apply" ).addText( "name", entry._name.c_str() ).addInteger( "members", entry._memberCount ).str(), "guildApply", entry._guildID );
             }
@@ -293,43 +293,43 @@ namespace sw
         addRow( SW_LOCKEYREF( "HubKiosk", "CheckIn" ), "guildCheckIn", 0 );
         addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Donate" ).addInteger( "amount", _amount ).str(), "guildDonate", 0 );
 
-        for ( const GuildQuestView& quest : activity._listQuest )
+        for ( const GuildQuestView& quest : activity._quests )
         {
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Quest" ).addText( "id", quest._id.c_str() ).addInteger( "progress", quest._progress ).addInteger( "target", quest._target ).str(), nullptr, 0 );
         }
-        for ( const GuildBuffView& buff : activity._listBuff )
+        for ( const GuildBuffView& buff : activity._buffs )
         {
-            vector<string> listPart;
-            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Buff" ).addText( "id", buff._id.c_str() ).addInteger( "percent", buff._percent ).addInteger( "cost", buff._cost ).addInteger( "level", buff._minLevel ).str() );
+            vector<string> parts;
+            parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Buff" ).addText( "id", buff._id.c_str() ).addInteger( "percent", buff._percent ).addInteger( "cost", buff._cost ).addInteger( "level", buff._minLevel ).str() );
             if ( buff._activeUntil.count() != 0 )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "BuffActive" ) );
-            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "guildBuff", 0, buff._id );
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "BuffActive" ) );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "guildBuff", 0, buff._id );
         }
-        for ( const GuildBaseView& base : activity._listBase )
+        for ( const GuildBaseView& base : activity._bases )
         {
-            vector<string> listPart;
-            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Base" )
-                                    .addKey( "tier", base._tier == GuildBaseTier::Castle ? SW_LOCKEYREF( "HubKiosk", "BaseTierCastle" ) : SW_LOCKEYREF( "HubKiosk", "BaseTierBase" ) )
-                                    .addText( "id", base._id.c_str() )
-                                    .addInteger( "percent", base._percent )
-                                    .addInteger( "cost", base._cost )
-                                    .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
-                                    .str() );
+            vector<string> parts;
+            parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Base" )
+                                 .addKey( "tier", base._tier == GuildBaseTier::Castle ? SW_LOCKEYREF( "HubKiosk", "BaseTierCastle" ) : SW_LOCKEYREF( "HubKiosk", "BaseTierBase" ) )
+                                 .addText( "id", base._id.c_str() )
+                                 .addInteger( "percent", base._percent )
+                                 .addInteger( "cost", base._cost )
+                                 .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
+                                 .str() );
             if ( base._attackerGuildID != 0 )
             {
-                listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "BaseWar" )
-                                        .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
-                                        .addInteger( "ownerScore", base._ownerScore )
-                                        .addInteger( "attacker", static_cast<int64>( base._attackerGuildID ) )
-                                        .addInteger( "attackerScore", base._attackerScore )
-                                        .str() );
+                parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "BaseWar" )
+                                     .addInteger( "owner", static_cast<int64>( base._ownerGuildID ) )
+                                     .addInteger( "ownerScore", base._ownerScore )
+                                     .addInteger( "attacker", static_cast<int64>( base._attackerGuildID ) )
+                                     .addInteger( "attackerScore", base._attackerScore )
+                                     .str() );
             }
             if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "BaseWarEnded" ) );
-            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "guildBase", 0, base._id );
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "BaseWarEnded" ) );
+            addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "guildBase", 0, base._id );
         }
 
-        for ( const GuildMember& member : guild._listMember )
+        for ( const GuildMember& member : guild._members )
         {
             const int64 account = static_cast<int64>( member._accountID );
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Member" ).addInteger( "account", account ).addKey( "role", HubOnlineKioskComponentInternal::getRoleName( member._role ) ).str(), nullptr, 0 );
@@ -366,7 +366,7 @@ namespace sw
         {
             if ( item._depositorID != model.getAccountID() )
                 continue;
-            for ( const GuildMember& member : guild._listMember )
+            for ( const GuildMember& member : guild._members )
             {
                 if ( member._accountID == model.getAccountID() )
                     continue;
@@ -494,31 +494,31 @@ namespace sw
         {
             if ( mail._titleKey != MailboxProtocol::kParcelTitleKey || mail._state == ServiceMailState::Claimed )
                 continue;
-            const int32 parcel = static_cast<int32>( _listShownParcel.size() );
-            _listShownParcel.push_back( mail );
-            vector<string> listPart;
-            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ClaimParcel" ).addText( "sender", mail._senderName.c_str() ).str() );
-            for ( const LedgerAssetAmount& attachment : mail._listAttachment )
+            const int32 parcel = static_cast<int32>( _shownParcels.size() );
+            _shownParcels.push_back( mail );
+            vector<string> parts;
+            parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ClaimParcel" ).addText( "sender", mail._senderName.c_str() ).str() );
+            for ( const LedgerAssetAmount& attachment : mail._attachments )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "%# %#", attachment._amount, attachment._assetID.getText().c_str() );
-                listPart.push_back( LocalizedMessage::literal( line.view() ) );
+                parts.push_back( LocalizedMessage::literal( line.view() ) );
             }
             if ( mail._feeDue._amount > 0 )
-                listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ParcelFee" ).addInteger( "fee", mail._feeDue._amount ).str() );
-            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), "claimParcel", parcel );
+                parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "ParcelFee" ).addInteger( "fee", mail._feeDue._amount ).str() );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), "claimParcel", parcel );
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "ReturnParcel" ).addText( "sender", mail._senderName.c_str() ).str(), "returnParcel", parcel );
         }
         // 받는 이: 주소록(데이터) · 우편을 보낸 사람. 친구 목록의 접속 상태에는 표시 이름이 없다
-        _listShownRecipient = _listRecipient;
+        _shownRecipients = _recipients;
         for ( const MailView& mail : pMailbox->getMails() )
         {
-            if ( mail._titleKey == MailboxProtocol::kParcelTitleKey && VectorUtil::contains( _listShownRecipient, mail._senderName ) == false )
-                _listShownRecipient.push_back( mail._senderName );
+            if ( mail._titleKey == MailboxProtocol::kParcelTitleKey && VectorUtil::contains( _shownRecipients, mail._senderName ) == false )
+                _shownRecipients.push_back( mail._senderName );
         }
-        for ( int32 index = 0; index < static_cast<int32>( _listShownRecipient.size() ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( _shownRecipients.size() ); ++index )
         {
-            const string& name = _listShownRecipient[static_cast<size_t>( index )];
+            const string& name = _shownRecipients[static_cast<size_t>( index )];
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "Send" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "send", index );
             addRow( SW_LOCALIZED_MESSAGE( "HubKiosk", "SendCod" ).addInteger( "amount", _amount ).addText( "name", name ).str(), "sendCashOnDelivery", index );
         }
@@ -532,23 +532,23 @@ namespace sw
             return;
         // 판정(가득 참 · 입장 조건 · 밴)은 서버가 한다. 화면은 마지막으로 받은 목록을 보이고 옮기기를 청할 뿐이다
         const uint32 current = pDirectory->getChannelNumber();
-        for ( const ChannelEntry& entry : pDirectory->getChannelList()._listChannel )
+        for ( const ChannelEntry& entry : pDirectory->getChannelList()._channelList )
         {
             const uint8    level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
-            vector<string> listPart;
-            listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Channel" )
-                                    .addInteger( "number", entry._number )
-                                    .addKey( "name", entry._nameKey.c_str() )
-                                    .addKey( "level", HubOnlineKioskComponentInternal::kLevelNames[level] )
-                                    .addInteger( "experience", entry._experiencePercent )
-                                    .str() );
+            vector<string> parts;
+            parts.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Channel" )
+                                 .addInteger( "number", entry._number )
+                                 .addKey( "name", entry._nameKey.c_str() )
+                                 .addKey( "level", HubOnlineKioskComponentInternal::kLevelNames[level] )
+                                 .addInteger( "experience", entry._experiencePercent )
+                                 .str() );
             if ( entry._bPlayerKill == SW_TRUE )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelPlayerKill" ) );
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelPlayerKill" ) );
             if ( entry._bOpen == SW_FALSE )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelClosed" ) );
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelClosed" ) );
             if ( entry._number == current )
-                listPart.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
-            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
+                parts.push_back( SW_LOCKEYREF( "HubKiosk", "ChannelHere" ) );
+            addRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, parts ), entry.canEnterFrom( current ) ? "channelMove" : nullptr, static_cast<int32>( entry._number ) );
         }
     }
 
@@ -567,9 +567,9 @@ namespace sw
 
     void HubOnlineKioskComponent::handleRow( int32 row )
     {
-        if ( VectorUtil::isValidIndex( _listRow, row ) == false )
+        if ( VectorUtil::isValidIndex( _rows, row ) == false )
             return;
-        const PanelRow pressed = _listRow[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
+        const PanelRow pressed = _rows[static_cast<size_t>( row )]; // 사본 — 명령이 줄을 다시 만들 수 있다
         if ( pressed._command.empty() == false )
             (void)RowPanelScreen::runCommand( *this, pressed._command, pressed._id, pressed._argument ); // 로그인한 세션 · 대상이 없으면 명령이 거절한다
     }
@@ -599,9 +599,9 @@ namespace sw
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
-        pFlow->requestClaimParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._type );
+        pFlow->requestClaimParcel( *pSession, _shownParcels[static_cast<size_t>( argument )]._mailKey, _shownParcels[static_cast<size_t>( argument )]._type );
         return true;
     }
 
@@ -609,9 +609,9 @@ namespace sw
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownParcels, argument ) == false )
             return false;
-        pFlow->requestReturnParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._type );
+        pFlow->requestReturnParcel( *pSession, _shownParcels[static_cast<size_t>( argument )]._mailKey, _shownParcels[static_cast<size_t>( argument )]._type );
         return true;
     }
 
@@ -619,9 +619,9 @@ namespace sw
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
-        pFlow->requestSendParcel( *pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, false );
+        pFlow->requestSendParcel( *pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, false );
         return true;
     }
 
@@ -629,9 +629,9 @@ namespace sw
     {
         OnlineSessionSubsystem* const pSession = HubOnlineKioskComponentInternal::findSignedSession();
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
-        if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+        if ( pFlow == nullptr || VectorUtil::isValidIndex( _shownRecipients, argument ) == false )
             return false;
-        pFlow->requestSendParcel( *pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, true );
+        pFlow->requestSendParcel( *pSession, _shownRecipients[static_cast<size_t>( argument )], _amount, true );
         return true;
     }
 

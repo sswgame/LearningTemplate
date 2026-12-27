@@ -43,7 +43,7 @@ namespace sw
         PROPERTY( Required )
         string _culture{};
         PROPERTY( ChildElement, Required, ItemElement = "entry", Name = "entries" )
-        vector<TranslationMemoryEntryData> _listEntry{};
+        vector<TranslationMemoryEntryData> _entryList{};
     };
 
     /** @brief 번역 메모리에서 찾은 것입니다. */
@@ -64,11 +64,11 @@ namespace sw
     public:
         static constexpr const utf8* kExtension = ".tm.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `TranslationMemory.cpp` 의 `SW_ASSET_TYPE`). */
-        static constexpr AssetTypeDesc kAssetType{ "TranslationMemory", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "TranslationMemory", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
         static constexpr const utf8*   kFolderName     = "tm";
         static constexpr float32       kFuzzyThreshold = 0.75f;
 
@@ -93,7 +93,7 @@ namespace sw
 
         const string& getCulture() const { return _culture; }
         void          setCulture( string_view culture );
-        size_t        getEntryCount() const { return _mapSourceToText.size(); }
+        size_t        getEntryCount() const { return _sourceToText.size(); }
 
     private:
         /** @brief 원문 하나의 번역과 그 원문의 정규화 글입니다. 정규화는 넣을 때 한 번 한다 — 퍼지 찾기가 키마다 모든 쌍을 다시 정규화하지 않게. */
@@ -105,6 +105,6 @@ namespace sw
 
     private:
         string             _culture;
-        map<string, Entry> _mapSourceToText;
+        map<string, Entry> _sourceToText;
     };
 } // namespace sw

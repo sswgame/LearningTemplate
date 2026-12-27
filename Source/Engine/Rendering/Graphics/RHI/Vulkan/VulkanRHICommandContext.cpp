@@ -252,7 +252,7 @@ namespace sw
     {
         VkCommandBuffer                      cmd           = commandBuffer();
         constexpr uint32                     kRequestChunk = 32;
-        VulkanRHIDevice::VulkanLayoutRequest arrRequest[kRequestChunk]{};
+        VulkanRHIDevice::VulkanLayoutRequest requests[kRequestChunk]{};
         uint32                               requestCount = 0;
         for ( uint32 index = 0; index < count; ++index )
         {
@@ -265,20 +265,20 @@ namespace sw
             // 스토리지 이미지 디스크립터(writeBindlessStorageImageSlot)가 GENERAL 을 적어 두므로 UAV 는 같은 레이아웃으로 옮긴다. 깊이는 RW 텍스처가 될 수 없다.
             if ( transition._state == RHITextureState::UnorderedAccess && bDepth )
                 continue;
-            VulkanRHIDevice::VulkanLayoutRequest& request = arrRequest[requestCount];
+            VulkanRHIDevice::VulkanLayoutRequest& request = requests[requestCount];
             request._pRecord                              = pResolved;
             request._aspect                               = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
             request._range                                = transition._range;
-            const VulkanRHIBarrier::TextureStateUse& use  = VulkanRHIBarrier::kArrTextureStateUse[transition._state];
-            request._targetLayout                         = static_cast<uint32>( VulkanRHIBarrier::kArrImageUse[bDepth ? use._depth : use._color]._layout );
+            const VulkanRHIBarrier::TextureStateUse& use  = VulkanRHIBarrier::kTextureStateUses[transition._state];
+            request._targetLayout                         = static_cast<uint32>( VulkanRHIBarrier::kImageUses[bDepth ? use._depth : use._color]._layout );
             if ( ++requestCount == kRequestChunk )
             {
-                _pDevice->transitionTextureLayouts( cmd, arrRequest, requestCount );
+                _pDevice->transitionTextureLayouts( cmd, requests, requestCount );
                 requestCount = 0;
             }
         }
         if ( requestCount > 0 )
-            _pDevice->transitionTextureLayouts( cmd, arrRequest, requestCount );
+            _pDevice->transitionTextureLayouts( cmd, requests, requestCount );
     }
 
     // 길이 유지(긴 함수 정리 기준): 첨부 전이 · 렌더링 정보 채우기 · 시작 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
@@ -289,23 +289,23 @@ namespace sw
         const uint32 colorCount = beginInfo.getBoundColorCount();
         const bool   bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
-        RHITextureHandle arrColorHandle[kMaxColorAttachments]{};
+        RHITextureHandle colorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
-            arrColorHandle[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
+            colorHandles[attachmentIndex] = beginInfo._colorTargets[attachmentIndex];
         }
 
         // MRT · 컬러+깊이 · 깊이 전용은 합성 프레임버퍼를 쓴다. 그 밖에는 단일 RT · 스왑체인 경로를 그대로 쓴다.
         // 주의: 텍스처 하나짜리 프레임버퍼의 렌더 패스는 지우기(CLEAR)로 고정이다 — 지우지 않는 패스(Load · DontCare)는 load op 을 키로 드는
         // 합성 경로로 보낸다. 그러지 않으면 Load 로 연 패스가 앞 패스의 그림을 지운다(Present 가 그린 캡처 위의 Canvas).
-        const bool bSingleTextureKeepsContent = colorCount == 1 && arrColorHandle[0] != kRHIBackBufferTexture && ( beginInfo._arrLoadOp[0] != RHIRenderPassLoadOp::Clear || beginInfo._arrStoreOp[0] != RHIRenderPassStoreOp::Store );
-        const bool bUseComposite              = ( colorCount > 1 ) || ( colorCount == 1 && arrColorHandle[0] != kRHIBackBufferTexture && bHasDepth ) ||
+        const bool bSingleTextureKeepsContent = colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && ( beginInfo._loadOps[0] != RHIRenderPassLoadOp::Clear || beginInfo._storeOps[0] != RHIRenderPassStoreOp::Store );
+        const bool bUseComposite              = ( colorCount > 1 ) || ( colorCount == 1 && colorHandles[0] != kRHIBackBufferTexture && bHasDepth ) ||
                                                 ( colorCount == 0 && bHasDepth ) || bSingleTextureKeepsContent;
 
         VkRenderPass  renderPass  = VK_NULL_HANDLE;
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
         VkExtent2D    extent{ _pDevice->_swapChain.getImageExtent()._width, _pDevice->_swapChain.getImageExtent()._height };
-        VkClearValue  arrClearValue[kMaxColorAttachments + 1]{};
+        VkClearValue  clearValues[kMaxColorAttachments + 1]{};
         uint32        clearCount{ 0 };
 
         if ( bUseComposite )
@@ -314,11 +314,11 @@ namespace sw
             key._colorCount = colorCount;
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                key._arrColor[colorIndex]        = arrColorHandle[colorIndex];
-                key._arrColorLoadOp[colorIndex]  = static_cast<uint8>( beginInfo._arrLoadOp[colorIndex] );
-                key._arrColorStoreOp[colorIndex] = static_cast<uint8>( beginInfo._arrStoreOp[colorIndex] );
-                key._arrColorSlice[colorIndex]   = beginInfo._arrColorTargetSlice[colorIndex];
-                key._arrColorMip[colorIndex]     = beginInfo._arrColorTargetMip[colorIndex];
+                key._colorArray[colorIndex]    = colorHandles[colorIndex];
+                key._colorLoadOps[colorIndex]  = static_cast<uint8>( beginInfo._loadOps[colorIndex] );
+                key._colorStoreOps[colorIndex] = static_cast<uint8>( beginInfo._storeOps[colorIndex] );
+                key._colorSlices[colorIndex]   = beginInfo._colorTargetSlices[colorIndex];
+                key._colorMips[colorIndex]     = beginInfo._colorTargetMips[colorIndex];
             }
             key._depth        = beginInfo._depthTarget;
             key._depthLoadOp  = static_cast<uint8>( beginInfo._depthLoadOp );
@@ -328,12 +328,12 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._arrColor[colorIndex] );
+                VulkanRHIDevice::VulkanTextureRecord* pTexture = _pDevice->resolveTexture( key._colorArray[colorIndex] );
                 if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
                 // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다(R-10).
-                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
+                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._colorMips[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
             }
             if ( key._depth != nullptr )
             {
@@ -354,31 +354,31 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                setVkClearColor( arrClearValue[clearCount++], beginInfo._arrClearColor[colorIndex] );
+                setVkClearColor( clearValues[clearCount++], beginInfo._clearColors[colorIndex] );
             }
             if ( key._depth != nullptr )
             {
-                arrClearValue[clearCount].depthStencil.depth   = beginInfo._clearDepth;
-                arrClearValue[clearCount].depthStencil.stencil = beginInfo._clearStencil;
+                clearValues[clearCount].depthStencil.depth   = beginInfo._clearDepth;
+                clearValues[clearCount].depthStencil.stencil = beginInfo._clearStencil;
                 ++clearCount;
             }
         }
         else
         {
             // 단일 RT 경로(스왑체인 또는 텍스처별 오프스크린 프레임버퍼).
-            RHITextureHandle colorTarget = ( colorCount > 0 ) ? arrColorHandle[0] : kRHIBackBufferTexture;
+            RHITextureHandle colorTarget = ( colorCount > 0 ) ? colorHandles[0] : kRHIBackBufferTexture;
             if ( colorTarget != kRHIBackBufferTexture )
             {
                 VulkanRHIDevice::VulkanTextureRecord* pTexture                  = _pDevice->resolveTexture( colorTarget );
-                const uint32                          mip                       = beginInfo._arrColorTargetMip[0];
-                const bool                            bColorTargetNotRenderable = pTexture == nullptr || pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip ) == VK_NULL_HANDLE || pTexture->_renderPass == VK_NULL_HANDLE;
+                const uint32                          mip                       = beginInfo._colorTargetMips[0];
+                const bool                            bColorTargetNotRenderable = pTexture == nullptr || pTexture->findSliceFramebuffer( beginInfo._colorTargetSlices[0], mip ) == VK_NULL_HANDLE || pTexture->_renderPass == VK_NULL_HANDLE;
                 if ( bColorTargetNotRenderable )
                     return RHIRenderPassBeginResult::Failed;
 
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
                 _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
                 renderPass  = pTexture->_renderPass;
-                framebuffer = pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip );
+                framebuffer = pTexture->findSliceFramebuffer( beginInfo._colorTargetSlices[0], mip );
                 extent      = { MathUtil::getMipExtent( pTexture->_width, mip ), MathUtil::getMipExtent( pTexture->_height, mip ) };
             }
             else
@@ -392,10 +392,10 @@ namespace sw
                 // 스왑체인 렌더패스는 loadOp 이 렌더패스 객체에 박혀 있어 begin 시점에 못 고른다.
                 // 요청된 loadOp 에 맞는 변종을 고른다. Load 인데 CLEAR 변종을 쓰면 앞 패스가 백버퍼에
                 // 그린 내용이 지워진다.
-                renderPass = beginInfo._arrLoadOp[0] == RHIRenderPassLoadOp::Load ? pSwapChain->getLoadRenderPass() : pSwapChain->getRenderPass();
+                renderPass = beginInfo._loadOps[0] == RHIRenderPassLoadOp::Load ? pSwapChain->getLoadRenderPass() : pSwapChain->getRenderPass();
             }
 
-            setVkClearColor( arrClearValue[0], beginInfo._arrClearColor[0] );
+            setVkClearColor( clearValues[0], beginInfo._clearColors[0] );
             clearCount = 1;
         }
 
@@ -409,7 +409,7 @@ namespace sw
         renderPassInfo.renderArea.offset = { 0, 0 };
         renderPassInfo.renderArea.extent = VkExtent2D{ passExtent._width, passExtent._height };
         renderPassInfo.clearValueCount   = clearCount;
-        renderPassInfo.pClearValues      = arrClearValue;
+        renderPassInfo.pClearValues      = clearValues;
 
         vkCmdBeginRenderPass( cmd, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE );
         return RHIRenderPassBeginResult::Begun;
@@ -496,7 +496,7 @@ namespace sw
             RHIBufferState stateBefore{};
             if ( pRecord->_state.transitionTo( newState, stateBefore ) == false )
                 continue;
-            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[stateBefore], VulkanRHIBarrier::kArrBufferUse[newState] );
+            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kBufferUses[stateBefore], VulkanRHIBarrier::kBufferUses[newState] );
             batch.add( pRecord->_buffer, VulkanRHIBarrier::kWholeResource, transition, VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, transition ) );
         }
     }
@@ -582,7 +582,7 @@ namespace sw
 
         // 값이 그대로면 세트를 새로 할당하지 않는다. 바인더는 드로우마다 같은 버퍼를 다시 걸고, PSO 가 바뀌어도 대개 같은 버퍼다.
         // 상수 칸은 동적 UBO 라 오프셋(링 칸 · 페이지 구간)이 디스크립터 밖에 있다. 오프셋만 바뀌면 같은 세트를 새 동적 오프셋으로 다시 건다.
-        VulkanSlotBinding& current         = state._arrSlot[bindingIndex];
+        VulkanSlotBinding& current         = state._slots[bindingIndex];
         const uint64       slotBit         = uint64{ 1 } << bindingIndex;
         const bool         bBound          = candidate._buffer != VK_NULL_HANDLE;
         const bool         bWasBound       = ( state._slotSetMask & slotBit ) != 0;
@@ -632,12 +632,12 @@ namespace sw
         {
             const uint32 first = constants._dirtyBegin;
             const uint32 count = constants._dirtyEnd - constants._dirtyBegin;
-            vkCmdPushConstants( cmd, _pDevice->_objects._pipelineLayout.get(), _pDevice->getAllShaderStages(), first * 4u, count * 4u, constants._arrDword + first );
+            vkCmdPushConstants( cmd, _pDevice->_objects._pipelineLayout.get(), _pDevice->getAllShaderStages(), first * 4u, count * 4u, constants._dwords + first );
             constants.markFlushed();
             _pState->_lastPushPoint = point;
         }
 
-        VulkanSlotState& state = _pState->_arrSlotState[static_cast<uint32>( point )];
+        VulkanSlotState& state = _pState->_slotStates[static_cast<uint32>( point )];
         RHIShaderSlots&  slots = _bindings.getSlots( point );
         for ( const RHIShaderSlotType type : { RHIShaderSlotType::ConstantBuffer, RHIShaderSlotType::ShaderResource, RHIShaderSlotType::UnorderedAccess } )
         {
@@ -661,15 +661,15 @@ namespace sw
         // 안 걸린 칸은 더미 UBO(VK_WHOLE_SIZE)라 0 이어야 한다(VUID-vkCmdBindDescriptorSets-pDescriptorSets-06715).
         // 오프셋은 모두 kConstantBufferAlignment(256) 배수다. 장치의 minUniformBufferOffsetAlignment 가 그것을 나누는지 장치 고르기가 본다(VUID-...-pDynamicOffsets-01971).
         // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindDescriptorSets.html
-        uint32 arrDynamicOffset[shaderslot::kConstantBufferSlotCount]{};
+        uint32 dynamicOffsets[shaderslot::kConstantBufferSlotCount]{};
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
             const uint32 bindingIndex = vk::kBShift + slot;
             if ( ( state._slotSetMask & ( uint64{ 1 } << bindingIndex ) ) != 0 )
-                arrDynamicOffset[slot] = static_cast<uint32>( state._arrSlot[bindingIndex]._offset );
+                dynamicOffsets[slot] = static_cast<uint32>( state._slots[bindingIndex]._offset );
         }
         vkCmdBindDescriptorSets( cmd, bCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_objects._pipelineLayout.get(), 0, 1, &state._set,
-                                 shaderslot::kConstantBufferSlotCount, arrDynamicOffset );
+                                 shaderslot::kConstantBufferSlotCount, dynamicOffsets );
         state._bDirty       = SW_FALSE;
         state._bOffsetDirty = SW_FALSE;
         return true;
@@ -687,8 +687,8 @@ namespace sw
         if ( set == VK_NULL_HANDLE )
             return false;
 
-        VkDescriptorBufferInfo arrInfo[vk::kSlotBindingCount]{};
-        VkWriteDescriptorSet   arrWrite[vk::kSlotBindingCount]{};
+        VkDescriptorBufferInfo infos[vk::kSlotBindingCount]{};
+        VkWriteDescriptorSet   writes[vk::kSlotBindingCount]{};
         uint32                 writeCount{ 0 };
         for ( uint32 bindingIndex = 0; bindingIndex < vk::kSlotBindingCount; ++bindingIndex )
         {
@@ -701,30 +701,30 @@ namespace sw
                 const bool bDummyUniform = bUniform && bindingIndex < shaderslot::kConstantBufferSlotCount;
                 if ( bDummyUniform == false && bComputeWrite == false )
                     continue;
-                arrInfo[writeCount].buffer = bUniform ? _pDevice->_dummyUBO : _pDevice->_dummyStorage;
-                arrInfo[writeCount].offset = 0;
-                arrInfo[writeCount].range  = VK_WHOLE_SIZE;
+                infos[writeCount].buffer = bUniform ? _pDevice->_dummyUBO : _pDevice->_dummyStorage;
+                infos[writeCount].offset = 0;
+                infos[writeCount].range  = VK_WHOLE_SIZE;
             }
             else
             {
                 // 동적 UBO 의 디스크립터 offset 은 기준점이고 동적 오프셋이 더해진다. 상수 칸은 0 을 쓰고 구간 시작은 동적 오프셋으로 준다.
-                const VulkanSlotBinding& slot = state._arrSlot[bindingIndex];
-                arrInfo[writeCount].buffer    = slot._buffer;
-                arrInfo[writeCount].offset    = bUniform ? 0 : slot._offset;
-                arrInfo[writeCount].range     = slot._range;
+                const VulkanSlotBinding& slot = state._slots[bindingIndex];
+                infos[writeCount].buffer      = slot._buffer;
+                infos[writeCount].offset      = bUniform ? 0 : slot._offset;
+                infos[writeCount].range       = slot._range;
             }
-            VkWriteDescriptorSet& write = arrWrite[writeCount];
+            VkWriteDescriptorSet& write = writes[writeCount];
             write.sType                 = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
             write.dstSet                = set;
             write.dstBinding            = bindingIndex;
             write.dstArrayElement       = 0;
             write.descriptorType        = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             write.descriptorCount       = 1;
-            write.pBufferInfo           = &arrInfo[writeCount];
+            write.pBufferInfo           = &infos[writeCount];
             ++writeCount;
         }
         if ( writeCount > 0 )
-            vkUpdateDescriptorSets( _pDevice->_device.get(), writeCount, arrWrite, 0, nullptr );
+            vkUpdateDescriptorSets( _pDevice->_device.get(), writeCount, writes, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Bind.descriptorUpdates", writeCount );
         SW_PROFILE_COUNT( "RT.Bind.descriptorSetFlushes", 1 );
         state._set = set;

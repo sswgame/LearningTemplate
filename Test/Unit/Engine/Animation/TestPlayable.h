@@ -47,15 +47,15 @@ namespace sw::test
     class TestPlayableSource final : public sw::IAnimationPlayableSource
     {
     public:
-        void                          add( const utf8* pName, const sw::IAnimationPlayable* pPlayable ) { _mapPlayable[sw::hashed_string( pName )] = pPlayable; }
+        void                          add( const utf8* pName, const sw::IAnimationPlayable* pPlayable ) { _playableMap[sw::hashed_string( pName )] = pPlayable; }
         const sw::IAnimationPlayable* findPlayable( const sw::hashed_string& name ) const override
         {
-            const auto it = _mapPlayable.find( name );
-            return it != _mapPlayable.end() ? it->second : nullptr;
+            const auto it = _playableMap.find( name );
+            return it != _playableMap.end() ? it->second : nullptr;
         }
 
     private:
-        sw::unordered_map<sw::hashed_string, const sw::IAnimationPlayable*> _mapPlayable;
+        sw::unordered_map<sw::hashed_string, const sw::IAnimationPlayable*> _playableMap;
     };
 
     /** @brief 재생 테스트가 함께 쓰는 사슬 스켈레톤과 원본 클립을 짓습니다. */
@@ -96,8 +96,8 @@ namespace sw::test
             const uint32 boneCount = skeleton.getBoneCount();
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                clip._listTrackName.push_back( skeleton.getBone( boneIndex )._name );
-                clip._listTrackParent.push_back( skeleton.getBone( boneIndex )._parentIndex );
+                clip._trackNames.push_back( skeleton.getBone( boneIndex )._name );
+                clip._trackParents.push_back( skeleton.getBone( boneIndex )._parentIndex );
             }
             for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
             {
@@ -114,7 +114,7 @@ namespace sw::test
                         transform._rotation = sw::quaternion::makeFromAxisAngle( sw::float3{ 0.0f, 0.0f, 1.0f },
                                                                                  amplitude * sw::MathUtil::sin( time * 6.0f + static_cast<float32>( boneIndex ) ) );
                     }
-                    clip._listSample.push_back( transform );
+                    clip._samples.push_back( transform );
                 }
             }
             return clip;

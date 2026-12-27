@@ -12,8 +12,8 @@ using namespace sw;
 SW_TEST_CASE( StrandHairRendererTest, DepthPSOKeepsPassDepthState )
 {
     RHIPipelineStateDesc passDesc{};
-    passDesc._listShaderDefine                = { "SW_PASS_SHADOW" };
-    passDesc._numRenderTargets                = 0;
+    passDesc._shaderDefines                = { "SW_PASS_SHADOW" };
+    passDesc._renderTargetCount                = 0;
     passDesc._renderState._bEnableDepthTest   = SW_TRUE;
     passDesc._renderState._bEnableDepthWrite  = SW_TRUE;
     passDesc._renderState._cullMode           = CullMode::Back;
@@ -22,8 +22,8 @@ SW_TEST_CASE( StrandHairRendererTest, DepthPSOKeepsPassDepthState )
 
     SW_EXPECT_TRUE( desc._vertexShaderPath == "engine/shaders/surface/strand_hair_depth.hlsl" );
     SW_EXPECT_TRUE( desc._pixelShaderPath.empty() );
-    SW_EXPECT_TRUE( desc._listShaderDefine.empty() );
-    SW_EXPECT_EQUAL( desc._numRenderTargets, 0u );
+    SW_EXPECT_TRUE( desc._shaderDefines.empty() );
+    SW_EXPECT_EQUAL( desc._renderTargetCount, 0u );
     SW_EXPECT_TRUE( desc._depthStencilFormat == passDesc._depthStencilFormat );
     SW_EXPECT_TRUE( desc._renderState._bEnableDepthWrite == SW_TRUE );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );

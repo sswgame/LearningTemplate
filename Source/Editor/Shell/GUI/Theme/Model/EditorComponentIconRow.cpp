@@ -56,7 +56,7 @@ namespace sw::editor
                 {
                     if ( cache._generation != constant::invalid_index::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
                         (void)EditorComponentIconRow::validateNames();           // 다시 읽은 모듈의 메타 — 없는 이름은 오류 로그다
-                    cache._mapRow.clear();
+                    cache._rowMap.clear();
                     cache._bObjectRow = false;
                     cache._generation = generation;
                 }
@@ -89,7 +89,7 @@ namespace sw::editor
         const EditorComponentIconTable& iconTable = EditorIconGlyphTable::getComponentIconTable();
         bool                            bValid    = Internal::validateRowNames( "The default component row", iconTable._defaultIcon, iconTable._neutralColor );
         bValid                                    = Internal::validateRowNames( "The object row", iconTable._objectIcon, iconTable._neutralColor ) && bValid;
-        for ( const EditorComponentCategoryIcon& row : iconTable._listCategory )
+        for ( const EditorComponentCategoryIcon& row : iconTable._categories )
         {
             bValid = Internal::validateRowNames( row._category.c_str(), row._icon, row._color ) && bValid;
         }
@@ -111,9 +111,9 @@ namespace sw::editor
         if ( pType == nullptr )
             return EditorComponentIconRowInternal::resolve( EditorComponentIconRowInternal::findRowUncached( pType ) );
         EditorComponentIconCache& cache = EditorComponentIconRowInternal::getValidCache();
-        auto                      iter  = cache._mapRow.find( pType );
-        if ( iter == cache._mapRow.end() )
-            iter = cache._mapRow.emplace( pType, EditorComponentIconRowInternal::findRowUncached( pType ) ).first;
+        auto                      iter  = cache._rowMap.find( pType );
+        if ( iter == cache._rowMap.end() )
+            iter = cache._rowMap.emplace( pType, EditorComponentIconRowInternal::findRowUncached( pType ) ).first;
         return EditorComponentIconRowInternal::resolve( iter->second );
     }
 

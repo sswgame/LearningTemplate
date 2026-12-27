@@ -46,14 +46,14 @@ extern "C" void android_main( android_app* pApp )
     if ( sw::AndroidWindow::waitForInitialSurface() == false )
         return; // 표면이 생기기 전에 액티비티가 닫혔다
     // argv 는 C 와 같은 모양이다 — 첫 칸이 프로그램 이름이고 끝은 nullptr 이다. 글은 이 함수가 끝날 때까지 산다(AppEntry::run 이 그 안에서 돈다).
-    sw::vector<sw::string> listArgument = sw::StringUtil::splitQuotedTokens( sw::AndroidWindow::readIntentArguments() );
-    listArgument.insert( listArgument.begin(), sw::string( "SWApp" ) );
-    sw::vector<utf8*> listArgumentPointer;
-    for ( sw::string& argument : listArgument )
+    sw::vector<sw::string> arguments = sw::StringUtil::splitQuotedTokens( sw::AndroidWindow::readIntentArguments() );
+    arguments.insert( arguments.begin(), sw::string( "SWApp" ) );
+    sw::vector<utf8*> argumentPointers;
+    for ( sw::string& argument : arguments )
     {
-        listArgumentPointer.push_back( argument.data() );
+        argumentPointers.push_back( argument.data() );
     }
-    listArgumentPointer.push_back( nullptr );
+    argumentPointers.push_back( nullptr );
 
     // 루트와 콘텐츠 소스는 무엇이 읽기 전에 정한다 — 앱 전용 폴더가 바이너리 폴더를 대신하고(ProcessRoots), 팩 폴더 경로는 APK 의 assets/Packs 로 옮겨 읽는다.
     if ( sw::Process::trySetEnvironment( sw::kAndroidAppFolderVariable, pApp->activity->internalDataPath ) == false )
@@ -64,10 +64,10 @@ extern "C" void android_main( android_app* pApp )
     // 개발 구성은 `-fileserve=<주소>` 면 팩을 PC 서버에서 받는다. 창구는 EngineDev 의 정적 등록이라 배포는 nullptr 이다. 소스는 `AppEntry::run` 동안 산다.
     const sw::IFileServeMount*                   pFileServeMount = sw::IFileServeMount::find();
     const sw::unique_ptr<sw::IContentFileSource> pFileServe =
-        pFileServeMount != nullptr ? pFileServeMount->mount( static_cast<int32>( listArgument.size() ), listArgumentPointer.data(), sw::FileUtil::toDiskPath( pApp->activity->internalDataPath ) ) : nullptr;
+        pFileServeMount != nullptr ? pFileServeMount->mount( static_cast<int32>( arguments.size() ), argumentPointers.data(), sw::FileUtil::toDiskPath( pApp->activity->internalDataPath ) ) : nullptr;
     if ( pFileServe != nullptr )
         pPackSource = pFileServe.get();
-    (void)sw::AppEntry::run( static_cast<int32>( listArgument.size() ), listArgumentPointer.data(), pPackSource );
+    (void)sw::AppEntry::run( static_cast<int32>( arguments.size() ), argumentPointers.data(), pPackSource );
     // 게임이 스스로 끝냈으면(종료 메뉴 · 시나리오 끝) 액티비티를 끝내 달라고 하고 글루의 destroyRequested 까지 기다린다(감사 P0-9).
     // android_main 이 먼저 돌아오면 Java 액티비티는 살아 있어 표면 · 수명 콜백이 처리할 스레드 없는 파이프에 쓰고 기다린다(검은 화면 · ANR).
     // 언리얼 AndroidThunkCpp_ForceQuit · 유니티 Application.Quit 의 finish 자리다. 시스템이 먼저 닫았으면(destroyRequested) 바로 지나간다.

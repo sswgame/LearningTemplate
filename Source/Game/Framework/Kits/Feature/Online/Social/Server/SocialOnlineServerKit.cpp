@@ -63,9 +63,9 @@ namespace sw
 
             [[nodiscard]] ServiceStoreResult onAccountDeleted( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
-                vector<AccountID>        listCounterpart;
-                const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now, &listCounterpart );
-                _pSocialLogic->queueDeletedLinks( accountID, listCounterpart );
+                vector<AccountID>        counterparts;
+                const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now, &counterparts );
+                _pSocialLogic->queueDeletedLinks( accountID, counterparts );
                 return links == ServiceStoreResult::Ok ? GuildLogic::deleteAccount( connection, accountID, now ) : links;
             }
             [[nodiscard]] uint32 getVersion() const override { return IAccountDeletionHook::kFirstVersion; }
@@ -112,11 +112,11 @@ namespace sw
                     Error error = activity.error();
                     return unexpected( error.prependDetail( "_guild._activity: " ) );
                 }
-                expected<void> table = _guildLogic.setLevelTable( kitConfig._listGuildLevelExperience );
+                expected<void> table = _guildLogic.setLevelTable( kitConfig._guildLevelExperiences );
                 if ( table.has_value() == false )
                 {
                     Error error = table.error();
-                    return unexpected( error.prependDetail( "_listGuildLevelExperience: " ) );
+                    return unexpected( error.prependDetail( "_guildLevelExperiences: " ) );
                 }
                 return registerServerService( context, entry, &_socialService )
                     .and_then( [&]

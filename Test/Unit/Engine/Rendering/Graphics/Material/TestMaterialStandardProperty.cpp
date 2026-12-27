@@ -18,11 +18,11 @@ namespace
     struct MaterialStandardPropertyTestUtil
     {
         /** @brief 머티리얼 @p assetPath 가 표준 칸을 모두 선언하는지 봅니다(`_base` 를 펼친 결과). 빠진 칸은 머티리얼 · 칸 이름으로 알린다. */
-        static void expectDeclares( string_view assetPath, std::initializer_list<MaterialStandardProperty> listProperty )
+        static void expectDeclares( string_view assetPath, std::initializer_list<MaterialStandardProperty> properties )
         {
             const shared_ptr<Material> material = Material::create();
             SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ assetPath } ), string( assetPath ).c_str() );
-            for ( const MaterialStandardProperty property : listProperty )
+            for ( const MaterialStandardProperty property : properties )
             {
                 StringBuilder<constant::buffer::kMax256> message;
                 message.appendFormat( "%# lacks the standard property %#", assetPath, MaterialStandardPropertyInfo::getName( property ) );

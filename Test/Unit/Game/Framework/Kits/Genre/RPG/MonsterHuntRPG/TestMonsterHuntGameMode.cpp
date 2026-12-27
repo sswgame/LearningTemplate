@@ -72,9 +72,9 @@ namespace
     constexpr const utf8* kHuntSoundAttributes       = R"(_contractSound="MonsterHuntContract" _knowledgeSound="MonsterHuntKnowledge" _learnSound="MonsterHuntLearn"
         _questSound="MonsterHuntQuest" _mutagenSound="MonsterHuntMutagen" _monsterSound="MonsterHuntMonster" _hitSound="MonsterHuntHit" _hurtSound="MonsterHuntHurt" _dodgeSound="MonsterHuntDodge"
         _potionSound="MonsterHuntPotion" _brewSound="MonsterHuntBrew" _wonSound="MonsterHuntWon" _lostSound="MonsterHuntLost")";
-    constexpr const utf8* kHuntInvestigationSoundXML = R"(<_arrInvestigationSound>
+    constexpr const utf8* kHuntInvestigationSoundXML = R"(<_investigationSounds>
         <entry key="ClueFound">MonsterHuntClue</entry><entry key="StepCompleted">MonsterHuntStep</entry><entry key="Solved">MonsterHuntSolved</entry>
-        </_arrInvestigationSound>)";
+        </_investigationSounds>)";
 
     /** @brief 필수 소리 칸에 @p attributes · @p children 을 더한 디렉터 원소를 @p pGameMode 에 엄격하게 읽습니다. 앞서 읽은 칸 위에 덧읽는다. */
     [[nodiscard]] bool readDirector( MonsterHuntGameModeComponent* pGameMode, string_view attributes, string_view children = {} )
@@ -121,7 +121,7 @@ namespace
                                      "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
                                      test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
-            return readDirector( _pGameMode, attributes.view(), "<_listBrewItem><item>fat</item></_listBrewItem><_listMutagen><item>gland</item></_listMutagen>" );
+            return readDirector( _pGameMode, attributes.view(), "<_brewItems><item>fat</item></_brewItems><_mutagenList><item>gland</item></_mutagenList>" );
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
@@ -268,7 +268,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractSpendsDailyFatigueAndRefusesWhenT
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
     SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_contract="weary")",
-                                   R"(<_fatigueRules><_listAllowance><AllowanceDef _id="hunt_fatigue" _limit="100" _period="Daily"/></_listAllowance></_fatigueRules>)" ) );
+                                   R"(<_fatigueRules><_allowances><AllowanceDef _id="hunt_fatigue" _limit="100" _period="Daily"/></_allowances></_fatigueRules>)" ) );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getFatigueLeft() );

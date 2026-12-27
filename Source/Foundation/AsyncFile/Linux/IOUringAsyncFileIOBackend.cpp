@@ -58,7 +58,7 @@ namespace sw
         /** @brief 깨우기용 eventfd 읽기의 user_data 입니다(읽기 연산의 포인터와 겹치지 않는 값). */
         static constexpr uint64 kWakeUserData = 1;
 
-        static int32 setupRing( uint32 entryCount, io_uring_params& params )
+        static int32 createRing( uint32 entryCount, io_uring_params& params )
         {
             return static_cast<int32>( syscall( __NR_io_uring_setup, entryCount, &params ) );
         }
@@ -93,7 +93,7 @@ namespace sw
             , _maxInFlightCount{ maxInFlightCount > 0 ? maxInFlightCount : 1 }
             , _ringFd{ -1 }
             , _eventFd{ -1 }
-            , _listOperation{ queue }
+            , _operations{ queue }
             , _bRingFailed{ SW_FALSE }
         {
         }
@@ -109,7 +109,7 @@ namespace sw
             // 걸린 읽기(상한) + 깨우기 읽기 하나 + 여유. 상한을 큐가 지키므로 SQ 가 넘치지 않는다.
             const uint32    entryCount = MathUtil::roundUpToPowerOfTwo( _maxInFlightCount + 2 );
             io_uring_params params{};
-            _ringFd = setupRing( entryCount, params );
+            _ringFd = createRing( entryCount, params );
             if ( _ringFd < 0 )
             {
                 SW_LOG_INFO_ID( "AsyncFileIOSubsystem.IoUringNotAvailable", "io_uring is not available (errno %#) — using the thread-pool backend", errno );
@@ -249,7 +249,7 @@ namespace sw
             {
                 reapCompletions();
                 const Duration remaining = deadline.getRemaining();
-                if ( _listOperation.empty() || remaining <= Duration::zero() )
+                if ( _operations.empty() || remaining <= Duration::zero() )
                     break;
                 // 완료 항목이 생기면 링 서술자가 읽을 수 있게 된다(io_uring 의 poll 지원). enter 는 실패해 여기 왔으니 그 사건을 `poll` 로 남은 시한까지 기다린다.
                 // 걸린 읽기는 큐 상한(SQ 칸 수)을 넘지 않고 완료 링은 그 두 배라 넘치지 않는다 — 읽을 수 있다는 신호는 늘 거둘 항목이 있다는 뜻이다.
@@ -260,11 +260,11 @@ namespace sw
                 if ( bPollFailed || bRingGone )
                     break;
             }
-            if ( _listOperation.empty() )
+            if ( _operations.empty() )
                 return;
             SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringAbandonedReads", "io_uring failed with %# read(s) still in the kernel - leaking their buffers, failing them and closing the ring",
-                             _listOperation.size() );
-            _listOperation.abandonAll();
+                             _operations.size() );
+            _operations.abandonAll();
             releaseRing();
         }
 
@@ -284,7 +284,7 @@ namespace sw
                     continue;
                 }
                 // 완료 항목이 올 때까지 커널이 연산을 쥔다. 목록이 소유하고 완료 처리(`finish`)가 지운다.
-                if ( pushReadSqe( _listOperation.add( std::move( pRequest ) ) ) == false )
+                if ( pushReadSqe( _operations.add( std::move( pRequest ) ) ) == false )
                     return;
             }
         }
@@ -300,7 +300,7 @@ namespace sw
             io_uring_sqe* pSqe = allocateSqe();
             if ( pSqe == nullptr )
             {
-                _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed );
+                _operations.finish( pOperation, AsyncIOStatus::ReadFailed );
                 return false;
             }
             pSqe->opcode    = IORING_OP_READV;
@@ -411,7 +411,7 @@ namespace sw
                 const bool bMoreToRead = request.hasMoreToRead( static_cast<uint64>( result ) );
                 if ( bMoreToRead && _bRingFailed )
                 {
-                    _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
+                    _operations.finish( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
                     return;
                 }
                 if ( bMoreToRead && request._bCancelRequested.load( std::memory_order_acquire ) == false )
@@ -421,7 +421,7 @@ namespace sw
                 }
                 status = IAsyncFileIOBackend::classifyReadResult( true, request._bytesDone, request._size );
             }
-            _listOperation.finish( pOperation, status );
+            _operations.finish( pOperation, status );
         }
 
         /** @brief 매핑과 서술자를 놓습니다. */
@@ -469,7 +469,7 @@ namespace sw
         int32             _ringFd;
         int32             _eventFd;
         /// @brief 커널에 건 읽기 연산(소유). 링이 실패하면 이 목록을 모두 끝내야 스레드가 빠져나간다(`failRing`).
-        AsyncReadOperationList<IOUringReadOperation> _listOperation;
+        AsyncReadOperationList<IOUringReadOperation> _operations;
         uint8                                        _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
     };
     #endif // SW_HAS_IO_URING

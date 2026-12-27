@@ -82,7 +82,7 @@ namespace sw
     {
         AbsolutePath        _sourceRoot; ///< 훑을 콘텐츠 루트
         AbsolutePath        _cookedDir;  ///< 출력 루트(`--cooked-dir`)
-        vector<string_view> _listSuffix; ///< 구울 저작 소스의 접미사(정적 글자, 대소문자 무시)
+        vector<string_view> _suffixes;   ///< 구울 저작 소스의 접미사(정적 글자, 대소문자 무시)
     };
 
     /** @brief 쿠커 한 바퀴가 소스를 돌았는지입니다. 돌지 못한 까닭은 부른 쿠커가 제 로그 id 로 알린다(로그 id 는 글자 상수만 받는다 — `SW_LOG_ERROR_ID`). */
@@ -98,7 +98,7 @@ namespace sw
     struct CookPassResult
     {
         CookStats             _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
-        unordered_set<string> _uniqueOutputID;   ///< 이 바퀴에서 잡은 출력(`claimOutput`, 소문자)
+        unordered_set<string> _outputIDSet;      ///< 이 바퀴에서 잡은 출력(`claimOutput`, 소문자)
         uint32                _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
         CookPassStatus        _status{ CookPassStatus::Ran };
 
@@ -185,14 +185,14 @@ namespace sw
         [[nodiscard]] CookPassResult cookEachSource( const CookPassDesc& pass, SourceFunction&& cookSource ) const
         {
             CookPassResult         result;
-            vector<CookSourceFile> listSource;
-            result._status = collectPassSources( pass, listSource );
+            vector<CookSourceFile> sources;
+            result._status = collectPassSources( pass, sources );
             if ( result._status != CookPassStatus::Ran )
             {
                 result.addFailure();
                 return result;
             }
-            for ( const CookSourceFile& source : listSource )
+            for ( const CookSourceFile& source : sources )
             {
                 cookSource( source, result );
             }
@@ -230,7 +230,7 @@ namespace sw
          */
         [[nodiscard]] static uint64 makeActionKey( const CookJobDesc& desc, string_view outputID );
         /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
-        [[nodiscard]] CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource ) const;
+        [[nodiscard]] CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outSources ) const;
         /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. 읽지 못하면 오류입니다. */
         [[nodiscard]] expected<uint64> hashOutputFile( const AbsolutePath& outputPath ) const;
 
@@ -267,8 +267,8 @@ namespace sw
     private:
         AbsolutePath                  _recordRootPath;
         DerivedDataCache              _derivedDataCache;
-        mutable CookStats             _stats;             ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
-        mutable unordered_set<string> _uniqueRequestedID; ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
-        mutable int64                 _outputHashNanos;   ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다
+        mutable CookStats             _stats;           ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
+        mutable unordered_set<string> _requestedIDSet;  ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
+        mutable int64                 _outputHashNanos; ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다
     };
 } // namespace sw

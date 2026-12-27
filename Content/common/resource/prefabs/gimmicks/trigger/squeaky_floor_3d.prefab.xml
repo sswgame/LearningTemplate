@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="SqueakyFloor3D">
 	<GameObject _schemaVersion="0" _name="SqueakyFloor3D" _bActive="true">
-		<_listComponent>
+		<_components>
 			<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
 			                    _bActive="true"
 			                    _localPosition="0,0,0"
@@ -20,7 +20,7 @@
 			                    _bContinuous="false"
 			                    _bLockRotation="false"
 			                    _bInterpolate="true">
-				<_listShape>
+				<_shapeList>
 					<PhysicsShapeDesc3D _type="Box"
 					                    _halfExtents="1,0.2,1"
 					                    _radius="0.5"
@@ -28,19 +28,19 @@
 					                    _localPosition="0,0,0"
 					                    _localRotation="0,0,0"
 					                    _material="None">
-						<_listPoint />
-						<_listIndex />
+						<_pointList />
+						<_indexList />
 					</PhysicsShapeDesc3D>
-				</_listShape>
+				</_shapeList>
 			</RigidBodyComponent>
 			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"
 			                        _bActive="true"
 			                        _defaultWeight="1"
 			                        _bCountTriggers="false">
 				<_requiredTags>
-					<_listTag />
+					<_tagList />
 				</_requiredTags>
-				<_listOccupant />
+				<_occupants />
 			</GimmickTriggerComponent>
 			<NoiseEmitterComponent _localID="3368014348673673199" _componentName="NoiseEmitterComponent"
 			                       _bActive="true"
@@ -48,6 +48,6 @@
 			                       _interval="0"
 			                       _bOnStep="true" />
 			<AIStimulusSourceComponent _localID="7417170765597658317" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

@@ -34,13 +34,13 @@ namespace sw
         const GuildBrowseInfo&          getBrowse() const { return _browse; }
         const GuildInfo&                getGuild() const { return _guild; }
         const GuildActivityInfo&        getActivity() const { return _activity; }
-        const vector<GuildApplication>& getApplications() const { return _listApplication; }
-        const vector<GuildStorageItem>& getStorage() const { return _listStorage; }
+        const vector<GuildApplication>& getApplications() const { return _applications; }
+        const vector<GuildStorageItem>& getStorage() const { return _storages; }
         /** @brief 내가 준 창고 꺼내기 허용입니다. */
-        const vector<GuildStorageGrant>& getGrants() const { return _listGrant; }
+        const vector<GuildStorageGrant>& getGrants() const { return _grants; }
         AccountID                        getAccountID() const { return _accountID; }
         /** @brief 받은 길드 초대 수입니다. */
-        int32 getInviteCount() const { return static_cast<int32>( _browse._listInvite.size() ); }
+        int32 getInviteCount() const { return static_cast<int32>( _browse._invites.size() ); }
         /** @brief 공지의 UTF-8 바이트 수입니다. */
         int32 getAnnouncementSize() const { return static_cast<int32>( _guild._announcement.size() ); }
         /** @brief 내가 준 허용의 남은 한도 합입니다. */
@@ -50,7 +50,7 @@ namespace sw
         int32  getMemberCount() const { return _guild._memberCount; }
         /** @brief 내 길드의 임원(`Officer`) 수입니다. */
         int32 getOfficerCount() const;
-        int32 getApplicationCount() const { return static_cast<int32>( _listApplication.size() ); }
+        int32 getApplicationCount() const { return static_cast<int32>( _applications.size() ); }
         int64 getFunds() const { return _activity._funds; }
         /** @brief 길드 창고에 든 양의 합입니다. */
         int64 getStorageAmount() const;
@@ -65,7 +65,7 @@ namespace sw
         /** @brief 내 길드가 끼인 전쟁에서 내 쪽 점수의 합입니다. */
         int64 getWarScore() const;
         /** @brief 받은 초대를 뺀 공개 길드 수입니다. */
-        int32 getOpenGuildCount() const { return static_cast<int32>( _browse._listOpen.size() ); }
+        int32 getOpenGuildCount() const { return static_cast<int32>( _browse._openList.size() ); }
         /** @brief 거점 전쟁의 마감 시각이 지났는지입니다(이 기계 시계, 보이기용). */
         static bool isWarOver( const GuildBaseView& base );
         /** @brief 서버가 적용한 행동 수입니다. */
@@ -92,9 +92,9 @@ namespace sw
         GuildBrowseInfo           _browse;
         GuildInfo                 _guild;
         GuildActivityInfo         _activity;
-        vector<GuildApplication>  _listApplication;
-        vector<GuildStorageItem>  _listStorage;
-        vector<GuildStorageGrant> _listGrant;
+        vector<GuildApplication>  _applications;
+        vector<GuildStorageItem>  _storages;
+        vector<GuildStorageGrant> _grants;
         AccountID                 _accountID;
         uint64                    _revision;
         int32                     _doneCount;

@@ -44,9 +44,9 @@ namespace sw
 
         /**
          * @brief 월드 곡선을 @p spacing 간격으로 샘플해 @p waterWorldPosition 기준 점(월드 − 물 위치, 회전 없음)으로 바꿉니다. 곡선이 비었거나 간격이 0 이하면 비웁니다.
-         * @details `WaterBodyComponent::_listRiverPoint` 와 같은 좌표다(수면은 오너 월드 위치만 원점으로 쓴다).
+         * @details `WaterBodyComponent::_riverPoints` 와 같은 좌표다(수면은 오너 월드 위치만 원점으로 쓴다).
          */
-        static void sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outListPoint );
+        static void sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outPoints );
 
     protected:
         /** @brief 이 컴포넌트가 사라지면 물의 경로를 다시 손으로 고칠 수 있게 합니다(`WaterBodyComponent::clearRiverPathSource`). */
@@ -134,9 +134,9 @@ namespace sw
         _lastWaterPosition = waterPosition;
         _bHasPushed        = true;
 
-        vector<float3> listPoint;
-        sampleRiverPoints( pSpline->getWorldPath(), waterPosition, _sampleSpacing, listPoint );
-        if ( listPoint.size() < 2 )
+        vector<float3> points;
+        sampleRiverPoints( pSpline->getWorldPath(), waterPosition, _sampleSpacing, points );
+        if ( points.size() < 2 )
         {
             if ( _bReportedCurveUnusable == false )
             {
@@ -147,21 +147,21 @@ namespace sw
         }
         _bReportedSourceMissing = false;
         _bReportedCurveUnusable = false;
-        pWater->setRiverPathFromSource( listPoint );
+        pWater->setRiverPathFromSource( points );
         return true;
     }
 
-    void SplineRiverPathComponent::sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outListPoint )
+    void SplineRiverPathComponent::sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outPoints )
     {
-        outListPoint.clear();
+        outPoints.clear();
         if ( worldPath.isValid() == false )
             return;
-        vector<SplineSample> listSample;
-        worldPath.sampleUniform( spacing, listSample );
-        outListPoint.reserve( listSample.size() );
-        for ( const SplineSample& sample : listSample )
+        vector<SplineSample> samples;
+        worldPath.sampleUniform( spacing, samples );
+        outPoints.reserve( samples.size() );
+        for ( const SplineSample& sample : samples )
         {
-            outListPoint.push_back( sample._position - waterWorldPosition );
+            outPoints.push_back( sample._position - waterWorldPosition );
         }
     }
 } // namespace sw

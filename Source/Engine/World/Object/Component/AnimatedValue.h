@@ -23,7 +23,7 @@ namespace sw
     {
         static constexpr uint32 kMaxChannelCount = 4;
 
-        float64 _arrChannel[kMaxChannelCount]{};
+        float64 _channelArray[kMaxChannelCount]{};
         uint32  _channelCount{ 0 };
         bool    _bStep{ false };  ///< bool · 정수 · 열거 — 키 사이를 섞지 않고 앞 키의 값을 쓴다
         bool    _bUnset{ false }; ///< 덮어쓰지 않은 값(파라미터 덮어쓰기) — 쓰면 덮어쓰기를 지운다
@@ -40,9 +40,9 @@ namespace sw
         /** @brief 성분으로 섞는 내장 타입의 성분 수입니다(실수 1, 벡터 · 색 2 ~ 4, 각도 1). 정수 · 불리언 · 쿼터니언 · 그 밖은 0 입니다. */
         static uint32 findInterpolatedCount( ReflectBuiltinIndex builtinIndex );
         /** @brief `findInterpolatedCount` 가 센 성분을 @p pValue 에서 읽습니다. */
-        static void readComponents( ReflectBuiltinIndex builtinIndex, uint32 count, const void* pValue, float32* pOutArrComponent );
+        static void readComponents( ReflectBuiltinIndex builtinIndex, uint32 count, const void* pValue, float32* pOutComponents );
         /** @brief 성분을 @p pValue 에 씁니다. 바뀌었으면 true 입니다. */
-        [[nodiscard]] static bool writeComponents( ReflectBuiltinIndex builtinIndex, uint32 count, void* pValue, const float32* pArrComponent );
+        [[nodiscard]] static bool writeComponents( ReflectBuiltinIndex builtinIndex, uint32 count, void* pValue, const float32* pComponents );
 
         /**
          * @brief @p pRoot(형식 @p type)의 @p path 를 읽습니다. 중간 칸은 반사 구조체, 잎은 수 · bool · 열거 · 벡터 · 색 · 각도여야 합니다.

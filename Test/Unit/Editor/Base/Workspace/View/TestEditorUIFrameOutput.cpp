@@ -25,7 +25,7 @@ using namespace sw::editor;
 /** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
 struct TextureCacheTestAccess
 {
-    static constexpr const utf8* kRenderTargetDeclarationField = "_mapRenderTargetDeclaration";
+    static constexpr const utf8* kRenderTargetDeclarationField = "_renderTargetDeclarationMap";
 
     /** @brief 남은 렌더 타깃 선언 수입니다. 이 테스트 스레드만 선언을 고쳐 잠금 없이 읽는다(로드 스레드는 읽기만 한다). */
     static size_t getRenderTargetDeclarationCount( const TextureCache& cache )
@@ -54,8 +54,8 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
     views.publishUIFrame( 0x5u );
     const EditorUIFrameOutput first = views.getPublishedUIFrame();
     SW_EXPECT_TRUE( first.wasViewDrawn( EditorViewType::Game ) );
-    SW_EXPECT_EQUAL( 12, first._arrView[EditorViewType::Game]._windowX );
-    SW_EXPECT_EQUAL( 31, first._arrView[EditorViewType::Game]._windowY );
+    SW_EXPECT_EQUAL( 12, first._views[EditorViewType::Game]._windowX );
+    SW_EXPECT_EQUAL( 31, first._views[EditorViewType::Game]._windowY );
     SW_EXPECT_TRUE( first._bGameViewFocused == SW_TRUE );
     SW_EXPECT_TRUE( first._bGameViewHovered == SW_TRUE );
     SW_EXPECT_EQUAL( 0x5u, first._redrawReasons );
@@ -87,8 +87,8 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )
     EditorUIFrameOutput frame;
     SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Scene ) );
     SW_EXPECT_FALSE( frame.isViewRequested( EditorViewType::Game ) );
-    frame._arrView[EditorViewType::Scene]._bDrawn = SW_TRUE;
-    frame._arrView[EditorViewType::Game]._bDrawn  = SW_TRUE;
+    frame._views[EditorViewType::Scene]._bDrawn = SW_TRUE;
+    frame._views[EditorViewType::Game]._bDrawn  = SW_TRUE;
     SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Scene ) );
     SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Game ) );
 }
@@ -108,9 +108,9 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     views.publishUIFrame( 0u );
     const EditorUIFrameOutput frame = views.getPublishedUIFrame();
     SW_REQUIRE_EQUAL( 1u, frame._previewCount );
-    SW_EXPECT_EQUAL( targetID, frame._arrPreview[0]._id );
-    SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey.getPreviewKey() );
-    SW_EXPECT_NEAR( 2.0f, frame._arrPreview[0]._cameraPosition._y, 0.0001f );
+    SW_EXPECT_EQUAL( targetID, frame._previewArray[0]._id );
+    SW_EXPECT_EQUAL( 7u, frame._previewArray[0]._sceneKey.getPreviewKey() );
+    SW_EXPECT_NEAR( 2.0f, frame._previewArray[0]._cameraPosition._y, 0.0001f );
 
     // 다음 UI 프레임의 앞 정리가 그리는 중인 묶음의 미리보기를 비운다.
     views.clearViewDrawnMarks();

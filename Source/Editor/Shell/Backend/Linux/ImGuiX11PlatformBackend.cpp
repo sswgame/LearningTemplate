@@ -22,7 +22,7 @@ namespace sw::editor
     namespace
     {
         /** @brief ImGui 커서의 X 글꼴 커서 번호입니다(`X11Window::setCursorShape` 의 엔진 모양 표와 같은 꼴). `ImGuiMouseCursor_None` 은 부르는 쪽이 화살표로 접는다. */
-        constexpr auto kArrFontCursorID = EnumArray<ImGuiMouseCursor_, uint32>::makeKeyed( {
+        constexpr auto kFontCursorIDs = EnumArray<ImGuiMouseCursor_, uint32>::makeKeyed( {
             {     ImGuiMouseCursor_Arrow,            XC_left_ptr},
             { ImGuiMouseCursor_TextInput,               XC_xterm},
             { ImGuiMouseCursor_ResizeAll,               XC_fleur},
@@ -50,7 +50,7 @@ namespace sw::editor
             , _lastPointer{}
             , _lastPointerMask{ 0 }
             , _monitorGeneration{ 0 }
-            , _arrCursor{}
+            , _cursors{}
             , _bPointerRead{ SW_FALSE }
         {
         }
@@ -116,7 +116,7 @@ namespace sw::editor
                 IM_DELETE( static_cast<ViewportData*>( pMainViewport->PlatformUserData ) );
                 pMainViewport->PlatformUserData = nullptr;
             }
-            for ( uint64& cursor : _arrCursor )
+            for ( uint64& cursor : _cursors )
             {
                 if ( cursor != 0 && _pDisplay != nullptr )
                     XFreeCursor( _pDisplay, static_cast<Cursor>( cursor ) );
@@ -218,7 +218,7 @@ namespace sw::editor
                     static constexpr uint32 kX11ButtonBack       = 8;
                     static constexpr uint32 kX11ButtonForward    = 9;
                     /** @brief X11 단추 번호를 `mapButton` 이 받는 DOM 순서(왼쪽 · 가운데 · 오른쪽 · 뒤로 · 앞으로)로 늘어놓은 표입니다. */
-                    static constexpr uint32 kArrX11PointerButton[] = { Button1, Button2, Button3, kX11ButtonBack, kX11ButtonForward };
+                    static constexpr uint32 kX11PointerButtons[] = { Button1, Button2, Button3, kX11ButtonBack, kX11ButtonForward };
 
                     const bool   bIsDown = ( pEvent->type == ButtonPress );
                     const uint32 xButton = pEvent->xbutton.button;
@@ -234,10 +234,10 @@ namespace sw::editor
                         }
                         return io.WantCaptureMouse;
                     }
-                    uint8 domButton = static_cast<uint8>( SW_COUNT_OF( kArrX11PointerButton ) ); // 표에 없으면 `mapButton` 이 -1 로 거른다
-                    for ( uint8 index = 0; index < SW_COUNT_OF( kArrX11PointerButton ); ++index )
+                    uint8 domButton = static_cast<uint8>( SW_COUNT_OF( kX11PointerButtons ) ); // 표에 없으면 `mapButton` 이 -1 로 거른다
+                    for ( uint8 index = 0; index < SW_COUNT_OF( kX11PointerButtons ); ++index )
                     {
-                        if ( kArrX11PointerButton[index] == xButton )
+                        if ( kX11PointerButtons[index] == xButton )
                             domButton = index;
                     }
                     const int32 button = mapButton( domButton );
@@ -308,9 +308,9 @@ namespace sw::editor
         Cursor getOrCreateCursor( ImGuiMouseCursor cursor )
         {
             const int32 index = 0 <= cursor && cursor < ImGuiMouseCursor_COUNT ? cursor : ImGuiMouseCursor_Arrow;
-            if ( _arrCursor[index] == 0 )
-                _arrCursor[index] = XCreateFontCursor( _pDisplay, kArrFontCursorID[static_cast<ImGuiMouseCursor_>( index )] );
-            return static_cast<Cursor>( _arrCursor[index] );
+            if ( _cursors[index] == 0 )
+                _cursors[index] = XCreateFontCursor( _pDisplay, kFontCursorIDs[static_cast<ImGuiMouseCursor_>( index )] );
+            return static_cast<Cursor>( _cursors[index] );
         }
 
         /** @brief 키 하나를 ImGui 에 넣습니다. 번호 표는 입력 관리자와 같은 `InputKeyTable` 이고 레이아웃 0 번 칸(시프트 없는 값)으로 읽는다. 수정 키는 `xkey.state` 로 맞춰 포커스 밖에서 바뀐 것도 다음 키에서 바로잡힌다. */
@@ -381,23 +381,23 @@ namespace sw::editor
             }
             // `_MOTIF_WM_HINTS` 의 다섯 칸(flags · functions · decorations · input_mode · status) - flags 의 1 번 비트가 "decorations 칸을 봐라" 이고 그 값 0 이 장식 없음이다. EWMH 에는 장식을 끄는 힌트가 없어 GLFW · SDL · Godot 모두 이것을 쓴다.
             constexpr long kMotifHintsDecorations = 1L << 1;
-            const long     arrMotifHints[5]       = { kMotifHintsDecorations, 0, 0, 0, 0 };
-            XChangeProperty( _pDisplay, window, motifHints, motifHints, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrMotifHints ), 5 );
+            const long     motifHintsArray[5]     = { kMotifHintsDecorations, 0, 0, 0, 0 };
+            XChangeProperty( _pDisplay, window, motifHints, motifHints, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( motifHintsArray ), 5 );
         }
 
         /** @brief 아직 매핑하지 않은 창의 `_NET_WM_STATE` 를 @p flags 가 켜는 원자들로 통째로 씁니다(없으면 빈 목록 — 매핑 전에는 속성으로 쓰고 매핑 뒤에는 `sendStateChange`). */
         void writeWindowStates( ImGuiViewportFlags flags, Window window ) const
         {
-            Atom  arrState[3]{};
+            Atom  states[3]{};
             int32 stateCount = 0;
             if ( ( flags & ImGuiViewportFlags_NoTaskBarIcon ) != 0 )
             {
-                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_TASKBAR", 0 );
-                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_PAGER", 0 );
+                states[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_TASKBAR", 0 );
+                states[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_PAGER", 0 );
             }
             if ( ( flags & ImGuiViewportFlags_TopMost ) != 0 )
-                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_ABOVE", 0 );
-            XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_STATE", 0 ), XA_ATOM, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrState ), stateCount );
+                states[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_ABOVE", 0 );
+            XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_STATE", 0 ), XA_ATOM, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( states ), stateCount );
         }
 
         /** @brief 매핑된 창의 `_NET_WM_STATE` 하나를 켜거나 끕니다 — EWMH 는 매핑 뒤에는 속성이 아니라 루트로 보내는 요청으로 바꾸게 한다. */
@@ -605,10 +605,10 @@ namespace sw::editor
             platformIO.Monitors.resize( 0 );
             _monitorGeneration = getWindow()->getMonitorGeneration();
 
-            vector<WindowMonitor> listMonitor;
-            if ( getWindow()->tryGetMonitors( listMonitor ) == false )
+            vector<WindowMonitor> monitors;
+            if ( getWindow()->tryGetMonitors( monitors ) == false )
                 return false;
-            for ( const WindowMonitor& source : listMonitor )
+            for ( const WindowMonitor& source : monitors )
             {
                 ImGuiPlatformMonitor monitor{};
                 monitor.MainPos  = ImVec2( static_cast<float32>( source._area._position._x ), static_cast<float32>( source._area._position._y ) );
@@ -626,11 +626,11 @@ namespace sw::editor
         Display* _pDisplay;
         Window   _mainWindow;
         Atom     _wmDelete;
-        int2     _lastPointer;                       ///< 마지막으로 ImGui 에 알린 실제 포인터 위치
-        uint32   _lastPointerMask;                   ///< 마지막으로 ImGui 에 알린 실제 버튼 상태
-        uint32   _monitorGeneration;                 ///< `platformIO.Monitors` 를 읽은 때의 `GenericWindow::getMonitorGeneration`
-        uint64   _arrCursor[ImGuiMouseCursor_COUNT]; ///< 모양마다 만든 X 커서(0 이면 아직 없음). 이 연결의 자원이라 `shutdown` 이 놓는다
-        uint8    _bPointerRead : 1;                  ///< 포인터를 한 번이라도 읽었는지
+        int2     _lastPointer;                     ///< 마지막으로 ImGui 에 알린 실제 포인터 위치
+        uint32   _lastPointerMask;                 ///< 마지막으로 ImGui 에 알린 실제 버튼 상태
+        uint32   _monitorGeneration;               ///< `platformIO.Monitors` 를 읽은 때의 `GenericWindow::getMonitorGeneration`
+        uint64   _cursors[ImGuiMouseCursor_COUNT]; ///< 모양마다 만든 X 커서(0 이면 아직 없음). 이 연결의 자원이라 `shutdown` 이 놓는다
+        uint8    _bPointerRead : 1;                ///< 포인터를 한 번이라도 읽었는지
     };
 
     unique_ptr<IImGuiPlatformBackend> ImGuiLinuxPlatformBackendBase::createX11()

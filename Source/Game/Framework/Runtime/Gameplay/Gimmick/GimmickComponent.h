@@ -1,12 +1,12 @@
 /**
  * @file GimmickComponent.h
  * @brief 씬과 프리팹에 저장되는 기믹입니다. 노드와 배선 목록(PROPERTY)으로 `Gimmick` 을 만들고, 트리거 값을 오브젝트에서 읽고, 액추에이터를 오브젝트에 적용합니다.
- * @details 노드마다 대상 오브젝트(`_listNodeTarget`, 비어 있으면 이 컴포넌트의 소유자)를 핸들로 가리킨다. 저장된 참조는 이름이 아니라 id 이므로 씬과 프리팹을 로드할 때
+ * @details 노드마다 대상 오브젝트(`_nodeTargets`, 비어 있으면 이 컴포넌트의 소유자)를 핸들로 가리킨다. 저장된 참조는 이름이 아니라 id 이므로 씬과 프리팹을 로드할 때
  *          그 id 를 이번 실행의 오브젝트로 옮긴다. 로드(`onPostLoad`)에서 정의를 검증하고, 알 수 없는 종류, 노드, 포트, 매개변수는 오류로 남긴다. 오류가 있으면 회로는 돌지 않는다.
  *
  *          트리거 노드가 읽는 값은 다음과 같다. Volume 은 대상의 `GimmickTriggerComponent` 에 겹친 수, PressurePlate 는 겹친 무게, Damage 와 Interaction 은 쌓인 피해와 사용 횟수이다.
  *          Signal 은 신호이고, Laser 는 대상 위치에서 `direction`(대상 회전 적용) × `range` 광선이 막혔는지 여부(`ScenePhysicsRaycastQuery`)이며, Proximity 는 `tag` 를 가진 가장 가까운
- *          오브젝트까지의 거리이다(`planar` 이면 Z 를 뺀 2D 거리). 액추에이터는 다음과 같이 동작한다. Door, Elevator, Rotator 는 플레이 시작 시점의 로컬 자세(`_listRestPose`)에 값을 더한다.
+ *          오브젝트까지의 거리이다(`planar` 이면 Z 를 뺀 2D 거리). 액추에이터는 다음과 같이 동작한다. Door, Elevator, Rotator 는 플레이 시작 시점의 로컬 자세(`_restPoses`)에 값을 더한다.
  *          Mover 는 대상(없으면 소유자)의 `SplineComponent` 월드 곡선 위의 위치를 월드 위치로 쓴다. Light 는 `LightComponent` 의 세기를, Enable 은 오브젝트의 켜기와 끄기를 바꾼다.
  *          Spawner 는 프리팹을 스폰하고, Sound 는 `GameSound` 를 재생하며, Hazard 는 켜져 있는 동안 대상 트리거에 겹친 것들에게 피해를 준다(맞음 길과 그쪽 트리거의 Damage).
  *          Flag 는 씬의 열린 월드 플래그(`IGameFlagsOwner`, 판 상태)를 On 출력에 맞춘다(`GimmickFlagBinding` — 던전 · 순서 퍼즐과 같은 규칙).
@@ -192,10 +192,10 @@ namespace sw
         /** @brief 충격 트리거를 비우지 않고 읽는 `GimmickTriggerComponent` 함수입니다. */
         using ImpulsePeekFunction = GimmickTriggerImpulse ( GimmickTriggerComponent::* )() const;
 
-        /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸과 출력 포트 번호입니다. 칸 순서는 `BindingInfo::_arrParamName` 과 같다. */
+        /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸과 출력 포트 번호입니다. 칸 순서는 `BindingInfo::_paramNames` 과 같다. */
         struct BoundParams
         {
-            GimmickParamSlot _arrSlot[kMaxBoundParam]{};
+            GimmickParamSlot _slots[kMaxBoundParam]{};
             int32            _outputPort{ constant::invalid_index::kInt32 }; ///< `BindingInfo::_pOutput` 의 포트 번호(`Gimmick::resolveOutput`). 읽는 출력이 없으면 무효 값(음수)
         };
 
@@ -208,20 +208,20 @@ namespace sw
         };
 
         void resolveNodeBindings();
-        /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
+        /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_triggerReads` 에 적는다. */
         void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
         /**
-         * @brief 압력판 노드의 겹친 무게를 사본(`_listPlateWeight`)으로 받습니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
+         * @brief 압력판 노드의 겹친 무게를 사본(`_plateWeights`)으로 받습니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
          * @details 무게는 겹친 오브젝트(같은 그룹에서 틱할 수 있는 남)의 컴포넌트를 읽는다 — 틱의 스텝은 지난 틱 뒤의 사본을 쓴다.
          */
         void    refreshPlateWeights( const GameObjectManager& manager );
         float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, ImpulsePeekFunction pPeek, ImpulseAcknowledgeFunction pAcknowledge, bool bFirstStep );
         /**
          * @brief Spawner 노드 @p node 가 세워 지금 살아 있는 오브젝트 수입니다(`GimmickSpawnedComponent`). 노드의 maxAlive 가 이 수를 본다.
-         * @details 이번 틱의 앞 스텝이 켠 스폰(`_listPendingPulse`)도 센다 — 틱 뒤에야 서므로 빼면 한 틱의 여러 스텝이 상한을 넘겨 낸다.
+         * @details 이번 틱의 앞 스텝이 켠 스폰(`_pendingPulses`)도 센다 — 틱 뒤에야 서므로 빼면 한 틱의 여러 스텝이 상한을 넘겨 낸다.
          */
         int32 countLiveSpawns( const GameObjectManager& manager, int32 node ) const;
-        /** @brief 지금 스텝에 켜진 펄스 작동기를 `_listPendingPulse` 에 붙입니다. */
+        /** @brief 지금 스텝에 켜진 펄스 작동기를 `_pendingPulses` 에 붙입니다. */
         void recordPulse();
         /** @brief 지금 상태로 작동기를 바로 적용합니다(틱 밖 — 시작 · 복원 · `stepOnce`). */
         void applyActuators( GameObjectManager& manager );
@@ -247,25 +247,25 @@ namespace sw
         /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr 입니다. */
         static const BindingInfo* findBinding( const hashed_string& type );
         /**
-         * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
+         * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_boundParams` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
          * @details `rebuild` 가 회로를 만든 직후 부른다(핫 리로드 · 속성 변경도 `rebuild` 를 거친다). 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸 · 번호로만 읽으므로 오타가 기본값으로 바뀌지 않는다.
          */
         [[nodiscard]] bool      linkParams();
-        const GimmickParamSlot& getBoundParam( int32 node, uint32 index ) const { return _listBoundParam[static_cast<size_t>( node )]._arrSlot[index]; }
-        int32                   getBoundOutput( int32 node ) const { return _listBoundParam[static_cast<size_t>( node )]._outputPort; }
+        const GimmickParamSlot& getBoundParam( int32 node, uint32 index ) const { return _boundParams[static_cast<size_t>( node )]._slots[index]; }
+        int32                   getBoundOutput( int32 node ) const { return _boundParams[static_cast<size_t>( node )]._outputPort; }
 
     private:
         PROPERTY( Category = "Circuit", DisplayName = "Nodes" )
-        vector<GimmickNodeDesc> _listNode{};
+        vector<GimmickNodeDesc> _nodes{};
         PROPERTY( Category = "Circuit", DisplayName = "Node Targets", Tooltip = "Object each node reads or drives, by node index; empty is this object" )
-        vector<GameObjectHandle> _listNodeTarget{};
+        vector<GameObjectHandle> _nodeTargets{};
         PROPERTY( Category = "Circuit", DisplayName = "Wires" )
-        vector<GimmickWireDesc> _listWire{};
+        vector<GimmickWireDesc> _wires{};
         /** @brief 기믹 그래프 창의 주석 상자입니다(회로는 읽지 않는다 — `GraphCommentBox`). */
         PROPERTY( Category = "Circuit", HideInInspector, Tooltip = "Comment boxes of the gimmick graph editor; the circuit does not read them" )
-        vector<GraphCommentBox> _listComment{};
+        vector<GraphCommentBox> _comments{};
         PROPERTY( RuntimeState, Category = "Circuit", DisplayName = "Rest Poses", Tooltip = "Actuator rest poses captured at first play (runtime)" )
-        vector<GimmickRestPose> _listRestPose{};
+        vector<GimmickRestPose> _restPoses{};
         PROPERTY( RuntimeState, HideInInspector )
         GimmickState _state{};
         /** @brief 잡은 체크포인트입니다. 비어 있으면 잡은 것이 없다. 키 · 세이브 뒤의 `restoreCheckpoint` 가 기록과 같은 자리로 돌아가도록 상태에 싣는다. */
@@ -279,23 +279,23 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
-        vector<const BindingInfo*> _listBinding; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 줄이 없는 종류 · 묶지 못한 노드는 nullptr
+        vector<const BindingInfo*> _bindingList; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 줄이 없는 종류 · 묶지 못한 노드는 nullptr
         PROPERTY( Transient )
-        vector<BoundParams> _listBoundParam; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
+        vector<BoundParams> _boundParams; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
         PROPERTY( Transient )
-        vector<TagContainer> _listNodeTag; ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
+        vector<TagContainer> _nodeTags; ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
         PROPERTY( Transient )
-        vector<GameObject*> _listTagged; ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        vector<GameObject*> _taggedList; ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         PROPERTY( Transient )
-        vector<int32> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
+        vector<int32> _pulsePorts; ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
         PROPERTY( Transient )
-        vector<int32> _listPendingPulse; ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
+        vector<int32> _pendingPulses; ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
         PROPERTY( Transient )
-        vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
+        vector<TriggerRead> _triggerReads; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
         PROPERTY( Transient )
-        vector<float32> _listPlateWeight; ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
+        vector<float32> _plateWeights; ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
         PROPERTY( Transient )
-        vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
+        vector<GimmickFlagBinding> _flagBindings; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         PROPERTY( Transient )
         ValidationContext _issues;
         PROPERTY( Transient )

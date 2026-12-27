@@ -12,7 +12,7 @@ using namespace sw;
 
 /**
  * @brief [FrameRecorderRoleTexelTest] 원본 역할에 건 첨부는 (1/w, 1/h, w, h) 를 받고, 다른 역할 칸 · 크기를 모르는 첨부는 받지 않는다.
- * @details `_listInputRole` 로 원본에 건 BloomBright 는 원본 역할 이름으로 걸리므로 첫 단언과 같은 값을 받는다.
+ * @details `_inputRoles` 로 원본에 건 BloomBright 는 원본 역할 이름으로 걸리므로 첫 단언과 같은 값을 받는다.
  *          변이: BloomBright 칸에도 값을 내면 둘째 단언이, 크기 0 을 거르지 않으면 셋째 단언이 진다.
  */
 SW_TEST_CASE( FrameRecorderRoleTexelTest, OnlySourceRoleGetsTexel )

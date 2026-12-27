@@ -84,7 +84,7 @@ namespace sw::editor
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "MirrorNames" );
-        for ( const MirrorTokenPair& pair : _listPair )
+        for ( const MirrorTokenPair& pair : _pairs )
         {
             XMLFields::writeProperties( root.appendChild( "Pair" ), pair );
         }
@@ -96,13 +96,13 @@ namespace sw::editor
         const bool bEitherEmpty = first.empty() || second.empty();
         if ( bEitherEmpty || first == second )
             return false;
-        _listPair.push_back( MirrorTokenPair{ string( first ), string( second ) } );
+        _pairs.push_back( MirrorTokenPair{ string( first ), string( second ) } );
         return true;
     }
 
     bool MirrorNameRules::tryGetMirrorName( string_view name, string& outMirrorName ) const
     {
-        for ( const MirrorTokenPair& pair : _listPair )
+        for ( const MirrorTokenPair& pair : _pairs )
         {
             if ( MirrorNameRulesInternal::replaceToken( name, pair._first, pair._second, outMirrorName ) )
                 return true;

@@ -1,10 +1,10 @@
 /**
  * @file InstancedMeshComponent.h
  * @brief 같은 메시 · 머티리얼의 인스턴스 여럿을 한 배치로 그리는 씬 컴포넌트입니다(언리얼 `UInstancedStaticMeshComponent` 자리).
- * @details 인스턴스 자리는 이 컴포넌트에 상대적인 TRS 목록이다(`_listInstance`). 배치는 `MeshInstanceBatch` 하나이고 `PrimitiveRegistry` 에 등록되어 메시 컴포넌트와 같은 길로 모인다.
+ * @details 인스턴스 자리는 이 컴포넌트에 상대적인 TRS 목록이다(`_instances`). 배치는 `MeshInstanceBatch` 하나이고 `PrimitiveRegistry` 에 등록되어 메시 컴포넌트와 같은 길로 모인다.
  *          쿠커가 Packed Level 을 구울 때 씬 인스턴스의 정적 메시 씬 오브젝트를 이 컴포넌트로 묶는다(`SceneCooker::packStaticMeshes`) — 에디터는 원본 씬 오브젝트를 편집한다.
  *          그리기만 묶는다: 충돌 · 상호작용이 필요한 씬 오브젝트(다른 컴포넌트를 가진 것)는 묶이지 않는다.
- *          셀 나누기의 HLOD 대리(`SceneCellSplitter`)는 드물게 놓인 정적 메시를 머티리얼마다 부품(`_listPart`)으로 적는다. 부품이 있으면 `_meshID` 대신 부품들의 가장 낮은 LOD 를
+ *          셀 나누기의 HLOD 대리(`SceneCellSplitter`)는 드물게 놓인 정적 메시를 머티리얼마다 부품(`_parts`)으로 적는다. 부품이 있으면 `_meshID` 대신 부품들의 가장 낮은 LOD 를
  *          합친 메시 하나를 그린다(언리얼 HLOD 레이어 `MeshMerge` · 유니티 `StaticBatchingUtility.Combine`). 쿠킹본은 쿠커가 같은 부품을 메시 파일 하나로 굽고 부품 칸을 지워
  *          그 구간을 그리게 바꾼다(`SceneHLODMeshCooker`). 부품 칸은 쿠킹 쪽만 쓴다(소스 씬에서는 비어 있다).
  */
@@ -91,13 +91,13 @@ namespace sw
         void onWorldTransformUpdated() override;
 
         /** @brief 메시 · 머티리얼 · 구간 · 인스턴스를 한 번에 정합니다(쿠커가 묶을 때). 등록되어 있으면 배치를 다시 짓습니다. */
-        void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> listInstance );
+        void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> instances );
         /** @brief 인스턴스 자리만 바꿉니다(매 프레임 흐르는 체인). 개수가 같으면 배치를 두고 항목 행렬만 다시 쓰고, 다르면 다시 짓습니다(유니티 `RenderMeshInstanced` 자리). */
-        void moveInstances( vector<InstancedMeshTransform> listInstance );
+        void moveInstances( vector<InstancedMeshTransform> instances );
         /** @brief 인스턴스 모두의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 편집하면 배치를 다시 짓는다(`onPropertyChanged`). */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 인스턴스 목록입니다. */
-        const vector<InstancedMeshTransform>& getInstances() const { return _listInstance; }
+        const vector<InstancedMeshTransform>& getInstances() const { return _instances; }
         /** @brief 저장되는 메시 id 입니다(내장 도형 이름 또는 `.mesh` 경로). */
         const string& getMeshID() const { return _meshID.path(); }
         /** @brief 저장되는 머티리얼 경로입니다(비면 씬 기본). */
@@ -105,19 +105,19 @@ namespace sw
         /** @brief 그릴 메시 구간입니다(비면 메시 전체). */
         hashed_string getSectionName() const { return _sectionName; }
         /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */
-        const vector<HLODMeshPart>& getParts() const { return _listPart; }
+        const vector<HLODMeshPart>& getParts() const { return _parts; }
         /** @brief 부품을 합친 메시를 그리는 HLOD 대리이면 true 입니다. */
-        bool isMerged() const { return _listPart.empty() == false; }
+        bool isMerged() const { return _parts.empty() == false; }
         /**
-         * @brief 부품 @p part 의 메시 @p mesh 가운데 가장 낮은 LOD(구간이 있으면 그 구간)를 부품 자리로 옮겨 @p inoutListVertex · @p inoutListIndex 끝에 더합니다.
+         * @brief 부품 @p part 의 메시 @p mesh 가운데 가장 낮은 LOD(구간이 있으면 그 구간)를 부품 자리로 옮겨 @p inoutVertices · @p inoutIndices 끝에 더합니다.
          * @details 거울 스케일(행렬식이 음수)은 감김을 뒤집는다. 탄젠트는 채우지 않는다 — 합친 메시를 세울 때 다시 구한다(`Mesh::setGeometry`).
          * @return 구간 이름이 메시에 없거나 CPU 정점이 없으면 false 이고 더하지 않습니다.
          */
-        [[nodiscard]] static bool appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex );
+        [[nodiscard]] static bool appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutVertices, vector<uint32>& inoutIndices );
 
         /** @brief 모든 인스턴스를 덮는 월드 상자입니다(메시를 그 자리에서 읽어 잰다). */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
-        void collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const override;
+        void collectDrawnTransforms( vector<float4x4>& inoutWorlds ) const override;
 
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
         [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
@@ -154,18 +154,18 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Section", Tooltip = "Mesh section to draw; empty draws the whole mesh" )
         hashed_string _sectionName{};
         PROPERTY( Category = "Rendering", DisplayName = "Instances", Tooltip = "Placement of each copy relative to this component" )
-        vector<InstancedMeshTransform> _listInstance{};
+        vector<InstancedMeshTransform> _instances{};
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags{};
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Merged Parts", Tooltip = "Meshes merged into the one this component draws (written by the scene cell split, empty in source scenes)" )
-        vector<HLODMeshPart> _listPart{};
+        vector<HLODMeshPart> _parts{};
 
         MaterialCache::Handle _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         PROPERTY( Transient )
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)
         PROPERTY( Transient )
-        vector<MeshHandle> _listPartLoad;       ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
+        vector<MeshHandle> _partLoads;          ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
         PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
     };
 } // namespace sw

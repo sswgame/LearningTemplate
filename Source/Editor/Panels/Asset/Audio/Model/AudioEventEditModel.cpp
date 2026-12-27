@@ -91,7 +91,7 @@ namespace sw::editor
             return false;
         _library = std::move( restored );
         if ( _library.findEvent( _eventName ) == nullptr )
-            _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
+            _eventName = _library._events.empty() ? hashed_string{} : _library._events.front()._name;
         return true;
     }
 
@@ -142,7 +142,7 @@ namespace sw::editor
             { return _library.findEvent( candidate ) != nullptr; } );
             AudioEventDef       copy    = *pSource; // 넣기 전에 복사한다 — 넣으면 목록이 다시 잡혀 pSource 가 무효가 될 수 있다
             copy._name                  = newName;
-            _library._listEvent.push_back( std::move( copy ) );
+            _library._events.push_back( std::move( copy ) );
             _eventName = newName;
         }
         getEditRecorder().notifyEdited( "Duplicate Audio Event" );
@@ -152,36 +152,36 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Delete Audio Event", [this]
         {
-            vector<AudioEventDef>& listEvent = _library._listEvent;
-            if ( VectorUtil::removeSingleBy<&AudioEventDef::_name>( listEvent, _eventName ) == 0 )
+            vector<AudioEventDef>& events = _library._events;
+            if ( VectorUtil::removeSingleBy<&AudioEventDef::_name>( events, _eventName ) == 0 )
                 return false;
-            _eventName = listEvent.empty() ? hashed_string{} : listEvent.front()._name;
+            _eventName = events.empty() ? hashed_string{} : events.front()._name;
             return true;
         } );
     }
 
-    void AudioEventEditModel::filterEventNames( const vector<hashed_string>& listName, string_view filter, vector<hashed_string>& outListName )
+    void AudioEventEditModel::filterEventNames( const vector<hashed_string>& names, string_view filter, vector<hashed_string>& outNames )
     {
-        outListName.clear();
-        const EditorListFilter listFilter{ filter };
-        for ( const hashed_string& name : listName )
+        outNames.clear();
+        const EditorListFilter filters{ filter };
+        for ( const hashed_string& name : names )
         {
-            if ( listFilter.matches( name.view() ) )
-                outListName.push_back( name );
+            if ( filters.matches( name.view() ) )
+                outNames.push_back( name );
         }
-        VectorUtil::sort( outListName, HashedStringLexicalLess{} );
+        VectorUtil::sort( outNames, HashedStringLexicalLess{} );
     }
 
-    void AudioEventEditModel::makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outListRow )
+    void AudioEventEditModel::makeEventFieldRows( const AudioEventDef& eventDesc, const AudioAttenuationDef& attenuation, vector<AudioEventFieldRow>& outRows )
     {
         using Internal = AudioEventEditModelInternal;
-        outListRow.clear();
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldBus" ), string{ eventDesc._bus.c_str() } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVolume" ), Internal::formatRange( eventDesc._volumeDbMin, eventDesc._volumeDbMax, "dB" ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPitch" ), Internal::formatRange( eventDesc._pitchMin, eventDesc._pitchMax, "st" ) } );
+        outRows.clear();
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldBus" ), string{ eventDesc._bus.c_str() } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVolume" ), Internal::formatRange( eventDesc._volumeDbMin, eventDesc._volumeDbMax, "dB" ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPitch" ), Internal::formatRange( eventDesc._pitchMin, eventDesc._pitchMax, "st" ) } );
         if ( eventDesc._attenuation.empty() )
         {
-            outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), string{ "2D" } } );
+            outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), string{ "2D" } } );
         }
         else
         {
@@ -189,31 +189,31 @@ namespace sw::editor
             radius += " (";
             radius += eventDesc._attenuation.c_str();
             radius += ")";
-            outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), radius } );
+            outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), radius } );
         }
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ getEnumName( eventDesc._container ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldClipCount" ), to_string( static_cast<uint32>( eventDesc._listClip.size() ) ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldMaxInstances" ),
-                                                  eventDesc._maxInstances == 0 ? string{ "-" } : to_string( eventDesc._maxInstances ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ getEnumName( eventDesc._steal ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ getEnumName( eventDesc._virtual ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldown.toSecondsFloat32(), eventDesc._cooldown.toSecondsFloat32(), "s" ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
-                                                  Internal::formatFade( eventDesc._fadeIn, eventDesc._fadeOut ) } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ getEnumName( eventDesc._loopMode ) } } );
-        outListRow.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._listParameterMap.size() ) ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ getEnumName( eventDesc._container ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldClipCount" ), to_string( static_cast<uint32>( eventDesc._clips.size() ) ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldMaxInstances" ),
+                                               eventDesc._maxInstances == 0 ? string{ "-" } : to_string( eventDesc._maxInstances ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ getEnumName( eventDesc._steal ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ getEnumName( eventDesc._virtual ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldown.toSecondsFloat32(), eventDesc._cooldown.toSecondsFloat32(), "s" ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
+                                               Internal::formatFade( eventDesc._fadeIn, eventDesc._fadeOut ) } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ getEnumName( eventDesc._loopMode ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._parameterMaps.size() ) ) } );
     }
 
-    void AudioEventEditModel::makeInstanceRows( const vector<AudioInstanceStatus>& listStatus, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outListRow )
+    void AudioEventEditModel::makeInstanceRows( const vector<AudioInstanceStatus>& statuses, const hashed_string& eventFilter, vector<AudioInstanceStatus>& outRows )
     {
-        outListRow.clear();
-        for ( const AudioInstanceStatus& status : listStatus )
+        outRows.clear();
+        for ( const AudioInstanceStatus& status : statuses )
         {
             if ( eventFilter.empty() || status._event == eventFilter )
-                outListRow.push_back( status );
+                outRows.push_back( status );
         }
-        VectorUtil::sort( outListRow, []( const AudioInstanceStatus& lhs, const AudioInstanceStatus& rhs )
+        VectorUtil::sort( outRows, []( const AudioInstanceStatus& lhs, const AudioInstanceStatus& rhs )
         {
             const bool bLhsOpen = lhs._remainingSeconds < 0.0f;
             const bool bRhsOpen = rhs._remainingSeconds < 0.0f;
@@ -273,7 +273,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AudioEventEditModel::collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outListName )
+    bool AudioEventEditModel::collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outNames )
     {
         AudioEngine& engine   = getAudioSubsystem().getEngine();
         const bool   bChanged = inoutEngineKey != &engine || inoutGeneration != engine.getEventLibraryGeneration();
@@ -281,13 +281,13 @@ namespace sw::editor
             return false;
         inoutEngineKey  = &engine;
         inoutGeneration = engine.getEventLibraryGeneration();
-        engine.collectEventNames( outListName );
+        engine.collectEventNames( outNames );
         return true;
     }
 
-    void AudioEventEditModel::collectInstanceStatuses( vector<AudioInstanceStatus>& outListStatus )
+    void AudioEventEditModel::collectInstanceStatuses( vector<AudioInstanceStatus>& outStatuses )
     {
-        getAudioSubsystem().getEngine().getInstanceStatuses( outListStatus );
+        getAudioSubsystem().getEngine().getInstanceStatuses( outStatuses );
     }
 
     bool AudioEventEditModel::findEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation )

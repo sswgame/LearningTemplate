@@ -29,10 +29,10 @@ namespace sw
                     outValue.setText( "no active scene to hash" );
                     return false;
                 }
-                vector<GameObjectHash> listObject;
-                GameObjectHash::collectObjects( DevSceneIterationAccess::getKey(), *query._pManager, listObject );
+                vector<GameObjectHash> objects;
+                GameObjectHash::collectObjects( DevSceneIterationAccess::getKey(), *query._pManager, objects );
                 string report;
-                GameObjectHash::writeObjectReport( listObject, report );
+                GameObjectHash::writeObjectReport( objects, report );
                 outValue.setText( report );
                 return true;
             }

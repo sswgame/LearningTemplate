@@ -144,7 +144,7 @@ namespace sw
         /** @brief 지금 누가 쥔 에셋 수입니다. */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 경로 · 객체 크기 · 쥔 쪽 수 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outEntries ) const override;
         /** @brief 표를 비웁니다. 쥔 쪽의 에셋은 그대로이고, 다음 요청은 파일을 새로 읽습니다. 쥐어 둔 값(`acquireRetained`)도 놓습니다. */
         void clear() override;
         /** @brief 쥐어 둔 값(`acquireRetained`)을 모두 놓습니다 — 낡았을 수 있다(다시 읽기 · 도메인 떼기 · 합성 문맥이 바뀜). 쥔 쪽이 있는 값은 그대로 찾힙니다. */

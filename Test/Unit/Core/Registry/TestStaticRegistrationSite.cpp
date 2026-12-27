@@ -76,17 +76,17 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateAutoRegisterChild )
     const source_location secondSite = source_location::current();
     const StaticAutoRegister<const DuplicateTestItem*> firstAutoRegister{ &first, &DuplicateProbeRegistry::subscribe, firstSite };
     const StaticAutoRegister<const DuplicateTestItem*> secondAutoRegister{ &second, &DuplicateProbeRegistry::subscribe, secondSite };
-    const vector<string> listRejected = RegistrationListBase::collectRejectedStaticRegistrations();
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listRejected.size() ) );
+    const vector<string> rejectedList = RegistrationListBase::collectRejectedStaticRegistrations();
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( rejectedList.size() ) );
     SW_EXPECT_TRUE( DuplicateProbeRegistry::getList().findByName( "probe" ) == &first ); // 먼저 것을 둔다
     for ( const source_location& site : { firstSite, secondSite } )
     {
         StringBuilder<constant::buffer::kMax256> siteText;
         siteText.appendFormat( "%#(%#)", site.file_name(), site.line() );
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( listRejected.front(), siteText.view() ), listRejected.front() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( rejectedList.front(), siteText.view() ), rejectedList.front() );
     }
     StringBuilder<constant::buffer::kMax512> output;
-    output.appendFormat( "SW_REJECTED:%#\n", listRejected.front() );
+    output.appendFormat( "SW_REJECTED:%#\n", rejectedList.front() );
     SW_EXPECT_TRUE( Process::writeStandardOutput( output.view() ) );
 }
 

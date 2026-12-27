@@ -1,10 +1,10 @@
 <AssetMeta _guid="b03076d39fdb47b3a29dc20ed05f0aed" _source="sand_01_arm_2k.jpg">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource"
 		                     _value="&quot;&quot;sand_01_nor_gl_2k.jpg&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="6f918da67aa042f384bc994c1ceef918" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

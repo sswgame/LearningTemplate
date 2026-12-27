@@ -99,7 +99,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
     manager.mergePendingAdds();
 
     sw::RenderFrameStats stats;
-    stats._listPass = {
+    stats._passList = {
         sw::RenderPassStats{"ShadowAtlas",  4, 40},
         sw::RenderPassStats{  "CSMShadow",  6, 60},
         sw::RenderPassStats{    "GBuffer", 10, 90}
@@ -130,9 +130,9 @@ SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
     emitter._lifetimeMax  = sw::Duration::fromSeconds( 5.0 );
     sw::test::VFXTestCurve::setOverLife( emitter, sw::test::VFXTestCurve::make( 1.0f ) );
     sw::shared_ptr<sw::VFXEffectDef> pEffect = sw::make_shared<sw::VFXEffectDef>();
-    pEffect->_listEmitter.push_back( emitter );            // GPU 가 되는 방출기
+    pEffect->_emitters.push_back( emitter );            // GPU 가 되는 방출기
     emitter._collision._mode = sw::VFXCollisionMode::Kill; // 물리 선분 충돌은 CPU 전용
-    pEffect->_listEmitter.push_back( emitter );
+    pEffect->_emitters.push_back( emitter );
 
     sw::GameObjectManager manager;
     sw::GameObject* const pObject = manager.createGameObject( sw::hashed_string( "Effect" ) );
@@ -162,7 +162,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, NetworkLines )
     report._connectionCount        = 2;
     report._sentBytesPerSecond     = 2048.0f;
     report._receivedBytesPerSecond = 512.0f;
-    report._listReplicaEntry       = {
+    report._replicaEntries       = {
         sw::NetStatsReplicaEntry{"bullets", 3, 400}
     };
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
@@ -201,12 +201,12 @@ SW_TEST_CASE( DebugSceneStatLinesTest, AudioLines )
 SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
 {
     sw::FrameProfilerSubsystem                profiler;
-    const sw::vector<sw::DebugSceneTypeCount> listType{
+    const sw::vector<sw::DebugSceneTypeCount> types{
         sw::DebugSceneTypeCount{sw::hashed_string( "FastType" ), 1, 1},
         sw::DebugSceneTypeCount{sw::hashed_string( "SlowType" ), 5, 4}
     };
     sw::DebugHUDSectionWriter writer{ sw::SceneIterationTestAccess::getKey() };
-    sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 2 );
+    sw::DebugSceneStatLines::writeTickCost( writer, profiler, types, 2 );
     SW_EXPECT_EQUAL( sw::string( "off (profile.trace on)" ), readValue( writer, "profiler" ) );
 
     profiler.enableForProcess();
@@ -216,7 +216,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
     profiler.endFrame();
 
     writer.reset();
-    sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 1 );
+    sw::DebugSceneStatLines::writeTickCost( writer, profiler, types, 1 );
     SW_EXPECT_EQUAL( sw::string( "3" ), readValue( writer, "spawned last frame" ) );
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "destroyed last frame" ) );
     SW_EXPECT_EQUAL( sw::string( "2.000 ms (4)" ), readValue( writer, "tick SlowType" ) );
@@ -224,7 +224,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, TickCostLines )
 
     writer.reset();
     writer.showAllLines();
-    sw::DebugSceneStatLines::writeTickCost( writer, profiler, listType, 1 );
+    sw::DebugSceneStatLines::writeTickCost( writer, profiler, types, 1 );
     SW_EXPECT_EQUAL( sw::string( "0.500 ms (1)" ), readValue( writer, "tick FastType" ) );
 }
 
@@ -266,20 +266,20 @@ SW_TEST_CASE( DebugSceneStatLinesTest, PhysicsLines )
 /** @brief [DebugSceneStatLinesTest] 레벨마다 드로우는 서로 다른 배치 키의 수, 삼각형은 합 */
 SW_TEST_CASE( DebugSceneStatLinesTest, LevelDrawCostGroupsByBatchKey )
 {
-    const sw::vector<sw::SceneDrawRecord> listDraw{
+    const sw::vector<sw::SceneDrawRecord> draws{
         sw::SceneDrawRecord{1, 7, 12},
         sw::SceneDrawRecord{2, 7, 12},
         sw::SceneDrawRecord{3, 9,  2},
         sw::SceneDrawRecord{4, 7, 12}
     };
-    const sw::vector<uint32>           listLevel{ 0, 0, 0, 1 };
-    sw::vector<sw::DebugLevelDrawCost> listCost;
-    sw::DebugSceneStatLines::collectLevelDrawCosts( listDraw, listLevel, 3, listCost );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listCost.size() );
-    SW_EXPECT_EQUAL( 2u, listCost[0]._drawCount );
-    SW_EXPECT_EQUAL( uint64{ 26 }, listCost[0]._triangleCount );
-    SW_EXPECT_EQUAL( 1u, listCost[1]._drawCount );
-    SW_EXPECT_EQUAL( 0u, listCost[2]._drawCount );
+    const sw::vector<uint32>           levels{ 0, 0, 0, 1 };
+    sw::vector<sw::DebugLevelDrawCost> costs;
+    sw::DebugSceneStatLines::collectLevelDrawCosts( draws, levels, 3, costs );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, costs.size() );
+    SW_EXPECT_EQUAL( 2u, costs[0]._drawCount );
+    SW_EXPECT_EQUAL( uint64{ 26 }, costs[0]._triangleCount );
+    SW_EXPECT_EQUAL( 1u, costs[1]._drawCount );
+    SW_EXPECT_EQUAL( 0u, costs[2]._drawCount );
 }
 
 /** @brief [DebugSceneStatLinesTest] 같은 메시 · 머티리얼은 한 드로우로, 다른 머티리얼은 따로 세고 숨긴 메시는 뺀다 */

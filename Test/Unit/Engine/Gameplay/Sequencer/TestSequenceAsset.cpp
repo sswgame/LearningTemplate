@@ -54,25 +54,25 @@ SW_TEST_CASE( SequencerTest, KeyTrackSetKeyReplacesAndRemovesAcrossChannels )
     SequenceKeyTrack track{};
     track._type = SequenceTrackType::Transform;
     track.fitChannelsToType();
-    SW_REQUIRE_EQUAL( size_t( kSequenceTransformChannelCount ), track._listChannel.size() );
+    SW_REQUIRE_EQUAL( size_t( kSequenceTransformChannelCount ), track._channelList.size() );
 
-    float32 arrValue[kSequenceTransformChannelCount] = { 1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f };
-    SW_EXPECT_TRUE( track.setKey( 10.0f, arrValue ) );
-    arrValue[0] = 5.0f;
-    SW_EXPECT_TRUE( track.setKey( 10.2f, arrValue ) ); // 반 프레임 안 — 같은 키
+    float32 values[kSequenceTransformChannelCount] = { 1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f };
+    SW_EXPECT_TRUE( track.setKey( 10.0f, values ) );
+    values[0] = 5.0f;
+    SW_EXPECT_TRUE( track.setKey( 10.2f, values ) ); // 반 프레임 안 — 같은 키
     (void)track.setChannelKey( 1, 30.0f, 7.0f );                     // 채널 하나에만
 
-    SW_EXPECT_EQUAL( size_t( 1 ), track._listChannel[0]._listKey.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), track._channelList[0]._keys.size() );
     SW_EXPECT_NEAR( 5.0f, track.evaluateChannel( 0, 10.0f ).value(), 0.0001f );
-    vector<float32> listFrame;
-    track.collectKeyFrames( listFrame );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listFrame.size() );
+    vector<float32> frames;
+    track.collectKeyFrames( frames );
+    SW_REQUIRE_EQUAL( size_t( 2 ), frames.size() );
     SW_EXPECT_TRUE( track.hasKeyAt( 30.0f ) );
     SW_EXPECT_TRUE( track.findChannelKey( 0, 30.0f ).has_value() == false );
 
     SW_EXPECT_TRUE( track.removeKeysAt( 10.0f ) );
-    SW_EXPECT_TRUE( track._listChannel[0]._listKey.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), track._listChannel[1]._listKey.size() );
+    SW_EXPECT_TRUE( track._channelList[0]._keys.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), track._channelList[1]._keys.size() );
     SW_EXPECT_FALSE( track.removeKeysAt( 10.0f ) );
 }
 
@@ -84,11 +84,11 @@ SW_TEST_CASE( SequencerTest, SetKeyRefusesAValueCountOtherThanTheChannelCount )
     SequenceKeyTrack track{};
     track._type = SequenceTrackType::CameraLens;
     track.fitChannelsToType();
-    const float32 arrValue[kSequenceTransformChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    SW_EXPECT_FALSE( track.setKey( 10.0f, span<const float32>( arrValue, 2 ) ) );
-    SW_EXPECT_FALSE( track.setKey( 10.0f, arrValue ) ); // 아홉 칸 — 렌즈는 다섯 채널
+    const float32 values[kSequenceTransformChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    SW_EXPECT_FALSE( track.setKey( 10.0f, span<const float32>( values, 2 ) ) );
+    SW_EXPECT_FALSE( track.setKey( 10.0f, values ) ); // 아홉 칸 — 렌즈는 다섯 채널
     SW_EXPECT_FALSE( track.hasKeyAt( 10.0f ) );
-    SW_EXPECT_TRUE( track.setKey( 10.0f, span<const float32>( arrValue, kSequenceLensChannelCount ) ) );
+    SW_EXPECT_TRUE( track.setKey( 10.0f, span<const float32>( values, kSequenceLensChannelCount ) ) );
     SW_EXPECT_TRUE( track.findChannelKey( 4, 10.0f ).has_value() );
 }
 
@@ -100,16 +100,16 @@ SW_TEST_CASE( SequencerTest, MoveKeysCarriesEveryChannel )
     SequenceKeyTrack track{};
     track._type = SequenceTrackType::CameraLens;
     track.fitChannelsToType();
-    SW_REQUIRE_EQUAL( size_t( kSequenceLensChannelCount ), track._listChannel.size() );
-    const float32 arrValue[kSequenceLensChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f };
-    SW_EXPECT_TRUE( track.setKey( 10.0f, arrValue ) );
+    SW_REQUIRE_EQUAL( size_t( kSequenceLensChannelCount ), track._channelList.size() );
+    const float32 values[kSequenceLensChannelCount] = { 0.8f, 5.0f, 2.8f, 0.0f, 0.0f };
+    SW_EXPECT_TRUE( track.setKey( 10.0f, values ) );
     (void)track.setChannelKey( 1, 20.0f, 9.0f );
 
     SW_EXPECT_TRUE( track.moveKeysAt( 10.0f, 20.0f ) );
     SW_EXPECT_FALSE( track.hasKeyAt( 10.0f ) );
     SW_EXPECT_NEAR( 5.0f, track.evaluateChannel( 1, 20.0f ).value(), 1e-4f ); // 놓은 자리의 9 를 덮었다
     SW_EXPECT_NEAR( 2.8f, track.evaluateChannel( 2, 20.0f ).value(), 1e-4f );
-    SW_EXPECT_EQUAL( size_t( 1 ), track._listChannel[1]._listKey.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), track._channelList[1]._keys.size() );
     SW_EXPECT_FALSE( track.moveKeysAt( 33.0f, 40.0f ) );
     SW_EXPECT_TRUE( string( track.getChannelName( 2 ) ) == "Aperture" );
 }
@@ -126,10 +126,10 @@ SW_TEST_CASE( SequencerTest, FailedParseKeepsThePreviousSequence )
     asset._frameMin = 5;
     asset._frameMax = 30;
     asset._note     = "previous sequence";
-    asset._listItem.push_back( SequenceTrackItem{} );
+    asset._itemList.push_back( SequenceTrackItem{} );
 
     SW_EXPECT_FALSE( asset.loadFromDetachedText( "<SequenceAsset _frameMin=\"0\" this is not xml" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), asset._listItem.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), asset._itemList.size() );
     SW_EXPECT_EQUAL( string( "previous sequence" ), asset._note );
     SW_EXPECT_EQUAL( 5, asset._frameMin );
     SW_EXPECT_EQUAL( 30, asset._frameMax );
@@ -147,9 +147,9 @@ SW_TEST_CASE( SequencerTest, OutOfRangeFrameNumbersAreRejected )
     SequenceAsset asset;
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="2147483647" _frameMax="0" _whenFinished="RestoreState" />)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Wide" _start="2147483647" _end="-2147483648" _type="Event" /></_listItem></SequenceAsset>)" ) );
+        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_itemList><SequenceTrackItem _name="Wide" _start="2147483647" _end="-2147483648" _type="Event" /></_itemList></SequenceAsset>)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="10" _frameMax="10" _whenFinished="RestoreState" />)" ) );
-    SW_EXPECT_TRUE( asset._listItem.empty() );
+    SW_EXPECT_TRUE( asset._itemList.empty() );
     SW_EXPECT_EQUAL( 0, asset._frameMin );
     SW_EXPECT_EQUAL( 100, asset._frameMax );
 }
@@ -177,21 +177,21 @@ SW_TEST_CASE( SequencerTest, ItemSpansMustBeOrderedInsideAndFitTheirEase )
     SW_EXPECT_LOG( "Sequence.ItemEaseTooLong" );
     const auto makeXML = []( const utf8* pItemAttributes )
     {
-        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Cue" _type="Event" )";
+        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_itemList><SequenceTrackItem _name="Cue" _type="Event" )";
         xml += pItemAttributes;
-        xml += " /></_listItem></SequenceAsset>";
+        xml += " /></_itemList></SequenceAsset>";
         return xml;
     };
     SequenceAsset asset;
     SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="20" _end="10")" ) ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="90" _end="120")" ) ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( makeXML( R"(_start="10" _end="20" _easeInFrames="11")" ) ) );
-    SW_EXPECT_TRUE( asset._listItem.empty() );
+    SW_EXPECT_TRUE( asset._itemList.empty() );
     SW_EXPECT_TRUE( asset.loadFromDetachedText( makeXML( R"(_start="10" _end="20" _easeInFrames="8" _easeOutFrames="8")" ) ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), asset._listItem.size() );
-    SW_EXPECT_EQUAL( 11, asset._listItem[0].getFrameCount() );
-    SW_EXPECT_TRUE( asset._listItem[0].containsFrame( 20 ) );
-    SW_EXPECT_FALSE( asset._listItem[0].containsFrame( 21 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), asset._itemList.size() );
+    SW_EXPECT_EQUAL( 11, asset._itemList[0].getFrameCount() );
+    SW_EXPECT_TRUE( asset._itemList[0].containsFrame( 20 ) );
+    SW_EXPECT_FALSE( asset._itemList[0].containsFrame( 21 ) );
 }
 
 /**
@@ -200,15 +200,15 @@ SW_TEST_CASE( SequencerTest, ItemSpansMustBeOrderedInsideAndFitTheirEase )
 SW_TEST_CASE( SequencerTest, EntryCountsAreCapped )
 {
     SW_EXPECT_LOG( "Sequence.TooManyEntries" );
-    string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_listItem>)";
+    string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _whenFinished="RestoreState"><_itemList>)";
     for ( uint32 itemIndex = 0; itemIndex <= kSequenceMaxItems; ++itemIndex )
     {
         xml += R"(<SequenceTrackItem _name="Cue" _type="Event" _start="1" _end="2" />)";
     }
-    xml += "</_listItem></SequenceAsset>";
+    xml += "</_itemList></SequenceAsset>";
     SequenceAsset asset;
     SW_EXPECT_FALSE( asset.loadFromDetachedText( xml ) );
-    SW_EXPECT_TRUE( asset._listItem.empty() );
+    SW_EXPECT_TRUE( asset._itemList.empty() );
 }
 
 /**
@@ -219,11 +219,11 @@ SW_TEST_CASE( SequencerTest, LensFieldOfViewKeysMustBeInTheCameraRange )
     SW_EXPECT_LOG( "Sequence.LensFieldOfViewRange" );
     const auto makeXML = []( const utf8* pFieldOfView )
     {
-        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _nextBindingID="2" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="Cam" /></_listBinding>)"
-                     R"(<_listTrack><SequenceKeyTrack _name="Lens" _binding="1" _type="CameraLens"><_listChannel><FloatCurve><_listKey><FloatCurveKey _time="0" _value=")";
+        string xml = R"(<SequenceAsset _frameMin="0" _frameMax="100" _nextBindingID="2" _whenFinished="RestoreState"><_bindingList><SequenceBinding _id="1" _name="Cam" /></_bindingList>)"
+                     R"(<_tracks><SequenceKeyTrack _name="Lens" _binding="1" _type="CameraLens"><_channelList><FloatCurve><_keys><FloatCurveKey _time="0" _value=")";
         xml += pFieldOfView;
-        xml += R"(" /></_listKey></FloatCurve><FloatCurve><_listKey /></FloatCurve><FloatCurve><_listKey /></FloatCurve><FloatCurve><_listKey /></FloatCurve>)"
-               R"(<FloatCurve><_listKey /></FloatCurve></_listChannel></SequenceKeyTrack></_listTrack></SequenceAsset>)";
+        xml += R"(" /></_keys></FloatCurve><FloatCurve><_keys /></FloatCurve><FloatCurve><_keys /></FloatCurve><FloatCurve><_keys /></FloatCurve>)"
+               R"(<FloatCurve><_keys /></FloatCurve></_channelList></SequenceKeyTrack></_tracks></SequenceAsset>)";
         return xml;
     };
     SequenceAsset asset;
@@ -294,29 +294,29 @@ SW_TEST_CASE( SequencerTest, BindingIdsAreCheckedOnRead )
 {
     SequenceAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="Hero" /><SequenceBinding _id="2" _name="Cam" /></_listBinding><_listItem><SequenceTrackItem _name="Show" _binding="1" _type="Clip" /><SequenceTrackItem _name="Cut" _binding="2" _type="CameraCut" /></_listItem></SequenceAsset>)" ) );
+        R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_bindingList><SequenceBinding _id="1" _name="Hero" /><SequenceBinding _id="2" _name="Cam" /></_bindingList><_itemList><SequenceTrackItem _name="Show" _binding="1" _type="Clip" /><SequenceTrackItem _name="Cut" _binding="2" _type="CameraCut" /></_itemList></SequenceAsset>)" ) );
     SW_EXPECT_TRUE( asset.findBinding( 2 ) != nullptr );
     SW_EXPECT_EQUAL( 1u, asset.countBindingUses( 1 ) );
     SW_EXPECT_EQUAL( 3u, asset.addBinding( "New" ) ); // 다음 id 는 다시 쓰지 않는다
     SW_EXPECT_EQUAL( 4u, asset._nextBindingID );
     const string written = asset.toXML();
     SW_EXPECT_TRUE( asset.loadFromDetachedText( written ) );
-    SW_EXPECT_EQUAL( size_t{ 3 }, asset._listBinding.size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, asset._bindingList.size() );
 
     SW_EXPECT_LOG( "SequenceAsset.BindingIDDuplicate" );
     SW_EXPECT_FALSE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="1" _name="A" /><SequenceBinding _id="1" _name="B" /></_listBinding></SequenceAsset>)" ) );
+        R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="3" _whenFinished="RestoreState"><_bindingList><SequenceBinding _id="1" _name="A" /><SequenceBinding _id="1" _name="B" /></_bindingList></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.BindingIDRange" );
-    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="2" _whenFinished="RestoreState"><_listBinding><SequenceBinding _id="5" _name="A" /></_listBinding></SequenceAsset>)" ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="2" _whenFinished="RestoreState"><_bindingList><SequenceBinding _id="5" _name="A" /></_bindingList></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.ItemBindingUnknown" );
     SW_EXPECT_FALSE(
-        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Show" _binding="7" _type="Clip" /></_listItem></SequenceAsset>)" ) );
+        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_itemList><SequenceTrackItem _name="Show" _binding="7" _type="Clip" /></_itemList></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "SequenceAsset.TrackBindingUnknown" );
     SW_EXPECT_FALSE( asset.loadFromDetachedText(
-        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listTrack><SequenceKeyTrack _name="Move" _binding="4" _type="Property"><_listChannel><FloatCurve><_listKey /></FloatCurve></_listChannel></SequenceKeyTrack></_listTrack></SequenceAsset>)" ) );
+        R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_tracks><SequenceKeyTrack _name="Move" _binding="4" _type="Property"><_channelList><FloatCurve><_keys /></FloatCurve></_channelList></SequenceKeyTrack></_tracks></SequenceAsset>)" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE(
-        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Old" _targetObject="Hero" _type="Event" /></_listItem></SequenceAsset>)" ) );
+        asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_itemList><SequenceTrackItem _name="Old" _targetObject="Hero" _type="Event" /></_itemList></SequenceAsset>)" ) );
 }
 
 /** @brief [SequencerTest] 스폰의 프리팹 칸은 다른 종류의 에셋 경로를 받지 않고(값 그대로), 바인딩은 글 칸이 아니다 */
@@ -348,32 +348,32 @@ SW_TEST_CASE( SequencerTest, BindingViewPrefersSpawnedObjects )
     spawn._type        = SequenceItemType::Spawn;
     spawn._binding     = propID;
     spawn._spawnPrefab = "a.prefab.xml";
-    asset._listItem.push_back( spawn );
+    asset._itemList.push_back( spawn );
 
-    vector<SequenceBindingSlot> listSlot( 2 );
-    listSlot[0]._binding = heroID;
-    listSlot[0]._object  = GameObjectHandle::make( 11, 0 );
-    listSlot[1]._binding = propID;
-    listSlot[1]._object  = GameObjectHandle::make( 12, 0 );
-    vector<SequenceSpawnedObject> listSpawned;
+    vector<SequenceBindingSlot> slots( 2 );
+    slots[0]._binding = heroID;
+    slots[0]._object  = GameObjectHandle::make( 11, 0 );
+    slots[1]._binding = propID;
+    slots[1]._object  = GameObjectHandle::make( 12, 0 );
+    vector<SequenceSpawnedObject> spawnedList;
     SequenceBindingView           view;
     view._pAsset       = &asset;
-    view._pListSlot    = &listSlot;
-    view._pListSpawned = &listSpawned;
+    view._pSlots    = &slots;
+    view._pSpawnedList = &spawnedList;
 
     SW_EXPECT_TRUE( view.findHandle( heroID ) == GameObjectHandle::make( 11, 0 ) );
     SW_EXPECT_FALSE( view.findHandle( propID ).isValid() ); // 아직 스폰하지 않았다 — 씬의 칸은 보지 않는다
-    unordered_map<uint32, GameObjectHandle> mapHandle;
-    view.collectHandles( mapHandle ); // 한 번에 풀어도 우선순위가 같다
-    SW_EXPECT_TRUE( mapHandle[heroID] == GameObjectHandle::make( 11, 0 ) );
-    SW_EXPECT_FALSE( mapHandle[propID].isValid() );
+    unordered_map<uint32, GameObjectHandle> handleMap;
+    view.collectHandles( handleMap ); // 한 번에 풀어도 우선순위가 같다
+    SW_EXPECT_TRUE( handleMap[heroID] == GameObjectHandle::make( 11, 0 ) );
+    SW_EXPECT_FALSE( handleMap[propID].isValid() );
     SequenceSpawnedObject spawned;
     spawned._itemIndex = 0;
     spawned._object    = GameObjectHandle::make( 40, 0 );
-    listSpawned.push_back( spawned );
+    spawnedList.push_back( spawned );
     SW_EXPECT_TRUE( view.findHandle( propID ) == GameObjectHandle::make( 40, 0 ) );
-    view.collectHandles( mapHandle );
-    SW_EXPECT_TRUE( mapHandle[propID] == GameObjectHandle::make( 40, 0 ) );
+    view.collectHandles( handleMap );
+    SW_EXPECT_TRUE( handleMap[propID] == GameObjectHandle::make( 40, 0 ) );
     SW_EXPECT_FALSE( view.findHandle( kSequenceNoBinding ).isValid() );
     SW_EXPECT_FALSE( view.findHandle( 99 ).isValid() );
 }
@@ -396,43 +396,43 @@ SW_TEST_CASE( SequencerTest, EasingSurvivesTheSaveRoundTrip )
     cut._easeOutFrames = 3;
     cut._easeInCurve   = BlendCurve::EaseOut;
     cut._easeOutCurve  = BlendCurve::Linear;
-    asset._listItem.push_back( cut );
+    asset._itemList.push_back( cut );
     SequenceKeyTrack lens{};
     lens._type    = SequenceTrackType::CameraLens;
     lens._binding = cameraID;
     lens.fitChannelsToType();
     (void)lens.setChannelKey( 0, 10.0f, 0.7f );
     (void)lens.setChannelKey( 0, 40.0f, 0.3f );
-    lens._listChannel[0]._listKey[0]._interpolation = CurveInterpolation::Eased;
-    lens._listChannel[0]._listKey[0]._easing        = BlendCurve::SmoothStep;
-    asset._listTrack.push_back( lens );
+    lens._channelList[0]._keys[0]._interpolation = CurveInterpolation::Eased;
+    lens._channelList[0]._keys[0]._easing        = BlendCurve::SmoothStep;
+    asset._tracks.push_back( lens );
 
     SequenceAsset loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( asset.toXML() ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listItem.size() );
-    SW_EXPECT_EQUAL( 6, loaded._listItem[0]._easeInFrames );
-    SW_EXPECT_EQUAL( 3, loaded._listItem[0]._easeOutFrames );
-    SW_EXPECT_TRUE( loaded._listItem[0]._easeInCurve == BlendCurve::EaseOut );
-    SW_EXPECT_TRUE( loaded._listItem[0]._easeOutCurve == BlendCurve::Linear );
-    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listTrack.size() );
-    const FloatCurveKey& key = loaded._listTrack[0]._listChannel[0]._listKey[0];
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._itemList.size() );
+    SW_EXPECT_EQUAL( 6, loaded._itemList[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 3, loaded._itemList[0]._easeOutFrames );
+    SW_EXPECT_TRUE( loaded._itemList[0]._easeInCurve == BlendCurve::EaseOut );
+    SW_EXPECT_TRUE( loaded._itemList[0]._easeOutCurve == BlendCurve::Linear );
+    SW_REQUIRE_EQUAL( size_t( 1 ), loaded._tracks.size() );
+    const FloatCurveKey& key = loaded._tracks[0]._channelList[0]._keys[0];
     SW_EXPECT_TRUE( key._interpolation == CurveInterpolation::Eased );
     SW_EXPECT_TRUE( key._easing == BlendCurve::SmoothStep );
-    SW_EXPECT_NEAR( 0.5f, *loaded._listTrack[0].evaluateChannel( 0, 25.0f ), 1e-4f ); // 스무스스텝 가운데
+    SW_EXPECT_NEAR( 0.5f, *loaded._tracks[0].evaluateChannel( 0, 25.0f ), 1e-4f ); // 스무스스텝 가운데
 
     // 이징 칸이 생기기 전의 키(칸 없음)는 기본값으로 읽힌다 — 데이터 업그레이드가 필요 없다
     const string  oldKey = R"(<SequenceAsset _frameMin="0" _frameMax="10" _nextBindingID="2" _whenFinished="KeepState">
-	<_listBinding><SequenceBinding _id="1" _name="Mover" /></_listBinding>
-	<_listItem />
-	<_listTrack>
+	<_bindingList><SequenceBinding _id="1" _name="Mover" /></_bindingList>
+	<_itemList />
+	<_tracks>
 		<SequenceKeyTrack _name="Move" _propertyPath="" _binding="1" _type="RigSlot">
-			<_listChannel><FloatCurve><_listKey><FloatCurveKey _time="0" _value="1" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" /></_listKey></FloatCurve></_listChannel>
+			<_channelList><FloatCurve><_keys><FloatCurveKey _time="0" _value="1" _arriveTangent="0" _leaveTangent="0" _interpolation="Linear" _bAutoTangent="true" /></_keys></FloatCurve></_channelList>
 		</SequenceKeyTrack>
-	</_listTrack>
+	</_tracks>
 </SequenceAsset>)";
     SequenceAsset oldAsset;
     SW_REQUIRE_TRUE( oldAsset.loadFromDetachedText( oldKey ) );
-    SW_EXPECT_TRUE( oldAsset._listTrack[0]._listChannel[0]._listKey[0]._easing == BlendCurve::Linear );
+    SW_EXPECT_TRUE( oldAsset._tracks[0]._channelList[0]._keys[0]._easing == BlendCurve::Linear );
 }
 
 SW_TEST_FILE_END()

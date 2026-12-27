@@ -18,13 +18,13 @@ namespace sw
     struct PrefabAssetType
     {
         /** @brief 프리팹 파일의 접미사와 형식(`SerializeFormat`)입니다. 저작 소스 XML, 쿠킹본(PFB2 바이너리), 확장자 없는 이름(쿠킹본으로 읽는다). */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             {".prefab.xml",  AssetSuffixRole::CookSource,    AssetSuffix::makeFormat( SerializeFormat::XML )},
             {".prefab.bin",      AssetSuffixRole::Cooked, AssetSuffix::makeFormat( SerializeFormat::Binary )},
             {    ".prefab", AssetSuffixRole::CookedAlias, AssetSuffix::makeFormat( SerializeFormat::Binary )},
         };
         /** @brief 프리팹 에셋 종류입니다(등록은 `PrefabAsset.cpp` 의 `SW_ASSET_TYPE`, 캐시 등록은 `PrefabCache.cpp`). 판 0. */
-        static constexpr AssetTypeDesc kAssetType{ "Prefab", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), ".prefab.bin", 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "Prefab", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), ".prefab.bin", 0, {} };
     };
 
     /** @brief `PrefabAsset` 이 완전하지 않은 곳에서도 칸의 종류를 안다. */

@@ -2,7 +2,7 @@
     "_name": "Game_Client_CoopScavenger",
     "_type": "Kit",
     "_description": "협동 수집 공포 키트(클라이언트) — 로컬 사용자마다 입력을 같은 번호의 승무원 명령으로 바꾸고, 위성의 방 · 고철 · 승무원 · 위협을 원시 도형으로 그리며 HUD 를 채웁니다. 규칙 · 디렉터는 Game_CoopScavenger",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -10,11 +10,11 @@
             "_name": "Game_CoopScavenger"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client"
     ]
 }

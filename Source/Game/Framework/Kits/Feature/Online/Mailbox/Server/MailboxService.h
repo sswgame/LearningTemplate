@@ -97,21 +97,21 @@ namespace sw
         /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 바퀴가 남았으면 다음 틱에 바로 잇습니다. */
         void completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion );
         /** @brief 새 우편 알림의 완료입니다. 이 서버의 계정에는 알림을, 다른 서버의 계정에는 중계를, 접속하지 않은 계정에는 기기 푸시를 보냅니다. */
-        void completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutListNotification );
+        void completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutNotifications );
         /** @brief 캠페인 다시 읽기의 완료입니다. 활성 캠페인과 곧 열릴 캠페인만 남겨 캐시를 바꿉니다. */
-        void completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion );
+        void completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutCampaigns, ServiceStoreCompletion completion );
         /** @brief 다른 서버에 있을 수 있는 계정을 찾은 답입니다. 붙어 있으면 중계하고, 아니면 기기 푸시를 보낸다. */
         void handleMailPresenceResult( AccountID accountID, const AccountPresenceResult& result, const MailboxNewMail& newMail );
         void sendOfflinePush( AccountID accountID );
         /** @brief 수령 · 소포 보내기로 바뀐 잔액을 그 계정에 알립니다(경제 키트의 `BalanceChanged`). 경제 키트가 없으면 하지 않는다. */
-        void notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& listBalance ) const;
+        void notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& balances ) const;
 
     private:
-        vector<ServiceMailCampaign> _listCampaign;
+        vector<ServiceMailCampaign> _campaigns;
         MailboxServiceDesc          _settings;
-        const ILedgerPolicy*        _pLedgerPolicy;        ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
-        AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
-        MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
+        const ILedgerPolicy*        _pLedgerPolicy;      ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
+        AccountPresenceTracker      _presenceFinds;      ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
+        MetricCounter*              _expiredCounters[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
         ServiceTTLDuePass           _sweepPass; ///< 만료 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         PROPERTY( Transient )

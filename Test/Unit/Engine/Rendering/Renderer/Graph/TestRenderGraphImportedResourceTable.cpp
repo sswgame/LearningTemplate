@@ -140,11 +140,11 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, PassContextHandsOutOnlyDecla
     table.registerBuffer( hzb, 0, makeBuffer( 11 ), RenderGraphAccess::ShaderRead );
     table.registerBuffer( grid, 0, makeBuffer( 31 ), RenderGraphAccess::ShaderRead );
 
-    const vector<RenderGraphResourceAccess> listAccess{ RenderGraphBufferUAV{ hzb }, RenderGraphBufferSRV{ grid } };
+    const vector<RenderGraphResourceAccess> accesses{ RenderGraphBufferUAV{ hzb }, RenderGraphBufferSRV{ grid } };
     test::FakeRHICommandList                cmd( 0 );
     RenderGraphPassContext                  context;
     context._passName    = hashed_string( "HZBBuild" );
-    context._pListAccess = &listAccess;
+    context._pAccesses = &accesses;
     context.setCommandList( &cmd );
     context._pResourceTable = &table;
 
@@ -210,16 +210,16 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, ChangedAccessesReturnToTheir
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "ParticleSimulation" ), { RenderGraphBufferUAV{ state }, RenderGraphBufferUAV{ particles }, RenderGraphBufferUAV{ args } } ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "ParticleSort" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferSRV{ args } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
-    vector<RenderGraphBarrier> listLastBarrier;
-    graph.setLevelPrologue( SW_DELEGATE_LAMBDA( RenderGraphLevelPrologueFunction, [&listLastBarrier]( const RenderGraphLevelContext& levelContext )
-    { listLastBarrier = *levelContext._pListBarrier; } ) );
+    vector<RenderGraphBarrier> lastBarriers;
+    graph.setLevelPrologue( SW_DELEGATE_LAMBDA( RenderGraphLevelPrologueFunction, [&lastBarriers]( const RenderGraphLevelContext& levelContext )
+    { lastBarriers = *levelContext._pBarriers; } ) );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context ) );
 
     // 상태(UAV 로 시작 · 끝) · 렌더 입력(셰이더 읽기로 끝) · 순서(그래프가 보지 않았다)는 그대로, 인자만 간접 인자로 되돌린다.
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listLastBarrier.size() );
-    SW_EXPECT_TRUE( listLastBarrier[0]._resource == args );
-    SW_EXPECT_TRUE( listLastBarrier[0]._access == RenderGraphAccess::IndirectArgs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, lastBarriers.size() );
+    SW_EXPECT_TRUE( lastBarriers[0]._resource == args );
+    SW_EXPECT_TRUE( lastBarriers[0]._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( context.findAccess( args ) == RenderGraphAccess::IndirectArgs );
 }
 
@@ -239,28 +239,28 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, PassTransitionsOnlyDeclaredW
     table.registerTexture( target, 0, RHITextureHandle{ 41 }, RenderGraphAccess::ShaderRead );
     table.registerBuffer( hzb, 0, makeBuffer( 42 ), RenderGraphAccess::ShaderRead );
 
-    const vector<RenderGraphResourceAccess> listAccess{ RenderGraphTextureUAV{ target }, RenderGraphBufferUAV{ hzb } };
+    const vector<RenderGraphResourceAccess> accesses{ RenderGraphTextureUAV{ target }, RenderGraphBufferUAV{ hzb } };
     test::FakeRHICommandList                cmd( 0 );
     RenderGraphPassContext                  context;
     context._passName    = hashed_string( "Tonemap" );
-    context._pListAccess = &listAccess;
+    context._pAccesses = &accesses;
     context.setCommandList( &cmd );
     context._pResourceTable = &table;
 
     context.transition( RenderGraphTextureUAV{ target }, RenderGraphAccess::ShaderRead );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, cmd._listTextureTransition.size() );
-    SW_EXPECT_EQUAL( RHITextureHandle{ 41 }, cmd._listTextureTransition[0]._texture );
-    SW_EXPECT_TRUE( cmd._listTextureTransition[0]._state == RHITextureState::ShaderResource );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, cmd._textureTransitions.size() );
+    SW_EXPECT_EQUAL( RHITextureHandle{ 41 }, cmd._textureTransitions[0]._texture );
+    SW_EXPECT_TRUE( cmd._textureTransitions[0]._state == RHITextureState::ShaderResource );
 
     context.transition( RenderGraphBufferUAV{ hzb }, RenderGraphAccess::ShaderRead );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, cmd._listBufferTransition.size() );
-    SW_EXPECT_EQUAL( RHIBufferHandle{ 42 }, cmd._listBufferTransition[0]._buffer );
-    SW_EXPECT_TRUE( cmd._listBufferTransition[0]._state == RHIBufferState::ShaderResource );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, cmd._bufferTransitions.size() );
+    SW_EXPECT_EQUAL( RHIBufferHandle{ 42 }, cmd._bufferTransitions[0]._buffer );
+    SW_EXPECT_TRUE( cmd._bufferTransitions[0]._state == RHIBufferState::ShaderResource );
 
     context.transition( RenderGraphTextureUAV{ hashed_string( "Undeclared" ) }, RenderGraphAccess::ShaderRead ); // 선언하지 않았다 — 오류, 전이 없음
     context.transition( RenderGraphRenderTarget{ target }, RenderGraphAccess::ShaderRead );                      // 다른 접근으로 선언했다 — 오류, 전이 없음
     context.transition( RenderGraphTextureUAV{ target }, RenderGraphAccess::IndirectArgs );                      // 텍스처에 없는 접근 — 오류, 전이 없음
-    SW_EXPECT_EQUAL( size_t{ 1 }, cmd._listTextureTransition.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, cmd._textureTransitions.size() );
 }
 
 /**
@@ -275,10 +275,10 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, IsRegisteredIsQuietAndNeedsB
     RenderGraphImportedResourceTable table;
     table.registerBuffer( orders, 0, makeBuffer( 51 ), RenderGraphAccess::UnorderedAccess );
 
-    const vector<RenderGraphResourceAccess> listAccess{ RenderGraphBufferUAV{ orders }, RenderGraphBufferUAV{ args } };
+    const vector<RenderGraphResourceAccess> accesses{ RenderGraphBufferUAV{ orders }, RenderGraphBufferUAV{ args } };
     RenderGraphPassContext                  context;
     context._passName       = hashed_string( "LateOcclusion" );
-    context._pListAccess    = &listAccess;
+    context._pAccesses    = &accesses;
     context._pResourceTable = &table;
 
     SW_EXPECT_TRUE( context.isRegistered( RenderGraphBufferUAV{ orders } ) );

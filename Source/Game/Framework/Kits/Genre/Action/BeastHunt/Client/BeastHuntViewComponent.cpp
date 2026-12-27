@@ -297,7 +297,7 @@ namespace sw
             const BeastHuntBoardPiece& piece = board.getPieces()[index];
             if ( piece._health <= 0 )
                 continue;
-            const bool       bHunter = def._listPlacement[index]._side == BeastHuntBoardSide::Hunter;
+            const bool       bHunter = def._placements[index]._side == BeastHuntBoardSide::Hunter;
             const float32    lift    = selected == static_cast<int32>( index ) ? kPickedLift : kFlatHeight;
             const SRGBColor& color   = bHunter ? _hunterColor : _beastColor;
             showBlock( piece._x, piece._y, lift, float3{ kMarkerScale, kMarkerScale * static_cast<float32>( piece._health ) * kHealthHeight, kMarkerScale }, color );
@@ -375,7 +375,7 @@ namespace sw
         // 탐지 장치는 순찰길을 보여 준다
         if ( encounter.isScanning() )
         {
-            for ( const BeastHuntWaypointDef& waypoint : pDef->_listWaypoint )
+            for ( const BeastHuntWaypointDef& waypoint : pDef->_waypoints )
             {
                 showBlock( float2{ waypoint._x, waypoint._z }, float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _rivalColor );
             }
@@ -384,12 +384,12 @@ namespace sw
             return;
         // 집중 모드: 열린 상처 위에 표시를 띄운다
         const StrikeRules& strike = pDef->_strike;
-        for ( size_t index = 0; index < strike._listPart.size() && index < encounter.getStrike().getPartCount(); ++index )
+        for ( size_t index = 0; index < strike._parts.size() && index < encounter.getStrike().getPartCount(); ++index )
         {
             const BodyPartState& part = encounter.getStrike().getPart( index );
             if ( part._bWounded == SW_FALSE || part._bSevered == SW_TRUE )
                 continue;
-            const HitZone zone  = strike._listPart[index]._zone;
+            const HitZone zone  = strike._parts[index]._zone;
             const float32 along = zone == HitZone::Front ? kBodyRadius : ( zone == HitZone::Back ? -kBodyRadius : 0.0f );
             (void)_blockViews.show( manager, _blockPrefab, place( quarry + facing * along, kWoundLift ),
                                     float3{ kWoundScale, kWoundScale, kWoundScale }, 0.0f, _woundColor );
@@ -426,81 +426,81 @@ namespace sw
                                               .addKey( "weapon", pCatalog->getWeapons()[static_cast<size_t>( build._weapon )]._name.c_str() )
                                               .addKey( "armor", pCatalog->getLoadouts()[static_cast<size_t>( build._loadout )]._name.c_str() )
                                               .str();
-            vector<string>        listParty;
-            listParty.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "PrepareParty" ).addKey( "meal", meal._name.c_str() ).addInteger( "allies", build._allies ).str() );
+            vector<string>        parties;
+            parties.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "PrepareParty" ).addKey( "meal", meal._name.c_str() ).addInteger( "allies", build._allies ).str() );
             if ( camp.isMealReady( meal ) == false )
-                listParty.push_back( SW_LOCKEYREF( "BeastHunt", "PrepareNeedsCooking" ) );
-            vector<string> listTitle;
-            listTitle.push_back( SW_LOCKEYREF( "BeastHunt", "PrepareTitle" ) );
+                parties.push_back( SW_LOCKEYREF( "BeastHunt", "PrepareNeedsCooking" ) );
+            vector<string> titles;
+            titles.push_back( SW_LOCKEYREF( "BeastHunt", "PrepareTitle" ) );
             if ( pCatalog->getSeasons().empty() == false )
-                listTitle.push_back( pCatalog->getSeasons()[static_cast<size_t>( camp.findSeasonIndex( *pCatalog ) )]._name.c_str() );
-            hud.setLines( LocalizedMessage::join( "  ", listTitle ), gear, LocalizedMessage::join( "  ", listParty ) );
+                titles.push_back( pCatalog->getSeasons()[static_cast<size_t>( camp.findSeasonIndex( *pCatalog ) )]._name.c_str() );
+            hud.setLines( LocalizedMessage::join( "  ", titles ), gear, LocalizedMessage::join( "  ", parties ) );
             return;
         }
 
         const BeastHuntEncounter&  encounter = director.getEncounter();
         const BeastHuntMonsterDef& monster   = *encounter.findMonster();
-        vector<string>             listStatus;
-        listStatus.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Status" )
-                                  .addKey( "monster", monster._name.c_str() )
-                                  .addInteger( "percent", static_cast<int32>( encounter.getMonsterHealth().getHealthRatio() * kPercent ) )
-                                  .addInteger( "health", static_cast<int32>( encounter.getHunterHealth().getHealth() ) )
-                                  .addInteger( "faints", encounter.getFaints() )
-                                  .addInteger( "limit", pCatalog->getRules()._faints )
-                                  .str() );
+        vector<string>             statuses;
+        statuses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Status" )
+                                .addKey( "monster", monster._name.c_str() )
+                                .addInteger( "percent", static_cast<int32>( encounter.getMonsterHealth().getHealthRatio() * kPercent ) )
+                                .addInteger( "health", static_cast<int32>( encounter.getHunterHealth().getHealth() ) )
+                                .addInteger( "faints", encounter.getFaints() )
+                                .addInteger( "limit", pCatalog->getRules()._faints )
+                                .str() );
         if ( encounter.getStunRemaining() > 0.0f )
-            listStatus.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Stun" ).addInteger( "seconds", static_cast<int32>( encounter.getStunRemaining() ) + 1 ).str() );
+            statuses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Stun" ).addInteger( "seconds", static_cast<int32>( encounter.getStunRemaining() ) + 1 ).str() );
         if ( encounter.isDiving() )
-            listStatus.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Breath" ).addInteger( "breath", static_cast<int32>( encounter.getBreath() ) ).str() );
+            statuses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "Breath" ).addInteger( "breath", static_cast<int32>( encounter.getBreath() ) ).str() );
 
-        vector<string>                   listSupply;
+        vector<string>                   supplies;
         const BeastHuntElementDef* const pElement = encounter.findElement();
         if ( encounter.getHeavyAmmo() > 0 )
         {
-            listSupply.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyHeavy" ).addKey( "name", monster._heavy._name.c_str() ).addInteger( "ammo", encounter.getHeavyAmmo() ).str() );
+            supplies.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyHeavy" ).addKey( "name", monster._heavy._name.c_str() ).addInteger( "ammo", encounter.getHeavyAmmo() ).str() );
         }
         else if ( pElement != nullptr )
         {
-            listSupply.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyElement" )
-                                      .addKey( "element", pElement->_name.c_str() )
-                                      .addInteger( "ammo", encounter.getAmmo() )
-                                      .addInteger( "reserve", encounter.getElementAmmo() )
-                                      .addInteger( "gauge", static_cast<int32>( encounter.getElementGauge() ) )
-                                      .addInteger( "threshold", static_cast<int32>( encounter.getElementThreshold() ) )
-                                      .str() );
+            supplies.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyElement" )
+                                    .addKey( "element", pElement->_name.c_str() )
+                                    .addInteger( "ammo", encounter.getAmmo() )
+                                    .addInteger( "reserve", encounter.getElementAmmo() )
+                                    .addInteger( "gauge", static_cast<int32>( encounter.getElementGauge() ) )
+                                    .addInteger( "threshold", static_cast<int32>( encounter.getElementThreshold() ) )
+                                    .str() );
         }
         else if ( encounter.findWeapon()->isRanged() )
         {
-            listSupply.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyAmmo" ).addInteger( "ammo", encounter.getAmmo() ).addInteger( "reserve", encounter.getReserve() ).str() );
+            supplies.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyAmmo" ).addInteger( "ammo", encounter.getAmmo() ).addInteger( "reserve", encounter.getReserve() ).str() );
         }
         else
         {
-            listSupply.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplySharpness" ).addInteger( "sharpness", encounter.getSharpness() ).str() );
+            supplies.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplySharpness" ).addInteger( "sharpness", encounter.getSharpness() ).str() );
         }
-        listSupply.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyItems" )
-                                  .addInteger( "traps", encounter.getTraps() )
-                                  .addInteger( "tranq", encounter.getTranqBombs() )
-                                  .addInteger( "potions", encounter.getPotions() )
-                                  .addInteger( "wires", encounter.getWires() )
-                                  .addInteger( "loot", static_cast<int32>( encounter.getHaul().size() ) )
-                                  .str() );
+        supplies.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "SupplyItems" )
+                                .addInteger( "traps", encounter.getTraps() )
+                                .addInteger( "tranq", encounter.getTranqBombs() )
+                                .addInteger( "potions", encounter.getPotions() )
+                                .addInteger( "wires", encounter.getWires() )
+                                .addInteger( "loot", static_cast<int32>( encounter.getHaul().size() ) )
+                                .str() );
         // 탐지 장치를 켠 동안 안내 줄은 약점을 읽어 준다(부위 육질 · 속성 · 뗄 수 있는 부위)
-        vector<string> listWeakness;
+        vector<string> weaknesses;
         if ( encounter.isScanning() )
         {
-            listWeakness.push_back( SW_LOCKEYREF( "BeastHunt", "Weakness" ) );
-            for ( const BodyPartDef& part : monster._strike._listPart )
+            weaknesses.push_back( SW_LOCKEYREF( "BeastHunt", "Weakness" ) );
+            for ( const BodyPartDef& part : monster._strike._parts )
             {
                 LocalizedMessage weak = part._severHealth > 0.0f ? SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPartSever" ) : SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" );
-                listWeakness.push_back( weak.addText( "part", part._name.c_str() ).addInteger( "percent", static_cast<int32>( part._damageScale * kPercent ) ).str() );
+                weaknesses.push_back( weak.addText( "part", part._name.c_str() ).addInteger( "percent", static_cast<int32>( part._damageScale * kPercent ) ).str() );
             }
-            for ( const BeastHuntWeaknessDef& element : monster._listWeakness )
+            for ( const BeastHuntWeaknessDef& element : monster._weaknesses )
             {
-                listWeakness.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" ).addText( "part", element._element.c_str() ).addInteger( "percent", static_cast<int32>( element._scale * kPercent ) ).str() );
+                weaknesses.push_back( SW_LOCALIZED_MESSAGE( "BeastHunt", "WeakPart" ).addText( "part", element._element.c_str() ).addInteger( "percent", static_cast<int32>( element._scale * kPercent ) ).str() );
             }
         }
-        hud.setLines( LocalizedMessage::join( "  ", listStatus ), LocalizedMessage::join( "  ", listSupply ),
-                      encounter.isScanning() ? LocalizedMessage::join( " ", listWeakness ) : string{ findPromptText( encounter ) } );
+        hud.setLines( LocalizedMessage::join( "  ", statuses ), LocalizedMessage::join( "  ", supplies ),
+                      encounter.isScanning() ? LocalizedMessage::join( " ", weaknesses ) : string{ findPromptText( encounter ) } );
     }
 } // namespace sw
 

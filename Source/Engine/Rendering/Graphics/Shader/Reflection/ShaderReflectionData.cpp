@@ -22,9 +22,9 @@ namespace sw
             /** @brief WebGPU 바인드 그룹 0 의 번호를 레지스터 번호로 되돌립니다(`shaderslot::wgpu` 의 띠). 바인딩 검사 · 머티리얼 패커가 DX11 과 같은 레지스터 번호를 본다. */
             static uint32 toRegister( uint32 binding )
             {
-                namespace wgpu          = shaderslot::wgpu;
-                const uint32 arrShift[] = { wgpu::kUShift, wgpu::kSShift, wgpu::kTShift, wgpu::kBShift };
-                for ( const uint32 shift : arrShift )
+                namespace wgpu        = shaderslot::wgpu;
+                const uint32 shifts[] = { wgpu::kUShift, wgpu::kSShift, wgpu::kTShift, wgpu::kBShift };
+                for ( const uint32 shift : shifts )
                 {
                     if ( binding >= shift )
                         return binding - shift;
@@ -51,11 +51,11 @@ namespace sw
     {
         if ( targetFormat == RHIBackend::WebGPU )
         {
-            for ( ShaderBufferInfo& buffer : _listConstantBuffer )
+            for ( ShaderBufferInfo& buffer : _constantBuffers )
             {
                 buffer._bindPoint = ShaderReflectionDataInternal::toRegister( buffer._bindPoint );
             }
-            for ( ShaderReflectedBinding& resource : _listResource )
+            for ( ShaderReflectedBinding& resource : _resources )
             {
                 // SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 보고한다. 번호를 되돌리면 띠가 사라져 읽기 t2 와 쓰기 u2 가 같은 2 가 되므로 종류를 먼저 정한다.
                 if ( resource._type == ShaderBindingType::StructuredBuffer )
@@ -71,7 +71,7 @@ namespace sw
             return;
         const uint32 uShift = bVulkan ? shaderslot::vk::kUShift : shaderslot::gl::kUAVBinding0;
         const uint32 tShift = bVulkan ? shaderslot::vk::kTShift : 0u;
-        for ( ShaderReflectedBinding& resource : _listResource )
+        for ( ShaderReflectedBinding& resource : _resources )
         {
             // GL 의 컴퓨트 RW 텍스처 칸은 이미지 유닛 번호다(common.hlsli 의 명시 binding). 컴퓨트 매개변수 표가 거는 레지스터 u4..u6 으로 되돌린다.
             const bool bImageUnitTexture = resource._type == ShaderBindingType::RwTexture && resource._registerSpace == 0 && resource._bindPoint >= shaderslot::gl::kImageUnit0;
@@ -140,11 +140,11 @@ namespace sw
     uint32 ShaderReflectionData::findRootConstantBytes() const
     {
         uint32 endBytes = _pushConstantBytes;
-        for ( const ShaderBufferInfo& buffer : _listConstantBuffer )
+        for ( const ShaderBufferInfo& buffer : _constantBuffers )
         {
             if ( buffer._name != shaderslot::cbname::kRootConstants )
                 continue;
-            for ( const ShaderVariableInfo& variable : buffer._listVariable )
+            for ( const ShaderVariableInfo& variable : buffer._variables )
             {
                 endBytes = MathUtil::max( endBytes, variable._offset + variable._size );
             }

@@ -26,9 +26,9 @@ namespace sw::editor
         /** @brief 런타임 로더가 읽은 표입니다. 읽지 못한 문서면(`isRuntimeLoaded` 가 false) 보지 않는다. */
         const SpawnTable& getTable() const { return _runtime; }
         /** @brief 항목의 `<Entry>` 원소 번호입니다. 읽지 못한 문서면 비어 있다. */
-        const vector<int32>& getEntryElements() const { return _listEntryElement; }
+        const vector<int32>& getEntryElements() const { return _entryElements; }
         /** @brief 예산 곡선 키의 `<Key>` 원소 번호(시각 순)입니다. 곡선이 없으면 비어 있다. */
-        const vector<int32>& getKeyElements() const { return _listKeyElement; }
+        const vector<int32>& getKeyElements() const { return _keyElements; }
         /** @brief 표 루트의 칸 값입니다(창이 반사 칸으로 그린다). */
         SpawnTableRootParams makeRootParams() const;
         /** @brief 시각 @p time 에 1 분 동안 쌓이는 예산입니다. */
@@ -45,7 +45,7 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        vector<int32> _listEntryElement; ///< `<Entry>` 원소(문서 순서)
-        vector<int32> _listKeyElement;   ///< `<Curve>` 의 `<Key>` 원소(시각 순)
+        vector<int32> _entryElements; ///< `<Entry>` 원소(문서 순서)
+        vector<int32> _keyElements;   ///< `<Curve>` 의 `<Key>` 원소(시각 순)
     };
 } // namespace sw::editor

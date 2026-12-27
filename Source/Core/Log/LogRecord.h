@@ -204,7 +204,7 @@ namespace sw
         LogLineText() noexcept
             : _length{ 0 }
         {
-            _arrInline[0] = '\0';
+            _inlineArray[0] = '\0';
         }
 
         /** @brief @p text 를 담습니다. 칸에 들어가면 칸에, 아니면 힙 글에 복사합니다. */
@@ -213,8 +213,8 @@ namespace sw
             _length = static_cast<uint32>( text.size() );
             if ( text.size() < kInlineCapacity )
             {
-                Memory::copy( _arrInline, text.data(), text.size() );
-                _arrInline[text.size()] = '\0';
+                Memory::copy( _inlineArray, text.data(), text.size() );
+                _inlineArray[text.size()] = '\0';
                 _heapText.clear();
             }
             else
@@ -225,7 +225,7 @@ namespace sw
         }
 
         /** @brief 널로 끝나는 글입니다. */
-        [[nodiscard]] const utf8* c_str() const noexcept { return isInline() ? _arrInline : _heapText.c_str(); }
+        [[nodiscard]] const utf8* c_str() const noexcept { return isInline() ? _inlineArray : _heapText.c_str(); }
         /** @brief 글의 보기입니다. */
         [[nodiscard]] string_view view() const noexcept { return string_view{ c_str(), _length }; }
         /** @brief 글자 수(바이트)입니다. */
@@ -234,7 +234,7 @@ namespace sw
         [[nodiscard]] bool isInline() const noexcept { return _length < kInlineCapacity; }
 
     private:
-        utf8   _arrInline[kInlineCapacity];
+        utf8   _inlineArray[kInlineCapacity];
         uint32 _length;
         string _heapText; ///< 칸을 넘는 줄만 — 짧은 줄에서는 비어 있어 할당하지 않는다
     };

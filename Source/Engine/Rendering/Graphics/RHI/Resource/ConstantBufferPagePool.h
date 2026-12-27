@@ -66,9 +66,9 @@ namespace sw
         /** @brief 구간을 놓은 줄에 넣습니다(어느 스레드든). 구간 값은 부르는 쪽이 비운다. */
         void retireSlice( const ConstantBufferPoolSlice& slice ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 놓을 때 기록 중이던 프레임이 GPU 에서 끝난(재사용 워터마크가 키에 닿은) 구간을 줄에서 꺼내 칸을 할당기에 돌려주고, 디스크립터 · 전용 버퍼 · 닫힌 페이지는 호출자가 잠금 밖에서 `releaseRHI` 로 놓는다. */
-        void takeReadySlicesLocked( vector<RetiredSlice>& outListReady, vector<RHIBufferHandle>& outListClosedPage ) SW_REQUIRES_LOCK( _mutex );
+        void takeReadySlicesLocked( vector<RetiredSlice>& outReadyList, vector<RHIBufferHandle>& outClosedPages ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 구간들의 디스크립터 · 전용 버퍼와 페이지 버퍼를 놓습니다(잠금 밖). */
-        static void releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& listRetired, const vector<RHIBufferHandle>& listPage );
+        static void releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& retiredList, const vector<RHIBufferHandle>& pages );
         /** @brief 칸 @p slot 의 구간을 엽니다 — 새 페이지면 RHI 버퍼를 만들고, 구간 디스크립터를 등록한다. 실패하면 칸을 할당기에 돌려준다. */
         [[nodiscard]] bool openSlice( IRHIDevice& device, const ConstantBufferSlot& slot, bool bNewPage, ConstantBufferPoolSlice& outSlice ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 전용 버퍼(등급 밖)를 만들고 디스크립터를 등록합니다. */
@@ -79,10 +79,10 @@ namespace sw
         RHIBufferHandle releaseSlotLocked( const ConstantBufferSlot& slot ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        ConstantBufferSlotAllocator _allocator  SW_GUARDED_BY( _mutex );
-        RetireList<RetiredSlice> _listRetired   SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
-        vector<RHIBufferHandle> _listPageBuffer SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
-        const RHIFrameFenceRing&                _frameFenceRing;
-        mutable mutex                           _mutex;
+        ConstantBufferSlotAllocator _allocator SW_GUARDED_BY( _mutex );
+        RetireList<RetiredSlice> _retiredList  SW_GUARDED_BY( _mutex ); ///< 놓은 구간(키는 `RHIFrameFenceRing::getReuseKey`)
+        vector<RHIBufferHandle> _pageBuffers   SW_GUARDED_BY( _mutex ); ///< 페이지 번호마다 RHI 버퍼(닫힌 번호는 0)
+        const RHIFrameFenceRing&               _frameFenceRing;
+        mutable mutex                          _mutex;
     };
 } // namespace sw

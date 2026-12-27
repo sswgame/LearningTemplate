@@ -83,10 +83,10 @@ namespace sw
         static constexpr string_view kFileSuffix = ".pack.xml";
 
         /**
-         * @brief 지금 읽는 콘텐츠의 팩 루트(낮은 우선순위가 앞)를 @p outListPackRoot 에 채웁니다. 쿠킹본은 마운트한 도메인 팩이고, 소스는 팩 쿠커가 굽는 도메인(공용 팩과 `AssetPaths::collectProjectDomains`)이다.
+         * @brief 지금 읽는 콘텐츠의 팩 루트(낮은 우선순위가 앞)를 @p outPackRoots 에 채웁니다. 쿠킹본은 마운트한 도메인 팩이고, 소스는 팩 쿠커가 굽는 도메인(공용 팩과 `AssetPaths::collectProjectDomains`)이다.
          * @return 쿠킹본인데 팩을 올린 매니저가 없으면 false 입니다.
          */
-        [[nodiscard]] static bool collectContentPackRoots( vector<string>& outListPackRoot );
+        [[nodiscard]] static bool collectContentPackRoots( vector<string>& outPackRoots );
         /** @brief 팩 @p packRoot(`game`)의 매니페스트 에셋 id(`game/game.pack.xml`)입니다. */
         [[nodiscard]] static string makeAssetID( string_view packRoot );
         /** @brief 매니페스트 글을 읽습니다. 모르는 원소 · 속성, `asset` 과 `folder` 를 둘 다 적거나 하나도 적지 않은 줄, 같은 (종류, 소유) 두 줄, 같은 의존 두 줄은 오류입니다. */
@@ -123,12 +123,12 @@ namespace sw
         /** @brief 머리의 `dlcAppID` 입니다. DLC 가 아니면 0 입니다. */
         [[nodiscard]] uint32 getDLCAppID() const { return _dlcAppID; }
 
-        const vector<ContentPackEntry>&      getEntries() const { return _listEntry; }
-        const vector<ContentPackDependency>& getDependencies() const { return _listDependency; }
+        const vector<ContentPackEntry>&      getEntries() const { return _entryList; }
+        const vector<ContentPackDependency>& getDependencies() const { return _dependencies; }
 
     private:
-        vector<ContentPackDependency> _listDependency;
-        vector<ContentPackEntry>      _listEntry;
+        vector<ContentPackDependency> _dependencies;
+        vector<ContentPackEntry>      _entryList;
         uint32                        _dlcAppID{ 0 };
         bool                          _bAutomationOnly{ SW_FALSE };
     };
@@ -174,12 +174,12 @@ namespace sw
         /**
          * @brief `load` 와 같은 규칙으로 읽되 매니페스트는 @p loadManifest( string_view 팩 루트 ) → `expected<ContentPackManifest>` 로 읽습니다.
          * @details 쿠커(쿠킹 입력에서 읽는다) · 테스트(글에서 읽는다)가 쓴다.
-         * @param listDLCPackRoot 게임에 붙는 DLC 팩(`selectDLCPackRoots`)입니다. 게임 팩의 의존을 다 담은 뒤에 더하고, DLC 가 적은 의존도 따라간다 — 본편 팩의 차례는 DLC 와 상관없이 같다.
+         * @param dlcPackRoots 게임에 붙는 DLC 팩(`selectDLCPackRoots`)입니다. 게임 팩의 의존을 다 담은 뒤에 더하고, DLC 가 적은 의존도 따라간다 — 본편 팩의 차례는 DLC 와 상관없이 같다.
          */
         template <typename TLoadManifest>
-        [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, const vector<string>& listDLCPackRoot, TLoadManifest&& loadManifest );
-        /** @brief 팩 루트 @p listPackRoot 가운데 DLC 팩(`AssetPaths::isDLCPack`)을 이름 차례로 고릅니다. */
-        [[nodiscard]] static vector<string> selectDLCPackRoots( const vector<string>& listPackRoot );
+        [[nodiscard]] static expected<ContentPackList> loadWith( string_view gamePackRoot, const vector<string>& dlcPackRoots, TLoadManifest&& loadManifest );
+        /** @brief 팩 루트 @p packRoots 가운데 DLC 팩(`AssetPaths::isDLCPack`)을 이름 차례로 고릅니다. */
+        [[nodiscard]] static vector<string> selectDLCPackRoots( const vector<string>& packRoots );
 
         /**
          * @brief 목록 전체에서 종류 @p type 의 줄을 고릅니다.
@@ -204,15 +204,15 @@ namespace sw
          * @details 공용 팩은 모든 게임이 싣는다 — 게임 하나의 쿠킹 규칙 · 루트를 거기에 걸면 다른 게임에 샌다.
          */
         [[nodiscard]] vector<string> collectGameOwnedPackRoots() const;
-        /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kArrSharedPack`)이면 true 입니다. */
+        /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kSharedPacks`)이면 true 입니다. */
         [[nodiscard]] static bool isSharedPack( string_view packRoot );
 
         /** @brief 게임 팩(목록의 맨 앞)입니다. */
-        const string&                       getGamePackRoot() const { return _listPack.front()._packRoot; }
-        const vector<ContentPackListEntry>& getPacks() const { return _listPack; }
+        const string&                       getGamePackRoot() const { return _packs.front()._packRoot; }
+        const vector<ContentPackListEntry>& getPacks() const { return _packs; }
 
     private:
-        /** @brief 읽는 동안만 쓰는 팩마다의 표시입니다(`_listPack` 과 같은 차례). */
+        /** @brief 읽는 동안만 쓰는 팩마다의 표시입니다(`_packs` 과 같은 차례). */
         struct PackLoadState
         {
             bool _bAutomationOnly{ false }; ///< 처음 적은 의존 줄의 `automationOnly`
@@ -220,50 +220,50 @@ namespace sw
         };
 
         /** @brief @p packRoot 가 비지 않았고 목록에 없으면 빈 매니페스트로 뒤에 더하고 true 입니다. @p bAutomationOnly 는 처음 적은 의존 줄의 `automationOnly` 다. */
-        bool appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutListState );
+        bool appendUnlisted( string_view packRoot, bool bAutomationOnly, vector<PackLoadState>& inoutStates );
         /**
          * @brief 읽기를 마칩니다 — 팩마다 `ContentPackManifest::validateForPack` 을 보고, 의존 줄마다 `automationOnly` 가 그 팩 머리와 같은지 보고, 매니페스트가 없어 건너뛴 자동화 전용 팩을 목록에서 뺍니다.
          * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르거나, 두 DLC 가 같은 `dlcAppID` 를 적었으면 그 이유입니다.
          */
-        [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
+        [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& states );
 
     private:
-        vector<ContentPackListEntry> _listPack;
+        vector<ContentPackListEntry> _packs;
     };
 
     template <typename TLoadManifest>
-    expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, const vector<string>& listDLCPackRoot, TLoadManifest&& loadManifest )
+    expected<ContentPackList> ContentPackList::loadWith( string_view gamePackRoot, const vector<string>& dlcPackRoots, TLoadManifest&& loadManifest )
     {
         ContentPackList       list;
-        vector<PackLoadState> listState;
-        if ( list.appendUnlisted( gamePackRoot, false, listState ) == false )
+        vector<PackLoadState> states;
+        if ( list.appendUnlisted( gamePackRoot, false, states ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
         size_t dlcIndex = 0;
-        for ( size_t packIndex = 0; packIndex < list._listPack.size() || dlcIndex < listDLCPackRoot.size(); )
+        for ( size_t packIndex = 0; packIndex < list._packs.size() || dlcIndex < dlcPackRoots.size(); )
         {
-            if ( packIndex == list._listPack.size() )
+            if ( packIndex == list._packs.size() )
             {
-                (void)list.appendUnlisted( listDLCPackRoot[dlcIndex++], false, listState ); // 앞 팩의 의존을 다 담았다 — 다음 DLC 를 잇는다
+                (void)list.appendUnlisted( dlcPackRoots[dlcIndex++], false, states ); // 앞 팩의 의존을 다 담았다 — 다음 DLC 를 잇는다
                 continue;
             }
             const size_t                  currentIndex = packIndex++;
-            expected<ContentPackManifest> manifest     = loadManifest( string_view( list._listPack[currentIndex]._packRoot ) );
+            expected<ContentPackManifest> manifest     = loadManifest( string_view( list._packs[currentIndex]._packRoot ) );
             if ( manifest.has_value() == false )
             {
                 // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
-                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().type() != ErrorType::NotFound )
+                if ( states[currentIndex]._bAutomationOnly == false || manifest.error().type() != ErrorType::NotFound )
                     return unexpected( manifest.error() );
-                listState[currentIndex]._bMissing = true;
+                states[currentIndex]._bMissing = true;
                 continue;
             }
-            const vector<ContentPackDependency> listDependency = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
-            list._listPack[currentIndex]._manifest             = std::move( *manifest );
-            for ( const ContentPackDependency& dependency : listDependency )
+            const vector<ContentPackDependency> dependencies = manifest->getDependencies(); // 더하기가 목록을 옮길 수 있어 사본을 돈다
+            list._packs[currentIndex]._manifest              = std::move( *manifest );
+            for ( const ContentPackDependency& dependency : dependencies )
             {
-                (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly, listState ); // 이미 있는 팩이면 더하지 않는다
+                (void)list.appendUnlisted( dependency._pack, dependency._bAutomationOnly, states ); // 이미 있는 팩이면 더하지 않는다
             }
         }
-        const expected<void> finished = list.finishLoad( listState );
+        const expected<void> finished = list.finishLoad( states );
         if ( finished.has_value() == false )
             return unexpected( finished.error() );
         return list;

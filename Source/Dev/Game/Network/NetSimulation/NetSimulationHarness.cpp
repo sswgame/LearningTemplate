@@ -37,7 +37,7 @@ namespace sw
 
     NetSimulationTrafficCounter::NetSimulationTrafficCounter( INetTransport* pInner )
         : _pInner{ pInner }
-        , _listDestination{}
+        , _destinations{}
         , _traffic{}
     {
     }
@@ -48,11 +48,11 @@ namespace sw
             return false;
         _traffic._sentBytes += static_cast<uint64>( MathUtil::max( 0, size ) );
         ++_traffic._sentPacketCount;
-        Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
+        Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _destinations, to );
         if ( pDestination == nullptr )
         {
-            _listDestination.push_back( Destination{ to, 0 } );
-            pDestination = &_listDestination.back();
+            _destinations.push_back( Destination{ to, 0 } );
+            pDestination = &_destinations.back();
         }
         pDestination->_sentBytes += static_cast<uint64>( MathUtil::max( 0, size ) );
         return _pInner->send( to, pData, size );
@@ -99,7 +99,7 @@ namespace sw
 
     uint64 NetSimulationTrafficCounter::getSentBytesTo( const NetAddress& to ) const
     {
-        const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _listDestination, to );
+        const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _destinations, to );
         return pDestination != nullptr ? pDestination->_sentBytes : 0;
     }
 
@@ -112,7 +112,7 @@ namespace sw
         , _pSceneSource{ pBorrowedScene != nullptr ? pSceneSource : nullptr }
         , _pScene{ pBorrowedScene != nullptr ? pBorrowedScene : _pOwnedScene.get() }
         , _pSession{}
-        , _listEvent{}
+        , _events{}
         , _worldIndex{ worldIndex }
         , _localTick{ 0 }
         , _role{ role }
@@ -177,12 +177,12 @@ namespace sw
 
     void NetSimulationWorld::update( float32 deltaTime )
     {
-        _listEvent.clear();
-        vector<NetReceivedMessage> listDiscarded; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
-        (void)_router.poll( _host, &listDiscarded, &_listEvent );
+        _events.clear();
+        vector<NetReceivedMessage> discardedList; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
+        (void)_router.poll( _host, &discardedList, &_events );
         if ( _pSession != nullptr )
         {
-            for ( const NetEndpointEvent& event : _listEvent )
+            for ( const NetEndpointEvent& event : _events )
             {
                 _pSession->onHostEvent( *this, event );
             }
@@ -220,9 +220,9 @@ namespace sw
         : _settings{}
         , _services{}
         , _pNetwork{}
-        , _listLink{}
+        , _linkList{}
         , _pServer{}
-        , _listClient{}
+        , _clientList{}
         , _pGame{ nullptr }
         , _time{}
         , _tick{ 0 }
@@ -274,9 +274,9 @@ namespace sw
     void NetSimulationHarness::shutdown()
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::shutdown called from inside step" );
-        _listClient.clear();
+        _clientList.clear();
         _pServer.reset();
-        _listLink.clear();
+        _linkList.clear();
         _pNetwork.reset();
         _pGame = nullptr;
     }
@@ -295,13 +295,13 @@ namespace sw
         pLink->_pEmulation     = make_unique<NetEmulationTransport>( pEndpoint, static_cast<uint32>( mixNetSimulationSeed( _settings._seed, portOffset ) ) );
         pLink->_address        = pEndpoint->getLocalAddress();
         pLink->_worldIndex     = worldIndex;
-        _listLink.push_back( std::move( pLink ) );
-        return _listLink.back().get();
+        _linkList.push_back( std::move( pLink ) );
+        return _linkList.back().get();
     }
 
     NetSimulationHarness::Link* NetSimulationHarness::findLink( int32 worldIndex )
     {
-        return VectorUtil::findBy<&Link::_worldIndex>( _listLink, worldIndex );
+        return VectorUtil::findBy<&Link::_worldIndex>( _linkList, worldIndex );
     }
 
     unique_ptr<NetSimulationWorld> NetSimulationHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
@@ -346,22 +346,22 @@ namespace sw
             return unexpected( Error{ ErrorType::ExternalFailure, "the client failed to start connecting" } );
         }
         pWorld->start( _pGame );
-        _listClient.push_back( std::move( pWorld ) );
+        _clientList.push_back( std::move( pWorld ) );
         return worldIndex;
     }
 
     void NetSimulationHarness::removeClient( int32 worldIndex )
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::removeClient called from inside step" );
-        for ( size_t index = 0; index < _listClient.size(); ++index )
+        for ( size_t index = 0; index < _clientList.size(); ++index )
         {
-            NetSimulationWorld& world = *_listClient[index];
+            NetSimulationWorld& world = *_clientList[index];
             if ( world.getWorldIndex() != worldIndex )
                 continue;
             // 끊김 알림을 흉내 큐에 넣는다. 엔드포인트(Link)는 남아 있으므로 이후 망 단계에서 마저 내보낸다.
             world._host.disconnectAll();
             world._host.update( _time );
-            VectorUtil::removeAt( _listClient, index );
+            VectorUtil::removeAt( _clientList, index );
             return;
         }
     }
@@ -384,7 +384,7 @@ namespace sw
             return false;
         if ( _pServer != nullptr )
             _pServer->_bInputFocus = SW_FALSE;
-        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
             pWorld->_bInputFocus = SW_FALSE;
         }
@@ -397,7 +397,7 @@ namespace sw
     {
         if ( _pServer != nullptr && _pServer->_bInputFocus )
             return 0;
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
             if ( pWorld->_bInputFocus )
                 return pWorld->getWorldIndex();
@@ -407,7 +407,7 @@ namespace sw
 
     NetSimulationWorld* NetSimulationHarness::findClient( int32 worldIndex ) const
     {
-        return VectorUtil::findBy<&NetSimulationWorld::getWorldIndex>( _listClient, worldIndex );
+        return VectorUtil::findBy<&NetSimulationWorld::getWorldIndex>( _clientList, worldIndex );
     }
 
     NetSimulationWorld* NetSimulationHarness::findWorld( int32 worldIndex ) const
@@ -417,28 +417,28 @@ namespace sw
         return worldIndex > 0 ? findClient( worldIndex ) : nullptr;
     }
 
-    void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outListWorld ) const
+    void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outWorlds ) const
     {
-        outListWorld.clear();
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        outWorlds.clear();
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
-            outListWorld.push_back( pWorld.get() );
+            outWorlds.push_back( pWorld.get() );
         }
     }
 
-    void NetSimulationHarness::collectWorldIndices( vector<int32>& outListWorldIndex ) const
+    void NetSimulationHarness::collectWorldIndices( vector<int32>& outWorldIndices ) const
     {
-        outListWorldIndex.clear();
-        outListWorldIndex.push_back( 0 );
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        outWorldIndices.clear();
+        outWorldIndices.push_back( 0 );
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
-            outListWorldIndex.push_back( pWorld->getWorldIndex() );
+            outWorldIndices.push_back( pWorld->getWorldIndex() );
         }
     }
 
     bool NetSimulationHarness::isEveryClientConnected() const
     {
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
             if ( pWorld->isConnected() == false )
                 return false;
@@ -455,7 +455,7 @@ namespace sw
         _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
         const float32 deltaTime = _settings._tickInterval.toSecondsFloat32();
         _pServer->update( deltaTime );
-        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
         {
             pWorld->update( deltaTime );
         }
@@ -468,7 +468,7 @@ namespace sw
         const auto updateEndpoints = [this]
         {
             _pServer->_host.update( _time );
-            for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+            for ( unique_ptr<NetSimulationWorld>& pWorld : _clientList )
             {
                 pWorld->_host.update( _time );
             }
@@ -476,7 +476,7 @@ namespace sw
         // 1) 송신: 이번 틱에 쌓인 메시지가 패킷이 되어 흉내 큐로 간다.
         updateEndpoints();
         // 2) 흉내 큐에서 전달 시각이 된 패킷을 망에 싣고 망이 배달한다. 떠난 클라이언트의 엔드포인트도 처리한다. 끊김 알림이 아직 큐에 있을 수 있기 때문이다.
-        for ( unique_ptr<Link>& pLink : _listLink )
+        for ( unique_ptr<Link>& pLink : _linkList )
         {
             pLink->_pEmulation->update( _time );
         }

@@ -175,10 +175,10 @@ namespace sw
         /** @brief 자기 오브젝트가 링크를 넘었으면 조종 요를 돌립니다. 피치는 두고(조종 시선은 곧게 선 것으로 친다) 1인칭 · 3인칭 카메라가 이 요를 따릅니다. */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
-        const vector<hashed_string>& getButtonNames() const { return _listButton; }
-        void                         setButtonNames( const vector<hashed_string>& listButton ) { _listButton = listButton; }
-        const vector<hashed_string>& getAnalogNames() const { return _listAnalog; }
-        void                         setAnalogNames( const vector<hashed_string>& listAnalog ) { _listAnalog = listAnalog; }
+        const vector<hashed_string>& getButtonNames() const { return _buttons; }
+        void                         setButtonNames( const vector<hashed_string>& buttons ) { _buttons = buttons; }
+        const vector<hashed_string>& getAnalogNames() const { return _analogList; }
+        void                         setAnalogNames( const vector<hashed_string>& analogList ) { _analogList = analogList; }
         const hashed_string&         getMoveAction() const { return _moveAction; }
         /** @brief 이동 축 액션 이름입니다(빈 이름: 이동 없음 — 입력 맵에 묻지 않는다). 코드로 만든 폰 · 테스트가 쓴다. 씬의 폰은 PROPERTY 가 채운다. */
         void                 setMoveAction( const hashed_string& moveAction ) { _moveAction = moveAction; }
@@ -187,11 +187,11 @@ namespace sw
         void                 setLookAction( const hashed_string& lookAction ) { _lookAction = lookAction; }
         const hashed_string& getUpAction() const { return _upAction; }
         /** @brief 플레이어가 쥔 동안 입력 레이어 스택에 쌓을 레이어들입니다(아래부터). 비었으면 스택을 건드리지 않아 켜진 레이어가 모두 삽니다. */
-        const vector<hashed_string>& getInputLayers() const { return _listInputLayer; }
+        const vector<hashed_string>& getInputLayers() const { return _inputLayers; }
         /** @brief 눌린 순간의 조종 회전을 의도에 싣게 할 버튼 이름입니다(서브틱 입력). 비었으면 싣지 않는다. */
         const hashed_string& getTriggerLookButton() const { return _triggerLookButton; }
         void                 setTriggerLookButton( const hashed_string& button ) { _triggerLookButton = button; }
-        void                 setInputLayers( const vector<hashed_string>& listLayer ) { _listInputLayer = listLayer; }
+        void                 setInputLayers( const vector<hashed_string>& layers ) { _inputLayers = layers; }
         float32              getMaxPitch() const { return _maxPitch.radians(); }
         PawnAutoPossess      getAutoPossess() const { return _autoPossess; }
         void                 setAutoPossess( PawnAutoPossess autoPossess ) { _autoPossess = autoPossess; }
@@ -219,7 +219,7 @@ namespace sw
 
         void applyIntent( const ControlIntent& intent ) { _intent = intent; }
         /** @brief 누름 · 축은 두고 발동 사건만 지웁니다. */
-        void clearTriggers() { _intent._listTrigger.clear(); }
+        void clearTriggers() { _intent._triggers.clear(); }
         /** @brief 조종자가 없을 때의 처리입니다. 이동, 버튼, 아날로그를 0 으로 두고 조종 회전은 그대로 둡니다. */
         void clearMotion();
         /** @brief 쌓인 조종 회전 오프셋(요와 피치)을 꺼내고 0 으로 돌립니다. */
@@ -233,9 +233,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )
-        vector<hashed_string> _listButton{};
+        vector<hashed_string> _buttons{};
         PROPERTY( Category = "Control", DisplayName = "Analogs", Tooltip = "Intent analog names (an InputMap 1D action of the same name drives each for a player)" )
-        vector<hashed_string> _listAnalog{};
+        vector<hashed_string> _analogList{};
         PROPERTY( Category = "Control", DisplayName = "Move Action", Tooltip = "InputMap 2D action a player controller reads as the move axes (empty: none)" )
         hashed_string _moveAction{ CommonInputActions::kMove };
         PROPERTY( Category = "Control", DisplayName = "Look Action", Tooltip = "InputMap 2D action a player controller adds to the control rotation (empty: none)" )
@@ -244,7 +244,7 @@ namespace sw
         hashed_string _upAction{};
         /// 스택에 무엇이 있으면 스택 밖 레이어는 꺼진다 — 그래서 레이어 하나가 아니라 이 폰이 쓰는 레이어 전부를 적는다(미니게임 정의의 `inputContexts` 와 같은 뜻).
         PROPERTY( Category = "Control", DisplayName = "Input Layers", Tooltip = "InputMap layers pushed while a player possesses this pawn - only stacked layers stay live, so list every layer its actions use; empty = none" )
-        vector<hashed_string> _listInputLayer{};
+        vector<hashed_string> _inputLayers{};
         PROPERTY( Category = "Control", DisplayName = "Trigger Look Button", Tooltip = "Intent button whose press instant carries the control rotation at that moment (a shot fires along the look at the click, not at the frame end); empty = none" )
         hashed_string _triggerLookButton{};
         PROPERTY( Category = "Control", DisplayName = "AI Controller Prefab", Tooltip = "Spawned to possess this pawn when Auto Possess is AI (empty: a plain AI controller)" )

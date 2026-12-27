@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        vector<RenderBlendPreset> _listPreset;
+        vector<RenderBlendPreset> _presets;
 
         /** @brief 표 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 오류를 남기고 false 이며 기동이 멈춥니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

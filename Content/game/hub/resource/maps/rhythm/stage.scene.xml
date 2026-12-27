@@ -6,7 +6,7 @@
 	<gameObjects>
 		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
-				<_listComponent>
+				<_components>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
 					                 _bActive="true"
 					                 _localPosition="0,6,-5"
@@ -22,12 +22,12 @@
 					                 _priority="0"
 					                 _role="Game"
 					                 _bOrthographic="false" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
-				<_listComponent>
+				<_components>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
 					                           _bActive="true"
 					                           _localPosition="0,0,0"
@@ -42,20 +42,20 @@
 					                           _shadowExtent="30"
 					                           _shadowDistance="60"
 					                           _bCastShadow="true" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 		<!-- 디렉터(규칙) → 클라이언트 뷰(입력 · 모습 · HUD 값) → HUD 문서. 뷰는 같은 오브젝트에 앞서 붙은 디렉터를 찾는다. -->
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
-				<_listComponent>
+				<_components>
 					<RhythmGameModeComponent _localID="8629025867396012359" _componentName="RhythmGameModeComponent" _bActive="true"
 					                         _chart="guid:e62d0ddecee57cae7b2d0a05e358e799"
 					                         _clock="Music"
 					                         _resultHold="3"
 					                         _winReward="30" _judgedSound="RhythmJudged" _missedSound="RhythmMissed" _emptyPressSound="RhythmEmptyPress">
 						<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffset="0" _scrollMode="ConstantSpeed">
-							<_listWindow>
+							<_windows>
 								<RhythmJudgeWindow _lifeDelta="1">
 									<_window _grade="Cool" early="0.045" late="0.045" _score="300" _bBreaksCombo="false" />
 								</RhythmJudgeWindow>
@@ -65,14 +65,14 @@
 								<RhythmJudgeWindow _lifeDelta="-2">
 									<_window _grade="Bad" early="0.14" late="0.14" _score="50" _bBreaksCombo="true" />
 								</RhythmJudgeWindow>
-							</_listWindow>
-							<_listRank>
+							</_windows>
+							<_ranks>
 								<GradeThreshold id="S" min="95" />
 								<GradeThreshold id="A" min="90" />
 								<GradeThreshold id="B" min="80" />
 								<GradeThreshold id="C" min="70" />
 								<GradeThreshold id="D" min="0" />
-							</_listRank>
+							</_ranks>
 						</_playSettings>
 					</RhythmGameModeComponent>
 					<RhythmViewComponent _localID="5675568754244570621" _componentName="RhythmViewComponent" _bActive="true"
@@ -85,16 +85,16 @@
 					                     _barColor="0.4,0.42,0.55,1"
 					                     _heldColor="0.35,0.6,1,1"
 					                     _noteColor="1,0.8,0.25,1">
-						<_listLaneAction>
+						<_laneActions>
 							<item>Rhythm.Lane1</item>
 							<item>Rhythm.Lane2</item>
 							<item>Rhythm.Lane3</item>
 							<item>Rhythm.Lane4</item>
-						</_listLaneAction>
+						</_laneActions>
 					</RhythmViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:413d689669350a579af76ba0cb92af39" />
-				</_listComponent>
+				</_components>
 			</GameObject>
 		</node>
 	</gameObjects>

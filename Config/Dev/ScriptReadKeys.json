@@ -64,7 +64,7 @@
             "_generated"
         ],
         "ModuleManifestKey": [
-            "_listModuleOverride"
+            "_moduleOverrides"
         ],
         "SchemaKey": [
             "_schemaVersion"
@@ -80,15 +80,15 @@
                     "_rhiBackend",
                     "_scale",
                     "_microPerFrame",
-                    "_listWorstFrameMicro",
+                    "_worstFrameMicroList",
                     "_pacingMedianMicro",
                     "_p95FrameMicro",
                     "_peakResidentBytes",
                     "_allocationTracked",
                     "_allocationsPerFrameX10",
                     "_bMemoryBaseline",
-                    "_listMemoryTag",
-                    "_listScope"
+                    "_memoryTags",
+                    "_scopes"
                 ],
                 "FrameProfileMemoryTag": [
                     "_name",
@@ -112,7 +112,7 @@
                     "_render"
                 ],
                 "MemoryBudgetSettings": [
-                    "_mapBudget"
+                    "_budgetMap"
                 ]
             }
         },
@@ -137,8 +137,8 @@
                     "_drainWait",
                     "_shutdownGrace",
                     "_ops",
-                    "_mapStore",
-                    "_mapCache"
+                    "_storeMap",
+                    "_cacheMap"
                 ],
                 "ServerOpsPolicy": [
                     "_livenessTimeout"
@@ -166,7 +166,7 @@
             "source": "Engine/Data/Asset/Cook/CookRecord.cpp",
             "types": {
                 "DerivedDataSettings": [
-                    "_listLayer"
+                    "_layers"
                 ],
                 "DerivedDataLayerSettings": [
                     "_name",
@@ -180,16 +180,16 @@
             "source": "Engine/Data/Serialization/Reference/AssetDatabase.cpp",
             "types": {
                 "AssetIdentityRules": [
-                    "_listSkipPattern",
-                    "_listImportedFolder"
+                    "_skipPatterns",
+                    "_importedFolders"
                 ],
                 "AssetImportedFolder": [
                     "_folder",
-                    "_listSourceExtension",
-                    "_listOutputSuffix",
+                    "_sourceExtensions",
+                    "_outputSuffixes",
                     "_bGeneratedReferrers",
                     "_bPackedSource",
-                    "_listFormatFolder"
+                    "_formatFolders"
                 ],
                 "AssetFormatFolder": [
                     "_suffix",
@@ -198,9 +198,9 @@
                 "AssetMeta": [
                     "_guid",
                     "_source",
-                    "_listImportOverride",
-                    "_listOutput",
-                    "_listMaterialRemap"
+                    "_importOverrides",
+                    "_outputs",
+                    "_materialRemaps"
                 ],
                 "AssetImportOverride": [
                     "_key",
@@ -220,7 +220,7 @@
             "source": "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.cpp",
             "types": {
                 "ShaderWarningPolicy": [
-                    "_listAllowed"
+                    "_allowedList"
                 ],
                 "ShaderAllowedWarning": [
                     "_pattern"
@@ -233,7 +233,7 @@
                 "GameObject": [
                     "_name",
                     "_bActive",
-                    "_listComponent"
+                    "_components"
                 ]
             }
         },
@@ -254,7 +254,7 @@
                     "_hdriTexture",
                     "_hdriRotation",
                     "_hdriRadianceMap",
-                    "_listHdriAmbient"
+                    "_hdriAmbientList"
                 ]
             }
         },
@@ -262,13 +262,13 @@
             "source": "Dev/Engine/Data/Asset/AssetReferenceFields.cpp",
             "types": {
                 "AssetReferenceFieldsConfig": [
-                    "_listUncheckedDomain",
-                    "_listTextExtension",
-                    "_listCMakeFile",
-                    "_listCMakeArgument",
-                    "_listTagAttribute",
-                    "_listConfigFile",
-                    "_listConfigPattern"
+                    "_uncheckedDomains",
+                    "_textExtensions",
+                    "_cMakeFiles",
+                    "_cMakeArguments",
+                    "_tagAttributes",
+                    "_configFiles",
+                    "_configPatterns"
                 ],
                 "AssetReferenceConfigPattern": [
                     "_filePattern",
@@ -290,7 +290,7 @@
                     "_backfillRolloutHours",
                     "_maxConnectionsPerRemote",
                     "_requestBurstPerRemote",
-                    "_mapKit"
+                    "_kitMap"
                 ]
             }
         },
@@ -299,7 +299,7 @@
             "types": {
                 "AccountKitConfig": [
                     "_login",
-                    "_listSeedTestAccount",
+                    "_seedTestAccounts",
                     "_ticketKeySecretEnvironment"
                 ],
                 "LoginSettings": [
@@ -321,7 +321,7 @@
             "source": "Game/Framework/Kits/Feature/Online/Admin/Server/AdminOnlineServerKit.cpp",
             "types": {
                 "AdminKitConfig": [
-                    "_listSeedAdmin"
+                    "_seedAdmins"
                 ],
                 "AdminSeedEntry": [
                     "_accountID",
@@ -366,7 +366,7 @@
             "types": {
                 "LoadBotReport": [
                     "_botCount",
-                    "_listAction",
+                    "_actions",
                     "_droppedArrivalCount",
                     "_connection"
                 ],

@@ -334,7 +334,7 @@ class ModuleDependencyTest(unittest.TestCase):
         self.assertEqual(find_includes('#include "A/B.h"\n#include <vector>\n#include "Local.h"\n// #include "C/D.h"\n'), [[1, "A/B.h"]])
 
     def test_extract_manifest(self) -> None:
-        self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_listDependency": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
+        self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_dependencies": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
         self.assertIsNone(extract_manifest("x", "{ broken"))
 
     def test_game_includes_kits_it_does_not_list(self) -> None:

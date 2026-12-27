@@ -78,11 +78,11 @@ SW_TEST_CASE( StrandHairColliderTest, PickerKeepsTheNearestSurfaces )
     picker.offer( makeSphere( 50.0f, 49.9f ) ); // 중심은 가장 멀고 겉은 0.1 m 로 가장 가깝다
     picker.writeTo( data );
     SW_REQUIRE_EQUAL( static_cast<uint32>( SW_STRAND_HAIR_CAPSULE_CAPACITY ), data._capsuleCount );
-    SW_EXPECT_EQUAL( 49.9f, data._arrCapsule[0]._radius );
-    SW_EXPECT_NEAR( 2.0f, data._arrCapsule[data._capsuleCount - 1u]._start._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 49.9f, data._capsules[0]._radius );
+    SW_EXPECT_NEAR( 2.0f, data._capsules[data._capsuleCount - 1u]._start._x, 1.0e-5f );
     for ( uint32 index = 1; index < data._capsuleCount; ++index )
     {
-        SW_EXPECT_TRUE( StrandHairColliderUtil::computeSurfaceDistance( head, data._arrCapsule[index - 1u] ) <= StrandHairColliderUtil::computeSurfaceDistance( head, data._arrCapsule[index] ) );
+        SW_EXPECT_TRUE( StrandHairColliderUtil::computeSurfaceDistance( head, data._capsules[index - 1u] ) <= StrandHairColliderUtil::computeSurfaceDistance( head, data._capsules[index] ) );
     }
 }
 

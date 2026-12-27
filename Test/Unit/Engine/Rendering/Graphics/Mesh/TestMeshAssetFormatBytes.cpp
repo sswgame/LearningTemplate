@@ -34,8 +34,8 @@ namespace
         static MeshAssetData makeQuad()
         {
             MeshAssetData data{};
-            data._listVertex.resize( kVertexCount );
-            const float32 arrPosition[kVertexCount][2] = {
+            data._vertexList.resize( kVertexCount );
+            const float32 positions[kVertexCount][2] = {
                 {0.0f, 0.0f},
                 {1.0f, 0.0f},
                 {1.0f, 1.0f},
@@ -43,17 +43,17 @@ namespace
             };
             for ( uint32 index = 0; index < kVertexCount; ++index )
             {
-                data._listVertex[index]._arrPosition[0] = arrPosition[index][0];
-                data._listVertex[index]._arrPosition[1] = arrPosition[index][1];
-                data._listVertex[index]._arrNormal[2]   = 1.0f;
-                data._listVertex[index]._arrUV[0]       = arrPosition[index][0];
-                data._listVertex[index]._arrColor[3]    = 1.0f;
+                data._vertexList[index]._positionArray[0] = positions[index][0];
+                data._vertexList[index]._positionArray[1] = positions[index][1];
+                data._vertexList[index]._normalArray[2]   = 1.0f;
+                data._vertexList[index]._uvArray[0]       = positions[index][0];
+                data._vertexList[index]._colorArray[3]    = 1.0f;
             }
-            data._listIndex = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
+            data._indexList = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
             return data;
         }
 
-        static void addSection( MeshAssetData& inoutData ) { inoutData._listSection.push_back( MeshSection{ hashed_string( "Left" ), 0, 3, MeshViewVisibility::Both } ); }
+        static void addSection( MeshAssetData& inoutData ) { inoutData._sections.push_back( MeshSection{ hashed_string( "Left" ), 0, 3, MeshViewVisibility::Both } ); }
 
         static void addMorph( MeshAssetData& inoutData )
         {
@@ -62,17 +62,17 @@ namespace
             MeshMorphDelta delta{};
             delta._vertexIndex = 1;
             delta._position    = float3{ 0.5f, 0.0f, 0.0f };
-            target._listDelta.push_back( delta );
-            inoutData._listMorphTarget.push_back( target );
+            target._deltas.push_back( delta );
+            inoutData._morphTargets.push_back( target );
         }
 
         static void addLOD( MeshAssetData& inoutData )
         {
             MeshLODLevel level{};
             level._error      = 0.0375f;
-            level._listVertex = inoutData._listVertex;
-            level._listIndex  = inoutData._listIndex;
-            inoutData._listLOD.push_back( level );
+            level._vertexList = inoutData._vertexList;
+            level._indexList  = inoutData._indexList;
+            inoutData._lods.push_back( level );
         }
 
         static vector<uint8> makeBytes( const MeshAssetData& data )
@@ -93,9 +93,9 @@ namespace
         {
             MeshAssetData read = makeQuad();
             SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-            SW_EXPECT_TRUE( read._listVertex.empty() );
-            SW_EXPECT_TRUE( read._listIndex.empty() );
-            SW_EXPECT_TRUE( read._listSection.empty() );
+            SW_EXPECT_TRUE( read._vertexList.empty() );
+            SW_EXPECT_TRUE( read._indexList.empty() );
+            SW_EXPECT_TRUE( read._sections.empty() );
         }
     };
 } // namespace
@@ -104,36 +104,36 @@ namespace
 SW_TEST_CASE( MeshAssetFormatBytesTest, SectionSourceNamesRoundTrip )
 {
     MeshAssetData data = XTestUtil::makeQuad();
-    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
-    data._listSection.push_back( MeshSection{ hashed_string( "stone" ), 3, 3, MeshViewVisibility::Both } );
+    data._sections.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
+    data._sections.push_back( MeshSection{ hashed_string( "stone" ), 3, 3, MeshViewVisibility::Both } );
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
     MeshAssetData       read{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listSection.size() );
-    SW_EXPECT_TRUE( read._listSection[0]._sourceMaterial == hashed_string( "Wood" ) );
-    SW_EXPECT_TRUE( read._listSection[0]._sourceNode == hashed_string( "Table" ) );
-    SW_EXPECT_TRUE( read._listSection[1].hasSourceNames() == false );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._sections.size() );
+    SW_EXPECT_TRUE( read._sections[0]._sourceMaterial == hashed_string( "Wood" ) );
+    SW_EXPECT_TRUE( read._sections[0]._sourceNode == hashed_string( "Table" ) );
+    SW_EXPECT_TRUE( read._sections[1].hasSourceNames() == false );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 이음매 정점(같은 위치, 다른 UV)과 이음매 변의 표시가 왕복한다 — 나머지 정점은 표시가 없다 */
 SW_TEST_CASE( MeshAssetFormatBytesTest, SeamMarkRoundTrips )
 {
     MeshAssetData data = XTestUtil::makeQuad();
-    data._listVertex.push_back( data._listVertex[0] ); // 정점 0 과 같은 위치 · 노멀, 다른 UV
-    data._listVertex[4]._arrUV[0] = 1.0f;
-    data._listIndex               = vector<uint32>{ 0, 1, 2, 4, 2, 3 };
+    data._vertexList.push_back( data._vertexList[0] ); // 정점 0 과 같은 위치 · 노멀, 다른 UV
+    data._vertexList[4]._uvArray[0] = 1.0f;
+    data._indexList               = vector<uint32>{ 0, 1, 2, 4, 2, 3 };
     const vector<uint8> bytes     = XTestUtil::makeBytes( data );
     MeshAssetData       read{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-    SW_REQUIRE_EQUAL( size_t{ 5 }, read._listVertex.size() );
-    SW_EXPECT_TRUE( read._listVertex[0].isOnSeam() );
-    SW_EXPECT_TRUE( read._listVertex[4].isOnSeam() );
-    SW_EXPECT_TRUE( read._listVertex[2].isOnSeam() ); // 이음매 변(0-2 · 4-2)의 다른 끝 — 갈리지 않았어도 이음매다
-    SW_EXPECT_FALSE( read._listVertex[1].isOnSeam() );
-    SW_EXPECT_FALSE( read._listVertex[3].isOnSeam() );
-    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._listVertex[0], read._listVertex[2] ) );
-    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._listVertex[4], read._listVertex[2] ) );
-    SW_EXPECT_FALSE( MeshVertex::isSeamEdge( read._listVertex[0], read._listVertex[1] ) );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, read._vertexList.size() );
+    SW_EXPECT_TRUE( read._vertexList[0].isOnSeam() );
+    SW_EXPECT_TRUE( read._vertexList[4].isOnSeam() );
+    SW_EXPECT_TRUE( read._vertexList[2].isOnSeam() ); // 이음매 변(0-2 · 4-2)의 다른 끝 — 갈리지 않았어도 이음매다
+    SW_EXPECT_FALSE( read._vertexList[1].isOnSeam() );
+    SW_EXPECT_FALSE( read._vertexList[3].isOnSeam() );
+    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._vertexList[0], read._vertexList[2] ) );
+    SW_EXPECT_TRUE( MeshVertex::isSeamEdge( read._vertexList[4], read._vertexList[2] ) );
+    SW_EXPECT_FALSE( MeshVertex::isSeamEdge( read._vertexList[0], read._vertexList[1] ) );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 모든 덩어리가 왕복한다 — 읽기를 공통 도구로 옮겨도 형식은 그대로다 */
@@ -143,29 +143,29 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
     XTestUtil::addSection( data );
     XTestUtil::addMorph( data );
     XTestUtil::addLOD( data );
-    data._skinBinding._listInverseBind.resize( 2 );
-    data._listSkinVertex.resize( XTestUtil::kVertexCount );
-    data._listSkinVertex[3]._arrJoint[0] = 1;
-    data._listLOD[0]._listSkinVertex.resize( XTestUtil::kVertexCount );
+    data._skinBinding._inverseBinds.resize( 2 );
+    data._skinVertices.resize( XTestUtil::kVertexCount );
+    data._skinVertices[3]._jointArray[0] = 1;
+    data._lods[0]._skinVertices.resize( XTestUtil::kVertexCount );
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     MeshAssetData read{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-    SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listVertex.size() );
-    SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrPosition[1], 0.0f );
-    SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrUV[0], 1.0e-4f );
-    SW_EXPECT_TRUE( read._listIndex == data._listIndex );
-    SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listSkinVertex.size() );
-    SW_EXPECT_EQUAL( uint16{ 1 }, read._listSkinVertex[3]._arrJoint[0] );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listSection.size() );
-    SW_EXPECT_TRUE( read._listSection[0]._name == hashed_string( "Left" ) );
-    SW_EXPECT_TRUE( read._listSection[0]._sourceMaterial.empty() ); // 날 이름이 없으면 `SSRC` 덩어리를 쓰지 않는다(옛 파일과 같은 바이트)
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listMorphTarget.size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listMorphTarget[0]._listDelta.size() );
-    SW_EXPECT_NEAR( 0.5f, read._listMorphTarget[0]._listDelta[0]._position._x, 0.0f );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listLOD.size() );
-    SW_EXPECT_NEAR( 0.0375f, read._listLOD[0]._error, 0.0f );
-    SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listLOD[0]._listSkinVertex.size() );
+    SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._vertexList.size() );
+    SW_EXPECT_NEAR( 1.0f, read._vertexList[2]._positionArray[1], 0.0f );
+    SW_EXPECT_NEAR( 1.0f, read._vertexList[2]._uvArray[0], 1.0e-4f );
+    SW_EXPECT_TRUE( read._indexList == data._indexList );
+    SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._skinVertices.size() );
+    SW_EXPECT_EQUAL( uint16{ 1 }, read._skinVertices[3]._jointArray[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._sections.size() );
+    SW_EXPECT_TRUE( read._sections[0]._name == hashed_string( "Left" ) );
+    SW_EXPECT_TRUE( read._sections[0]._sourceMaterial.empty() ); // 날 이름이 없으면 `SSRC` 덩어리를 쓰지 않는다(옛 파일과 같은 바이트)
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._morphTargets.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._morphTargets[0]._deltas.size() );
+    SW_EXPECT_NEAR( 0.5f, read._morphTargets[0]._deltas[0]._position._x, 0.0f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._lods.size() );
+    SW_EXPECT_NEAR( 0.0375f, read._lods[0]._error, 0.0f );
+    SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._lods[0]._skinVertices.size() );
 }
 
 /**
@@ -175,29 +175,29 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
 SW_TEST_CASE( MeshAssetFormatBytesTest, LODErrorsRoundTripIntoMesh )
 {
     MeshAssetData     data         = XTestUtil::makeQuad();
-    constexpr float32 kArrError[2] = { 0.0125f, 0.05f };
-    for ( const float32 error : kArrError )
+    constexpr float32 kErrors[2] = { 0.0125f, 0.05f };
+    for ( const float32 error : kErrors )
     {
         MeshLODLevel level{};
         level._error      = error;
-        level._listVertex = data._listVertex;
-        level._listIndex  = data._listIndex;
-        data._listLOD.push_back( level );
+        level._vertexList = data._vertexList;
+        level._indexList  = data._indexList;
+        data._lods.push_back( level );
     }
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     MeshAssetData read{};
     SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read._listLOD.size() );
-    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[0] ), BitUtil::floatToBits( read._listLOD[0]._error ) );
-    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[1] ), BitUtil::floatToBits( read._listLOD[1]._error ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read._lods.size() );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kErrors[0] ), BitUtil::floatToBits( read._lods[0]._error ) );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kErrors[1] ), BitUtil::floatToBits( read._lods[1]._error ) );
 
     shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( read._listVertex ), std::move( read._listIndex ) ) );
-    SW_REQUIRE_TRUE( mesh->setLODs( std::move( read._listLOD ) ) );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( read._vertexList ), std::move( read._indexList ) ) );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( read._lods ) ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, mesh->getLODs().size() );
-    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[0] ), BitUtil::floatToBits( mesh->getLODs()[0]._error ) );
-    SW_EXPECT_EQUAL( BitUtil::floatToBits( kArrError[1] ), BitUtil::floatToBits( mesh->getLODs()[1]._error ) );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kErrors[0] ), BitUtil::floatToBits( mesh->getLODs()[0]._error ) );
+    SW_EXPECT_EQUAL( BitUtil::floatToBits( kErrors[1] ), BitUtil::floatToBits( mesh->getLODs()[1]._error ) );
 }
 
 /** @brief [MeshAssetFormatBytesTest] 어느 길이로 잘려도 멈추지 않고 거절한다. 덩어리는 선택이라 덩어리 경계에서 끊긴 것만 읽힌다 */
@@ -220,10 +220,10 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryTruncatedLengthIsRefused )
         if ( MeshAssetFormat::readFromBytes( bytes.data(), length, read ) )
         {
             ++readCount;
-            SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listVertex.size() );
+            SW_EXPECT_EQUAL( size_t{ XTestUtil::kVertexCount }, read._vertexList.size() );
             continue;
         }
-        SW_EXPECT_TRUE( read._listVertex.empty() );
+        SW_EXPECT_TRUE( read._vertexList.empty() );
     }
     SW_EXPECT_EQUAL( 2u, readCount ); // 덩어리 없음 · 구간만
 }
@@ -288,20 +288,20 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, RepeatedChunkIsRefused )
 {
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetRepeatedChunk" );
     MeshAssetData data = XTestUtil::makeQuad();
-    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
+    data._sections.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshViewVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
     XTestUtil::addMorph( data );
     XTestUtil::addLOD( data );
-    data._skinBinding._listInverseBind.resize( 1 );
-    data._listSkinVertex.resize( XTestUtil::kVertexCount );
-    data._listLOD[0]._listSkinVertex.resize( XTestUtil::kVertexCount );
+    data._skinBinding._inverseBinds.resize( 1 );
+    data._skinVertices.resize( XTestUtil::kVertexCount );
+    data._lods[0]._skinVertices.resize( XTestUtil::kVertexCount );
     data._colorEncoding = MeshVertexColorEncoding::Float32;
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     // 덩어리 없는 같은 메시의 길이가 첫 덩어리 자리다(LOD 정점이 기본 정점과 같아 UV 경계도 같다).
     MeshAssetData withoutChunk = data;
-    withoutChunk._listSection.clear();
-    withoutChunk._listMorphTarget.clear();
-    withoutChunk._listLOD.clear();
+    withoutChunk._sections.clear();
+    withoutChunk._morphTargets.clear();
+    withoutChunk._lods.clear();
     withoutChunk._colorEncoding = MeshVertexColorEncoding::Unorm8;
     size_t offset               = XTestUtil::makeBytes( withoutChunk ).size();
 

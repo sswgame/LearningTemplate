@@ -15,19 +15,19 @@ namespace sw
         _owner = owner;
     }
 
-    void ProjectileCaptureSource::capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken )
+    void ProjectileCaptureSource::capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outTakenList )
     {
         uint32 remaining = maxCount;
-        manager.forEachActiveRegistered<TurretComponent>( _listHandleScratch, [this, &center, radius, &remaining, &outListTaken]( TurretComponent& turret )
+        manager.forEachActiveRegistered<TurretComponent>( _handleScratchList, [this, &center, radius, &remaining, &outTakenList]( TurretComponent& turret )
         {
             const bool bExcluded = turret.getShotTags().hasAnyTag( _excludedTags );
             if ( remaining == 0 || bExcluded )
                 return;
-            remaining -= turret.takeProjectiles( center, radius, remaining, _listTakeScratch );
-            for ( const ProjectileState& shot : _listTakeScratch )
+            remaining -= turret.takeProjectiles( center, radius, remaining, _takeScratchList );
+            for ( const ProjectileState& shot : _takeScratchList )
             {
                 const uint32 heldID = _held.spawn( shot );
-                outListTaken.push_back( CapturedObject{ shot._position, shot._velocity, heldID } );
+                outTakenList.push_back( CapturedObject{ shot._position, shot._velocity, heldID } );
             }
         } );
     }

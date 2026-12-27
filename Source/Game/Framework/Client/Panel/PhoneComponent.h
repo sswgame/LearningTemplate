@@ -60,7 +60,7 @@ namespace sw
         /** @brief 연락처 @p index 에 겁니다(화면의 줄 · 시나리오). 받지 않는 연락처면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", Exec ) bool callContact( int32 index );
         /** @brief 지금 줄 목록을 만듭니다. */
-        void populateRows( vector<PanelRow>& outListRow );
+        void populateRows( vector<PanelRow>& outRows );
 
         FUNCTION( Watch = "Phone.Calls", Tooltip = "Number of calls answered since begin play" )
         int32 getCallCount() const { return _callCount; }
@@ -76,9 +76,9 @@ namespace sw
         PROPERTY( Category = "Phone", DisplayName = "Open Button", Tooltip = "Pawn button that opens the phone (empty: opened by code only)" )
         hashed_string _openButton{};
         PROPERTY( Category = "Phone", DisplayName = "Contacts" )
-        vector<PhoneContact> _listContact{};
+        vector<PhoneContact> _contacts{};
         PROPERTY( Transient )
-        vector<vector<GameActionCall>> _listCall; ///< `_listContact` 의 `_actions` 를 읽은 것
+        vector<vector<GameActionCall>> _calls; ///< `_contacts` 의 `_actions` 를 읽은 것
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )

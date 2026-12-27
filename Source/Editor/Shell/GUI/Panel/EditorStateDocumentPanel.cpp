@@ -16,7 +16,7 @@ namespace sw::editor
 {
     EditorStateDocumentPanel::EditorStateDocumentPanel( EditorPanelSize initialSize )
         : EditorDocumentPanelBase{ initialSize }
-        , _mapCopyTextHash{}
+        , _copyTextHashMap{}
         , _pStateHistory{}
     {
     }
@@ -33,14 +33,14 @@ namespace sw::editor
         return *_pStateHistory;
     }
 
-    DocumentAutosaveResult EditorStateDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
+    DocumentAutosaveResult EditorStateDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutEntries )
     {
-        vector<DiskPath> listPath;
+        vector<DiskPath> paths;
         if ( isDocumentDirty() )
-            collectFilesToSave( listPath );
-        removeStaleCopies( listPath );
+            collectFilesToSave( paths );
+        removeStaleCopies( paths );
         DocumentAutosaveResult result = DocumentAutosaveResult::Nothing;
-        for ( const DiskPath& path : listPath )
+        for ( const DiskPath& path : paths )
         {
             expected<string> text = makeFileText( path );
             if ( text.has_value() == false )
@@ -50,14 +50,14 @@ namespace sw::editor
             }
             const uint64 textHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text->data() ), text->size() );
             string       fileID   = EditorDocumentAutosaveEntry::makeFileID( path.str() );
-            const auto   copied   = _mapCopyTextHash.find( fileID );
-            if ( copied != _mapCopyTextHash.end() && copied->second == textHash )
+            const auto   copied   = _copyTextHashMap.find( fileID );
+            if ( copied != _copyTextHashMap.end() && copied->second == textHash )
                 continue;
             EditorDocumentAutosaveEntry entry{};
             entry._documentPath = std::move( fileID );
             entry._text         = std::move( *text );
             entry._textHash     = textHash;
-            inoutListEntry.push_back( std::move( entry ) );
+            inoutEntries.push_back( std::move( entry ) );
             result = DocumentAutosaveResult::Ready;
         }
         return result;
@@ -66,7 +66,7 @@ namespace sw::editor
     void EditorStateDocumentPanel::confirmAutosaveCopy( string_view documentPath, uint64 textHash )
     {
         // 깨끗해진 뒤에 온 확정도 받는다 — 워커가 그 뒤에 쓴 사본을 다음 `removeStaleCopies` 가 지운다.
-        _mapCopyTextHash[string{ documentPath }] = textHash;
+        _copyTextHashMap[string{ documentPath }] = textHash;
     }
 
     void EditorStateDocumentPanel::flushDocumentInteraction()
@@ -98,23 +98,23 @@ namespace sw::editor
             removeStaleCopies( {} );
     }
 
-    void EditorStateDocumentPanel::removeStaleCopies( const vector<DiskPath>& listPath )
+    void EditorStateDocumentPanel::removeStaleCopies( const vector<DiskPath>& paths )
     {
-        vector<string> listKeptID;
-        for ( const DiskPath& path : listPath )
+        vector<string> keptIDs;
+        for ( const DiskPath& path : paths )
         {
-            listKeptID.push_back( EditorDocumentAutosaveEntry::makeFileID( path.str() ) );
+            keptIDs.push_back( EditorDocumentAutosaveEntry::makeFileID( path.str() ) );
         }
-        vector<string> listStale;
-        for ( const auto& [fileID, textHash] : _mapCopyTextHash )
+        vector<string> staleList;
+        for ( const auto& [fileID, textHash] : _copyTextHashMap )
         {
-            if ( VectorUtil::contains( listKeptID, fileID ) == false )
-                listStale.push_back( fileID );
+            if ( VectorUtil::contains( keptIDs, fileID ) == false )
+                staleList.push_back( fileID );
         }
-        for ( const string& fileID : listStale )
+        for ( const string& fileID : staleList )
         {
             EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), fileID );
-            _mapCopyTextHash.erase( fileID );
+            _copyTextHashMap.erase( fileID );
         }
     }
 } // namespace sw::editor

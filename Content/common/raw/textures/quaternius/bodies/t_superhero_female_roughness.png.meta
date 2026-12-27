@@ -1,10 +1,10 @@
 <AssetMeta _guid="be2096db05eedd87ad2a8ca363120e05" _source="t_superhero_female_roughness.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Roughness&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_superhero_female_normal.png&quot;&quot;" />
 		<AssetImportOverride _key="quickCompress" _value="true" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="42da21885c03340f06c2279d1e9105df" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

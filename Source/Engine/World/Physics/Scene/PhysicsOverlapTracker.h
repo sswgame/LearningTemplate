@@ -40,10 +40,10 @@ namespace sw
     {
     public:
         PhysicsOverlapTracker()
-            : _mapPair{}
-            , _listTouched{}
-            , _listBegin{}
-            , _listPassed{}
+            : _pairMap{}
+            , _touchedList{}
+            , _begins{}
+            , _passedList{}
         {
         }
 
@@ -54,19 +54,19 @@ namespace sw
                 return;
             const PhysicsOverlapEvent ordered = makeOrdered( event );
             const PairKey             key     = makeKey( ordered );
-            PairMap::iterator         iter    = _mapPair.find( key );
-            if ( iter == _mapPair.end() )
+            PairMap::iterator         iter    = _pairMap.find( key );
+            if ( iter == _pairMap.end() )
             {
                 if ( ordered._phase == PhysicsContactPhase::End )
                     return;
-                iter = _mapPair.emplace( key, PairState{} ).first;
+                iter = _pairMap.emplace( key, PairState{} ).first;
             }
             PairState& state = iter->second;
             if ( state._bTouched == false )
             {
                 state._bTouched          = true;
                 state._countAtFrameStart = state._count;
-                _listTouched.push_back( key );
+                _touchedList.push_back( key );
             }
             state._last = ordered;
             if ( ordered._phase == PhysicsContactPhase::Begin )
@@ -83,47 +83,47 @@ namespace sw
         }
 
         /**
-         * @brief 이번 프레임의 진입 · 이탈을 @p outListTransition 에(먼저 비운다), @p bWantStay 면 안에 있는 쌍의 유지를 @p outListStay 에(먼저 비운다) 냅니다.
+         * @brief 이번 프레임의 진입 · 이탈을 @p outTransitions 에(먼저 비운다), @p bWantStay 면 안에 있는 쌍의 유지를 @p outStays 에(먼저 비운다) 냅니다.
          * @details 차례는 이탈 → 진입 → 들고 난 것(시작, 끝)이다. 다 나간 쌍은 잊는다.
          */
-        void flushEvents( vector<PhysicsOverlapEvent>& outListTransition, vector<PhysicsOverlapEvent>& outListStay, bool bWantStay )
+        void flushEvents( vector<PhysicsOverlapEvent>& outTransitions, vector<PhysicsOverlapEvent>& outStays, bool bWantStay )
         {
-            outListTransition.clear();
-            outListStay.clear();
-            _listBegin.clear();
-            _listPassed.clear();
-            for ( const PairKey& key : _listTouched )
+            outTransitions.clear();
+            outStays.clear();
+            _begins.clear();
+            _passedList.clear();
+            for ( const PairKey& key : _touchedList )
             {
-                PairMap::iterator iter = _mapPair.find( key );
-                if ( iter == _mapPair.end() )
+                PairMap::iterator iter = _pairMap.find( key );
+                if ( iter == _pairMap.end() )
                     continue;
                 PairState& state  = iter->second;
                 state._last._step = state._beginStep;
                 if ( state._countAtFrameStart > 0 && state._count == 0 )
-                    outListTransition.push_back( withPhase( state._last, PhysicsContactPhase::End ) );
+                    outTransitions.push_back( withPhase( state._last, PhysicsContactPhase::End ) );
                 else if ( state._countAtFrameStart == 0 && state._count > 0 )
-                    _listBegin.push_back( withPhase( state._last, PhysicsContactPhase::Begin ) );
+                    _begins.push_back( withPhase( state._last, PhysicsContactPhase::Begin ) );
                 else if ( state._countAtFrameStart == 0 && state._bBegunThisFrame )
-                    _listPassed.push_back( state._last );
+                    _passedList.push_back( state._last );
                 state._bTouched        = false;
                 state._bBegunThisFrame = false;
                 if ( state._count == 0 )
-                    _mapPair.erase( iter );
+                    _pairMap.erase( iter );
             }
-            _listTouched.clear();
-            outListTransition.insert( outListTransition.end(), _listBegin.begin(), _listBegin.end() );
-            for ( const PhysicsOverlapEvent& passedEvent : _listPassed )
+            _touchedList.clear();
+            outTransitions.insert( outTransitions.end(), _begins.begin(), _begins.end() );
+            for ( const PhysicsOverlapEvent& passedEvent : _passedList )
             {
-                outListTransition.push_back( withPhase( passedEvent, PhysicsContactPhase::Begin ) );
-                outListTransition.push_back( withPhase( passedEvent, PhysicsContactPhase::End ) );
+                outTransitions.push_back( withPhase( passedEvent, PhysicsContactPhase::Begin ) );
+                outTransitions.push_back( withPhase( passedEvent, PhysicsContactPhase::End ) );
             }
             if ( bWantStay == false )
                 return;
-            for ( const auto& [key, state] : _mapPair )
+            for ( const auto& [key, state] : _pairMap )
             {
-                outListStay.push_back( withPhase( state._last, PhysicsContactPhase::Stay ) );
+                outStays.push_back( withPhase( state._last, PhysicsContactPhase::Stay ) );
             }
-            VectorUtil::sort( outListStay, &isEarlierKey ); // 해시 표 순서에 기대지 않는다
+            VectorUtil::sort( outStays, &isEarlierKey ); // 해시 표 순서에 기대지 않는다
         }
 
         /** @brief 두 오브젝트 사이(트리거 여부 · 차원이 다른 쌍을 모두 더해) 지금 겹친 바디 쌍 수입니다(테스트 · 감시 값). */
@@ -132,7 +132,7 @@ namespace sw
             const uint64 first  = objectA < objectB ? objectA : objectB;
             const uint64 second = objectA < objectB ? objectB : objectA;
             uint32       count  = 0;
-            for ( const auto& [key, state] : _mapPair )
+            for ( const auto& [key, state] : _pairMap )
             {
                 if ( key._first == first && key._second == second )
                     count += static_cast<uint32>( state._count );
@@ -144,7 +144,7 @@ namespace sw
         uint32 getOverlapCount( uint64 object ) const
         {
             uint32 count = 0;
-            for ( const auto& [key, state] : _mapPair )
+            for ( const auto& [key, state] : _pairMap )
             {
                 const bool bInvolved = ( key._first == object || key._second == object ) && state._count > 0;
                 count += bInvolved ? 1u : 0u;
@@ -152,26 +152,26 @@ namespace sw
             return count;
         }
 
-        /** @brief 오브젝트 @p object 와 지금 겹친 몸(상대 쪽이 트리거가 아닌 쌍)의 오브젝트 id 를 @p outListOther 에(먼저 비운다) 작은 id 부터 모읍니다. 사건을 놓친 쪽이 안의 것을 다시 셀 때 씁니다. */
-        void collectOverlappingBodies( uint64 object, vector<uint64>& outListOther ) const
+        /** @brief 오브젝트 @p object 와 지금 겹친 몸(상대 쪽이 트리거가 아닌 쌍)의 오브젝트 id 를 @p outOtherList 에(먼저 비운다) 작은 id 부터 모읍니다. 사건을 놓친 쪽이 안의 것을 다시 셀 때 씁니다. */
+        void collectOverlappingBodies( uint64 object, vector<uint64>& outOtherList ) const
         {
-            outListOther.clear();
-            for ( const auto& [key, state] : _mapPair )
+            outOtherList.clear();
+            for ( const auto& [key, state] : _pairMap )
             {
                 const bool bSecondIsBody = key._first == object && ( key._flags & 2u ) == 0;
                 const bool bFirstIsBody  = key._second == object && ( key._flags & 1u ) == 0;
                 const bool bBodyInvolved = bSecondIsBody || bFirstIsBody;
                 if ( state._count > 0 && bBodyInvolved )
-                    VectorUtil::addUnique( outListOther, bSecondIsBody ? key._second : key._first ); // 2D · 3D 로 함께 겹친 상대는 한 번이다
+                    VectorUtil::addUnique( outOtherList, bSecondIsBody ? key._second : key._first ); // 2D · 3D 로 함께 겹친 상대는 한 번이다
             }
-            VectorUtil::sort( outListOther ); // 해시 표 순서에 기대지 않는다
+            VectorUtil::sort( outOtherList ); // 해시 표 순서에 기대지 않는다
         }
 
         /** @brief 모든 쌍을 잊습니다(이탈 없이 — 씬을 내릴 때). */
         void clear()
         {
-            _mapPair.clear();
-            _listTouched.clear();
+            _pairMap.clear();
+            _touchedList.clear();
         }
 
     private:
@@ -242,9 +242,9 @@ namespace sw
         }
 
     private:
-        PairMap                     _mapPair;
-        vector<PairKey>             _listTouched; ///< 이번 프레임에 알림이 온 쌍(첫 알림 차례)
-        vector<PhysicsOverlapEvent> _listBegin;   ///< `flushEvents` 스크래치(용량 재사용)
-        vector<PhysicsOverlapEvent> _listPassed;  ///< 위와 같다
+        PairMap                     _pairMap;
+        vector<PairKey>             _touchedList; ///< 이번 프레임에 알림이 온 쌍(첫 알림 차례)
+        vector<PhysicsOverlapEvent> _begins;      ///< `flushEvents` 스크래치(용량 재사용)
+        vector<PhysicsOverlapEvent> _passedList;  ///< 위와 같다
     };
 } // namespace sw

@@ -26,17 +26,17 @@ namespace sw
         ExtensionDrawElement makeCube( float32 x, float32 y, float32 z, const float4& color, uint32 instanceCount )
         {
             ExtensionDrawElement element;
-            element._mesh           = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
-            element._world          = float4x4::makeTranslation( x, y, z );
-            element._instanceCount  = instanceCount;
-            element._arrConstant[0] = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다
+            element._mesh          = hashed_string( MeshAssetFormat::kBuiltinCube ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
+            element._world         = float4x4::makeTranslation( x, y, z );
+            element._instanceCount = instanceCount;
+            element._constants[0]  = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다
             return element;
         }
     } // namespace
 
     void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& outValue, [[maybe_unused]] const ExtensionFrameContext& frame ) const
     {
-        for ( const ExtensionDrawElement& element : _listElement )
+        for ( const ExtensionDrawElement& element : _elements )
         {
             (void)outValue.add( element );
         }
@@ -48,7 +48,7 @@ namespace sw
         ExtensionPassParams drawParams;
         drawParams._name                 = "Testbed.DrawDemo";
         drawParams._injectionPoint       = ExtensionInjectionPoint::PrePostProcess;
-        drawParams._listWrite            = { "SceneColor" };
+        drawParams._writes               = { "SceneColor" };
         drawParams._depthAttachment      = "SceneDepth";
         drawParams._program._shaderPath  = _drawShader;
         drawParams._program._bCullBack   = true;
@@ -60,15 +60,15 @@ namespace sw
         ExtensionPassParams tintParams;
         tintParams._name                = "Testbed.TintDemo";
         tintParams._injectionPoint      = ExtensionInjectionPoint::PrePostProcess;
-        tintParams._listWrite           = { "SceneColor" };
+        tintParams._writes              = { "SceneColor" };
         tintParams._program._shaderPath = _tintShader;
         tintParams._program._bBlend     = true;
         builder.addPass( std::move( tintParams ), ExtensionPassExecuteFunction(
                                                       []( ExtensionPassContext& context )
         {
-            const ExtensionConstant arrConstant[] = {
+            const ExtensionConstant constants[] = {
                 ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), kTintColor ) };
-            (void)context.drawFullscreen( vector_reference<const ExtensionConstant>( arrConstant ) );
+            (void)context.drawFullscreen( vector_reference<const ExtensionConstant>( constants ) );
         } ) );
     }
 
@@ -84,13 +84,13 @@ namespace sw
         , _proxyRegistration{ registry, make_unique<TestbedDrawDemoProxy>() }
     {
         // 게임 스레드가 값을 만들어 프록시 갱신으로 올린다. 렌더 스레드가 다음 프레임 시작에 적용한다(프록시를 읽는 동안 게임 스레드가 쓰는 일이 없다).
-        vector<ExtensionDrawElement> listCube;
-        listCube.push_back( makeCube( -2.0f, 0.5f, 0.0f, kRedCubeColor, 1 ) );
-        listCube.push_back( makeCube( 0.0f, 0.5f, 0.0f, kGreenCubeColor, 1 ) );
-        listCube.push_back( makeCube( 2.0f, 0.5f, 2.0f, kBlueCubeColor, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
+        vector<ExtensionDrawElement> cubes;
+        cubes.push_back( makeCube( -2.0f, 0.5f, 0.0f, kRedCubeColor, 1 ) );
+        cubes.push_back( makeCube( 0.0f, 0.5f, 0.0f, kGreenCubeColor, 1 ) );
+        cubes.push_back( makeCube( 2.0f, 0.5f, 2.0f, kBlueCubeColor, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
         // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         (void)_proxyRegistration.update(
-            ExtensionProxyUpdateFunction( [pListCube = make_shared<const vector<ExtensionDrawElement>>( std::move( listCube ) )]( IExtensionSceneProxy& proxy )
-        { static_cast<TestbedDrawDemoProxy&>( proxy ).setElements( *pListCube ); } ) );
+            ExtensionProxyUpdateFunction( [pCubes = make_shared<const vector<ExtensionDrawElement>>( std::move( cubes ) )]( IExtensionSceneProxy& proxy )
+        { static_cast<TestbedDrawDemoProxy&>( proxy ).setElements( *pCubes ); } ) );
     }
 } // namespace sw

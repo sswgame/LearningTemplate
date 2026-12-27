@@ -51,9 +51,9 @@ namespace sw
     {
         if ( _sightGrid.initialize( _gridSize, _gridSize, _gridCellSize, _gridOrigin ) == false )
             return false; // 격자가 까닭을 남겼다
-        vector<const GameObject*> listWall;
-        std::as_const( *findManager() ).findGameObjectsByBaseName( _wallName.view(), listWall );
-        for ( const GameObject* pWall : listWall )
+        vector<const GameObject*> walls;
+        std::as_const( *findManager() ).findGameObjectsByBaseName( _wallName.view(), walls );
+        for ( const GameObject* pWall : walls )
         {
             const SceneComponent* pScene = pWall->getPrimarySceneComponent();
             if ( pScene == nullptr )
@@ -85,16 +85,16 @@ namespace sw
         return true;
     }
 
-    void GuardDemoComponent::collectLockOnCandidates( vector<LockOnCandidate>& outListCandidate ) const
+    void GuardDemoComponent::collectLockOnCandidates( vector<LockOnCandidate>& outCandidates ) const
     {
-        outListCandidate.clear();
+        outCandidates.clear();
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
         {
             LockOnCandidate candidate;
             candidate._position = target._lastKnownPosition;
             candidate._id       = target._id;
             candidate._bVisible = target._bSeen;
-            outListCandidate.push_back( candidate );
+            outCandidates.push_back( candidate );
         }
     }
 
@@ -126,17 +126,17 @@ namespace sw
         }
         _rememberedCount = static_cast<int32>( _perception.getTargets().size() );
 
-        vector<LockOnCandidate> listCandidate;
-        collectLockOnCandidates( listCandidate );
-        (void)_lockOn.update( eye, listCandidate, deltaTime ); // 풀렸으면 아래가 빈 이름으로 적는다
+        vector<LockOnCandidate> candidates;
+        collectLockOnCandidates( candidates );
+        (void)_lockOn.update( eye, candidates, deltaTime ); // 풀렸으면 아래가 빈 이름으로 적는다
         refreshLockedTarget();
     }
 
-    bool GuardDemoComponent::tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const
+    bool GuardDemoComponent::tryGetEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outCandidates ) const
     {
         if ( tryGetEye( outEye, outForward ) == false )
             return false;
-        collectLockOnCandidates( outListCandidate );
+        collectLockOnCandidates( outCandidates );
         return true;
     }
 
@@ -144,10 +144,10 @@ namespace sw
     {
         float3                  eye{};
         float3                  forward{};
-        vector<LockOnCandidate> listCandidate;
-        if ( tryGetEyeAndCandidates( eye, forward, listCandidate ) == false )
+        vector<LockOnCandidate> candidates;
+        if ( tryGetEyeAndCandidates( eye, forward, candidates ) == false )
             return false;
-        const bool bLocked = _lockOn.pickBest( eye, forward, listCandidate ) != 0;
+        const bool bLocked = _lockOn.pickBest( eye, forward, candidates ) != 0;
         refreshLockedTarget();
         return bLocked;
     }
@@ -156,10 +156,10 @@ namespace sw
     {
         float3                  eye{};
         float3                  forward{};
-        vector<LockOnCandidate> listCandidate;
-        if ( tryGetEyeAndCandidates( eye, forward, listCandidate ) == false )
+        vector<LockOnCandidate> candidates;
+        if ( tryGetEyeAndCandidates( eye, forward, candidates ) == false )
             return;
-        (void)_lockOn.cycle( eye, forward, listCandidate, direction ); // 그쪽에 없으면 그대로다
+        (void)_lockOn.cycle( eye, forward, candidates, direction ); // 그쪽에 없으면 그대로다
         refreshLockedTarget();
     }
 

@@ -91,30 +91,30 @@ namespace sw
 
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
-                static constexpr auto kArrFocusName = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
+                static constexpr auto kFocusNames = EnumArray<InputKeyboardFocus, const utf8*>::makeKeyed( {
                     {      InputKeyboardFocus::Game,        "game"},
                     {        InputKeyboardFocus::UI,     "UI text"},
                     {InputKeyboardFocus::DevConsole, "dev console"},
                     {      InputKeyboardFocus::Tool, "tool window"},
                 } );
-                return focus < InputKeyboardFocus::Count ? kArrFocusName[focus] : "?";
+                return focus < InputKeyboardFocus::Count ? kFocusNames[focus] : "?";
             }
 
             static void writeFPS( DebugHUDSectionWriter& writer )
             {
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
-                float32                          arrSecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
-                const uint32                     count = registry.copyFrameHistory( arrSecond );
+                float32                          seconds[DebugHUDRegistrySubsystem::kFrameHistoryCount];
+                const uint32                     count = registry.copyFrameHistory( seconds );
                 if ( count == 0 )
                     return;
                 float32 total = 0.0f;
                 float32 worst = 0.0f;
-                float32 arrMillisecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
+                float32 milliseconds[DebugHUDRegistrySubsystem::kFrameHistoryCount];
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    total += arrSecond[index];
-                    worst                 = MathUtil::max( worst, arrSecond[index] );
-                    arrMillisecond[index] = arrSecond[index] * constant::time::kMillisecondsPerSecond;
+                    total += seconds[index];
+                    worst               = MathUtil::max( worst, seconds[index] );
+                    milliseconds[index] = seconds[index] * constant::time::kMillisecondsPerSecond;
                 }
                 const float32 average = total / static_cast<float32>( count );
                 writer.addLineFormat( "FPS", "%.1f", average > 0.0f ? 1.0f / average : 0.0f );
@@ -125,7 +125,7 @@ namespace sw
                     formatstring( label, "hitch frame %#", hitch._frameNumber );
                     writer.addLineFormat( label.view(), "%.2f ms", hitch._seconds * constant::time::kMillisecondsPerSecond );
                 }
-                writer.addGraph( arrMillisecond, count, kGraphMaxMilliseconds );
+                writer.addGraph( milliseconds, count, kGraphMaxMilliseconds );
             }
 
             static void writeTiming( DebugHUDSectionWriter& writer )
@@ -176,13 +176,13 @@ namespace sw
                     return;
                 }
                 writer.addLineFormat( "live", "%.1f MB", toMegabytes( pProfiler->getLiveAllocatedBytes() ) );
-                const array<MemoryTag, kMemoryTagCount> arrTag = pProfiler->makeTagOrderByLiveBytes();
+                const array<MemoryTag, kMemoryTagCount> tags = pProfiler->makeTagOrderByLiveBytes();
                 for ( uint32 index = 0; index < kMemoryTagLineCount; ++index )
                 {
-                    const uint64 bytes = pProfiler->getStats( arrTag[index] )._currentAllocatedBytes;
+                    const uint64 bytes = pProfiler->getStats( tags[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( getMemoryTagName( arrTag[index] ), "%.1f MB", toMegabytes( bytes ) );
+                    writer.addLineFormat( getMemoryTagName( tags[index] ), "%.1f MB", toMegabytes( bytes ) );
                 }
             }
 
@@ -333,11 +333,11 @@ namespace sw
             static void writeOverlay( DebugHUDSectionWriter& writer )
             {
                 // 게임이 쓴 디버그 값(`DebugOverlaySubsystem`)이다. 에디터 게임 뷰의 줄과 같은 것이다.
-                vector<DebugOverlayRow> listRow;
-                engine::getSubsystem<DebugOverlaySubsystem>().collectRows( listRow );
-                if ( listRow.empty() )
+                vector<DebugOverlayRow> rows;
+                engine::getSubsystem<DebugOverlaySubsystem>().collectRows( rows );
+                if ( rows.empty() )
                     writer.addLine( "values", "none" );
-                for ( const DebugOverlayRow& row : listRow )
+                for ( const DebugOverlayRow& row : rows )
                 {
                     writer.addLine( row._key, row._value );
                 }
@@ -374,11 +374,11 @@ namespace sw
                     return;
                 }
                 const SceneNavigationSubsystem& navigation = pManager->getSubsystem<SceneNavigationSubsystem>();
-                vector<NavStreamStats>          listStats;
-                navigation.collectStreamStats( listStats );
-                if ( listStats.empty() )
+                vector<NavStreamStats>          statsList;
+                navigation.collectStreamStats( statsList );
+                if ( statsList.empty() )
                     writer.addLine( "navmesh", "none prepared" );
-                for ( const NavStreamStats& stats : listStats )
+                for ( const NavStreamStats& stats : statsList )
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;

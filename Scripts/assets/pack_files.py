@@ -408,7 +408,7 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
         for game_pack_root in list_pack_root:
             list_problem += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), set_module, map_owner,
                                         f"그 모듈을 게임 의존으로 두거나(키트 공유 모듈은 `{GAME_DEPENDENCY_KEY}: false` 를 지우고, 그 밖은 "
-                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 더한다) 콘텐츠에서 빼세요")
+                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _dependencies 에 더한다) 콘텐츠에서 빼세요")
     list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
     list_problem += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
@@ -431,7 +431,7 @@ class ContentModulesCommand(Command):
         `<주인>       <목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
         이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
       - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`_read_pack_list`, C++ `ContentPackList`)의 공용 아닌 팩. 없으면 멈춘다.
-      - 게임이 가진 모듈: 자기 폴더, 의존(`_listDependency` 와 적지 않아도 의존인 키트 공유 모듈 — `add_game_kit_dependencies`)을 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
+      - 게임이 가진 모듈: 자기 폴더, 의존(`_dependencies` 와 적지 않아도 의존인 키트 공유 모듈 — `add_game_kit_dependencies`)을 따라 닿는 모듈, `_moduleOverrides` 로 켠 모듈.
       - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 
       python -m Scripts require-content-modules --inputs <ContentModuleInputs.list> --stamp <ContentModules.stamp>

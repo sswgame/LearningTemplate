@@ -74,11 +74,11 @@ SW_TEST_CASE( ShooterArenaBoxTest, AxisAlignedBoxKeepsTheWorldFaces )
 
 SW_TEST_CASE( ShooterArenaBoxTest, BodyCircleIsPushedOutOfTheTurnedFace )
 {
-    const vector<ShooterArenaBox> listBox{ makeRotatedWall() };
-    const ShooterArenaBox&        box = listBox.front();
+    const vector<ShooterArenaBox> boxes{ makeRotatedWall() };
+    const ShooterArenaBox&        box = boxes.front();
     // 반지름 0.5 원의 가운데가 돌린 면 0.2 m 앞 — 면에서 0.5 m 앞으로 밀리고 면을 따라서는 움직이지 않는다.
     const float3 position = box._center + box._axisZ * 0.35f + box._axisX * 0.4f + float3{ 0.0f, -0.5f, 0.0f };
-    const float3 resolved = ShooterArenaMath::resolveCircle( listBox, position, 0.5f );
+    const float3 resolved = ShooterArenaMath::resolveCircle( boxes, position, 0.5f );
     const float3 offset   = resolved - box._center;
     SW_EXPECT_NEAR( 0.65f, offset.dot( box._axisZ ), 1.0e-4f );
     SW_EXPECT_NEAR( 0.4f, offset.dot( box._axisX ), 1.0e-4f );
@@ -86,7 +86,7 @@ SW_TEST_CASE( ShooterArenaBoxTest, BodyCircleIsPushedOutOfTheTurnedFace )
 
     // 돌린 상자를 감싼 축 상자(±1.17 m) 안이지만 돌린 상자의 면에서 1.1 m 밖 — 밀리지 않는다(축 상자로 판정하면 밀린다).
     const float3 outside = float3{ 0.9f, 0.5f, -0.9f };
-    const float3 kept    = ShooterArenaMath::resolveCircle( listBox, outside, 0.2f );
+    const float3 kept    = ShooterArenaMath::resolveCircle( boxes, outside, 0.2f );
     SW_EXPECT_NEAR( outside._x, kept._x, 0.0f );
     SW_EXPECT_NEAR( outside._z, kept._z, 0.0f );
 }

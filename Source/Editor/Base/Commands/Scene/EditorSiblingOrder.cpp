@@ -41,16 +41,16 @@ namespace sw::editor
         return *previous + ( *next - *previous ) / 2;
     }
 
-    void SiblingOrderKey::spread( uint32 count, vector<uint32>& outListKey )
+    void SiblingOrderKey::spread( uint32 count, vector<uint32>& outKeys )
     {
-        outListKey.clear();
-        outListKey.reserve( count );
+        outKeys.clear();
+        outKeys.reserve( count );
         // 간격은 `kAppendStep` 이되, 형제가 아주 많으면 `uint32` 안에 다 들게 줄인다(마지막 키 뒤에도 틈을 남긴다).
         const uint64 widest = static_cast<uint64>( std::numeric_limits<uint32>::max() ) / ( static_cast<uint64>( count ) + 1 );
         const uint64 step   = widest < kAppendStep ? ( widest == 0 ? 1 : widest ) : kAppendStep;
         for ( uint32 index = 0; index < count; ++index )
         {
-            outListKey.push_back( static_cast<uint32>( step * ( static_cast<uint64>( index ) + 1 ) ) );
+            outKeys.push_back( static_cast<uint32>( step * ( static_cast<uint64>( index ) + 1 ) ) );
         }
     }
 
@@ -64,18 +64,18 @@ namespace sw::editor
             }
 
             /** @brief @p pParent 아래 형제를 표시 순서로 모읍니다. 부모가 없으면 씬의 루트입니다. */
-            static void collectSiblings( GameObjectManager& manager, const GameObject* pParent, vector<GameObject*>& outListSibling )
+            static void collectSiblings( GameObjectManager& manager, const GameObject* pParent, vector<GameObject*>& outSiblings )
             {
                 if ( pParent != nullptr )
-                    EditorSiblingOrder::collectChildrenInOrder( *pParent, outListSibling );
+                    EditorSiblingOrder::collectChildrenInOrder( *pParent, outSiblings );
                 else
-                    EditorSceneCommands::collectRootsInOrder( manager, outListSibling );
+                    EditorSceneCommands::collectRootsInOrder( manager, outSiblings );
             }
 
             /** @brief 정한 키를 쓰고 오브젝트마다 (id, 키) 데이터 단계를 남깁니다(호출하는 쪽의 트랜잭션 안 — 한 단계로 묶인다). */
-            static void applyKeys( EditorTransaction& transaction, const vector<EditorSiblingOrder::SiblingOrderEdit>& listEdit )
+            static void applyKeys( EditorTransaction& transaction, const vector<EditorSiblingOrder::SiblingOrderEdit>& edits )
             {
-                for ( const EditorSiblingOrder::SiblingOrderEdit& edit : listEdit )
+                for ( const EditorSiblingOrder::SiblingOrderEdit& edit : edits )
                 {
                     const uint32 beforeKey = edit._pObject->getSiblingOrder();
                     edit._pObject->setSiblingOrder( edit._key );
@@ -92,25 +92,25 @@ namespace sw::editor
         return pLeft->getObjectID() < pRight->getObjectID();
     }
 
-    void EditorSiblingOrder::sortSiblings( vector<GameObject*>& inoutListSibling )
+    void EditorSiblingOrder::sortSiblings( vector<GameObject*>& inoutSiblings )
     {
-        VectorUtil::sort<SortStability::Stable>( inoutListSibling, &EditorSiblingOrder::isBefore );
+        VectorUtil::sort<SortStability::Stable>( inoutSiblings, &EditorSiblingOrder::isBefore );
     }
 
-    void EditorSiblingOrder::collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outListChild )
+    void EditorSiblingOrder::collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outChildren )
     {
-        parent.getChildren( outListChild );
-        sortSiblings( outListChild );
+        parent.getChildren( outChildren );
+        sortSiblings( outChildren );
     }
 
-    void EditorSiblingOrder::planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit )
+    void EditorSiblingOrder::planKeys( const vector<GameObject*>& siblings, size_t movedPosition, vector<SiblingOrderEdit>& outEdits )
     {
-        outListEdit.clear();
-        if ( movedPosition >= listSibling.size() )
+        outEdits.clear();
+        if ( movedPosition >= siblings.size() )
             return;
-        GameObject*            pMoved   = listSibling[movedPosition];
-        const optional<uint32> previous = movedPosition > 0 ? optional<uint32>{ listSibling[movedPosition - 1]->getSiblingOrder() } : optional<uint32>{ nullopt };
-        const optional<uint32> next     = movedPosition + 1 < listSibling.size() ? optional<uint32>{ listSibling[movedPosition + 1]->getSiblingOrder() } : optional<uint32>{ nullopt };
+        GameObject*            pMoved   = siblings[movedPosition];
+        const optional<uint32> previous = movedPosition > 0 ? optional<uint32>{ siblings[movedPosition - 1]->getSiblingOrder() } : optional<uint32>{ nullopt };
+        const optional<uint32> next     = movedPosition + 1 < siblings.size() ? optional<uint32>{ siblings[movedPosition + 1]->getSiblingOrder() } : optional<uint32>{ nullopt };
         const uint32           current  = pMoved->getSiblingOrder();
         const bool             bFits    = ( previous.has_value() == false || *previous < current ) && ( next.has_value() == false || current < *next );
         if ( bFits )
@@ -118,16 +118,16 @@ namespace sw::editor
         const optional<uint32> key = SiblingOrderKey::between( previous, next );
         if ( key.has_value() )
         {
-            outListEdit.push_back( SiblingOrderEdit{ pMoved, *key } );
+            outEdits.push_back( SiblingOrderEdit{ pMoved, *key } );
             return;
         }
         // 틈이 없다(옛 씬의 같은 키 · 다 찬 틈) — 이 부모의 형제만 고르게 다시 편다.
-        vector<uint32> listKey;
-        SiblingOrderKey::spread( static_cast<uint32>( listSibling.size() ), listKey );
-        for ( size_t position = 0; position < listSibling.size(); ++position )
+        vector<uint32> keys;
+        SiblingOrderKey::spread( static_cast<uint32>( siblings.size() ), keys );
+        for ( size_t position = 0; position < siblings.size(); ++position )
         {
-            if ( listSibling[position]->getSiblingOrder() != listKey[position] )
-                outListEdit.push_back( SiblingOrderEdit{ listSibling[position], listKey[position] } );
+            if ( siblings[position]->getSiblingOrder() != keys[position] )
+                outEdits.push_back( SiblingOrderEdit{ siblings[position], keys[position] } );
         }
     }
 
@@ -155,19 +155,19 @@ namespace sw::editor
             }
         }
 
-        vector<GameObject*> listSibling;
-        Internal::collectSiblings( manager, pNewParent, listSibling );
-        VectorUtil::removeSingle( listSibling, pDragged );
+        vector<GameObject*> siblings;
+        Internal::collectSiblings( manager, pNewParent, siblings );
+        VectorUtil::removeSingle( siblings, pDragged );
         if ( pSkip != nullptr )
-            VectorUtil::removeSingle( listSibling, pSkip );
-        const optional<size_t> targetPosition = VectorUtil::findIndex( listSibling, pTarget );
-        size_t                 insertPosition = listSibling.size();
+            VectorUtil::removeSingle( siblings, pSkip );
+        const optional<size_t> targetPosition = VectorUtil::findIndex( siblings, pTarget );
+        size_t                 insertPosition = siblings.size();
         if ( targetPosition.has_value() )
             insertPosition = side == StepDirection::Next ? *targetPosition + 1 : *targetPosition;
-        listSibling.insert( listSibling.begin() + static_cast<ptrdiff_t>( insertPosition ), pDragged );
-        vector<SiblingOrderEdit> listEdit;
-        planKeys( listSibling, insertPosition, listEdit );
-        Internal::applyKeys( transaction, listEdit );
+        siblings.insert( siblings.begin() + static_cast<ptrdiff_t>( insertPosition ), pDragged );
+        vector<SiblingOrderEdit> edits;
+        planKeys( siblings, insertPosition, edits );
+        Internal::applyKeys( transaction, edits );
         return true;
     }
 
@@ -176,16 +176,16 @@ namespace sw::editor
         if ( pObject == nullptr )
             return false;
         const bool          bNext = direction == StepDirection::Next;
-        vector<GameObject*> listSibling;
-        EditorSiblingOrderInternal::collectSiblings( manager, pObject->getParent(), listSibling );
+        vector<GameObject*> siblings;
+        EditorSiblingOrderInternal::collectSiblings( manager, pObject->getParent(), siblings );
         if ( pSkip != nullptr )
-            VectorUtil::removeSingle( listSibling, pSkip );
-        const optional<size_t> position = VectorUtil::findIndex( listSibling, pObject );
+            VectorUtil::removeSingle( siblings, pSkip );
+        const optional<size_t> position = VectorUtil::findIndex( siblings, pObject );
         if ( position.has_value() == false )
             return false;
-        if ( bNext ? *position + 1 >= listSibling.size() : *position == 0 )
+        if ( bNext ? *position + 1 >= siblings.size() : *position == 0 )
             return false;
-        GameObject* pNeighbor = listSibling[bNext ? *position + 1 : *position - 1];
+        GameObject* pNeighbor = siblings[bNext ? *position + 1 : *position - 1];
         return moveBeside( manager, pObject, pNeighbor, direction, pSkip );
     }
 

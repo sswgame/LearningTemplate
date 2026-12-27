@@ -13,20 +13,20 @@
 
 namespace sw
 {
-    void MinigameDef::insertPortal( vector<MinigameDef>& inoutListPortal, MinigameDef definition )
+    void MinigameDef::insertPortal( vector<MinigameDef>& inoutPortals, MinigameDef definition )
     {
         size_t index = 0;
-        while ( index < inoutListPortal.size() && inoutListPortal[index]._portalSlot < definition._portalSlot )
+        while ( index < inoutPortals.size() && inoutPortals[index]._portalSlot < definition._portalSlot )
         {
             ++index;
         }
-        inoutListPortal.insert( inoutListPortal.begin() + static_cast<ptrdiff_t>( index ), std::move( definition ) );
+        inoutPortals.insert( inoutPortals.begin() + static_cast<ptrdiff_t>( index ), std::move( definition ) );
     }
 
     bool MinigameDef::validate( const GameFeatureSubsystem& features, string_view sourceName ) const
     {
         bool bValid = true;
-        for ( const hashed_string& feature : _listFeature )
+        for ( const hashed_string& feature : _features )
         {
             if ( features.findFeature( feature.view() ) != nullptr )
                 continue;
@@ -34,7 +34,7 @@ namespace sw
             bValid = false;
         }
         // 같은 이름을 두 번 켜면 같은 서비스를 두 번 걸어 둘째가 진다 — 읽을 때 막는다.
-        for ( const vector<hashed_string>* pList : { &_listFeature, &_listInputContext, &_listCatalog } )
+        for ( const vector<hashed_string>* pList : { &_features, &_inputContexts, &_catalogs } )
         {
             const hashed_string* pDuplicate = VectorUtil::findDuplicate( *pList );
             if ( pDuplicate == nullptr )
@@ -55,7 +55,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameDef.MapMissing", "%#: map '%#' does not exist", sourceName, _map.isSet() ? _map.c_str() : "" );
             bValid = false;
         }
-        for ( const DataPath& document : _listUI )
+        for ( const DataPath& document : _uis )
         {
             if ( document.isSet() && AssetIO::hasAsset( AssetID{ document.get() } ) )
                 continue;
@@ -67,7 +67,7 @@ namespace sw
 
     bool MinigameDef::validateInputLayers( const InputMap& inputMap, string_view sourceName ) const
     {
-        if ( inputMap.canStackLayers( _listInputContext, sourceName ) )
+        if ( inputMap.canStackLayers( _inputContexts, sourceName ) )
             return true;
         SW_LOG_ERROR_ID( "MinigameDef.InputContextsConflict", "%#: the input contexts cannot be on together - a virtual cursor layer and a layer that binds the same stick or buttons (listed above)", sourceName );
         return false;

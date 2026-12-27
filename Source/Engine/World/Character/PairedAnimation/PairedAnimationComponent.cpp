@@ -143,7 +143,7 @@ namespace sw
         }
         // 참가자는 역할 순서의 오브젝트 핸들이다. 상태 칸이라 복원이 안정 정체(저장 id)로 이 실행의 오브젝트에 다시 이었다.
         uint32                           sessionID = 0;
-        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).resumeSession( *pManager, _def, _listRoleObject, _resumeSnapshotBytes, sessionID );
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).resumeSession( *pManager, _def, _roleObjects, _resumeSnapshotBytes, sessionID );
         if ( result == PairedAnimationStartResult::ParticipantNotReady && _startRetryFrames < kMaxStartRetryFrames )
             return result; // 바이트를 둔 채 다음 틱에 다시 시도한다
         _resumeSnapshotBytes.clear();
@@ -219,7 +219,7 @@ namespace sw
         _def = std::move( def );
     }
 
-    PairedAnimationStartResult PairedAnimationComponent::startSession( const vector<PairedAnimationBinding>& listOtherBinding )
+    PairedAnimationStartResult PairedAnimationComponent::startSession( const vector<PairedAnimationBinding>& otherBindings )
     {
         GameObject&                owner     = getOwner();
         GameObjectManager*         pManager  = findMutableManager();
@@ -237,34 +237,34 @@ namespace sw
         }
         if ( getSessionState() == PairedAnimationSessionState::Playing )
             return PairedAnimationStartResult::ParticipantBusy;
-        vector<PairedAnimationBinding> listBinding;
-        listBinding.reserve( listOtherBinding.size() + 1 );
-        listBinding.push_back( PairedAnimationBinding{ hashed_string( _role ), TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) } );
-        listBinding.insert( listBinding.end(), listOtherBinding.begin(), listOtherBinding.end() );
-        if ( appendRoleComponentBindings( *pManager, listBinding ) == false )
+        vector<PairedAnimationBinding> bindings;
+        bindings.reserve( otherBindings.size() + 1 );
+        bindings.push_back( PairedAnimationBinding{ hashed_string( _role ), TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) } );
+        bindings.insert( bindings.end(), otherBindings.begin(), otherBindings.end() );
+        if ( appendRoleComponentBindings( *pManager, bindings ) == false )
             return PairedAnimationStartResult::ParticipantMissing;
         uint32                           sessionID = 0;
-        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).startSession( *pManager, _def, listBinding, sessionID );
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).startSession( *pManager, _def, bindings, sessionID );
         if ( result == PairedAnimationStartResult::Started )
         {
             _sessionID = sessionID;
-            PairedAnimationSystem::getOrCreate( *pManager ).collectRoleObjects( sessionID, *pManager, _listRoleObject );
+            PairedAnimationSystem::getOrCreate( *pManager ).collectRoleObjects( sessionID, *pManager, _roleObjects );
         }
         return result;
     }
 
-    bool PairedAnimationComponent::appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutListBinding ) const
+    bool PairedAnimationComponent::appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutBindings ) const
     {
         // 역할을 적은 컴포넌트는 레지스트리에서 찾는다(등록 순서) — 씬의 오브젝트를 모두 모으지 않는다.
-        const ComponentRegistry::View<PairedAnimationComponent> listPaired = manager.getComponentRegistry().getAll<PairedAnimationComponent>();
+        const ComponentRegistry::View<PairedAnimationComponent> pairedList = manager.getComponentRegistry().getAll<PairedAnimationComponent>();
         for ( const PairedAnimationRoleDef& role : _def->getRoles() )
         {
-            const bool bBound = ContainerUtil::containsIf( inoutListBinding, [&role]( const PairedAnimationBinding& binding )
+            const bool bBound = ContainerUtil::containsIf( inoutBindings, [&role]( const PairedAnimationBinding& binding )
             { return binding._role == role._name; } );
             if ( bBound )
                 continue;
             const SkeletalAnimatorComponent* pFound = nullptr;
-            for ( const PairedAnimationComponent* pOther : listPaired )
+            for ( const PairedAnimationComponent* pOther : pairedList )
             {
                 GameObject&                      owner      = pOther->getOwner();
                 const bool                       bNamesRole = pOther != this && pOther->_pairedAnimationPath == _pairedAnimationPath && hashed_string( pOther->_role ) == role._name;
@@ -281,7 +281,7 @@ namespace sw
                 pFound = pAnimator;
             }
             if ( pFound != nullptr )
-                inoutListBinding.push_back( PairedAnimationBinding{ role._name, TComponentHandle<SkeletalAnimatorComponent>( pFound ) } );
+                inoutBindings.push_back( PairedAnimationBinding{ role._name, TComponentHandle<SkeletalAnimatorComponent>( pFound ) } );
         }
         return true;
     }

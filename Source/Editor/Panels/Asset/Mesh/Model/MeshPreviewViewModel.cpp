@@ -132,14 +132,14 @@ namespace sw::editor
 
     bool MeshPreviewViewModel::tryGetGroomFrameSphere( float3& outCenter, float32& outRadius )
     {
-        if ( _groom == nullptr || _groom->_listPoint.empty() )
+        if ( _groom == nullptr || _groom->_pointList.empty() )
         {
             _status = SW_LOCTEXT( "EditorMeshPreview", "GroomReadFailed", "The groom could not be read - see the log" );
             return false;
         }
-        float3 boundsMin = _groom->_listPoint[0];
-        float3 boundsMax = _groom->_listPoint[0];
-        for ( const float3& point : _groom->_listPoint )
+        float3 boundsMin = _groom->_pointList[0];
+        float3 boundsMax = _groom->_pointList[0];
+        for ( const float3& point : _groom->_pointList )
         {
             boundsMin = float3{ MathUtil::min( boundsMin._x, point._x ), MathUtil::min( boundsMin._y, point._y ), MathUtil::min( boundsMin._z, point._z ) };
             boundsMax = float3{ MathUtil::max( boundsMax._x, point._x ), MathUtil::max( boundsMax._y, point._y ), MathUtil::max( boundsMax._z, point._z ) };
@@ -196,7 +196,7 @@ namespace sw::editor
 
     void MeshPreviewViewModel::gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const
     {
-        outState._listLOD.clear();
+        outState._lods.clear();
         outState._lodCount                  = 0;
         outState._drawnLOD                  = 0;
         outState._vertexCount               = 0;
@@ -215,7 +215,7 @@ namespace sw::editor
         outState._triangleCount = static_cast<uint32>( pMesh->getIndexCount() / 3u );
         for ( const MeshLOD& level : pMesh->getLODs() )
         {
-            MeshPreviewLODRow& row = outState._listLOD.emplace_back();
+            MeshPreviewLODRow& row = outState._lods.emplace_back();
             row._vertexCount       = static_cast<uint32>( level._vertexCount );
             row._triangleCount     = static_cast<uint32>( level._indexCount / 3u );
             row._error             = level._error;

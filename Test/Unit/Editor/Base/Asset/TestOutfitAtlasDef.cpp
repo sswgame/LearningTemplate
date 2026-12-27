@@ -44,12 +44,12 @@ SW_TEST_CASE( OutfitAtlasDefTest, ParsesPartsMapsAndNumbers )
     SW_EXPECT_TRUE( def._group == hashed_string( "Outfit" ) );
     SW_EXPECT_EQUAL( 512, def._size );
     SW_EXPECT_EQUAL( 2, def._padding );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, def._listPart.size() );
-    SW_EXPECT_TRUE( def._listPart[1]._name == hashed_string( "Legs" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, def._listMap.size() );
-    SW_EXPECT_TRUE( def._listMap[0]._type == TextureType::PixelArt );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, def._listMap[0]._listSource.size() );
-    SW_EXPECT_TRUE( def._listMap[0]._listSource[0]._part == hashed_string( "Torso" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, def._parts.size() );
+    SW_EXPECT_TRUE( def._parts[1]._name == hashed_string( "Legs" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, def._maps.size() );
+    SW_EXPECT_TRUE( def._maps[0]._type == TextureType::PixelArt );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, def._maps[0]._sources.size() );
+    SW_EXPECT_TRUE( def._maps[0]._sources[0]._part == hashed_string( "Torso" ) );
 }
 
 /**
@@ -77,8 +77,8 @@ SW_TEST_CASE( OutfitAtlasDefTest, UnknownPartIsRefusedAndClearsTheDef )
     SW_EXPECT_LOG( "Outfit.MapSourceCount" ); // Torso 의 원본이 없다
     OutfitAtlasDef def;
     SW_EXPECT_FALSE( OutfitAtlasDef::loadFromDetachedText( OutfitAtlasDefTestInternal::kUnknownPartText, "broken.outfitatlas.xml", def ) );
-    SW_EXPECT_TRUE( def._listPart.empty() );
-    SW_EXPECT_TRUE( def._listMap.empty() );
+    SW_EXPECT_TRUE( def._parts.empty() );
+    SW_EXPECT_TRUE( def._maps.empty() );
 }
 
 namespace
@@ -91,7 +91,7 @@ namespace
         const utf8* _pLogID;
     };
 
-    constexpr BrokenOutfitAtlas kArrBrokenOutfitAtlas[] = {
+    constexpr BrokenOutfitAtlas kBrokenOutfitAtlases[] = {
         // 개수는 부품 수와 같지만 Torso 를 두 번 적고 Legs 를 빠뜨렸다.
         {"SourceRepeatsAPart", R"(<OutfitAtlas group="Outfit"><Part name="Torso" mesh="game/x/models/torso.mesh"/><Part name="Legs" mesh="game/x/models/legs.mesh"/>)"
                                R"(<Map name="BaseColor"><Source part="Torso" texture="raw/game/x/textures/a.png"/><Source part="Torso" texture="raw/game/x/textures/b.png"/></Map></OutfitAtlas>)",
@@ -114,7 +114,7 @@ namespace
  * @brief [OutfitAtlasDefTest] 부품 집합이 맞지 않는 맵 · 겹친 부품 · 소문자로 겹치는 맵 이름 · 구분자가 든 맵 이름은 정의 오류인지 검증
  * @details 고치기 전 검사는 맵의 원본 수만 견주고 이름은 보지 않아 넷을 모두 받았다.
  */
-SW_TEST_CASE_EACH( OutfitAtlasDefTest, BrokenDefIsRefused, kArrBrokenOutfitAtlas )
+SW_TEST_CASE_EACH( OutfitAtlasDefTest, BrokenDefIsRefused, kBrokenOutfitAtlases )
 {
     SW_EXPECT_LOG( param._pLogID );
     OutfitAtlasDef def;

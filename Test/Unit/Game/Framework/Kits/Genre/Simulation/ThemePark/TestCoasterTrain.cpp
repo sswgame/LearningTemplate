@@ -91,11 +91,11 @@ namespace
         }
 
         /** @brief 조각들로 트랙을 만듭니다. 시작은 높이 1, 진행 방향 +Z 입니다. */
-        static CoasterTrack makeTrack( const vector<CoasterTrackPiece>& listPiece, bool bClosed )
+        static CoasterTrack makeTrack( const vector<CoasterTrackPiece>& pieces, bool bClosed )
         {
             CoasterTrackBuilder builder;
             builder.reset( float3{ 0.0f, 1.0f, 0.0f }, 0.0f );
-            builder.appendPieces( listPiece );
+            builder.appendPieces( pieces );
             return builder.makeTrack( bClosed );
         }
 

@@ -30,12 +30,12 @@ namespace sw
             static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); }
 
             /** @brief 픽셀 (@p x, @p y) 의 색입니다. 나중 자국이 위에 덮습니다. */
-            static float3 computeTexel( const float3& base, const vector<PaintStroke>& listStroke, uint32 x, uint32 y )
+            static float3 computeTexel( const float3& base, const vector<PaintStroke>& strokes, uint32 x, uint32 y )
             {
                 const float32 u     = ( static_cast<float32>( x ) + 0.5f ) / static_cast<float32>( PaintStroke::kCanvasSize );
                 const float32 v     = ( static_cast<float32>( y ) + 0.5f ) / static_cast<float32>( PaintStroke::kCanvasSize );
                 float3        color = base;
-                for ( const PaintStroke& stroke : listStroke )
+                for ( const PaintStroke& stroke : strokes )
                 {
                     float32 du       = MathUtil::abs( u - stroke._uv._x );
                     du               = MathUtil::min( du, 1.0f - du );
@@ -69,7 +69,7 @@ namespace sw
         return true;
     }
 
-    void PaintStroke::rasterize( const float3& base, const vector<PaintStroke>& listStroke, vector<uint8>& outPixels )
+    void PaintStroke::rasterize( const float3& base, const vector<PaintStroke>& strokes, vector<uint8>& outPixels )
     {
         constexpr size_t kBytesPerPixel = PaintColorComponentInternal::kBytesPerPixel;
         outPixels.assign( static_cast<size_t>( kCanvasSize ) * kCanvasSize * kBytesPerPixel, PaintColorComponentInternal::kOpaque );
@@ -77,7 +77,7 @@ namespace sw
         {
             for ( uint32 x = 0; x < kCanvasSize; ++x )
             {
-                const float3 color = PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
+                const float3 color = PaintColorComponentInternal::computeTexel( base, strokes, x, y );
                 const size_t at    = ( static_cast<size_t>( y ) * kCanvasSize + x ) * kBytesPerPixel;
                 outPixels[at]      = unorm8::fromFloat( color._x ).getRaw();
                 outPixels[at + 1]  = unorm8::fromFloat( color._y ).getRaw();
@@ -86,14 +86,14 @@ namespace sw
         }
     }
 
-    float3 PaintStroke::computeMeanColor( const float3& base, const vector<PaintStroke>& listStroke )
+    float3 PaintStroke::computeMeanColor( const float3& base, const vector<PaintStroke>& strokes )
     {
         float3 sum{ 0.0f, 0.0f, 0.0f };
         for ( uint32 y = 0; y < kCanvasSize; ++y )
         {
             for ( uint32 x = 0; x < kCanvasSize; ++x )
             {
-                const float3 color = PaintColorComponentInternal::computeTexel( base, listStroke, x, y );
+                const float3 color = PaintColorComponentInternal::computeTexel( base, strokes, x, y );
                 sum                = float3{ sum._x + color._x, sum._y + color._y, sum._z + color._z };
             }
         }
@@ -114,7 +114,7 @@ namespace sw
     void PaintColorComponent::setColor( const float3& color )
     {
         _color = color;
-        _listStroke.clear();
+        _strokes.clear();
         _meanColor = color;
     }
 
@@ -122,18 +122,18 @@ namespace sw
     {
         if ( PaintStroke::tryNormalize( stroke ) == false )
             return;
-        VectorUtil::pushKeepingLast( _listStroke, stroke, PaintStroke::kMaxCount );
-        _meanColor = PaintStroke::computeMeanColor( _color, _listStroke );
+        VectorUtil::pushKeepingLast( _strokes, stroke, PaintStroke::kMaxCount );
+        _meanColor = PaintStroke::computeMeanColor( _color, _strokes );
     }
 
-    void PaintColorComponent::setPaint( const float3& base, vector<PaintStroke> listStroke )
+    void PaintColorComponent::setPaint( const float3& base, vector<PaintStroke> strokes )
     {
-        VectorUtil::keepLast( listStroke, PaintStroke::kMaxCount );
-        if ( _color == base && _listStroke == listStroke )
+        VectorUtil::keepLast( strokes, PaintStroke::kMaxCount );
+        if ( _color == base && _strokes == strokes )
             return;
-        _color      = base;
-        _listStroke = std::move( listStroke );
-        _meanColor  = _listStroke.empty() ? _color : PaintStroke::computeMeanColor( _color, _listStroke );
+        _color     = base;
+        _strokes   = std::move( strokes );
+        _meanColor = _strokes.empty() ? _color : PaintStroke::computeMeanColor( _color, _strokes );
     }
 
     void PaintColorComponent::releaseCanvas()
@@ -144,7 +144,7 @@ namespace sw
         if ( TextureCache* pCache = PaintColorComponentInternal::findTextureCache() )
             pCache->releaseCPUTexture( _canvasPath );
         _canvasPath.clear();
-        _listBaked.clear();
+        _bakedList.clear();
     }
 
     void PaintColorComponent::applyColor()
@@ -154,7 +154,7 @@ namespace sw
         if ( pInstance == nullptr )
             return;
         const hashed_string albedo = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap );
-        if ( _listStroke.empty() )
+        if ( _strokes.empty() )
         {
             // 같은 값이면 인스턴스가 다시 올리지 않는다.
             pInstance->setVectorParameter( _colorParameter, float4{ _color._x, _color._y, _color._z, 1.0f } );
@@ -170,10 +170,10 @@ namespace sw
             return;
         pInstance->setVectorParameter( _colorParameter, float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
         const bool bBaked = _canvasPath.empty() == false && _bakedBase == _color;
-        if ( bBaked && _listBaked == _listStroke )
+        if ( bBaked && _bakedList == _strokes )
             return;
         vector<uint8> pixels;
-        PaintStroke::rasterize( _color, _listStroke, pixels );
+        PaintStroke::rasterize( _color, _strokes, pixels );
         if ( _canvasPath.empty() )
         {
             StringBuilder<constant::buffer::kMax128> stem;
@@ -191,7 +191,7 @@ namespace sw
         {
             pCache->requestRegionUpdate( _canvasPath, PaintColorComponentInternal::kOriginPixel, PaintColorComponentInternal::kOriginPixel, PaintStroke::kCanvasSize, PaintStroke::kCanvasSize, std::move( pixels ) );
         }
-        _listBaked = _listStroke;
+        _bakedList = _strokes;
         _bakedBase = _color;
     }
 } // namespace sw

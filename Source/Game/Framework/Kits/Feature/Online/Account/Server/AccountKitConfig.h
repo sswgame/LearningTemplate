@@ -1,6 +1,6 @@
 /**
  * @file AccountKitConfig.h
- * @brief 계정 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체). 게임 서버 조립(`gameConnect`)의 설정도 여기 있습니다.
+ * @brief 계정 키트의 서버 설정입니다(`_kitMap` 의 키트 설정 객체). 게임 서버 조립(`gameConnect`)의 설정도 여기 있습니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -121,7 +121,7 @@ namespace sw
         string _loginName{};
         PROPERTY( Required )
         SecretText _password{}; ///< 설정 글에서 지우는 형식으로 바로 읽는다(`JSONValue::readSecret`). 글로 쓰면 가린 글이 나간다
-        /** @brief 정한 계정 id 입니다. 0 이면 무작위다. GM 키트의 첫 관리자(`_listSeedAdmin`)가 id 로 가리키므로, 메모리 저장소의 개발 서버에서 관리자를 심으려면 정한다. */
+        /** @brief 정한 계정 id 입니다. 0 이면 무작위다. GM 키트의 첫 관리자(`_seedAdmins`)가 id 로 가리키므로, 메모리 저장소의 개발 서버에서 관리자를 심으려면 정한다. */
         PROPERTY( Min = 0 )
         int64 _accountID{ 0 };
     };
@@ -145,7 +145,7 @@ namespace sw
          * @details 비밀번호를 설정 파일에 적어 두는 길을 운영에 남기지 않습니다. 상용 엔진의 테스트 계정 시드(언리얼 서버의 `-ini` 계정 · 유니티 UGS 의 테스트 플레이어)와 같은 자리입니다(기억에 의존).
          */
         PROPERTY()
-        vector<AccountSeedEntry> _listSeedTestAccount{};
+        vector<AccountSeedEntry> _seedTestAccounts{};
         /** @brief 외부 로그인 제공자 설정 JSON 입니다(항목 형식은 `PlatformLoginProviderConfig::readEntry`). 비우면 외부 로그인이 없습니다. */
         PROPERTY()
         string _platformProvidersFile{};

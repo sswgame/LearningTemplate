@@ -1,6 +1,6 @@
 # NamingCpp
 
-이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
+이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 기준은 게임 업계다(사용자 결정 2026-12-28): 언리얼 · 유니티 · Godot 과 상용 게임 엔진(CryEngine · Source · Cocos2d-x · EA) · 게임 스튜디오의 코딩 표준에서 쓰는 꼴만 규칙으로 두고, 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다. 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 이름의 기준은 게임 업계다(Unreal · Unity · Godot 와 상용 게임 엔진 · 게임 스튜디오의 코딩 표준). 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다(사용자 결정 2026-12-28).
 
@@ -18,13 +18,13 @@
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |
 | 전역 | `gv_camelCase` |
-| 정적 변수 | `s_camelCase`, private 정적은 `_s_camelCase` |
-| 스레드 지역 변수(`thread_local`) | `t_camelCase`, private 정적 멤버는 `_t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
+| 정적 변수 | `s_camelCase`. private 정적 멤버도 같다(`_s_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`). 정적 상수는 `kPascalCase` |
+| 스레드 지역 변수(`thread_local`) | `t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
-- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `t_pInnerScope` · `_listItem` · `outbChanged`.
-- 상수는 `k` 뒤에 컨테이너 접두어만 받는다(`kArrCommandLineArgumentRange`). bool · 포인터 상수는 `b` · `p` 없이 뜻만 적는다(`kShipping`, `kbShipping` 금지) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 구글 `kName` · 언리얼 빌드 상수도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_`) 다음에 형식(`b` · `p`) 차례로 붙인다: `t_bInHook` · `t_pInnerScope`. 출력 표지 `Out` 은 형식 접두어 뒤에 온다(`bOutChanged` · `pOutBuffer`). 형식 접두어는 `b`(bool — 언리얼 · CryEngine)와 `p` · `pp`(포인터 — CryEngine · Source, DirectX · Vulkan 인자) 둘뿐이고 컨테이너에는 붙이지 않는다.
+- 상수는 `k` 뒤에 형식 접두어 없이 뜻만 적는다(`kShipping` · `kCommandLineArgumentRanges`) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 유니티 `k_Name` · EA `kName` 도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
   - `SW_TEST_GLOBAL_VARIABLE`: 벤치 · 자동화 · 진단 스위치. Shipping 에서 상수로 접히고 개발 전용 자리에서만 선언한다(매크로의 `static_assert` 가 부른 파일 경로를 본다).
@@ -39,17 +39,17 @@
 | C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
-| 연관 컨테이너 | `map` | `_mapIDToName` |
-| 고정 배열 | `arr` | `_arrBuffer` |
-| 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
-| 집합 | `unique` | `_uniqueOutputID` |
-| `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
+| 함수 포인터 | `pfn`(Half-Life · Source SDK `pfnCallback`) | `_pfnScan`, `pfnCreate` |
+| 목록 · 배열(가변 · 고정 · `span`) | 접두어 없음. 복수 명사, 명사로 끝나지 않거나 복수가 같은 범위의 다른 이름과 겹치면 `…List` · `…Array` | `_items`, `kRanges`, `_pendingList` |
+| 연관 컨테이너 | 접두어 없음. `키To값` 이나 `…Map` | `_idToName`, `_accountMap` |
+| 집합 | 접두어 없음. `…Set`(이미 `…Set` 으로 끝나면 그대로) | `_outputIDSet` |
+| 바이트 버퍼 | 접두어 없음. `…Bytes` | `_bytes`, `outBytes`, `payloadBytes` |
 
-컨테이너 · 매개변수 이름은 모두 **단수**다(`_listActors` 금지). 복수는 `unique` 접두어와 바이트 버퍼뿐이다.
+컨테이너 이름에 형식 접두어를 붙이지 않는다(강제: 린트 `naming-words` 의 prefix). 언리얼(`TArray<AActor*> Actors` · `TMap<FName, int32> NameToIndex` · `TSet<FName> VisitedNodes`) · 유니티(컬렉션은 복수 명사) · Godot 모두 내용을 말하는 복수 명사로 짓고, 형식을 이름 앞에 적는 엔진은 없다. 전치사가 든 이름은 앞 명사를 복수로 쓴다(`positionsByX`), 변환 표는 `xToY` 그대로(`kRGBToXYZ`). `list` · `map` · `unique` 가 낱말인 이름(`listView` · `mapSize` · `uniqueName`, 두 목록을 가르는 `listA` · `listB`)은 그대로 쓴다.
 
 #### Parameters
 
-- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `outb` + PascalCase(`outbChanged`, 입출력은 `inoutbChanged`. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
+- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 복수(`outItems`), bool 은 `bOut` + PascalCase(`bOutChanged`, 입출력은 `bInOutChanged` — 언리얼 `bOutResult`. 포인터 출력 `pOutBuffer` 와 같은 차례다. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 포인터를 참조로 돌려주는 출력(`T*& pOutTarget`)도 `pOut` 이고, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
 
 #### GPU resource verbs (closed vocabulary)
 
@@ -294,8 +294,8 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 | 구조체 필드 | `_camelCase`, 비추는 C++ 멤버와 같은 이름 |
 | 지역 · 매개변수 | 뜻 있는 `camelCase`: 한 글자 · `idx` / `inst` / `dtid` 금지 |
 | `out` / `inout` 매개변수 | `out` / `inout` 으로 시작 |
-| 고정 크기 지역 배열 | `arr` + 단수 명사 |
-| `groupshared` | `s_`(`s_arrKey[]`) |
+| 고정 크기 지역 배열 | 복수 명사(C++ 와 같다 — `offsets[4]`) |
+| `groupshared` | `s_`(`s_keys[]`) |
 | 지역 `const`, 파일 범위 `static const` | `kPascalCase` |
 | `#define` | `SW_` + `SCREAMING_CASE`, 자원 · 함수 · 형식의 별칭으로 쓰지 않는다 |
 | include 가드 | `SW_<DOMAIN>_<FILE>_HLSLI` |

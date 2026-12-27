@@ -32,11 +32,11 @@ namespace
             return FileUtil::toDiskPath( text.view() );
         }
 
-        static void scanFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outListChild )
+        static void scanFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outChildren )
         {
             (void)folderAbs;
             ++s_scanCount;
-            outListChild = { makePath( "zeta" ), makePath( "alpha" ) };
+            outChildren = { makePath( "zeta" ), makePath( "alpha" ) };
         }
     };
     using Util = ContentBrowserLogicTestUtil;
@@ -102,75 +102,75 @@ SW_TEST_CASE( ContentBrowserMoveQueueTest, RenameIsSingleAndDiscardable )
 
 SW_TEST_CASE( ContentBrowserLogicTest, FolderTrailHasOneBreadcrumbPerFolderBelowTheRoot )
 {
-    vector<ContentBrowserBreadcrumb> listBreadcrumb;
+    vector<ContentBrowserBreadcrumb> breadcrumbs;
     const AbsolutePath               content = Util::makePath( "Content" );
-    ContentBrowserBreadcrumb::makeFolderTrail( "Content", Util::withTrailingSlash( content ), content.join( "game/maps" ), listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._label == "Content" );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._absolutePath == content );
-    SW_EXPECT_TRUE( listBreadcrumb[1]._label == "game" );
-    SW_EXPECT_TRUE( listBreadcrumb[1]._absolutePath == content.join( "game" ) );
-    SW_EXPECT_TRUE( listBreadcrumb[2]._label == "maps" );
-    SW_EXPECT_TRUE( listBreadcrumb[2]._absolutePath == content.join( "game/maps" ) );
+    ContentBrowserBreadcrumb::makeFolderTrail( "Content", Util::withTrailingSlash( content ), content.join( "game/maps" ), breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[0]._label == "Content" );
+    SW_EXPECT_TRUE( breadcrumbs[0]._absolutePath == content );
+    SW_EXPECT_TRUE( breadcrumbs[1]._label == "game" );
+    SW_EXPECT_TRUE( breadcrumbs[1]._absolutePath == content.join( "game" ) );
+    SW_EXPECT_TRUE( breadcrumbs[2]._label == "maps" );
+    SW_EXPECT_TRUE( breadcrumbs[2]._absolutePath == content.join( "game/maps" ) );
 }
 
 SW_TEST_CASE( ContentBrowserLogicTest, TheRootItselfIsOneBreadcrumb )
 {
-    vector<ContentBrowserBreadcrumb> listBreadcrumb;
+    vector<ContentBrowserBreadcrumb> breadcrumbs;
     const AbsolutePath               content = Util::makePath( "Content" );
-    ContentBrowserBreadcrumb::makeFolderTrail( "Content", content, Util::withTrailingSlash( content ), listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._label == "Content" );
+    ContentBrowserBreadcrumb::makeFolderTrail( "Content", content, Util::withTrailingSlash( content ), breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[0]._label == "Content" );
 }
 
 // 이름 앞부분만 같은 형제 폴더는 루트 아래가 아니다.
 SW_TEST_CASE( ContentBrowserLogicTest, FolderOutsideTheRootIsASingleBreadcrumb )
 {
-    vector<ContentBrowserBreadcrumb> listBreadcrumb;
+    vector<ContentBrowserBreadcrumb> breadcrumbs;
     const AbsolutePath               outside = Util::makePath( "Content2/x" );
-    ContentBrowserBreadcrumb::makeFolderTrail( "Content", Util::makePath( "Content" ), outside, listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._label == "x" );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._absolutePath == outside );
+    ContentBrowserBreadcrumb::makeFolderTrail( "Content", Util::makePath( "Content" ), outside, breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[0]._label == "x" );
+    SW_EXPECT_TRUE( breadcrumbs[0]._absolutePath == outside );
 
-    ContentBrowserBreadcrumb::makeFolderTrail( "Content", AbsolutePath{}, outside, listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._label == "x" );
+    ContentBrowserBreadcrumb::makeFolderTrail( "Content", AbsolutePath{}, outside, breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[0]._label == "x" );
 }
 
 SW_TEST_CASE( ContentBrowserLogicTest, FavoriteTrailStartsWithAnInertGroup )
 {
-    vector<ContentBrowserBreadcrumb> listBreadcrumb;
+    vector<ContentBrowserBreadcrumb> breadcrumbs;
     const AbsolutePath               maps = Util::makePath( "maps" );
-    ContentBrowserBreadcrumb::makeFavoriteTrail( "Maps", Util::withTrailingSlash( maps ), listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[0]._absolutePath.empty() ); // 누를 수 없다
-    SW_EXPECT_TRUE( listBreadcrumb[1]._label == "Maps" );
-    SW_EXPECT_TRUE( listBreadcrumb[1]._absolutePath == maps );
+    ContentBrowserBreadcrumb::makeFavoriteTrail( "Maps", Util::withTrailingSlash( maps ), breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[0]._absolutePath.empty() ); // 누를 수 없다
+    SW_EXPECT_TRUE( breadcrumbs[1]._label == "Maps" );
+    SW_EXPECT_TRUE( breadcrumbs[1]._absolutePath == maps );
 
-    ContentBrowserBreadcrumb::appendChildBreadcrumb( Util::withTrailingSlash( maps.join( "town" ) ), listBreadcrumb );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listBreadcrumb.size() );
-    SW_EXPECT_TRUE( listBreadcrumb[2]._label == "town" );
-    SW_EXPECT_TRUE( listBreadcrumb[2]._absolutePath == maps.join( "town" ) );
+    ContentBrowserBreadcrumb::appendChildBreadcrumb( Util::withTrailingSlash( maps.join( "town" ) ), breadcrumbs );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, breadcrumbs.size() );
+    SW_EXPECT_TRUE( breadcrumbs[2]._label == "town" );
+    SW_EXPECT_TRUE( breadcrumbs[2]._absolutePath == maps.join( "town" ) );
 }
 
 SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren )
 {
     Util::s_scanCount = 0;
     ContentBrowserFolderCache   cache{ &Util::scanFolders };
-    const vector<AbsolutePath>& listChild = cache.acquireChildFolders( Util::makePath( "a" ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
-    SW_EXPECT_TRUE( listChild[0] == Util::makePath( "alpha" ) );
+    const vector<AbsolutePath>& children = cache.acquireChildFolders( Util::makePath( "a" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, children.size() );
+    SW_EXPECT_TRUE( children[0] == Util::makePath( "alpha" ) );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
 
     (void)cache.acquireChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
     SW_EXPECT_EQUAL( 1u, cache.getCachedFolderCount() );
 
-    const vector<AbsolutePath>& listOther = cache.acquireChildFolders( Util::makePath( "b" ) );
+    const vector<AbsolutePath>& otherList = cache.acquireChildFolders( Util::makePath( "b" ) );
     SW_EXPECT_EQUAL( 2u, Util::s_scanCount );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() ); // 표가 늘어도 앞서 받은 참조가 유효하다
-    SW_EXPECT_EQUAL( size_t{ 2 }, listOther.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, children.size() ); // 표가 늘어도 앞서 받은 참조가 유효하다
+    SW_EXPECT_EQUAL( size_t{ 2 }, otherList.size() );
 
     cache.clear();
     (void)cache.acquireChildFolders( Util::makePath( "a" ) );
@@ -189,9 +189,9 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, CachedLookupDoesNotAllocate )
     (void)cache.acquireChildFolders( folder );
 
     const test::ScopedAllocationCount allocations;
-    const vector<AbsolutePath>&       listChild = cache.acquireChildFolders( folder );
+    const vector<AbsolutePath>&       children = cache.acquireChildFolders( folder );
     const uint64                      allocated = allocations.getCount();
-    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, children.size() );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
     if ( test::ScopedAllocationCount::kCountsAreActive )
         SW_EXPECT_EQUAL( uint64{ 0 }, allocated );

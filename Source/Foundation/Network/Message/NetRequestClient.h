@@ -170,7 +170,7 @@ namespace sw
     private:
         ClockReference                             _clock; ///< 요청 시한을 재는 시계
         mutable mutex                              _mutex;
-        unordered_map<uint64, Pending> _mapPending SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, Pending> _pendingMap SW_GUARDED_BY( _mutex );
         BitWriter _writer                          SW_GUARDED_BY( _mutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 비밀번호 · 토큰 요청 본문이 지나가므로 다시 쓸 때 · 사라질 때 지운다.
         StreamMessageEndpoint* _pEndpoint          SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _requestIDAllocator    SW_GUARDED_BY( _mutex );

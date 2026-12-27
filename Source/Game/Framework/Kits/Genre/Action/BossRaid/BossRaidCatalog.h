@@ -41,8 +41,8 @@ namespace sw
         static constexpr utf8 kBack[]        = "back";    ///< 등 뒤 피해 배율. 사람의 값이라 각인만 준다
         static constexpr utf8 kHealth[]      = "health";  ///< 최대 체력 배율. 사람의 값이라 각인만 준다
 
-        static constexpr const utf8* kArrSkillName[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
-        static constexpr const utf8* kArrEngravingName[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
+        static constexpr const utf8* kSkillNames[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
+        static constexpr const utf8* kEngravingNames[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
     };
 
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
@@ -97,7 +97,7 @@ namespace sw
         PROPERTY()
         bool _bCounter{ false }; ///< 카운터 스킬
 
-        vector<hashed_string> _listTripod{};
+        vector<hashed_string> _tripods{};
     };
 
     /** @brief 직업 하나입니다. */
@@ -120,10 +120,10 @@ namespace sw
         float32 _partyGuard{ 1.0f };
 
         AwakeningRules           _identity{};
-        vector<BossRaidSkillDef> _listSkill{};
+        vector<BossRaidSkillDef> _skillList{};
     };
 
-    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kArrEngravingName`). */
+    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kEngravingNames`). */
     REFLECT()
     struct BossRaidEngravingDef
     {
@@ -216,8 +216,8 @@ namespace sw
 
         HealthRules                 _health{};
         StrikeRules                 _strike{};
-        vector<BossRaidPatternDef>  _listPattern{};
-        vector<BossRaidMechanicDef> _listGimmick{};
+        vector<BossRaidPatternDef>  _patterns{};
+        vector<BossRaidMechanicDef> _gimmicks{};
     };
 
     /** @brief 루트 `<BossRaidCatalog>` 의 속성입니다. */
@@ -273,12 +273,12 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataType         = "raid";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr const utf8* kDataType        = "raid";
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         BossRaidCatalog();
 

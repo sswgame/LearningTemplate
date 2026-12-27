@@ -51,7 +51,7 @@ namespace sw
             static int32 moveTo( const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
-                builder._pShape->_listContour.emplace_back();
+                builder._pShape->_contours.emplace_back();
                 builder._current = toPoint( pTo );
                 return 0;
             }
@@ -59,38 +59,38 @@ namespace sw
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type        = MSDFEdgeType::Linear;
-                edge._arrPoint[0] = builder._current;
-                edge._arrPoint[1] = toPoint( pTo );
-                builder.appendEdge( edge, edge._arrPoint[1] );
+                edge._type          = MSDFEdgeType::Linear;
+                edge._pointArray[0] = builder._current;
+                edge._pointArray[1] = toPoint( pTo );
+                builder.appendEdge( edge, edge._pointArray[1] );
                 return 0;
             }
             static int32 conicTo( const FT_Vector* pControl, const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type        = MSDFEdgeType::Quadratic;
-                edge._arrPoint[0] = builder._current;
-                edge._arrPoint[1] = toPoint( pControl );
-                edge._arrPoint[2] = toPoint( pTo );
-                builder.appendEdge( edge, edge._arrPoint[2] );
+                edge._type          = MSDFEdgeType::Quadratic;
+                edge._pointArray[0] = builder._current;
+                edge._pointArray[1] = toPoint( pControl );
+                edge._pointArray[2] = toPoint( pTo );
+                builder.appendEdge( edge, edge._pointArray[2] );
                 return 0;
             }
             static int32 cubicTo( const FT_Vector* pControl1, const FT_Vector* pControl2, const FT_Vector* pTo, void* pUser )
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._type        = MSDFEdgeType::Cubic;
-                edge._arrPoint[0] = builder._current;
-                edge._arrPoint[1] = toPoint( pControl1 );
-                edge._arrPoint[2] = toPoint( pControl2 );
-                edge._arrPoint[3] = toPoint( pTo );
-                builder.appendEdge( edge, edge._arrPoint[3] );
+                edge._type          = MSDFEdgeType::Cubic;
+                edge._pointArray[0] = builder._current;
+                edge._pointArray[1] = toPoint( pControl1 );
+                edge._pointArray[2] = toPoint( pControl2 );
+                edge._pointArray[3] = toPoint( pTo );
+                builder.appendEdge( edge, edge._pointArray[3] );
                 return 0;
             }
             void appendEdge( const MSDFEdge& edge, const float2& end )
             {
-                _pShape->_listContour.back()._listEdge.push_back( edge );
+                _pShape->_contours.back()._edges.push_back( edge );
                 _current = end;
             }
         };
@@ -98,10 +98,10 @@ namespace sw
         /** @brief 윤곽의 진행 방향을 뒤집습니다(간선 순서와 간선 안의 점 순서). */
         void reverseContour( MSDFContour& inoutContour )
         {
-            VectorUtil::reverse( inoutContour._listEdge );
-            for ( MSDFEdge& edge : inoutContour._listEdge )
+            VectorUtil::reverse( inoutContour._edges );
+            for ( MSDFEdge& edge : inoutContour._edges )
             {
-                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._type ) );
+                std::reverse( edge._pointArray, edge._pointArray + MSDFEdge::getPointCount( edge._type ) );
             }
         }
     } // namespace
@@ -116,7 +116,7 @@ namespace sw
     public:
         FreeTypeRasterizer()
             : _faceMutex{}
-            , _mapFace{}
+            , _faceMap{}
             , _memory{ nullptr, &FreeTypeMemory::allocate, &FreeTypeMemory::free, &FreeTypeMemory::reallocate }
             , _pLibrary{ nullptr }
             , _faceIDAllocator{}
@@ -148,11 +148,11 @@ namespace sw
 
         void shutdown()
         {
-            for ( [[maybe_unused]] auto& [faceID, entry] : _mapFace )
+            for ( [[maybe_unused]] auto& [faceID, entry] : _faceMap )
             {
                 FT_Done_Face( entry._pFace );
             }
-            _mapFace.clear();
+            _faceMap.clear();
             if ( _pLibrary != nullptr )
             {
                 FT_Done_Library( _pLibrary ); // `FT_New_Library` 의 짝 — `FT_Done_FreeType` 은 할당기 기록까지 풀려 한다
@@ -186,14 +186,14 @@ namespace sw
             FT_ULong codepoint = FT_Get_First_Char( pFace, &charGlyph );
             while ( charGlyph != 0 )
             {
-                entry._mapGlyphIndex.emplace( static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) );
+                entry._glyphIndexMap.emplace( static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) );
                 codepoint = FT_Get_Next_Char( pFace, codepoint, &charGlyph );
             }
-            entry._glyphCount      = static_cast<uint32>( pFace->num_glyphs );
-            entry._arrMetrics      = make_unique<GlyphMetrics[]>( entry._glyphCount );
-            entry._arrMetricsReady = make_unique<atomic<uint8>[]>( entry._glyphCount );
+            entry._glyphCount        = static_cast<uint32>( pFace->num_glyphs );
+            entry._metricsArray      = make_unique<GlyphMetrics[]>( entry._glyphCount );
+            entry._metricsReadyArray = make_unique<atomic<uint8>[]>( entry._glyphCount );
             const FontFaceID faceID{ _faceIDAllocator.allocate() };
-            _mapFace[faceID] = std::move( entry );
+            _faceMap[faceID] = std::move( entry );
             return faceID;
         }
 
@@ -227,7 +227,7 @@ namespace sw
             // MSDF 는 안쪽이 간선 왼쪽이어야 한다. TrueType 윤곽은 안쪽이 오른쪽(시계 방향)이라 뒤집는다. PostScript 윤곽은 이미 왼쪽이다.
             if ( FT_Outline_Get_Orientation( &pSlot->outline ) == FT_ORIENTATION_TRUETYPE )
             {
-                for ( MSDFContour& contour : shape._listContour )
+                for ( MSDFContour& contour : shape._contours )
                 {
                     reverseContour( contour );
                 }
@@ -255,11 +255,11 @@ namespace sw
 
         void unloadFace( FontFaceID face ) override
         {
-            auto iter = _mapFace.find( face );
-            if ( iter == _mapFace.end() )
+            auto iter = _faceMap.find( face );
+            if ( iter == _faceMap.end() )
                 return;
             FT_Done_Face( iter->second._pFace );
-            _mapFace.erase( iter );
+            _faceMap.erase( iter );
         }
 
         bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
@@ -282,8 +282,8 @@ namespace sw
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
                 return nullopt;
-            const auto iter = pEntry->_mapGlyphIndex.find( codepoint ); // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
-            if ( iter == pEntry->_mapGlyphIndex.end() )
+            const auto iter = pEntry->_glyphIndexMap.find( codepoint ); // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
+            if ( iter == pEntry->_glyphIndexMap.end() )
                 return nullopt;
             return iter->second;
         }
@@ -294,10 +294,10 @@ namespace sw
             if ( pEntry == nullptr || glyphIndex >= pEntry->_glyphCount )
                 return false;
             // `FT_Load_Glyph` 는 값 몇 개를 얻으려고 윤곽까지 읽는다. 단순 셰이퍼가 글자마다 부르므로 글리프마다 한 번만 읽고 둔다(Slate 글리프 캐시 · TextMeshPro 글리프 표와 같다).
-            atomic<uint8>& ready = pEntry->_arrMetricsReady[glyphIndex];
+            atomic<uint8>& ready = pEntry->_metricsReadyArray[glyphIndex];
             if ( ready.load( std::memory_order_acquire ) == SW_TRUE )
             {
-                outMetrics = pEntry->_arrMetrics[glyphIndex];
+                outMetrics = pEntry->_metricsArray[glyphIndex];
                 return true;
             }
             // 면은 한 번에 한 스레드만 쓴다. 출처: https://freetype.org/freetype2/docs/reference/ft2-face_creation.html#ft_face
@@ -312,7 +312,7 @@ namespace sw
             outMetrics._advance             = static_cast<float32>( metrics.horiAdvance ) * inverse;
             if ( ready.load( std::memory_order_relaxed ) == SW_FALSE ) // 잠금 안에서 한 번만 적는다 — 게시한 값은 다시 쓰지 않는다
             {
-                pEntry->_arrMetrics[glyphIndex] = outMetrics;
+                pEntry->_metricsArray[glyphIndex] = outMetrics;
                 ready.store( SW_TRUE, std::memory_order_release );
             }
             return true;
@@ -373,15 +373,15 @@ namespace sw
             float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
             uint32        _glyphCount{ 0 };    ///< 아래 두 배열의 길이(면의 글리프 수)
             // 코드 포인트 → 글리프 번호(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
-            unordered_map<uint32, uint32> _mapGlyphIndex{};
-            unique_ptr<GlyphMetrics[]>    _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
-            unique_ptr<atomic<uint8>[]>   _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
+            unordered_map<uint32, uint32> _glyphIndexMap{};
+            unique_ptr<GlyphMetrics[]>    _metricsArray{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
+            unique_ptr<atomic<uint8>[]>   _metricsReadyArray{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
         };
 
         const FaceEntry* findEntry( FontFaceID face ) const
         {
-            const auto iter = _mapFace.find( face );
-            return iter != _mapFace.end() ? &iter->second : nullptr;
+            const auto iter = _faceMap.find( face );
+            return iter != _faceMap.end() ? &iter->second : nullptr;
         }
 
         /**
@@ -429,7 +429,7 @@ namespace sw
 
     private:
         mutable mutex                        _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
-        unordered_map<FontFaceID, FaceEntry> _mapFace;
+        unordered_map<FontFaceID, FaceEntry> _faceMap;
         FT_MemoryRec_                        _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
         FT_Library                           _pLibrary;
         IDAllocator<uint32>                  _faceIDAllocator;

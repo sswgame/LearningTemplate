@@ -81,7 +81,7 @@ namespace sw
             static constexpr uint32 kMinGrainFrames = 2;
 
             /** @brief 종류 표입니다. */
-            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeType, AudioGraphNodeTypeInfo>::makeKeyed( {
+            static constexpr auto kNodeTypes = EnumArray<AudioGraphNodeType, AudioGraphNodeTypeInfo>::makeKeyed( {
                 {    AudioGraphNodeType::Sine,     { "Sine", &getParameters<OscillatorParameters>, true, false }},
                 {     AudioGraphNodeType::Saw,      { "Saw", &getParameters<OscillatorParameters>, true, false }},
                 {  AudioGraphNodeType::Square,   { "Square", &getParameters<OscillatorParameters>, true, false }},
@@ -168,19 +168,19 @@ namespace sw
 
     const AudioGraphNodeTypeInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeType type )
     {
-        return AudioGraphInternal::kArrNodeType[type];
+        return AudioGraphInternal::kNodeTypes[type];
     }
 
     optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeTypeInfo& typeInfo, const hashed_string& name )
     {
-        const span<const AudioEffectParameterInfo> listParameter = typeInfo._pGetParameters();
-        return AudioEffectParameterInfo::findIndex( listParameter.data(), static_cast<uint32>( listParameter.size() ), name );
+        const span<const AudioEffectParameterInfo> parameters = typeInfo._pGetParameters();
+        return AudioEffectParameterInfo::findIndex( parameters.data(), static_cast<uint32>( parameters.size() ), name );
     }
 
-    shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& listNodeClip, string_view sourceName )
+    shared_ptr<const AudioGraph> AudioGraph::create( const AudioGraphDef& def, const vector<shared_ptr<const AudioClipData>>& nodeClips, string_view sourceName )
     {
-        vector<uint32> listOrder;
-        const bool     bReady = ValidationContext::validateAndReport( def, sourceName ) && listNodeClip.size() == def._listNode.size() && def.makeProcessingOrder( listOrder );
+        vector<uint32> orders;
+        const bool     bReady = ValidationContext::validateAndReport( def, sourceName ) && nodeClips.size() == def._nodes.size() && def.makeProcessingOrder( orders );
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "AudioGraph.AudioGraphCannotBuilt", "%#: audio graph cannot be built", sourceName );
@@ -188,60 +188,60 @@ namespace sw
         }
 
         // 데이터 번호 → 처리 순서 번호.
-        vector<uint32> listDataToOrder( def._listNode.size(), 0 );
-        for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+        vector<uint32> dataToOrder( def._nodes.size(), 0 );
+        for ( uint32 orderIndex = 0; orderIndex < orders.size(); ++orderIndex )
         {
-            listDataToOrder[listOrder[orderIndex]] = orderIndex;
+            dataToOrder[orders[orderIndex]] = orderIndex;
         }
 
         shared_ptr<AudioGraph> pGraph = make_shared<AudioGraph>();
         pGraph->_frameCount           = AudioBlockView::secondsToFrames( def._duration );
-        pGraph->_outputIndex          = listDataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
-        pGraph->_listNode.resize( listOrder.size() );
-        for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
+        pGraph->_outputIndex          = dataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
+        pGraph->_nodes.resize( orders.size() );
+        for ( uint32 orderIndex = 0; orderIndex < orders.size(); ++orderIndex )
         {
-            const uint32                  dataIndex                      = listOrder[orderIndex];
-            const AudioGraphNodeDef&      desc                           = def._listNode[dataIndex];
-            const AudioGraphNodeTypeInfo& typeInfo                       = AudioGraphRegistry::getNodeType( desc._type );
-            Node&                         node                           = pGraph->_listNode[orderIndex];
-            node._type                                                   = desc._type;
-            const span<const AudioEffectParameterInfo> listParameterInfo = typeInfo._pGetParameters();
-            for ( size_t parameterIndex = 0; parameterIndex < listParameterInfo.size(); ++parameterIndex )
+            const uint32                  dataIndex                   = orders[orderIndex];
+            const AudioGraphNodeDef&      desc                        = def._nodes[dataIndex];
+            const AudioGraphNodeTypeInfo& typeInfo                    = AudioGraphRegistry::getNodeType( desc._type );
+            Node&                         node                        = pGraph->_nodes[orderIndex];
+            node._type                                                = desc._type;
+            const span<const AudioEffectParameterInfo> parameterInfos = typeInfo._pGetParameters();
+            for ( size_t parameterIndex = 0; parameterIndex < parameterInfos.size(); ++parameterIndex )
             {
-                node._arrParameter[parameterIndex] = listParameterInfo[parameterIndex]._defaultValue;
+                node._parameterArray[parameterIndex] = parameterInfos[parameterIndex]._defaultValue;
             }
-            for ( const hashed_string& input : desc._listInput )
+            for ( const hashed_string& input : desc._inputs )
             {
-                node._listInput.push_back( listDataToOrder[def.findNodeIndex( input ).value()] ); // makeProcessingOrder 가 없는 입력을 거절했다
+                node._inputs.push_back( dataToOrder[def.findNodeIndex( input ).value()] ); // makeProcessingOrder 가 없는 입력을 거절했다
             }
-            for ( const AudioGraphParameterDef& parameterDesc : desc._listParameter )
+            for ( const AudioGraphParameterDef& parameterDesc : desc._parameterList )
             {
                 const uint32                    parameterIndex = AudioGraphRegistry::findParameterIndex( typeInfo, parameterDesc._name ).value(); // AudioGraphDef::validate 가 모르는 값 이름을 거른다
-                const AudioEffectParameterInfo& info           = listParameterInfo[parameterIndex];
-                node._arrParameter[parameterIndex]             = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
+                const AudioEffectParameterInfo& info           = parameterInfos[parameterIndex];
+                node._parameterArray[parameterIndex]           = MathUtil::clamp( parameterDesc._value, info._minValue, info._maxValue );
                 if ( parameterDesc._parameter.empty() )
                     continue;
                 Binding binding;
                 binding._curve                   = parameterDesc._curve;
                 binding._nodeIndex               = orderIndex;
                 binding._parameterIndex          = parameterIndex;
-                const optional<uint32> nameIndex = VectorUtil::findIndex<uint32>( pGraph->_listParameterName, parameterDesc._parameter );
-                binding._inputIndex              = nameIndex.value_or( static_cast<uint32>( pGraph->_listParameterName.size() ) );
+                const optional<uint32> nameIndex = VectorUtil::findIndex<uint32>( pGraph->_parameterNames, parameterDesc._parameter );
+                binding._inputIndex              = nameIndex.value_or( static_cast<uint32>( pGraph->_parameterNames.size() ) );
                 if ( nameIndex.has_value() == false )
-                    pGraph->_listParameterName.push_back( parameterDesc._parameter );
-                pGraph->_listBinding.push_back( std::move( binding ) );
+                    pGraph->_parameterNames.push_back( parameterDesc._parameter );
+                pGraph->_bindingList.push_back( std::move( binding ) );
             }
             if ( typeInfo._bNeedsClip == false )
                 continue;
             // 그래뉼러는 아무 자리나 바로 읽어야 하므로 메모리에 푼 클립만 받는다(스트리밍 · 그래프 클립은 오류).
-            const shared_ptr<const AudioClipData>& pClip       = listNodeClip[dataIndex];
+            const shared_ptr<const AudioClipData>& pClip       = nodeClips[dataIndex];
             const bool                             bUsableClip = pClip != nullptr && pClip->isStreamed() == false && pClip->isGraph() == false && pClip->_frameCount > 1;
             if ( bUsableClip == false )
             {
                 SW_LOG_ERROR_ID( "AudioGraph.GranularNodeNeedsMemory", "%#: granular node '%#' needs an in-memory clip of two frames or more ('%#')", sourceName, desc._name.c_str(), desc._clip.c_str() );
                 return nullptr;
             }
-            pClip->copyMonoSamples( node._listSourceSample );
+            pClip->copyMonoSamples( node._sourceSamples );
             node._sourceRate = static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
         }
         return pGraph;
@@ -249,31 +249,31 @@ namespace sw
 
     AudioGraphInstance::AudioGraphInstance( shared_ptr<const AudioGraph> pGraph, uint64 randomSeed )
         : _pGraph{ std::move( pGraph ) }
-        , _listBuffer{}
-        , _listBlockParameter{}
-        , _listParameterValue{}
-        , _listState{}
+        , _buffers{}
+        , _blockParameters{}
+        , _parameterValues{}
+        , _states{}
         , _random{}
         , _randomSeed{ randomSeed }
         , _frame{ 0 }
     {
         const size_t nodeCount = _pGraph->getNodes().size();
-        _listBuffer.assign( nodeCount * AudioBlockView::kBlockFrameCount, 0.0f );
-        _listBlockParameter.assign( nodeCount * AudioGraphRegistry::kMaxParameterCount, 0.0f );
-        _listParameterValue.assign( _pGraph->getParameterNames().size(), 0.0f );
-        _listState.resize( nodeCount );
+        _buffers.assign( nodeCount * AudioBlockView::kBlockFrameCount, 0.0f );
+        _blockParameters.assign( nodeCount * AudioGraphRegistry::kMaxParameterCount, 0.0f );
+        _parameterValues.assign( _pGraph->getParameterNames().size(), 0.0f );
+        _states.resize( nodeCount );
         resetState();
     }
 
     void AudioGraphInstance::setParameterValue( uint32 inputIndex, float32 value )
     {
-        SW_ASSERT( inputIndex < _listParameterValue.size() );
-        _listParameterValue[inputIndex] = value;
+        SW_ASSERT( inputIndex < _parameterValues.size() );
+        _parameterValues[inputIndex] = value;
     }
 
     void AudioGraphInstance::resetState()
     {
-        for ( NodeState& state : _listState )
+        for ( NodeState& state : _states )
         {
             state = NodeState{};
         }
@@ -306,9 +306,9 @@ namespace sw
     void AudioGraphInstance::sumInputs( uint32 nodeIndex, float32* pOut, uint32 frameCount ) const
     {
         Memory::set( pOut, 0, static_cast<size_t>( frameCount ) * sizeof( float32 ) );
-        for ( const uint32 inputIndex : _pGraph->getNodes()[nodeIndex]._listInput )
+        for ( const uint32 inputIndex : _pGraph->getNodes()[nodeIndex]._inputs )
         {
-            const float32* pInput = _listBuffer.data() + static_cast<size_t>( inputIndex ) * AudioBlockView::kBlockFrameCount;
+            const float32* pInput = _buffers.data() + static_cast<size_t>( inputIndex ) * AudioBlockView::kBlockFrameCount;
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
                 pOut[frameIndex] += pInput[frameIndex];
@@ -318,16 +318,16 @@ namespace sw
 
     void AudioGraphInstance::updateBlockParameters()
     {
-        const vector<AudioGraph::Node>& listNode = _pGraph->getNodes();
-        for ( uint32 nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+        const vector<AudioGraph::Node>& nodes = _pGraph->getNodes();
+        for ( uint32 nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
         {
-            Memory::copy( getBlockParameters( nodeIndex ), listNode[nodeIndex]._arrParameter, sizeof( listNode[nodeIndex]._arrParameter ) );
+            Memory::copy( getBlockParameters( nodeIndex ), nodes[nodeIndex]._parameterArray, sizeof( nodes[nodeIndex]._parameterArray ) );
         }
         for ( const AudioGraph::Binding& binding : _pGraph->getBindings() )
         {
-            const AudioGraph::Node&         node                              = listNode[binding._nodeIndex];
+            const AudioGraph::Node&         node                              = nodes[binding._nodeIndex];
             const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pGetParameters()[binding._parameterIndex];
-            const float32                   value                             = *binding._curve.evaluate( _listParameterValue[binding._inputIndex] ); // validate 가 빈 곡선을 거절했다
+            const float32                   value                             = *binding._curve.evaluate( _parameterValues[binding._inputIndex] ); // validate 가 빈 곡선을 거절했다
             getBlockParameters( binding._nodeIndex )[binding._parameterIndex] = MathUtil::clamp( value, info._minValue, info._maxValue );
         }
     }
@@ -397,13 +397,13 @@ namespace sw
 
     void AudioGraphInstance::renderBlock( float32* pOut, uint32 frameCount )
     {
-        const vector<AudioGraph::Node>& listNode = _pGraph->getNodes();
+        const vector<AudioGraph::Node>& nodes = _pGraph->getNodes();
         updateBlockParameters();
 
-        for ( uint32 nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+        for ( uint32 nodeIndex = 0; nodeIndex < nodes.size(); ++nodeIndex )
         {
-            const AudioGraph::Node& node       = listNode[nodeIndex];
-            NodeState&              state      = _listState[nodeIndex];
+            const AudioGraph::Node& node       = nodes[nodeIndex];
+            NodeState&              state      = _states[nodeIndex];
             float32*                pParameter = getBlockParameters( nodeIndex );
             float32*                pBuffer    = getNodeBuffer( nodeIndex );
             switch ( node._type )
@@ -464,9 +464,9 @@ namespace sw
         using Internal                           = AudioGraphInternal;
         using GranularParameters                 = Internal::GranularParameters;
         const AudioGraph::Node& node             = _pGraph->getNodes()[nodeIndex];
-        NodeState&              state            = _listState[nodeIndex];
-        const vector<float32>&  listSample       = node._listSourceSample;
-        const float64           lastFrame        = static_cast<float64>( listSample.size() - 1 );
+        NodeState&              state            = _states[nodeIndex];
+        const vector<float32>&  samples          = node._sourceSamples;
+        const float64           lastFrame        = static_cast<float64>( samples.size() - 1 );
         const float64           sourceSampleRate = node._sourceRate * static_cast<float64>( AudioBlockView::kSampleRate );
         const float64           spawnInterval    = static_cast<float64>( AudioBlockView::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, &GranularParameters::_rate ) );
         const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, &GranularParameters::_length ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
@@ -481,7 +481,7 @@ namespace sw
                 state._framesToNextGrain += spawnInterval;
                 const float32 positionSeconds = Internal::read( pParameter, &GranularParameters::_position ) + Internal::read( pParameter, &GranularParameters::_positionJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
                 const float32 pitchSemitones  = Internal::read( pParameter, &GranularParameters::_pitch ) + Internal::read( pParameter, &GranularParameters::_pitchJitter ) * ( _random.nextFloat() * 2.0f - 1.0f );
-                for ( Grain& grain : state._arrGrain )
+                for ( Grain& grain : state._grains )
                 {
                     if ( grain._lengthFrames != 0 )
                         continue;
@@ -494,7 +494,7 @@ namespace sw
             }
 
             float32 sum = 0.0f;
-            for ( Grain& grain : state._arrGrain )
+            for ( Grain& grain : state._grains )
             {
                 if ( grain._lengthFrames == 0 )
                     continue;
@@ -507,7 +507,7 @@ namespace sw
                 // 한 창(Hann)으로 알갱이 앞뒤를 0 에서 오르내린다.
                 const uint32  index    = static_cast<uint32>( grain._position );
                 const float32 fraction = static_cast<float32>( grain._position - static_cast<float64>( index ) );
-                const float32 sample   = listSample[index] + ( listSample[index + 1] - listSample[index] ) * fraction;
+                const float32 sample   = samples[index] + ( samples[index + 1] - samples[index] ) * fraction;
                 const float32 window   = 0.5f - 0.5f * MathUtil::cos( MathUtil::kTwoPi * static_cast<float32>( grain._ageFrames ) * invLength );
                 sum += sample * window;
                 grain._position += grain._step;

@@ -49,10 +49,10 @@ namespace sw
     class RHIBufferTypeSet
     {
     public:
-        constexpr RHIBufferTypeSet( std::initializer_list<RHIBufferType> listType )
+        constexpr RHIBufferTypeSet( std::initializer_list<RHIBufferType> types )
             : _bits{ 0 }
         {
-            for ( const RHIBufferType type : listType )
+            for ( const RHIBufferType type : types )
             {
                 _bits = static_cast<uint8>( _bits | toBit( type ) );
             }
@@ -80,19 +80,19 @@ namespace sw
         uint32 _sizeBytes{ 0 };         ///< 옮길 바이트 수
 
         /**
-         * @brief @p region 을 @p inoutListRegion 끝에 붙입니다. 원본 · 목적이 둘 다 마지막 조각 끝에 바로 이어지면 새 조각을 두지 않고 마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다).
+         * @brief @p region 을 @p inoutRegions 끝에 붙입니다. 원본 · 목적이 둘 다 마지막 조각 끝에 바로 이어지면 새 조각을 두지 않고 마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다).
          * @details 조각을 모으는 곳(바뀐 구간 · 새 메시 · 지연 갱신 줄)이 모두 이 함수 하나로 합친다. 사이를 건너 붙이는 것은 원본이 사본일 때만 되므로 `RHIStructuredBuffer::coalesceDirtyRegions` 가 한다.
          */
-        static void append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
+        static void append( vector<RHIBufferCopyRegion>& inoutRegions, const RHIBufferCopyRegion& region );
         /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
-        [[nodiscard]] static uint32 sumBytes( const vector<RHIBufferCopyRegion>& listRegion );
+        [[nodiscard]] static uint32 sumBytes( const vector<RHIBufferCopyRegion>& regions );
     };
 
-    inline void RHIBufferCopyRegion::append( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
+    inline void RHIBufferCopyRegion::append( vector<RHIBufferCopyRegion>& inoutRegions, const RHIBufferCopyRegion& region )
     {
-        if ( inoutListRegion.empty() == false )
+        if ( inoutRegions.empty() == false )
         {
-            RHIBufferCopyRegion& last       = inoutListRegion.back();
+            RHIBufferCopyRegion& last       = inoutRegions.back();
             const bool           bContinues = region._sourceOffset == last._sourceOffset + last._sizeBytes && region._destinationOffset == last._destinationOffset + last._sizeBytes;
             if ( bContinues )
             {
@@ -100,13 +100,13 @@ namespace sw
                 return;
             }
         }
-        inoutListRegion.push_back( region );
+        inoutRegions.push_back( region );
     }
 
-    inline uint32 RHIBufferCopyRegion::sumBytes( const vector<RHIBufferCopyRegion>& listRegion )
+    inline uint32 RHIBufferCopyRegion::sumBytes( const vector<RHIBufferCopyRegion>& regions )
     {
         uint32 byteCount = 0;
-        for ( const RHIBufferCopyRegion& region : listRegion )
+        for ( const RHIBufferCopyRegion& region : regions )
         {
             byteCount += region._sizeBytes;
         }

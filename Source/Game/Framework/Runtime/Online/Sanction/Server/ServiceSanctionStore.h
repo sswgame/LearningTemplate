@@ -29,7 +29,7 @@ namespace sw
         static constexpr int32 kMaxChannelCount = 16; ///< 계정 하나가 맡을 수 있는 채널 수
 
         PROPERTY( MaxCount = kMaxChannelCount )
-        vector<uint32> _listChannel{}; ///< 맡은 채널 번호
+        vector<uint32> _channelList{}; ///< 맡은 채널 번호
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

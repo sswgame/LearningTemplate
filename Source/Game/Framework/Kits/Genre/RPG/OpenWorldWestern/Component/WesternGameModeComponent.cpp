@@ -49,10 +49,10 @@ namespace sw
         , _pWesternCatalog{}
         , _pItemCatalog{}
         , _pShopCatalog{}
-        , _listLawEvent{}
-        , _listHonorEvent{}
-        , _listWitness{}
-        , _listRequestedVerb{}
+        , _lawEvents{}
+        , _honorEvents{}
+        , _witnesses{}
+        , _requestedVerbs{}
         , _bAutoMountRequested{ SW_FALSE }
         , _bGoodsDirty{ SW_FALSE }
         , _bPossessDirty{ SW_FALSE }
@@ -245,9 +245,9 @@ namespace sw
             survival.setCore( WesternCore::Health, survival.getCore( WesternCore::Health ) - damage );
         }
         const int32 standingCount = _encounter->getAliveCount();
-        for ( size_t bodyIndex = 0; bodyIndex < _listRaiderBody.size(); ++bodyIndex )
+        for ( size_t bodyIndex = 0; bodyIndex < _raiderBodies.size(); ++bodyIndex )
         {
-            GameObject* const pBody     = findGameObject( _listRaiderBody[bodyIndex] );
+            GameObject* const pBody     = findGameObject( _raiderBodies[bodyIndex] );
             const bool        bStanding = static_cast<int32>( bodyIndex ) < standingCount;
             if ( pBody != nullptr && pBody->isActiveInHierarchy() != bStanding )
                 pBody->setActive( bStanding );
@@ -347,8 +347,8 @@ namespace sw
         deed._type     = WesternInteractionType::Crime;
         deed._id       = _unpaidCrime.key();
         deed._position = position;
-        LawWitnessComponent::collect( manager, _listWitness );
-        const bool bWitnessed = requireOutlaw().performInteraction( deed, _listWitness );
+        LawWitnessComponent::collect( manager, _witnesses );
+        const bool bWitnessed = requireOutlaw().performInteraction( deed, _witnesses );
         recordSighting( manager );
         SW_LOG_INFO_ID( "WesternGameMode.Shoplifted", "[Western] 값을 치르지 않고 가게를 나갔다 - 목격 %#", bWitnessed ? "있음" : "없음" );
     }
@@ -448,10 +448,10 @@ namespace sw
         for ( size_t index = 0; index < static_cast<size_t>( SocialVerb::Count ); ++index )
         {
             const SocialVerb verb = static_cast<SocialVerb>( index );
-            if ( pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _arrSocialButton[verb] ) ) )
-                _listRequestedVerb.push_back( verb );
+            if ( pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _socialButtons[verb] ) ) )
+                _requestedVerbs.push_back( verb );
         }
-        if ( _listRequestedVerb.empty() == false )
+        if ( _requestedVerbs.empty() == false )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.talkToNearest(); } );
@@ -509,7 +509,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternGameMode.RiderPawnNoCare", "[Western] 기수 폰에 돌봄 버튼 '%#' 이 없다 - 판을 열 수 없다", _careButton.c_str() );
             return false;
         }
-        for ( const hashed_string& button : _arrSocialButton )
+        for ( const hashed_string& button : _socialButtons )
         {
             if ( pawn.findButton( button ).has_value() == false )
             {
@@ -708,8 +708,8 @@ namespace sw
     {
         GameObjectManager*       pManager = findMutableManager();
         const SceneComponent*    pRoot    = findPlayerScene();
-        const vector<SocialVerb> listVerb = std::move( _listRequestedVerb );
-        _listRequestedVerb.clear();
+        const vector<SocialVerb> verbs    = std::move( _requestedVerbs );
+        _requestedVerbs.clear();
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         NearestReachPicker<SocialResponseComponent> picker;
@@ -722,7 +722,7 @@ namespace sw
         SocialResponseComponent* pNearest = picker.pick( pRoot->getWorldPosition() );
         if ( pNearest == nullptr )
             return;
-        for ( const SocialVerb verb : listVerb )
+        for ( const SocialVerb verb : verbs )
         {
             pNearest->respond( verb );
             SW_LOG_INFO_ID( "WesternGameMode.Talked", "[Western] '%#' 에게 말을 걸었다 - 기분 %#", pNearest->getOwner().getName().c_str(), pNearest->getMood() );
@@ -749,12 +749,12 @@ namespace sw
             return;
         }
         // shortcut: 게이지가 바닥나 저절로 꺼지면 `WesternSurvival::update` 가 표시를 지워 쏘지 않고 버린다, 바닥날 때 쏘게 하려면 `update` 앞뒤로 표시를 읽는다.
-        const vector<uint64> listMark = survival.getMarks();
+        const vector<uint64> marks = survival.getMarks();
         survival.deactivateSlowAim();
-        vector<const WesternInteractionComponent*> listUsed;
-        WesternInteractionComponent::fireMarked( *pManager, listMark, outlaw, listUsed );
+        vector<const WesternInteractionComponent*> usedList;
+        WesternInteractionComponent::fireMarked( *pManager, marks, outlaw, usedList );
         recordSighting( *pManager );
-        for ( const WesternInteractionComponent* pUsed : listUsed )
+        for ( const WesternInteractionComponent* pUsed : usedList )
         {
             SW_LOG_INFO_ID( "WesternGameMode.SlowAimFired", "[Western] dead eye fired at '%#'", pUsed->getOwner().getName().c_str() );
             frightenHorses( *pUsed );
@@ -835,18 +835,18 @@ namespace sw
 
     void WesternGameModeComponent::reportEvents()
     {
-        _listLawEvent.clear();
-        requireOutlaw().pollLawEvents( _listLawEvent );
-        for ( const LawEvent& event : _listLawEvent )
+        _lawEvents.clear();
+        requireOutlaw().pollLawEvents( _lawEvents );
+        for ( const LawEvent& event : _lawEvents )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            getSoundQueue().queueEvent( _eventSounds[event._type] );
         }
         ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation == nullptr )
             return; // 판을 열 때 있었다 — 플레이어 상태가 사라지는 중이다
-        _listHonorEvent.clear();
-        pReputation->requireReputation().pollEvents( _listHonorEvent );
-        for ( const ReputationEvent& event : _listHonorEvent )
+        _honorEvents.clear();
+        pReputation->requireReputation().pollEvents( _honorEvents );
+        for ( const ReputationEvent& event : _honorEvents )
         {
             getSoundQueue().queueEvent( _honorTierSound );
             SW_LOG_INFO_ID( "WesternGameMode.HonorTier", "[Western] honor is '%#' now (was '%#', %#)", event._newTier.c_str(), event._oldTier.c_str(), event._value );
@@ -862,10 +862,10 @@ namespace sw
         if ( bPlayerPlaced == false || outlaw.getWantedLevel() <= 0 )
             return;
         if ( TargetFilter::isSelectable( pRoot->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
-            _listWitness.clear();
+            _witnesses.clear();
         else
-            LawWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
-        outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _listWitness );
+            LawWitnessComponent::collect( *pManager, _witnesses ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
+        outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _witnesses );
         recordSighting( *pManager );
     }
 } // namespace sw

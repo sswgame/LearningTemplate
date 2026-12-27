@@ -29,7 +29,7 @@ namespace sw
         PROPERTY( InheritKey, DisplayName = "Name" )
         hashed_string _name{};
         PROPERTY( DisplayName = "Style Sheets" )
-        vector<AssetRef<UIStyleSheetAsset>> _listStyleSheet{};
+        vector<AssetRef<UIStyleSheetAsset>> _styleSheets{};
     };
 
     /**
@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( DisplayName = "Default Theme" )
         hashed_string _defaultTheme{};
         PROPERTY( DisplayName = "Themes" )
-        vector<UIThemeDef> _listTheme{};
+        vector<UIThemeDef> _themes{};
 
         /** @brief 에셋 경로의 XML 을 읽습니다. 실패하면(파일이 없거나 모르는 키) 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

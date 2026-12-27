@@ -124,7 +124,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
                 idempotencyKeyBuilder.appendFormat( "hub.selfmail.%#.%#", accountID, now.count() );
                 ServiceMailMessage message = ServiceMailStore::makeMintMessage( accountID, idempotencyKeyBuilder.toString(), now ); // 운영 · 보상 우편과 같은 기본 보관 기간을 둔다
-                message._listAttachment.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } );
+                message._attachments.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } );
                 message._titleKey = "mail.reward";
                 // 서버 키트 없이 기반의 우편 표만 써서 금화 우편 하나를 넣는다
                 store.submit( make_unique<OnlineSelfMailJob>( flow, std::move( message ) ) );
@@ -153,10 +153,10 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runSendMail( const vector<string>& listArgument )
+            static DevCommandResult runSendMail( const vector<string>& arguments )
             {
                 int32 amount = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
+                if ( DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
@@ -166,7 +166,7 @@ namespace sw
                 if ( HubOnlineFlow::validateSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
                 const UnixMilliseconds now   = DeterministicRunUtil::nowUnixMilliseconds();
-                const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
+                const bool             bSent = arguments.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, arguments[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
                 if ( bSent == false )
                     return DevCommandFailure::make( "hub.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
@@ -175,25 +175,25 @@ namespace sw
             /** @brief `<정의>:<강화>:<끼운 것,… | ->:<free | bound>` 를 읽어 새 개체 하나를 발행 요청에 싣습니다. */
             [[nodiscard]] static bool tryAddEquipment( string_view text, const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
             {
-                vector<string_view> listField;
-                StringUtil::forEachToken( text, ":", [&listField]( string_view field )
-                { listField.push_back( field ); } );
-                if ( listField.size() != 4 )
+                vector<string_view> fieldList;
+                StringUtil::forEachToken( text, ":", [&fieldList]( string_view field )
+                { fieldList.push_back( field ); } );
+                if ( fieldList.size() != 4 )
                     return false;
-                const bool bBound = listField[3] == "bound";
-                if ( bBound == false && listField[3] != "free" )
+                const bool bBound = fieldList[3] == "bound";
+                if ( bBound == false && fieldList[3] != "free" )
                     return false;
                 LedgerItem item;
-                if ( StringUtil::parseInt( listField[1], item._state._enhanceLevel ) == false )
+                if ( StringUtil::parseInt( fieldList[1], item._state._enhanceLevel ) == false )
                     return false;
-                if ( listField[2] != "-" )
+                if ( fieldList[2] != "-" )
                 {
                     bool bAllItems = true;
-                    StringUtil::forEachToken( listField[2], ",", [&item, &bAllItems]( string_view socketed )
+                    StringUtil::forEachToken( fieldList[2], ",", [&item, &bAllItems]( string_view socketed )
                     {
                         const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetType::Item, socketed );
                         if ( socketedID.has_value() )
-                            item._state._listSocketed.push_back( *socketedID );
+                            item._state._socketedList.push_back( *socketedID );
                         else
                             bAllItems = false;
                     } );
@@ -201,12 +201,12 @@ namespace sw
                         return false;
                 }
                 item._state._bBound                   = bBound ? SW_TRUE : SW_FALSE;
-                const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( listField[0], SecureRandom::nextUint64() );
+                const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( fieldList[0], SecureRandom::nextUint64() );
                 if ( assetID.has_value() == false || item._state.isValid() == false )
                     return false;
                 item._assetID = *assetID;
                 inoutRequest.addPosting( LedgerHolder::makeMint(), account, *assetID, 1 );
-                inoutRequest._listMintItem.push_back( std::move( item ) );
+                inoutRequest._mintItems.push_back( std::move( item ) );
                 return true;
             }
 
@@ -214,25 +214,25 @@ namespace sw
              * @brief `hub.online.sendequipment` 입니다. 전용 서버에 접속한 계정에 장비 개체를 발행합니다.
              * @details 운영자가 쓰는 개발 명령이라 정의 · 끼운 것을 아이템 카탈로그와 견주지 않는다(원장 글자 · 범위 규칙만 본다).
              */
-            static DevCommandResult runSendEquipment( const vector<string>& listArgument )
+            static DevCommandResult runSendEquipment( const vector<string>& arguments )
             {
                 const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
                 AccountIdentity                    identity;
-                if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( listArgument[0], identity ) == false )
+                if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( arguments[0], identity ) == false )
                     return DevCommandFailure::make( "hub.online.sendequipment: needs a dedicated server and the name of an online account" );
 
                 LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
                 const LedgerHolder    account = LedgerHolder::makeAccount( identity._accountID );
-                for ( size_t i = 1; i < listArgument.size(); ++i )
+                for ( size_t i = 1; i < arguments.size(); ++i )
                 {
-                    if ( tryAddEquipment( listArgument[i], account, request ) == false )
+                    if ( tryAddEquipment( arguments[i], account, request ) == false )
                         return DevCommandFailure::invalidArguments();
                 }
-                if ( request._listMintItem.empty() )
+                if ( request._mintItems.empty() )
                     return DevCommandFailure::invalidArguments();
                 // 개체 id 가 새 난수라 그 16 진이 요청마다 다른 분개 토큰이다
-                if ( LedgerJournalKey::tryMakeFromToken( "hub.dev", request._listMintItem.front()._assetID.getName(), request._journalKey ) == false )
+                if ( LedgerJournalKey::tryMakeFromToken( "hub.dev", request._mintItems.front()._assetID.getName(), request._journalKey ) == false )
                     return DevCommandFailure::invalidArguments();
                 request._reason = "admin.grant";
                 request._time   = DeterministicRunUtil::nowUnixMilliseconds();
@@ -241,17 +241,17 @@ namespace sw
             }
 
             /** @brief `hub.online.sendasset` 입니다. 게임 설정의 화폐가 아닌 자산(유료 젬)을 시나리오가 받는 길입니다. */
-            static DevCommandResult runSendAsset( const vector<string>& listArgument )
+            static DevCommandResult runSendAsset( const vector<string>& arguments )
             {
                 int32                         amount = 0;
-                const optional<LedgerAssetID> asset  = LedgerAssetID::tryParse( listArgument[0] );
-                if ( asset.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, amount ) == false )
+                const optional<LedgerAssetID> asset  = LedgerAssetID::tryParse( arguments[0] );
+                if ( asset.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( arguments[1], 1, MathUtil::kMaxInt32, amount ) == false )
                     return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( sendOnLocalServer( *pSession, *pFlow, listArgument[0], amount, DeterministicRunUtil::nowUnixMilliseconds() ) == false )
+                if ( sendOnLocalServer( *pSession, *pFlow, arguments[0], amount, DeterministicRunUtil::nowUnixMilliseconds() ) == false )
                     return DevCommandFailure::make( "hub.online.sendasset: needs the in-process server and a login" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
             }

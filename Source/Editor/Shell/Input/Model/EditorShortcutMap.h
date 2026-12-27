@@ -44,7 +44,7 @@ namespace sw::editor
     /**
      * @struct EditorPointerState
      * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 어댑터(`EditorInputGUI::getPointerState`)가 한 곳에서 채워 패널이 `ImGuiIO` 를 직접 읽지 않는다.
-     * @details 클릭 · 끌기 구분(`_arrClickedWithoutDrag` · `_arrDragging`)은 입력 맵의 `dragThreshold` 하나로 판정한다(R1 · R7).
+     * @details 클릭 · 끌기 구분(`_clickedWithoutDrags` · `_draggingArray`)은 입력 맵의 `dragThreshold` 하나로 판정한다(R1 · R7).
      *          ImGui 없는 값이라 어댑터 헤더가 아니라 입력 Model 에 둔다. Game 창 ViewModel 이 떼어 낸 창의 포인터를 게임 입력으로 넘길 때 어댑터를 보지 않게 한다.
      */
     struct EditorPointerState
@@ -56,20 +56,20 @@ namespace sw::editor
         float32 _wheel{ 0.0f };           ///< 세로 휠(한 칸 = 1)
         float32 _wheelHorizontal{ 0.0f }; ///< 가로 휠
         uint8   _modifierMask{ 0 };       ///< `ModifierKey` 비트(Ctrl · Shift · Alt · Super)
-        bool    _arrDown[kButtonCount]{};
-        bool    _arrPressed[kButtonCount]{};            ///< 이번 프레임에 눌렸다
-        bool    _arrReleased[kButtonCount]{};           ///< 이번 프레임에 뗐다
-        bool    _arrDoubleClicked[kButtonCount]{};      ///< 이번 프레임의 누름이 더블클릭이다
-        bool    _arrDragging[kButtonCount]{};           ///< 누른 채 끌기 문턱을 넘었다
-        bool    _arrClickedWithoutDrag[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
-        float2  _arrDragDelta[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
+        bool    _downArray[kButtonCount]{};
+        bool    _pressedArray[kButtonCount]{};        ///< 이번 프레임에 눌렸다
+        bool    _releasedArray[kButtonCount]{};       ///< 이번 프레임에 뗐다
+        bool    _doubleClickedArray[kButtonCount]{};  ///< 이번 프레임의 누름이 더블클릭이다
+        bool    _draggingArray[kButtonCount]{};       ///< 누른 채 끌기 문턱을 넘었다
+        bool    _clickedWithoutDrags[kButtonCount]{}; ///< 이번 프레임에 문턱 안에서 뗐다(클릭: 메뉴 · 선택)
+        float2  _dragDeltas[kButtonCount]{};          ///< 누른 자리에서 지금까지의 끌기
 
-        bool isDown( EditorMouseButton button ) const { return _arrDown[static_cast<size_t>( button )]; }
-        bool wasPressed( EditorMouseButton button ) const { return _arrPressed[static_cast<size_t>( button )]; }
-        bool wasReleased( EditorMouseButton button ) const { return _arrReleased[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( EditorMouseButton button ) const { return _arrDoubleClicked[static_cast<size_t>( button )]; }
-        bool isDragging( EditorMouseButton button ) const { return _arrDragging[static_cast<size_t>( button )]; }
-        bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _arrClickedWithoutDrag[static_cast<size_t>( button )]; }
+        bool isDown( EditorMouseButton button ) const { return _downArray[static_cast<size_t>( button )]; }
+        bool wasPressed( EditorMouseButton button ) const { return _pressedArray[static_cast<size_t>( button )]; }
+        bool wasReleased( EditorMouseButton button ) const { return _releasedArray[static_cast<size_t>( button )]; }
+        bool wasDoubleClicked( EditorMouseButton button ) const { return _doubleClickedArray[static_cast<size_t>( button )]; }
+        bool isDragging( EditorMouseButton button ) const { return _draggingArray[static_cast<size_t>( button )]; }
+        bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _clickedWithoutDrags[static_cast<size_t>( button )]; }
         bool hasModifier( uint8 modifierBit ) const { return ( _modifierMask & modifierBit ) != 0; }
     };
 
@@ -102,17 +102,17 @@ namespace sw::editor
         /** @brief 맵을 한 프레임 갱신합니다(입력 매니저의 `beginFrame` 뒤). */
         void update( float32 deltaSeconds );
         /**
-         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outListCommandID 에 담습니다. 포커스 패널 레이어의 명령이 있으면 그것만 담는다(포커스 창 → 전역).
+         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outCommandIDs 에 담습니다. 포커스 패널 레이어의 명령이 있으면 그것만 담는다(포커스 창 → 전역).
          * @details 한 액션이 여러 패널 레이어에 바인딩을 가질 수 있다(Delete 가 계층 창 · 씬 뷰에 각자) — 포커스 레이어의 바인딩이 하나라도 있으면 패널 쪽이다.
          */
-        void collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const;
+        void collectTriggeredCommands( const vector<EditorCommandDesc>& commands, vector<string>& outCommandIDs ) const;
 
         /**
-         * @brief 단축키 데이터와 코드를 맞춰 봅니다. 입력 맵 액션 가운데 명령의 액션도 코드 액션(`editorinput::kArrActionName`)도 아닌 것을 @p outListUnknown 에,
-         *        코드 액션 가운데 입력 맵에 없는 것을 @p outListMissing 에 담습니다(둘 다 비우고 채운다). 오타 · 지운 명령의 남은 줄은 조용히 없는 단축키가 된다.
+         * @brief 단축키 데이터와 코드를 맞춰 봅니다. 입력 맵 액션 가운데 명령의 액션도 코드 액션(`editorinput::kActionNames`)도 아닌 것을 @p outUnknownList 에,
+         *        코드 액션 가운데 입력 맵에 없는 것을 @p outMissingList 에 담습니다(둘 다 비우고 채운다). 오타 · 지운 명령의 남은 줄은 조용히 없는 단축키가 된다.
          */
-        static void collectActionMismatches( const vector<hashed_string>& listMapAction, const vector<EditorCommandDesc>& listCommand, vector<string>& outListUnknown,
-                                             vector<string>& outListMissing );
+        static void collectActionMismatches( const vector<hashed_string>& mapActions, const vector<EditorCommandDesc>& commands, vector<string>& outUnknownList,
+                                             vector<string>& outMissingList );
 
         /** @brief 액션이 이번 프레임에 발화했으면 true 입니다(막기는 어댑터가 본다). */
         bool wasActionTriggered( EditorInputAction action ) const;
@@ -157,9 +157,9 @@ namespace sw::editor
 
     private:
         InputMap      _map;
-        hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
-        string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
-        hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
+        hashed_string _focusedPanelLayer;                      ///< 지금 켠 패널 레이어(없으면 빈 이름)
+        string        _focusedPanelID;                         ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
+        hashed_string _actionNames[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 
     /**
@@ -177,56 +177,56 @@ namespace sw::editor
          *             (ImGui 는 뗌을 한 번만 알리므로 버리면 엔진 쪽 키가 눌린 채 남는다).
          */
         template <class Post>
-        void forward( bool bForward, const vector<RawInputEvent>& listEvent, Post&& post )
+        void forward( bool bForward, const vector<RawInputEvent>& events, Post&& post )
         {
-            releaseKeys( bForward ? _listRefusedUpKey : _listHeldKey, post );
+            releaseKeys( bForward ? _refusedUpKeys : _heldKeys, post );
             if ( bForward == false )
                 return;
-            for ( const RawInputEvent& event : listEvent )
+            for ( const RawInputEvent& event : events )
             {
                 const bool bPosted = post( event );
                 const Key  key     = event._payload._keyData._key;
                 if ( event._type == RawInputEventType::KeyDown && bPosted )
                 {
                     // 먼저 지우고 넣어 한 번만 든다(자동 반복 누름이 여럿 와도 뗌은 한 번이다).
-                    VectorUtil::removeValue( _listHeldKey, key );
-                    VectorUtil::removeValue( _listRefusedUpKey, key );
-                    _listHeldKey.push_back( key );
+                    VectorUtil::removeValue( _heldKeys, key );
+                    VectorUtil::removeValue( _refusedUpKeys, key );
+                    _heldKeys.push_back( key );
                 }
                 else if ( event._type == RawInputEventType::KeyUp && bPosted )
                 {
-                    VectorUtil::removeValue( _listHeldKey, key );
-                    VectorUtil::removeValue( _listRefusedUpKey, key );
+                    VectorUtil::removeValue( _heldKeys, key );
+                    VectorUtil::removeValue( _refusedUpKeys, key );
                 }
-                else if ( event._type == RawInputEventType::KeyUp && VectorUtil::contains( _listHeldKey, key ) )
+                else if ( event._type == RawInputEventType::KeyUp && VectorUtil::contains( _heldKeys, key ) )
                 {
-                    (void)VectorUtil::addUnique( _listRefusedUpKey, key );
+                    (void)VectorUtil::addUnique( _refusedUpKeys, key );
                 }
             }
         }
 
         /** @brief 누름을 넣고 아직 뗌을 넣지 않은 키입니다. */
-        [[nodiscard]] const vector<Key>& getHeldKeys() const { return _listHeldKey; }
+        [[nodiscard]] const vector<Key>& getHeldKeys() const { return _heldKeys; }
 
     private:
-        /** @brief @p listKey 의 키마다 뗌을 넣습니다. 넣은 키는 두 목록에서 뺀다(큐가 거절한 키는 남는다). */
+        /** @brief @p keys 의 키마다 뗌을 넣습니다. 넣은 키는 두 목록에서 뺀다(큐가 거절한 키는 남는다). */
         template <class Post>
-        void releaseKeys( const vector<Key>& listKey, Post& post )
+        void releaseKeys( const vector<Key>& keys, Post& post )
         {
-            // 사본이 필요하다 — `listKey` 가 `_listHeldKey` · `_listRefusedUpKey` 자신일 수 있고 아래 반복이 그 목록에서 지운다(검사기는 이 겹침을 보지 못한다).
+            // 사본이 필요하다 — `keys` 가 `_heldKeys` · `_refusedUpKeys` 자신일 수 있고 아래 반복이 그 목록에서 지운다(검사기는 이 겹침을 보지 못한다).
             // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
-            const vector<Key> listRelease = listKey;
-            for ( const Key key : listRelease )
+            const vector<Key> releases = keys;
+            for ( const Key key : releases )
             {
                 if ( post( RawInputEvent::makeKeyUp( key ) ) == false )
                     continue;
-                VectorUtil::removeValue( _listHeldKey, key );
-                VectorUtil::removeValue( _listRefusedUpKey, key );
+                VectorUtil::removeValue( _heldKeys, key );
+                VectorUtil::removeValue( _refusedUpKeys, key );
             }
         }
 
     private:
-        vector<Key> _listHeldKey{};
-        vector<Key> _listRefusedUpKey{}; ///< 넘기는 중 큐가 뗌을 거절한 키(`_listHeldKey` 의 부분 집합)
+        vector<Key> _heldKeys{};
+        vector<Key> _refusedUpKeys{}; ///< 넘기는 중 큐가 뗌을 거절한 키(`_heldKeys` 의 부분 집합)
     };
 } // namespace sw::editor

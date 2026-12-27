@@ -23,7 +23,7 @@ namespace sw
     struct PackSceneDependency
     {
         string                _sceneID;
-        unordered_set<string> _uniqueReached;
+        unordered_set<string> _reachedSet;
     };
 
     /** @brief 확인에서 빠진 것 하나 — 씬이 닿는 에셋이 기동 필수도 그 씬의 청크도 아닌 곳에 있다. */
@@ -42,31 +42,31 @@ namespace sw
         /** @brief 둘 이상의 씬이 쓰는 에셋의 청크 이름입니다. */
         static constexpr const utf8* kSharedChunk = "shared";
 
-        unordered_map<string, string> _mapAssetChunk; ///< 기동 필수가 아닌 에셋 id → 청크 이름
+        unordered_map<string, string> _assetChunkMap; ///< 기동 필수가 아닌 에셋 id → 청크 이름
 
         /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
         static string makeSceneChunkName( string_view sceneID );
         /**
-         * @brief 기동 필수 @p uniqueStartup 밖에서 씬들이 닿는 에셋을 청크에 놓습니다.
+         * @brief 기동 필수 @p startupSet 밖에서 씬들이 닿는 에셋을 청크에 놓습니다.
          * @return 두 씬이 같은 청크 이름이 되면(줄기가 같은 다른 폴더 등) 오류입니다.
          */
-        [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene );
+        [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& startupSet, const vector<PackSceneDependency>& scenes );
         /**
-         * @brief 이 계획 뒤에 다른 묶음의 씬(DLC 의 씬)을 더합니다. 기동 필수 @p uniqueStartup 과 이 계획이 이미 놓은 에셋은 자리를 바꾸지 않고, 남은 에셋만 @p listScene 의 청크에 놓는다.
+         * @brief 이 계획 뒤에 다른 묶음의 씬(DLC 의 씬)을 더합니다. 기동 필수 @p startupSet 과 이 계획이 이미 놓은 에셋은 자리를 바꾸지 않고, 남은 에셋만 @p scenes 의 청크에 놓는다.
          * @details 본편 계획을 본편만의 닿음으로 먼저 세우고 DLC 를 이것으로 더하면 DLC 가 늘어도 이미 내보낸 본편 청크의 경계가 그대로다(언리얼이 DLC 를 본편 청크 배정 뒤의 제 pak 으로 굽는 자리, 기억에 의존).
          *          더하는 씬이 이미 놓인 에셋을 쓰면 그 씬의 목록이 그 청크를 함께 적는다(`makeSceneChunks`).
          * @return `plan` 과 같은 오류입니다. 그때 이 계획은 그대로다.
          */
-        [[nodiscard]] expected<void> append( const unordered_set<string>& uniqueStartup, const vector<PackSceneDependency>& listScene );
+        [[nodiscard]] expected<void> append( const unordered_set<string>& startupSet, const vector<PackSceneDependency>& scenes );
         /**
-         * @brief 실제로 놓인 청크(@p mapAssetChunk — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 때 마운트하는 기본 청크는 뺀다, 이름순).
+         * @brief 실제로 놓인 청크(@p assetChunkMap — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 때 마운트하는 기본 청크는 뺀다, 이름순).
          */
-        static vector<PackSceneEntry> makeSceneChunks( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk );
+        static vector<PackSceneEntry> makeSceneChunks( const vector<PackSceneDependency>& scenes, const unordered_map<string, string>& assetChunkMap );
         /**
-         * @brief 씬이 닿는 에셋마다 실제 청크가 기본 청크(빈 글)거나 그 씬의 목록(@p listSceneChunk)에 있는지 봅니다. 빠진 것을 (씬, 에셋) 순으로 돌려줍니다.
-         * @details 팩에 아예 없는 에셋(@p mapAssetChunk 에 없음)도 빠진 것이다 — 씬을 열면 찾지 못한다.
+         * @brief 씬이 닿는 에셋마다 실제 청크가 기본 청크(빈 글)거나 그 씬의 목록(@p sceneChunks)에 있는지 봅니다. 빠진 것을 (씬, 에셋) 순으로 돌려줍니다.
+         * @details 팩에 아예 없는 에셋(@p assetChunkMap 에 없음)도 빠진 것이다 — 씬을 열면 찾지 못한다.
          */
-        static vector<PackChunkIssue> findUncovered( const vector<PackSceneDependency>& listScene, const unordered_map<string, string>& mapAssetChunk,
-                                                     const vector<PackSceneEntry>& listSceneChunk );
+        static vector<PackChunkIssue> findUncovered( const vector<PackSceneDependency>& scenes, const unordered_map<string, string>& assetChunkMap,
+                                                     const vector<PackSceneEntry>& sceneChunks );
     };
 } // namespace sw

@@ -34,10 +34,10 @@ SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._ta
 SW_TEST_CASE( ContentBrowserViewModelTest, VisibleEntriesAreReusedForTheSameInput, ._tags = "editorApp" )
 {
     ContentBrowserViewModel          model;
-    const vector<const EditorFolderListingEntry*>& listFirst = model.collectVisibleEntries( "abc" );
-    SW_EXPECT_TRUE( listFirst.empty() );
+    const vector<const EditorFolderListingEntry*>& firstList = model.collectVisibleEntries( "abc" );
+    SW_EXPECT_TRUE( firstList.empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, model.getVisibleSubAssetCount() );
-    SW_EXPECT_TRUE( &model.collectVisibleEntries( "abc" ) == &listFirst );
+    SW_EXPECT_TRUE( &model.collectVisibleEntries( "abc" ) == &firstList );
     SW_EXPECT_TRUE( model.collectVisibleEntries( "" ).empty() );
 }
 

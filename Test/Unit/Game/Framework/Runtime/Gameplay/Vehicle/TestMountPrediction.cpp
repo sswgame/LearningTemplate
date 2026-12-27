@@ -36,14 +36,14 @@ namespace
 
     vector<ControlIntent> makeRideIntents()
     {
-        vector<ControlIntent> listIntent( 90 );
-        for ( size_t tick = 0; tick < listIntent.size(); ++tick )
+        vector<ControlIntent> intents( 90 );
+        for ( size_t tick = 0; tick < intents.size(); ++tick )
         {
-            listIntent[tick]._move       = tick < 70 ? float2{ 0.0f, 1.0f } : float2{};
-            listIntent[tick]._controlYaw = tick < 30 ? 0.0f : 1.2f;
-            listIntent[tick].quantize();
+            intents[tick]._move       = tick < 70 ? float2{ 0.0f, 1.0f } : float2{};
+            intents[tick]._controlYaw = tick < 30 ? 0.0f : 1.2f;
+            intents[tick].quantize();
         }
-        return listIntent;
+        return intents;
     }
 } // namespace
 
@@ -54,24 +54,24 @@ SW_TEST_CASE( MountPredictionTest, ReplayEqualsContinuing )
     MountMovementComponent* pMount = addHorse( manager );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pMount->setNetDriven( true ) );
-    const vector<ControlIntent> listIntent = makeRideIntents();
-    vector<MountMoveState>      listState( 1, pMount->getState() );
-    for ( const ControlIntent& intent : listIntent )
+    const vector<ControlIntent> intents = makeRideIntents();
+    vector<MountMoveState>      states( 1, pMount->getState() );
+    for ( const ControlIntent& intent : intents )
     {
-        listState.push_back( pMount->simulate( listState.back(), intent, kMountTestTick ) );
+        states.push_back( pMount->simulate( states.back(), intent, kMountTestTick ) );
     }
-    MountMoveState state = listState[25];
-    for ( size_t tick = 25; tick < listIntent.size(); ++tick )
+    MountMoveState state = states[25];
+    for ( size_t tick = 25; tick < intents.size(); ++tick )
     {
-        state = pMount->simulate( state, listIntent[tick], kMountTestTick );
-        SW_REQUIRE_TRUE( state._position == listState[tick + 1u]._position && state._facingYaw == listState[tick + 1u]._facingYaw && state._forwardSpeed == listState[tick + 1u]._forwardSpeed );
+        state = pMount->simulate( state, intents[tick], kMountTestTick );
+        SW_REQUIRE_TRUE( state._position == states[tick + 1u]._position && state._facingYaw == states[tick + 1u]._facingYaw && state._forwardSpeed == states[tick + 1u]._forwardSpeed );
     }
-    SW_EXPECT_TRUE( listState.back()._position._z > 5.0f );
+    SW_EXPECT_TRUE( states.back()._position._z > 5.0f );
 
-    MountMoveState capped = listState[60];
+    MountMoveState capped = states[60];
     capped._maxGait       = static_cast<uint8>( MountGait::Walk );
-    SW_EXPECT_TRUE( pMount->simulate( capped, listIntent[60], kMountTestTick ).getGait() == MountGait::Walk );
-    SW_EXPECT_TRUE( pMount->simulate( listState[60], listIntent[60], kMountTestTick ).getGait() == MountGait::Canter );
+    SW_EXPECT_TRUE( pMount->simulate( capped, intents[60], kMountTestTick ).getGait() == MountGait::Walk );
+    SW_EXPECT_TRUE( pMount->simulate( states[60], intents[60], kMountTestTick ).getGait() == MountGait::Canter );
 }
 
 /** @brief [MountPredictionTest] 같은 의도 열이면 네트 걸음과 혼자 도는 틱이 같은 궤적이다 — 걸음 계산이 하나다 */
@@ -81,10 +81,10 @@ SW_TEST_CASE( MountPredictionTest, NetStepMatchesTheTick )
     MountMovementComponent*         pTicked = addHorse( manager );
     IntentTrackControllerComponent* pTrack  = manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
     manager.beginPlay();
-    const vector<ControlIntent> listIntent = makeRideIntents();
-    pTrack->play( *pTicked->getOwner().getComponent<PawnComponent>(), vector<ControlIntent>( listIntent ), false );
+    const vector<ControlIntent> intents = makeRideIntents();
+    pTrack->play( *pTicked->getOwner().getComponent<PawnComponent>(), vector<ControlIntent>( intents ), false );
     MountMoveState state = pTicked->getState();
-    for ( const ControlIntent& intent : listIntent )
+    for ( const ControlIntent& intent : intents )
     {
         manager.update( GameSeconds{ kMountTestTick } );
         state = pTicked->simulate( state, intent, kMountTestTick );

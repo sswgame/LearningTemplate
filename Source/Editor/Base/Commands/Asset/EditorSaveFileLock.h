@@ -29,8 +29,8 @@ namespace sw::editor
         EditorSaveFileLock( const EditorSaveFileLock& )            = delete;
         EditorSaveFileLock& operator=( const EditorSaveFileLock& ) = delete;
 
-        /** @brief @p listPath 의 지금 글을 붙잡고 있는 파일을 모두 읽기 전용으로 둡니다. 앞 잠금이 남아 있으면 먼저 풉니다. 하나라도 못 읽거나 못 잠그면 이유이고 잠근 것은 되돌립니다. */
-        [[nodiscard]] expected<void> lock( const vector<DiskPath>& listPath );
+        /** @brief @p paths 의 지금 글을 붙잡고 있는 파일을 모두 읽기 전용으로 둡니다. 앞 잠금이 남아 있으면 먼저 풉니다. 하나라도 못 읽거나 못 잠그면 이유이고 잠근 것은 되돌립니다. */
+        [[nodiscard]] expected<void> lock( const vector<DiskPath>& paths );
         /** @brief 잠근 파일의 쓰기를 모두 되돌리고 장부를 지웁니다. 잠긴 동안 글이 바뀐(없던 파일이 생긴) 첫 경로를 돌려주고, 모두 그대로면 빈 값입니다. */
         [[nodiscard]] optional<AbsolutePath> unlock();
         /** @brief 잠근 파일의 쓰기를 모두 되돌리고 장부를 지웁니다. 글을 견주지 않는다(`unlock` 이 견준다). */
@@ -42,6 +42,6 @@ namespace sw::editor
         static void releaseStaleLocks();
 
     private:
-        vector<pair<AbsolutePath, optional<string>>> _listLockedText{}; ///< 잠근 파일과 그때 글(없던 파일은 빈 값)
+        vector<pair<AbsolutePath, optional<string>>> _lockedTexts{}; ///< 잠근 파일과 그때 글(없던 파일은 빈 값)
     };
 } // namespace sw::editor

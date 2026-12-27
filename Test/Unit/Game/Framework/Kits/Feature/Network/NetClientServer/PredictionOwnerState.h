@@ -29,15 +29,15 @@ namespace sw::test
          * @param replay 되감을 때 입력 하나를 다시 도는 함수 `( const CharacterMoveState&, const TInput& ) -> CharacterMoveState`
          */
         template <typename TInput, typename TReplay>
-        static void reconcileArrived( vector<PredictionOwnerState>& inoutListInFlight, uint32 tick, ClientPrediction<CharacterMoveState, TInput>& prediction, CharacterMoveState& inoutClientState,
+        static void reconcileArrived( vector<PredictionOwnerState>& inoutInFlightList, uint32 tick, ClientPrediction<CharacterMoveState, TInput>& prediction, CharacterMoveState& inoutClientState,
                                       TReplay&& replay )
         {
-            while ( inoutListInFlight.empty() == false && inoutListInFlight.front()._arrivalTick <= tick )
+            while ( inoutInFlightList.empty() == false && inoutInFlightList.front()._arrivalTick <= tick )
             {
-                const PredictionOwnerState      owner  = inoutListInFlight.front();
+                const PredictionOwnerState      owner  = inoutInFlightList.front();
                 const PredictionReconcileResult result = prediction.reconcile( owner._inputTick, owner._state, inoutClientState, replay, &PredictionOwnerState::isClose );
                 SW_EXPECT_TRUE( result == PredictionReconcileResult::Matched || result == PredictionReconcileResult::Corrected );
-                inoutListInFlight.erase( inoutListInFlight.begin() );
+                inoutInFlightList.erase( inoutInFlightList.begin() );
             }
         }
     };

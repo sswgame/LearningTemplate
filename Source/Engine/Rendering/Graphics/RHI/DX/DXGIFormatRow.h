@@ -32,15 +32,15 @@ namespace sw
 
     // 줄은 `SW_RHI_FORMAT_LIST` 의 DXGI 칸이다. sRGB 짝은 자원과 SRV 를 같은 _SRGB 형식으로 만든다(typeless 를 거치지 않는다) — 렌더 타깃 · UAV 로 만들지 않는 형식이라 뷰 형식을 따로 고를 일이 없다.
     #define SW_RHI_FORMAT_DXGI_ROW( id, info, dxgi, gl, vulkan, wgpu ) { RHIFormat::id, { dxgi } },
-    inline constexpr auto kArrDXGIFormatRow = EnumArray<RHIFormat, DXGIFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_DXGI_ROW ) } );
+    inline constexpr auto kDXGIFormatRows = EnumArray<RHIFormat, DXGIFormatRow>::makeKeyed( { SW_RHI_FORMAT_LIST( SW_RHI_FORMAT_DXGI_ROW ) } );
     #undef SW_RHI_FORMAT_DXGI_ROW
-    static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, DXGI_FORMAT_UNKNOWN ), "kArrDXGIFormatRow: an sRGB row reuses its linear DXGI format" );
+    static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kDXGIFormatRows, &DXGIFormatRow::_dxgiFormat, DXGI_FORMAT_UNKNOWN ), "kDXGIFormatRows: an sRGB row reuses its linear DXGI format" );
 
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
     inline DXGI_FORMAT DXGIFormatRow::toNative( RHIFormat format )
     {
         if ( format < RHIFormat::Count )
-            return kArrDXGIFormatRow[format]._dxgiFormat;
+            return kDXGIFormatRows[format]._dxgiFormat;
         SW_LOG_ASSERT( false, "Unsupported RHIFormat: %#", static_cast<uint32>( format ) );
         return DXGI_FORMAT_UNKNOWN;
     }
@@ -50,7 +50,7 @@ namespace sw
      * @details 입력 레이아웃은 공용 테이블(`constant::render::MeshVertexTable::getAttributes`)에서 만들고, 그 테이블의 한 항목을
      *          DXGI 포맷으로 옮기는 판단은 두 백엔드가 이 표 하나를 씁니다. 형식을 더하고 줄을 잊으면 `EnumArray::makeKeyed` 가 컴파일을 멈춘다.
      */
-    inline constexpr auto kArrDXGIVertexFormat = EnumArray<RHIVertexAttributeFormat, DXGI_FORMAT>::makeKeyed( {
+    inline constexpr auto kDXGIVertexFormats = EnumArray<RHIVertexAttributeFormat, DXGI_FORMAT>::makeKeyed( {
         {  RHIVertexAttributeFormat::Float2,       DXGI_FORMAT_R32G32_FLOAT},
         {  RHIVertexAttributeFormat::Float3,    DXGI_FORMAT_R32G32B32_FLOAT},
         {  RHIVertexAttributeFormat::Float4, DXGI_FORMAT_R32G32B32A32_FLOAT},
@@ -61,7 +61,7 @@ namespace sw
 
     inline DXGI_FORMAT toDXGIVertexFormat( const RHIVertexAttribute& attribute )
     {
-        return kArrDXGIVertexFormat[attribute._format];
+        return kDXGIVertexFormats[attribute._format];
     }
 
     /**
@@ -69,7 +69,7 @@ namespace sw
      * @details D3D11 · D3D12 의 입력 요소 구조는 칸이 같고 분류 값만 제 enum 이다 — 정점 · 인스턴스 분류 값을 받아 한 몸으로 채운다.
      */
     template <auto kPerVertexClass, auto kPerInstanceClass, typename TElement>
-    uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outArrElement )[constant::render::kVertexAttributeCount] )
+    uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outElements )[constant::render::kVertexAttributeCount] )
     {
         const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( format );
         uint32                          elementCount{ 0 };
@@ -79,7 +79,7 @@ namespace sw
                 continue;
             const RHIVertexAttribute& attribute = pAttributeTable[attributeIndex];
             const bool                bInstance = attribute._bPerInstance != SW_FALSE;
-            TElement&                 element   = outArrElement[elementCount++];
+            TElement&                 element   = outElements[elementCount++];
             element.SemanticName                = attribute._pSemanticName;
             element.Format                      = toDXGIVertexFormat( attribute );
             element.AlignedByteOffset           = attribute._byteOffset;
@@ -94,7 +94,7 @@ namespace sw
     {
         if ( format == DXGI_FORMAT_UNKNOWN )
             return RHIFormat::Unknown; // D3D 에 없는 형식(ASTC · ETC2 · EAC)의 칸도 UNKNOWN 이다
-        return RHIFormatInfo::findOfNative( kArrDXGIFormatRow, &DXGIFormatRow::_dxgiFormat, format ).value_or( RHIFormat::Unknown );
+        return RHIFormatInfo::findOfNative( kDXGIFormatRows, &DXGIFormatRow::_dxgiFormat, format ).value_or( RHIFormat::Unknown );
     }
 } // namespace sw
 

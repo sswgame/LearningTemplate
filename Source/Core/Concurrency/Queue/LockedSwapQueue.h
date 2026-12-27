@@ -26,7 +26,7 @@ namespace sw
         void reserve( size_t count )
         {
             ScopedLock<TLock> lock{ _lock };
-            _listPending.reserve( count );
+            _pendingList.reserve( count );
         }
         /**
          * @brief 쌓인 것을 @p outList 와 맞바꿉니다. 받은 것이 있으면 true 입니다.
@@ -36,28 +36,28 @@ namespace sw
         {
             outList.clear();
             ScopedLock<TLock> lock{ _lock };
-            outList.swap( _listPending );
+            outList.swap( _pendingList );
             return outList.empty() == false;
         }
         bool isEmpty() const
         {
             ScopedLock<TLock> lock{ _lock };
-            return _listPending.empty();
+            return _pendingList.empty();
         }
         /** @brief 아직 가져가지 않은 항목 수입니다(쌓는 쪽이 끝난 일을 세며 기다릴 때 쓴다). */
         size_t getCount() const
         {
             ScopedLock<TLock> lock{ _lock };
-            return _listPending.size();
+            return _pendingList.size();
         }
         void clear()
         {
             ScopedLock<TLock> lock{ _lock };
-            _listPending.clear();
+            _pendingList.clear();
         }
 
     protected:
-        vector<T> _listPending SW_GUARDED_BY( _lock );
+        vector<T> _pendingList SW_GUARDED_BY( _lock );
         mutable TLock          _lock;
     };
 
@@ -76,18 +76,18 @@ namespace sw
         void push( const T& item )
         {
             ScopedLock<TLock> lock{ Base::_lock };
-            Base::_listPending.push_back( item );
+            Base::_pendingList.push_back( item );
         }
         void push( T&& item )
         {
             ScopedLock<TLock> lock{ Base::_lock };
-            Base::_listPending.push_back( std::move( item ) );
+            Base::_pendingList.push_back( std::move( item ) );
         }
         /** @brief 여럿을 한 번의 잠금으로 쌓습니다(복사). */
-        void pushRange( const vector<T>& listItem )
+        void pushRange( const vector<T>& items )
         {
             ScopedLock<TLock> lock{ Base::_lock };
-            Base::_listPending.insert( Base::_listPending.end(), listItem.begin(), listItem.end() );
+            Base::_pendingList.insert( Base::_pendingList.end(), items.begin(), items.end() );
         }
     };
 
@@ -116,9 +116,9 @@ namespace sw
         [[nodiscard]] bool push( T&& item )
         {
             ScopedLock<TLock> lock{ Base::_lock };
-            if ( Base::_listPending.size() >= _capacity )
+            if ( Base::_pendingList.size() >= _capacity )
                 return false;
-            Base::_listPending.push_back( std::move( item ) );
+            Base::_pendingList.push_back( std::move( item ) );
             return true;
         }
         [[nodiscard]] bool push( const T& item )

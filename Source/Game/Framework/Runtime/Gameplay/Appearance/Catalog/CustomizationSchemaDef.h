@@ -78,13 +78,13 @@ namespace sw
          *          한 구간 안의 마스크 염색 채널(`channel`)은 그대로 쓴다 — 별칭은 어느 구간에 채널을 거는지만 고른다(오른눈 · 왼눈 홍채를 따로 칠하는 이색증도 이 길이다).
          */
         PROPERTY( Name = "include" )
-        vector<hashed_string> _listInclude{};
+        vector<hashed_string> _includes{};
         PROPERTY( Name = "exclude" )
-        vector<hashed_string> _listExclude{};
+        vector<hashed_string> _excludes{};
 
         bool isMaterialDrive() const { return _type == CustomizationDriveType::MaterialScalar || _type == CustomizationDriveType::MaterialColor || _type == CustomizationDriveType::DyeChannel; }
         /** @brief 구간을 골라 거는 드라이브면 true 입니다(`include` · `exclude` 를 적었다). */
-        bool isSectionTargeted() const { return _listInclude.empty() == false || _listExclude.empty() == false; }
+        bool isSectionTargeted() const { return _includes.empty() == false || _excludes.empty() == false; }
         /** @brief 구간 @p section 이 이 드라이브의 대상이면 true 입니다 — `include`(비면 모두) 안이고 `exclude` 밖이며, 염색이면 `dyeable` 구간이다(해석과 편집 창 강조가 같은 판정을 쓴다). */
         bool isDrivenSection( const AppearanceSectionDef& section ) const;
     };
@@ -192,7 +192,7 @@ namespace sw
         PROPERTY()
         optional<float32> _max{};
         PROPERTY( Name = "options" )
-        vector<hashed_string> _listOption{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
+        vector<hashed_string> _optionList{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
     };
 
     /** @brief 고르기와 부착의 항목 하나입니다. 비워 둔 항목은 그 효과가 없다는 뜻입니다. */
@@ -211,7 +211,7 @@ namespace sw
     /** @brief 다른 매개변수에 건 조건입니다. 맞지 않으면 이 매개변수는 꺼지고 값이 쓰이지 않습니다. */
     struct CustomizationConditionDef
     {
-        vector<hashed_string> _listOption{}; ///< 고르기와 부착: 이 항목들 중 하나
+        vector<hashed_string> _optionList{}; ///< 고르기와 부착: 이 항목들 중 하나
         hashed_string         _parameter{};
         float32               _min{ 0.0f }; ///< 슬라이더: [min, max]
         float32               _max{ 0.0f };
@@ -229,17 +229,17 @@ namespace sw
     /** @brief 판 올림 단계 하나입니다. 이름은 공유 코드가 해시만 실은 자리 이름(`#1a2b3c4d`)과도 맞춘다(`CustomizationSchemaDef::matchesStoredName`). */
     struct CustomizationMigrationOp
     {
-        vector<hashed_string>      _listTo{};     ///< Rename: 새 이름 하나, Split: 나눠 받을 이름들
-        vector<float4>             _listSwatch{}; ///< PaletteIndexToColor: 견본 묶음의 색(읽기가 채운다)
-        hashed_string              _from{};       ///< 옛 이름(Rename · Split) 또는 대상 이름(PaletteIndexToColor · Remove)
-        hashed_string              _palette{};    ///< PaletteIndexToColor: 견본 묶음 id
+        vector<hashed_string>      _toList{};   ///< Rename: 새 이름 하나, Split: 나눠 받을 이름들
+        vector<float4>             _swatches{}; ///< PaletteIndexToColor: 견본 묶음의 색(읽기가 채운다)
+        hashed_string              _from{};     ///< 옛 이름(Rename · Split) 또는 대상 이름(PaletteIndexToColor · Remove)
+        hashed_string              _palette{};  ///< PaletteIndexToColor: 견본 묶음 id
         CustomizationMigrationType _type{ CustomizationMigrationType::Rename };
     };
 
     /** @brief 판 `_toVersion - 1` 의 값을 `_toVersion` 으로 올리는 단계들(`<Migration toVersion>`)입니다. 적은 순서로 한다. */
     struct CustomizationMigrationDef
     {
-        vector<CustomizationMigrationOp> _listOp{};
+        vector<CustomizationMigrationOp> _ops{};
         uint32                           _toVersion{ 0 };
 
         static constexpr uint32 kFirstVersion = 1; ///< 첫 단계가 올리는 판(첫 판은 0 이다)
@@ -250,10 +250,10 @@ namespace sw
     /** @brief 매개변수 하나입니다. */
     struct SW_GAME_API CustomizationParamDef
     {
-        vector<CustomizationDriveDef>     _listDrive{};
-        vector<CustomizationOptionDef>    _listOption{};
-        vector<CustomizationConditionDef> _listCondition{};
-        vector<float4>                    _listSwatch{}; ///< 견본 묶음의 색(`palette` — 읽기가 채운다). 있으면 정규화가 가장 가까운 견본으로 맞춘다
+        vector<CustomizationDriveDef>     _drives{};
+        vector<CustomizationOptionDef>    _optionList{};
+        vector<CustomizationConditionDef> _conditions{};
+        vector<float4>                    _swatches{}; ///< 견본 묶음의 색(`palette` — 읽기가 채운다). 있으면 정규화가 가장 가까운 견본으로 맞춘다
         float4                            _defaultColor{ 1.0f, 1.0f, 1.0f, 1.0f };
         hashed_string                     _name{};
         hashed_string                     _category{}; ///< 부분 프리셋이 고르는 카테고리("Hair", "Face", "Dye")
@@ -277,8 +277,8 @@ namespace sw
         float32 dequantizeSlider( uint32 step ) const;
         /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
         static float32 dequantizeColorChannel( uint32 step );
-        /** @brief 색 @p color 를 견본 목록 @p listSwatch 에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. 매개변수의 견본과 피부 층의 견본 묶음이 함께 쓴다. */
-        static float4 snapToSwatch( const vector<float4>& listSwatch, const float4& color );
+        /** @brief 색 @p color 를 견본 목록 @p swatches 에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. 매개변수의 견본과 피부 층의 견본 묶음이 함께 쓴다. */
+        static float4 snapToSwatch( const vector<float4>& swatches, const float4& color );
         /** @brief 이 매개변수가 켜져 있는지, 즉 조건이 모두 맞는지 판정합니다. @p normalizedValues 는 `CustomizationSchemaDef::normalize` 의 결과입니다. */
         bool isActive( const CustomizationSchemaDef& schema, const CustomizationValueSet& normalizedValues ) const;
         /** @brief 슬라이더 값을 대상에 보내는 출력값입니다. 범위 [min,max] 를 [from,to] 로 옮긴 값입니다. */
@@ -296,8 +296,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<CustomizationParamDef>     _listParameter{};
-        vector<CustomizationMigrationDef> _listMigration{}; ///< 판 1..`_version` 의 단계(`_listMigration[n]` 은 판 n+1 로 올린다 — 읽기가 빈 판 없이 맞춘다)
+        vector<CustomizationParamDef>     _parameterList{};
+        vector<CustomizationMigrationDef> _migrations{}; ///< 판 1..`_version` 의 단계(`_migrations[n]` 은 판 n+1 로 올린다 — 읽기가 빈 판 없이 맞춘다)
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0 )
@@ -306,11 +306,11 @@ namespace sw
         uint32 getVersion() const { return static_cast<uint32>( _version ); }
         /**
          * @brief @p values 를 이 스키마의 지금 판으로 올려 @p outValues 에 담습니다. 판을 찍지 않은 값과 지금 판의 값은 단계 없이 옮기고, 결과에는 지금 판을 찍습니다.
-         * @details 지금 판에 뜻이 없는 값(단계를 지나고도 없는 이름 · 견본 밖 번호)은 그 값만 빼고 이름을 @p pOutListDropped 에 담는다 — 나머지는 읽는다(패치가 세이브 전체를 버리지 않게).
+         * @details 지금 판에 뜻이 없는 값(단계를 지나고도 없는 이름 · 견본 밖 번호)은 그 값만 빼고 이름을 @p pOutDroppedList 에 담는다 — 나머지는 읽는다(패치가 세이브 전체를 버리지 않게).
          *          세이브 · 공유 코드를 읽는 쪽이 빠진 것을 오류 로그로 남긴다. 정상 콘텐츠에서는 생기지 않는다(쿠킹 검사 `serialization-compat-check`).
          * @return 이 스키마보다 새 판(다른 빌드 · 더 새 콘텐츠가 쓴 값 — 다운그레이드)이면 까닭이고 @p outValues 는 그대로입니다. 원본을 덮지 않는다.
          */
-        [[nodiscard]] expected<void> migrate( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutListDropped = nullptr ) const;
+        [[nodiscard]] expected<void> migrate( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutDroppedList = nullptr ) const;
         /** @brief 저장된 이름 @p stored 가 @p name 인지 봅니다. 이름이 같거나, 공유 코드가 모르는 해시로 둔 자리 이름(`makeHashPlaceholder`)이 @p name 의 해시와 같으면 true 입니다. */
         static bool matchesStoredName( const hashed_string& stored, const hashed_string& name );
         /** @brief 받는 쪽이 모르는 32 비트 이름 해시의 자리 이름(`#1a2b3c4d`)입니다. 0 이면 빈 이름입니다. 공유 코드 읽기가 두고, 펼치기는 "지워진 콘텐츠" 로 보고하며, 판 올림은 옛 이름과 맞춘다. */
@@ -326,11 +326,11 @@ namespace sw
          * @brief @p values 를 이 스키마에 맞춰 @p outValues 를 채웁니다. 매개변수마다 정확히 하나를 채우고(없으면 기본값), 범위와 격자에 맞춥니다.
          * @details 값은 전송 정밀도로 저장한다. 슬라이더는 범위를 65535 단계, 색은 성분마다 255 단계로 맞춘다. 해석기는 맞춘 값만 쓰므로
          *          네트워크나 공유 코드로 오간 값이 보낸 쪽과 비트까지 같고, 해석 해시도 같다.
-         *          스키마에 없는 이름은 버리고 @p pOutListDropped 에 담는다. 콘텐츠가 바뀌어 지워진 매개변수가 여기에 해당한다. 결과 순서는 스키마 순서다.
-         *          값을 쓰는 입구는 이것 하나다 — 옛 판 값은 먼저 `migrate` 로 올린다(빠진 값도 @p pOutListDropped). 결과에는 지금 판을 찍는다.
+         *          스키마에 없는 이름은 버리고 @p pOutDroppedList 에 담는다. 콘텐츠가 바뀌어 지워진 매개변수가 여기에 해당한다. 결과 순서는 스키마 순서다.
+         *          값을 쓰는 입구는 이것 하나다 — 옛 판 값은 먼저 `migrate` 로 올린다(빠진 값도 @p pOutDroppedList). 결과에는 지금 판을 찍는다.
          * @return @p values 가 더 새 판이면 까닭이고, @p outValues 는 기본값만 담는다(그리는 쪽은 실패하지 않는다 — 원본은 그대로다).
          */
-        [[nodiscard]] expected<void> normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutListDropped ) const;
+        [[nodiscard]] expected<void> normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutDroppedList ) const;
         /**
          * @brief 값을 넣습니다. @p bSymmetric 이 true 이면 같은 대칭 그룹의 다른 매개변수(같은 종류끼리)에도 같은 값을 넣습니다. 알 수 없는 매개변수이면 false 입니다.
          * @details @p inoutValues 가 옛 판이면 먼저 지금 판으로 올리고(새 판 값을 옛 판 집합에 섞지 않는다) 지금 판을 찍습니다. 올리지 못하면 false 이고 @p inoutValues 는 그대로입니다.
@@ -362,8 +362,8 @@ namespace sw
         /** @brief 견본 묶음 하나(`<Palette id><Swatch name color/></Palette>`)입니다. 파일 어디에 적어도 된다(스키마를 다 읽은 뒤 이름으로 잇는다). */
         struct Palette
         {
-            vector<hashed_string> _listSwatchName{};
-            vector<float4>        _listSwatch{};
+            vector<hashed_string> _swatchNames{};
+            vector<float4>        _swatches{};
             hashed_string         _id{};
         };
         const Palette* findPalette( const hashed_string& id ) const { return _paletteCatalog.find( id ); }

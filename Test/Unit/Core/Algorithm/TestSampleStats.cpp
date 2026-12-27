@@ -20,14 +20,14 @@ static_assert( SampleStats::getNearestRank( 7, 250 ) == 7, "a percent above 100 
 /** @brief [SampleStatisticsTest] 정렬된 표본에서 순위의 값을 고르고, 빈 표본은 빈 값이다 */
 SW_TEST_CASE( SampleStatisticsTest, NearestRankPicksSortedSample )
 {
-    const vector<int64> listSorted{ 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
-    SW_EXPECT_EQUAL( int64{ 50 }, *SampleStats::findNearestRankPercentile( listSorted, 50 ) );
-    SW_EXPECT_EQUAL( int64{ 100 }, *SampleStats::findNearestRankPercentile( listSorted, 95 ) );
-    SW_EXPECT_EQUAL( int64{ 10 }, *SampleStats::findNearestRankPercentile( listSorted, 1 ) );
-    SW_EXPECT_EQUAL( int64{ 100 }, *SampleStats::findNearestRankPercentile( listSorted, 100 ) );
+    const vector<int64> sortedList{ 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+    SW_EXPECT_EQUAL( int64{ 50 }, *SampleStats::findNearestRankPercentile( sortedList, 50 ) );
+    SW_EXPECT_EQUAL( int64{ 100 }, *SampleStats::findNearestRankPercentile( sortedList, 95 ) );
+    SW_EXPECT_EQUAL( int64{ 10 }, *SampleStats::findNearestRankPercentile( sortedList, 1 ) );
+    SW_EXPECT_EQUAL( int64{ 100 }, *SampleStats::findNearestRankPercentile( sortedList, 100 ) );
 
-    const vector<float32> listEmpty;
-    SW_EXPECT_FALSE( SampleStats::findNearestRankPercentile( listEmpty, 50 ).has_value() );
+    const vector<float32> emptyList;
+    SW_EXPECT_FALSE( SampleStats::findNearestRankPercentile( emptyList, 50 ).has_value() );
 }
 
 /** @brief [SampleStatisticsTest] 정수 산술이라 부동소수 올림 오차가 없다 — 0.07 * 100 은 부동소수로 7.000…01 이 되어 순위 8 로 넘어갔다 */

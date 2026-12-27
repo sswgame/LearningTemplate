@@ -29,7 +29,7 @@ namespace sw
     } // namespace
 
     Equipment::Equipment( const ItemCatalog& catalog, string_view slotLayout, const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext* pCharacter )
-        : _listSlot{}
+        : _slots{}
         , _pCatalog{ &catalog }
         , _pSetLookup{ pSetLookup }
         , _pCharacter{ pCharacter }
@@ -42,33 +42,33 @@ namespace sw
             const string_view name  = colon == string_view::npos ? token : token.substr( 0, colon );
             slot._name              = hashed_string( name );
             slot._accept            = hashed_string( colon == string_view::npos ? name : token.substr( colon + 1 ) );
-            _listSlot.push_back( slot );
+            _slots.push_back( slot );
         } );
     }
 
     optional<int32> Equipment::findSlotIndex( const hashed_string& slot ) const
     {
-        return VectorUtil::findIndexBy<&EquipmentSlot::_name, int32>( _listSlot, slot );
+        return VectorUtil::findIndexBy<&EquipmentSlot::_name, int32>( _slots, slot );
     }
 
-    bool Equipment::isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const
+    bool Equipment::isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& slots, int32 slotIndex ) const
     {
         const EquipmentCharacterContext  noCharacter;
         const EquipmentCharacterContext& character = _pCharacter != nullptr ? *_pCharacter : noCharacter;
-        for ( const EquipmentCondition& condition : def._listEquipCondition )
+        for ( const EquipmentCondition& condition : def._equipConditions )
         {
-            if ( EquipmentCondition::isMet( condition, listSlot, slotIndex, *_pCatalog, _pSetLookup, character ) == false )
+            if ( EquipmentCondition::isMet( condition, slots, slotIndex, *_pCatalog, _pSetLookup, character ) == false )
                 return false;
         }
         return true;
     }
 
-    bool Equipment::isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex ) const
+    bool Equipment::isExcludedByWorn( const hashed_string& itemID, const vector<EquipmentSlot>& slots, int32 selfSlotIndex ) const
     {
         const ItemDef* pDef = _pCatalog->find( itemID );
-        for ( size_t index = 0; index < listSlot.size(); ++index )
+        for ( size_t index = 0; index < slots.size(); ++index )
         {
-            const InventorySlot& other = listSlot[index]._item;
+            const InventorySlot& other = slots[index]._item;
             if ( static_cast<int32>( index ) == selfSlotIndex || other.isEmpty() )
                 continue;
             if ( _pSetLookup != nullptr && _pSetLookup->isExclusive( itemID, other._itemID ) )
@@ -81,15 +81,15 @@ namespace sw
         return false;
     }
 
-    EquipResult Equipment::settleConditions( vector<EquipmentSlot>& inoutListSlot, bool bAllowRefuse, vector<InventorySlot>& outListRemoved ) const
+    EquipResult Equipment::settleConditions( vector<EquipmentSlot>& inoutSlots, bool bAllowRefuse, vector<InventorySlot>& outRemovedList ) const
     {
-        const size_t limit = EquipmentInternal::computeSettleLimit( inoutListSlot.size() );
+        const size_t limit = EquipmentInternal::computeSettleLimit( inoutSlots.size() );
         for ( size_t pass = 0; pass < limit; ++pass )
         {
             bool bChanged = false;
-            for ( size_t slotIndex = 0; slotIndex < inoutListSlot.size(); ++slotIndex )
+            for ( size_t slotIndex = 0; slotIndex < inoutSlots.size(); ++slotIndex )
             {
-                EquipmentSlot& slot = inoutListSlot[slotIndex];
+                EquipmentSlot& slot = inoutSlots[slotIndex];
                 if ( slot._item.isEmpty() )
                 {
                     slot._bSuppressed = SW_FALSE;
@@ -98,7 +98,7 @@ namespace sw
                 const ItemDef* pDef = _pCatalog->find( slot._item._itemID );
                 if ( pDef == nullptr || pDef->hasEquipConditions() == false )
                     continue;
-                const bool bMet = isEveryConditionMet( *pDef, inoutListSlot, static_cast<int32>( slotIndex ) );
+                const bool bMet = isEveryConditionMet( *pDef, inoutSlots, static_cast<int32>( slotIndex ) );
                 if ( bMet )
                 {
                     if ( slot._bSuppressed == SW_TRUE )
@@ -114,7 +114,7 @@ namespace sw
                     return EquipResult::RefusedByDependent;
                 if ( pDef->_breakPolicy == EquipBreakPolicy::UnequipTogether )
                 {
-                    outListRemoved.push_back( slot._item );
+                    outRemovedList.push_back( slot._item );
                     slot._item = InventorySlot{};
                 }
                 else
@@ -129,54 +129,54 @@ namespace sw
         return EquipResult::Ok;
     }
 
-    EquipResult Equipment::makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const
+    EquipResult Equipment::makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outSlots, vector<InventorySlot>& outRemovedList ) const
     {
-        outListRemoved.clear();
+        outRemovedList.clear();
         if ( foundSlot.has_value() == false )
             return EquipResult::UnknownSlot;
         const int32    slotIndex = *foundSlot;
         const ItemDef* pDef      = _pCatalog->find( item._itemID );
         if ( pDef == nullptr || item.isEmpty() )
             return EquipResult::UnknownItem;
-        if ( pDef->_equipSlot != _listSlot[static_cast<size_t>( slotIndex )]._accept )
+        if ( pDef->_equipSlot != _slots[static_cast<size_t>( slotIndex )]._accept )
             return EquipResult::WrongSlot;
-        outListSlot           = _listSlot;
-        EquipmentSlot& target = outListSlot[static_cast<size_t>( slotIndex )];
+        outSlots              = _slots;
+        EquipmentSlot& target = outSlots[static_cast<size_t>( slotIndex )];
         if ( target._item.isEmpty() == false )
-            outListRemoved.push_back( target._item );
+            outRemovedList.push_back( target._item );
         target._item        = item;
         target._item._count = 1;
         target._bSuppressed = SW_FALSE;
-        if ( isExcludedByWorn( item._itemID, outListSlot, slotIndex ) )
+        if ( isExcludedByWorn( item._itemID, outSlots, slotIndex ) )
             return EquipResult::Excluded;
-        if ( isEveryConditionMet( *pDef, outListSlot, slotIndex ) == false )
+        if ( isEveryConditionMet( *pDef, outSlots, slotIndex ) == false )
             return EquipResult::ConditionNotMet;
-        return settleConditions( outListSlot, true, outListRemoved );
+        return settleConditions( outSlots, true, outRemovedList );
     }
 
-    void Equipment::commitSlots( vector<EquipmentSlot>&& listSlot )
+    void Equipment::commitSlots( vector<EquipmentSlot>&& slots )
     {
-        bool bChanged = listSlot.size() != _listSlot.size();
-        for ( size_t index = 0; bChanged == false && index < listSlot.size(); ++index )
+        bool bChanged = slots.size() != _slots.size();
+        for ( size_t index = 0; bChanged == false && index < slots.size(); ++index )
         {
-            bChanged = EquipmentInternal::isSameSlot( listSlot[index], _listSlot[index] ) == false;
+            bChanged = EquipmentInternal::isSameSlot( slots[index], _slots[index] ) == false;
         }
-        _listSlot = std::move( listSlot );
+        _slots = std::move( slots );
         if ( bChanged )
             ++_revision;
     }
 
     void Equipment::settleCharacterChange( Inventory& inventory )
     {
-        vector<EquipmentSlot> listTrial = _listSlot;
-        vector<InventorySlot> listRemoved;
+        vector<EquipmentSlot> trials = _slots;
+        vector<InventorySlot> removedList;
         // 캐릭터 쪽 변화는 거부할 수 없다. 거부 정책인 아이템도 숨김으로 둔다.
-        (void)settleConditions( listTrial, false, listRemoved );
-        for ( const InventorySlot& removed : listRemoved )
+        (void)settleConditions( trials, false, removedList );
+        for ( const InventorySlot& removed : removedList )
         {
             inventory.addStackOrOverflow( removed );
         }
-        commitSlots( std::move( listTrial ) );
+        commitSlots( std::move( trials ) );
     }
 
     EquipResult Equipment::evaluateEquip( const hashed_string& slot, const hashed_string& itemID ) const
@@ -184,9 +184,9 @@ namespace sw
         InventorySlot item;
         item._itemID = itemID;
         item._count  = 1;
-        vector<EquipmentSlot> listTrial;
-        vector<InventorySlot> listRemoved;
-        return makeTrialEquip( findSlotIndex( slot ), item, listTrial, listRemoved );
+        vector<EquipmentSlot> trials;
+        vector<InventorySlot> removedList;
+        return makeTrialEquip( findSlotIndex( slot ), item, trials, removedList );
     }
 
     hashed_string Equipment::findSlotFor( const hashed_string& itemID ) const
@@ -195,7 +195,7 @@ namespace sw
         const ItemDef* pDef = _pCatalog->find( itemID );
         if ( pDef == nullptr || pDef->isEquipment() == false )
             return firstMatch;
-        for ( const EquipmentSlot& equipSlot : _listSlot )
+        for ( const EquipmentSlot& equipSlot : _slots )
         {
             if ( equipSlot._accept != pDef->_equipSlot )
                 continue;
@@ -210,40 +210,40 @@ namespace sw
         return firstMatch;
     }
 
-    EquipResult Equipment::equip( const hashed_string& slot, const InventorySlot& item, vector<InventorySlot>& outListRemoved )
+    EquipResult Equipment::equip( const hashed_string& slot, const InventorySlot& item, vector<InventorySlot>& outRemovedList )
     {
-        vector<EquipmentSlot> listTrial;
-        const EquipResult     result = makeTrialEquip( findSlotIndex( slot ), item, listTrial, outListRemoved );
+        vector<EquipmentSlot> trials;
+        const EquipResult     result = makeTrialEquip( findSlotIndex( slot ), item, trials, outRemovedList );
         if ( result != EquipResult::Ok )
         {
-            outListRemoved.clear();
+            outRemovedList.clear();
             return result;
         }
-        commitSlots( std::move( listTrial ) );
+        commitSlots( std::move( trials ) );
         return EquipResult::Ok;
     }
 
-    EquipResult Equipment::unequip( const hashed_string& slot, vector<InventorySlot>& outListRemoved )
+    EquipResult Equipment::unequip( const hashed_string& slot, vector<InventorySlot>& outRemovedList )
     {
-        outListRemoved.clear();
+        outRemovedList.clear();
         const optional<int32> foundSlot = findSlotIndex( slot );
         if ( foundSlot.has_value() == false )
             return EquipResult::UnknownSlot;
         const int32 slotIndex = *foundSlot;
-        if ( _listSlot[static_cast<size_t>( slotIndex )]._item.isEmpty() )
+        if ( _slots[static_cast<size_t>( slotIndex )]._item.isEmpty() )
             return EquipResult::EmptySlot;
-        vector<EquipmentSlot> listTrial = _listSlot;
-        EquipmentSlot&        target    = listTrial[static_cast<size_t>( slotIndex )];
-        outListRemoved.push_back( target._item );
+        vector<EquipmentSlot> trials = _slots;
+        EquipmentSlot&        target = trials[static_cast<size_t>( slotIndex )];
+        outRemovedList.push_back( target._item );
         target._item             = InventorySlot{};
         target._bSuppressed      = SW_FALSE;
-        const EquipResult result = settleConditions( listTrial, true, outListRemoved );
+        const EquipResult result = settleConditions( trials, true, outRemovedList );
         if ( result != EquipResult::Ok )
         {
-            outListRemoved.clear();
+            outRemovedList.clear();
             return result;
         }
-        commitSlots( std::move( listTrial ) );
+        commitSlots( std::move( trials ) );
         return EquipResult::Ok;
     }
 
@@ -261,12 +261,12 @@ namespace sw
             return evaluated;
         // 하나를 꺼내고 벗은 것은 인벤토리로 보낸다. 하나라도 공간이 없으면 두 쪽을 모두 되돌린다.
         ScopedRollback<Inventory>             inventoryRollback{ inventory };
-        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _listSlot };
+        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _slots };
         ScopedRollback<uint32>                revisionRollback{ _revision };
         const InventorySlot                   taken = inventory.takeFromSlot( inventorySlot, 1 );
-        vector<InventorySlot>                 listRemoved;
-        (void)equip( targetSlot, taken, listRemoved );
-        if ( inventory.addStacks( listRemoved, inventoryRollback ) == false )
+        vector<InventorySlot>                 removedList;
+        (void)equip( targetSlot, taken, removedList );
+        if ( inventory.addStacks( removedList, inventoryRollback ) == false )
             return EquipResult::InventoryFull;
         inventoryRollback.commit();
         slotsRollback.commit();
@@ -276,38 +276,38 @@ namespace sw
 
     bool Equipment::unequipToInventory( const hashed_string& slot, Inventory& inventory )
     {
-        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _listSlot };
+        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _slots };
         ScopedRollback<uint32>                revisionRollback{ _revision };
-        vector<InventorySlot>                 listRemoved;
-        if ( unequip( slot, listRemoved ) != EquipResult::Ok )
+        vector<InventorySlot>                 removedList;
+        if ( unequip( slot, removedList ) != EquipResult::Ok )
             return false;
-        if ( inventory.addStacks( listRemoved ) == false ) // 넣지 못하면 가방은 그대로다 — 장비만 되돌린다
+        if ( inventory.addStacks( removedList ) == false ) // 넣지 못하면 가방은 그대로다 — 장비만 되돌린다
             return false;
         slotsRollback.commit();
         revisionRollback.commit();
         return true;
     }
 
-    void Equipment::restoreWorn( const vector<EquipmentSlot>& listWorn, Inventory& inventory )
+    void Equipment::restoreWorn( const vector<EquipmentSlot>& wornList, Inventory& inventory )
     {
-        vector<EquipmentSlot> listRestored = _listSlot;
-        for ( EquipmentSlot& slot : listRestored )
+        vector<EquipmentSlot> restoredList = _slots;
+        for ( EquipmentSlot& slot : restoredList )
         {
             slot._item        = InventorySlot{};
             slot._bSuppressed = SW_FALSE;
         }
-        vector<InventorySlot> listRemoved;
-        for ( const EquipmentSlot& worn : listWorn )
+        vector<InventorySlot> removedList;
+        for ( const EquipmentSlot& worn : wornList )
         {
             const optional<int32> foundSlot    = findSlotIndex( worn._name );
             const ItemDef*        pDef         = _pCatalog->find( worn._item._itemID );
-            EquipmentSlot*        pTarget      = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
+            EquipmentSlot*        pTarget      = foundSlot.has_value() ? &restoredList[static_cast<size_t>( *foundSlot )] : nullptr;
             const bool            bSlotAccepts = pTarget != nullptr && pDef != nullptr && pDef->_equipSlot == pTarget->_accept;
-            const bool            bExcluded    = bSlotAccepts && isExcludedByWorn( worn._item._itemID, listRestored, *foundSlot );
+            const bool            bExcluded    = bSlotAccepts && isExcludedByWorn( worn._item._itemID, restoredList, *foundSlot );
             const bool            bFits        = bSlotAccepts && bExcluded == false;
             if ( bFits == false || pTarget->_item.isEmpty() == false )
             {
-                listRemoved.push_back( worn._item );
+                removedList.push_back( worn._item );
             }
             else
             {
@@ -315,31 +315,31 @@ namespace sw
                 pTarget->_item._count = 1; // `equip` 과 같다 — 칸에는 하나만 낀다
             }
         }
-        (void)settleConditions( listRestored, false, listRemoved ); // 불러오기는 거부할 수 없다 — 거부 정책인 아이템도 숨김으로 둔다
-        for ( const InventorySlot& removed : listRemoved )
+        (void)settleConditions( restoredList, false, removedList ); // 불러오기는 거부할 수 없다 — 거부 정책인 아이템도 숨김으로 둔다
+        for ( const InventorySlot& removed : removedList )
         {
             SW_LOG_WARNING_ID( "Equipment.SavedItemNotWorn", "Saved '%#' cannot be worn now - it goes to the bag", removed._itemID.c_str() );
             inventory.addStackOrOverflow( removed );
         }
-        commitSlots( std::move( listRestored ) );
+        commitSlots( std::move( restoredList ) );
     }
 
-    void Equipment::serializeWorn( StateIO& io, vector<EquipmentSlot>& outListWorn ) const
+    void Equipment::serializeWorn( StateIO& io, vector<EquipmentSlot>& outWornList ) const
     {
-        outListWorn.clear();
+        outWornList.clear();
         if ( io.isWriting() )
         {
-            for ( const EquipmentSlot& slot : _listSlot )
+            for ( const EquipmentSlot& slot : _slots )
             {
                 if ( slot._item.isEmpty() == false )
-                    outListWorn.push_back( slot );
+                    outWornList.push_back( slot );
             }
         }
-        uint32 count = static_cast<uint32>( outListWorn.size() );
+        uint32 count = static_cast<uint32>( outWornList.size() );
         io.count( EquipmentInternal::kWornMinBytes, count ); // 읽다 깨지면 개수는 0 그대로다
         if ( io.isReading() )
-            outListWorn.resize( count );
-        for ( EquipmentSlot& slot : outListWorn )
+            outWornList.resize( count );
+        for ( EquipmentSlot& slot : outWornList )
         {
             io.value( slot._name );
             Inventory::serializeSlot( io, slot._item );
@@ -349,53 +349,53 @@ namespace sw
     bool Equipment::setEquippedInstance( const hashed_string& slot, const InventorySlot& item )
     {
         const optional<int32> foundSlot = findSlotIndex( slot );
-        if ( foundSlot.has_value() == false || _listSlot[static_cast<size_t>( *foundSlot )]._item.isEmpty() )
+        if ( foundSlot.has_value() == false || _slots[static_cast<size_t>( *foundSlot )]._item.isEmpty() )
             return false;
         const int32           slotIndex = *foundSlot;
-        vector<EquipmentSlot> listTrial = _listSlot;
-        listTrial[static_cast<size_t>( slotIndex )]._item.copyInstanceState( item );
-        commitSlots( std::move( listTrial ) );
+        vector<EquipmentSlot> trials    = _slots;
+        trials[static_cast<size_t>( slotIndex )]._item.copyInstanceState( item );
+        commitSlots( std::move( trials ) );
         return true;
     }
 
     bool Equipment::destroyEquipped( const hashed_string& slot, Inventory& inventory )
     {
         const optional<int32> foundSlot = findSlotIndex( slot );
-        if ( foundSlot.has_value() == false || _listSlot[static_cast<size_t>( *foundSlot )]._item.isEmpty() )
+        if ( foundSlot.has_value() == false || _slots[static_cast<size_t>( *foundSlot )]._item.isEmpty() )
             return false;
-        vector<EquipmentSlot> listTrial = _listSlot;
-        EquipmentSlot&        target    = listTrial[static_cast<size_t>( *foundSlot )];
-        target._item                    = InventorySlot{};
-        target._bSuppressed             = SW_FALSE;
-        vector<InventorySlot> listRemoved;
-        (void)settleConditions( listTrial, false, listRemoved ); // 파괴는 거부할 수 없다
-        for ( const InventorySlot& removed : listRemoved )
+        vector<EquipmentSlot> trials = _slots;
+        EquipmentSlot&        target = trials[static_cast<size_t>( *foundSlot )];
+        target._item                 = InventorySlot{};
+        target._bSuppressed          = SW_FALSE;
+        vector<InventorySlot> removedList;
+        (void)settleConditions( trials, false, removedList ); // 파괴는 거부할 수 없다
+        for ( const InventorySlot& removed : removedList )
         {
             inventory.addStackOrOverflow( removed );
         }
-        commitSlots( std::move( listTrial ) );
+        commitSlots( std::move( trials ) );
         return true;
     }
 
-    void Equipment::collectWornEffects( vector<EquipmentWornEffect>& outListEffect ) const
+    void Equipment::collectWornEffects( vector<EquipmentWornEffect>& outEffects ) const
     {
-        outListEffect.clear();
-        const auto appendEffects = [&outListEffect]( const ItemDef& def, const hashed_string& source )
+        outEffects.clear();
+        const auto appendEffects = [&outEffects]( const ItemDef& def, const hashed_string& source )
         {
-            for ( const CatalogKey<AbilityEffectDef>& effect : def._listWornEffect )
+            for ( const CatalogKey<AbilityEffectDef>& effect : def._wornEffects )
             {
-                outListEffect.push_back( EquipmentWornEffect{ effect.key(), source } );
+                outEffects.push_back( EquipmentWornEffect{ effect.key(), source } );
             }
         };
-        for ( const EquipmentSlot& equipSlot : _listSlot )
+        for ( const EquipmentSlot& equipSlot : _slots )
         {
             const ItemDef* pDef = findStatDef( equipSlot );
             if ( pDef == nullptr )
                 continue;
             appendEffects( *pDef, equipSlot._name );
-            for ( size_t socket = 0; socket < equipSlot._item._listSocketed.size(); ++socket )
+            for ( size_t socket = 0; socket < equipSlot._item._socketedList.size(); ++socket )
             {
-                const ItemDef* pSocketed = _pCatalog->find( equipSlot._item._listSocketed[socket]._itemID );
+                const ItemDef* pSocketed = _pCatalog->find( equipSlot._item._socketedList[socket]._itemID );
                 if ( pSocketed == nullptr )
                     continue;
                 StringBuilder<constant::buffer::kMax128> source;
@@ -404,12 +404,12 @@ namespace sw
             }
         }
         if ( _pSetLookup != nullptr )
-            _pSetLookup->collectBonusEffects( _listSlot, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, *_pCatalog, outListEffect );
+            _pSetLookup->collectBonusEffects( _slots, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, *_pCatalog, outEffects );
     }
 
-    int32 Equipment::countWornTag( const vector<EquipmentSlot>& listSlot, const ItemCatalog& catalog, TagID tag )
+    int32 Equipment::countWornTag( const vector<EquipmentSlot>& slots, const ItemCatalog& catalog, TagID tag )
     {
-        return ContainerUtil::countIf( listSlot, [&catalog, tag]( const EquipmentSlot& slot )
+        return ContainerUtil::countIf( slots, [&catalog, tag]( const EquipmentSlot& slot )
         {
             const bool     bWorn = slot._item.isEmpty() == false && slot._bSuppressed == SW_FALSE;
             const ItemDef* pDef  = bWorn ? catalog.find( slot._item._itemID ) : nullptr;
@@ -422,20 +422,20 @@ namespace sw
         const optional<int32> slotIndex = findSlotIndex( slot );
         if ( slotIndex.has_value() == false )
             return nullptr;
-        const EquipmentSlot& equipSlot = _listSlot[static_cast<size_t>( *slotIndex )];
+        const EquipmentSlot& equipSlot = _slots[static_cast<size_t>( *slotIndex )];
         return equipSlot._item.isEmpty() ? nullptr : &equipSlot._item;
     }
 
     bool Equipment::isSuppressed( const hashed_string& slot ) const
     {
         const optional<int32> slotIndex = findSlotIndex( slot );
-        return slotIndex.has_value() && _listSlot[static_cast<size_t>( *slotIndex )]._bSuppressed == SW_TRUE;
+        return slotIndex.has_value() && _slots[static_cast<size_t>( *slotIndex )]._bSuppressed == SW_TRUE;
     }
 
     void Equipment::computeStats( StatBlock& outStats ) const
     {
         outStats.clear();
-        for ( const EquipmentSlot& equipSlot : _listSlot )
+        for ( const EquipmentSlot& equipSlot : _slots )
         {
             const ItemDef* pDef = findStatDef( equipSlot );
             if ( pDef == nullptr )
@@ -444,7 +444,7 @@ namespace sw
             const EnhanceLevelDef* pLevel = _pCatalog->findEnhanceLevel( *pDef, equipSlot._item._enhanceLevel );
             if ( pLevel != nullptr )
                 outStats.merge( pLevel->_stats );
-            for ( const RolledOption& option : equipSlot._item._listOption )
+            for ( const RolledOption& option : equipSlot._item._optionList )
             {
                 outStats.addValue( option._id, static_cast<float32>( option._value ) );
             }

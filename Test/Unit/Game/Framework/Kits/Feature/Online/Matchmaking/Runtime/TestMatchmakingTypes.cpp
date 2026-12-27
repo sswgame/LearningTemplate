@@ -42,18 +42,18 @@ SW_TEST_CASE( MatchmakingTypesTest, LobbyIsReadyWhenEveryGuestIsReady )
 {
     // 틀리면: 혼자인 로비를 준비로 보면 첫 거짓 단언이, 방장까지 보면 "방장 미준비" 참 단언이, 손님 하나를 놓치면 마지막 거짓 단언이 진다.
     LobbySnapshot lobby;
-    lobby._listMember.push_back( Util::makeMember( 1, true ) );
+    lobby._members.push_back( Util::makeMember( 1, true ) );
     SW_EXPECT_FALSE( lobby.isEveryoneReady() );
 
-    lobby._listMember[0]._bReady = SW_FALSE;
-    lobby._listMember.push_back( Util::makeMember( 2, true ) );
-    lobby._listMember.push_back( Util::makeMember( 3, true ) );
+    lobby._members[0]._bReady = SW_FALSE;
+    lobby._members.push_back( Util::makeMember( 2, true ) );
+    lobby._members.push_back( Util::makeMember( 3, true ) );
     SW_EXPECT_TRUE( lobby.isEveryoneReady() );
     SW_EXPECT_TRUE( lobby.hasMember( 3 ) );
     SW_EXPECT_FALSE( lobby.hasMember( 4 ) );
     SW_EXPECT_EQUAL( AccountID( 1 ), lobby.getOwnerID() );
 
-    lobby._listMember[2]._bReady = SW_FALSE;
+    lobby._members[2]._bReady = SW_FALSE;
     SW_EXPECT_FALSE( lobby.isEveryoneReady() );
 }
 
@@ -62,9 +62,9 @@ SW_TEST_CASE( MatchmakingTypesTest, SoloRoomIsReadyWhenTheStartMinimumIsOne )
 {
     LobbySnapshot lobby;
     lobby._minStartMemberCount = 1;
-    lobby._listMember.push_back( Util::makeMember( 1, false ) );
+    lobby._members.push_back( Util::makeMember( 1, false ) );
     SW_EXPECT_TRUE( lobby.isEveryoneReady() );
-    lobby._listMember.push_back( Util::makeMember( 2, false ) );
+    lobby._members.push_back( Util::makeMember( 2, false ) );
     SW_EXPECT_FALSE( lobby.isEveryoneReady() );
 }
 
@@ -77,17 +77,17 @@ SW_TEST_CASE( MatchmakingTypesTest, AverageRatingHandlesEmptyAndLargeTickets )
 
     MatchMember strong;
     strong._rating = 2000000000;
-    ticket._listMember.push_back( strong );
-    ticket._listMember.push_back( strong );
+    ticket._members.push_back( strong );
+    ticket._members.push_back( strong );
     SW_EXPECT_EQUAL( 2000000000, ticket.computeAverageRating() );
 
     MatchMember weak;
     weak._rating = 0;
-    ticket._listMember.push_back( weak );
+    ticket._members.push_back( weak );
     SW_EXPECT_EQUAL( 1333333333, ticket.computeAverageRating() ); // 소수는 버린다
 
     PartySnapshot party;
-    party._listMemberID = { 7, 8 };
+    party._memberIDs = { 7, 8 };
     SW_EXPECT_TRUE( party.hasMember( 8 ) );
     SW_EXPECT_FALSE( party.hasMember( 9 ) );
     SW_EXPECT_EQUAL( AccountID( 7 ), party.getLeaderID() );

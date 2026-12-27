@@ -117,10 +117,10 @@ namespace sw::editor
         /** @brief 현재 검색어를 반환합니다. 비어 있으면 빈 문자열입니다. 환경설정 창이 섹션을 거를 때 씁니다. */
         const utf8* getFilterText() const { return _propertyFilter.c_str(); }
         /**
-         * @brief 대상의 프로퍼티를 그립니다. @p listDrawnName 은 이미 다른 곳(인스펙터 확장)이 그린 이름이므로 다시 그리지 않습니다.
+         * @brief 대상의 프로퍼티를 그립니다. @p drawnNames 은 이미 다른 곳(인스펙터 확장)이 그린 이름이므로 다시 그리지 않습니다.
          * @param pSectionTitle 그릴 프로퍼티가 있을 때만 위에 두는 구분선의 제목입니다. nullptr 이면 구분선이 없습니다.
          */
-        void drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
+        void drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& drawnNames );
         /**
          * @brief 반사 문서의 목록 원소 하나(효과의 방출기 · 물리 에셋의 바디)의 편집 칸을 그립니다 — 고칠 수 없으면 까닭, 물려받은 문서면 부모 안내, 복사 · 빼기 단추, 검색 줄, 원소의 프로퍼티.
          * @return 누른 복사 · 빼기입니다. 원소 주소가 바뀌는 편집이라 프로퍼티를 다 그린 뒤에 돌려주니 부른 쪽이 그 자리에서 명령을 낸다.
@@ -172,7 +172,7 @@ namespace sw::editor
         /** @brief 이번 프레임의 화면 · 행 높이로 gather 가 받는 그리기 영역을 만듭니다. */
         static PropertyGridRowVisibleRange makeRowVisibleRange();
         /** @brief 묶은 대상의 값 행을 모아 그립니다. 그릴 프로퍼티가 있을 때만 @p pSectionTitle 구분선을 둡니다. */
-        void drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
+        void drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& drawnNames );
         /** @brief `_viewState` 의 행을 위에서 아래로 그립니다 — 카테고리마다 표 하나, 자식 행은 부모 칸 안에. */
         void drawRows();
         /** @brief 카테고리 머리를 그리고 펴져 있으면 표를 엽니다. 연 표의 범위를 돌려준다(접혀 있으면 닫힌 범위). */
@@ -208,11 +208,11 @@ namespace sw::editor
          * @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다.
          */
         void openRowScope( const PropertyValueRow& row );
-        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, 트리 범위 빼기(`_listOpenNode`), 막기 끝, 깊이 0 행의 값 표식. */
+        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, 트리 범위 빼기(`_openNodes`), 막기 끝, 깊이 0 행의 값 표식. */
         void closeRowScope();
-        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 이고 그 트리 범위를 `_listOpenNode` 에 쌓는다. */
+        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 이고 그 트리 범위를 `_openNodes` 에 쌓는다. */
         bool drawRowWidget( const PropertyValueRow& row );
-        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고 그 트리 범위를 `_listOpenNode` 에 쌓는다. 상태가 바뀌었으면 모델에 돌려준다. */
+        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고 그 트리 범위를 `_openNodes` 에 쌓는다. 상태가 바뀌었으면 모델에 돌려준다. */
         bool drawNodeHeader( const PropertyValueRow& row );
         /** @brief 열거형 값 행의 콤보입니다. 고른 값은 모델 명령으로 돌려준다. */
         void drawEnumRow( const PropertyValueRow& row );
@@ -236,7 +236,7 @@ namespace sw::editor
         /** @brief 이 메서드를 목록에 그리면 true 입니다 — 생성자가 아니고 `CallInEditor` 이거나 진단 보기가 켜져 있을 때입니다. */
         [[nodiscard]] bool isMethodListed( const FunctionInfo& method ) const;
         /** @brief 메서드의 인자 입력란을 인자 슬롯마다 그립니다. */
-        void drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot );
+        void drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutSlots );
         /** @brief 타입의 이벤트(멀티캐스트 델리게이트 PROPERTY) 목록을 기반 클래스부터 그립니다. 인자 없는 이벤트는 즉시 호출할 수 있습니다. */
         void drawTypeEvents( const TypeInfo* pTypeInfo );
 
@@ -265,40 +265,40 @@ namespace sw::editor
         struct MethodArgumentSlots
         {
             string                                 _key;
-            vector<PropertyGridMethodArgumentSlot> _listSlot;
+            vector<PropertyGridMethodArgumentSlot> _slots;
         };
 
-        fixed_string<constant::buffer::kMax64>              _propertyFilter;           ///< 프로퍼티 검색 필터
-        unordered_map<uint64, MethodArgumentSlots>          _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입 · 메서드 이름 원문의 해시(행마다 프레임마다 힙 글을 짓지 않는다)
-        unordered_map<uint64, LocalizedFormatCache<string>> _mapRunLabel;              ///< 인자 없는 메서드 단추의 "실행" 글. 키는 단추 이름의 해시이고 칸 안의 키 글이 이름이라 해시가 부딪혀도 글은 틀리지 않는다
-        EditorTextFieldDraft                                _containerAddDraft;        ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
-        vector<PropertyGridComponentChoice>                 _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열리는 프레임에만 채운다
-        vector<PropertyEnumChoice>                          _listEnumChoice;           ///< 열거형 콤보의 선택지 — 콤보가 열리는 프레임에만 채운다
-        DeclaredNameCombo<TagID>                            _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
-        PropertyGridViewModel                               _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
-        PropertyGridViewState                               _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
-        LocalizedFormatCache<uint64>                        _invokeResultText;         ///< 마지막 호출 결과 글(키는 `PropertyGridInvokeResult::_version`)
-        LocalizedFormatCache<string>                        _inheritsText;             ///< 목록 원소 편집 칸의 "부모에서 물려받음" 글(키는 부모 에셋 id)
-        vector<hashed_string>                               _listItemHidden;           ///< `drawItemEditor` 가 프레임마다 채우는 감출 칸(저장 공간을 다시 쓴다)
-        vector<ScopedOpenRow>                               _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
-        vector<ScopedEditorTreeNode>                        _listOpenNode;             ///< 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나, 프레임 사이에 저장 공간을 다시 쓴다)
-        vector<ScopedEditorID>                              _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
-        vector<ScopedEditorChrome>                          _listRowDisabledScope;     ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
-        string                                              _pendingEditText;          ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
-        PendingRowEdit                                      _pendingEdit;              ///< 미룬 편집
-        uint32                                              _pendingEditRowID;         ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
-        uint32                                              _pendingEditIndex;         ///< 미룬 편집의 원소 · 항목 자리
-        uint32                                              _measureRowID;             ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
-        float32                                             _measureStartY;            ///< 그 행이 시작한 높이(칸 여백 안)
-        OpenAllRequest                                      _openAllRequest;           ///< 이번 프레임의 모두 펼치기 · 접기 요청
-        uint8                                               _bFavoritesOnly    : 1;    ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
-        uint8                                               _bShowAllMethods   : 1;    ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
-        uint8                                               _bShowModifiedOnly : 1;    ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
-        int32                                               _countFrame;               ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
-        uint32                                              _methodRowCount;           ///< 그 프레임에 그린 메서드 행 수
-        uint32                                              _hiddenMethodCount;        ///< 그 프레임에 숨긴(`CallInEditor` 없는) 메서드 수
-        uint32                                              _favoriteMethodRowCount;   ///< 그 프레임에 맨 위에 그린 액션 즐겨찾기 메서드 행 수
-        uint32                                              _filledRowCount;           ///< 그 프레임에 값을 채운 행 수
-        uint32                                              _skippedRowCount;          ///< 그 프레임에 화면 밖이라 높이만 둔 깊이 0 행 수
+        fixed_string<constant::buffer::kMax64>              _propertyFilter;         ///< 프로퍼티 검색 필터
+        unordered_map<uint64, MethodArgumentSlots>          _methodArgumentSlotMap;  ///< FUNCTION() 인자 슬롯. 키는 타입 · 메서드 이름 원문의 해시(행마다 프레임마다 힙 글을 짓지 않는다)
+        unordered_map<uint64, LocalizedFormatCache<string>> _runLabelMap;            ///< 인자 없는 메서드 단추의 "실행" 글. 키는 단추 이름의 해시이고 칸 안의 키 글이 이름이라 해시가 부딪혀도 글은 틀리지 않는다
+        EditorTextFieldDraft                                _containerAddDraft;      ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
+        vector<PropertyGridComponentChoice>                 _methodArgumentChoices;  ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열리는 프레임에만 채운다
+        vector<PropertyEnumChoice>                          _enumChoices;            ///< 열거형 콤보의 선택지 — 콤보가 열리는 프레임에만 채운다
+        DeclaredNameCombo<TagID>                            _methodArgumentTagCombo; ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
+        PropertyGridViewModel                               _model;                  ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
+        PropertyGridViewState                               _viewState;              ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
+        LocalizedFormatCache<uint64>                        _invokeResultText;       ///< 마지막 호출 결과 글(키는 `PropertyGridInvokeResult::_version`)
+        LocalizedFormatCache<string>                        _inheritsText;           ///< 목록 원소 편집 칸의 "부모에서 물려받음" 글(키는 부모 에셋 id)
+        vector<hashed_string>                               _itemHiddenList;         ///< `drawItemEditor` 가 프레임마다 채우는 감출 칸(저장 공간을 다시 쓴다)
+        vector<ScopedOpenRow>                               _openScopes;             ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
+        vector<ScopedEditorTreeNode>                        _openNodes;              ///< 펴진 노드의 트리 범위(`_openScopes` 의 `_bTreeOpen` 행마다 하나, 프레임 사이에 저장 공간을 다시 쓴다)
+        vector<ScopedEditorID>                              _rowIDScopes;            ///< 열린 행마다 넣은 ImGui id(`_openScopes` 와 같은 순서)
+        vector<ScopedEditorChrome>                          _rowDisabledScopes;      ///< 열린 행마다 연 막힘 구간(`_openScopes` 와 같은 순서)
+        string                                              _pendingEditText;        ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
+        PendingRowEdit                                      _pendingEdit;            ///< 미룬 편집
+        uint32                                              _pendingEditRowID;       ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)
+        uint32                                              _pendingEditIndex;       ///< 미룬 편집의 원소 · 항목 자리
+        uint32                                              _measureRowID;           ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
+        float32                                             _measureStartY;          ///< 그 행이 시작한 높이(칸 여백 안)
+        OpenAllRequest                                      _openAllRequest;         ///< 이번 프레임의 모두 펼치기 · 접기 요청
+        uint8                                               _bFavoritesOnly    : 1;  ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
+        uint8                                               _bShowAllMethods   : 1;  ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
+        uint8                                               _bShowModifiedOnly : 1;  ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
+        int32                                               _countFrame;             ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
+        uint32                                              _methodRowCount;         ///< 그 프레임에 그린 메서드 행 수
+        uint32                                              _hiddenMethodCount;      ///< 그 프레임에 숨긴(`CallInEditor` 없는) 메서드 수
+        uint32                                              _favoriteMethodRowCount; ///< 그 프레임에 맨 위에 그린 액션 즐겨찾기 메서드 행 수
+        uint32                                              _filledRowCount;         ///< 그 프레임에 값을 채운 행 수
+        uint32                                              _skippedRowCount;        ///< 그 프레임에 화면 밖이라 높이만 둔 깊이 0 행 수
     };
 } // namespace sw::editor

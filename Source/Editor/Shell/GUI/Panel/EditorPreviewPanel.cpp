@@ -58,8 +58,8 @@ namespace sw::editor
             static constexpr float32 kScrubSliderColumns = 16.0f;
 
             /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
-            static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
-            static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
+            static constexpr float32     kPreviewSpeeds[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
+            static constexpr const utf8* kSpeedLabels[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
             /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
             static constexpr EditorPx kMinViewportHeight{ 200.0f };
 
@@ -135,14 +135,14 @@ namespace sw::editor
         // 막대는 이미지보다 먼저 연 자식 창이다 — 자식 창은 부모 내용 위에 그려지고 마우스도 먼저 받으며, 뒤에 놓는 이미지가 커서를 정상으로 되돌린다.
         drawPreviewBar( float2{ origin.x, origin.y }, size );
         ImGui::SetCursorScreenPos( origin );
-        applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        applyPreviewBar( EditorPreviewPanelInternal::kPreviewSpeeds[_speedIndex] );
         EditorPreviewViewportView::draw( _viewport, size, ( bFocused || bHovered ) && bOrbitBlocked == false );
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
             EditorPreviewViewportView::drawAxisIndicator( _viewport );
         if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
-        publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        publishPreviewBarState( EditorPreviewPanelInternal::kPreviewSpeeds[_speedIndex] );
     }
 
     void EditorPreviewPanel::framePreviewSubject()
@@ -185,11 +185,11 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kSpeedComboColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kSpeedLabels[_speedIndex] ) )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kPreviewSpeeds ) ); ++index )
                 {
-                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
+                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kSpeedLabels[index], index == _speedIndex } ) )
                         _speedIndex = index;
                 }
             }
@@ -273,7 +273,7 @@ namespace sw::editor
                     _requestedSky = string{};
                 EditorAutomationTags::recordFormat( "%#.sky.0", scope );
                 uint32 skyIndex = 0;
-                for ( const DataPath& sky : editor::getSubsystem<EditorToolDefaults>()._listPreviewSky )
+                for ( const DataPath& sky : editor::getSubsystem<EditorToolDefaults>()._previewSkies )
                 {
                     ++skyIndex;
                     if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( sky.get() ).c_str(), sky == current } ) )
@@ -294,7 +294,7 @@ namespace sw::editor
         label.append( model );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##previewModel", label.c_str() ) )
         {
-            for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
+            for ( const string_view name : MeshAssetFormat::kBuiltinNames )
             {
                 label.clear();
                 label.append( name );
@@ -369,21 +369,21 @@ namespace sw::editor
         if ( pObjects == nullptr )
             return;
         // 여러 모듈이 이어 내려가면(게임 + 키트) 오브젝트는 처음 걸린 때 한 번만 맡는다 — 그때는 컴포넌트가 다 있다.
-        unordered_set<uint64> uniqueHeldID;
+        unordered_set<uint64> heldIDSet;
         if ( _pModuleState != nullptr )
         {
-            for ( const ScenePlaySnapshot::ObjectSnapshot& held : _pModuleState->_listSnapshot )
+            for ( const ScenePlaySnapshot::ObjectSnapshot& held : _pModuleState->_snapshots )
             {
-                uniqueHeldID.insert( held._identity._objectID );
+                heldIDSet.insert( held._identity._objectID );
             }
         }
         const hashed_string hashModule( moduleName.data(), static_cast<uint32>( moduleName.size() ) );
-        vector<GameObject*> listObject;
-        pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
-        for ( const GameObject* pObject : listObject )
+        vector<GameObject*> objects;
+        pObjects->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
+        for ( const GameObject* pObject : objects )
         {
             const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
-            if ( bLive == false || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
+            if ( bLive == false || ContainerUtil::contains( heldIDSet, pObject->getObjectID() ) )
                 continue;
             const bool bOwned = ContainerUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
             { return pComponent != nullptr && pComponent->getTypeInfo() != nullptr && pComponent->getTypeInfo()->_moduleName == hashModule; } );
@@ -395,7 +395,7 @@ namespace sw::editor
                 continue; // 이유는 직렬화가 남겼다
             if ( _pModuleState == nullptr )
                 _pModuleState = make_unique<ScenePlaySnapshot>();
-            _pModuleState->_listSnapshot.push_back( std::move( entry ) );
+            _pModuleState->_snapshots.push_back( std::move( entry ) );
         }
     }
 
@@ -409,7 +409,7 @@ namespace sw::editor
         if ( pObjects == nullptr )
             return;
         ObjectStateBatch batch( ObjectIDSpace::Live );
-        for ( const ScenePlaySnapshot::ObjectSnapshot& held : pState->_listSnapshot )
+        for ( const ScenePlaySnapshot::ObjectSnapshot& held : pState->_snapshots )
         {
             GameObject* const pObject = pObjects->findGameObjectByID( held._identity._objectID );
             if ( pObject == nullptr )
@@ -421,7 +421,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorPreviewPanel.ModuleStateNotRestored", "%#: '%#' could not be restored after the module reload - reload the document", getPanelTitle(), pObject->getName().c_str() );
         }
         batch.finishLive();
-        SW_LOG_INFO_ID( "EditorPreviewPanel.ModuleStateRestored", "%#: restored %# object(s) after the module reload", getPanelTitle(), static_cast<uint32>( pState->_listSnapshot.size() ) );
+        SW_LOG_INFO_ID( "EditorPreviewPanel.ModuleStateRestored", "%#: restored %# object(s) after the module reload", getPanelTitle(), static_cast<uint32>( pState->_snapshots.size() ) );
     }
 
     bool EditorPreviewPanel::prepareDocumentForSave()

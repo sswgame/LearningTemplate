@@ -47,12 +47,12 @@ namespace sw
         static void removeLayerReader( GameObjectManager& manager );
 
         /**
-         * @brief 수평(XZ) 사각형 [@p minX, @p maxX] × [@p minZ, @p maxZ] 에 걸린 후보를 후보 순서로 @p outListCandidate 에 담습니다(먼저 비운다).
+         * @brief 수평(XZ) 사각형 [@p minX, @p maxX] × [@p minZ, @p maxZ] 에 걸린 후보를 후보 순서로 @p outCandidates 에 담습니다(먼저 비운다).
          * @param cellSize 이 볼륨이 바라는 셀 크기(수평 반 크기의 두 배). 층의 셀이 이보다 작으면 키운다
-         * @param inoutListKey 색인 질의 결과를 받는 버퍼(부르는 쪽이 들고 재사용한다)
+         * @param inoutKeys 색인 질의 결과를 받는 버퍼(부르는 쪽이 들고 재사용한다)
          * @details 게임 스레드, 틱 밖에서만 부른다(셀을 키우면 색인을 고친다).
          */
-        static void queryCandidates( GameObjectManager& manager, float32 cellSize, float32 minX, float32 minZ, float32 maxX, float32 maxZ, vector<Component*>& inoutListKey,
-                                     vector<ZoneOccupantCandidate>& outListCandidate );
+        static void queryCandidates( GameObjectManager& manager, float32 cellSize, float32 minX, float32 minZ, float32 maxX, float32 maxZ, vector<Component*>& inoutKeys,
+                                     vector<ZoneOccupantCandidate>& outCandidates );
     };
 } // namespace sw

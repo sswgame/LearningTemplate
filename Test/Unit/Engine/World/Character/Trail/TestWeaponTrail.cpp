@@ -13,26 +13,26 @@ using namespace sw;
 
 SW_TEST_CASE( WeaponTrailTest, BuildKeepsVertexCountAndTapers )
 {
-    vector<WeaponTrailSample> listSample;
-    listSample.push_back( WeaponTrailSample{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, 0.5f } );
-    listSample.push_back( WeaponTrailSample{ float3{ 1.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, 0.0f } );
-    vector<MeshVertex> listVertex;
-    SW_REQUIRE_TRUE( WeaponTrailComponent::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 3 * WeaponTrailComponent::kVerticesPerSegment ), listVertex.size() );
+    vector<WeaponTrailSample> samples;
+    samples.push_back( WeaponTrailSample{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, 0.5f } );
+    samples.push_back( WeaponTrailSample{ float3{ 1.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, 0.0f } );
+    vector<MeshVertex> vertices;
+    SW_REQUIRE_TRUE( WeaponTrailComponent::rebuildVertices( samples, 4, 1.0f, vertices ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 * WeaponTrailComponent::kVerticesPerSegment ), vertices.size() );
     // 나이 절반인 첫 표본의 밑동은 끝 쪽으로 반을 당겨 온다.
-    SW_EXPECT_NEAR( 0.5f, listVertex[0].getPosition()._y, 0.0001f );
+    SW_EXPECT_NEAR( 0.5f, vertices[0].getPosition()._y, 0.0001f );
     // 남는 칸은 마지막 끝점에 접는다(넓이 0).
-    SW_EXPECT_NEAR( 1.0f, listVertex.back().getPosition()._x, 0.0001f );
-    SW_EXPECT_NEAR( 1.0f, listVertex.back().getPosition()._y, 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, vertices.back().getPosition()._x, 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, vertices.back().getPosition()._y, 0.0001f );
 }
 
 SW_TEST_CASE( WeaponTrailTest, BuildNeedsTwoSamples )
 {
-    vector<WeaponTrailSample> listSample;
-    listSample.push_back( WeaponTrailSample{} );
-    vector<MeshVertex> listVertex;
-    SW_EXPECT_FALSE( WeaponTrailComponent::rebuildVertices( listSample, 4, 1.0f, listVertex ) );
-    SW_EXPECT_TRUE( listVertex.empty() );
+    vector<WeaponTrailSample> samples;
+    samples.push_back( WeaponTrailSample{} );
+    vector<MeshVertex> vertices;
+    SW_EXPECT_FALSE( WeaponTrailComponent::rebuildVertices( samples, 4, 1.0f, vertices ) );
+    SW_EXPECT_TRUE( vertices.empty() );
 }
 
 SW_TEST_FILE_END()

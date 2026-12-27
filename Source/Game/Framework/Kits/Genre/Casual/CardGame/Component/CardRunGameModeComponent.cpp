@@ -28,7 +28,7 @@ namespace sw
         , _pCatalog{}
         , _run{}
         , _battle{}
-        , _listTribute{}
+        , _tributes{}
         , _altarDonor{ CardRun::kNoSlot }
     {
     }
@@ -39,7 +39,7 @@ namespace sw
     {
         _run.reset();
         _battle.reset();
-        _listTribute.clear();
+        _tributes.clear();
         _altarDonor = CardRun::kNoSlot;
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
@@ -68,9 +68,9 @@ namespace sw
         {
             case CardRunPhase::Map:
             {
-                vector<int32> listChoice;
-                _run->collectChoices( listChoice );
-                return static_cast<int32>( listChoice.size() );
+                vector<int32> choices;
+                _run->collectChoices( choices );
+                return static_cast<int32>( choices.size() );
             }
             case CardRunPhase::Battle:
             {
@@ -114,19 +114,19 @@ namespace sw
             return false;
         if ( _run->getStep() == CardRunPhase::Altar )
             return slot == _altarDonor;
-        return VectorUtil::contains( _listTribute, slot );
+        return VectorUtil::contains( _tributes, slot );
     }
 
     hashed_string CardRunGameModeComponent::findSlotType( int32 slot ) const
     {
         if ( _run.has_value() == false || _run->getStep() != CardRunPhase::Map )
             return hashed_string{};
-        vector<int32> listChoice;
-        _run->collectChoices( listChoice );
-        const bool bInRow = 0 <= slot && slot < static_cast<int32>( listChoice.size() );
+        vector<int32> choices;
+        _run->collectChoices( choices );
+        const bool bInRow = 0 <= slot && slot < static_cast<int32>( choices.size() );
         if ( bInRow == false )
             return hashed_string{};
-        return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_type;
+        return _run->getMap().findNode( choices[static_cast<size_t>( slot )] )->_type;
     }
 
     optional<CardRunPhase> CardRunGameModeComponent::findSlotPhase( int32 slot ) const
@@ -260,23 +260,23 @@ namespace sw
         const bool bInHand = 0 <= slot && slot < _battle->getHand().getCount();
         if ( bInHand == false )
             return false;
-        if ( VectorUtil::contains( _listTribute, slot ) )
+        if ( VectorUtil::contains( _tributes, slot ) )
         {
-            VectorUtil::removeIf( _listTribute, [slot]( int32 marked )
+            VectorUtil::removeIf( _tributes, [slot]( int32 marked )
             { return marked == slot; } );
         }
         else
         {
-            _listTribute.push_back( slot );
+            _tributes.push_back( slot );
         }
         return true;
     }
 
     bool CardRunGameModeComponent::applyConfirmBattle( int32 slot )
     {
-        if ( _battle->playCard( slot, _listTribute ) == false )
+        if ( _battle->playCard( slot, _tributes ) == false )
             return false;
-        _listTribute.clear(); // 낸 뒤에는 손패 자리가 밀린다
+        _tributes.clear(); // 낸 뒤에는 손패 자리가 밀린다
         getSoundQueue().queueEvent( _playSound );
         return true;
     }
@@ -290,9 +290,9 @@ namespace sw
         {
             case CardRunPhase::Map:
             {
-                vector<int32> listChoice;
-                _run->collectChoices( listChoice );
-                if ( _run->chooseNode( *_pCatalog, listChoice[static_cast<size_t>( slot )] ) == false )
+                vector<int32> choices;
+                _run->collectChoices( choices );
+                if ( _run->chooseNode( *_pCatalog, choices[static_cast<size_t>( slot )] ) == false )
                     return false;
                 initializeBattle();
                 return true;
@@ -343,11 +343,11 @@ namespace sw
         if ( spot != CardRoomSpot::Cartridge )
             return _run->searchRoom( *_pCatalog, spot );
         MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
-        const bool               bNoGenre = pFlow == nullptr || _listGenreMinigame.empty();
+        const bool               bNoGenre = pFlow == nullptr || _genreMinigames.empty();
         if ( bNoGenre || _run->searchRoom( *_pCatalog, spot ) == false )
             return false;
-        const size_t genre = static_cast<size_t>( _run->getCartridgeCount() - 1 ) % _listGenreMinigame.size();
-        pFlow->requestEnter( _listGenreMinigame[genre].view(), nullopt );
+        const size_t genre = static_cast<size_t>( _run->getCartridgeCount() - 1 ) % _genreMinigames.size();
+        pFlow->requestEnter( _genreMinigames[genre].view(), nullopt );
         return true;
     }
 
@@ -364,7 +364,7 @@ namespace sw
         {
             case CardRunPhase::Battle:
             {
-                _listTribute.clear();
+                _tributes.clear();
                 _battle->endTurn();
                 getSoundQueue().queueEvent( _endTurnSound );
                 return true;
@@ -394,17 +394,17 @@ namespace sw
 
     bool CardRunGameModeComponent::switchToNextRun()
     {
-        if ( _run->getFloor() != RunMap::kStart || _listOtherRun.empty() )
+        if ( _run->getFloor() != RunMap::kStart || _otherRuns.empty() )
             return false;
-        vector<CatalogKey<CardRunDef>> listRun{ _runID };
-        listRun.insert( listRun.end(), _listOtherRun.begin(), _listOtherRun.end() );
+        vector<CatalogKey<CardRunDef>> runs{ _runID };
+        runs.insert( runs.end(), _otherRuns.begin(), _otherRuns.end() );
         size_t nextIndex = 0;
-        for ( size_t index = 0; index < listRun.size(); ++index )
+        for ( size_t index = 0; index < runs.size(); ++index )
         {
-            if ( listRun[index] == CatalogKey<CardRunDef>{ _run->getRunID() } )
-                nextIndex = ( index + 1 ) % listRun.size();
+            if ( runs[index] == CatalogKey<CardRunDef>{ _run->getRunID() } )
+                nextIndex = ( index + 1 ) % runs.size();
         }
-        optional<CardRun> run = CardRun::make( *_pCatalog, listRun[nextIndex], getSeed() );
+        optional<CardRun> run = CardRun::make( *_pCatalog, runs[nextIndex], getSeed() );
         if ( run.has_value() == false )
             return false; // 까닭은 `CardRun::make` 가 남겼다
         *_run = std::move( *run );
@@ -414,7 +414,7 @@ namespace sw
 
     void CardRunGameModeComponent::initializeBattle()
     {
-        _listTribute.clear();
+        _tributes.clear();
         _battle.reset();
         if ( _run->getStep() != CardRunPhase::Battle )
             return;
@@ -429,7 +429,7 @@ namespace sw
         if ( bBattleOver && _run->finishBattle( *_pCatalog, *_battle ) )
         {
             _battle.reset();
-            _listTribute.clear();
+            _tributes.clear();
         }
         if ( _run->getStep() != CardRunPhase::Finished || isMatchEnded() )
             return;
@@ -455,11 +455,11 @@ namespace sw
                     if ( _battle->canPlay( slot ) == false )
                         continue;
                     const int32 tributeCount = _battle->findCardDef( _battle->getHand().getAt( slot ) )->_tribute;
-                    _listTribute.clear();
-                    for ( int32 other = 0; static_cast<int32>( _listTribute.size() ) < tributeCount; ++other )
+                    _tributes.clear();
+                    for ( int32 other = 0; static_cast<int32>( _tributes.size() ) < tributeCount; ++other )
                     {
                         if ( other != slot )
-                            _listTribute.push_back( other );
+                            _tributes.push_back( other );
                     }
                     (void)applyConfirmBattle( slot );
                     return;
@@ -509,7 +509,7 @@ namespace sw
         bool bBattle = _battle.has_value();
         io.value( bBattle );
         io.value( _altarDonor );
-        io.list( _listTribute, 4, [&]( int32& slot )
+        io.list( _tributes, 4, [&]( int32& slot )
         { io.value( slot ); } );
         if ( io.isOk() == false )
             return;

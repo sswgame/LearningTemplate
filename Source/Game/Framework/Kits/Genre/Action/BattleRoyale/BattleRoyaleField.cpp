@@ -47,10 +47,10 @@ namespace sw
         return hazard;
     }
 
-    void BattleRoyaleField::step( vector<BattleRoyaleHazard>& inoutListHazard, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outListBlast )
+    void BattleRoyaleField::step( vector<BattleRoyaleHazard>& inoutHazards, float32 deltaTime, DeterministicRandom32& random, vector<BattleRoyaleBlast>& outBlasts )
     {
         const Duration elapsed = Duration::fromSeconds( deltaTime );
-        for ( BattleRoyaleHazard& hazard : inoutListHazard )
+        for ( BattleRoyaleHazard& hazard : inoutHazards )
         {
             if ( hazard.isWaiting() )
             {
@@ -59,14 +59,14 @@ namespace sw
                 if ( hazard.isWaiting() || bSingleBurst == false )
                     continue;
                 const Duration duration = hazard._type == BattleRoyaleHazardType::Flash ? hazard._lifetime : Duration::zero();
-                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage, duration, hazard._owner, hazard._type } );
+                outBlasts.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage, duration, hazard._owner, hazard._type } );
                 hazard._lifetime = Duration::zero(); // 한 번 터지고 끝난다
                 continue;
             }
             hazard._lifetime -= elapsed;
             if ( hazard._type == BattleRoyaleHazardType::Fire )
             {
-                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage * deltaTime, Duration::zero(), hazard._owner, hazard._type } );
+                outBlasts.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage * deltaTime, Duration::zero(), hazard._owner, hazard._type } );
             }
             else if ( hazard._type == BattleRoyaleHazardType::Bombing )
             {
@@ -77,16 +77,16 @@ namespace sw
                 const float32 angle    = random.nextRange( 0.0f, MathUtil::kTwoPi );
                 const float32 distance = hazard._radius * MathUtil::sqrt( random.nextRange( 0.0f, 1.0f ) ); // 원 안에 고르게
                 const float2  point    = hazard._position + computeForward( angle ) * distance;
-                outListBlast.push_back( BattleRoyaleBlast{ point, hazard._blastRadius, hazard._damage, Duration::zero(), hazard._owner, hazard._type } );
+                outBlasts.push_back( BattleRoyaleBlast{ point, hazard._blastRadius, hazard._damage, Duration::zero(), hazard._owner, hazard._type } );
             }
         }
-        (void)VectorUtil::removeIf( inoutListHazard, []( const BattleRoyaleHazard& hazard )
+        (void)VectorUtil::removeIf( inoutHazards, []( const BattleRoyaleHazard& hazard )
         { return hazard.isWaiting() == false && hazard._lifetime <= Duration::zero(); } );
     }
 
-    bool BattleRoyaleField::isSightBlocked( const vector<BattleRoyaleHazard>& listHazard, const float2& from, const float2& to )
+    bool BattleRoyaleField::isSightBlocked( const vector<BattleRoyaleHazard>& hazards, const float2& from, const float2& to )
     {
-        for ( const BattleRoyaleHazard& hazard : listHazard )
+        for ( const BattleRoyaleHazard& hazard : hazards )
         {
             if ( hazard._type != BattleRoyaleHazardType::Smoke || hazard.isWaiting() )
                 continue;
@@ -126,10 +126,10 @@ namespace sw
 
     const utf8* BattleRoyaleField::computeCompass( const float2& from, const float2& to )
     {
-        static constexpr const utf8* kArrName[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
-        const int32                  count      = static_cast<int32>( SW_COUNT_OF( kArrName ) );
-        const float32                sector     = MathUtil::kTwoPi / static_cast<float32>( count );
-        const int32                  index      = static_cast<int32>( MathUtil::floor( computeYaw( to - from ) / sector + 0.5f ) );
-        return kArrName[MathUtil::wrapIndex( index, count )];
+        static constexpr const utf8* kNames[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        const int32                  count    = static_cast<int32>( SW_COUNT_OF( kNames ) );
+        const float32                sector   = MathUtil::kTwoPi / static_cast<float32>( count );
+        const int32                  index    = static_cast<int32>( MathUtil::floor( computeYaw( to - from ) / sector + 0.5f ) );
+        return kNames[MathUtil::wrapIndex( index, count )];
     }
 } // namespace sw

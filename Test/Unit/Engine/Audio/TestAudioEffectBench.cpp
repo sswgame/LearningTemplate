@@ -41,12 +41,12 @@ namespace
             return parameter;
         }
 
-        /** @brief @p pType 이펙트(파라미터는 @p listParameter)를 @p layout 의 블록 `kBlockCount` 개에 통과시킨 시간을 로그로 남깁니다. 출력 합을 돌려줍니다(0 이 아니다). */
-        static float64 measure( const utf8* pType, const vector<AudioEffectParameterDef>& listParameter, AudioChannelLayout layout, const utf8* pLayoutName )
+        /** @brief @p pType 이펙트(파라미터는 @p parameters)를 @p layout 의 블록 `kBlockCount` 개에 통과시킨 시간을 로그로 남깁니다. 출력 합을 돌려줍니다(0 이 아니다). */
+        static float64 measure( const utf8* pType, const vector<AudioEffectParameterDef>& parameters, AudioChannelLayout layout, const utf8* pLayoutName )
         {
             AudioEffectDef desc;
             desc._type          = hashed_string( pType );
-            desc._listParameter = listParameter;
+            desc._parameterList = parameters;
             unique_ptr<AudioEffect> pEffect = AudioEffectRegistry::createEffect( desc, layout );
             if ( pEffect == nullptr )
                 return 0.0;
@@ -55,8 +55,8 @@ namespace
             buffer.allocate( layout );
             const AudioBlockView block = buffer.makeView( AudioBlockView::kBlockFrameCount );
             uint32               state = 12345;
-            vector<float32>      listSource( static_cast<size_t>( block._channelCount ) * AudioBlockView::kBlockFrameCount );
-            for ( float32& sample : listSource )
+            vector<float32>      sources( static_cast<size_t>( block._channelCount ) * AudioBlockView::kBlockFrameCount );
+            for ( float32& sample : sources )
             {
                 sample = nextNoise( state );
             }
@@ -70,7 +70,7 @@ namespace
                     float32* pChannel = block.getChannel( channel );
                     for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                     {
-                        pChannel[frameIndex] = listSource[static_cast<size_t>( channel ) * AudioBlockView::kBlockFrameCount + frameIndex];
+                        pChannel[frameIndex] = sources[static_cast<size_t>( channel ) * AudioBlockView::kBlockFrameCount + frameIndex];
                     }
                 }
                 pEffect->process( block );
@@ -88,29 +88,29 @@ namespace
 /** @brief [AudioEffectBenchTest] 리버브(콤 8 + 올패스 4 + 사전 지연, 젖은 채널마다)의 블록 처리 비용 — 스테레오와 7.1 */
 SW_TEST_CASE( AudioEffectBenchTest, ReverbCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    vector<AudioEffectParameterDef> listParameter;
-    listParameter.push_back( Internal::makeParameter( "preDelayMs", 20.0f ) );
-    SW_EXPECT_TRUE( Internal::measure( "Reverb", listParameter, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
-    SW_EXPECT_TRUE( Internal::measure( "Reverb", listParameter, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
+    vector<AudioEffectParameterDef> parameters;
+    parameters.push_back( Internal::makeParameter( "preDelayMs", 20.0f ) );
+    SW_EXPECT_TRUE( Internal::measure( "Reverb", parameters, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
+    SW_EXPECT_TRUE( Internal::measure( "Reverb", parameters, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
 }
 
 /** @brief [AudioEffectBenchTest] 딜레이(2 초 교차 지연선, 읽기 위치가 파라미터)의 블록 처리 비용 — 스테레오와 7.1 */
 SW_TEST_CASE( AudioEffectBenchTest, DelayCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    vector<AudioEffectParameterDef> listParameter;
-    listParameter.push_back( Internal::makeParameter( "timeMs", 250.0f ) );
-    listParameter.push_back( Internal::makeParameter( "feedback", 0.5f ) );
-    SW_EXPECT_TRUE( Internal::measure( "Delay", listParameter, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
-    SW_EXPECT_TRUE( Internal::measure( "Delay", listParameter, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
+    vector<AudioEffectParameterDef> parameters;
+    parameters.push_back( Internal::makeParameter( "timeMs", 250.0f ) );
+    parameters.push_back( Internal::makeParameter( "feedback", 0.5f ) );
+    SW_EXPECT_TRUE( Internal::measure( "Delay", parameters, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
+    SW_EXPECT_TRUE( Internal::measure( "Delay", parameters, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
 }
 
 /** @brief [AudioEffectBenchTest] 리미터(미리 보기 지연선 + 상자 평균 링 + 단조 덱)의 블록 처리 비용 — 스테레오와 7.1 */
 SW_TEST_CASE( AudioEffectBenchTest, LimiterCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    vector<AudioEffectParameterDef> listParameter;
-    listParameter.push_back( Internal::makeParameter( "ceilingDb", -6.0f ) );
-    SW_EXPECT_TRUE( Internal::measure( "Limiter", listParameter, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
-    SW_EXPECT_TRUE( Internal::measure( "Limiter", listParameter, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
+    vector<AudioEffectParameterDef> parameters;
+    parameters.push_back( Internal::makeParameter( "ceilingDb", -6.0f ) );
+    SW_EXPECT_TRUE( Internal::measure( "Limiter", parameters, AudioChannelLayout::Stereo, "stereo" ) != 0.0 );
+    SW_EXPECT_TRUE( Internal::measure( "Limiter", parameters, AudioChannelLayout::Surround71, "7.1" ) != 0.0 );
 }
 
 SW_TEST_FILE_END()

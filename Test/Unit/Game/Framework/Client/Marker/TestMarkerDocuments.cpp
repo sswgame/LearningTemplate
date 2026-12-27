@@ -54,10 +54,10 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     UIDocumentCacheSubsystem                          cache;
     const expected<shared_ptr<const UIDocumentAsset>> document = cache.acquireDocument( game::getSubsystem<EngineDefaultAssets>()._uiObjectiveMarker.get() );
     SW_REQUIRE_TRUE( document.has_value() );
-    vector<UIBindingDef>     listBinding;
-    const unique_ptr<Widget> content = ( **document ).instantiate( cache, AssetTagSet{}, listBinding, 0 ).value_or( nullptr );
+    vector<UIBindingDef>     bindings;
+    const unique_ptr<Widget> content = ( **document ).instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );
     SW_REQUIRE_NOT_NULL( content.get() );
-    SW_EXPECT_TRUE( listBinding.empty() );
+    SW_EXPECT_TRUE( bindings.empty() );
     SW_REQUIRE_TRUE( Access::onDocumentCreated( *pMarker, *content ) );
 
     const BorderPanel* pArrow    = castTo<BorderPanel>( content->findDescendant( hashed_string( "Arrow" ) ) );

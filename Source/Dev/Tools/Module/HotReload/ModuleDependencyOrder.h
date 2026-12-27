@@ -17,15 +17,15 @@ namespace sw
         using DependsOnMap = unordered_map<string, vector<string>>;
 
         /**
-         * @brief @p root 와 그것에 (간접으로라도) 의존하는 모듈 이름을 @p outListUnique 에 중복 없이 덧붙입니다.
-         * @details @p outListUnique 에 이미 든 이름은 다시 넣지 않습니다. 표에 없는 @p root 는 아무것도 더하지 않습니다. 순환이 있어도 끝납니다.
+         * @brief @p root 와 그것에 (간접으로라도) 의존하는 모듈 이름을 @p outUniqueList 에 중복 없이 덧붙입니다.
+         * @details @p outUniqueList 에 이미 든 이름은 다시 넣지 않습니다. 표에 없는 @p root 는 아무것도 더하지 않습니다. 순환이 있어도 끝납니다.
          */
-        static void collectDependentClosure( const DependsOnMap& mapDependsOn, string_view root, vector<string>& outListUnique );
+        static void collectDependentClosure( const DependsOnMap& dependsOnMap, string_view root, vector<string>& outUniqueList );
         /**
-         * @brief @p listModuleName 가운데 표에 든 모듈을 의존 순서(의존되는 쪽 먼저)로 정렬합니다.
+         * @brief @p moduleNames 가운데 표에 든 모듈을 의존 순서(의존되는 쪽 먼저)로 정렬합니다.
          * @details 준비된 모듈 가운데 이름이 앞인 것이 먼저라(`DependencyGraph::sortByName`, 모듈 적재 순서와 같은 규칙) 입력 순서와 무관하게 결과가 같습니다.
-         * @return 순환이 있으면 그 경로를 로그로 남기고 false 입니다(@p outListOrdered 는 빕니다).
+         * @return 순환이 있으면 그 경로를 로그로 남기고 false 입니다(@p outOrderedList 는 빕니다).
          */
-        [[nodiscard]] static bool sortByDependency( const DependsOnMap& mapDependsOn, const vector<string>& listModuleName, vector<string>& outListOrdered );
+        [[nodiscard]] static bool sortByDependency( const DependsOnMap& dependsOnMap, const vector<string>& moduleNames, vector<string>& outOrderedList );
     };
 } // namespace sw

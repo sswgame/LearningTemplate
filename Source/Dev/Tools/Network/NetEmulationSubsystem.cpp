@@ -98,12 +98,12 @@ namespace sw
              *          - `net.emulation spike <초>` : 그동안 보내고 받는 것을 모두 버린다(0 이면 끝낸다)
              *          - `net.emulation stats` : `NetEmulationReport` 한 줄
              */
-            static DevCommandResult runEmulation( const vector<string>& listArgument )
+            static DevCommandResult runEmulation( const vector<string>& arguments )
             {
                 NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
                 NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 // 묻기(인자 없음 · stats)는 없다는 답으로 끝나고, 바꾸기는 진다 — 성공 답이면 걸지 않은 조건을 건 것으로 읽는다.
-                const bool bQuery         = listArgument.empty() || listArgument[0] == "stats";
+                const bool bQuery         = arguments.empty() || arguments[0] == "stats";
                 const bool bSessionActive = pSession != nullptr && pSession->isActive();
                 if ( bSessionActive == false || pTool == nullptr )
                 {
@@ -121,20 +121,20 @@ namespace sw
                         return DevCommandReply::ok( kNotInstalled );
                     return DevCommandFailure::make( kNotInstalled );
                 }
-                if ( listArgument.empty() )
+                if ( arguments.empty() )
                     return describeEmulation( *pEmulation );
-                const string& verb = listArgument[0];
+                const string& verb = arguments[0];
                 if ( verb == "stats" )
                     return DevCommandReply::ok( pTool->makeReport( *pSession ).makeLine() );
                 if ( verb == "spike" )
                 {
                     float32    seconds                = 0.0f;
-                    const bool bInvalidSpikeArguments = listArgument.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( listArgument[1], 0.0f, MathUtil::kMaxFloat, seconds ) == false;
+                    const bool bInvalidSpikeArguments = arguments.size() != 2 || DevCommandRegistrySubsystem::readFloatArgument( arguments[1], 0.0f, MathUtil::kMaxFloat, seconds ) == false;
                     if ( bInvalidSpikeArguments )
                         return DevCommandFailure::invalidArguments();
                     forEachShardEmulation( *pTool, *pSession, [seconds]( NetEmulationTransport& shardEmulation )
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
-                    return DevCommandReply::okFormat( "net emulation spike %# s", listArgument[1] );
+                    return DevCommandReply::okFormat( "net emulation spike %# s", arguments[1] );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";
@@ -142,19 +142,19 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 size_t                 overrideStart = 1;
                 NetEmulationConditions preset;
-                const bool             bPreset = listArgument.size() > 1 && listArgument[1].find( '=' ) == string::npos;
+                const bool             bPreset = arguments.size() > 1 && arguments[1].find( '=' ) == string::npos;
                 if ( bPreset )
                 {
-                    const expected<NetEmulationConditions> loaded = loadPreset( listArgument[1] );
+                    const expected<NetEmulationConditions> loaded = loadPreset( arguments[1] );
                     if ( loaded.has_value() == false )
                         return DevCommandFailure::make( loaded.error() );
                     preset        = *loaded;
                     overrideStart = 2;
                 }
                 StringBuilder<constant::buffer::kMax256> overrideText;
-                for ( size_t index = overrideStart; index < listArgument.size(); ++index )
+                for ( size_t index = overrideStart; index < arguments.size(); ++index )
                 {
-                    overrideText.appendFormat( "%# ", listArgument[index] );
+                    overrideText.appendFormat( "%# ", arguments[index] );
                 }
                 // 방향마다 시작점(프리셋 또는 지금 조건)에 같은 덮어쓰기를 얹는다. 하나라도 틀리면 아무것도 바꾸지 않는다.
                 const expected<NetEmulationConditions> upConditions   = NetEmulationConditions::parseOverrides( overrideText.view(), bPreset ? preset : pEmulation->getDefaultConditions() );
@@ -178,7 +178,7 @@ namespace sw
 
     NetEmulationSubsystem::NetEmulationSubsystem( NetSessionSubsystem& session )
         : _pSession{ &session }
-        , _listIssued{}
+        , _issuedList{}
     {
     }
 
@@ -186,8 +186,8 @@ namespace sw
 
     span<const utf8* const> NetEmulationSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { NetSessionSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { NetSessionSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemInitResult NetEmulationSubsystem::initializeSubsystem()
@@ -223,19 +223,19 @@ namespace sw
         emulation->setDefaultConditions( conditions );
         // 샤드 수에 상한을 두지 않는다 — 상한 뒤 샤드를 감싸지 않으면 샤드마다 도는 명령이 흉내 없는 샤드를 만난다.
         const size_t index = static_cast<size_t>( shardIndex );
-        if ( _listIssued.size() <= index )
-            _listIssued.resize( index + 1, nullptr );
-        _listIssued[index] = emulation.get();
+        if ( _issuedList.size() <= index )
+            _issuedList.resize( index + 1, nullptr );
+        _issuedList[index] = emulation.get();
         return emulation;
     }
 
     NetEmulationTransport* NetEmulationSubsystem::find( NetSessionSubsystem& session, int32 shardIndex ) const
     {
-        if ( shardIndex < 0 || _listIssued.size() <= static_cast<size_t>( shardIndex ) )
+        if ( shardIndex < 0 || _issuedList.size() <= static_cast<size_t>( shardIndex ) )
             return nullptr;
         // 세션이 지금 든 데코레이터가 이 서브시스템이 마지막으로 만든 것일 때만 흉내다(형식을 짐작해 바꾸지 않는다).
         const INetTransport* const   pDecorator = session.findTransportDecorator( shardIndex );
-        NetEmulationTransport* const pIssued    = _listIssued[static_cast<size_t>( shardIndex )];
+        NetEmulationTransport* const pIssued    = _issuedList[static_cast<size_t>( shardIndex )];
         return pDecorator != nullptr && pIssued == pDecorator ? pIssued : nullptr;
     }
 

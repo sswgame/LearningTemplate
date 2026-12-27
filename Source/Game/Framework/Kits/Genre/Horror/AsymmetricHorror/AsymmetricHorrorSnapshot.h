@@ -63,15 +63,15 @@ namespace sw
         REFLECT_BODY();
         static constexpr uint32 kMaxListSize = 255; ///< 생존자, 발전기, 탈출구, 판자, 창틀 목록의 길이 상한
         PROPERTY( MaxCount = kMaxListSize )
-        vector<AsymmetricHorrorSurvivorSnapshot> _listSurvivor{};
+        vector<AsymmetricHorrorSurvivorSnapshot> _survivors{};
         PROPERTY( MaxCount = kMaxListSize )
-        vector<AsymmetricHorrorGeneratorSnapshot> _listGenerator{};
+        vector<AsymmetricHorrorGeneratorSnapshot> _generators{};
         PROPERTY( MaxCount = kMaxListSize, Step = 0.001, Min = 0, Max = 1 )
-        vector<float32> _listGateProgress{};
+        vector<float32> _gateProgressList{};
         PROPERTY( MaxCount = kMaxListSize )
-        vector<PalletState> _listPalletState{};
+        vector<PalletState> _palletStates{};
         PROPERTY( MaxCount = kMaxListSize, Min = 0, Max = 1 )
-        vector<uint8> _listWindowBlocked{};
+        vector<uint8> _windowBlockedList{};
         PROPERTY( Step = 0.01, Min = -1000, Max = 1000 )
         float3 _killerPosition{};
         PROPERTY( Step = 0.01, Min = 0, Max = 10000 )

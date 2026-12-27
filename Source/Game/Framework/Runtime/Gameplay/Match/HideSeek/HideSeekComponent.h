@@ -54,7 +54,7 @@ namespace sw
         void advancePending( GameObjectManager& manager );
 
         FUNCTION( Watch = "HideSeek.Placed", Tooltip = "Placed props of the match on target" )
-        int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
+        int32 getPlacedCount() const { return static_cast<int32>( _placedList.size() ); }
         FUNCTION( Watch = "HideSeek.Saved", Clock = Wall, Tooltip = "Props written by the last finished user map save of the match on target" )
         int32 getSavedCount() const { return _savedCount; }
         /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
@@ -145,11 +145,11 @@ namespace sw
         Duration _intermission{ Duration::fromSeconds( 5 ) };
 
         PROPERTY( RuntimeState )
-        vector<uint64> _listSeeker{};
+        vector<uint64> _seekers{};
         PROPERTY( RuntimeState )
-        vector<uint64> _listPickedDecoy{};
+        vector<uint64> _pickedDecoys{};
         PROPERTY( RuntimeState )
-        vector<uint64> _listPlaced{};
+        vector<uint64> _placedList{};
         PROPERTY( RuntimeState, Category = "Hide And Seek", DisplayName = "Round", Tooltip = "Runtime, from 0" )
         int32 _round{ 0 };
         PROPERTY( RuntimeState, Category = "Hide And Seek", DisplayName = "Winner", Tooltip = "Runtime, 0 seekers, 1 hiders, -1 none" )
@@ -173,11 +173,11 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _writingCount{ 0 };
         PROPERTY( Transient )
-        vector<GameObject*> _listPlayer{};
+        vector<GameObject*> _players{};
         PROPERTY( Transient )
-        vector<GameObject*> _listDecoy{};
+        vector<GameObject*> _decoys{};
         PROPERTY( Transient )
-        vector<GameObject*> _listSurface{};
+        vector<GameObject*> _surfaces{};
 
         // 저장소 읽기의 결과다. 시뮬레이션 상태가 아니라 되감아도 디스크 읽기는 되돌지 않으므로 싣지 않는다.
         PROPERTY( Transient )

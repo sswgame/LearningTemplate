@@ -77,14 +77,14 @@ namespace
             Equipment equipment{ items, "MainHand", nullptr, nullptr };
             SW_EXPECT_TRUE( bag.addStack( makePiece( "coin" ) ) );
             DeterministicRandom32 random{ seed };
-            vector<EnhanceResult> listResult;
+            vector<EnhanceResult> results;
             for ( int32 attempt = 0; attempt < 4; ++attempt )
             {
                 EnhanceResult result = EnhanceResult::None;
                 SW_EXPECT_TRUE( ItemWorkshop::enhance( bag, equipment, hashed_string{}, 0, random, result ) == InventoryCommandResult::Ok );
-                listResult.push_back( result );
+                results.push_back( result );
             }
-            return listResult;
+            return results;
         }
     };
 } // namespace
@@ -135,11 +135,11 @@ SW_TEST_CASE( ItemWorkshopTest, RerolledOptionLinesStayOnThePiece )
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 1 ) == InventoryCommandResult::InvalidCount ); // 붙은 줄이 없다
     DeterministicRandom32 random{ 7u };
     SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 0, random ) == InventoryCommandResult::Ok );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bag.getSlot( relic )._listOption.size() ) );
-    const RolledOption first = bag.getSlot( relic )._listOption[0];
-    SW_EXPECT_FALSE( first._id == bag.getSlot( relic )._listOption[1]._id );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( bag.getSlot( relic )._optionList.size() ) );
+    const RolledOption first = bag.getSlot( relic )._optionList[0];
+    SW_EXPECT_FALSE( first._id == bag.getSlot( relic )._optionList[1]._id );
     SW_REQUIRE_TRUE( ItemWorkshop::reroll( bag, equipment, hashed_string{}, relic, 1, random ) == InventoryCommandResult::Ok );
-    SW_EXPECT_TRUE( bag.getSlot( relic )._listOption[0] == first );
+    SW_EXPECT_TRUE( bag.getSlot( relic )._optionList[0] == first );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, 2 ) == InventoryCommandResult::InvalidCount );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateReroll( bag, equipment, hashed_string{}, relic, -1 ) == InventoryCommandResult::InvalidCount );
 
@@ -258,10 +258,10 @@ SW_TEST_CASE( ItemWorkshopTest, SameSeedRollsSameResults )
 {
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
-    const vector<EnhanceResult> listFirst  = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
-    const vector<EnhanceResult> listSecond = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
-    SW_REQUIRE_EQUAL( size_t( 4 ), listFirst.size() );
-    SW_EXPECT_TRUE( listFirst == listSecond );
+    const vector<EnhanceResult> firstList  = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    const vector<EnhanceResult> seconds = ItemWorkshopTestUtil::rollHalfChances( items, 77u );
+    SW_REQUIRE_EQUAL( size_t( 4 ), firstList.size() );
+    SW_EXPECT_TRUE( firstList == seconds );
 }
 
 /** @brief [ItemWorkshopTest] 어빌리티 칸은 같은 종류만 받고, 찬 칸에 끼우면 있던 것이 가방으로 돌아오며, 빼면 돌려받는다 */
@@ -312,11 +312,11 @@ SW_TEST_CASE( ItemWorkshopTest, DisassembleReturnsSalvageAndSocketed )
     SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "gem" ) ) );
 
     Inventory             bound{ items, 1 };
-    vector<InventorySlot> listDropped;
+    vector<InventorySlot> droppedList;
     SW_REQUIRE_TRUE( bound.addStack( ItemWorkshopTestUtil::makePiece( "sigil" ) ) );
-    SW_EXPECT_TRUE( InventoryCommand::dropItem( bound, 0, 1, listDropped ) == InventoryCommandResult::Refused );
+    SW_EXPECT_TRUE( InventoryCommand::dropItem( bound, 0, 1, droppedList ) == InventoryCommandResult::Refused );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateDisassemble( bound, 0 ) == InventoryCommandResult::NotUsable );
-    SW_EXPECT_TRUE( listDropped.empty() );
+    SW_EXPECT_TRUE( droppedList.empty() );
 }
 
 /** @brief [ItemWorkshopTest] 세트 효과는 조각 수를 채워야 생기고, 함께 못 끼는 조합은 끼기와 불러오기가 거절한다(불러온 것은 가방으로) */
@@ -335,19 +335,19 @@ SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
     SW_REQUIRE_TRUE( sets.load( document.getRoot(), context, XMLSourceText{ "ItemWorkshopTest", document.getSourceText() } ) );
 
     Equipment             equipment{ items, "Head,Feet,MainHand,OffHand", &sets, nullptr };
-    vector<InventorySlot> listRemoved;
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "bow" ), listRemoved ) == EquipResult::Ok );
-    SW_EXPECT_TRUE( equipment.equip( hashed_string( "OffHand" ), ItemWorkshopTestUtil::makePiece( "shield" ), listRemoved ) == EquipResult::Excluded );
+    vector<InventorySlot> removedList;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "bow" ), removedList ) == EquipResult::Ok );
+    SW_EXPECT_TRUE( equipment.equip( hashed_string( "OffHand" ), ItemWorkshopTestUtil::makePiece( "shield" ), removedList ) == EquipResult::Excluded );
 
-    vector<EquipmentWornEffect> listEffect;
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "helm" ), listRemoved ) == EquipResult::Ok );
-    equipment.collectWornEffects( listEffect );
-    SW_EXPECT_TRUE( listEffect.empty() ); // 한 조각
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "boots" ), listRemoved ) == EquipResult::Ok );
-    listEffect.clear();
-    equipment.collectWornEffects( listEffect );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
-    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Oath" ) );
+    vector<EquipmentWornEffect> effects;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "helm" ), removedList ) == EquipResult::Ok );
+    equipment.collectWornEffects( effects );
+    SW_EXPECT_TRUE( effects.empty() ); // 한 조각
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "boots" ), removedList ) == EquipResult::Ok );
+    effects.clear();
+    equipment.collectWornEffects( effects );
+    SW_REQUIRE_EQUAL( size_t( 1 ), effects.size() );
+    SW_EXPECT_TRUE( effects[0]._effectID == hashed_string( "GE_Oath" ) );
 
     const auto makeWorn = []( const utf8* pSlot, const utf8* pItem )
     {
@@ -388,27 +388,27 @@ SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
     SW_REQUIRE_EQUAL( size_t( 1 ), sets.getTagSets().size() );
 
     Equipment                   equipment{ items, "Head,Feet,MainHand", &sets, nullptr };
-    vector<InventorySlot>       listRemoved;
-    vector<EquipmentWornEffect> listEffect;
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "plain_blade" ), listRemoved ) == EquipResult::Ok );
-    equipment.collectWornEffects( listEffect );
-    SW_EXPECT_TRUE( listEffect.empty() ); // 태그 없는 장비는 세지 않는다
+    vector<InventorySlot>       removedList;
+    vector<EquipmentWornEffect> effects;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "MainHand" ), ItemWorkshopTestUtil::makePiece( "plain_blade" ), removedList ) == EquipResult::Ok );
+    equipment.collectWornEffects( effects );
+    SW_EXPECT_TRUE( effects.empty() ); // 태그 없는 장비는 세지 않는다
 
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "ember_helm" ), listRemoved ) == EquipResult::Ok );
-    equipment.collectWornEffects( listEffect );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
-    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );
-    SW_EXPECT_TRUE( listEffect[0]._source == hashed_string( "tag:ItemWorkshopTest.Ember/1" ) );
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), ItemWorkshopTestUtil::makePiece( "ember_helm" ), removedList ) == EquipResult::Ok );
+    equipment.collectWornEffects( effects );
+    SW_REQUIRE_EQUAL( size_t( 1 ), effects.size() );
+    SW_EXPECT_TRUE( effects[0]._effectID == hashed_string( "GE_Spark" ) );
+    SW_EXPECT_TRUE( effects[0]._source == hashed_string( "tag:ItemWorkshopTest.Ember/1" ) );
 
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "ember_boots" ), listRemoved ) == EquipResult::Ok ); // 하위 태그도 센다
-    equipment.collectWornEffects( listEffect );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listEffect.size() ); // 채운 단계가 모두 걸린다
-    SW_EXPECT_TRUE( listEffect[1]._effectID == hashed_string( "GE_Blaze" ) );
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Feet" ), ItemWorkshopTestUtil::makePiece( "ember_boots" ), removedList ) == EquipResult::Ok ); // 하위 태그도 센다
+    equipment.collectWornEffects( effects );
+    SW_REQUIRE_EQUAL( size_t( 2 ), effects.size() ); // 채운 단계가 모두 걸린다
+    SW_EXPECT_TRUE( effects[1]._effectID == hashed_string( "GE_Blaze" ) );
 
-    SW_REQUIRE_TRUE( equipment.unequip( hashed_string( "Head" ), listRemoved ) == EquipResult::Ok );
-    equipment.collectWornEffects( listEffect );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
-    SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );
+    SW_REQUIRE_TRUE( equipment.unequip( hashed_string( "Head" ), removedList ) == EquipResult::Ok );
+    equipment.collectWornEffects( effects );
+    SW_REQUIRE_EQUAL( size_t( 1 ), effects.size() );
+    SW_EXPECT_TRUE( effects[0]._effectID == hashed_string( "GE_Spark" ) );
 }
 
 /** @brief [ItemWorkshopTest] 조합 결과는 재료의 강화 단계와 끼운 것을 잇고, 결과에 칸이 모자라면 남은 것은 가방에 돌려준다 */
@@ -463,9 +463,9 @@ SW_TEST_CASE( ItemWorkshopTest, EvolutionSwapsTheItemAndRevertsIt )
     const hashed_string elite( "cap_elite" );
     const int32         slot = ItemWorkshopTestUtil::findSlot( bag, "cap" );
 
-    vector<hashed_string> listTarget;
-    ItemWorkshop::collectEvolveTargets( bag, equipment, none, slot, listTarget );
-    SW_EXPECT_TRUE( listTarget.empty() ); // 강화 전이고, hood 는 끼운 보석을 받을 칸이 없다
+    vector<hashed_string> targets;
+    ItemWorkshop::collectEvolveTargets( bag, equipment, none, slot, targets );
+    SW_EXPECT_TRUE( targets.empty() ); // 강화 전이고, hood 는 끼운 보석을 받을 칸이 없다
     SW_EXPECT_TRUE( ItemWorkshop::evolve( bag, equipment, none, slot, elite ) == InventoryCommandResult::NotUsable );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateEvolve( bag, equipment, none, slot, hashed_string( "hood" ) ) == InventoryCommandResult::Refused );
 
@@ -478,8 +478,8 @@ SW_TEST_CASE( ItemWorkshopTest, EvolutionSwapsTheItemAndRevertsIt )
     SW_EXPECT_TRUE( bag.getSlot( slot ).getSocketed( 0 )._itemID == hashed_string( "gem" ) );
     SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "shard" ) ) );
 
-    vector<InventorySlot> listRemoved;
-    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), bag.takeFromSlot( slot, 1 ), listRemoved ) == EquipResult::Ok );
+    vector<InventorySlot> removedList;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), bag.takeFromSlot( slot, 1 ), removedList ) == EquipResult::Ok );
     SW_REQUIRE_TRUE( ItemWorkshop::devolve( bag, equipment, hashed_string( "Head" ), InventoryCommand::kNoSlot ) == InventoryCommandResult::Ok );
     const InventorySlot* const pWorn = equipment.findEquipped( hashed_string( "Head" ) );
     SW_REQUIRE_NOT_NULL( pWorn );
@@ -642,8 +642,8 @@ SW_TEST_CASE( ItemWorkshopTest, StateRefusesQualityOnAnEmptySocket )
     const auto writeWithEmptySocketQuality = [&items]( int32 quality )
     {
         InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
-        piece._listSocketed.push_back( SocketedItem{ hashed_string{}, quality } ); // 0 번 칸: 비었다
-        piece._listSocketed.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
+        piece._socketedList.push_back( SocketedItem{ hashed_string{}, quality } ); // 0 번 칸: 비었다
+        piece._socketedList.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
         Inventory original{ items, 1 };
         (void)original.addStack( piece ); // 개체 상태가 있는 조각은 빈 칸에 그대로 놓인다
         Archive written;

@@ -191,11 +191,11 @@ namespace sw
         /** @brief 산 승무원의 손전등을 켜고 끕니다(손전등이 있는지는 게임이 판단합니다). */
         void toggleLight( int32 player );
         /**
-         * @brief @p speaker 가 @p listThreatArea 의 위협을 말로 알립니다. 들은 사람은 가장 가까운 위협의 자리를 `warnTime` 동안 기억합니다.
+         * @brief @p speaker 가 @p threatAreas 의 위협을 말로 알립니다. 들은 사람은 가장 가까운 위협의 자리를 `warnTime` 동안 기억합니다.
          * @details 무전기(@p bRadio)가 있으면 거리와 상관없이, 없으면 `voiceRange` 안의 산 사람만 듣습니다.
          * @return 들은 사람 수입니다.
          */
-        int32 warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio );
+        int32 warnCrew( int32 speaker, const vector<hashed_string>& threatAreas, bool bRadio );
         /** @brief @p player 가 기억하는 경고의 위협 자리까지 칸 수입니다(0 은 같은 칸). 내려 있지 않거나 죽었거나 경고가 없으면 없음입니다. */
         optional<int32> computeWarningSteps( int32 player ) const;
         /** @brief @p viewer 의 화면이 보이는 승무원입니다. 죽었으면 @p selected(죽었으면 다음 산 사람, 관전), 우주선에 있으면 고른 산 사람(지도 · 카메라 안내), 아니면 자신입니다. */
@@ -209,7 +209,7 @@ namespace sw
         int32 computeSellValue() const;
         /** @brief 터미널 상점에서 삽니다(우주선 창고로 들어갑니다). */
         ShopResult buyFromTerminal( const hashed_string& itemID, int32 count );
-        void       pollEvents( vector<ScavengerEvent>& outListEvent );
+        void       pollEvents( vector<ScavengerEvent>& outEvents );
 
         /**
          * @brief 사람(체력, 든 것, 위치, 시신), 우주선 고철, 할당량, 시설, 위협 감독 둘, 상점 시세, 난수, 위성 id, 시드, 내린 시간, 단계, 해 질 녘 알림을 씁니다.
@@ -227,10 +227,10 @@ namespace sw
         const ScavengerFacility&  getFacility() const { return _facility; }
         /** @brief 터미널 상점(값 · 재고 · 살 수 있는지)입니다. 가게 id 는 카탈로그의 `getTerminalShopID` 입니다. */
         const ShopManager&            getShop() const { return _shop; }
-        const vector<ScavengerScrap>& getShipScrap() const { return _listShipScrap; }
+        const vector<ScavengerScrap>& getShipScrap() const { return _shipScraps; }
         int32                         computeShipValue() const;
         const ScavengerCrewMember*    findCrewMember( int32 player ) const;
-        int32                         getCrewCount() const { return static_cast<int32>( _listCrew.size() ); }
+        int32                         getCrewCount() const { return static_cast<int32>( _crews.size() ); }
         int32                         countAlive() const;
         /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
         int32 getDayIndex() const;
@@ -259,9 +259,9 @@ namespace sw
 
     private:
         PROPERTY( CustomState )
-        vector<ScavengerCrewMember> _listCrew;
+        vector<ScavengerCrewMember> _crews;
         PROPERTY( RuntimeState )
-        vector<ScavengerScrap> _listShipScrap{};
+        vector<ScavengerScrap> _shipScraps{};
         PROPERTY( Transient )
         NotificationBuffer<ScavengerEvent> _eventBuffer;
         const ScavengerCatalog*            _pCatalog;        ///< 빌린 카탈로그(생성 때 정해져 늘 있다 — 아래 빌림도 같다)

@@ -38,7 +38,7 @@ namespace sw
 
         uint64            _key{ 0 };
         uint64            _outputHash{ 0 };
-        vector<CookInput> _listInput;
+        vector<CookInput> _inputs;
 
         /** @brief 출력 해시를 이미 구했을 때의 기록 만들기입니다(`CookCache` 가 시간을 재며 한 번만 해시한다 — 바이트를 다시 훑지 않는다). */
         static CookRecord make( const CookJob& job, uint64 outputHash );
@@ -123,7 +123,7 @@ namespace sw
         static constexpr ConfigFileID<DerivedDataSettings> kConfigFile{ kDevConfigFile, DevConfigSection::kDerivedData };
 
         PROPERTY( Required )
-        vector<DerivedDataLayerSettings> _listLayer; ///< 앞이 먼저(로컬 · 공유)
+        vector<DerivedDataLayerSettings> _layers; ///< 앞이 먼저(로컬 · 공유)
 
         /** @brief 층이 하나 이상이고 층마다 자리가 하나인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
@@ -158,7 +158,7 @@ namespace sw
     public:
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
         static constexpr string_view kEntryHeader{ "SWDDC 0" };
-        DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheConstructKey& );
+        DerivedDataCache( vector<DerivedDataLayer> layers, const DerivedDataCacheConstructKey& );
         /**
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `ProcessRoots::_cache` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
@@ -189,13 +189,13 @@ namespace sw
         [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
         /** @brief 층 @p layerIndex 의 키 파일 경로입니다. */
         [[nodiscard]] AbsolutePath      makePath( size_t layerIndex, uint64 key ) const;
-        const vector<DerivedDataLayer>& getLayers() const { return _listLayer; }
+        const vector<DerivedDataLayer>& getLayers() const { return _layers; }
 
     private:
         /** @brief 층 @p layerIndex 의 기록 파일 경로입니다(항목 옆 `<키>.cookrec`). */
         [[nodiscard]] AbsolutePath makeRecordPath( size_t layerIndex, uint64 actionKey ) const;
 
     private:
-        vector<DerivedDataLayer> _listLayer;
+        vector<DerivedDataLayer> _layers;
     };
 } // namespace sw

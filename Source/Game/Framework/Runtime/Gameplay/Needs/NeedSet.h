@@ -35,7 +35,7 @@ namespace sw
     /** @brief 이번 걸음의 환경 값 목록입니다. 없는 이름은 0 입니다. */
     struct SW_GAME_API NeedEnvironment
     {
-        vector<NeedInput> _listInput;
+        vector<NeedInput> _inputs;
 
         void    set( const hashed_string& name, float32 value );
         float32 get( const hashed_string& name ) const;
@@ -74,7 +74,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( RuntimeState )
-        vector<NeedValue> _listValue; ///< 표에 적은 순서
+        vector<NeedValue> _valueList; ///< 표에 적은 순서
 
         SW_DECLARE_STATE_IO();
 

@@ -16,10 +16,10 @@ namespace sw
 namespace sw::test
 {
     FakePlatformLoginProvider::FakePlatformLoginProvider( string_view name )
-        : _listPending{}
+        : _pendingList{}
         , _verificationBuffer{}
-        , _listPendingRevocation{}
-        , _listRevokedSecret{}
+        , _pendingRevocations{}
+        , _revokedSecrets{}
         , _name{ name }
         , _linkSecret{}
         , _verificationIDAllocator{}
@@ -44,7 +44,7 @@ namespace sw::test
     uint64 FakePlatformLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
         (void)now;
-        PendingTicket&    pending = _listPending.emplace_back();
+        PendingTicket&    pending = _pendingList.emplace_back();
         const string_view text    = ticketBytes.revealText();
         pending._text             = string( text.substr( 0, text.find( '|' ) ) ); // nonce 는 로그인 서비스가 이미 소비했다
         pending._verificationID   = _verificationIDAllocator.allocate();
@@ -52,16 +52,16 @@ namespace sw::test
         return pending._verificationID;
     }
 
-    int32 FakePlatformLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outListVerification )
+    int32 FakePlatformLoginProvider::pollVerifications( vector<PlatformLoginVerification>& outVerifications )
     {
-        return static_cast<int32>( _verificationBuffer.takeAll( outListVerification ) );
+        return static_cast<int32>( _verificationBuffer.takeAll( outVerifications ) );
     }
 
     void FakePlatformLoginProvider::update( UnixMilliseconds now )
     {
         (void)now;
         const string_view prefix{ FakePlatformLoginProviderInternal::kSubjectPrefix };
-        for ( const PendingTicket& pending : _listPending )
+        for ( const PendingTicket& pending : _pendingList )
         {
             _verificationBuffer.push( PlatformLoginVerification{} );
             PlatformLoginVerification& verification = _verificationBuffer.getLast();
@@ -87,30 +87,30 @@ namespace sw::test
             else if ( _bRevocationEnabled == SW_TRUE )
                 verification._linkSecret = SecretText( _linkSecret );
         }
-        _listPending.clear();
+        _pendingList.clear();
     }
 
     uint64 FakePlatformLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds now )
     {
         (void)now;
-        PendingRevocation& pending = _listPendingRevocation.emplace_back();
+        PendingRevocation& pending = _pendingRevocations.emplace_back();
         pending._secret            = string( linkSecret );
         pending._revocationID      = _revocationIDAllocator.allocate();
         return pending._revocationID;
     }
 
-    int32 FakePlatformLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outListRevocation )
+    int32 FakePlatformLoginProvider::pollRevocations( vector<PlatformLoginRevocation>& outRevocations )
     {
-        const int32 count = static_cast<int32>( _listPendingRevocation.size() );
-        for ( const PendingRevocation& pending : _listPendingRevocation )
+        const int32 count = static_cast<int32>( _pendingRevocations.size() );
+        for ( const PendingRevocation& pending : _pendingRevocations )
         {
-            PlatformLoginRevocation& done = outListRevocation.emplace_back();
+            PlatformLoginRevocation& done = outRevocations.emplace_back();
             done._revocationID            = pending._revocationID;
             done._bUnavailable            = _bRevocationUnavailable;
             if ( _bRevocationUnavailable == SW_FALSE )
-                _listRevokedSecret.push_back( pending._secret );
+                _revokedSecrets.push_back( pending._secret );
         }
-        _listPendingRevocation.clear();
+        _pendingRevocations.clear();
         return count;
     }
 } // namespace sw::test

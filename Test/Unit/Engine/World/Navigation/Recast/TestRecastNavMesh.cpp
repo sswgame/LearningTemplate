@@ -25,8 +25,8 @@ namespace
         static NavMeshSettings makeSettings( NavAgentTypeDef& outAgentType, NavObstacleMode obstacleMode )
         {
             NavMeshSettings settings                 = test::NavTestSettings::makeSingleAgent();
-            settings._listAgentType[0]._obstacleMode = obstacleMode;
-            outAgentType                             = settings._listAgentType[0];
+            settings._agentTypes[0]._obstacleMode = obstacleMode;
+            outAgentType                             = settings._agentTypes[0];
             return settings;
         }
 
@@ -83,13 +83,13 @@ namespace
                 NavMeshGeometry       geometry;
                 const bool            bBaked = _pNavMesh != nullptr && geometry.addBox( float3{ 3.0f, 0.5f, 3.0f }, float4x4::makeTranslation( float3{ 3.0f, 0.0f, 3.0f } ), 0 ) &&
                                                _pNavMesh->initialize( agentType, settings, NavMeshAsset::computeBakeBounds( geometry ) ) && NavMeshAsset::bakeAllTiles( *_pNavMesh, geometry );
-                vector<NavTileData>   listTile;
+                vector<NavTileData>   tiles;
                 if ( bBaked )
-                    _pNavMesh->collectTiles( listTile );
-                SW_EXPECT_TRUE( listTile.empty() == false );
-                if ( listTile.empty() )
+                    _pNavMesh->collectTiles( tiles );
+                SW_EXPECT_TRUE( tiles.empty() == false );
+                if ( tiles.empty() )
                     return;
-                _tile         = listTile[0];
+                _tile         = tiles[0];
                 _polygonCount = _pNavMesh->getPolygonCount();
             }
         };
@@ -146,14 +146,14 @@ SW_TEST_CASE( RecastNavMeshTest, RejectedTileKeepsTheOldTile )
     SW_EXPECT_LOG( "RecastNavMesh.TileBytesMalformed" );
     SW_EXPECT_LOG( "RecastTileCache.NavTileBytesNot" );
     // 다시 베이크 타일은 `dtMeshHeader` 의 표(첫 4 바이트)를, 층 묶음은 첫 층의 표(묶음 머리 표 · 판 · 층 수 · 층 크기 뒤 16 바이트째)를 깬다.
-    const NavObstacleMode arrMode[2]        = { NavObstacleMode::RebakeTiles, NavObstacleMode::TileCache };
-    const size_t          arrMagicOffset[2] = { 0, Util::kFirstLayerOffset };
+    const NavObstacleMode modes[2]        = { NavObstacleMode::RebakeTiles, NavObstacleMode::TileCache };
+    const size_t          magicOffsets[2] = { 0, Util::kFirstLayerOffset };
     for ( size_t caseIndex = 0; caseIndex < 2; ++caseIndex )
     {
-        Util::BakedFloor floor{ arrMode[caseIndex] };
+        Util::BakedFloor floor{ modes[caseIndex] };
         SW_REQUIRE_TRUE( floor._polygonCount > 0u );
         NavTileData      broken      = floor._tile;
-        const size_t     magicOffset = arrMagicOffset[caseIndex];
+        const size_t     magicOffset = magicOffsets[caseIndex];
         SW_REQUIRE_TRUE( broken._bytes.size() > magicOffset );
         broken._bytes[magicOffset] = static_cast<uint8>( broken._bytes[magicOffset] ^ 0xFFu );
         SW_EXPECT_FALSE( floor._pNavMesh->replaceTile( broken ) );

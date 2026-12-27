@@ -1,11 +1,11 @@
 <Prefab formatVersion="0" name="SeaCaptain">
 	<!-- 항해 갑판의 선장(플레이어) — UBC 몸 · 걷기 블렌드 · 발 디딤 IK(ubc_feet). 자리와 속도(Speed)는 SeaVoyageViewComponent 가 갑판 좌표에서 넣는다. -->
 	<GameObject _schemaVersion="0" _name="SeaCaptain" _bActive="true">
-		<_listComponent>
+		<_components>
 			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _playRate="1" _blend="0.2" _syncGroup="" _syncWeight="1" _bExtractRootMotion="false" _bPlayOnBegin="true" />
 			<PoseModifierComponent _localID="8397761042515027675" _componentName="PoseModifierComponent" _bActive="true" _rigPath="guid:b7e4a1c95d0248f3a6c1e9027d4f8b3a" _socketSetPath="" _physicsAssetPath="" _bRigEnabled="true" />
 			<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="SeaCaptain" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

@@ -26,32 +26,32 @@ namespace sw
         }
     }
 
-    void LatticeDeform::populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outListPoint )
+    void LatticeDeform::populateIdentity( int32 countX, int32 countY, int32 countZ, vector<float3>& outPoints )
     {
-        outListPoint.clear();
-        outListPoint.reserve( static_cast<size_t>( countX ) * countY * countZ );
+        outPoints.clear();
+        outPoints.reserve( static_cast<size_t>( countX ) * countY * countZ );
         for ( int32 indexZ = 0; indexZ < countZ; ++indexZ )
         {
             for ( int32 indexY = 0; indexY < countY; ++indexY )
             {
                 for ( int32 indexX = 0; indexX < countX; ++indexX )
                 {
-                    outListPoint.push_back( float3{ static_cast<float32>( indexX ) / static_cast<float32>( countX - 1 ),
-                                                    static_cast<float32>( indexY ) / static_cast<float32>( countY - 1 ),
-                                                    static_cast<float32>( indexZ ) / static_cast<float32>( countZ - 1 ) } );
+                    outPoints.push_back( float3{ static_cast<float32>( indexX ) / static_cast<float32>( countX - 1 ),
+                                                 static_cast<float32>( indexY ) / static_cast<float32>( countY - 1 ),
+                                                 static_cast<float32>( indexZ ) / static_cast<float32>( countZ - 1 ) } );
                 }
             }
         }
     }
 
-    float3 LatticeDeform::evaluate( const float3& normalizedPoint, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint )
+    float3 LatticeDeform::evaluate( const float3& normalizedPoint, int32 countX, int32 countY, int32 countZ, const vector<float3>& points )
     {
-        float32 arrWeightX[kMaxResolution]{};
-        float32 arrWeightY[kMaxResolution]{};
-        float32 arrWeightZ[kMaxResolution]{};
-        computeBernstein( countX - 1, normalizedPoint._x, arrWeightX );
-        computeBernstein( countY - 1, normalizedPoint._y, arrWeightY );
-        computeBernstein( countZ - 1, normalizedPoint._z, arrWeightZ );
+        float32 weightXs[kMaxResolution]{};
+        float32 weightYs[kMaxResolution]{};
+        float32 weightZs[kMaxResolution]{};
+        computeBernstein( countX - 1, normalizedPoint._x, weightXs );
+        computeBernstein( countY - 1, normalizedPoint._y, weightYs );
+        computeBernstein( countZ - 1, normalizedPoint._z, weightZs );
 
         float3 result{ 0.0f, 0.0f, 0.0f };
         size_t pointIndex = 0;
@@ -59,37 +59,37 @@ namespace sw
         {
             for ( int32 indexY = 0; indexY < countY; ++indexY )
             {
-                const float32 weightYZ = arrWeightY[indexY] * arrWeightZ[indexZ];
+                const float32 weightYZ = weightYs[indexY] * weightZs[indexZ];
                 for ( int32 indexX = 0; indexX < countX; ++indexX, ++pointIndex )
                 {
-                    result += listPoint[pointIndex] * ( arrWeightX[indexX] * weightYZ );
+                    result += points[pointIndex] * ( weightXs[indexX] * weightYZ );
                 }
             }
         }
         return result;
     }
 
-    float3 LatticeDeform::deformPoint( const float3& position, const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint )
+    float3 LatticeDeform::deformPoint( const float3& position, const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points )
     {
         using shadermath::MeshModifierMath;
         const float3 size = box.getSize();
         const float3 normalized{ MeshModifierMath::computeLatticeFraction( position._x, box._min._x, size._x, size._x > MathUtil::kEpsilon ),
                                  MeshModifierMath::computeLatticeFraction( position._y, box._min._y, size._y, size._y > MathUtil::kEpsilon ),
                                  MeshModifierMath::computeLatticeFraction( position._z, box._min._z, size._z, size._z > MathUtil::kEpsilon ) };
-        const float3 moved = evaluate( normalized, countX, countY, countZ, listPoint );
+        const float3 moved = evaluate( normalized, countX, countY, countZ, points );
         return float3{ MeshModifierMath::computeLatticeCoordinate( moved._x, box._min._x, size._x, position._x ),
                        MeshModifierMath::computeLatticeCoordinate( moved._y, box._min._y, size._y, position._y ),
                        MeshModifierMath::computeLatticeCoordinate( moved._z, box._min._z, size._z, position._z ) };
     }
 
-    void LatticeDeform::packInputs( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListValue )
+    void LatticeDeform::packInputs( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points, vector<float4>& outValues )
     {
-        outListValue.push_back( float4{ static_cast<float32>( countX ), static_cast<float32>( countY ), static_cast<float32>( countZ ), 1.0f } );
-        outListValue.push_back( float4{ box._min._x, box._min._y, box._min._z, 0.0f } );
-        outListValue.push_back( float4{ box._max._x, box._max._y, box._max._z, 0.0f } );
-        for ( const float3& point : listPoint )
+        outValues.push_back( float4{ static_cast<float32>( countX ), static_cast<float32>( countY ), static_cast<float32>( countZ ), 1.0f } );
+        outValues.push_back( float4{ box._min._x, box._min._y, box._min._z, 0.0f } );
+        outValues.push_back( float4{ box._max._x, box._max._y, box._max._z, 0.0f } );
+        for ( const float3& point : points )
         {
-            outListValue.push_back( float4{ point._x, point._y, point._z, 0.0f } );
+            outValues.push_back( float4{ point._x, point._y, point._z, 0.0f } );
         }
     }
 } // namespace sw

@@ -20,15 +20,15 @@ namespace sw
 {
     namespace
     {
-        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outbHasCommander )
+        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& bOutHasCommander )
         {
-            outbHasCommander = false;
+            bOutHasCommander = false;
             bool bLost       = false;
             for ( const SRPGUnit& unit : field.getUnits() )
             {
                 if ( unit._team != team || unit._bCommander == SW_FALSE )
                     continue;
-                outbHasCommander = true;
+                bOutHasCommander = true;
                 bLost            = bLost || unit._bAlive == SW_FALSE;
             }
             return bLost;
@@ -68,7 +68,7 @@ namespace sw
                 {
                     if ( unit._team != kPlayerTeam || unit._bAlive == SW_FALSE )
                         continue;
-                    if ( VectorUtil::contains( rule._listGoalCell, unit._cell ) )
+                    if ( VectorUtil::contains( rule._goalCells, unit._cell ) )
                         return MatchResult::Win;
                 }
                 return MatchResult::Ongoing;
@@ -103,7 +103,7 @@ namespace sw
         if ( _runMap.generate( settings, seed ) == false )
             return false;
         _seed = seed;
-        _listRoster.clear();
+        _rosters.clear();
         _funds          = 0;
         _challengeCount = 0;
         _captureCount   = 0;
@@ -123,8 +123,8 @@ namespace sw
         entry._bCommander = bCommander ? SW_TRUE : SW_FALSE;
         entry._pilotLevel.setLevel( catalog.getPilotCurve(), pilotLevel );
         entry._unitLevel.setLevel( catalog.getUnitCurve(), 1 );
-        _listRoster.push_back( entry );
-        return static_cast<int32>( _listRoster.size() ) - 1;
+        _rosters.push_back( entry );
+        return static_cast<int32>( _rosters.size() ) - 1;
     }
 
     bool SRPGCampaign::startMission( int32 nodeIndex )
@@ -136,16 +136,16 @@ namespace sw
         return true;
     }
 
-    int32 SRPGCampaign::deployRoster( SRPGBattlefield& field, const vector<int2>& listCell ) const
+    int32 SRPGCampaign::deployRoster( SRPGBattlefield& field, const vector<int2>& cells ) const
     {
         int32  placedCount = 0;
         size_t cellIndex   = 0;
-        for ( size_t rosterIndex = 0; rosterIndex < _listRoster.size() && cellIndex < listCell.size(); ++rosterIndex )
+        for ( size_t rosterIndex = 0; rosterIndex < _rosters.size() && cellIndex < cells.size(); ++rosterIndex )
         {
-            const SRPGRosterEntry& entry = _listRoster[rosterIndex];
+            const SRPGRosterEntry& entry = _rosters[rosterIndex];
             if ( entry._bLost == SW_TRUE )
                 continue;
-            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, kPlayerTeam, listCell[cellIndex], entry._pilotLevel.getLevel() );
+            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, kPlayerTeam, cells[cellIndex], entry._pilotLevel.getLevel() );
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
@@ -163,7 +163,7 @@ namespace sw
 
     void SRPGCampaign::collectWinRewards( const SRPGBattlefield& field, const SRPGMissionRule& rule )
     {
-        for ( const SRPGChallenge& challenge : rule._listChallenge )
+        for ( const SRPGChallenge& challenge : rule._challenges )
         {
             if ( challenge.isMet( field ) == false )
                 continue;
@@ -182,7 +182,7 @@ namespace sw
             entry._pilotID    = unit._pPilot->_id;
             entry._pilotLevel = unit._pilotLevel;
             entry._unitLevel  = unit._unitLevel;
-            _listRoster.push_back( entry );
+            _rosters.push_back( entry );
             ++_captureCount;
         }
     }
@@ -197,12 +197,12 @@ namespace sw
         // 판 시드와 뽑은 횟수로만 굴린다. 전장의 난수 수열을 쓰면 뽑기 한 번이 그 뒤 전투의 명중을 바꾼다.
         DeterministicRandom32 random;
         random.setSeed( DeterministicRandom32::deriveSeed( _seed, RandomMix::mix32( ( static_cast<uint32>( _drawCount ) + 1 ) * RandomMix::kCoordMultiplierY ) ) );
-        const vector<SRPGUnitDef>& listUnit = catalog.getUnits();
-        const optional<int32>      pick     = random.pickWeightedIndex( listUnit, []( const SRPGUnitDef& def )
+        const vector<SRPGUnitDef>& units = catalog.getUnits();
+        const optional<int32>      pick  = random.pickWeightedIndex( units, []( const SRPGUnitDef& def )
         { return def._drawWeight; } );
         if ( pick.has_value() == false )
             return unexpected( Error{ ErrorType::NotFound, "no unit of the catalog has a draw weight" } );
-        const hashed_string   unitID = listUnit[static_cast<size_t>( *pick )]._id;
+        const hashed_string   unitID = units[static_cast<size_t>( *pick )]._id;
         const expected<int32> entry  = addRosterEntry( catalog, unitID, pilotID );
         if ( entry.has_value() == false )
             return unexpected( entry.error() );
@@ -217,9 +217,9 @@ namespace sw
             return;
         for ( const SRPGUnit& unit : field.getUnits() )
         {
-            if ( unit._rosterIndex < 0 || unit._rosterIndex >= static_cast<int32>( _listRoster.size() ) )
+            if ( unit._rosterIndex < 0 || unit._rosterIndex >= static_cast<int32>( _rosters.size() ) )
                 continue;
-            SRPGRosterEntry& entry = _listRoster[static_cast<size_t>( unit._rosterIndex )];
+            SRPGRosterEntry& entry = _rosters[static_cast<size_t>( unit._rosterIndex )];
             entry._pilotLevel      = unit._pilotLevel;
             entry._unitLevel       = unit._unitLevel;
             entry._unitID          = unit._pDef->_id; // 작전 중에 개발했으면 새 기체로 갱신한다
@@ -228,7 +228,7 @@ namespace sw
         }
         if ( result == MatchResult::Win )
             collectWinRewards( field, rule );
-        const bool bAnyLeft = VectorUtil::containsBy<&SRPGRosterEntry::_bLost>( _listRoster, SW_FALSE );
+        const bool bAnyLeft = VectorUtil::containsBy<&SRPGRosterEntry::_bLost>( _rosters, SW_FALSE );
         _bInMission         = SW_FALSE;
         if ( result == MatchResult::Lose || bAnyLeft == false )
             _result = MatchResult::Lose;
@@ -257,7 +257,7 @@ namespace sw
         if ( io.validate( bResultValid ) == false )
             return;
         // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사(xp ≤ 총 xp)를 여기서 한다
-        for ( const SRPGRosterEntry& entry : _listRoster )
+        for ( const SRPGRosterEntry& entry : _rosters )
         {
             io.validate( entry._pilotLevel.getXP() <= entry._pilotLevel.getTotalXP() && entry._unitLevel.getXP() <= entry._unitLevel.getTotalXP() );
         }

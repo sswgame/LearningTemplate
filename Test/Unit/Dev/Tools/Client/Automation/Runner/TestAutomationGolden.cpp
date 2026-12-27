@@ -43,9 +43,9 @@ SW_TEST_CASE( AutomationGoldenTest, WideShallowPassesNarrowDeepFails )
     const AutomationImage golden = test::AutomationTestImage::makeFilled( 160, 60, 100 );
 
     AutomationImage shallow = golden;
-    for ( size_t byteIndex = 0; byteIndex < shallow._listRGB.size(); ++byteIndex )
+    for ( size_t byteIndex = 0; byteIndex < shallow._rgbs.size(); ++byteIndex )
     {
-        shallow._listRGB[byteIndex] = static_cast<uint8>( byteIndex % 3u == 0u ? 101 : 100 ); // 모든 화소가 빨강 1 차이 — 전부 다르지만 "다른 화소" 문턱 아래
+        shallow._rgbs[byteIndex] = static_cast<uint8>( byteIndex % 3u == 0u ? 101 : 100 ); // 모든 화소가 빨강 1 차이 — 전부 다르지만 "다른 화소" 문턱 아래
     }
     SW_EXPECT_TRUE( Util::compareAgainstGolden( shallow, golden ) == GoldenResult::Pass );
 
@@ -54,7 +54,7 @@ SW_TEST_CASE( AutomationGoldenTest, WideShallowPassesNarrowDeepFails )
     {
         for ( uint32 x = 20; x < 25; ++x )
         {
-            uint8* pPixel = &blob._listRGB[( static_cast<size_t>( y ) * blob._width + x ) * 3u];
+            uint8* pPixel = &blob._rgbs[( static_cast<size_t>( y ) * blob._width + x ) * 3u];
             pPixel[0]     = 255;
             pPixel[1]     = 0;
             pPixel[2]     = 255;

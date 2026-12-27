@@ -4,26 +4,26 @@
   움직이는 회오리는 이 프로필을 건 볼륨 오브젝트에 경로 이동(InterpToMovementComponent)을 단다 — 볼륨 · 이펙트 힘장이 함께 따라간다.
 -->
 <ZoneProfile>
-	<_listModule>
+	<_modules>
 		<ZoneBehaviorDef _name="swirl" _type="PhysicsField">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="direction" _value="Swirl" />
 				<ZoneParamDef _name="strength" _value="6 + 6 * zoneDepth01" />
 				<ZoneParamDef _name="drag" _value="0.4" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="suck" _type="PhysicsField">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="direction" _value="ToCenter" />
 				<ZoneParamDef _name="strength" _value="9" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
 		<ZoneBehaviorDef _name="lift" _type="PhysicsField">
-			<_listParam>
+			<_paramList>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="0,1,0" />
 				<ZoneParamDef _name="strength" _value="6 + 10 * zoneDepth01" />
-			</_listParam>
+			</_paramList>
 		</ZoneBehaviorDef>
-	</_listModule>
+	</_modules>
 </ZoneProfile>

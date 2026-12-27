@@ -76,7 +76,7 @@ namespace sw
         LockedMulticastDelegateImpl()
             : SubscriptionSource{}
             , _mutex{}
-            , _listListener{}
+            , _listeners{}
             , _idAllocator{}
             , _pSnapshot{}
             , _bBound{ SW_FALSE }
@@ -101,7 +101,7 @@ namespace sw
             ScopedLock<mutex>    lock{ _mutex };
             const uint64         id = _idAllocator.allocate();
             pListener->_id          = id;
-            _listListener.push_back( std::move( pListener ) );
+            _listeners.push_back( std::move( pListener ) );
             _pSnapshot.reset();
             _bBound.store( true, std::memory_order_release );
             return issueSubscription( id );
@@ -116,10 +116,10 @@ namespace sw
             shared_ptr<ListenerList> pSnapshot;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _listListener.empty() )
+                if ( _listeners.empty() )
                     return;
                 if ( _pSnapshot == nullptr ) // 목록이 바뀐 뒤 첫 방송만 사본을 짓는다
-                    _pSnapshot = sw::make_shared<ListenerList>( _listListener );
+                    _pSnapshot = sw::make_shared<ListenerList>( _listeners );
                 pSnapshot = _pSnapshot;
             }
             const ScopedBroadcast scope{ *this };
@@ -145,13 +145,13 @@ namespace sw
          */
         void removeAll()
         {
-            ListenerList listRemoved;
+            ListenerList removedList;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _listListener.empty() )
+                if ( _listeners.empty() )
                     return;
-                listRemoved = _listListener;
-                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                removedList = _listeners;
+                for ( const shared_ptr<Listener>& pListener : removedList )
                 {
                     pListener->_bReleased.store( true, std::memory_order_seq_cst );
                 }
@@ -159,28 +159,28 @@ namespace sw
             }
             if ( isInBroadcastOnThisThread() == false ) // `releaseSubscription` 과 같은 까닭
             {
-                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                for ( const shared_ptr<Listener>& pListener : removedList )
                 {
                     waitForCalls( *pListener );
                 }
             }
-            const uint64      lastRemovedID = listRemoved.back()->_id; // 번호는 늘기만 한다. 기다리는 사이 더해진 것은 이보다 크다
+            const uint64      lastRemovedID = removedList.back()->_id; // 번호는 늘기만 한다. 기다리는 사이 더해진 것은 이보다 크다
             ScopedLock<mutex> lock{ _mutex };
-            (void)VectorUtil::removeIf( _listListener, [lastRemovedID]( const shared_ptr<Listener>& pListener )
+            (void)VectorUtil::removeIf( _listeners, [lastRemovedID]( const shared_ptr<Listener>& pListener )
             { return pListener->_id <= lastRemovedID; } );
-            if ( _listListener.empty() )
+            if ( _listeners.empty() )
             {
                 detachAllSubscriptions();
             }
             else
             {
-                for ( const shared_ptr<Listener>& pListener : listRemoved )
+                for ( const shared_ptr<Listener>& pListener : removedList )
                 {
                     detachSubscription( pListener->_id );
                 }
             }
             _pSnapshot.reset();
-            _bBound.store( _listListener.empty() == false, std::memory_order_release );
+            _bBound.store( _listeners.empty() == false, std::memory_order_release );
         }
 
     protected:
@@ -190,11 +190,11 @@ namespace sw
             optional<shared_ptr<Listener>> removed;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                removed = VectorUtil::extractBy<&Listener::_id>( _listListener, id );
+                removed = VectorUtil::extractBy<&Listener::_id>( _listeners, id );
                 if ( removed.has_value() == false )
                     return; // `removeAll` 이 부르는 방송을 기다린 뒤 비웠다
                 _pSnapshot.reset();
-                _bBound.store( _listListener.empty() == false, std::memory_order_release );
+                _bBound.store( _listeners.empty() == false, std::memory_order_release );
             }
             Listener& listener = **removed;
             listener._bReleased.store( true, std::memory_order_seq_cst );
@@ -228,7 +228,7 @@ namespace sw
 
     private:
         mutable mutex                       _mutex;                  ///< 목록 · 사본을 지키는 잎 잠금(남의 코드를 부르는 동안 쥐지 않는다)
-        ListenerList _listListener          SW_GUARDED_BY( _mutex ); ///< 등록 순서의 리스너
+        ListenerList _listeners             SW_GUARDED_BY( _mutex ); ///< 등록 순서의 리스너
         IDAllocator<uint64> _idAllocator    SW_GUARDED_BY( _mutex ); ///< 구독 번호
         shared_ptr<ListenerList> _pSnapshot SW_GUARDED_BY( _mutex ); ///< 방송이 잡는 사본(만든 뒤 고치지 않는다). 목록이 바뀌면 비우고 다음 방송이 다시 짓는다
         atomic<bool>                        _bBound;                 ///< `isBound` — 잠금 없이 읽는다

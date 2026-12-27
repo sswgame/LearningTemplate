@@ -27,8 +27,8 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorGameObjectCommands
     {
-        /** @brief 대상의 선택 스냅숏(없으면 메인 선택)을 메인 씬 오브젝트로 @p outListObject 에 담습니다. 사라진 id 는 건너뜁니다. */
-        static void collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject );
+        /** @brief 대상의 선택 스냅숏(없으면 메인 선택)을 메인 씬 오브젝트로 @p outObjects 에 담습니다. 사라진 id 는 건너뜁니다. */
+        static void collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outObjects );
         /** @brief 누른 항목(없으면 주 선택)의 오브젝트입니다. 없으면 nullptr 입니다. */
         static GameObject* findTargetObject( const EditorCommandTarget& target );
         /** @brief 계층 창이 보이지 않는 에디터 카메라 오브젝트입니다. 형제 번호를 다시 매길 때 뺀다. 없으면 nullptr 입니다. */

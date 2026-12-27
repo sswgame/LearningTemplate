@@ -70,7 +70,7 @@ namespace sw
         const MetroidvaniaPickupDef* collectPickup( const hashed_string& pickupID );
         bool                         isCollected( const hashed_string& pickupID ) const;
         /** @brief 지도에 찍을 아이템을 카탈로그 순서로 반환합니다. 그려진 방에 있고, 아직 방문하지 않은 방이며, 아직 줍지 않은 것이어야 합니다. */
-        void collectItemMarkers( vector<const MetroidvaniaPickupDef*>& outListPickup ) const;
+        void collectItemMarkers( vector<const MetroidvaniaPickupDef*>& outPickups ) const;
 
         /** @brief 지점을 엽니다. 그 방을 방문한 적이 있어야 하며, 새로 열었으면 true 를 반환합니다. */
         bool activateSite( const hashed_string& siteID );
@@ -95,12 +95,12 @@ namespace sw
         const MetroidvaniaCatalog* _pCatalog;
         AreaGraph*                 _pGraph;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listRegionMap{}; ///< 산 지역 지도
+        vector<hashed_string> _regionMaps{}; ///< 산 지역 지도
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listSite{}; ///< 연 지점
+        vector<hashed_string> _sites{}; ///< 연 지점
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPickup{}; ///< 주운 것
+        vector<hashed_string> _pickups{}; ///< 주운 것
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listMapArea{}; ///< 지도에 적은 방(규칙 `mapVisitedOnRest`)
+        vector<hashed_string> _mapAreas{}; ///< 지도에 적은 방(규칙 `mapVisitedOnRest`)
     };
 } // namespace sw

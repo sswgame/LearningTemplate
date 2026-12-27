@@ -20,7 +20,7 @@ namespace sw
     {
         _atlasPath.clear();
         _atlasPixelSize = float2{ 0.0f, 0.0f };
-        _listCategory.clear();
+        _categories.clear();
     }
 
     bool SpriteLibrary::postLoad( string_view sourceLabel )
@@ -31,16 +31,16 @@ namespace sw
             return false;
         }
         bool bValid = true;
-        for ( SpriteLibraryCategory& category : _listCategory )
+        for ( SpriteLibraryCategory& category : _categories )
         {
-            if ( VectorUtil::findBy<&SpriteLibraryCategory::_name>( _listCategory, category._name ) != &category )
+            if ( VectorUtil::findBy<&SpriteLibraryCategory::_name>( _categories, category._name ) != &category )
             {
                 SW_LOG_ERROR_ID( "SpriteLibrary.CategoryRepeated", "Sprite library '%#' lists category '%#' twice", sourceLabel, category._name.c_str() );
                 bValid = false;
             }
-            for ( SpriteLibraryLabel& label : category._listLabel )
+            for ( SpriteLibraryLabel& label : category._labels )
             {
-                if ( VectorUtil::findBy<&SpriteLibraryLabel::_name>( category._listLabel, label._name ) != &label )
+                if ( VectorUtil::findBy<&SpriteLibraryLabel::_name>( category._labels, label._name ) != &label )
                 {
                     SW_LOG_ERROR_ID( "SpriteLibrary.LabelRepeated", "Sprite library '%#' lists label '%#/%#' twice", sourceLabel, category._name.c_str(), label._name.c_str() );
                     bValid = false;
@@ -57,8 +57,8 @@ namespace sw
 
     const SpriteLibraryLabel* SpriteLibrary::findLabel( string_view category, string_view label ) const
     {
-        const SpriteLibraryCategory* pCategory = VectorUtil::findBy<&SpriteLibraryCategory::_name>( _listCategory, category );
-        return pCategory != nullptr ? VectorUtil::findBy<&SpriteLibraryLabel::_name>( pCategory->_listLabel, label ) : nullptr;
+        const SpriteLibraryCategory* pCategory = VectorUtil::findBy<&SpriteLibraryCategory::_name>( _categories, category );
+        return pCategory != nullptr ? VectorUtil::findBy<&SpriteLibraryLabel::_name>( pCategory->_labels, label ) : nullptr;
     }
 
     SW_SHARED_ASSET_CACHE( SpriteLibrary, SpriteLibrary, SpriteLibrary::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SpriteLibrary>( MemoryTag::Animation ) ) );

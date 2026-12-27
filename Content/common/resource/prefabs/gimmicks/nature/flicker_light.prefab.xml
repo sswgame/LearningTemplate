@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="FlickerLight">
 	<GameObject _schemaVersion="0" _name="FlickerLight" _bActive="true">
-		<_listComponent>
+		<_components>
 			<PointLightComponent _localID="6048688584444471341" _componentName="PointLightComponent"
 			                     _bActive="true"
 			                     _localPosition="0,0,0"
@@ -16,6 +16,6 @@
 			                       _bActive="true"
 			                       _pattern="mmamammmmammamamaaamammma"
 			                       _rate="10" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

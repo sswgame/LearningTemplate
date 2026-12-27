@@ -190,13 +190,13 @@ namespace sw
         [[nodiscard]] UIScreenHandle openScreen( string_view documentPath, PrepareFunc&& prepare )
         {
             UIScreenDef          desc{};
-            vector<UIBindingDef> listBinding{};
-            vector<string>       listStyleSheet{};
-            unique_ptr<Widget>   root = instantiateDocument( documentPath, desc, listBinding, listStyleSheet );
+            vector<UIBindingDef> bindings{};
+            vector<string>       styleSheets{};
+            unique_ptr<Widget>   root = instantiateDocument( documentPath, desc, bindings, styleSheets );
             if ( root == nullptr )
                 return kInvalidUIScreenHandle;
             unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( desc, std::move( root ) );
-            assignDocument( *screen, documentPath, std::move( listBinding ), std::move( listStyleSheet ) );
+            assignDocument( *screen, documentPath, std::move( bindings ), std::move( styleSheets ) );
             if ( prepare( *screen ) == false )
                 return kInvalidUIScreenHandle;
             return pushScreen( std::move( screen ) );
@@ -362,9 +362,9 @@ namespace sw
         /** @brief 모듈 내림 알림(`ModulePhase::Unloading`)을 받아 `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
         /** @brief `UIScreenDocuments::instantiate` 로 넘깁니다(템플릿 `openScreen` 이 이 헤더에서 문서 묶음의 정의를 보지 않게). */
-        unique_ptr<Widget> instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outListBinding, vector<string>& outListStyleSheet );
+        unique_ptr<Widget> instantiateDocument( string_view documentPath, UIScreenDef& outDesc, vector<UIBindingDef>& outBindings, vector<string>& outStyleSheets );
         /** @brief 문서로 생성한 화면에 문서 경로, 바인딩, 스타일 시트를 기록합니다(`UIScreenDocuments::assignDocument`). */
-        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet );
+        void assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> bindings, vector<string> styleSheets );
         /** @brief 모듈 다시 로드로 닫은 문서 화면을 다시 엽니다(다음 `update` 앞). */
         void reopenClosedScreens();
         /**
@@ -478,7 +478,7 @@ namespace sw
         unique_ptr<UIScreenDocuments>                                  _documents;                   ///< 문서 묶음(`getScreenDocuments`). `initialize` 가 캐시 · 테마에 걸고 `shutdown` 이 놓는다.
         Subscription                                                   _uiKeyBindingRegistration;    ///< UI 행동 맵의 키 바인딩 대상 구독(`UserSettingsSubsystem::addKeyBindingInputMap`)
         Subscription                                                   _moduleUnloadingSubscription; ///< 모듈 내림 알림 구독(`initializeSubsystem` 이 걸고 `shutdownSubsystem` 이 놓는다)
-        vector<string>                                                 _listReopenDocument;          ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
+        vector<string>                                                 _reopenDocuments;             ///< 모듈 다시 로드로 닫은 문서 화면입니다(다음 update 가 다시 엽니다).
         UIUpdateDelegate                                               _onUpdateBeforeScreens;       ///< 화면 틱 앞의 UI 서비스(자막 · 툴팁)
         UIUpdateDelegate                                               _onUpdateAfterScreens;        ///< 화면 틱 뒤의 UI 서비스(알림)
         UIUpdateDelegate                                               _onUpdateBeforeLayout;        ///< 레이아웃 앞의 UI 서비스(화면 마커)
@@ -496,8 +496,8 @@ namespace sw
         float4                                                         _screenTagInput; ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
         UICanvasPaintState                                             _paintState;     ///< 그리기 목록과 띄운 그리기, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
         UIScreenHandle                                                 _activeScreen;
-        vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
-        vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
+        vector<UIScreenHandle>                                         _tickScratchList;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
+        vector<SwitchScreen>                                           _switchScreens;            ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
         const EngineDefaultAssets*                                     _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(기동이 든다).
         string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
         string                                                         _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).

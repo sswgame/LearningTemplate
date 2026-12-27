@@ -1,5 +1,5 @@
 <AssetMeta _guid="c47969cc5fd9fd8573c9be9013ac2006" _source="avatar_sample_d.vrm">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="472404ec29dbede52399419dc35fb91f" />
 		<AssetImportOutput _name="/avatar_sample_d.facial.xml" _guid="0f28dfb9566f4529515eef4248352be7" />
 		<AssetImportOutput _name="/avatar_sample_d.prefab.xml" _guid="3928abe28f7413facee92014afda67f5" />
@@ -27,5 +27,5 @@
 		<AssetImportOutput _name="/materials/f00_001_01_shoes_01_cloth.material" _guid="746bdcea1bcc94e54808c7cf3838c867" />
 		<AssetImportOutput _name="/materials/f00_001_01_tops_01_cloth.material" _guid="5086a0ef349930c9f85c97bccd62b561" />
 		<AssetImportOutput _name="/rigs/avatar_sample_d.skeleton.xml" _guid="fbe8881f43d0c77c487e7cfe51f1bf6e" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

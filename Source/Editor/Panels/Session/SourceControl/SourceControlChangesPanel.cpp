@@ -165,8 +165,8 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "Listing" ) );
             return;
         }
-        const vector<SourceControlChange>& listChange = sourceControl.getChanges();
-        if ( listChange.empty() )
+        const vector<SourceControlChange>& changes = sourceControl.getChanges();
+        if ( changes.empty() )
         {
             drawEmptyState( SW_LOCKEY( "EditorSourceControlSubsystem", "NoChanges" ) );
             return;
@@ -185,13 +185,13 @@ namespace sw::editor
         },
                                                                               kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
         {
-            EditorVirtualList virtualList( static_cast<int32>( listChange.size() ) ); // 에셋을 한꺼번에 가져오면 바뀐 파일이 수천 줄이다 — 보이는 줄만 그린다
+            EditorVirtualList virtualList( static_cast<int32>( changes.size() ) ); // 에셋을 한꺼번에 가져오면 바뀐 파일이 수천 줄이다 — 보이는 줄만 그린다
             while ( virtualList.step() )
             {
                 for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
                     const uint32               rowIndex = static_cast<uint32>( rowPosition );
-                    const SourceControlChange& change   = listChange[rowIndex];
+                    const SourceControlChange& change   = changes[rowIndex];
                     const ScopedEditorID       idScope( rowPosition );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
@@ -259,14 +259,14 @@ namespace sw::editor
             else
             {
                 const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
-                const bool              bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
-                const vector<string>&   listLine = sourceControl.getDetailLines();
-                EditorVirtualList       virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
+                const bool              bDiff = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
+                const vector<string>&   lines = sourceControl.getDetailLines();
+                EditorVirtualList       virtualList( static_cast<int32>( lines.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
                 while ( virtualList.step() )
                 {
                     for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                     {
-                        const string& line     = listLine[static_cast<size_t>( row )];
+                        const string& line     = lines[static_cast<size_t>( row )];
                         const bool    bAdded   = bDiff && line.empty() == false && line.front() == '+' && StringUtil::startsWith( line, "+++" ) == false;
                         const bool    bRemoved = bDiff && line.empty() == false && line.front() == '-' && StringUtil::startsWith( line, "---" ) == false;
                         if ( bAdded )

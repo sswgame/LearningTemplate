@@ -60,7 +60,7 @@ namespace sw
      * @enum PackEntryStorage
      * @brief 항목 하나의 저장 방식입니다(FAT 칸 `_placement` 의 위 8 비트). 언리얼 pak 항목의 압축 방식 번호 자리다.
      * @details 이미 압축된 형식(BCn `.dds` · `.ktx2` · 이미지 · 오디오)은 다시 압축해도 줄지 않고 범위 읽기마다 풀기만 든다 — `Stored` 로 담으면 범위 읽기가
-     *          풀기 없이 그 블록의 바이트를 그대로 준다(첫 로드의 머리 + 꼬리 읽기). 블록 · CRC · 블록 요약은 두 방식이 같다. 쿠커가 항목마다 정한다(PackConfig `_listStoredExtension`).
+     *          풀기 없이 그 블록의 바이트를 그대로 준다(첫 로드의 머리 + 꼬리 읽기). 블록 · CRC · 블록 요약은 두 방식이 같다. 쿠커가 항목마다 정한다(PackConfig `_storedExtensions`).
      *          값은 디스크에 박힌다. 새 방식은 뒤에 덧붙이고 `kPackEntryStorageCount` 를 올린다 — 리더는 그 밖의 값을 거절한다.
      */
     ENUM()
@@ -125,13 +125,13 @@ namespace sw
     /** @struct PackDigest @brief SHA-256 요약 하나입니다(블록 해시 표의 줄 · 색인 구역의 요약). 공개 값이라 비교는 일반 비교다. */
     struct PackDigest
     {
-        uint8 _arrByte[kPackDigestSize]{};
+        uint8 _byteArray[kPackDigestSize]{};
 
         bool operator==( const PackDigest& other ) const
         {
             for ( uint32 index = 0; index < kPackDigestSize; ++index )
             {
-                if ( _arrByte[index] != other._arrByte[index] )
+                if ( _byteArray[index] != other._byteArray[index] )
                     return false;
             }
             return true;

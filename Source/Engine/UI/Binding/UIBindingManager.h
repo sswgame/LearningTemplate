@@ -89,7 +89,7 @@ namespace sw
      *          뷰모델은 게임이 소유한다. 뷰모델이 먼저 지워지면 그 바인딩들을 해제한다(`onViewModelDestroyed`).
      *
      *          설정 바인딩(`{setting:id}`, 기본 양방향): 값은 `getValue`(보류 값 우선)로 읽는다. 필드가 `_value` 이고 위젯에 `_minValue`, `_maxValue`, `_step` 이
-     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_listOption` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.
+     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_optionList` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.
      *          `isSettingEnabled` 는 위젯의 사용 가능 여부로 쓴다. 사용자 입력은 `setPendingValue` 계열로 넣고 다음 단계에서 다시 읽는다(보정된 값이나
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.
@@ -110,9 +110,9 @@ namespace sw
 
         /**
          * @brief 바인딩 단계입니다. 연결되지 않았으면 연결하고 모든 필드를 쓰며, 연결되어 있으면 바뀐 소스의 필드만 씁니다.
-         * @param listBinding 화면의 바인딩 식입니다(`UIScreen::getBindings`).
+         * @param bindings 화면의 바인딩 식입니다(`UIScreen::getBindings`).
          */
-        void update( const vector<UIBindingDef>& listBinding, const UIBindingContext& context );
+        void update( const vector<UIBindingDef>& bindings, const UIBindingContext& context );
         /** @brief 사용자 입력이 위젯 @p widget 의 필드 @p propertyName 을 바꿨을 때 부릅니다. 양방향 바인딩이면 소스에 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 뷰모델 @p viewModel 이 지워질 때 부릅니다. 바인딩을 해제하고, 다음 `setViewModel` 까지 쉽니다. */
@@ -121,9 +121,9 @@ namespace sw
         void onSettingEvent( const UserSettingEvent& event );
 
         /** @brief 연결된 바인딩 수입니다(오류로 빠진 것은 제외). */
-        uint32 getBindingCount() const { return static_cast<uint32>( _listBinding.size() ); }
+        uint32 getBindingCount() const { return static_cast<uint32>( _bindingList.size() ); }
         /** @brief 마지막으로 연결할 때의 오류입니다(파일, 줄, 식, 이유이며 영어). */
-        const vector<string>& getErrors() const { return _listError; }
+        const vector<string>& getErrors() const { return _errors; }
         /** @brief 이번 `update` 가 비교한 폴링 바인딩 수입니다(프로파일 카운터 UI.PollBindings). */
         uint32 getPolledCount() const { return _polledCount; }
 
@@ -137,7 +137,7 @@ namespace sw
             UIPropertyPath      _rangeMin;        ///< 설정 바인딩에서 위젯의 `_minValue` 입니다(없으면 무효).
             UIPropertyPath      _rangeMax;        ///< 설정 바인딩에서 위젯의 `_maxValue` 입니다.
             UIPropertyPath      _rangeStep;       ///< 설정 바인딩에서 위젯의 `_step` 입니다.
-            UIPropertyPath      _optionList;      ///< 설정 바인딩에서 위젯의 `_listOption`(텍스트 목록)입니다.
+            UIPropertyPath      _optionList;      ///< 설정 바인딩에서 위젯의 `_optionList`(텍스트 목록)입니다.
             UIBindingConverter  _converter;       ///< 변환기입니다(이름이 비면 없음).
             UIBindingValue      _lastPollValue;   ///< 폴링에서 지난 프레임에 본 값입니다.
             hashed_string       _sourceField;     ///< 뷰모델의 맨 위 필드 이름입니다(알림 단위). 설정 바인딩이면 설정 id 입니다.
@@ -147,8 +147,8 @@ namespace sw
             bool                _bDirty{ false };     ///< 설정에서 되쓴 뒤 다시 읽어야 하는지 나타냅니다(보정되거나 거절된 경우).
         };
 
-        /** @brief 식을 모두 해석해 연결합니다. 오류는 `_listError` 와 로그에 남깁니다. */
-        void bind( const vector<UIBindingDef>& listBinding, const UIBindingContext& context );
+        /** @brief 식을 모두 해석해 연결합니다. 오류는 `_errors` 와 로그에 남깁니다. */
+        void bind( const vector<UIBindingDef>& bindings, const UIBindingContext& context );
         /** @brief 식 하나를 해석해 연결합니다. 연결할 수 없으면 그 이유입니다. 뷰모델이 없어 쉬는 식은 성공이며 연결하지 않습니다. */
         [[nodiscard]] expected<void> bindOne( const UIBindingDef& desc, const UIBindingContext& context );
         /** @brief 설정 바인딩의 소스 종류를 정하고 범위와 선택지 필드를 찾습니다. 설정이 없으면 그 이유입니다. */
@@ -167,8 +167,8 @@ namespace sw
         void releaseViewModel();
 
     private:
-        vector<ActiveBinding>  _listBinding;
-        vector<string>         _listError;
+        vector<ActiveBinding>  _bindingList;
+        vector<string>         _errors;
         UIScreen*              _pScreen;
         UIViewModel*           _pViewModel;
         Subscription           _viewModelSubscription; ///< 뷰모델의 관찰자 등록입니다. 뷰모델이 지워지면 알림(`onViewModelDestroyed`)이 풉니다

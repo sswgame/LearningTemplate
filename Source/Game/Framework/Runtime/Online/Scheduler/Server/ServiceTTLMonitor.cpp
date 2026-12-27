@@ -11,17 +11,17 @@ namespace sw
         /** @brief 쓸기 한 회차가 완료로 넘기는 값입니다. 커서가 움직인 규칙 사본을 서비스 스레드로 돌려준다. */
         struct ServiceTTLSweepResult
         {
-            vector<ServiceTTLRule> _listRule{};
-            vector<string>         _listFailedTable{}; ///< 쓸지 못한 테이블이다. 완료가 취소가 아닐 때만 오류로 남긴다
+            vector<ServiceTTLRule> _ruleList{};
+            vector<string>         _failedTables{}; ///< 쓸지 못한 테이블이다. 완료가 취소가 아닐 때만 오류로 남긴다
             int64                  _deletedCount{ 0 };
             ServiceStoreResult     _result{ ServiceStoreResult::Ok };
         };
 
         /** @brief 규칙 사본을 저장소 스레드에서 쓸습니다. 한 테이블이 실패해도 다른 테이블은 이어서 쓴다. */
-        ServiceTTLSweepResult sweepRules( IServiceStoreConnection& connection, vector<ServiceTTLRule> listRule, UnixMilliseconds now )
+        ServiceTTLSweepResult sweepRules( IServiceStoreConnection& connection, vector<ServiceTTLRule> rules, UnixMilliseconds now )
         {
             ServiceTTLSweepResult sweep;
-            for ( ServiceTTLRule& rule : listRule )
+            for ( ServiceTTLRule& rule : rules )
             {
                 ServiceTTLSweepReport    report;
                 const ServiceStoreResult swept = ServiceTTLRule::sweep( connection, rule, now, rule._maxScanPerSweep, rule._maxDeletePerSweep, report );
@@ -30,17 +30,17 @@ namespace sw
                     SW_LOG_INFO_ID( "ServiceTTLMonitor.TTLSweptTableDeleted", "TTL swept table '%#': deleted %# of %# scanned", rule._table.c_str(), report._deletedCount, report._scannedCount );
                 if ( swept != ServiceStoreResult::Ok )
                 {
-                    sweep._listFailedTable.push_back( string( rule._table.c_str() ) );
+                    sweep._failedTables.push_back( string( rule._table.c_str() ) );
                     sweep._result = swept;
                 }
             }
-            sweep._listRule = std::move( listRule );
+            sweep._ruleList = std::move( rules );
             return sweep;
         }
     } // namespace
 
     ServiceTTLMonitor::ServiceTTLMonitor()
-        : _listRule{}
+        : _ruleList{}
         , _pScheduler{ nullptr }
         , _lastDeletedCount{ 0 }
         , _sweepJob{}
@@ -53,11 +53,11 @@ namespace sw
         shutdown();
     }
 
-    bool ServiceTTLMonitor::initialize( ServiceStore& store, ServiceScheduler& scheduler, vector<ServiceTTLRule> listRule, int32 minuteOfDay )
+    bool ServiceTTLMonitor::initialize( ServiceStore& store, ServiceScheduler& scheduler, vector<ServiceTTLRule> rules, int32 minuteOfDay )
     {
-        if ( listRule.empty() )
+        if ( rules.empty() )
             return true;
-        for ( const ServiceTTLRule& rule : listRule )
+        for ( const ServiceTTLRule& rule : rules )
         {
             if ( rule.isSchedulable() == false )
             {
@@ -67,7 +67,7 @@ namespace sw
         }
         _store.linkStore( &store );
         _pScheduler = &scheduler;
-        _listRule   = std::move( listRule );
+        _ruleList   = std::move( rules );
         ScheduleDef schedule;
         schedule._jobID       = kJobID;
         schedule._type        = ScheduleType::Daily;
@@ -85,7 +85,7 @@ namespace sw
         _store.flushUntilIdle();
         _store.linkStore( nullptr );
         _pScheduler = nullptr;
-        _listRule.clear();
+        _ruleList.clear();
     }
 
     void ServiceTTLMonitor::onScheduledRun( const ScheduledRun& run )
@@ -95,24 +95,24 @@ namespace sw
         _sweepJob.holdRun( run );
         if ( _sweepJob.tryStart( run._occurrence ) == false )
             return;
-        _store.submit( [listRule = _listRule, now = run._occurrence]( IServiceStoreConnection& connection )
-        { return sweepRules( connection, listRule, now ); },
+        _store.submit( [rules = _ruleList, now = run._occurrence]( IServiceStoreConnection& connection )
+        { return sweepRules( connection, rules, now ); },
                        [this]( ServiceTTLSweepResult& sweep, ServiceStoreCompletion completion )
         {
             if ( completion.isCancelled() == false ) // 종료 때문에 취소된 일은 오류로 남기지 않는다
             {
-                for ( const string& table : sweep._listFailedTable )
+                for ( const string& table : sweep._failedTables )
                 {
                     SW_LOG_ERROR_ID( "ServiceTTLMonitor.TTLSweepTableFailed", "TTL sweep of table '%#' failed", table.c_str() );
                 }
             }
-            onSweepCompleted( std::move( sweep._listRule ), sweep._result, sweep._deletedCount );
+            onSweepCompleted( std::move( sweep._ruleList ), sweep._result, sweep._deletedCount );
         } );
     }
 
-    void ServiceTTLMonitor::onSweepCompleted( vector<ServiceTTLRule> listRule, ServiceStoreResult result, int64 deletedCount )
+    void ServiceTTLMonitor::onSweepCompleted( vector<ServiceTTLRule> rules, ServiceStoreResult result, int64 deletedCount )
     {
-        _listRule         = std::move( listRule ); // 커서를 이어받는다
+        _ruleList         = std::move( rules ); // 커서를 이어받는다
         _lastDeletedCount = deletedCount;
         _sweepJob.finish();
         ScheduledRun run;

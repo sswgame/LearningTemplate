@@ -1,7 +1,7 @@
 <!-- 생물 sprout — Quaternius Stylized Nature Plant_1(CC0, 1 m)을 0.5 배. 머무는 서식지 가운데에 선다(CreatureTownViewComponent). -->
 <Prefab formatVersion="0" name="MeadowSprout">
 	<GameObject _schemaVersion="0" _name="MeadowSprout" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -15,6 +15,6 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

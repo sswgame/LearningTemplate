@@ -62,13 +62,13 @@ namespace sw::editor
     /** @brief 컷씬 디버거가 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct SequenceDebuggerViewState
     {
-        vector<SequenceDebuggerPlayerRow>   _listPlayer;     ///< 비면 활성 씬에 플레이어가 없다
-        vector<string>                      _listActiveItem; ///< 지금 프레임에 걸린 항목 글(`이름 (바인딩) 시작..끝`)
-        vector<SequenceDebuggerBindingRow>  _listBinding;
-        vector<SequenceDebuggerHistoryRow>  _listHistory;
-        vector<SequenceDebuggerProviderRow> _listProvider;
+        vector<SequenceDebuggerPlayerRow>   _players;     ///< 비면 활성 씬에 플레이어가 없다
+        vector<string>                      _activeItems; ///< 지금 프레임에 걸린 항목 글(`이름 (바인딩) 시작..끝`)
+        vector<SequenceDebuggerBindingRow>  _bindingList;
+        vector<SequenceDebuggerHistoryRow>  _histories;
+        vector<SequenceDebuggerProviderRow> _providers;
         string                              _watchedName;       ///< 고른 플레이어 이름(없으면 `-`)
-        uint32                              _watchedIndex{ 0 }; ///< `_listPlayer` 의 고른 줄
+        uint32                              _watchedIndex{ 0 }; ///< `_players` 의 고른 줄
         int32                               _currentFrame{ 0 };
         int32                               _frameMin{ 0 };
         int32                               _frameMax{ 0 };
@@ -88,8 +88,8 @@ namespace sw::editor
         void selectPlayer( GameObjectHandle handle ) { _watched = handle; }
 
     private:
-        vector<const SequenceDiagnosticRegistration*> _listProvider;   ///< 이번 프레임의 제공자(멤버라 프레임마다 할당하지 않는다)
-        unordered_map<uint32, GameObjectHandle>       _mapBoundHandle; ///< 바인딩 id → 지금 핸들(멤버라 프레임마다 버킷을 다시 잡지 않는다)
+        vector<const SequenceDiagnosticRegistration*> _providers;      ///< 이번 프레임의 제공자(멤버라 프레임마다 할당하지 않는다)
+        unordered_map<uint32, GameObjectHandle>       _boundHandleMap; ///< 바인딩 id → 지금 핸들(멤버라 프레임마다 버킷을 다시 잡지 않는다)
         GameObjectHandle                              _watched;        ///< 고른 플레이어의 오브젝트
     };
 } // namespace sw::editor

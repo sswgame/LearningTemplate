@@ -19,28 +19,28 @@ namespace sw::editor
         struct CatalogInheritanceViewInternal
         {
             /** @brief 이름 목록의 겹침을 처음 나온 자리만 남기고 지웁니다. 더하는 곳마다 목록을 훑지 않고(행 x 열 제곱) 다 모은 뒤 한 번 부른다. */
-            static void removeDuplicates( vector<string>& inoutListName ) { (void)VectorUtil::removeRepeated<unordered_set<string>>( inoutListName ); }
+            static void removeDuplicates( vector<string>& inoutNames ) { (void)VectorUtil::removeRepeated<unordered_set<string>>( inoutNames ); }
 
-            /** @brief 원소의 글 값 칸들을 @p inoutListColumn 끝에 더합니다(겹침은 `removeDuplicates` 가 거른다). */
-            static void addNodeColumns( const XMLNode& node, vector<string>& inoutListColumn )
+            /** @brief 원소의 글 값 칸들을 @p inoutColumns 끝에 더합니다(겹침은 `removeDuplicates` 가 거른다). */
+            static void addNodeColumns( const XMLNode& node, vector<string>& inoutColumns )
             {
                 if ( node.isValid() == false )
                     return;
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
-                        inoutListColumn.push_back( string{ attribute.getName() } );
+                        inoutColumns.push_back( string{ attribute.getName() } );
                 }
             }
 
-            static void addWrittenColumns( const CatalogXMLElement* pWritten, vector<string>& inoutListColumn )
+            static void addWrittenColumns( const CatalogXMLElement* pWritten, vector<string>& inoutColumns )
             {
                 if ( pWritten == nullptr )
                     return;
-                for ( const CatalogXMLAttribute& attribute : pWritten->_listAttribute )
+                for ( const CatalogXMLAttribute& attribute : pWritten->_attributes )
                 {
                     if ( DataInheritance::isMetaAttribute( attribute._name ) == false )
-                        inoutListColumn.push_back( attribute._name );
+                        inoutColumns.push_back( attribute._name );
                 }
             }
 
@@ -55,8 +55,8 @@ namespace sw::editor
             /** @brief 줄의 칸을 구역의 열 순서로 채웁니다. 합친 값이 없는 칸(뺀 원소)은 적은 값 · 빈 글입니다. */
             static void fillCells( const CatalogChildSection& section, const CatalogXMLElement* pWritten, const XMLNode& flat, const XMLNode& parent, CatalogChildNode& inoutNode )
             {
-                inoutNode._listCell.clear();
-                for ( const string& column : section._listColumn )
+                inoutNode._cellList.clear();
+                for ( const string& column : section._columns )
                 {
                     CatalogChildCell cell;
                     cell._column                            = column;
@@ -64,7 +64,7 @@ namespace sw::editor
                     const optional<uint32> writtenAttribute = pWritten != nullptr ? pWritten->findAttribute( column ) : nullopt;
                     if ( writtenAttribute.has_value() )
                     {
-                        cell._value    = pWritten->_listAttribute[*writtenAttribute]._value;
+                        cell._value    = pWritten->_attributes[*writtenAttribute]._value;
                         cell._bWritten = true;
                     }
                     else
@@ -73,16 +73,16 @@ namespace sw::editor
                         cell._value       = pFlat != nullptr ? string( pFlat ) : string();
                         cell._bInherited  = parent.isValid() && parent.findAttribute( column.c_str() ) != nullptr;
                     }
-                    inoutNode._listCell.push_back( std::move( cell ) );
+                    inoutNode._cellList.push_back( std::move( cell ) );
                 }
             }
 
             /** @brief 칸 이름을 모읍니다. 규칙의 칸이 먼저라 원소가 없어도 구역이 선다. */
-            static void collectNames( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, vector<string>& outListName )
+            static void collectNames( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, vector<string>& outNames )
             {
-                for ( const DataInheritanceSchema& field : schema._listField )
+                for ( const DataInheritanceSchema& field : schema._fieldList )
                 {
-                    outListName.push_back( field._name );
+                    outNames.push_back( field._name );
                 }
                 for ( const XMLNode* pNode : { &flat, &parent } )
                 {
@@ -91,25 +91,25 @@ namespace sw::editor
                     for ( const XMLNode child : pNode->children() )
                     {
                         if ( child.isElement() )
-                            outListName.push_back( string{ child.getName() } );
+                            outNames.push_back( string{ child.getName() } );
                     }
                 }
                 if ( ownerIndex.has_value() )
                 {
-                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
+                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._children )
                     {
-                        outListName.push_back( parsed.getElement( childIndex )._name );
+                        outNames.push_back( parsed.getElement( childIndex )._name );
                     }
                 }
-                removeDuplicates( outListName );
+                removeDuplicates( outNames );
             }
 
-            static void appendList( const DataInheritanceSchema& field, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
+            static void appendList( const DataInheritanceSchema& field, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outSections )
             {
                 const utf8* pKey      = field._keyAttribute.c_str();
                 section._type         = CatalogChildSectionType::List;
                 section._keyAttribute = field._keyAttribute;
-                VectorUtil::addUnique( section._listColumn, field._keyAttribute );
+                VectorUtil::addUnique( section._columns, field._keyAttribute );
 
                 struct Row
                 {
@@ -118,7 +118,7 @@ namespace sw::editor
                     XMLNode                  _flat;
                     XMLNode                  _parent;
                 };
-                vector<Row> listRow;
+                vector<Row> rows;
                 const utf8* pName = section._name.c_str();
                 for ( const XMLNode child : flat.children( pName ) )
                 {
@@ -127,42 +127,42 @@ namespace sw::editor
                     // `_op="Replace"` 는 부모 칸을 물려받지 않는다.
                     if ( getWrittenAttribute( row._pWritten, DataInheritance::kOpAttribute ) == DataInheritance::kOpReplace )
                         row._parent = XMLNode{};
-                    addNodeColumns( row._flat, section._listColumn );
-                    addWrittenColumns( row._pWritten, section._listColumn );
-                    listRow.push_back( std::move( row ) );
+                    addNodeColumns( row._flat, section._columns );
+                    addWrittenColumns( row._pWritten, section._columns );
+                    rows.push_back( std::move( row ) );
                 }
-                removeDuplicates( section._listColumn );
+                removeDuplicates( section._columns );
                 // 합친 결과에 없는 원소는 뺀 원소다 — 되돌릴 수 있게 끝에 보인다.
-                vector<Row> listRemoved;
+                vector<Row> removedList;
                 if ( ownerIndex.has_value() )
                 {
-                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
+                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._children )
                     {
                         const CatalogXMLElement& written = parsed.getElement( childIndex );
                         if ( written._name != section._name || written.getAttributeValue( DataInheritance::kOpAttribute ) != DataInheritance::kOpRemove )
                             continue;
                         CatalogChildStep step{ section._name, field._keyAttribute, string( written.getAttributeValue( field._keyAttribute ) ), 0 };
-                        listRemoved.push_back( Row{ step, &written, XMLNode{}, parent.isValid() ? CatalogInheritanceView::findByPath( parent, CatalogChildPath{ step } ) : XMLNode{} } );
+                        removedList.push_back( Row{ step, &written, XMLNode{}, parent.isValid() ? CatalogInheritanceView::findByPath( parent, CatalogChildPath{ step } ) : XMLNode{} } );
                     }
                 }
 
-                const size_t sectionIndex = outListSection.size();
+                const size_t sectionIndex = outSections.size();
                 const string ownerTitle   = section._title;
-                outListSection.push_back( std::move( section ) );
-                for ( const Row& row : listRow )
+                outSections.push_back( std::move( section ) );
+                for ( const Row& row : rows )
                 {
-                    CatalogChildSection& target = outListSection[sectionIndex];
+                    CatalogChildSection& target = outSections[sectionIndex];
                     CatalogChildNode     node;
                     node._path = target._ownerPath;
                     node._path.push_back( row._step );
                     node._bInherited = row._parent.isValid();
                     node._bMoved     = getWrittenAttribute( row._pWritten, DataInheritance::kBeforeAttribute ).empty() == false || getWrittenAttribute( row._pWritten, DataInheritance::kAfterAttribute ).empty() == false;
                     fillCells( target, row._pWritten, row._flat, row._parent, node );
-                    target._listNode.push_back( std::move( node ) );
+                    target._nodes.push_back( std::move( node ) );
                 }
-                for ( const Row& row : listRemoved )
+                for ( const Row& row : removedList )
                 {
-                    CatalogChildSection& target = outListSection[sectionIndex];
+                    CatalogChildSection& target = outSections[sectionIndex];
                     CatalogChildNode     node;
                     node._path = target._ownerPath;
                     node._path.push_back( row._step );
@@ -170,26 +170,26 @@ namespace sw::editor
                     node._bRemoved   = true;
                     fillCells( target, nullptr, row._parent, row._parent, node );
                     // 뺀 원소의 열쇠는 뺀 표시에 적혀 있다.
-                    for ( CatalogChildCell& cell : node._listCell )
+                    for ( CatalogChildCell& cell : node._cellList )
                     {
                         if ( cell._bKey )
                             cell._value = row._step._key;
                     }
-                    target._listNode.push_back( std::move( node ) );
+                    target._nodes.push_back( std::move( node ) );
                 }
-                if ( field._listField.empty() )
+                if ( field._fieldList.empty() )
                     return;
-                for ( const Row& row : listRow )
+                for ( const Row& row : rows )
                 {
-                    CatalogChildPath path = outListSection[sectionIndex]._ownerPath;
+                    CatalogChildPath path = outSections[sectionIndex]._ownerPath;
                     path.push_back( row._step );
                     StringBuilder<constant::buffer::kMax256> childTitle;
                     childTitle.appendFormat( "%# %#", ownerTitle, row._step._key );
-                    appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, row._step ), row._flat, row._parent, path, childTitle.toString(), outListSection );
+                    appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, row._step ), row._flat, row._parent, path, childTitle.toString(), outSections );
                 }
             }
 
-            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
+            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outSections )
             {
                 section._type = CatalogChildSectionType::Field;
                 const CatalogChildStep   step{ section._name, string(), string(), 0 };
@@ -197,9 +197,9 @@ namespace sw::editor
                 const XMLNode            flatChild   = flat.isValid() ? CatalogInheritanceView::findByPath( flat, stepPath ) : XMLNode{};
                 const XMLNode            parentChild = parent.isValid() ? CatalogInheritanceView::findByPath( parent, stepPath ) : XMLNode{};
                 const CatalogXMLElement* pWritten    = findWritten( parsed, ownerIndex, step );
-                addNodeColumns( flatChild, section._listColumn );
-                addWrittenColumns( pWritten, section._listColumn );
-                removeDuplicates( section._listColumn );
+                addNodeColumns( flatChild, section._columns );
+                addWrittenColumns( pWritten, section._columns );
+                removeDuplicates( section._columns );
 
                 CatalogChildNode node;
                 node._path = section._ownerPath;
@@ -208,17 +208,17 @@ namespace sw::editor
                 fillCells( section, pWritten, flatChild, parentChild, node );
                 CatalogChildPath path  = node._path;
                 const string     title = section._title;
-                section._listNode.push_back( std::move( node ) );
-                outListSection.push_back( std::move( section ) );
-                appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, step ), flatChild, parentChild, path, title, outListSection );
+                section._nodes.push_back( std::move( node ) );
+                outSections.push_back( std::move( section ) );
+                appendSections( field, parsed, CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, step ), flatChild, parentChild, path, title, outSections );
             }
 
-            static void appendWhole( const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
+            static void appendWhole( const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, CatalogChildSection&& section, vector<CatalogChildSection>& outSections )
             {
                 section._type = CatalogChildSectionType::Whole;
                 if ( ownerIndex.has_value() )
                 {
-                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
+                    for ( const int32 childIndex : parsed.getElement( *ownerIndex )._children )
                     {
                         const CatalogXMLElement& written = parsed.getElement( childIndex );
                         if ( written._name != section._name )
@@ -232,9 +232,9 @@ namespace sw::editor
                 const utf8* pName = section._name.c_str();
                 for ( const XMLNode child : flat.children( pName ) )
                 {
-                    addNodeColumns( child, section._listColumn );
+                    addNodeColumns( child, section._columns );
                 }
-                removeDuplicates( section._listColumn );
+                removeDuplicates( section._columns );
                 int32 index = 0;
                 for ( const XMLNode child : flat.children( pName ) )
                 {
@@ -244,18 +244,18 @@ namespace sw::editor
                     node._path.push_back( step );
                     node._bInherited = section._bOverridden == false;
                     fillCells( section, section._bOverridden ? findWritten( parsed, ownerIndex, step ) : nullptr, child, section._bOverridden ? XMLNode{} : child, node );
-                    section._listNode.push_back( std::move( node ) );
+                    section._nodes.push_back( std::move( node ) );
                     ++index;
                 }
-                outListSection.push_back( std::move( section ) );
+                outSections.push_back( std::move( section ) );
             }
 
             static void appendSections( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, const CatalogChildPath& ownerPath, const string& ownerTitle,
-                                        vector<CatalogChildSection>& outListSection )
+                                        vector<CatalogChildSection>& outSections )
             {
-                vector<string> listName;
-                collectNames( schema, parsed, ownerIndex, flat, parent, listName );
-                for ( const string& name : listName )
+                vector<string> names;
+                collectNames( schema, parsed, ownerIndex, flat, parent, names );
+                for ( const string& name : names )
                 {
                     CatalogChildSection section;
                     section._name = name;
@@ -273,11 +273,11 @@ namespace sw::editor
                     section._bHasParent                 = parent.isValid();
                     const DataInheritanceSchema* pField = schema.findField( name );
                     if ( pField == nullptr )
-                        appendWhole( parsed, ownerIndex, flat, std::move( section ), outListSection );
+                        appendWhole( parsed, ownerIndex, flat, std::move( section ), outSections );
                     else if ( pField->_keyAttribute.empty() )
-                        appendField( *pField, parsed, ownerIndex, flat, parent, std::move( section ), outListSection );
+                        appendField( *pField, parsed, ownerIndex, flat, parent, std::move( section ), outSections );
                     else
-                        appendList( *pField, parsed, ownerIndex, flat, parent, std::move( section ), outListSection );
+                        appendList( *pField, parsed, ownerIndex, flat, parent, std::move( section ), outSections );
                 }
             }
         };
@@ -286,7 +286,7 @@ namespace sw::editor
     CatalogInheritanceView::CatalogInheritanceView()
         : _schema{ string_view{} }
         , _flatDoc{}
-        , _listParentFile{}
+        , _parentFiles{}
         , _rootBase{}
         , _error{}
         , _pSource{ nullptr }
@@ -302,7 +302,7 @@ namespace sw::editor
         _error.clear();
         _rootBase.clear();
         _flatDoc.clear();
-        _flatTable._listType.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
+        _flatTable._types.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
         if ( parsed.isParsed() == false )
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
@@ -322,7 +322,7 @@ namespace sw::editor
         const optional<uint32> rootBaseIndex = root.findAttribute( DataInheritance::kBaseAttribute );
         if ( rootBaseIndex.has_value() )
         {
-            _rootBase = DataInheritance::resolveBaseText( root._listAttribute[*rootBaseIndex]._value );
+            _rootBase = DataInheritance::resolveBaseText( root._attributes[*rootBaseIndex]._value );
             addParentFile( _rootBase );
         }
         for ( const int32 rowIndex : parsed.getRowIndices() )
@@ -331,7 +331,7 @@ namespace sw::editor
             const optional<uint32>   baseIndex = row.findAttribute( DataInheritance::kBaseAttribute );
             if ( baseIndex.has_value() == false )
                 continue;
-            const string base      = DataInheritance::resolveBaseText( row._listAttribute[*baseIndex]._value );
+            const string base      = DataInheritance::resolveBaseText( row._attributes[*baseIndex]._value );
             const size_t separator = base.find( DataCatalogInheritance::kFileSeparator );
             if ( separator != string::npos )
                 addParentFile( string_view( base ).substr( 0, separator ) );
@@ -340,7 +340,7 @@ namespace sw::editor
 
     void CatalogInheritanceView::addParentFile( string_view assetID )
     {
-        if ( ContainerUtil::containsIf( _listParentFile, [assetID]( const ParentFile& file )
+        if ( ContainerUtil::containsIf( _parentFiles, [assetID]( const ParentFile& file )
         { return string_view( file._assetID ) == assetID; } ) )
             return;
         string     text;
@@ -354,13 +354,13 @@ namespace sw::editor
             return;
         }
         file._assetID = string{ assetID };
-        _listParentFile.push_back( std::move( file ) );
+        _parentFiles.push_back( std::move( file ) );
     }
 
     XMLNode CatalogInheritanceView::findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view type, const string& keyAttribute, string_view id )
     {
         TypeIndex* pIndex = nullptr;
-        for ( TypeIndex& candidate : inoutTable._listType )
+        for ( TypeIndex& candidate : inoutTable._types )
         {
             if ( string_view{ candidate._type } == type )
                 pIndex = &candidate;
@@ -368,15 +368,15 @@ namespace sw::editor
         if ( pIndex == nullptr )
         {
             // 행마다 항목 수만큼 훑으면 행 수의 제곱이다(칸마다 · 프레임마다 · 원문을 고칠 때마다 `collectInheritedColumns`) — 종류당 한 번 색인한다.
-            inoutTable._listType.push_back( TypeIndex{ string{ type }, {} } );
-            pIndex = &inoutTable._listType.back();
+            inoutTable._types.push_back( TypeIndex{ string{ type }, {} } );
+            pIndex = &inoutTable._types.back();
             for ( const XMLNode entry : root.children( pIndex->_type.c_str() ) )
             {
-                (void)pIndex->_mapEntry.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 합친 글은 flatten 이 같은 열쇠를 거절한 뒤라(DataInheritance.cpp DuplicateKey) 겹치지 않는다
+                (void)pIndex->_entryMap.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 합친 글은 flatten 이 같은 열쇠를 거절한 뒤라(DataInheritance.cpp DuplicateKey) 겹치지 않는다
             }
         }
-        const auto found = pIndex->_mapEntry.find( id );
-        return found != pIndex->_mapEntry.end() ? found->second : XMLNode{};
+        const auto found = pIndex->_entryMap.find( id );
+        return found != pIndex->_entryMap.end() ? found->second : XMLNode{};
     }
 
     const string* CatalogInheritanceView::findKeyAttribute( string_view type ) const
@@ -396,7 +396,7 @@ namespace sw::editor
         string_view            entryPart;
         if ( baseIndex.has_value() )
         {
-            baseText                    = DataInheritance::resolveBaseText( row._listAttribute[*baseIndex]._value );
+            baseText                    = DataInheritance::resolveBaseText( row._attributes[*baseIndex]._value );
             const string_view base      = baseText;
             const size_t      separator = base.find( DataCatalogInheritance::kFileSeparator );
             filePart                    = separator != string_view::npos ? base.substr( 0, separator ) : string_view{};
@@ -409,7 +409,7 @@ namespace sw::editor
             if ( _rootBase.empty() || keyIndex.has_value() == false )
                 return {};
             filePart  = _rootBase;
-            entryPart = row._listAttribute[*keyIndex]._value;
+            entryPart = row._attributes[*keyIndex]._value;
         }
         XMLNode     root;
         EntryTable* pTable = &_flatTable;
@@ -419,7 +419,7 @@ namespace sw::editor
         }
         else
         {
-            const ParentFile* pFile = VectorUtil::findIf( _listParentFile, [filePart]( const ParentFile& file )
+            const ParentFile* pFile = VectorUtil::findIf( _parentFiles, [filePart]( const ParentFile& file )
             { return string_view( file._assetID ) == filePart; } );
             root                    = pFile != nullptr ? pFile->_doc.getRoot() : XMLNode{};
             if ( pFile != nullptr )
@@ -436,7 +436,7 @@ namespace sw::editor
         const optional<uint32> keyIndex = pKey != nullptr ? row.findAttribute( *pKey ) : nullopt;
         if ( keyIndex.has_value() == false || _flatDoc.getRoot().isValid() == false )
             return {};
-        return findIndexedEntry( _flatDoc.getRoot(), _flatTable, row._name, *pKey, row._listAttribute[*keyIndex]._value );
+        return findIndexedEntry( _flatDoc.getRoot(), _flatTable, row._name, *pKey, row._attributes[*keyIndex]._value );
     }
 
     const DataInheritanceSchema* CatalogInheritanceView::findChildSchema( const CatalogXMLElement& row, const CatalogChildPath& path ) const
@@ -456,7 +456,7 @@ namespace sw::editor
         if ( ownerIndex.has_value() == false )
             return nullopt;
         int32 occurrence = 0;
-        for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
+        for ( const int32 childIndex : parsed.getElement( *ownerIndex )._children )
         {
             const CatalogXMLElement& child = parsed.getElement( childIndex );
             if ( child._name != step._name )
@@ -499,9 +499,9 @@ namespace sw::editor
         return node;
     }
 
-    void CatalogInheritanceView::collectChildSections( const CatalogXMLText& parsed, int32 rowIndex, vector<CatalogChildSection>& outListSection ) const
+    void CatalogInheritanceView::collectChildSections( const CatalogXMLText& parsed, int32 rowIndex, vector<CatalogChildSection>& outSections ) const
     {
-        outListSection.clear();
+        outSections.clear();
         if ( _bActive == SW_FALSE || _error.empty() == false )
             return;
         const CatalogXMLElement&     row   = parsed.getElement( rowIndex );
@@ -509,7 +509,7 @@ namespace sw::editor
         const XMLNode                flat  = findFlatEntry( row );
         if ( pType == nullptr || flat.isValid() == false )
             return;
-        CatalogInheritanceViewInternal::appendSections( *pType, parsed, rowIndex, flat, findParentEntry( row ), CatalogChildPath{}, string(), outListSection );
+        CatalogInheritanceViewInternal::appendSections( *pType, parsed, rowIndex, flat, findParentEntry( row ), CatalogChildPath{}, string(), outSections );
     }
 
     const utf8* CatalogInheritanceView::findInherited( const CatalogXMLElement& row, string_view column ) const
@@ -521,14 +521,14 @@ namespace sw::editor
         return parent.findAttribute( columnName.c_str() );
     }
 
-    void CatalogInheritanceView::collectInheritedColumns( const CatalogXMLElement& row, vector<string>& inoutListColumn ) const
+    void CatalogInheritanceView::collectInheritedColumns( const CatalogXMLElement& row, vector<string>& inoutColumns ) const
     {
         const XMLNode parent = findParentEntry( row );
         if ( parent.isValid() == false )
             return;
         for ( XMLAttribute attribute = parent.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            inoutListColumn.push_back( string{ attribute.getName() } );
+            inoutColumns.push_back( string{ attribute.getName() } );
         }
     }
 } // namespace sw::editor

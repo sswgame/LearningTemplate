@@ -110,8 +110,8 @@ namespace sw
         mutable mutex                           _mutex;
         uint64 _currentFrame                    SW_GUARDED_BY( _mutex ){ 0 };
         size_t _freedCursor                     SW_GUARDED_BY( _mutex ){ 0 };
-        map<VkDeviceMemory, LiveBlock> _mapLive SW_GUARDED_BY( _mutex ); ///< 산 할당(블록별 — 할당마다 산 목록 전체를 훑지 않는다)
-        vector<Placement> _listFreed            SW_GUARDED_BY( _mutex ); ///< 고리(`_freedCursor` 가 다음 자리)
+        map<VkDeviceMemory, LiveBlock> _liveMap SW_GUARDED_BY( _mutex ); ///< 산 할당(블록별 — 할당마다 산 목록 전체를 훑지 않는다)
+        vector<Placement> _freedList            SW_GUARDED_BY( _mutex ); ///< 고리(`_freedCursor` 가 다음 자리)
     };
 
     /**

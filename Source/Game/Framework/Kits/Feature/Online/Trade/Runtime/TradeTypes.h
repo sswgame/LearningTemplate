@@ -88,10 +88,10 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = TradeConstant::kMaxLegsPerSide )
-        vector<LedgerAssetAmount> _listLeg{}; ///< 상한은 `TradeConstant::kMaxLegsPerSide` 와 같다
-        /// `_listLeg` 의 장비 개체(인스턴스 아이템)마다 서버가 원장에서 읽어 채운 상태다. 상대 거래 창이 강화 · 끼운 어빌리티를 보인다(클라이언트가 보낸 값이 아니다)
+        vector<LedgerAssetAmount> _legs{}; ///< 상한은 `TradeConstant::kMaxLegsPerSide` 와 같다
+        /// `_legs` 의 장비 개체(인스턴스 아이템)마다 서버가 원장에서 읽어 채운 상태다. 상대 거래 창이 강화 · 끼운 어빌리티를 보인다(클라이언트가 보낸 값이 아니다)
         PROPERTY( MaxCount = TradeConstant::kMaxLegsPerSide )
-        vector<LedgerItem> _listItem{};
+        vector<LedgerItem> _itemList{};
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
         PROPERTY()
@@ -108,7 +108,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        TradeSide _arrSide[2]{}; ///< 0번이 신청한 쪽이다
+        TradeSide _sides[2]{}; ///< 0번이 신청한 쪽이다
         PROPERTY()
         uint64 _tradeID{ 0 };
         PROPERTY( Name = "_createdMs" )
@@ -123,7 +123,7 @@ namespace sw
         /** @brief 계정의 쪽 번호(0 또는 1)를 반환합니다. 당사자가 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findSideIndex( AccountID accountID ) const;
         bool                          isClosed() const { return _state == TradeState::Settled || _state == TradeState::Failed || _state == TradeState::Cancelled; }
-        bool                          isBothConfirmed() const { return _arrSide[0]._bConfirmed == SW_TRUE && _arrSide[1]._bConfirmed == SW_TRUE; }
+        bool                          isBothConfirmed() const { return _sides[0]._bConfirmed == SW_TRUE && _sides[1]._bConfirmed == SW_TRUE; }
         /**
          * @brief 이 스냅샷이 들고 있던 @p held 를 대신해도 되는가입니다. 같은 거래면 갱신 시각이, 다른 거래면 만든 시각이 뒤지지 않아야 합니다.
          * @details 한 계정은 거래를 하나만 하므로(`AlreadyTrading` · `PeerBusy`) 먼저 만든 거래의 소식은 이미 끝난 거래의 늦은 답 · 알림이다.

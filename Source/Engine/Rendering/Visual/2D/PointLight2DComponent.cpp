@@ -161,21 +161,21 @@ namespace sw
          * @brief 다각형 꼭짓점(로컬 XY)을 정합니다.
          * @return 꼭짓점이 셋 미만이거나 `shaderslot::kLight2DMaxFreeformEdges` 를 넘으면 오류를 남기고 바꾸지 않은 채 false 입니다.
          */
-        [[nodiscard]] bool    setPoints( const vector<float2>& listPoint );
-        const vector<float2>& getPoints() const { return _listPoint; }
+        [[nodiscard]] bool    setPoints( const vector<float2>& points );
+        const vector<float2>& getPoints() const { return _pointList; }
         /** @brief 다각형 밖에서 빛이 0 이 되는 거리(m)와 감쇠 지수입니다. */
         void setFalloff( float32 distance, float32 exponent );
         /** @brief 꼭짓점을 월드 XY 로 옮깁니다. */
-        void computeWorldPolygon( vector<float2>& outListPoint ) const;
+        void computeWorldPolygon( vector<float2>& outPoints ) const;
 
-        void appendGPUTrailingElements( vector<GPULight>& inoutListLight ) const override;
+        void appendGPUTrailingElements( vector<GPULight>& inoutLights ) const override;
 
     protected:
         void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
-        vector<float2> _listPoint;
+        vector<float2> _pointList;
         PROPERTY( Category = "Light", DisplayName = "Falloff Distance", Min = 0.0, Tooltip = "Distance outside the polygon at which the light reaches zero", Units = m )
         float32 _falloffDistance{ PointLight2DComponentInternal::kFreeformDefaultFalloff };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
@@ -254,7 +254,7 @@ namespace sw
     }
 
     FreeformLight2DComponent::FreeformLight2DComponent( GameObject& owner )
-        : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _listPoint{
+        : Light2DComponent( owner, shaderslot::kLightTypeFreeform2D, false ), _pointList{
                                                                                   float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                   float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize, -PointLight2DComponentInternal::kFreeformDefaultHalfSize},
                                                                                   float2{ PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize},
@@ -263,14 +263,14 @@ namespace sw
     {
     }
 
-    bool FreeformLight2DComponent::setPoints( const vector<float2>& listPoint )
+    bool FreeformLight2DComponent::setPoints( const vector<float2>& points )
     {
-        if ( PointLight2DComponentInternal::isValidPolygon( listPoint.size() ) == false )
+        if ( PointLight2DComponentInternal::isValidPolygon( points.size() ) == false )
         {
-            SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( listPoint.size() ), shaderslot::kLight2DMaxFreeformEdges );
+            SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( points.size() ), shaderslot::kLight2DMaxFreeformEdges );
             return false;
         }
-        _listPoint = listPoint;
+        _pointList = points;
         return true;
     }
 
@@ -280,28 +280,28 @@ namespace sw
         _falloffExponent = MathUtil::max( exponent, MathUtil::kCoarseEpsilon );
     }
 
-    void FreeformLight2DComponent::computeWorldPolygon( vector<float2>& outListPoint ) const
+    void FreeformLight2DComponent::computeWorldPolygon( vector<float2>& outPoints ) const
     {
-        outListPoint.clear();
+        outPoints.clear();
         const float4x4 world = getWorldMatrix();
-        for ( const float2& point : _listPoint )
+        for ( const float2& point : _pointList )
         {
             const float3 worldPoint = float3::transform( float3::fromPlanar( point ), world );
-            outListPoint.push_back( float2{ worldPoint._x, worldPoint._y } );
+            outPoints.push_back( float2{ worldPoint._x, worldPoint._y } );
         }
     }
 
     void FreeformLight2DComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
-        vector<float2> listWorld;
-        computeWorldPolygon( listWorld );
+        vector<float2> worlds;
+        computeWorldPolygon( worlds );
         // 데이터(씬 파일)가 상한을 넘는 다각형을 들고 왔으면 변을 싣지 않는다 — 셰이더 루프가 끝까지 돌지 못한다. 오류로 알린다.
-        const bool bValidPolygon = PointLight2DComponentInternal::isValidPolygon( listWorld.size() );
+        const bool bValidPolygon = PointLight2DComponentInternal::isValidPolygon( worlds.size() );
         if ( bValidPolygon == false )
-            SW_LOG_ERROR_ONCE_FOR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", getOwnerName().view(), "'%#' FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", getOwnerName().view(), static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
+            SW_LOG_ERROR_ONCE_FOR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", getOwnerName().view(), "'%#' FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", getOwnerName().view(), static_cast<uint64>( worlds.size() ), shaderslot::kLight2DMaxFreeformEdges );
         const float3 origin = getLightPosition();
         float32      reach  = 0.0f;
-        for ( const float2& point : listWorld )
+        for ( const float2& point : worlds )
         {
             reach = MathUtil::max( reach, ( point - float2{ origin._x, origin._y } ).getLength() );
         }
@@ -309,23 +309,23 @@ namespace sw
         outLight._positionRadius = float4{ origin._x, origin._y, getGPUNormalMapHeight(), reach + _falloffDistance };
         outLight._directionType  = float4{ 0.0f, 0.0f, _falloffDistance, outLight._directionType._w };
         outLight._params         = float4{ getGPUCastShadows(), 0.0f, 0.0f, MathUtil::max( _falloffExponent, MathUtil::kCoarseEpsilon ) };
-        outLight._extra          = makeGPUExtra( bValidPolygon ? static_cast<uint32>( listWorld.size() ) : 0u );
+        outLight._extra          = makeGPUExtra( bValidPolygon ? static_cast<uint32>( worlds.size() ) : 0u );
     }
 
-    void FreeformLight2DComponent::appendGPUTrailingElements( vector<GPULight>& inoutListLight ) const
+    void FreeformLight2DComponent::appendGPUTrailingElements( vector<GPULight>& inoutLights ) const
     {
-        vector<float2> listWorld;
-        computeWorldPolygon( listWorld );
-        if ( PointLight2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
+        vector<float2> worlds;
+        computeWorldPolygon( worlds );
+        if ( PointLight2DComponentInternal::isValidPolygon( worlds.size() ) == false )
             return; // writeGPULightTypeProperties 가 변 수 0 으로 적고 오류를 남겼다
-        for ( size_t index = 0; index < listWorld.size(); ++index )
+        for ( size_t index = 0; index < worlds.size(); ++index )
         {
-            const float2& start = listWorld[index];
-            const float2& end   = listWorld[( index + 1 ) % listWorld.size()];
+            const float2& start = worlds[index];
+            const float2& end   = worlds[( index + 1 ) % worlds.size()];
             GPULight      edge{};
             edge._positionRadius = float4{ start._x, start._y, end._x, end._y };
             edge._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypeFreeform2DEdge ) };
-            inoutListLight.push_back( edge );
+            inoutLights.push_back( edge );
         }
     }
 

@@ -104,8 +104,8 @@ namespace sw
         else
         {
             const int32 column       = source - 1;
-            const int32 columnSize   = state._arrTableau[column].getCount();
-            const int32 faceDownSize = state._arrFaceDownCount[column];
+            const int32 columnSize   = state._tableaus[column].getCount();
+            const int32 faceDownSize = state._faceDownCounts[column];
             if ( bRevealOnly && faceDownSize == 0 )
                 return false;
             const int32 faceUpSize = columnSize - faceDownSize;
@@ -115,7 +115,7 @@ namespace sw
                 for ( int32 target = 0; target < KlondikeState::kColumnCount && bMoved == false; ++target )
                 {
                     // 열 전체를 빈 열로 옮기는 것은 제자리다(킹이 맨 아래에 있다).
-                    const bool bWholeToEmpty = state._arrTableau[target].isEmpty() && count == columnSize;
+                    const bool bWholeToEmpty = state._tableaus[target].isEmpty() && count == columnSize;
                     if ( target != column && bWholeToEmpty == false )
                         bMoved = game.moveTableauToTableau( column, count, target );
                 }

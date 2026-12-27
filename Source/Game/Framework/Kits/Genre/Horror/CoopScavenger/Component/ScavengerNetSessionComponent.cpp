@@ -35,10 +35,10 @@ namespace sw
             /** @brief 곳 @p areaID 의 번호입니다. 없으면 `kNoIndex` 입니다. */
             static int32 findAreaIndex( const ScavengerGameModeComponent& director, const hashed_string& areaID )
             {
-                const vector<AreaDef>& listArea = director.getExpedition().getFacility().getGraph().getAreas();
-                for ( size_t index = 0; index < listArea.size(); ++index )
+                const vector<AreaDef>& areas = director.getExpedition().getFacility().getGraph().getAreas();
+                for ( size_t index = 0; index < areas.size(); ++index )
                 {
-                    if ( listArea[index]._id == areaID )
+                    if ( areas[index]._id == areaID )
                         return static_cast<int32>( index );
                 }
                 return kNoIndex;
@@ -46,17 +46,17 @@ namespace sw
 
             static hashed_string findAreaID( const ScavengerGameModeComponent& director, int32 index )
             {
-                const vector<AreaDef>& listArea = director.getExpedition().getFacility().getGraph().getAreas();
-                return VectorUtil::isValidIndex( listArea, index ) ? listArea[static_cast<size_t>( index )]._id : hashed_string{};
+                const vector<AreaDef>& areas = director.getExpedition().getFacility().getGraph().getAreas();
+                return VectorUtil::isValidIndex( areas, index ) ? areas[static_cast<size_t>( index )]._id : hashed_string{};
             }
 
             static int32 findStockIndex( const ScavengerGameModeComponent& director, const hashed_string& itemID )
             {
                 const ShopDef* const pTerminal  = director.findTerminal();
-                const size_t         stockCount = pTerminal != nullptr ? pTerminal->_listStock.size() : 0;
+                const size_t         stockCount = pTerminal != nullptr ? pTerminal->_stocks.size() : 0;
                 for ( size_t index = 0; index < stockCount; ++index )
                 {
-                    if ( pTerminal->_listStock[index]._itemID.key() == itemID )
+                    if ( pTerminal->_stocks[index]._itemID.key() == itemID )
                         return static_cast<int32>( index );
                 }
                 return kNoIndex;
@@ -64,10 +64,10 @@ namespace sw
 
             static int32 findMoonIndex( const ScavengerGameModeComponent& director, const hashed_string& moonID )
             {
-                const vector<ScavengerMoonDef>& listMoon = director.getMoons();
-                for ( size_t index = 0; index < listMoon.size(); ++index )
+                const vector<ScavengerMoonDef>& moons = director.getMoons();
+                for ( size_t index = 0; index < moons.size(); ++index )
                 {
-                    if ( listMoon[index]._id == moonID )
+                    if ( moons[index]._id == moonID )
                         return static_cast<int32>( index );
                 }
                 return kNoIndex;
@@ -82,7 +82,7 @@ namespace sw
             static hashed_string findStockItemID( const ScavengerGameModeComponent& director, int32 index )
             {
                 const ShopDef* const pTerminal = director.findTerminal();
-                return pTerminal != nullptr && VectorUtil::isValidIndex( pTerminal->_listStock, index ) ? pTerminal->_listStock[static_cast<size_t>( index )]._itemID.key() : hashed_string{};
+                return pTerminal != nullptr && VectorUtil::isValidIndex( pTerminal->_stocks, index ) ? pTerminal->_stocks[static_cast<size_t>( index )]._itemID.key() : hashed_string{};
             }
         };
     } // namespace

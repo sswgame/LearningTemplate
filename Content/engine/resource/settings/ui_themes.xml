@@ -1,15 +1,15 @@
 <UIThemeCatalog _defaultTheme="default">
-	<_listTheme>
+	<_themes>
 		<UIThemeDef _name="default">
-			<_listStyleSheet>
+			<_styleSheets>
 				<item>guid:a393253228921ab9b4aa65e6ad6498dc</item>
-			</_listStyleSheet>
+			</_styleSheets>
 		</UIThemeDef>
 		<UIThemeDef _name="highcontrast">
-			<_listStyleSheet>
+			<_styleSheets>
 				<item>guid:a393253228921ab9b4aa65e6ad6498dc</item>
 				<item>guid:a76464f7ee0df89c390c67e3b3381f61</item>
-			</_listStyleSheet>
+			</_styleSheets>
 		</UIThemeDef>
-	</_listTheme>
+	</_themes>
 </UIThemeCatalog>

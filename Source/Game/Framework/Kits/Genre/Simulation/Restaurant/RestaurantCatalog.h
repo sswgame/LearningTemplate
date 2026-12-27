@@ -28,7 +28,7 @@ namespace sw
 
     /**
      * @brief 메뉴의 요리 하나입니다. 재료, 조리 시간, 조리 스테이션, 필요한 레벨은 기반 레시피(`RecipeCatalog`)에서 봅니다.
-     * @details 품질은 만든 요리사 레벨이 `_listQualityLevel` 의 임계값을 몇 개 넘었는지로 정한다(최소 1이며, "1,3,5" 이면 레벨 1 은 별 1개, 3 은 별 2개, 5 는 별 3개).
+     * @details 품질은 만든 요리사 레벨이 `_qualityLevels` 의 임계값을 몇 개 넘었는지로 정한다(최소 1이며, "1,3,5" 이면 레벨 1 은 별 1개, 3 은 별 2개, 5 는 별 3개).
      */
     REFLECT()
     struct SW_KIT_API DishDef
@@ -47,11 +47,11 @@ namespace sw
         int32 _basePrice{ 10 };
 
         PROPERTY( Name = "quality", Min = 1 )
-        vector<int32> _listQualityLevel{}; ///< 품질 단계의 요리사 레벨 임계값이다(`loadDish` 가 낮은 것부터 정렬한다)
+        vector<int32> _qualityLevels{}; ///< 품질 단계의 요리사 레벨 임계값이다(`loadDish` 가 낮은 것부터 정렬한다)
 
         /** @brief 레벨 @p cookLevel 의 요리사가 만든 품질(1..최대)을 반환합니다. */
         int32 computeQuality( int32 cookLevel ) const;
-        int32 getMaxQuality() const { return _listQualityLevel.empty() ? 1 : static_cast<int32>( _listQualityLevel.size() ); }
+        int32 getMaxQuality() const { return _qualityLevels.empty() ? 1 : static_cast<int32>( _qualityLevels.size() ); }
     };
 
     /** @brief 식당 재료의 아이템 조각입니다(`<Item id="harbor_fish"><RestaurantIngredient shelfLife="1"/></Item>`, 공통 `ItemCatalog`). 조각이 없는 아이템은 상하지 않습니다. */
@@ -86,7 +86,7 @@ namespace sw
         float32 _eatMinutes{ 15.0f };
 
         PROPERTY( Name = "categories" )
-        vector<hashed_string> _listCategory{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
+        vector<hashed_string> _categories{}; ///< 좋아하는 분류이다(고를 때 `_preferredWeight` 배로 반영한다)
     };
 
     /** @brief 날씨 하나의 손님 배율입니다. */
@@ -149,12 +149,12 @@ namespace sw
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.restaurant.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataType = "restaurant";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RestaurantCatalog>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".restaurant.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `RestaurantCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.restaurant.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} }.withPackDeclaration();
 
         static constexpr int32 kHoursPerDay = 24;
 
@@ -189,7 +189,7 @@ namespace sw
         GameCatalog<CustomerTypeDef>      _customerCatalog;
         GameCatalog<RestaurantWeatherDef> _weatherCatalog;
         optional<ExperienceCurve>         _staffCurve;
-        float32                           _arrArrivalRate[kHoursPerDay];
+        float32                           _arrivalRates[kHoursPerDay];
         int32                             _openHour;
         int32                             _closeHour;
         int32                             _ratingWindow;

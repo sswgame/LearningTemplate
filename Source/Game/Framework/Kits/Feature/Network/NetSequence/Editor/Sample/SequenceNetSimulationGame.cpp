@@ -93,9 +93,9 @@ namespace sw
                     return;
                 if ( _scheduleTick == 0 )
                 {
-                    vector<int32> listConnection;
-                    world.getPeers().collectConnected( listConnection );
-                    if ( listConnection.size() >= 2 )
+                    vector<int32> connections;
+                    world.getPeers().collectConnected( connections );
+                    if ( connections.size() >= 2 )
                         _scheduleTick = world.getLocalTick() + SequenceNetSimulationGame::kScheduleDelay;
                     return;
                 }

@@ -17,7 +17,7 @@ namespace sw
     {
         struct MemorySnapshotInternal
         {
-            static constexpr MemoryColumn kArrTagColumn[] = {
+            static constexpr MemoryColumn kTagColumns[] = {
                 {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {      "Peak", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -25,7 +25,7 @@ namespace sw
                 { "LiveCount", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrSiteColumn[] = {
+            static constexpr MemoryColumn kSiteColumns[] = {
                 {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {  "Location",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -33,7 +33,7 @@ namespace sw
                 {"TotalBytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrAssetColumn[] = {
+            static constexpr MemoryColumn kAssetColumns[] = {
                 {      "Kind",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {      "Path",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {     "Total", MemoryColumnType::Bytes, MemoryColumnRole::Value},
@@ -41,7 +41,7 @@ namespace sw
                 {       "GPU", MemoryColumnType::Bytes, MemoryColumnRole::Value},
                 {"References", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrGPUColumn[] = {
+            static constexpr MemoryColumn kGPUColumns[] = {
                 {"Resource",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {    "Name",  MemoryColumnType::Text, MemoryColumnRole::Value},
                 {    "Kind",  MemoryColumnType::Text, MemoryColumnRole::Value},
@@ -52,13 +52,13 @@ namespace sw
                 {    "Mips", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrTypeColumn[] = {
+            static constexpr MemoryColumn kTypeColumns[] = {
                 {"Category",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {    "Type",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 {   "Count", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
-            static constexpr MemoryColumn kArrCacheColumn[] = {
+            static constexpr MemoryColumn kCacheColumns[] = {
                 { "Cache",  MemoryColumnType::Text,   MemoryColumnRole::Key},
                 { "Items", MemoryColumnType::Count, MemoryColumnRole::Value},
                 {  "Hits", MemoryColumnType::Count, MemoryColumnRole::Value},
@@ -67,13 +67,13 @@ namespace sw
             };
 
             /** @brief 시트 종류마다의 서술입니다. */
-            static constexpr EnumArray<MemorySheetType, MemorySheetSchema> kArrSchema = EnumArray<MemorySheetType, MemorySheetSchema>::makeKeyed( {
-                {           MemorySheetType::Tags,       { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
-                {MemorySheetType::AllocationSites,        { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 2, 0 }},
-                {         MemorySheetType::Assets,               { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
-                {   MemorySheetType::GPUResources,             { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
-                {          MemorySheetType::Types,                  { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
-                {         MemorySheetType::Caches, { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
+            static constexpr EnumArray<MemorySheetType, MemorySheetSchema> kSchemas = EnumArray<MemorySheetType, MemorySheetSchema>::makeKeyed( {
+                {           MemorySheetType::Tags,       { "Tags", kTagColumns, static_cast<uint32>( SW_COUNT_OF( kTagColumns ) ), 1, kMemoryNoColumn }},
+                {MemorySheetType::AllocationSites,        { "AllocationSites", kSiteColumns, static_cast<uint32>( SW_COUNT_OF( kSiteColumns ) ), 2, 0 }},
+                {         MemorySheetType::Assets,               { "Assets", kAssetColumns, static_cast<uint32>( SW_COUNT_OF( kAssetColumns ) ), 2, 0 }},
+                {   MemorySheetType::GPUResources,             { "GPUResources", kGPUColumns, static_cast<uint32>( SW_COUNT_OF( kGPUColumns ) ), 8, 2 }},
+                {          MemorySheetType::Types,                  { "Types", kTypeColumns, static_cast<uint32>( SW_COUNT_OF( kTypeColumns ) ), 3, 0 }},
+                {         MemorySheetType::Caches, { "Caches", kCacheColumns, static_cast<uint32>( SW_COUNT_OF( kCacheColumns ) ), 1, kMemoryNoColumn }},
             } );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
@@ -124,36 +124,36 @@ namespace sw
                 string_view line;
                 if ( StringUtil::takeLine( text, inoutOffset, line ) == false )
                     return false;
-                const vector<string_view> listField = StringUtil::split( line, "\t" ); // 빈 칸도 칸이다
-                return listField.size() == 2 && listField[0] == name && readEscaped( listField[1], outValue );
+                const vector<string_view> fieldList = StringUtil::split( line, "\t" ); // 빈 칸도 칸이다
+                return fieldList.size() == 2 && fieldList[0] == name && readEscaped( fieldList[1], outValue );
             }
 
             /** @brief 같은 키의 줄을 더한 값입니다(비교의 한 쪽). */
             struct KeyedValue
             {
-                vector<string> _listKeyText;
+                vector<string> _keyTexts;
                 uint64         _value{ 0 };
             };
 
             /** @brief 시트 @p sheet 의 줄을 키로 모아 크기 칸을 더합니다. */
-            static void accumulate( const MemorySheetSchema& schema, const MemorySheet& sheet, unordered_map<string, KeyedValue>& outMapKeyToValue )
+            static void accumulate( const MemorySheetSchema& schema, const MemorySheet& sheet, unordered_map<string, KeyedValue>& outKeyToValue )
             {
-                vector<string> listKeyText;
-                for ( const MemoryRow& row : sheet._listRow )
+                vector<string> keyTexts;
+                for ( const MemoryRow& row : sheet._rows )
                 {
-                    if ( row._listCell.size() != schema._columnCount )
+                    if ( row._cellList.size() != schema._columnCount )
                         continue;
-                    row.collectKeyText( schema, listKeyText );
+                    row.collectKeyText( schema, keyTexts );
                     StringBuilder<constant::buffer::kMax512> key;
-                    for ( const string& keyText : listKeyText )
+                    for ( const string& keyText : keyTexts )
                     {
                         key.append( keyText );
                         key.append( '\x1f' ); // 키 글에 나올 수 없는 단위 구분자 — 두 칸을 이은 글이 다른 두 칸과 겹치지 않게
                     }
-                    KeyedValue& value = outMapKeyToValue[key.toString()];
-                    if ( value._listKeyText.empty() )
-                        value._listKeyText = listKeyText;
-                    value._value += row._listCell[schema._sizeColumn]._value;
+                    KeyedValue& value = outKeyToValue[key.toString()];
+                    if ( value._keyTexts.empty() )
+                        value._keyTexts = keyTexts;
+                    value._value += row._cellList[schema._sizeColumn]._value;
                 }
             }
         };
@@ -161,13 +161,13 @@ namespace sw
 
     const MemorySheetSchema& MemorySheetSchema::find( MemorySheetType type )
     {
-        return MemorySnapshotInternal::kArrSchema[type];
+        return MemorySnapshotInternal::kSchemas[type];
     }
 
     bool MemorySheetSchema::findType( string_view name, MemorySheetType& outType )
     {
         return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetType type )
-        { return name == MemorySnapshotInternal::kArrSchema[type]._pName; }, outType );
+        { return name == MemorySnapshotInternal::kSchemas[type]._pName; }, outType );
     }
 
     string MemorySnapshot::writeText() const
@@ -182,16 +182,16 @@ namespace sw
         text.appendFormat( "\ncpu\t%#\ngpubytes\t%#\n", _cpuLiveBytes, _gpuLiveBytes );
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetType>( sheetIndex )];
-            const MemorySheet&       sheet  = _arrSheet[sheetIndex];
-            text.appendFormat( "sheet\t%#\t%#\n", schema._pName, static_cast<uint64>( sheet._listRow.size() ) );
-            for ( const MemoryRow& row : sheet._listRow )
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kSchemas[static_cast<MemorySheetType>( sheetIndex )];
+            const MemorySheet&       sheet  = _sheets[sheetIndex];
+            text.appendFormat( "sheet\t%#\t%#\n", schema._pName, static_cast<uint64>( sheet._rows.size() ) );
+            for ( const MemoryRow& row : sheet._rows )
             {
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
                     if ( column > 0 )
                         text.append( '\t' );
-                    const MemoryCell* pCell = column < row._listCell.size() ? &row._listCell[column] : nullptr;
+                    const MemoryCell* pCell = column < row._cellList.size() ? &row._cellList[column] : nullptr;
                     if ( schema._pColumn[column]._type == MemoryColumnType::Text )
                         MemorySnapshotInternal::appendEscaped( text, pCell != nullptr ? string_view{ pCell->_text } : string_view{} );
                     else
@@ -221,35 +221,35 @@ namespace sw
         if ( bLiveBytesRead == false )
             return false;
 
-        vector<string_view> listField;
+        vector<string_view> fieldList;
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetType>( sheetIndex )];
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kSchemas[static_cast<MemorySheetType>( sheetIndex )];
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
-            listField = StringUtil::split( line, "\t" );
+            fieldList = StringUtil::split( line, "\t" );
             uint64     rowCount{ 0 };
-            const bool bSheetHeader = listField.size() == 3 && listField[0] == "sheet" && listField[1] == schema._pName && StringUtil::parseUint64( listField[2], rowCount );
+            const bool bSheetHeader = fieldList.size() == 3 && fieldList[0] == "sheet" && fieldList[1] == schema._pName && StringUtil::parseUint64( fieldList[2], rowCount );
             if ( bSheetHeader == false )
                 return false;
-            MemorySheet& sheet = outSnapshot._arrSheet[sheetIndex];
+            MemorySheet& sheet = outSnapshot._sheets[sheetIndex];
             // 줄 수는 받은 글의 값이다. 한 줄은 한 바이트 이상이라 남은 글보다 많이 잡지 않는다(깨진 수가 거대한 예약으로 멈추지 않게).
             const uint64 remainingBytes = static_cast<uint64>( text.size() - offset );
-            sheet._listRow.reserve( static_cast<size_t>( rowCount < remainingBytes ? rowCount : remainingBytes ) );
+            sheet._rows.reserve( static_cast<size_t>( rowCount < remainingBytes ? rowCount : remainingBytes ) );
             for ( uint64 rowIndex = 0; rowIndex < rowCount; ++rowIndex )
             {
                 if ( StringUtil::takeLine( text, offset, line ) == false )
                     return false;
-                listField = StringUtil::split( line, "\t" );
-                if ( listField.size() != schema._columnCount )
+                fieldList = StringUtil::split( line, "\t" );
+                if ( fieldList.size() != schema._columnCount )
                     return false;
-                MemoryRow& row = sheet._listRow.emplace_back();
-                row._listCell.resize( schema._columnCount );
+                MemoryRow& row = sheet._rows.emplace_back();
+                row._cellList.resize( schema._columnCount );
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
-                    MemoryCell& cell   = row._listCell[column];
-                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( listField[column], cell._text )
-                                                                                                 : StringUtil::parseUint64( listField[column], cell._value );
+                    MemoryCell& cell   = row._cellList[column];
+                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( fieldList[column], cell._text )
+                                                                                                 : StringUtil::parseUint64( fieldList[column], cell._value );
                     if ( bValid == false )
                         return false;
                 }
@@ -258,66 +258,66 @@ namespace sw
         return true;
     }
 
-    void MemoryRow::collectKeyText( const MemorySheetSchema& schema, vector<string>& outListKeyText ) const
+    void MemoryRow::collectKeyText( const MemorySheetSchema& schema, vector<string>& outKeyTexts ) const
     {
-        outListKeyText.clear();
-        for ( uint32 column = 0; column < schema._columnCount && column < _listCell.size(); ++column )
+        outKeyTexts.clear();
+        for ( uint32 column = 0; column < schema._columnCount && column < _cellList.size(); ++column )
         {
             if ( schema._pColumn[column]._role == MemoryColumnRole::Key )
-                outListKeyText.push_back( _listCell[column]._text );
+                outKeyTexts.push_back( _cellList[column]._text );
         }
     }
 
     string MemorySnapshot::makeTimeLabel()
     {
-        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
-        WallClock::getLocalCalendarNow().writeFileNameText( arrFileName ); // 바꾸지 못하면 0 날짜 이름이다(스크린샷 이름과 같은 규칙)
-        return string{ arrFileName };
+        utf8 fileNames[LocalCalendarTime::kFileNameTextLength + 1];
+        WallClock::getLocalCalendarNow().writeFileNameText( fileNames ); // 바꾸지 못하면 0 날짜 이름이다(스크린샷 이름과 같은 규칙)
+        return string{ fileNames };
     }
 
     MemorySheetDiff MemorySheetDiff::compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetType type )
     {
         const MemorySheetSchema&                                  schema = MemorySheetSchema::find( type );
-        unordered_map<string, MemorySnapshotInternal::KeyedValue> mapBefore;
-        unordered_map<string, MemorySnapshotInternal::KeyedValue> mapAfter;
-        MemorySnapshotInternal::accumulate( schema, before.getSheet( type ), mapBefore );
-        MemorySnapshotInternal::accumulate( schema, after.getSheet( type ), mapAfter );
+        unordered_map<string, MemorySnapshotInternal::KeyedValue> beforeMap;
+        unordered_map<string, MemorySnapshotInternal::KeyedValue> afterMap;
+        MemorySnapshotInternal::accumulate( schema, before.getSheet( type ), beforeMap );
+        MemorySnapshotInternal::accumulate( schema, after.getSheet( type ), afterMap );
 
         MemorySheetDiff diff{};
         diff._type = type;
-        diff._listRow.reserve( mapBefore.size() + mapAfter.size() );
-        const auto addRow = [&diff]( const vector<string>& listKeyText, uint64 beforeValue, uint64 afterValue, MemoryDiffStatus status )
+        diff._rows.reserve( beforeMap.size() + afterMap.size() );
+        const auto addRow = [&diff]( const vector<string>& keyTexts, uint64 beforeValue, uint64 afterValue, MemoryDiffStatus status )
         {
-            MemoryDiffRow& row = diff._listRow.emplace_back();
-            row._listKeyText   = listKeyText;
+            MemoryDiffRow& row = diff._rows.emplace_back();
+            row._keyTexts      = keyTexts;
             row._before        = beforeValue;
             row._after         = afterValue;
             row._delta         = static_cast<int64>( afterValue ) - static_cast<int64>( beforeValue );
             row._status        = status;
             diff._totalDelta += row._delta;
         };
-        for ( const auto& [key, afterValue] : mapAfter )
+        for ( const auto& [key, afterValue] : afterMap )
         {
-            const auto beforeIt = mapBefore.find( key );
-            if ( beforeIt == mapBefore.end() )
+            const auto beforeIt = beforeMap.find( key );
+            if ( beforeIt == beforeMap.end() )
             {
-                addRow( afterValue._listKeyText, 0, afterValue._value, MemoryDiffStatus::New );
+                addRow( afterValue._keyTexts, 0, afterValue._value, MemoryDiffStatus::New );
                 continue;
             }
             const uint64           beforeBytes = beforeIt->second._value;
             const MemoryDiffStatus status      = afterValue._value > beforeBytes ? MemoryDiffStatus::Grown
                                                : afterValue._value < beforeBytes ? MemoryDiffStatus::Shrunk
                                                                                  : MemoryDiffStatus::Same;
-            addRow( afterValue._listKeyText, beforeBytes, afterValue._value, status );
+            addRow( afterValue._keyTexts, beforeBytes, afterValue._value, status );
         }
-        for ( const auto& [key, beforeValue] : mapBefore )
+        for ( const auto& [key, beforeValue] : beforeMap )
         {
-            if ( mapAfter.find( key ) == mapAfter.end() )
-                addRow( beforeValue._listKeyText, beforeValue._value, 0, MemoryDiffStatus::Gone );
+            if ( afterMap.find( key ) == afterMap.end() )
+                addRow( beforeValue._keyTexts, beforeValue._value, 0, MemoryDiffStatus::Gone );
         }
         // 늘어난 것 먼저 — 같은 차이는 키 글 순(해시 표의 순서가 결과에 나오지 않게).
-        VectorUtil::sort( diff._listRow, []( const MemoryDiffRow& lhs, const MemoryDiffRow& rhs )
-        { return lhs._delta != rhs._delta ? lhs._delta > rhs._delta : lhs._listKeyText < rhs._listKeyText; } );
+        VectorUtil::sort( diff._rows, []( const MemoryDiffRow& lhs, const MemoryDiffRow& rhs )
+        { return lhs._delta != rhs._delta ? lhs._delta > rhs._delta : lhs._keyTexts < rhs._keyTexts; } );
         return diff;
     }
 } // namespace sw

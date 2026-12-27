@@ -90,9 +90,9 @@ namespace sw
         : _agent{}
         , _remoteCalls{}
         , _view{ HubNetObjectTypeID::kMMOTypes }
-        , _listRejectScratch{}
-        , _listEventScratch{}
-        , _listSubscription{}
+        , _rejectScratchList{}
+        , _eventScratchList{}
+        , _subscriptions{}
         , _targetSubscription{}
         , _bActive{ SW_FALSE }
     {
@@ -104,14 +104,14 @@ namespace sw
         _targetSubscription = _remoteCalls.registerTarget( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), &_agent );
         if ( _targetSubscription.isActive() == false )
             return false;
-        _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
-        _listSubscription.push_back( router.registerHandler( &_view ) );
-        for ( const Subscription& subscription : _listSubscription )
+        _subscriptions.push_back( router.registerHandler( &_remoteCalls ) );
+        _subscriptions.push_back( router.registerHandler( &_view ) );
+        for ( const Subscription& subscription : _subscriptions )
         {
             if ( subscription.isActive() )
                 continue;
             SW_LOG_ERROR_ID( "Hub.ClientRouterTaken", "[Hub] a message range of the hub client is already handled - the client link does not start" );
-            _listSubscription.clear();
+            _subscriptions.clear();
             _targetSubscription.reset();
             return false;
         }
@@ -121,12 +121,12 @@ namespace sw
 
     void HubClientLink::shutdown()
     {
-        _listSubscription.clear();
+        _subscriptions.clear();
         _targetSubscription.reset();
         // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
         _agent = HubPlayerController{};
         _view.onWorldOpened( 0 );
-        _listEventScratch.clear();
+        _eventScratchList.clear();
         _bActive = SW_FALSE;
     }
 
@@ -134,20 +134,20 @@ namespace sw
     {
         if ( _bActive == SW_FALSE )
             return;
-        _listRejectScratch.clear();
-        _remoteCalls.pollRejections( _listRejectScratch );
-        for ( const RemoteCallRejectedBody& notification : _listRejectScratch )
+        _rejectScratchList.clear();
+        _remoteCalls.pollRejections( _rejectScratchList );
+        for ( const RemoteCallRejectedBody& notification : _rejectScratchList )
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
         }
-        _listEventScratch.clear();
-        _view.pollEvents( _listEventScratch ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
+        _eventScratchList.clear();
+        _view.pollEvents( _eventScratchList ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
     }
 
-    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument )
+    uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments )
     {
         if ( _bActive == SW_FALSE )
             return 0;
-        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, listArgument );
+        return _remoteCalls.callServer( RemoteCallTargets::kSessionTargetID, *HubPlayerController::StaticType(), functionName, arguments );
     }
 } // namespace sw

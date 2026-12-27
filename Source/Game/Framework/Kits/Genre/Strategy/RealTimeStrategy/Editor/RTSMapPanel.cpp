@@ -85,24 +85,24 @@ namespace sw::editor
     void RTSMapPanel::drawBrush()
     {
         drawReload();
-        const utf8* const arrToolName[] = { SW_LOCKEY( "EdPluginRTSMap", "ToolPlace" ), SW_LOCKEY( "EdPluginRTSMap", "ToolErase" ), SW_LOCKEY( "EdPluginRTSMap", "ToolStart" ) };
-        uint32            toolIndex     = static_cast<uint32>( _viewState._tool );
+        const utf8* const toolNames[] = { SW_LOCKEY( "EdPluginRTSMap", "ToolPlace" ), SW_LOCKEY( "EdPluginRTSMap", "ToolErase" ), SW_LOCKEY( "EdPluginRTSMap", "ToolStart" ) };
+        uint32            toolIndex   = static_cast<uint32>( _viewState._tool );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginRTSMap", "Tool" ) );
-        if ( EditorWidgets::comboIndex( "##RTSMapTool", arrToolName[toolIndex], static_cast<uint32>( RTSMapTool::Count ), [&arrToolName]( uint32 index )
-        { return arrToolName[index]; }, toolIndex ) )
+        if ( EditorWidgets::comboIndex( "##RTSMapTool", toolNames[toolIndex], static_cast<uint32>( RTSMapTool::Count ), [&toolNames]( uint32 index )
+        { return toolNames[index]; }, toolIndex ) )
             _viewModel.setTool( static_cast<RTSMapTool>( toolIndex ) );
 
         uint32       unitIndex = _viewState._unitIndex;
-        const uint32 unitCount = static_cast<uint32>( _viewState._listUnitID.size() );
+        const uint32 unitCount = static_cast<uint32>( _viewState._unitIDs.size() );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginRTSMap", "Unit" ) );
-        if ( unitCount != 0 && EditorWidgets::comboIndex( "##RTSMapUnit", _viewState._listUnitID[unitIndex].c_str(), unitCount, [this]( uint32 index )
-        { return _viewState._listUnitID[index].c_str(); }, unitIndex ) )
-            _viewModel.setUnitID( hashed_string( _viewState._listUnitID[unitIndex].c_str() ) );
+        if ( unitCount != 0 && EditorWidgets::comboIndex( "##RTSMapUnit", _viewState._unitIDs[unitIndex].c_str(), unitCount, [this]( uint32 index )
+        { return _viewState._unitIDs[index].c_str(); }, unitIndex ) )
+            _viewModel.setUnitID( hashed_string( _viewState._unitIDs[unitIndex].c_str() ) );
 
         int32 owner = _viewState._owner;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginRTSMap", "Owner" ) );
         if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##RTSMapOwner" ), &owner ) )
-            _viewModel.setOwner( MathUtil::clamp( owner, 0, MathUtil::max( 0, static_cast<int32>( _viewState._listStart.size() ) - 1 ) ) );
+            _viewModel.setOwner( MathUtil::clamp( owner, 0, MathUtil::max( 0, static_cast<int32>( _viewState._starts.size() ) - 1 ) ) );
     }
 
     void RTSMapPanel::drawGrid()
@@ -124,10 +124,10 @@ namespace sw::editor
             for ( int32 x = 0; x < _viewState._width; ++x )
             {
                 const ImVec2 corner = computeCorner( x, y );
-                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, RTSMapPanelInternal::findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
+                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, RTSMapPanelInternal::findCellColor( _viewState._cellList[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
             }
         }
-        for ( const int2& start : _viewState._listStart )
+        for ( const int2& start : _viewState._starts )
         {
             const ImVec2 corner = computeCorner( start._x, start._y );
             pDraw->AddRect( corner, ImVec2{ corner.x + cell, corner.y + cell }, ImGui::GetColorU32( ImGuiCol_Text ) );

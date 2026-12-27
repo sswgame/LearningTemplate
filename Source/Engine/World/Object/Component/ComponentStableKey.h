@@ -40,11 +40,11 @@ namespace sw
         static constexpr utf8 kLocalIDPrefix = '#';
 
         /**
-         * @brief 한 오브젝트의 컴포넌트 목록(@p inoutListSlot, 오브젝트 순서)의 지역 id 를 정합니다. 적힌 id 는 그대로, 없는 것은 `이름#순번` 글의 64 비트 해시입니다.
+         * @brief 한 오브젝트의 컴포넌트 목록(@p inoutSlots, 오브젝트 순서)의 지역 id 를 정합니다. 적힌 id 는 그대로, 없는 것은 `이름#순번` 글의 64 비트 해시입니다.
          * @details 해시가 적힌 id 와 겹치거나 0 이면 같은 글로 다시 섞는다(결정적 — 같은 목록은 늘 같은 답). 같은 목록을 C++ 오브젝트(`getLocalID`)와
          *          XML 글(`PrefabOverrides`)이 같은 규칙으로 푼다.
          */
-        static void resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot );
+        static void resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutSlots );
 
         /** @brief 컴포넌트의 지역 id 입니다(적힌 것, 없으면 `resolveLocalIDs` 의 값). nullptr 이면 0 입니다. */
         static uint64 getLocalID( const Component* pComp );

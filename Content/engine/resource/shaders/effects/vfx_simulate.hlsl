@@ -67,7 +67,7 @@ SW_ROOT_CONSTANTS_BEGIN
 };
 SW_ROOT_CONSTANTS_END
 
-groupshared uint s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT];
+groupshared uint s_scans[SW_VFX_SIMULATE_THREAD_COUNT];
 
 /** @brief 빈 인스턴스 칸 스택의 @p index 번째 단어입니다(인자 버퍼 안). */
 uint deadSlotWord( uint index )
@@ -506,14 +506,14 @@ bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, ui
     return inoutParticle._positionAge.w < inoutParticle._velocityLifetime.w && bKilled == false;
 }
 
-/** @brief 스레드마다 한 값의 포함 접두사 합(Hillis-Steele)입니다. 입력은 호출 전에 s_arrScan[thread] 에 쓰고 동기화한다. 결과는 s_arrScan 에 있고 끝에 동기화했다. */
+/** @brief 스레드마다 한 값의 포함 접두사 합(Hillis-Steele)입니다. 입력은 호출 전에 s_scans[thread] 에 쓰고 동기화한다. 결과는 s_scans 에 있고 끝에 동기화했다. */
 void inclusiveScanGroup( uint thread )
 {
     for ( uint offset = 1u; offset < SW_VFX_SIMULATE_THREAD_COUNT; offset <<= 1u )
     {
-        const uint added = thread >= offset ? s_arrScan[thread - offset] : 0u;
+        const uint added = thread >= offset ? s_scans[thread - offset] : 0u;
         GroupMemoryBarrierWithGroupSync();
-        s_arrScan[thread] += added;
+        s_scans[thread] += added;
         GroupMemoryBarrierWithGroupSync();
     }
 }
@@ -639,14 +639,14 @@ void simulateSingleGroup( uint thread )
                 bAlive   = integrateParticle( particle, gravity, flags, bCollideDepth );
             }
             // 포함 접두사 합. 읽기와 쓰기 사이에 동기화를 둔다.
-            s_arrScan[thread] = bAlive ? 1u : 0u;
+            s_scans[thread] = bAlive ? 1u : 0u;
             GroupMemoryBarrierWithGroupSync();
             inclusiveScanGroup( thread );
             if ( bAlive )
-                g_VFXStateRW[targetBase + written + s_arrScan[thread] - 1u] = particle;
+                g_VFXStateRW[targetBase + written + s_scans[thread] - 1u] = particle;
             else if ( slot < totalCount )
-                storeArgsWord( deadSlotWord( deadBase + slot - ( written + s_arrScan[thread] ) ), particle._particleIndex.w ); // 앞의 죽은 수 = 자리 - 앞의 산 수
-            written += s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT - 1u];
+                storeArgsWord( deadSlotWord( deadBase + slot - ( written + s_scans[thread] ) ), particle._particleIndex.w ); // 앞의 죽은 수 = 자리 - 앞의 산 수
+            written += s_scans[SW_VFX_SIMULATE_THREAD_COUNT - 1u];
             GroupMemoryBarrierWithGroupSync();
         }
         SW_STORAGE_BARRIER_WITH_GROUP_SYNC();
@@ -725,16 +725,16 @@ void passIntegrate( uint thread, uint group, uint stepIndex )
         particle._particleIndex.z       = bAlive ? 1u : 0u; // 압축 패스가 읽는 생존 표시(칸의 빈칸)
         g_VFXStateRW[sourceBase + slot] = particle;
     }
-    s_arrScan[thread] = bAlive ? 1u : 0u;
+    s_scans[thread] = bAlive ? 1u : 0u;
     GroupMemoryBarrierWithGroupSync();
     for ( uint stride = SW_VFX_SIMULATE_THREAD_COUNT / 2u; stride > 0u; stride >>= 1u )
     {
         if ( thread < stride )
-            s_arrScan[thread] += s_arrScan[thread + stride];
+            s_scans[thread] += s_scans[thread + stride];
         GroupMemoryBarrierWithGroupSync();
     }
     if ( thread == 0u )
-        storeArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group, s_arrScan[0] );
+        storeArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group, s_scans[0] );
 }
 
 /** @brief 그룹별 생존 수를 그룹 번호 순으로 접두사 합해 시작 위치로 덮고, 단계가 끝난 뒤의 수 · 반쪽 · 버린 수 · 간접 인자를 씁니다. */
@@ -754,14 +754,14 @@ void passScan( uint thread, uint stepIndex )
     uint running = 0u;
     for ( uint chunkFirst = 0u; chunkFirst < groupCount; chunkFirst += SW_VFX_SIMULATE_THREAD_COUNT )
     {
-        const uint group  = chunkFirst + thread;
-        const uint count  = group < groupCount ? loadArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group ) : 0u;
-        s_arrScan[thread] = count;
+        const uint group = chunkFirst + thread;
+        const uint count = group < groupCount ? loadArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group ) : 0u;
+        s_scans[thread]  = count;
         GroupMemoryBarrierWithGroupSync();
         inclusiveScanGroup( thread );
         if ( group < groupCount )
-            storeArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group, running + s_arrScan[thread] - count );
-        running += s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT - 1u];
+            storeArgsWord( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + group, running + s_scans[thread] - count );
+        running += s_scans[SW_VFX_SIMULATE_THREAD_COUNT - 1u];
         GroupMemoryBarrierWithGroupSync();
     }
     if ( thread == 0u )
@@ -792,18 +792,18 @@ void passCompact( uint thread, uint group )
         particle = g_VFXStateRW[sourceBase + slot];
         bAlive   = particle._particleIndex.z != 0u;
     }
-    s_arrScan[thread] = bAlive ? 1u : 0u;
+    s_scans[thread] = bAlive ? 1u : 0u;
     GroupMemoryBarrierWithGroupSync();
     inclusiveScanGroup( thread );
     if ( bAlive )
     {
-        particle._particleIndex.z                                  = 0u;
-        g_VFXStateRW[targetBase + offset + s_arrScan[thread] - 1u] = particle;
+        particle._particleIndex.z                                = 0u;
+        g_VFXStateRW[targetBase + offset + s_scans[thread] - 1u] = particle;
     }
     else if ( slot < totalOld )
     {
         // 죽은 입자의 칸을 스택에 돌려준다 — 생성이 꺼낸 뒤의 깊이(풀 - 압축 전 수) 위, 앞의 죽은 수(자리 - 앞의 산 수) 자리다. 그룹 하나 경로와 같은 순서다.
-        storeArgsWord( deadSlotWord( poolSize - totalOld + slot - ( offset + s_arrScan[thread] ) ), particle._particleIndex.w );
+        storeArgsWord( deadSlotWord( poolSize - totalOld + slot - ( offset + s_scans[thread] ) ), particle._particleIndex.w );
     }
 }
 

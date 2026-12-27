@@ -34,8 +34,8 @@ namespace sw
         void start();
         /** @brief 읽기 스레드를 멈추고 기다립니다. 두 번 불러도 됩니다. */
         void stop() SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 모인 줄을 @p outListLine 뒤에 옮깁니다(게임 스레드). */
-        void pollLines( vector<string>& outListLine );
+        /** @brief 모인 줄을 @p outLines 뒤에 옮깁니다(게임 스레드). */
+        void pollLines( vector<string>& outLines );
 
     private:
         /** @brief 읽기 스레드 본문입니다. @p stopToken 이 정지를 받거나 입력이 닫히면 끝납니다. */
@@ -49,12 +49,12 @@ namespace sw
         void cancelReadPlatform();
 
     private:
-        sw::thread               _thread;
-        mutex                    _mutex;
-        vector<string> _listLine SW_GUARDED_BY( _mutex );    ///< 읽기 스레드가 넣고 게임 스레드가 꺼낸다(_mutex)
-        string                   _partialLine;               ///< 읽기 스레드만 — 줄바꿈을 기다리는 조각
-        utf16                    _pendingHighSurrogate{ 0 }; ///< 읽기 스레드만(Windows 콘솔) — 앞 조각 끝에 걸려 다음 조각과 이어 바꿀 서로게이트 쌍의 앞 절반
-        atomic<uint32>           _endOfInput;
-        atomic<uint32>           _readLoopDone; ///< 읽기 스레드가 끝나며 1 로 올리고 깨운다 — `stop` 이 이 워드에서 기다리며 막힌 읽기를 다시 취소한다
+        sw::thread            _thread;
+        mutex                 _mutex;
+        vector<string> _lines SW_GUARDED_BY( _mutex );    ///< 읽기 스레드가 넣고 게임 스레드가 꺼낸다(_mutex)
+        string                _partialLine;               ///< 읽기 스레드만 — 줄바꿈을 기다리는 조각
+        utf16                 _pendingHighSurrogate{ 0 }; ///< 읽기 스레드만(Windows 콘솔) — 앞 조각 끝에 걸려 다음 조각과 이어 바꿀 서로게이트 쌍의 앞 절반
+        atomic<uint32>        _endOfInput;
+        atomic<uint32>        _readLoopDone; ///< 읽기 스레드가 끝나며 1 로 올리고 깨운다 — `stop` 이 이 워드에서 기다리며 막힌 읽기를 다시 취소한다
     };
 } // namespace sw

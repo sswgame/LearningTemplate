@@ -18,9 +18,9 @@ namespace sw
             /** @brief 메뉴 밖(게임 · 호스트)이 처리하는 명령입니다. 전역 명령 표에 있을 때만 그 이름의 단추가 보인다. */
             static span<const hashed_string> getSessionCommands()
             {
-                static const hashed_string s_arrCommand[] = { hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ), hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ),
-                                                              hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ), hashed_string( UIGlobalCommandRegistrySubsystem::kQuitGame ) };
-                return s_arrCommand;
+                static const hashed_string s_commands[] = { hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ), hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ),
+                                                            hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ), hashed_string( UIGlobalCommandRegistrySubsystem::kQuitGame ) };
+                return s_commands;
             }
         };
     } // namespace

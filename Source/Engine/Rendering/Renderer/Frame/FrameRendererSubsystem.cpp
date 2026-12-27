@@ -52,7 +52,7 @@ namespace sw
         SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
         /**
          * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
-         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
+         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderSettings::_renderPipelines`)에서 팩 요구 기능(`PackEngineSettings::_requiredRenderFeatures`)을 받는 파일을 고른다.
          *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipelines/forward/forward_2d_pipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
         SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (guid: 참조나 에셋 경로, 비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
@@ -73,13 +73,13 @@ namespace sw
                 choice._commandLinePath      = commandLinePath;
                 choice._deferredPath         = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
                 const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
-                for ( const DataPath& path : render._listRenderPipeline )
+                for ( const DataPath& path : render._renderPipelines )
                 {
-                    choice._listFamilyPath.push_back( path.get() );
+                    choice._familyPaths.push_back( path.get() );
                 }
-                choice._defaultPath         = render._defaultRenderPipeline.get();
-                choice._listRequiredFeature = engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
-                choice._bDeferred           = gv_deferredShading;
+                choice._defaultPath      = render._defaultRenderPipeline.get();
+                choice._requiredFeatures = engine::getSubsystem<PackEngineSettings>()._requiredRenderFeatures;
+                choice._bDeferred        = gv_deferredShading;
                 return RenderPipelineRequest::choose( choice );
             }
         };
@@ -147,18 +147,18 @@ namespace sw
         }
         if ( viewMode != RenderViewMode::Lit )
             _frameRenderer->setViewMode( viewMode );
-        GlobalVariableManager&    globalVariables       = engine::getSubsystem<GlobalVariableManager>();
-        GlobalVariableInfo* const arrPipelineVariable[] = { globalVariables.findVariableOf( gv_renderPipeline ), globalVariables.findVariableOf( gv_deferredShading ) };
-        static_assert( std::size( arrPipelineVariable ) == std::extent_v<decltype( _arrPipelineVariableSubscription )>, "one subscription per pipeline variable" );
-        for ( size_t index = 0; index < std::size( arrPipelineVariable ); ++index )
+        GlobalVariableManager&    globalVariables     = engine::getSubsystem<GlobalVariableManager>();
+        GlobalVariableInfo* const pipelineVariables[] = { globalVariables.findVariableOf( gv_renderPipeline ), globalVariables.findVariableOf( gv_deferredShading ) };
+        static_assert( std::size( pipelineVariables ) == std::extent_v<decltype( _pipelineVariableSubscriptions )>, "one subscription per pipeline variable" );
+        for ( size_t index = 0; index < std::size( pipelineVariables ); ++index )
         {
-            GlobalVariableInfo* const pVariable = arrPipelineVariable[index];
+            GlobalVariableInfo* const pVariable = pipelineVariables[index];
             if ( pVariable == nullptr )
             {
                 SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
                 return SubsystemInitResult::Failed;
             }
-            _arrPipelineVariableSubscription[index] = pVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
+            _pipelineVariableSubscriptions[index] = pVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
         ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
@@ -234,7 +234,7 @@ namespace sw
 
     void FrameRendererSubsystem::shutdownSubsystem()
     {
-        for ( Subscription& subscription : _arrPipelineVariableSubscription )
+        for ( Subscription& subscription : _pipelineVariableSubscriptions )
         {
             subscription.reset();
         }
@@ -246,12 +246,12 @@ namespace sw
 
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
-        // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
+        // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_requiredRenderFeatures>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
         // 파이프라인 읽기는 엔진 기본 에셋(디퍼드 경로)과 블렌드 프리셋 표(`RenderBlendPresetTable::find`)를 찾는다 — 둘 다 EngineDefaultAssets 가 읽는다.
         // RHI 는 공장이 받아 의존이 적힌다(`ScopedEngineSubsystemFactory::get`).
-        static constexpr const utf8* kArrDependency[] = { EngineDefaultAssetsSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
-                                                          TaskSubsystem::kSubsystemName };
-        return kArrDependency;
+        static constexpr const utf8* kDependencies[] = { EngineDefaultAssetsSubsystem::kSubsystemName, PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName,
+                                                         TaskSubsystem::kSubsystemName };
+        return kDependencies;
     }
 
     SubsystemHostMask FrameRendererSubsystem::getSubsystemHost() const

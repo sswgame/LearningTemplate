@@ -120,13 +120,13 @@ namespace sw
         auto [rootDef, bRootDefRead] = root.readProperties<VoxelBlockCatalogRootDef>( context );
         if ( bRootDefRead == false )
             return XMLElementReadResult::makeFailed();
-        _rootDef                               = rootDef;
-        using Element                          = XMLCatalogElement<VoxelBlockCatalog>;
-        static constexpr Element kArrElement[] = {
+        _rootDef                             = rootDef;
+        using Element                        = XMLCatalogElement<VoxelBlockCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&VoxelBlockCatalog::loadBlock>( "Block" ),
         };
         // 얻는 블록(`drop`)이 같은 카탈로그의 블록인지는 참조 표(`data_catalog_references.xml`)가 본다 — 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
     }
 
     bool VoxelBlockCatalog::loadBlock( const XMLNode& node, ValidationContext& context )
@@ -164,12 +164,12 @@ namespace sw
                 bValid = false;
             }
         }
-        block._arrFaceTile[static_cast<int32>( VoxelFace::PositiveX )] = side;
-        block._arrFaceTile[static_cast<int32>( VoxelFace::NegativeX )] = side;
-        block._arrFaceTile[static_cast<int32>( VoxelFace::PositiveZ )] = side;
-        block._arrFaceTile[static_cast<int32>( VoxelFace::NegativeZ )] = side;
-        block._arrFaceTile[static_cast<int32>( VoxelFace::PositiveY )] = top;
-        block._arrFaceTile[static_cast<int32>( VoxelFace::NegativeY )] = bottom;
+        block._faceTiles[static_cast<int32>( VoxelFace::PositiveX )] = side;
+        block._faceTiles[static_cast<int32>( VoxelFace::NegativeX )] = side;
+        block._faceTiles[static_cast<int32>( VoxelFace::PositiveZ )] = side;
+        block._faceTiles[static_cast<int32>( VoxelFace::NegativeZ )] = side;
+        block._faceTiles[static_cast<int32>( VoxelFace::PositiveY )] = top;
+        block._faceTiles[static_cast<int32>( VoxelFace::NegativeY )] = bottom;
         if ( bValid == false )
             return false;
         const expected<VoxelBlockIndex> added = addBlock( block );

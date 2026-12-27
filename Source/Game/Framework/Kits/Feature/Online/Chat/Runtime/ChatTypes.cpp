@@ -73,7 +73,7 @@ namespace sw
             return false;
         using Internal = ChatTypesInternal;
         // 종류마다 그 모양을 읽는 함수다. 줄 순서는 `ChatChannelType` 열거자 순서이고, 종류를 더하면 줄 수가 어긋나 컴파일이 멈춘다.
-        static constexpr auto kArrMatch = EnumArray<ChatChannelType, Internal::MatchFunction>::makeKeyed( {
+        static constexpr auto kMatches = EnumArray<ChatChannelType, Internal::MatchFunction>::makeKeyed( {
             {  ChatChannelType::World,       &Internal::isNamed<ChatWorldChannelLayout>},
             {  ChatChannelType::Guild,    &Internal::isNumbered<ChatGuildChannelLayout>},
             {  ChatChannelType::Party,    &Internal::isNumbered<ChatPartyChannelLayout>},
@@ -82,7 +82,7 @@ namespace sw
             {ChatChannelType::Channel, &Internal::isNumbered<ServiceChannelScopeFormat>},
         } );
         return EnumTableUtil::tryGetEnumIf( [channelID]( ChatChannelType type )
-        { return kArrMatch[type]( channelID ); }, outType );
+        { return kMatches[type]( channelID ); }, outType );
     }
 
     bool ChatChannelID::tryParseWhisper( string_view channelID, AccountID& outLow, AccountID& outHigh )

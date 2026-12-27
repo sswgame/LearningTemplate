@@ -65,18 +65,18 @@ SW_TEST_CASE( SceneManagerTest, LoadProgressReportsAFailedLoadAtOnce )
 SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
 {
     SceneSubsystem sceneManager;
-    vector<int32>  listPlaying;
-    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
-      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    vector<int32>  playingList;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&playingList]( bool bPlaying )
+      { playingList.push_back( bPlaying ? 1 : 0 ); } ) );
     sceneManager.setScenePlaying( true );
     sceneManager.setScenePlaying( true );
     sceneManager.setScenePlaying( false );
-    SW_REQUIRE_TRUE( listPlaying.size() == 2 );
-    SW_EXPECT_EQUAL( 1, listPlaying[0] );
-    SW_EXPECT_EQUAL( 0, listPlaying[1] );
+    SW_REQUIRE_TRUE( playingList.size() == 2 );
+    SW_EXPECT_EQUAL( 1, playingList[0] );
+    SW_EXPECT_EQUAL( 0, playingList[1] );
     subscription.reset();
     sceneManager.setScenePlaying( true );
-    SW_EXPECT_TRUE( listPlaying.size() == 2 );
+    SW_EXPECT_TRUE( playingList.size() == 2 );
     sceneManager.setScenePlaying( false );
 }
 
@@ -87,9 +87,9 @@ SW_TEST_CASE( SceneManagerTest, WorldPlayChangesAreBroadcastOnce )
 SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMarks )
 {
     SceneSubsystem sceneManager;
-    vector<int32>  listPlaying;
-    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&listPlaying]( bool bPlaying )
-      { listPlaying.push_back( bPlaying ? 1 : 0 ); } ) );
+    vector<int32>  playingList;
+    Subscription   subscription = sceneManager.onWorldPlayChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( bool )>, [&playingList]( bool bPlaying )
+      { playingList.push_back( bPlaying ? 1 : 0 ); } ) );
     Scene* const pScene = sceneManager.createEmptyActiveScene( "Playing" );
     SW_REQUIRE_TRUE( pScene != nullptr );
     GameObject* const pRoot = pScene->getObjectManager()->createGameObject( hashed_string( "Keeper" ) );
@@ -98,8 +98,8 @@ SW_TEST_CASE( SceneManagerTest, ShutdownWhilePlayingBroadcastsTheEndAndForgetsMa
     SW_REQUIRE_TRUE( sceneManager.findGameInstanceStateName() != nullptr );
 
     sceneManager.shutdownSubsystem();
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listPlaying.size() );
-    SW_EXPECT_EQUAL( 0, listPlaying[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, playingList.size() );
+    SW_EXPECT_EQUAL( 0, playingList[1] );
     SW_EXPECT_FALSE( sceneManager.isWorldPlaying() );
     SW_EXPECT_TRUE( sceneManager.findGameInstanceStateName() == nullptr );
 }
@@ -125,11 +125,11 @@ SW_TEST_CASE( SceneManagerTest, AllScenesIncludePreviewScenes )
     SceneSubsystem sceneManager;
     Scene* const   pActive  = sceneManager.createEmptyActiveScene( "Active" );
     Scene* const   pPreview = sceneManager.createPreviewScene( "Preview", ScenePreviewPolicy{} );
-    vector<Scene*> listScene;
-    sceneManager.collectAllScenes( listScene );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listScene.size() );
-    SW_EXPECT_TRUE( listScene[0] == pActive );
-    SW_EXPECT_TRUE( listScene[1] == pPreview );
+    vector<Scene*> scenes;
+    sceneManager.collectAllScenes( scenes );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scenes.size() );
+    SW_EXPECT_TRUE( scenes[0] == pActive );
+    SW_EXPECT_TRUE( scenes[1] == pPreview );
 }
 
 /**
@@ -184,15 +184,15 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
 
     // 상한(`gv_scenePreloadAheadCount` 기본 4)이 방금 청한 씬으로 차면 새 청을 거절하고 앞의 것을 남긴다
     ScenePreloadResult last = ScenePreloadResult::Reading;
-    const utf8* const arrName[][2] = {
+    const utf8* const names[][2] = {
         { "c.preload.json", "c.scene.xml" },
         { "d.preload.json", "d.scene.xml" },
         { "e.preload.json", "e.scene.xml" }
     };
-    for ( const auto& arrFile : arrName )
+    for ( const auto& files : names )
     {
-        SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( arrFile[0] ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
-        last = sceneManager.preloadScene( test::ScopedScratchDomain::makeID( arrFile[1] ).str() );
+        SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( files[0] ), vector<string>{ test::ScopedScratchDomain::makeID( "used.txt" ).str() } ) );
+        last = sceneManager.preloadScene( test::ScopedScratchDomain::makeID( files[1] ).str() );
     }
     SW_EXPECT_TRUE( last == ScenePreloadResult::NoSlot );
     SW_EXPECT_FALSE( sceneManager.isScenePreloadDone( scene ) );
@@ -202,17 +202,17 @@ SW_TEST_CASE( ScenePreloadTest, PreloadsOnlyScenesWithAList )
 SW_TEST_CASE( ScenePreloadTest, ListRoundTripsAndRefusesAMissingKey )
 {
     const test::ScopedScratchDomain domain;
-    const vector<string>            listWritten{ "game/a/models/rock.mesh", "game/a/soil.prefab.xml" };
-    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "round.preload.json" ), listWritten ) );
-    vector<string> listRead{ "stale" };
-    SW_REQUIRE_TRUE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "round.preload.json" ), listRead ) );
-    SW_EXPECT_TRUE( listRead == listWritten );
+    const vector<string>            writtenList{ "game/a/models/rock.mesh", "game/a/soil.prefab.xml" };
+    SW_REQUIRE_TRUE( ScenePreloadList::write( domain.makeDiskPath( "round.preload.json" ), writtenList ) );
+    vector<string> reads{ "stale" };
+    SW_REQUIRE_TRUE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "round.preload.json" ), reads ) );
+    SW_EXPECT_TRUE( reads == writtenList );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "broken.preload.json" ), R"({ "version": 1 })" ).has_value() );
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "ScenePreloadList.ScenePreloadListCould" );
-    SW_EXPECT_FALSE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "broken.preload.json" ), listRead ) );
-    SW_EXPECT_TRUE( listRead.empty() );
+    SW_EXPECT_FALSE( ScenePreloadList::read( test::ScopedScratchDomain::makeID( "broken.preload.json" ), reads ) );
+    SW_EXPECT_TRUE( reads.empty() );
 }
 
 /**
@@ -228,9 +228,9 @@ SW_TEST_CASE( ScenePreloadTest, SceneCollectsComponentAssetReferences )
     SW_REQUIRE_NOT_NULL( pComp );
     SW_REQUIRE_TRUE( pComp->_prefab.assign( "game/a/soil.prefab.xml" ) );
 
-    vector<string> listPath{ "stale" };
-    scene.collectPreloadAssetPaths( listPath );
-    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/soil.prefab.xml" } ) );
+    vector<string> paths{ "stale" };
+    scene.collectPreloadAssetPaths( paths );
+    SW_EXPECT_TRUE( ( paths == vector<string>{ "game/a/soil.prefab.xml" } ) );
 }
 
 SW_TEST_FILE_END()

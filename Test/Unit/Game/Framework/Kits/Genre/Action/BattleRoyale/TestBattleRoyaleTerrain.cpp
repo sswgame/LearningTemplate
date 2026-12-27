@@ -95,10 +95,10 @@ SW_TEST_CASE( BattleRoyaleTerrainTest, EmptySceneBlocksNothing )
     SW_EXPECT_TRUE( terrain.hasLineOfSight( float2{ 0.0f, 0.0f }, float2{ 10.0f, 0.0f } ) );
     const float2 walked = terrain.walk( float2{ 1.0f, 1.0f }, float2{ 2.0f, 0.0f } );
     SW_EXPECT_EQUAL( 3.0f, walked._x );
-    vector<float2> listPoint;
-    terrain.findRoute( float2{ 1.0f, 1.0f }, float2{ 9.0f, 4.0f }, listPoint );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listPoint.size() ) );
-    SW_EXPECT_EQUAL( 9.0f, listPoint[0]._x );
+    vector<float2> points;
+    terrain.findRoute( float2{ 1.0f, 1.0f }, float2{ 9.0f, 4.0f }, points );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( points.size() ) );
+    SW_EXPECT_EQUAL( 9.0f, points[0]._x );
 }
 
 SW_TEST_FILE_END()

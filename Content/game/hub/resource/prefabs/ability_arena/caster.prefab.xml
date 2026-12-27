@@ -1,6 +1,6 @@
 <Prefab formatVersion="0" name="ArenaCaster">
 	<GameObject _schemaVersion="0" _name="ArenaCaster" _bActive="true">
-		<_listComponent>
+		<_components>
 			<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 			               _bActive="true"
 			               _localPosition="0,0,0"
@@ -53,13 +53,13 @@
 			               _aiControllerPrefab=""
 			               _maxPitch="80.21409"
 			               _autoPossess="None">
-				<_listButton>
+				<_buttons>
 					<item>Arena.Melee</item>
 					<item>Arena.Fireball</item>
 					<item>Arena.Heal</item>
 					<item>Arena.Dash</item>
-				</_listButton>
-				<_listAnalog />
+				</_buttons>
+				<_analogList />
 			</PawnComponent>
 			<NavMeshAgentComponent _localID="1184447121065519204" _componentName="NavMeshAgentComponent"
 			                       _bActive="true"
@@ -82,17 +82,17 @@
 			                    _gameMode="0"
 			                    _type="Caster"
 			                    _facingMode="ControlYaw">
-				<_listAbilityButton>
+				<_abilityButtons>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
 					<ArenaAbilityButton _button="Arena.Fireball" _inputID="2" />
 					<ArenaAbilityButton _button="Arena.Heal" _inputID="3" />
 					<ArenaAbilityButton _button="Arena.Dash" _inputID="4" />
-				</_listAbilityButton>
+				</_abilityButtons>
 			</ArenaUnitComponent>
 			<ArenaSquashOnDeathComponent _localID="13332575997216625941" _componentName="ArenaSquashOnDeathComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />
 			<PoolableComponent _localID="5210987134600000002" _componentName="PoolableComponent" _bActive="true" />
-		</_listComponent>
+		</_components>
 	</GameObject>
 </Prefab>

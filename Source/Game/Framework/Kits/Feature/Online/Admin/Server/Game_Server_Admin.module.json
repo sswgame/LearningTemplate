@@ -2,7 +2,7 @@
     "_name": "Game_Server_Admin",
     "_type": "Kit",
     "_description": "GM 도구 키트(서버) — 권한 등급 문지기 · 조회 · 지급/회수 · 제재 · 우편 · 일괄 지급 · 전체 우편 · 감사 열람 · 권한, 모두 감사 + 멱등 (온라인 게임)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         },
@@ -13,11 +13,11 @@
             "_name": "Game_Admin"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Server"
     ]
 }

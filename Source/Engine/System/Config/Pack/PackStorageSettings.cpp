@@ -16,9 +16,9 @@ namespace sw
 {
     void PackStorageSettings::validate( ValidationContext& context ) const
     {
-        bool bValid     = _listStoredExtension.empty() == false;
+        bool bValid     = _storedExtensions.empty() == false;
         bool bRangeRead = false;
-        for ( const string& extension : _listStoredExtension )
+        for ( const string& extension : _storedExtensions )
         {
             bValid     = bValid && extension.size() > 1 && extension[0] == '.';
             bRangeRead = bRangeRead || StringUtil::equals( extension, PackEntryStorageRule::kRangeReadExtension, TextCase::IgnoreCase );

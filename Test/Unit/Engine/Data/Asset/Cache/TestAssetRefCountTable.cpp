@@ -126,24 +126,24 @@ SW_TEST_CASE( AssetRefCountTableTest, RetainedSlotSurvivesGraceAndExpires )
     int32* const     pFirst         = acquireFake( table, key, 1 );
     table.find( key )->second._bCanRetain = true;
     sw::unique_ptr<int32>                  pErased;
-    sw::vector<sw::unique_ptr<int32>>      listErased;
+    sw::vector<sw::unique_ptr<int32>>      erasedList;
     SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
-    table.collectUnused( 3, listErased );
-    table.collectUnused( 3, listErased );
+    table.collectUnused( 3, erasedList );
+    table.collectUnused( 3, erasedList );
     SW_EXPECT_TRUE( acquireFake( table, key, 2 ) == pFirst );
 
     SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
-    table.collectUnused( 3, listErased );
-    table.collectUnused( 3, listErased );
+    table.collectUnused( 3, erasedList );
+    table.collectUnused( 3, erasedList );
     SW_EXPECT_EQUAL( size_t( 1 ), table.size() );
-    table.collectUnused( 3, listErased );
+    table.collectUnused( 3, erasedList );
     SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), listErased.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), erasedList.size() );
 
     (void)acquireFake( table, key, 5 );
     table.find( key )->second._bCanRetain = true;
     SW_EXPECT_TRUE( table.releaseReference( key, pErased ) == sw::AssetReferenceRelease::Retained );
-    table.collectUnused( 0, listErased ); // 0 은 바로 비운다
+    table.collectUnused( 0, erasedList ); // 0 은 바로 비운다
     SW_EXPECT_EQUAL( size_t( 0 ), table.size() );
 }
 

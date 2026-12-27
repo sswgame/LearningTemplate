@@ -2,16 +2,16 @@
     "_name": "Game_ServerDirectory",
     "_type": "Kit",
     "_description": "서버 디렉터리 키트(공유) — 점검 모드 · 공지 · 접속 배정의 타입 · 와이어 형식 · 클라이언트 창구 (온라인 게임 전반)",
-    "_listDependency": [
+    "_dependencies": [
         {
             "_name": "GameFramework"
         }
     ],
-    "_listConfiguration": [
+    "_configurations": [
         "Dev",
         "Shipping"
     ],
-    "_listTarget": [
+    "_targets": [
         "Client",
         "Server"
     ]

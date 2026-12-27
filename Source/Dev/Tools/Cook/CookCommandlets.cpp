@@ -119,27 +119,27 @@ namespace sw
             }
 
             /**
-             * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outListFormat 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나,
+             * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outFormats 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나,
              *        그것도 없으면 쿠킹 표의 모든 백엔드를 담고 false 입니다.
              * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookProvider::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
              *          굽기와 판정이 기본 목록을 이 함수 하나에서 받는다. 굽기만 손으로 적은 넷(WebGPU 빠짐)을 쓰면 인자 없이 굽고 판정할 때 WebGPU 폴더가 없어 판정이 진다.
              */
-            static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outListFormat )
+            static bool collectShaderTargets( const CommandLine& commandLine, vector<RHIBackend>& outFormats )
             {
-                outListFormat.clear();
-                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                outFormats.clear();
+                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
                 {
                     if ( commandLine.isFlagGiven( info._pCommandLineName ) )
-                        outListFormat.push_back( info._backend );
+                        outFormats.push_back( info._backend );
                 }
                 RHIBackend commandLineBackend{};
-                if ( outListFormat.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
-                    outListFormat.push_back( commandLineBackend );
-                if ( outListFormat.empty() == false )
+                if ( outFormats.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
+                    outFormats.push_back( commandLineBackend );
+                if ( outFormats.empty() == false )
                     return true;
-                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kInfos )
                 {
-                    outListFormat.push_back( info._backend );
+                    outFormats.push_back( info._backend );
                 }
                 return false;
             }
@@ -162,17 +162,17 @@ namespace sw
             }
 
             /**
-             * @brief 팩 쿠킹의 입력 가운데 명령줄 · 엔진 설정에서 오는 칸입니다. `_listStoredExtension` · `_mapRequestedShaderBinary` 는 부르는 쪽이 채운다.
+             * @brief 팩 쿠킹의 입력 가운데 명령줄 · 엔진 설정에서 오는 칸입니다. `_storedExtensions` · `_requestedShaderBinaryMap` 는 부르는 쪽이 채운다.
              * @details 셰이더 굽기 앞의 리치(`PackCooker::collectReachedAssets`)와 팩 단계(`cookAllPacks`)가 이 값 하나를 본다 — 갈리면 굽지 않은 변형을 팩이 찾는다.
              *          빌드 타깃은 쿠킹하는 호스트다(`Engine::initialize` 의 `setHostTarget` 과 같은 규칙) — 전용 서버(`Server`)가 굽은 팩은 서버가 읽지 않는 종류를 뺀다.
              */
             static PackCookParams makePackCookParams( const CommandLine& commandLine, bool bDedicatedServer, const AbsolutePath& cookedDir )
             {
                 PackCookParams params;
-                params._projectRoot        = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._contentRoot        = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._listSearchPriority = engine::getSubsystem<AssetPaths>().getSearchPriority();
-                params._cookedDir          = cookedDir;
+                params._projectRoot      = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
+                params._contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._searchPriorities = engine::getSubsystem<AssetPaths>().getSearchPriority();
+                params._cookedDir        = cookedDir;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 commandLine.overrideIfGiven( DevToolsArguments::kCookDLC, params._onlyDLC );
                 commandLine.overrideIfGiven( DevToolsArguments::kDLCBase, params._releasedBaseRecordPath ); // `-cook-dlc` 없이 주면 cookAllPacks 가 오류로 멈춘다
@@ -192,17 +192,17 @@ namespace sw
              * @brief 팩에 담을 셰이더를 쿠킹 스테이징에 굽고(바뀐 것만 — 내용 해시) 소스와 맞는지 판정합니다. 맞지 않으면 false 입니다.
              * @details 쿠킹본은 소스 트리가 아니라 스테이징에만 있으므로 팩을 구울 때 늘 굽는다 — 굽지 않은 채 팩을 만들면 셰이더 없는 팩이 된다.
              *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 에셋을 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
-             *          팩이 담을 원본(@p uniqueReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
-             *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
+             *          팩이 담을 원본(@p reachedAssetSet — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
+             *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outRequestedBinaryMap 로 돌려준다(팩 단계는 받기만 한다).
              */
-            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& uniqueReachedAsset, const AbsolutePath& cookedDir,
-                                                          PackShaderBinaryMap& outMapRequestedBinary )
+            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& reachedAssetSet, const AbsolutePath& cookedDir,
+                                                          PackShaderBinaryMap& outRequestedBinaryMap )
             {
                 // 셰이더 쿠커는 렌더러에 있다 — 렌더러를 짓지 않는 구성(전용 서버)의 팩에는 셰이더 바이너리가 없어 할 일이 없다.
                 IShaderCookProvider* const pService = IShaderCookProvider::find();
                 if ( pService == nullptr )
                     return true;
-                if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), uniqueReachedAsset, outMapRequestedBinary ) == false )
+                if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), reachedAssetSet, outRequestedBinaryMap ) == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookedShadersDoNot", "Cooked shaders do not match their sources - a Shipping build has no runtime compiler, so packing stops" );
                     return false;
@@ -319,12 +319,12 @@ namespace sw
                 }
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCookShaders", "Starting Headless (CookShaders) -> '%#'...", cookedDir.str() );
                 // 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 쿠킹 표의 모든 형식을 굽는다(판정과 같은 목록).
-                vector<RHIBackend> listFormat;
-                (void)collectShaderTargets( commandLine, listFormat );
+                vector<RHIBackend> formats;
+                (void)collectShaderTargets( commandLine, formats );
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
                 const ShaderCookScope      scope    = commandLine.isFlagGiven( DevToolsArguments::kCookShadersSample ) ? ShaderCookScope::Sample : ShaderCookScope::All;
                 IShaderCookProvider* const pService = requireShaderCookProvider( "--cook-shaders" );
-                return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
+                return pService != nullptr && pService->cookAllShaders( cookedDir, formats, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
 
             /** @brief 쿠킹 인자(씬 · 팩 · 전부) 중 하나라도 주어졌는지입니다. */
@@ -346,10 +346,10 @@ namespace sw
                 const CommandLine& commandLine = context._commandLine;
                 const AbsolutePath cookedDir   = readCookedDir( commandLine );
                 // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 모든 백엔드를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
-                vector<RHIBackend>         listFormat;
-                const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
+                vector<RHIBackend>         formats;
+                const bool                 bCommandLineBackend = collectShaderTargets( commandLine, formats );
                 IShaderCookProvider* const pService            = requireShaderCookProvider( "--verify-shaders" );
-                const bool                 bAllCurrent         = pService != nullptr && pService->validateCookedShaders( cookedDir, listFormat );
+                const bool                 bAllCurrent         = pService != nullptr && pService->validateCookedShaders( cookedDir, formats );
                 if ( bAllCurrent )
                     SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bCommandLineBackend ? "the command-line backends" : "every backend" );
                 return bAllCurrent;
@@ -417,12 +417,12 @@ namespace sw
                     packParams._pSigner = chunkSigner.findValue();
                 }
                 // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
-                unordered_set<string> uniqueReachedAsset;
-                if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, uniqueReachedAsset ) == false )
+                unordered_set<string> reachedAssetSet;
+                if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, reachedAssetSet ) == false )
                     return false;
                 // 셰이더 굽기 · 판정은 세션 밖에서(`cookShadersForPack` 설명). 씬 단계보다 먼저 하므로 깨진 셰이더로 씬을 굽는 시간을 쓰지 않는다.
                 // 모은 요청 바이너리는 셰이더 쿠커가 없는 구성(전용 서버)이면 빈 목록이다.
-                if ( bCooksPacks && cookShadersForPack( commandLine, uniqueReachedAsset, cookedDir, packParams._mapRequestedShaderBinary ) == false )
+                if ( bCooksPacks && cookShadersForPack( commandLine, reachedAssetSet, cookedDir, packParams._requestedShaderBinaryMap ) == false )
                     return false;
                 // 팩 저장 방식은 세션 밖에서 읽는다 — 모드 팩 빌더와 같은 파일(배포본에는 `Config/` 가 없어 엔진 데이터에 둔다)이고, 값은 팩 작업 키의 설정 해시에 든다(`PackCooker` computeSettingsHash).
                 if ( bCooksPacks )
@@ -430,14 +430,14 @@ namespace sw
                     PackStorageSettings storageSettings;
                     if ( storageSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) == false )
                         return false;
-                    packParams._listStoredExtension = std::move( storageSettings._listStoredExtension );
+                    packParams._storedExtensions = std::move( storageSettings._storedExtensions );
                 }
                 // 리플렉션 지문은 세션 밖에서 한 번 구한다.
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
                 // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.
                 ShippedRenderFeatureCheck featureCheck;
-                const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &uniqueReachedAsset : nullptr ) == false ||
+                const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &reachedAssetSet : nullptr ) == false ||
                                                                                   featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
                 if ( bFeatureCheckFailed )
                     return false;

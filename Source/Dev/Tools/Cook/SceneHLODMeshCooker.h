@@ -1,6 +1,6 @@
 /**
  * @file SceneHLODMeshCooker.h
- * @brief 스트리밍 씬의 합친 HLOD 대리(부품 `_listPart` 를 가진 `InstancedMeshComponent`)를 쿠킹 때 합쳐 씬마다 메시 파일 하나(`<씬>.hlod.mesh`)로 굽습니다.
+ * @brief 스트리밍 씬의 합친 HLOD 대리(부품 `_parts` 를 가진 `InstancedMeshComponent`)를 쿠킹 때 합쳐 씬마다 메시 파일 하나(`<씬>.hlod.mesh`)로 굽습니다.
  * @details 소스 실행은 대리가 부품 메시를 읽어 실행 때 합친다(게임 스레드). 쿠킹본은 대리마다 구간 하나인 메시를 읽기만 한다 — 첫 로드의 합치기도, 부품 메시 읽기도 없다
  *          (언리얼 HLOD 빌더 커맨드릿이 프록시 메시를 굽는 자리). 구간의 정점은 대리의 자리(부품들의 중심) 둘레라 파일 전체의 경계도 셀 하나 크기다.
  *          씬 쿠킹(`SceneCooker`)과 따로 도는 작업이다 — 쿠킹 기록은 작업 하나에 출력 하나다. 두 작업은 같은 문서(묶기 → 셀 나누기)에서 대리를 만들고 구간 이름(`makeSectionName`)으로만 만난다.

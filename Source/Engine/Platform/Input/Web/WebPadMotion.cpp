@@ -131,9 +131,9 @@ namespace sw
 
     void WebPadMotion::finishCalibration()
     {
-        uint8        arrReport[SonyPadProtocol::kBluetoothReportSize]{};
+        uint8        reports[SonyPadProtocol::kBluetoothReportSize]{};
         const uint32 reportSize = _sony.getCalibrationReportSize();
-        const int    length     = swWebPadMotionTakeFeature( static_cast<int>( _padIndex ), arrReport, static_cast<int>( reportSize ) );
+        const int    length     = swWebPadMotionTakeFeature( static_cast<int>( _padIndex ), reports, static_cast<int>( reportSize ) );
         if ( length == 0 )
             return; // 아직 답이 없다
         // 명세는 receiveFeatureReport 의 첫 바이트가 보고 ID 인지 정하지 않는다("may be") — 한 바이트 짧으면 ID 가 빠진 것이라 붙인다
@@ -141,11 +141,11 @@ namespace sw
         {
             for ( uint32 index = reportSize - 1; index > 0; --index )
             {
-                arrReport[index] = arrReport[index - 1];
+                reports[index] = reports[index - 1];
             }
-            arrReport[0] = _sony.getCalibrationReportID();
+            reports[0] = _sony.getCalibrationReportID();
         }
-        if ( length > 0 && _sony.parseCalibration( span<const uint8>{ arrReport, reportSize } ) )
+        if ( length > 0 && _sony.parseCalibration( span<const uint8>{ reports, reportSize } ) )
         {
             _stage = Stage::Ready;
             return;
@@ -156,17 +156,17 @@ namespace sw
 
     void WebPadMotion::readReports( GamepadDevice& pad, float32 deltaTime, bool bWanted )
     {
-        uint8       arrReport[SonyPadProtocol::kBluetoothReportSize]{};
+        uint8       reports[SonyPadProtocol::kBluetoothReportSize]{};
         HidPadState state{};
         float3      rateSum{};
         uint32      reportCount = 0;
         bool        bPadAbsent  = false;
         for ( uint32 index = 0; index < WebPadMotionInternal::kMaxReportsPerPoll; ++index )
         {
-            const int length = swWebPadMotionTakeReport( static_cast<int>( _padIndex ), arrReport, static_cast<int>( SonyPadProtocol::kBluetoothReportSize ) );
+            const int length = swWebPadMotionTakeReport( static_cast<int>( _padIndex ), reports, static_cast<int>( SonyPadProtocol::kBluetoothReportSize ) );
             if ( length <= 0 )
                 break;
-            const span<const uint8> report{ arrReport, static_cast<size_t>( length ) };
+            const span<const uint8> report{ reports, static_cast<size_t>( length ) };
             bPadAbsent        = _bSwitch == SW_FALSE && _sony.isPadAbsent( report );
             const bool bState = _bSwitch == SW_TRUE ? _switch.parseInput( report, state ) : _sony.parseInput( report, state );
             if ( bState )
@@ -180,10 +180,10 @@ namespace sw
         if ( _bSwitch == SW_TRUE )
         {
             // 초기화 답은 위 `parseInput` 이 받아 다음 단계로 넘겼다. 이번에 보낼 명령이 있으면 보낸다
-            uint8        arrCommand[SwitchPadProtocol::kMaxCommandSize];
-            const uint32 size = _switch.takeCommand( deltaTime, span<uint8>{ arrCommand, SwitchPadProtocol::kMaxCommandSize } );
+            uint8        commands[SwitchPadProtocol::kMaxCommandSize];
+            const uint32 size = _switch.takeCommand( deltaTime, span<uint8>{ commands, SwitchPadProtocol::kMaxCommandSize } );
             if ( size > 0 )
-                swWebPadMotionSendReport( static_cast<int>( _padIndex ), arrCommand, static_cast<int>( size ) );
+                swWebPadMotionSendReport( static_cast<int>( _padIndex ), commands, static_cast<int>( size ) );
             if ( _switch.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "WebPadMotion.SwitchInitFailed", "패드 %# 의 Switch 컨트롤러가 초기화에 답하지 않아 자이로를 읽지 못합니다", _padIndex );

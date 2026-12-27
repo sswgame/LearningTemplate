@@ -58,7 +58,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
     SW_REQUIRE_TRUE( readBack.loadFromDetachedText( model.captureText() ) );
     SW_EXPECT_NEAR( 256.0f, readBack._atlasPixelSize._x, 1e-3f );
     SW_REQUIRE_EQUAL( 1, readBack.getFrameCount() );
-    SW_EXPECT_TRUE( readBack._listFrame[0].hasBorder() );
+    SW_EXPECT_TRUE( readBack._frames[0].hasBorder() );
 
     const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
 
@@ -74,14 +74,14 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsAtlasSizeAndBorders )
 SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsNotifies )
 {
     SpriteClipAsset clip;
-    clip._listFrame.push_back( SpriteClipFrame{} );
+    clip._frames.push_back( SpriteClipFrame{} );
     SpriteClipAnimation animation{};
     animation._name       = "run";
     animation._frameCount = 1;
     AnimationNotifyEvent notify{};
     notify._name = hashed_string( "step" );
-    animation._listNotify.push_back( notify );
-    clip._listAnimation.push_back( animation );
+    animation._notifies.push_back( notify );
+    clip._animations.push_back( animation );
 
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
 
@@ -90,7 +90,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoTextKeepsNotifies )
     model.setDocumentEditRecorder( modelRecorder );
     SW_REQUIRE_TRUE( model.applyText( clip.toXML() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getAnimations().size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, model.getAnimations()[0]._listNotify.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.getAnimations()[0]._notifies.size() );
 }
 
 // 아틀라스 없는 문서로 되돌리면 칸도 빈다 - 비었을 때 그대로 두면 앞 문서의 아틀라스가 이 문서에 저장됐다.
@@ -195,17 +195,17 @@ SW_TEST_CASE( SpriteClipViewModelTest, SavingNeverOverwritesAnImage )
 SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameShiftsAnimationRanges )
 {
     SpriteClipAsset clip;
-    clip._listFrame.resize( 6 );
+    clip._frames.resize( 6 );
     SpriteClipAnimation late{};
     late._name       = "late";
     late._firstFrame = 3;
     late._frameCount = 2;
-    clip._listAnimation.push_back( late );
+    clip._animations.push_back( late );
     SpriteClipAnimation single{};
     single._name       = "single";
     single._firstFrame = 1;
     single._frameCount = 1;
-    clip._listAnimation.push_back( single );
+    clip._animations.push_back( single );
 
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
 
@@ -232,20 +232,20 @@ SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameShiftsAnimationRanges )
 SW_TEST_CASE( SpriteClipViewModelTest, RemovingAFrameKeepsTheSelectedAnimation )
 {
     SpriteClipAsset clip;
-    clip._listFrame.resize( 6 );
-    const int32 arrRange[][2] = {
+    clip._frames.resize( 6 );
+    const int32 ranges[][2] = {
         {1, 1},
         {3, 2},
         {5, 1}
     };
-    const utf8* const arrName[] = { "single", "late", "tail" };
+    const utf8* const names[] = { "single", "late", "tail" };
     for ( size_t index = 0; index < 3; ++index )
     {
         SpriteClipAnimation animation{};
-        animation._name       = arrName[index];
-        animation._firstFrame = arrRange[index][0];
-        animation._frameCount = arrRange[index][1];
-        clip._listAnimation.push_back( animation );
+        animation._name       = names[index];
+        animation._firstFrame = ranges[index][0];
+        animation._frameCount = ranges[index][1];
+        clip._animations.push_back( animation );
     }
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     SpriteClipViewModel        model;
@@ -562,7 +562,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, EdgeDragKeepsFlipAndSize )
     // 저장 글을 런타임이 같은 uv 로 읽는다.
     SpriteClipAsset readBack;
     SW_REQUIRE_TRUE( readBack.loadFromDetachedText( model.captureText() ) );
-    SW_EXPECT_NEAR( -0.3f, readBack._listFrame[0]._uvRect._z, 1e-5f );
+    SW_EXPECT_NEAR( -0.3f, readBack._frames[0]._uvRect._z, 1e-5f );
 }
 
 /** @brief [SpriteClipViewModelTest] 편집 연산 한 번은 알림 한 번이고 되돌리기 이름은 모델이 정한다(감사 E-16) */

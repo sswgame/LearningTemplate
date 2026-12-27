@@ -67,7 +67,7 @@ namespace sw
         // false 면 새 라이브러리를 언로드하고 옛 것을 둔다 — 호스트가 모듈 API 테이블의 ABI 처럼 "옛 것을 언로드한 뒤에야 알 수 있던 거절 사유"를 미리 본다.
         // 배치 직전 콜백의 false 는 "아무것도 언로드하지 않았다" 는 뜻이어야 한다(게임 상태 직렬화 실패).
         /** @brief 연쇄 교체의 첫 commit 직전에 불립니다. false 면 아무것도 바꾸지 않는다. */
-        using OnBeforeCommitBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
+        using OnBeforeCommitBatchDelegate = Delegate<bool( const vector<string>& moduleNames )>;
         using FlushWorkersDelegate        = Delegate<void()>;
         /** @brief true 를 돌려주는 동안 리로드를 잡아 둡니다(`addReloadLock`). */
         using ReloadLockDelegate = Delegate<bool()>;
@@ -100,9 +100,9 @@ namespace sw
          * @brief 모듈을 등록하고 섀도 복사본으로 로드합니다.
          * @details 공용 모듈(`loadSharedModule` 로 올린 것)은 거절합니다 — 키트 · 게임보다 오래 산다는 전제를 지키는 단 한 곳입니다.
          * @param moduleName DLL/SO 기본 이름(확장자 없음)
-         * @param listDependsOn 이 모듈이 의존하는 모듈 이름(먼저 로드됩니다)
+         * @param dependsOnList 이 모듈이 의존하는 모듈 이름(먼저 로드됩니다)
          */
-        [[nodiscard]] bool registerModule( string_view moduleName, const vector<string>& listDependsOn = {} );
+        [[nodiscard]] bool registerModule( string_view moduleName, const vector<string>& dependsOnList = {} );
 
         /**
          * @brief 핫 리로드하지 않는 공용 모듈(GameFramework)을 섀도 복사 없이 로드하고, 그 정적 레지스트리를 제 이름으로 등록합니다.
@@ -227,7 +227,7 @@ namespace sw
         {
             DelegateSlot<IReloadableModuleClient*> _client; ///< 모듈 주인 창구(비면 교체만 하고 아무도 부르지 않는다 — 에디터 확장). 리로드의 새 인스턴스가 옛 것보다 먼저 걸어 `rebind` 로 건다
             string                                 _moduleName;
-            vector<string>                         _listDependsOn; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
+            vector<string>                         _dependsOnList; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
             AbsolutePath                           _originalModulePath;
             AbsolutePath                           _tempModulePath;
             ShadowLibraryNameState                 _libraryName;
@@ -240,7 +240,7 @@ namespace sw
             atomic<bool>                           _bForceReload;
 
             /**
-             * @brief 원자 플래그를 끈 기본값으로 만듭니다. 복사도 이동도 없다 — 컨텍스트는 `_mapModule` 이 `unique_ptr` 로 한 번 만든 자리에서 산다.
+             * @brief 원자 플래그를 끈 기본값으로 만듭니다. 복사도 이동도 없다 — 컨텍스트는 `_moduleMap` 이 `unique_ptr` 로 한 번 만든 자리에서 산다.
              *        연쇄 리로드가 `ModuleRecord*` 를 쥔 채 새 모듈 등록이 끼어들어도 그 주소는 그대로다.
              */
             ModuleRecord() noexcept;
@@ -289,20 +289,20 @@ namespace sw
         /** @brief 이후 리로드를 막습니다. 섞인 상태로 도는 것보다 재시작이 낫다. */
         void markGraphBroken( string_view reason );
         /** @brief 부분 그래프를, 모든 prepare 가 성공한 뒤에만 commit 합니다. 결과와 걸린 시간을 리로드 집계(`HotReloadTrackerSubsystem`, 길 Module)와 두 횟수에 적는 한 곳입니다. */
-        void reloadCascade( const vector<string>& listSubgraphName );
+        void reloadCascade( const vector<string>& subgraphNames );
         /** @brief `reloadCascade` 의 본문입니다. 실패의 까닭은 집계에 그대로 적힌다. */
-        [[nodiscard]] expected<void> runCascade( const vector<string>& listSubgraphName );
-        /** @brief @p listOrder(의존 순서)의 모듈마다 섀도 복사본을 준비합니다. 하나라도 실패하면 거기서 멈춥니다(준비한 것은 @p outListPrepared 에 남아 있어 부르는 쪽이 버린다). */
-        [[nodiscard]] expected<void> prepareCascade( const vector<string>& listOrder, vector<PreparedEntry>& outListPrepared );
-        /** @brief @p inoutListPrepared 가운데 아직 교체하지 않은 새 라이브러리를 버립니다. */
-        void abortPrepared( vector<PreparedEntry>& inoutListPrepared );
+        [[nodiscard]] expected<void> runCascade( const vector<string>& subgraphNames );
+        /** @brief @p orders(의존 순서)의 모듈마다 섀도 복사본을 준비합니다. 하나라도 실패하면 거기서 멈춥니다(준비한 것은 @p outPreparedList 에 남아 있어 부르는 쪽이 버린다). */
+        [[nodiscard]] expected<void> prepareCascade( const vector<string>& orders, vector<PreparedEntry>& outPreparedList );
+        /** @brief @p inoutPreparedList 가운데 아직 교체하지 않은 새 라이브러리를 버립니다. */
+        void abortPrepared( vector<PreparedEntry>& inoutPreparedList );
         /** @brief 준비한 모듈을 차례로 교체하고 바인딩을 확인합니다. 하나라도 지면 연쇄 전체를 되돌립니다(그래프가 막혔으면 되돌리지 않는다). */
-        [[nodiscard]] expected<void> commitCascade( vector<PreparedEntry>& inoutListPrepared );
+        [[nodiscard]] expected<void> commitCascade( vector<PreparedEntry>& inoutPreparedList );
         /**
          * @brief 연쇄의 모든 모듈을 옛 이미지로 되돌려 다시 세웁니다. 옛 이미지도 서지 않으면 그래프를 막습니다.
          * @details 교체하지 않은 모듈도 내렸다 세운다. 배치 직전 콜백이 게임을 이미 내렸고, 의존하는 쪽은 바뀌었던 의존의 타입을 다시 잡아야 한다.
          */
-        void rollBackCascade( vector<PreparedEntry>& inoutListPrepared );
+        void rollBackCascade( vector<PreparedEntry>& inoutPreparedList );
         /** @brief @p moduleName 의 컨텍스트를 돌려줍니다. 없으면 만듭니다. */
         ModuleRecord& getOrCreateRecord( string_view moduleName );
         /** @brief @p moduleName 의 컨텍스트입니다. 등록하지 않은 모듈이면 nullptr 입니다. */
@@ -330,8 +330,8 @@ namespace sw
         [[nodiscard]] vector<string> takeScheduledReloads();
 
     private:
-        unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;            ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
-        vector<ModuleLibrary>                            _listSharedModule;     ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
+        unordered_map<string, unique_ptr<ModuleRecord>>  _moduleMap;            ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
+        vector<ModuleLibrary>                            _sharedModules;        ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         unique_ptr<IModuleImageSource>                   _pImageSource;         ///< 원본 찾기 · 섀도 복사 · 올리기
         UniqueList<string>                               _failedBuildName;      ///< 진 빌드가 집계에 `Failed` 로 적은 이름(`clearFailedBuilds` 가 비운다)
         ModuleBuildWatch                                 _buildWatch;           ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다

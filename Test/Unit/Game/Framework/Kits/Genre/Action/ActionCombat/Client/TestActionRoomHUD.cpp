@@ -46,10 +46,10 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
     ActionCombatRoomHUDComponent* pHUD = manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
-    vector<float32>               listShake;
+    vector<float32>               shakes;
     const Subscription            shakeSubscription = manager.getCameraRegistry().getShakeChannel().add(
-        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&listShake]( const CameraShakeRequest& request )
-               { listShake.push_back( request._amplitude ); } ) );
+        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&shakes]( const CameraShakeRequest& request )
+               { shakes.push_back( request._amplitude ); } ) );
     manager.beginPlay();
     const ActionCombatRoomHUDViewModel* pViewModel = pHUD->findViewModel();
     SW_REQUIRE_NOT_NULL( pViewModel );
@@ -60,7 +60,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     GameEventUtil::send( gate );
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( readVisibility( *pViewModel, kGateLockedField ) == WidgetVisibility::HitTestInvisible );
-    SW_EXPECT_TRUE( listShake.empty() );
+    SW_EXPECT_TRUE( shakes.empty() );
 
     RoomClearedEvent cleared;
     GameEventUtil::send( cleared );
@@ -71,8 +71,8 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( readVisibility( *pViewModel, kGateLockedField ) == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( readVisibility( *pViewModel, kClearedField ) == WidgetVisibility::HitTestInvisible );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listShake.size() );
-    SW_EXPECT_NEAR( listShake[0] * 2.0f, listShake[1], 1.0e-4f );
+    SW_REQUIRE_EQUAL( size_t( 2 ), shakes.size() );
+    SW_EXPECT_NEAR( shakes[0] * 2.0f, shakes[1], 1.0e-4f );
 
     GameEventUtil::send( PlayerDefeatedInRoomEvent{} );
     manager.update( GameSeconds{ 0.1f } );
@@ -80,7 +80,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
     SW_EXPECT_TRUE( readVisibility( *pViewModel, kDefeatedField ) == WidgetVisibility::HitTestInvisible );
     manager.update( GameSeconds{ 10.0f } );
     SW_EXPECT_TRUE( readVisibility( *pViewModel, kDefeatedField ) == WidgetVisibility::Collapsed );
-    SW_EXPECT_EQUAL( size_t( 3 ), listShake.size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), shakes.size() );
     manager.endPlay();
     SW_EXPECT_TRUE( pHUD->findViewModel() == nullptr );
 }
@@ -93,25 +93,25 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope      scopedScope( scope );
     GameObjectManager          manager;
-    vector<CameraShakeRequest> listShake;
+    vector<CameraShakeRequest> shakes;
     const Subscription         shakeSubscription = manager.getCameraRegistry().getShakeChannel().add(
-        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&listShake]( const CameraShakeRequest& request )
-            { listShake.push_back( request ); } ) );
+        SW_DELEGATE_LAMBDA( CameraShakeRequestDelegate, [&shakes]( const CameraShakeRequest& request )
+            { shakes.push_back( request ); } ) );
     (void)manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
     GameObject* const pTarget = manager.createGameObject( hashed_string( "Target" ) );
     pTarget->addComponent<SceneComponent>()->setLocalPosition( float3{ 3.0f, 0.0f, 1.0f } );
     manager.beginPlay();
 
     GameEventUtil::send( DamageAppliedEvent{} );
-    SW_EXPECT_TRUE( listShake.empty() );
+    SW_EXPECT_TRUE( shakes.empty() );
     DamageAppliedEvent damage;
     damage._target = pTarget->getHandle();
     damage._amount = 5;
     GameEventUtil::send( damage );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listShake.size() );
-    SW_EXPECT_NEAR( 3.0f, listShake[0]._origin._x, 1.0e-4f );
-    SW_EXPECT_TRUE( listShake[0]._amplitude > 0.0f && listShake[0]._falloffRadius > 0.0f );
-    SW_EXPECT_EQUAL( pTarget->getObjectID(), listShake[0]._sourceObjectID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), shakes.size() );
+    SW_EXPECT_NEAR( 3.0f, shakes[0]._origin._x, 1.0e-4f );
+    SW_EXPECT_TRUE( shakes[0]._amplitude > 0.0f && shakes[0]._falloffRadius > 0.0f );
+    SW_EXPECT_EQUAL( pTarget->getObjectID(), shakes[0]._sourceObjectID );
     manager.endPlay();
 }
 

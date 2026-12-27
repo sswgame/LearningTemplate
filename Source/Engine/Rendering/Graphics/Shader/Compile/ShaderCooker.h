@@ -38,8 +38,8 @@ namespace sw
         string         _shaderPath;
         string         _entryPoint;
         ShaderStage    _stage{ ShaderStage::Vertex };
-        vector<string> _listPermutation;
-        /// @brief `_listPermutation` 의 해시입니다. 쿠킹된 파일 이름에 들어갑니다(순서 무관).
+        vector<string> _permutations;
+        /// @brief `_permutations` 의 해시입니다. 쿠킹된 파일 이름에 들어갑니다(순서 무관).
         uint64 _permutationHash{ 0 };
         /**
          * @brief 이 요청을 낸 출처입니다. 묶음마다 그 에셋 id(`Content/` 기준 정규화 경로: 파이프라인 XML, 머티리얼, 둘 다)가 모두 팩에 닿으면 이 바이너리가 필요하다.
@@ -47,7 +47,7 @@ namespace sw
          *          출처가 하나도 닿지 않은 변형은 싣지 않고(`PackCooker::isStrippedShaderVariant`, 유니티 variant stripping 자리), 닿은 출처가 요청했는데 원본이 닿지 않아 버리는 것은 경고다.
          *          닿지 않은 개발 파이프라인(`deferred_pipeline_gi.xml`)의 셰이더를 버리는 것은 정상이다.
          */
-        vector<OriginAssets> _listOrigin;
+        vector<OriginAssets> _origins;
         /**
          * @brief 이 바이너리가 읽어도 되는 엔진 역할 텍스처(`g_<Role>Index`)의 비트 집합입니다(비트 번호 = 렌더 패스 입력 역할 값, `RenderPassTypeInfo::getReadableRoleMask`).
          * @details 요청을 낸 패스 종류들의 입력 계약을 모두 만족해야 하므로 합칠 때 교집합이다. 모두 켜져 있으면(머티리얼 · 계약 없는 종류) 보지 않는다. 쿠커가 리플렉션과 대조해 밖의 역할을 읽으면 쿠킹 오류다.
@@ -65,16 +65,16 @@ namespace sw
         uint8 _bMaterialTessellation{ SW_FALSE };
 
         /**
-         * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p uniqueReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
+         * @brief 출처 묶음 @p origins 가운데 에셋이 모두 @p reachedAssetSet 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 거짓이면 팩에 싣지 않는 변형이다. 굽기(`ShaderBatchCooker` — 닿은 에셋을 받았을 때)와 팩(`PackCooker::isRequestedByReachedOrigin`)이 이 판정 하나를 본다.
-         *          팩의 바이너리 표(`PackCookParams::_mapRequestedShaderBinary`)도 요청의 묶음을 복사하지 않고 같이 든다.
+         *          팩의 바이너리 표(`PackCookParams::_requestedShaderBinaryMap`)도 요청의 묶음을 복사하지 않고 같이 든다.
          */
-        [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& uniqueReachedAsset )
+        [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& origins, const unordered_set<string>& reachedAssetSet )
         {
-            return ContainerUtil::containsIf( listOrigin, [&uniqueReachedAsset]( const OriginAssets& pGroup )
+            return ContainerUtil::containsIf( origins, [&reachedAssetSet]( const OriginAssets& pGroup )
             {
-                return VectorUtil::allOf( *pGroup, [&uniqueReachedAsset]( const string& originAsset )
-                { return ContainerUtil::contains( uniqueReachedAsset, originAsset ); } );
+                return VectorUtil::allOf( *pGroup, [&reachedAssetSet]( const string& originAsset )
+                { return ContainerUtil::contains( reachedAssetSet, originAsset ); } );
             } );
         }
     };
@@ -100,7 +100,7 @@ namespace sw
          * @brief 쿠킹한 셰이더 산출물의 접미사입니다(형식 표 `ShaderTargetFormatTable` 의 바이너리 확장자 전부, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다.
          * @details 형식 표에 확장자를 더하면 여기에도 있어야 한다(`hasEveryTargetExtension` 이 컴파일에서 본다).
          */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             {    ".dxil", AssetSuffixRole::Cooked},
             {    ".dxbc", AssetSuffixRole::Cooked},
             {     ".spv", AssetSuffixRole::Cooked},
@@ -108,13 +108,13 @@ namespace sw
             {".manifest", AssetSuffixRole::Cooked}, // 파일은 `reflection.manifest` 하나다. 표는 점으로 시작하는 접미사만 받는다
         };
 
-        /** @brief 형식 표의 바이너리 확장자가 모두 `kArrAssetSuffix` 에 있으면 true 입니다. */
+        /** @brief 형식 표의 바이너리 확장자가 모두 `kAssetSuffixes` 에 있으면 true 입니다. */
         static constexpr bool hasEveryTargetExtension() noexcept
         {
-            for ( const ShaderTargetFormatInfo& row : ShaderTargetFormatTable::kArrRow )
+            for ( const ShaderTargetFormatInfo& row : ShaderTargetFormatTable::kRows )
             {
                 bool bFound = false;
-                for ( const AssetSuffix& suffix : kArrAssetSuffix )
+                for ( const AssetSuffix& suffix : kAssetSuffixes )
                 {
                     bFound = bFound || suffix._text == string_view( row._pExtension );
                 }
@@ -125,47 +125,47 @@ namespace sw
         }
 
         /** @brief 셰이더 바이너리 에셋 종류입니다(등록은 `ShaderCooker.cpp` 의 `SW_ASSET_TYPE`). 전용 서버 패키지가 빼는 묶음 `ShaderBinary` 다. */
-        static constexpr AssetTypeDesc kAssetType{ "ShaderBinary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "ShaderBinary" };
+        static constexpr AssetTypeDesc kAssetType{ "ShaderBinary", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, "ShaderBinary" };
 
         /**
          * @brief 쿠킹 요청 하나의 컴파일 요청입니다(굽기와 쿠킹본 판정이 같은 요청으로 기록을 찾는다).
          * @param enginePolicy 쿠킹 시작에 뜬 엔진 설정 사본
          */
         [[nodiscard]] static ShaderCompileDesc makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,
-                                                                const ShaderEnginePolicy& enginePolicy, const vector<string>& listPermutation );
+                                                                const ShaderEnginePolicy& enginePolicy, const vector<string>& permutations );
         /**
-         * @brief 컴파일 결과 @p compileResult 를 @p outputPath 에 둡니다. 이미 같은 내용이면 다시 쓰지 않습니다(@p outbWritten 은 새로 썼는지).
+         * @brief 컴파일 결과 @p compileResult 를 @p outputPath 에 둡니다. 이미 같은 내용이면 다시 쓰지 않습니다(@p bOutWritten 은 새로 썼는지).
          * @param desc 그 결과의 컴파일 요청(로그)
          * @return 컴파일이 성공했고 파일이 그 바이트이면 true 입니다. 실패는 로그로 남습니다.
          */
-        [[nodiscard]] static bool writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& outbWritten );
+        [[nodiscard]] static bool writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& bOutWritten );
 
         // "무엇을 쿠킹할지"와 "모두 쿠킹"은 여기 없다. 파이프라인 XML 과 패스 종류를 아는 렌더러의 정책이라 `Renderer/Cook/ShaderBatchCooker` 에 있다.
         // 산출물이 최신인지는 컴파일의 쿠킹 기록(`ShaderCompiler::findCurrentBytecodeHashes`) 하나로 본다 — 최신이면 컴파일은 DDC 적중이라 쿠커가 따로 판정하지 않는다.
 
         /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). `makeCompileDefines` 로 푼 뒤 define 판과 같은 해시다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
-        static uint64 computePermutationHash( const vector<string>& listPermutation );
+        static uint64 computePermutationHash( const vector<string>& permutations );
 
         /** @brief 매크로 퍼뮤테이션(ShaderMacroDefine 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). */
-        static uint64 computePermutationHash( const vector<ShaderMacroDefine>& listDefine );
+        static uint64 computePermutationHash( const vector<ShaderMacroDefine>& defines );
 
         /** @brief 퍼뮤테이션 글 목록을 컴파일러에 넘길 매크로로 풉니다(`ShaderMacroDefine::parse`, 빈 줄은 뺀다). 쿠킹 요청 · 해시 · 정본이 모두 이것을 거친다. */
-        [[nodiscard]] static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& listPermutation );
+        [[nodiscard]] static vector<ShaderMacroDefine> makeCompileDefines( const vector<string>& permutations );
 
         /**
          * @brief define 집합의 정본 글 목록입니다. 컴파일러에 넘기는 `NAME=VALUE` 를 그대로 적어 정렬했고 이름 없는 줄은 뺍니다. 받은 차례와 무관합니다.
          * @details 쿠킹 파일 이름(`computePermutationHash`) · 메모리 캐시 키(`ShaderCacheSubsystem`) · 셰이더 DDC 키가 모두 이것으로 define 을 적는다 — 받은 차례로 적으면
          *          같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓인다. 언리얼도 셰이더 컴파일 환경의 정의를 정렬해 DDC 키를 만든다.
          */
-        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<ShaderMacroDefine>& listDefine );
-        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_listPermutation`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
-        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<string>& listPermutation );
+        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<ShaderMacroDefine>& defines );
+        /** @brief 글 목록 판 정본입니다(쿠킹 요청의 `_permutations`). `makeCompileDefines` 로 푼 뒤 define 판과 같다(`FOO` · `FOO=` 는 `FOO=1`). */
+        [[nodiscard]] static vector<string> makeCanonicalDefines( const vector<string>& permutations );
 
         /**
          * @brief 같은 바이너리 이름(경로 · 스테이지 · 진입점 · 퍼뮤테이션 해시 16 자리)에 정본 define 이 다른 요청 짝을 찾습니다. 같은 define 의 중복 요청은 짝이 아니다.
          * @details 검사는 일괄 쿠커(`ShaderBatchCooker`) 한 곳에서만 한다 — 팩은 실행 중 바뀌지 않아 로드 때 대조는 두지 않는다(로드마다 비용).
          */
-        [[nodiscard]] static vector<ShaderBinaryNameCollision> findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest );
+        [[nodiscard]] static vector<ShaderBinaryNameCollision> findBinaryNameCollisions( const vector<ShaderCookRequest>& requests );
 
         /** @brief 셰이더 파일 이름, 스테이지, 진입점, 퍼뮤테이션 해시를 조합한 표준 바이너리 파일 이름을 만듭니다. */
         static string computeBinaryFileName( string_view stemLower, ShaderStage stage,
@@ -182,5 +182,5 @@ namespace sw
         /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르는 이름 · 빈 이름이면 비어 있습니다. */
         [[nodiscard]] static optional<RHIBackend> findFormatForSubfolder( string_view subfolder );
     };
-    static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kArrAssetSuffix needs every ShaderTargetFormatTable extension" );
+    static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kAssetSuffixes needs every ShaderTargetFormatTable extension" );
 } // namespace sw

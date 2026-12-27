@@ -1,8 +1,8 @@
 <AssetMeta _guid="7cb271473f7c609adcaf60de37324739" _source="kaykit_rogue.png">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="45ff141f99d3f2477b12482a56bae6be" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

@@ -2,7 +2,7 @@
  * @file GPUMaterialRegistry.h
  * @brief 머티리얼 그룹(셰이더 타입), 머티리얼 원소의 영속 인덱스, 셰이더 퍼뮤테이션 테이블을 관리합니다(언리얼 GPUScene 의 영속 ID 에 해당).
  * @details `GPUSceneBuilder` 가 값 멤버로 두고 직접 부릅니다(가상 호출 없음). 렌더 스레드가 읽는 것(그룹의 경로와 원소, 퍼뮤테이션 목록)은
- *          스냅샷(`GPUSceneSnapshot::getMaterialGroups`, `_pListShaderPermutation`)에 두고, 찾는 맵, 회수 시계, 프리리스트는 여기에 둡니다.
+ *          스냅샷(`GPUSceneSnapshot::getMaterialGroups`, `_pShaderPermutations`)에 두고, 찾는 맵, 회수 시계, 프리리스트는 여기에 둡니다.
  *          스냅샷은 빌더가 가지고 매 프레임 복사해 내보내므로 함수마다 인자로 받습니다(포인터로 붙들면 빌더를 옮길 때 끊어집니다).
  */
 #pragma once
@@ -67,10 +67,10 @@ namespace sw
         /**
          * @brief 배치 구성을 그대로 둔 프레임(제자리 갱신)에 회수 시계를 돌립니다. 빌드 번호를 증가시키고 배치가 쓰는 원소에 스탬프를 찍습니다.
          * @details 스탬프는 원소에 찍습니다. 인스턴스를 돌 필요 없이 배치가 기록해 둔 (배치, 원소) 쌍만 돕니다.
-         *          listBatchElementRange 는 배치마다 listBatchElementIndex 의 구간입니다.
+         *          batchElementRanges 는 배치마다 batchElementIndices 의 구간입니다.
          */
-        void markBatchElements( const vector<GPUMeshBatch>& listBatch, const vector<GPUInstanceDirtyRange>& listBatchElementRange,
-                                const vector<uint32>& listBatchElementIndex );
+        void markBatchElements( const vector<GPUMeshBatch>& batches, const vector<GPUInstanceDirtyRange>& batchElementRanges,
+                                const vector<uint32>& batchElementIndices );
         /** @brief 오래 쓰이지 않은 머티리얼 원소를 회수해 프리리스트로 돌립니다. 인덱스는 옮기지 않습니다. */
         void freeUnusedMaterialElements( GPUSceneSnapshot& inoutSnapshot );
         /**
@@ -111,9 +111,9 @@ namespace sw
          */
         struct MaterialGroupState
         {
-            unordered_map<GPUMaterialElementKey, uint32> _mapEntryToIndex;
-            /// @brief 원소별 게임 쪽 기록입니다(스냅샷 그룹의 `_listEntry` 와 같은 인덱스).
-            vector<ElementRecord> _listEntryRecord;
+            unordered_map<GPUMaterialElementKey, uint32> _entryToIndex;
+            /// @brief 원소별 게임 쪽 기록입니다(스냅샷 그룹의 `_entryList` 와 같은 인덱스).
+            vector<ElementRecord> _entryRecords;
             /// @brief 회수된 원소 슬롯입니다. 인덱스를 옮기지 않고 재사용합니다. 옮기면 영속 ID 가 아니게 됩니다.
             IDAllocator<uint32, IDPolicy::Reuse> _freeEntry;
             /// @brief 직전 조회 결과입니다. 배치 안의 인스턴스는 정렬되어 있어 대부분 같은 원소를 연속으로 조회합니다.
@@ -124,10 +124,10 @@ namespace sw
 
     private:
         /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 `GPUSceneSnapshot::getMaterialGroups` 인덱스를 찾는 맵입니다. 배치마다 그룹 목록을 훑지 않기 위한 것입니다.
-        unordered_map<uint64, uint32> _mapBufferKeyToGroup;
-        vector<MaterialGroupState>    _listMaterialGroupState;
-        /// @brief 퍼뮤테이션 해시에서 `GPUSceneSnapshot::_pListShaderPermutation` 의 인덱스를 찾는 맵입니다.
-        unordered_map<uint64, uint32> _mapPermutationToIndex;
+        unordered_map<uint64, uint32> _bufferKeyToGroup;
+        vector<MaterialGroupState>    _materialGroupStates;
+        /// @brief 퍼뮤테이션 해시에서 `GPUSceneSnapshot::_pShaderPermutations` 의 인덱스를 찾는 맵입니다.
+        unordered_map<uint64, uint32> _permutationToIndex;
         /// @brief 빌드 번호입니다. 원소가 마지막으로 쓰인 시점을 측정하는 데만 씁니다(회수 판정).
         uint64 _buildCounter{ 0 };
         /// @brief 마지막 `refreshMaterialBindings` 가 맞추기 전에 읽은 입력입니다. 같고 원소가 그대로면 다시 맞추지 않는다.
@@ -135,12 +135,12 @@ namespace sw
         /// @brief 그룹 목록을 비웠다(`reset`) — 다음 맞추기는 모든 원소를 본다.
         uint8 _bAllElementsStale{ SW_TRUE };
         /// @brief 지난 맞추기 뒤 생긴 원소입니다(사본이 비었다). 입력이 같아도 이것들은 맞춘다.
-        vector<ElementRef> _listNewElement;
+        vector<ElementRef> _newElements;
         /// @brief 머티리얼 · 인스턴스 주소 → 그 주인을 키에 가진 원소들입니다(머티리얼이면 그 인스턴스의 원소도 — 인스턴스 사본은 부모 바이트 위에 덮어쓴다). 렌더 값 변경 기록의 주인을 원소로 바꾼다.
-        unordered_map<const void*, vector<ElementRef>> _mapOwnerToElement;
+        unordered_map<const void*, vector<ElementRef>> _ownerToElement;
         /// @brief 맞추기가 변경 기록에서 꺼낸 주인입니다(작업 배열).
-        vector<const void*> _listChangedOwnerScratch;
+        vector<const void*> _changedOwnerScratchList;
         /// @brief 전체 맞추기가 리플렉션을 한꺼번에 구하려고 모으는 머티리얼입니다(작업 배열 — 호출마다 비운다).
-        vector<Material*> _listMaterialScratch;
+        vector<Material*> _materialScratchList;
     };
 } // namespace sw

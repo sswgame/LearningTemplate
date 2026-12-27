@@ -153,14 +153,14 @@ namespace sw
         expected<void>    result;
         if ( arguments.empty() == false )
         {
-            unordered_set<string> uniqueSetName; // 같은 인자를 두 번 적으면 뒤가 말없이 이긴다 — `tls=1&tls=0` 이 평문으로 읽히는 길을 닫는다
+            unordered_set<string> nameSet; // 같은 인자를 두 번 적으면 뒤가 말없이 이긴다 — `tls=1&tls=0` 이 평문으로 읽히는 길을 닫는다
             StringUtil::forEachToken( arguments, "&", {}, [&]( string_view argument )
             {
                 string_view key;
                 string_view value;
                 if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
                     result = unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
-                else if ( uniqueSetName.insert( string( key ) ).second == false )
+                else if ( nameSet.insert( string( key ) ).second == false )
                     result = unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: an argument is given twice", key } );
                 else
                     result = CacheEndpointInternal::applyQueryArgument( key, value, outEndpoint );

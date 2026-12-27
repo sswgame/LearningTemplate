@@ -11,7 +11,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
 
 # ------------------------------------------------------------------------------
 # 표의 줄 하나가 플랫폼 하나다: <이름>|<CMAKE_SYSTEM_NAME>|<triplet 의 OS 낱말>|<모듈 동적 적재>|<짓는 플랫폼 폴더(쉼표)>
-#   이름은 모듈 매니페스트(`_listExcludedPlatform`) · 모듈 해석 · 쿠킹 표(`platform_rhi_backends`) · C++ `sw::build::kPlatformName` 이 함께 쓰는 낱말이다.
+#   이름은 모듈 매니페스트(`_excludedPlatforms`) · 모듈 해석 · 쿠킹 표(`platform_rhi_backends`) · C++ `sw::build::kPlatformName` 이 함께 쓰는 낱말이다.
 #   모듈 동적 적재 OFF: 웹(Emscripten 은 dlopen 이 없는 정적 wasm) · Android(앱은 NativeActivity 가 여는 .so 하나) — SW_STATIC_MODULES 구성만 선다.
 #   짓는 플랫폼 폴더: 그 플랫폼만 짓는 소스 폴더 이름이다. 모든 줄의 합이 플랫폼 폴더 전부이고, 줄에 없는 것이 그 플랫폼이 짓지 않는 폴더다(`sw_get_excluded_platform_patterns`).
 #     `LinuxKernel/` 은 Linux 커널 · bionic 이 함께 가진 것(epoll · eventfd · inotify)이라 데스크톱 Linux 와 Android 가 짓는다(언리얼 Android 가 Unix · Linux 코드를 나눠 쓰는 것과 같다).

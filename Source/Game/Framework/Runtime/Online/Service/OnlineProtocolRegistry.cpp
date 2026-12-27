@@ -35,16 +35,16 @@ namespace sw
         reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
-    uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName )
+    uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames )
     {
         // 이름 사이와 두 목록 사이에 구분자를 두어 ("ab", "c") 와 ("a", "bc"), 메서드 끝과 알림 처음이 섞이지 않게 한다
         StringBuilder<constant::buffer::kMax2048> canonical;
-        for ( const string& name : listMethodName )
+        for ( const string& name : methodNames )
         {
             canonical.appendFormat( "%#,", name );
         }
         canonical.append( ';' );
-        for ( const string& name : listPushName )
+        for ( const string& name : pushNames )
         {
             canonical.appendFormat( "%#,", name );
         }
@@ -53,18 +53,18 @@ namespace sw
 
     vector<string> OnlineProtocolEntry::collectEnumNames( const hashed_string& enumFqn, const int32 count )
     {
-        vector<string> listName;
+        vector<string> names;
         if ( count == 0 )
-            return listName; // 이름이 없는 빈 표(`OnlineNoPushID`)는 리플렉션을 찾지 않는다
+            return names; // 이름이 없는 빈 표(`OnlineNoPushID`)는 리플렉션을 찾지 않는다
         // 해시는 핸드셰이크 때(타입 등록이 끝난 뒤) 계산하므로 레지스트리와 로거가 있다
         for ( int32 index = 0; index < count; ++index )
         {
             const utf8* pName = EnumNameCache::findEnumName( enumFqn, index );
             if ( pName == nullptr )
                 reportFatalError( "Online method table '%#' has no reflected name for value %# - add ENUM() and a trailing Count enumerator to it", enumFqn.c_str(), index );
-            listName.push_back( pName );
+            names.push_back( pName );
         }
-        return listName;
+        return names;
     }
 
     uint64 OnlineProtocolRegistry::computeSchemaHash()

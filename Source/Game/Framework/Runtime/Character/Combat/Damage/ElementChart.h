@@ -100,11 +100,11 @@ namespace sw
 
     public:
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ElementChart>` 가 접미사로 가른다. */
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
+        static constexpr AssetSuffix kAssetSuffixes[] = {
             { ".elementchart.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ElementChart.cpp` 의 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType{ "ElementChart", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        static constexpr AssetTypeDesc kAssetType{ "ElementChart", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
         ElementChart();
 
@@ -117,22 +117,22 @@ namespace sw
         /** @brief 상태이상 확률을 더합니다. 한 속성에 여럿을 둘 수 있고, 적은 순서대로 굴립니다. */
         void addStatusChance( const ElementStatusChance& statusChance );
         /** @brief 원소 반응을 더합니다. */
-        void addReaction( const ElementReactionParams& reaction ) { _listReaction.push_back( reaction ); }
+        void addReaction( const ElementReactionParams& reaction ) { _reactions.push_back( reaction ); }
         /** @brief @p inoutAura 에 붙은 속성에 @p trigger 가 닿은 결과입니다. 반응하면 붙은 속성이 사라지고, 아니면 @p trigger 가 붙습니다. */
         ElementReactionResult applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const;
 
         /** @brief 쌍 하나의 배율입니다. 규칙이 없으면 1 입니다. */
         float32 getMultiplier( const hashed_string& attack, const hashed_string& defend ) const;
         /** @brief 방어 속성 모두의 배율을 곱합니다(복합 타입). 방어 속성이 없으면 1 입니다. */
-        float32 computeMultiplier( const hashed_string& attack, const vector<hashed_string>& listDefend ) const;
+        float32 computeMultiplier( const hashed_string& attack, const vector<hashed_string>& defends ) const;
         /**
          * @brief @p element 의 상태이상을 굴립니다. 적은 순서대로 하나씩 굴려 처음 걸린 것을 돌려주고, 없으면 빈 이름입니다.
          * @details 항목마다 난수를 하나씩 쓰고, 걸리면 거기서 멈춥니다. 시드가 같으면 같은 결과입니다.
          */
         hashed_string rollStatus( const hashed_string& element, DeterministicRandom32& random ) const;
 
-        const vector<hashed_string>&       getElements() const { return _listElement; }
-        const vector<ElementStatusChance>& getStatusChances() const { return _listStatusChance; }
+        const vector<hashed_string>&       getElements() const { return _elements; }
+        const vector<ElementStatusChance>& getStatusChances() const { return _statusChances; }
 
     private:
         static constexpr const utf8* kXMLRootName = "ElementChart"; ///< 루트 원소(`XMLCatalog`)
@@ -143,10 +143,10 @@ namespace sw
         [[nodiscard]] bool           loadReaction( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<hashed_string>                                               _listElement;      ///< 읽은 순서
-        unordered_map<hashed_string, unordered_map<hashed_string, float32>> _mapRule;          ///< 공격 → 방어 → 배율
-        vector<ElementStatusChance>                                         _listStatusChance; ///< 적은 순서
-        vector<ElementReactionParams>                                       _listReaction;
+        vector<hashed_string>                                               _elements;      ///< 읽은 순서
+        unordered_map<hashed_string, unordered_map<hashed_string, float32>> _ruleMap;       ///< 공격 → 방어 → 배율
+        vector<ElementStatusChance>                                         _statusChances; ///< 적은 순서
+        vector<ElementReactionParams>                                       _reactions;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ElementChart>::acquire` 로 한 벌을 받습니다. */

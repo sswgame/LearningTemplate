@@ -55,27 +55,27 @@ namespace
         uint64 stepReplayTick( float32 deltaSeconds ) override
         {
             const uint64 headHash = _state; // 이 세계의 해시 자리는 틱 첫머리다
-            _listHeadObject       = makeHeadObjects();
-            _listDelta.push_back( deltaSeconds );
+            _headObjects       = makeHeadObjects();
+            _deltas.push_back( deltaSeconds );
             advance( deltaSeconds );
             return headHash;
         }
-        const vector<GameObjectHash>* findTickObjectHashes() const override { return &_listHeadObject; }
+        const vector<GameObjectHash>* findTickObjectHashes() const override { return &_headObjects; }
 
         /** @brief 다음 틱 첫머리의 해시(`stepReplayTick` 이 돌려줄 값)입니다. 기록기는 틱을 돌기 전에 지금 틱으로 해시를 적는다. */
         uint64 getHeadHash() const { return _state; }
         /** @brief 다음 틱 첫머리의 오브젝트 목록입니다. 상태를 든 `Counter` 와 늘 같은 `Steady` 둘이다. */
         vector<GameObjectHash> makeHeadObjects() const
         {
-            vector<GameObjectHash> listObject( 2 );
-            listObject[0]._name = "Counter";
-            listObject[0]._hash = _state;
-            listObject[1]._name = "Steady";
-            listObject[1]._hash = 7;
-            return listObject;
+            vector<GameObjectHash> objects( 2 );
+            objects[0]._name = "Counter";
+            objects[0]._hash = _state;
+            objects[1]._name = "Steady";
+            objects[1]._hash = 7;
+            return objects;
         }
         uint32                 getRestoreCount() const { return _restoreCount; }
-        const vector<float32>& getDeltas() const { return _listDelta; }
+        const vector<float32>& getDeltas() const { return _deltas; }
 
     private:
         /** @brief dt 의 비트까지 상태에 섞는다(다른 dt 로 돌면 갈라진다). */
@@ -90,8 +90,8 @@ namespace
     private:
         static constexpr float32 kFixedDelta = 1.0f / 60.0f;
 
-        vector<float32>         _listDelta{};
-        vector<GameObjectHash> _listHeadObject{}; ///< 마지막 `stepReplayTick` 의 해시 자리 목록
+        vector<float32>         _deltas{};
+        vector<GameObjectHash> _headObjects{}; ///< 마지막 `stepReplayTick` 의 해시 자리 목록
         uint64                  _state{ 0x5eedu };
         uint32                  _tick{ 0 };
         uint32                  _corruptTick;
@@ -136,13 +136,13 @@ namespace
     /** @brief @p file 의 키 덩이 틱을 든 차례대로 냅니다. */
     vector<uint32> collectKeyTicks( const ReplayFile& file )
     {
-        vector<uint32> listTick;
+        vector<uint32> ticks;
         for ( const ReplayChunk& chunk : file.getChunks() )
         {
             if ( chunk._track == ReplayTrack::KeySnapshot )
-                listTick.push_back( chunk._tick );
+                ticks.push_back( chunk._tick );
         }
-        return listTick;
+        return ticks;
     }
 } // namespace
 
@@ -165,11 +165,11 @@ SW_TEST_CASE( ReplayPlayerTest, RecorderCapturesStartKeyIntervalKeysAndRecapture
     SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 같은 틱에 다시 불러도 찍지 않는다
     world.stepTick();
     SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ 1.0f / 60.0f } ) ); // 틱 5: 차례가 아니다
-    const vector<uint32> listKeyTick = collectKeyTicks( recorder.getFile() );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, listKeyTick.size() );
-    SW_EXPECT_EQUAL( 3u, listKeyTick[0] );
-    SW_EXPECT_EQUAL( 3u, listKeyTick[1] );
-    SW_EXPECT_EQUAL( 4u, listKeyTick[2] );
+    const vector<uint32> keyTicks = collectKeyTicks( recorder.getFile() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, keyTicks.size() );
+    SW_EXPECT_EQUAL( 3u, keyTicks[0] );
+    SW_EXPECT_EQUAL( 3u, keyTicks[1] );
+    SW_EXPECT_EQUAL( 4u, keyTicks[2] );
 }
 
 /** @brief [ReplayPlayerTest] 배속 4 는 렌더 프레임마다 기록 틱 넷을 기록 dt 로 돌고, 끝까지 틱마다 해시가 같다 */

@@ -20,10 +20,10 @@
 // 인스펙터는 에디터 기능이라 배포 구성은 이 파일을 짓지 않는다(Editor 빌드 단위 — `Source/Editor/CMakeLists.txt`).
 namespace sw::editor
 {
-    void PropertyGridLayout::collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
-                                                    vector<PropertyGridGroup>& outListGroup )
+    void PropertyGridLayout::collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& drawnNames, const EditorListFilter& filter,
+                                                    vector<PropertyGridGroup>& outGroups )
     {
-        outListGroup.clear();
+        outGroups.clear();
         // 상속분은 기반 → 파생 순으로 온다(파생이 같은 이름을 다시 선언하면 그 위치에서 바뀐다 — `TypeInfo::getProperties`).
         // 차례는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다. 인스턴스 없이 스키마만 걷는다.
         const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
@@ -32,7 +32,7 @@ namespace sw::editor
             const PropertyInfo& prop = field._property;
             if ( prop._metadata->getEditor()._bHideInInspector == SW_TRUE )
                 return ReflectVisitFlow::Continue;
-            for ( const hashed_string& drawnName : listDrawnName )
+            for ( const hashed_string& drawnName : drawnNames )
             {
                 if ( drawnName == prop._name )
                     return ReflectVisitFlow::Continue;
@@ -43,7 +43,7 @@ namespace sw::editor
 
             const string_view  category = prop._metadata->getEditor()._category.empty() ? string_view{ "General" } : string_view{ prop._metadata->getEditor()._category.c_str() };
             PropertyGridGroup* pGroup   = nullptr;
-            for ( PropertyGridGroup& group : outListGroup )
+            for ( PropertyGridGroup& group : outGroups )
             {
                 if ( group._category == category )
                 {
@@ -53,10 +53,10 @@ namespace sw::editor
             }
             if ( pGroup == nullptr )
             {
-                outListGroup.push_back( PropertyGridGroup{ string{ category }, {} } );
-                pGroup = &outListGroup.back();
+                outGroups.push_back( PropertyGridGroup{ string{ category }, {} } );
+                pGroup = &outGroups.back();
             }
-            pGroup->_listItem.push_back( PropertyGridItem{ &prop, nullptr } );
+            pGroup->_itemList.push_back( PropertyGridItem{ &prop, nullptr } );
             return ReflectVisitFlow::Continue;
         } );
     }
@@ -205,12 +205,12 @@ namespace sw::editor
         return bMatched;
     }
 
-    string PropertyGridLayout::formatParameterList( const vector<FunctionParameterInfo>& listParameter )
+    string PropertyGridLayout::formatParameterList( const vector<FunctionParameterInfo>& parameters )
     {
         string text;
-        for ( size_t paramIndex = 0; paramIndex < listParameter.size(); ++paramIndex )
+        for ( size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex )
         {
-            const FunctionParameterInfo& parameter = listParameter[paramIndex];
+            const FunctionParameterInfo& parameter = parameters[paramIndex];
             if ( paramIndex > 0 )
                 text += ", ";
             text += parameter._typeName;

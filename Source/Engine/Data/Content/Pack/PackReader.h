@@ -117,17 +117,17 @@ namespace sw
         bool getFileEntry( string_view relativePath, PackFileEntry& outEntry ) const;
 
         /**
-         * @brief @p folder 바로 아래 항목(하위 폴더 안은 빼고)의 팩 안 경로를 @p outListPath 뒤에 덧붙입니다. 폴더 비교는 대소문자를 가리지 않습니다.
+         * @brief @p folder 바로 아래 항목(하위 폴더 안은 빼고)의 팩 안 경로를 @p outPaths 뒤에 덧붙입니다. 폴더 비교는 대소문자를 가리지 않습니다.
          * @param folder 팩 안 폴더(구분자 '/', 끝 '/' 없음). 빈 값이면 팩 맨 위 항목입니다.
          * @details 항목 경로 목록(스트링 풀)은 `open` 이 필수로 읽고 해시와 맞춰 두었으므로 나열은 실패하지 않습니다. 순서는 정하지 않습니다.
          */
-        void collectFolderEntries( string_view folder, vector<string>& outListPath ) const;
+        void collectFolderEntries( string_view folder, vector<string>& outPaths ) const;
 
-        /** @brief 팩에 든 모든 항목의 팩 안 경로(하위 폴더 포함)를 @p outListPath 뒤에 덧붙입니다. 순서는 정하지 않습니다(패치 목록 셈이 정렬한다). */
-        void collectAllEntryPaths( vector<string>& outListPath ) const;
+        /** @brief 팩에 든 모든 항목의 팩 안 경로(하위 폴더 포함)를 @p outPaths 뒤에 덧붙입니다. 순서는 정하지 않습니다(패치 목록 셈이 정렬한다). */
+        void collectAllEntryPaths( vector<string>& outPaths ) const;
 
-        /** @brief 팩에 든 모든 항목의 경로 해시를 오름차순으로 @p outListPathHash 뒤에 덧붙입니다(FAT 순서 그대로 — 경로를 짓지 않는다). */
-        void collectPathHashes( vector<uint64>& outListPathHash ) const;
+        /** @brief 팩에 든 모든 항목의 경로 해시를 오름차순으로 @p outPathHashes 뒤에 덧붙입니다(FAT 순서 그대로 — 경로를 짓지 않는다). */
+        void collectPathHashes( vector<uint64>& outPathHashes ) const;
 
         /**
          * @brief 팩 안의 파일 데이터를 읽어 블록마다 압축을 풀고 CRC32 를 검증해 반환합니다.
@@ -172,7 +172,7 @@ namespace sw
         string getMountDomain() const;
 
     private:
-        /** @brief `_listEntry` 안 번호입니다. */
+        /** @brief `_entryList` 안 번호입니다. */
         using EntryIndex = uint32;
 
         /** @brief 폴더 나열 색인 한 줄 — 폴더(마지막 '/' 앞, 대소문자 무시) 경로 해시와 그 바로 아래 항목입니다. (폴더 해시, 항목 번호) 순으로 세운다. */
@@ -199,12 +199,12 @@ namespace sw
             uint32                         _sliceSize{ 0 };   ///< 돌려줄 크기
             CompressionCodecType           _compression{ CompressionCodecType::None };
             bool                           _bVerifyCRC{ false };
-            vector<PackBlockEntryOnDisk>   _listBlock;       ///< 걸친 블록 줄
-            vector<PackDigest>             _listBlockDigest; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
-            shared_ptr<DigestProviderSlot> _pDigestSlot;     ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
+            vector<PackBlockEntryOnDisk>   _blockList;    ///< 걸친 블록 줄
+            vector<PackDigest>             _blockDigests; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
+            shared_ptr<DigestProviderSlot> _pDigestSlot;  ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
 
             /** @brief 디스크에서 읽을 바이트 수입니다. */
-            uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
+            uint32 getStoredSize() const { return _blockList.empty() ? 0 : _blockList.back()._compressedEnd - _storedBegin; }
         };
 
         /** @brief @p pathHash 를 이진 탐색합니다. 없으면 nullopt 입니다. */
@@ -234,7 +234,7 @@ namespace sw
         bool               validateFileEntry( const PackFileEntryOnDisk& diskEntry, uint64 payloadEnd, uint32 expectedFirstBlock ) const SW_REQUIRES_LOCK( _fileMutex );
         [[nodiscard]] bool loadIndexTable( const PackIndexTrust* pTrust ) SW_REQUIRES_LOCK( _fileMutex );
         /**
-         * @brief 항목을 폴더별로 세운 `_listFolderEntry` 를 짓습니다(`loadIndexTable` 이 항목을 다 읽은 뒤 한 번 부릅니다).
+         * @brief 항목을 폴더별로 세운 `_folderEntries` 를 짓습니다(`loadIndexTable` 이 항목을 다 읽은 뒤 한 번 부릅니다).
          * @details 폴더 나열(`collectFolderEntries`)이 팩 전체를 잠금 안에서 훑지 않고 그 폴더의 항목만 읽게 합니다.
          */
         void populateFolderIndex() SW_REQUIRES_LOCK( _fileMutex );
@@ -252,12 +252,12 @@ namespace sw
         DiskPath _packFilePath                      SW_GUARDED_BY( _fileMutex );
         PackHeader _header                          SW_GUARDED_BY( _fileMutex );
         CompressionCodecType _compression           SW_GUARDED_BY( _fileMutex ); ///< 열 때 판정한 헤더의 압축 방식(`_header._compressionType` 을 읽을 때마다 다시 풀지 않는다)
-        vector<PackFileEntryOnDisk> _listEntry      SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
-        vector<PackBlockEntryOnDisk> _listBlock     SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
-        vector<FolderEntry> _listFolderEntry        SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다
+        vector<PackFileEntryOnDisk> _entryList      SW_GUARDED_BY( _fileMutex ); ///< 디스크 FAT 그대로(경로 해시 오름차순 — 열 때 확인했다)
+        vector<PackBlockEntryOnDisk> _blockList     SW_GUARDED_BY( _fileMutex ); ///< 디스크 블록 표 그대로
+        vector<FolderEntry> _folderEntries          SW_GUARDED_BY( _fileMutex ); ///< (폴더 해시, 항목 번호) 오름차순. `populateFolderIndex` 가 짓고 읽기만 한다
         string _mountDomain                         SW_GUARDED_BY( _fileMutex ); ///< 스트링 풀 맨 앞의 마운트 도메인
         vector<utf8> _stringPoolBytes               SW_GUARDED_BY( _fileMutex );
-        vector<PackDigest> _listBlockDigest         SW_GUARDED_BY( _fileMutex ); ///< 블록 해시 표. 신뢰를 받아 열었을 때만 든다(신뢰 없이는 쓰지 않는다)
+        vector<PackDigest> _blockDigests            SW_GUARDED_BY( _fileMutex ); ///< 블록 해시 표. 신뢰를 받아 열었을 때만 든다(신뢰 없이는 쓰지 않는다)
         shared_ptr<DigestProviderSlot> _pDigestSlot SW_GUARDED_BY( _fileMutex ); ///< 신뢰를 받아 열었으면 있다. 있으면 요약 없이는 읽지 않는다
     };
 

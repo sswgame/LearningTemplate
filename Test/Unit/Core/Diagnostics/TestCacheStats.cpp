@@ -16,9 +16,9 @@ using namespace sw;
 namespace
 {
     /** @brief 이름의 스냅샷입니다. 없으면 nullptr 입니다. */
-    const sw::CacheStatsSnapshot* findSnapshot( const sw::vector<sw::CacheStatsSnapshot>& listSnapshot, sw::string_view name )
+    const sw::CacheStatsSnapshot* findSnapshot( const sw::vector<sw::CacheStatsSnapshot>& snapshots, sw::string_view name )
     {
-        for ( const sw::CacheStatsSnapshot& snapshot : listSnapshot )
+        for ( const sw::CacheStatsSnapshot& snapshot : snapshots )
         {
             if ( sw::string_view{ snapshot._name } == name )
                 return &snapshot;
@@ -34,9 +34,9 @@ SW_TEST_CASE( CacheStatsTest, CountsHitMissClearAndItemsPerName )
 {
     const sw::CacheStatsHandle handle = sw::CacheStats::getOrCreate( "TestCacheStats.Counts" );
     SW_REQUIRE_TRUE( handle.isValid() );
-    sw::vector<sw::CacheStatsSnapshot> listBefore;
-    sw::CacheStats::collect( listBefore );
-    const sw::CacheStatsSnapshot* pBefore = findSnapshot( listBefore, "TestCacheStats.Counts" );
+    sw::vector<sw::CacheStatsSnapshot> beforeList;
+    sw::CacheStats::collect( beforeList );
+    const sw::CacheStatsSnapshot* pBefore = findSnapshot( beforeList, "TestCacheStats.Counts" );
     SW_REQUIRE_NOT_NULL( pBefore );
 
     handle.recordHit();
@@ -47,9 +47,9 @@ SW_TEST_CASE( CacheStatsTest, CountsHitMissClearAndItemsPerName )
     handle.addItemCount( 5 );
     handle.addItemCount( -2 );
 
-    sw::vector<sw::CacheStatsSnapshot> listAfter;
-    sw::CacheStats::collect( listAfter );
-    const sw::CacheStatsSnapshot* pAfter = findSnapshot( listAfter, "TestCacheStats.Counts" );
+    sw::vector<sw::CacheStatsSnapshot> afterList;
+    sw::CacheStats::collect( afterList );
+    const sw::CacheStatsSnapshot* pAfter = findSnapshot( afterList, "TestCacheStats.Counts" );
     SW_REQUIRE_NOT_NULL( pAfter );
     SW_EXPECT_EQUAL( pBefore->_hitCount + 3, pAfter->_hitCount );
     SW_EXPECT_EQUAL( pBefore->_missCount + 1, pAfter->_missCount );
@@ -64,11 +64,11 @@ SW_TEST_CASE( CacheStatsTest, CountsHitMissClearAndItemsPerName )
 SW_TEST_CASE( CacheStatsTest, GetOrCreateReturnsTheSameCountersForTheSameName )
 {
     // 레지스트리는 프로세스에 하나라 반복 실행마다 새 이름이 필요하다. 칸 수는 등록마다 늘고 줄지 않아 접미사로 쓴다.
-    utf8 arrName[sw::CacheStatsCounters::kMaxNameLength + 1]{};
-    SW_REQUIRE_TRUE( sw::formatInto( arrName, static_cast<uint32>( sizeof( arrName ) ), "TestCacheStats.Same.%#", sw::CacheStats::getCount() ).isTruncated() == false );
+    utf8 names[sw::CacheStatsCounters::kMaxNameLength + 1]{};
+    SW_REQUIRE_TRUE( sw::formatInto( names, static_cast<uint32>( sizeof( names ) ), "TestCacheStats.Same.%#", sw::CacheStats::getCount() ).isTruncated() == false );
 
     const uint32               beforeCount = sw::CacheStats::getCount();
-    const sw::CacheStatsHandle first       = sw::CacheStats::getOrCreate( arrName );
+    const sw::CacheStatsHandle first       = sw::CacheStats::getOrCreate( names );
     SW_REQUIRE_TRUE( first.isValid() );
     SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() );
 
@@ -76,7 +76,7 @@ SW_TEST_CASE( CacheStatsTest, GetOrCreateReturnsTheSameCountersForTheSameName )
     empty.recordHit(); // 빈 핸들의 기록은 아무 일도 하지 않는다
     SW_EXPECT_EQUAL( uint64{ 0 }, first.getCounters()->getHitCount() );
 
-    const sw::CacheStatsHandle again = sw::CacheStats::getOrCreate( arrName );
+    const sw::CacheStatsHandle again = sw::CacheStats::getOrCreate( names );
     SW_EXPECT_TRUE( again.getCounters() == first.getCounters() );
     again.recordHit();
     SW_EXPECT_EQUAL( uint64{ 1 }, first.getCounters()->getHitCount() ); // 같은 칸이다
@@ -109,9 +109,9 @@ SW_TEST_CASE( CacheStatsTest, WindowStartHidesEarlierCountsButKeepsItemCount )
     handle.addItemCount( 7 );
 
     sw::CacheStats::markWindowStart();
-    sw::vector<sw::CacheStatsSnapshot> listStart;
-    sw::CacheStats::collect( listStart );
-    const sw::CacheStatsSnapshot* pStart = findSnapshot( listStart, "TestCacheStats.Window" );
+    sw::vector<sw::CacheStatsSnapshot> starts;
+    sw::CacheStats::collect( starts );
+    const sw::CacheStatsSnapshot* pStart = findSnapshot( starts, "TestCacheStats.Window" );
     SW_REQUIRE_NOT_NULL( pStart );
     SW_EXPECT_EQUAL( uint64{ 0 }, pStart->_hitCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, pStart->_missCount );
@@ -120,9 +120,9 @@ SW_TEST_CASE( CacheStatsTest, WindowStartHidesEarlierCountsButKeepsItemCount )
 
     handle.recordHit();
     handle.recordHit();
-    sw::vector<sw::CacheStatsSnapshot> listLater;
-    sw::CacheStats::collect( listLater );
-    const sw::CacheStatsSnapshot* pLater = findSnapshot( listLater, "TestCacheStats.Window" );
+    sw::vector<sw::CacheStatsSnapshot> laterList;
+    sw::CacheStats::collect( laterList );
+    const sw::CacheStatsSnapshot* pLater = findSnapshot( laterList, "TestCacheStats.Window" );
     SW_REQUIRE_NOT_NULL( pLater );
     SW_EXPECT_EQUAL( uint64{ 2 }, pLater->_hitCount );
     SW_EXPECT_EQUAL( pStart->_itemCount, pLater->_itemCount );
@@ -140,10 +140,10 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
     SW_REQUIRE_TRUE( handle.isValid() );
     const uint64 hitBefore = handle.getCounters()->getHitCount();
 
-    sw::vector<sw::thread> listThread;
+    sw::vector<sw::thread> threads;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [handle]()
+        threads.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [handle]()
         {
             for ( uint32 index = 0; index < kRecordCount; ++index )
             {
@@ -151,7 +151,7 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
             }
         } );
     }
-    for ( sw::thread& worker : listThread )
+    for ( sw::thread& worker : threads )
     {
         worker.join();
     }

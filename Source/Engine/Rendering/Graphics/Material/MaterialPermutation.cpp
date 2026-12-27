@@ -28,16 +28,16 @@ namespace sw
             static constexpr uint32 kNotBlend         = kAnyAlphaMode & ~kBlendOnly;
 
             const utf8* _pDefine{ nullptr };
-            uint32      _alphaModeMask{ kAnyAlphaMode };         ///< 받는 알파 모드(비트 = `MaterialAlphaMode`)
-            const utf8* _pReason{ nullptr };                     ///< 다른 알파 모드가 안 되는 까닭
-            const utf8* _pRequiredProperty{ nullptr };           ///< 셰이더가 읽는 필수 프로퍼티
-            const utf8* _arrConflictDefine[kMaxConflictCount]{}; ///< 함께 쓸 수 없는 기능 define
-            bool        _bNeedsBackCull{ false };                ///< `cullMode` 를 덮어 뒷면 말고 다른 면을 거르면 안 된다
-            bool        _bNeedsPassBlend{ false };               ///< 블렌드(`blendPreset` · `_listBlendTarget`)를 덮으면 안 된다
+            uint32      _alphaModeMask{ kAnyAlphaMode };       ///< 받는 알파 모드(비트 = `MaterialAlphaMode`)
+            const utf8* _pReason{ nullptr };                   ///< 다른 알파 모드가 안 되는 까닭
+            const utf8* _pRequiredProperty{ nullptr };         ///< 셰이더가 읽는 필수 프로퍼티
+            const utf8* _conflictDefines[kMaxConflictCount]{}; ///< 함께 쓸 수 없는 기능 define
+            bool        _bNeedsBackCull{ false };              ///< `cullMode` 를 덮어 뒷면 말고 다른 면을 거르면 안 된다
+            bool        _bNeedsPassBlend{ false };             ///< 블렌드(`blendPreset` · `_blendTargetList`)를 덮으면 안 된다
         };
 
         /** @brief 기능 define 표입니다 — 새 기능은 여기 한 줄이다. */
-        constexpr MaterialFeatureRule kArrFeatureRule[] = {
+        constexpr MaterialFeatureRule kFeatureRules[] = {
             { kMaterialRefractionDefine, MaterialFeatureRule::kBlendOnly, "refraction reads the scene colour copy, which exists only for the transparent pass", nullptr, {} },
             { kMaterialDistortionDefine, MaterialFeatureRule::kBlendOnly, "the distortion pass draws transparent batches only", nullptr, {} },
             { kMaterialOrderIndependentDefine,
@@ -63,12 +63,12 @@ namespace sw
         };
     } // namespace
 
-    bool MaterialPermutation::validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const vector<string>& listDefine, string_view sourceLabel )
+    bool MaterialPermutation::validateFeatures( const MaterialDef& desc, const vector<MaterialProperty>& properties, const vector<string>& defines, string_view sourceLabel )
     {
-        const auto hasDefine = [&listDefine]( string_view define )
-        { return hasDefineName( listDefine, define ); };
+        const auto hasDefine = [&defines]( string_view define )
+        { return hasDefineName( defines, define ); };
         bool bSupported = true;
-        for ( const MaterialFeatureRule& rule : kArrFeatureRule )
+        for ( const MaterialFeatureRule& rule : kFeatureRules )
         {
             if ( hasDefine( rule._pDefine ) == false )
                 continue;
@@ -77,7 +77,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "Material '%#' (%#): %# does not work with alphaMode %# - %#", desc._name, sourceLabel, rule._pDefine, getEnumName( desc._alphaMode ), rule._pReason );
                 bSupported = false;
             }
-            for ( const utf8* pConflict : rule._arrConflictDefine )
+            for ( const utf8* pConflict : rule._conflictDefines )
             {
                 if ( pConflict == nullptr || hasDefine( pConflict ) == false )
                     continue;
@@ -96,7 +96,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "머티리얼 '%#'(%#): %# 는 블렌드를 덮을 수 없다 - 누적식은 패스가 정하고 곧은 알파만 섞는다", desc._name, sourceLabel, rule._pDefine );
                 bSupported = false;
             }
-            const bool bPropertyMissing = rule._pRequiredProperty != nullptr && ContainerUtil::containsIf( listProperty, [&rule]( const MaterialProperty& prop )
+            const bool bPropertyMissing = rule._pRequiredProperty != nullptr && ContainerUtil::containsIf( properties, [&rule]( const MaterialProperty& prop )
             { return string_view( prop._name ) == rule._pRequiredProperty; } ) == false;
             if ( bPropertyMissing )
             {
@@ -120,19 +120,19 @@ namespace sw
             pCache->getPermutationLog().record( pOwner ); // 엔진 없이 만든 머티리얼은 읽는 쪽도 "모름" 이라 적을 곳이 없다
     }
 
-    void MaterialPermutation::appendUniqueDefine( vector<string>& outListDefine, string_view define )
+    void MaterialPermutation::appendUniqueDefine( vector<string>& outDefines, string_view define )
     {
         if ( define.empty() )
             return;
-        VectorUtil::addUnique( outListDefine, define );
+        VectorUtil::addUnique( outDefines, define );
     }
 
-    void MaterialPermutation::mergeDefine( vector<string>& inoutListDefine, string_view define )
+    void MaterialPermutation::mergeDefine( vector<string>& inoutDefines, string_view define )
     {
         if ( define.empty() )
             return;
         const string_view name = getDefineName( define );
-        for ( string& existing : inoutListDefine )
+        for ( string& existing : inoutDefines )
         {
             if ( getDefineName( existing ) == name )
             {
@@ -140,12 +140,12 @@ namespace sw
                 return;
             }
         }
-        inoutListDefine.push_back( string( define ) );
+        inoutDefines.push_back( string( define ) );
     }
 
-    bool MaterialPermutation::hasDefineName( const vector<string>& listDefine, string_view name )
+    bool MaterialPermutation::hasDefineName( const vector<string>& defines, string_view name )
     {
-        return name.empty() == false && ContainerUtil::containsIf( listDefine, [name]( const string& define )
+        return name.empty() == false && ContainerUtil::containsIf( defines, [name]( const string& define )
         { return getDefineName( define ) == name; } );
     }
 
@@ -154,16 +154,16 @@ namespace sw
         return StringUtil::startsWith( define, kMaterialTagPrefix );
     }
 
-    vector<string> MaterialPermutation::makeShaderDefines( const vector<string>& listDefine )
+    vector<string> MaterialPermutation::makeShaderDefines( const vector<string>& defines )
     {
-        vector<string> listShaderDefine;
-        listShaderDefine.reserve( listDefine.size() );
-        for ( const string& define : listDefine )
+        vector<string> shaderDefines;
+        shaderDefines.reserve( defines.size() );
+        for ( const string& define : defines )
         {
             if ( isMaterialTag( define ) == false )
-                listShaderDefine.push_back( define );
+                shaderDefines.push_back( define );
         }
-        return listShaderDefine;
+        return shaderDefines;
     }
 
     string MaterialPermutation::makeTextureCountDefine( uint32 count )
@@ -173,7 +173,7 @@ namespace sw
         return builder.toString();
     }
 
-    void MaterialPermutation::appendUsageDefines( MaterialUsageFlags usage, vector<string>& outListDefine )
+    void MaterialPermutation::appendUsageDefines( MaterialUsageFlags usage, vector<string>& outDefines )
     {
         // define 이름은 열거자 이름에서 만든다(`PostProcess` → `MATERIAL_USAGE_POST_PROCESS`). 셰이더 쪽 철자의 원본은 MaterialUsageFlags 하나다.
         for ( uint32 bit = 0; bit < sizeof( MaterialUsageFlags ) * 8; ++bit )
@@ -185,35 +185,35 @@ namespace sw
             SW_ASSERT( StringUtil::equals( pName, "Unknown" ) == false ); // 비트마다 ENUM 이름이 있어야 define 이 생긴다
             StringBuilder<constant::buffer::kMax64> define;
             define.appendFormat( "MATERIAL_USAGE_%#", StringUtil::toSnakeCase( pName, true ) );
-            MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+            MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
         }
     }
 
-    void MaterialPermutation::appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine )
+    void MaterialPermutation::appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outDefines )
     {
         const MaterialQualityLevel              quality = assetQuality < platformQuality ? assetQuality : platformQuality;
         StringBuilder<constant::buffer::kMax64> define;
         define.appendFormat( "MATERIAL_QUALITY=%#", static_cast<uint32>( quality ) );
-        MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+        MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
         define.clear();
         define.appendFormat( "MATERIAL_QUALITY_%#", StringUtil::toUpper( getEnumName( quality ) ) );
-        MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+        MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
     }
 
-    void MaterialPermutation::appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outListDefine )
+    void MaterialPermutation::appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outDefines )
     {
         StringBuilder<constant::buffer::kMax64> define;
         define.appendFormat( "SHADER_LOD=%#", assetLOD < maxLOD ? assetLOD : maxLOD );
-        MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+        MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
     }
 
-    void MaterialPermutation::appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outListDefine )
+    void MaterialPermutation::appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outDefines )
     {
         StringBuilder<constant::buffer::kMax64> define;
         define.appendFormat( "MATERIAL_SURFACE_MODEL_%#", StringUtil::toUpper( getEnumName( model ) ) );
-        MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+        MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
         if ( isForwardOnlySurfaceModel( model ) )
-            MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialForwardOnlyDefine );
+            MaterialPermutation::appendUniqueDefine( outDefines, kMaterialForwardOnlyDefine );
     }
 
     bool MaterialPermutation::isForwardOnlySurfaceModel( MaterialSurfaceModel model )
@@ -221,10 +221,10 @@ namespace sw
         return model == MaterialSurfaceModel::Toon || model == MaterialSurfaceModel::Hair || model == MaterialSurfaceModel::CustomLit;
     }
 
-    bool MaterialPassFilter::shouldDraw( const vector<string>* pListMaterialDefine ) const
+    bool MaterialPassFilter::shouldDraw( const vector<string>* pMaterialDefines ) const
     {
-        const auto hasDefine = [pListMaterialDefine]( const string& define )
-        { return pListMaterialDefine != nullptr && VectorUtil::contains( *pListMaterialDefine, define ); };
+        const auto hasDefine = [pMaterialDefines]( const string& define )
+        { return pMaterialDefines != nullptr && VectorUtil::contains( *pMaterialDefines, define ); };
         if ( hasDefine( kMaterialDomainPostProcessDefine ) )
             return false; // 메시에 붙지 않는다 — 풀스크린 PSO 하나로만 그린다(`FramePostProcessMaterials`)
         if ( _excludedDefine.empty() == false && hasDefine( _excludedDefine ) )

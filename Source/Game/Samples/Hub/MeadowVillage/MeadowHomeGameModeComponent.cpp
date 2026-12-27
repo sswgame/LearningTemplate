@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Home", DisplayName = "Build Steps", Tooltip = "Parts the autoplay places on the plot, in order" )
-        vector<MeadowBuildStep> _listStep{};
+        vector<MeadowBuildStep> _steps{};
         PROPERTY( Category = "Home", DisplayName = "Step Interval", Min = 0.0, Tooltip = "Time between two autoplay build steps", Units = s )
         Duration _stepInterval;
 
@@ -104,7 +104,7 @@ namespace sw
     void MeadowHomeGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( kStateFormat );
-        io.validate( _nextStep <= static_cast<int32>( _listStep.size() ) ); // 다음 단계는 상태 칸이다(이미 읽혔다) — 단계표와의 검사만 손으로, 거절하면 기반이 되돌린다
+        io.validate( _nextStep <= static_cast<int32>( _steps.size() ) ); // 다음 단계는 상태 칸이다(이미 읽혔다) — 단계표와의 검사만 손으로, 거절하면 기반이 되돌린다
     }
 
     HousingPlotComponent* MeadowHomeGameModeComponent::findPlot() const
@@ -133,7 +133,7 @@ namespace sw
         if ( bSkipped || pPlot->getPendingRequestCount() > 0 )
             return; // 서버의 답을 기다리는 동안은 다음 단계를 보내지 않는다(받침 · 값이 앞 단계에 기댄다)
         const bool bGuest = _bGaveUp == SW_TRUE;
-        if ( bGuest || _nextStep >= static_cast<int32>( _listStep.size() ) )
+        if ( bGuest || _nextStep >= static_cast<int32>( _steps.size() ) )
         {
             const bool bWanted = bGuest == pPlot->isOpenToVisitors(); // 손님은 열린 부지를, 주인은 닫힌 부지를 본다
             const bool bIdle   = bWanted == false || _bVisitSent == SW_TRUE;
@@ -161,7 +161,7 @@ namespace sw
         }
         if ( _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
             return;
-        const MeadowBuildStep& step = _listStep[static_cast<size_t>( _nextStep )];
+        const MeadowBuildStep& step = _steps[static_cast<size_t>( _nextStep )];
         ++_nextStep;
         HousingCandidate candidate;
         candidate._partID                    = step._partID.key();

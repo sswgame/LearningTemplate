@@ -1,5 +1,5 @@
 <AssetMeta _guid="da50b9cde3c856083d872b0719dea122" _source="torch_lit.glb">
-	<_listOutput>
+	<_outputs>
 		<AssetImportOutput _name=".mesh" _guid="73e62d0b2a283030a1aa3fe828ffd23b" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

@@ -247,18 +247,18 @@ namespace sw
         }
         return sentCount;
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        NativeSocketAddress arrAddress[kMaxBatch]{};
-        iovec               arrVector[kMaxBatch]{};
-        mmsghdr             arrMessage[kMaxBatch]{};
+        NativeSocketAddress addresses[kMaxBatch]{};
+        iovec               vectors[kMaxBatch]{};
+        mmsghdr             messages[kMaxBatch]{};
         for ( int32 index = 0; index < batchCount; ++index )
         {
-            arrAddress[index]                     = NativeSocketAddress::toNative( pViews[index]._to );
-            arrVector[index].iov_base             = const_cast<uint8*>( pViews[index]._pData );
-            arrVector[index].iov_len              = static_cast<size_t>( pViews[index]._size );
-            arrMessage[index].msg_hdr.msg_name    = arrAddress[index].get();
-            arrMessage[index].msg_hdr.msg_namelen = static_cast<socklen_t>( arrAddress[index]._length );
-            arrMessage[index].msg_hdr.msg_iov     = &arrVector[index];
-            arrMessage[index].msg_hdr.msg_iovlen  = 1;
+            addresses[index]                    = NativeSocketAddress::toNative( pViews[index]._to );
+            vectors[index].iov_base             = const_cast<uint8*>( pViews[index]._pData );
+            vectors[index].iov_len              = static_cast<size_t>( pViews[index]._size );
+            messages[index].msg_hdr.msg_name    = addresses[index].get();
+            messages[index].msg_hdr.msg_namelen = static_cast<socklen_t>( addresses[index]._length );
+            messages[index].msg_hdr.msg_iov     = &vectors[index];
+            messages[index].msg_hdr.msg_iovlen  = 1;
         }
         // sendmmsg 는 앞에서부터 보내다 실패한 자리에서 멈춘다(첫 것이 실패하면 -1). 소켓 버퍼가 찼으면 남은 것도 못 보내니 멈추고,
         // 그 밖의 실패(상대 주소의 EHOSTUNREACH · EMSGSIZE 등)는 그 데이터그램만 버리고 다음부터 잇는다.
@@ -266,7 +266,7 @@ namespace sw
         int32 nextIndex = 0;
         while ( nextIndex < batchCount )
         {
-            const int32 sent = sendmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), arrMessage + nextIndex, static_cast<uint32>( batchCount - nextIndex ), 0 );
+            const int32 sent = sendmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), messages + nextIndex, static_cast<uint32>( batchCount - nextIndex ), 0 );
             if ( sent > 0 )
             {
                 sentCount += sent;
@@ -303,25 +303,25 @@ namespace sw
         }
         return receivedCount;
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        sockaddr_storage arrAddress[kMaxBatch]{};
-        iovec            arrVector[kMaxBatch]{};
-        mmsghdr          arrMessage[kMaxBatch]{};
+        sockaddr_storage addresses[kMaxBatch]{};
+        iovec            vectors[kMaxBatch]{};
+        mmsghdr          messages[kMaxBatch]{};
         for ( int32 index = 0; index < batchCount; ++index )
         {
-            arrVector[index].iov_base             = pEntries[index]._pBuffer;
-            arrVector[index].iov_len              = static_cast<size_t>( pEntries[index]._bufferSize );
-            arrMessage[index].msg_hdr.msg_name    = &arrAddress[index];
-            arrMessage[index].msg_hdr.msg_namelen = sizeof( sockaddr_storage );
-            arrMessage[index].msg_hdr.msg_iov     = &arrVector[index];
-            arrMessage[index].msg_hdr.msg_iovlen  = 1;
+            vectors[index].iov_base             = pEntries[index]._pBuffer;
+            vectors[index].iov_len              = static_cast<size_t>( pEntries[index]._bufferSize );
+            messages[index].msg_hdr.msg_name    = &addresses[index];
+            messages[index].msg_hdr.msg_namelen = sizeof( sockaddr_storage );
+            messages[index].msg_hdr.msg_iov     = &vectors[index];
+            messages[index].msg_hdr.msg_iovlen  = 1;
         }
-        const int32 received = recvmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), arrMessage, static_cast<uint32>( batchCount ), MSG_DONTWAIT, nullptr );
+        const int32 received = recvmmsg( PlatformSocketUtilInternal::toNative( socketHandle ), messages, static_cast<uint32>( batchCount ), MSG_DONTWAIT, nullptr );
         if ( received <= 0 )
             return 0;
         for ( int32 index = 0; index < received; ++index )
         {
-            pEntries[index]._from = NativeSocketAddress::fromNative( arrAddress[index] );
-            pEntries[index]._size = static_cast<int32>( arrMessage[index].msg_len );
+            pEntries[index]._from = NativeSocketAddress::fromNative( addresses[index] );
+            pEntries[index]._size = static_cast<int32>( messages[index].msg_len );
         }
         return received;
 #else
@@ -353,19 +353,19 @@ namespace sw
         const bool bCountInRange = 0 < count && count <= kMaxWaitSockets;
         if ( pSocketHandles == nullptr || bCountInRange == false )
             return false;
-        Internal::PollEntry arrEntry[kMaxWaitSockets]{};
+        Internal::PollEntry entries[kMaxWaitSockets]{};
         for ( int32 index = 0; index < count; ++index )
         {
             if ( pSocketHandles[index] == kInvalidSocket )
                 return false;
-            arrEntry[index].fd     = Internal::toNative( pSocketHandles[index] );
-            arrEntry[index].events = Internal::kReadableEvent;
+            entries[index].fd     = Internal::toNative( pSocketHandles[index] );
+            entries[index].events = Internal::kReadableEvent;
         }
-        if ( Internal::pollEntries( arrEntry, count, timeoutMilli ) <= 0 )
+        if ( Internal::pollEntries( entries, count, timeoutMilli ) <= 0 )
             return false;
         for ( int32 index = 0; index < count; ++index )
         {
-            if ( Internal::isReady( arrEntry[index], Internal::kReadableEvent ) )
+            if ( Internal::isReady( entries[index], Internal::kReadableEvent ) )
                 return true;
         }
         return false;

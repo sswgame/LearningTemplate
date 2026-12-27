@@ -61,10 +61,10 @@ namespace sw::test
             for ( const string& fieldName : params.getRoot().getMemberNames() )
             {
                 const JSONValue list     = params.getRoot().get( fieldName );
-                const XMLNode   listNode = root.appendChild( fieldName.c_str() );
+                const XMLNode   nodes = root.appendChild( fieldName.c_str() );
                 for ( size_t index = 0; list.isArray() && index < list.size(); ++index )
                 {
-                    (void)listNode.appendChild( "item", string_view{ list.at( index ).asString() } );
+                    (void)nodes.appendChild( "item", string_view{ list.at( index ).asString() } );
                 }
             }
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( projectPath, document.saveToString() ).has_value() == false )
@@ -100,7 +100,7 @@ namespace sw::test
                 const JSONValue origins = value.get( "origins" );
                 for ( size_t index = 0; origins.isArray() && index < origins.size(); ++index )
                 {
-                    entry._listOrigin.push_back( origins.at( index ).asString() );
+                    entry._origins.push_back( origins.at( index ).asString() );
                 }
             }
             save( table, folder.join( "test.strings.xml" ) );

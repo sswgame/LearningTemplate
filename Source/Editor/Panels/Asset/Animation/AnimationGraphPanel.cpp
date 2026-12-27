@@ -111,12 +111,12 @@ namespace sw::editor
         , _layerEditor{}
         , _parameterEditor{}
         , _nameDraft{}
-        , _listPoseTypeName{}
+        , _poseTypeNames{}
         , _poseDraft{}
         , _poseDraftNodeID{ 0 }
-        , _listSelectionOrder{}
-        , _uniqueLinkedIn{}
-        , _uniqueLinkedOut{}
+        , _selectionOrders{}
+        , _linkedInSet{}
+        , _linkedOutSet{}
         , _unreachableGraphKey{ 0 }
         , _selectedNodeID{ 0 }
         , _selectedLinkID{ 0 }
@@ -197,9 +197,9 @@ namespace sw::editor
             if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##animationAddNode" ) )
             {
                 // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddTypes`)이다.
-                vector<EditorGraphNodeType> listType;
-                collectAddTypes( listType );
-                for ( const EditorGraphNodeType& type : listType )
+                vector<EditorGraphNodeType> types;
+                collectAddTypes( types );
+                for ( const EditorGraphNodeType& type : types )
                 {
                     const bool bClipState = type._typeID == AnimationGraphPanelInternal::kClipStateTypeID;
                     if ( type._typeID == AnimationGraphPanelInternal::kClipStateTypeID + 1 )
@@ -227,9 +227,9 @@ namespace sw::editor
 
             ImGui::SameLine();
             if ( _preview.getCurrentStateName().empty() == false )
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ) ).c_str() );
             else
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
         }
     }
 
@@ -246,7 +246,7 @@ namespace sw::editor
         drawStateNodes();
         drawTransitionLinks();
         drawNodeContextMenu();
-        // 캔버스의 선택을 따라간다(고른 순서는 `_listSelectionOrder` — Link Selected 가 쓴다).
+        // 캔버스의 선택을 따라간다(고른 순서는 `_selectionOrders` — Link Selected 가 쓴다).
         trackCanvasSelection();
 
         updateUnreachableIssues();
@@ -260,14 +260,14 @@ namespace sw::editor
     void AnimationGraphPanel::drawStateNodes()
     {
         // 핀 그림이 연결을 보이는 노드 — 노드마다 링크를 모두 훑지 않는다.
-        _uniqueLinkedIn.clear();
-        _uniqueLinkedOut.clear();
-        for ( const GraphLink& link : _graph._listLink )
+        _linkedInSet.clear();
+        _linkedOutSet.clear();
+        for ( const GraphLink& link : _graph._linkList )
         {
-            _uniqueLinkedIn.insert( link._toNode );
-            _uniqueLinkedOut.insert( link._fromNode );
+            _linkedInSet.insert( link._toNode );
+            _linkedOutSet.insert( link._fromNode );
         }
-        for ( GraphNode& node : _graph._listNode )
+        for ( GraphNode& node : _graph._nodes )
         {
             const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( node._id );
             _nodeGraph.beginNode( node._id );
@@ -283,7 +283,7 @@ namespace sw::editor
                 EditorAutomationTags::recordRectFormat( float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y }, "animationGraph.node.%#", node._name );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinType::Input );
-            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedIn, node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _linkedInSet, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
@@ -291,7 +291,7 @@ namespace sw::editor
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
-            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedOut, node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _linkedOutSet, node._id ) );
             _nodeGraph.endPin();
             _nodeGraph.endNode();
 
@@ -303,7 +303,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawTransitionLinks()
     {
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : _graph._linkList )
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
             const bool   bConditioned = link._condition != AnimationConditionType::None;
@@ -343,12 +343,12 @@ namespace sw::editor
         const GraphNode* pEntry = _graph.findEntryNode();
         // 노드 · 전환 · 진입이 그대로면 판정도 그대로다 — 프레임마다 목록 넷을 짓고 도달을 다시 셈하지 않는다.
         Hasher graphKey;
-        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._listNode.size() ) ).add( static_cast<uint32>( _graph._listLink.size() ) );
-        for ( const GraphNode& node : _graph._listNode )
+        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._linkList.size() ) );
+        for ( const GraphNode& node : _graph._nodes )
         {
             graphKey.add( node._id );
         }
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : _graph._linkList )
         {
             graphKey.add( link._fromNode ).add( link._toNode );
         }
@@ -359,22 +359,22 @@ namespace sw::editor
             return;
         }
         _unreachableGraphKey = graphKey.finish();
-        vector<uint32> listNode;
-        vector<uint32> listStartNode;
-        for ( const GraphNode& node : _graph._listNode )
+        vector<uint32> nodeList;
+        vector<uint32> startNodes;
+        for ( const GraphNode& node : _graph._nodes )
         {
-            listNode.push_back( node._id );
+            nodeList.push_back( node._id );
         }
         if ( pEntry != nullptr )
-            listStartNode.push_back( pEntry->_id );
-        vector<EditorGraphEdge> listEdge;
-        for ( const GraphLink& link : _graph._listLink )
+            startNodes.push_back( pEntry->_id );
+        vector<EditorGraphEdge> edges;
+        for ( const GraphLink& link : _graph._linkList )
         {
-            listEdge.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
+            edges.push_back( EditorGraphEdge{ link._fromNode, link._toNode } );
         }
-        vector<EditorGraphNodeIssue> listIssue;
-        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
-        _nodeGraph.setNodeIssues( std::move( listIssue ) );
+        vector<EditorGraphNodeIssue> issues;
+        EditorNodeGraphRules::collectUnreachableNodes( nodeList, startNodes, edges, issues );
+        _nodeGraph.setNodeIssues( std::move( issues ) );
         _nodeGraph.drawNodeIssues();
     }
 
@@ -455,11 +455,11 @@ namespace sw::editor
         GraphNode n{};
         n._id                 = computeNextNodeID();
         n._name               = pName; // 겹치면 아래 `applyNodeRules` 가 번호를 붙인다
-        n._position._x        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepX;
-        n._position._y        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepY;
+        n._position._x        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._nodes.size() ) * AnimationGraphPanelInternal::kNewNodeStepX;
+        n._position._y        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._nodes.size() ) * AnimationGraphPanelInternal::kNewNodeStepY;
         const uint32 nodeID   = n._id;
         const float2 position = n._position;
-        _graph._listNode.push_back( std::move( n ) );
+        _graph._nodes.push_back( std::move( n ) );
         applyNodeRules( _graph ); // 빈 그래프에 더한 첫 노드가 진입이 된다
         placeNewNode( nodeID, position );
         return nodeID;
@@ -472,25 +472,25 @@ namespace sw::editor
             return 0; // 오류는 표가 남겼다
         // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
         _graph.declareParameter( def._weightParameter, AnimationParameterType::Float );
-        for ( const AnimationMontageSection& section : def._listSection )
+        for ( const AnimationMontageSection& section : def._sections )
         {
             _graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
         }
-        const uint32 nodeID               = addNamedNode( typeName.c_str() );
-        _graph._listNode.back()._poseNode = std::move( def );
+        const uint32 nodeID            = addNamedNode( typeName.c_str() );
+        _graph._nodes.back()._poseNode = std::move( def );
         return nodeID;
     }
 
-    void AnimationGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
+    void AnimationGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outTypes )
     {
-        // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다. 이름 포인터는 이 목록(`_listPoseTypeName`)이 다음 호출까지 든다.
-        _listPoseTypeName = AnimationGraphEditModel::getPoseNodeTypeNames();
-        outListType.clear();
+        // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다. 이름 포인터는 이 목록(`_poseTypeNames`)이 다음 호출까지 든다.
+        _poseTypeNames = AnimationGraphEditModel::getPoseNodeTypeNames();
+        outTypes.clear();
         uint32 typeID = AnimationGraphPanelInternal::kClipStateTypeID;
-        outListType.push_back( EditorGraphNodeType{ AnimationGraphEditModel::kNewStateName, "State", typeID++ } );
-        for ( const hashed_string& typeName : _listPoseTypeName )
+        outTypes.push_back( EditorGraphNodeType{ AnimationGraphEditModel::kNewStateName, "State", typeID++ } );
+        for ( const hashed_string& typeName : _poseTypeNames )
         {
-            outListType.push_back( EditorGraphNodeType{ typeName.c_str(), "Pose", typeID++ } );
+            outTypes.push_back( EditorGraphNodeType{ typeName.c_str(), "Pose", typeID++ } );
         }
     }
 
@@ -499,14 +499,14 @@ namespace sw::editor
         if ( typeID == AnimationGraphPanelInternal::kClipStateTypeID )
             return addNamedNode( AnimationGraphEditModel::kNewStateName );
         const uint32 poseIndex = typeID - AnimationGraphPanelInternal::kClipStateTypeID - 1;
-        return poseIndex < _listPoseTypeName.size() ? addPoseNode( _listPoseTypeName[poseIndex] ) : 0;
+        return poseIndex < _poseTypeNames.size() ? addPoseNode( _poseTypeNames[poseIndex] ) : 0;
     }
 
     bool AnimationGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
         const uint32 nodeID = AnimationGraphPanelInternal::getPinNodeID( pinID );
         bool         bKnown = false;
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : _graph._nodes )
         {
             bKnown = bKnown || node._id == nodeID;
         }
@@ -520,39 +520,39 @@ namespace sw::editor
     void AnimationGraphPanel::trackCanvasSelection()
     {
         // 선택 수만큼 받는다(노드 · 링크를 함께 세니 노드 수보다 크거나 같다). 고정 배열이면 넘친 선택이 말없이 빠진다.
-        vector<ed::NodeId> listNode( static_cast<size_t>( ed::GetSelectedObjectCount() ) );
-        const int32        nodeCount = listNode.empty() ? 0 : ed::GetSelectedNodes( listNode.data(), static_cast<int32>( listNode.size() ) );
-        const ed::NodeId*  arrNode   = listNode.data();
+        vector<ed::NodeId> nodeList( static_cast<size_t>( ed::GetSelectedObjectCount() ) );
+        const int32        nodeCount = nodeList.empty() ? 0 : ed::GetSelectedNodes( nodeList.data(), static_cast<int32>( nodeList.size() ) );
+        const ed::NodeId*  nodeArray = nodeList.data();
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
         // 프레임마다 도는 곳이라 전체 선택(노드가 수천)에서 N^2 가 되지 않게 집합으로 찾는다.
-        vector<uint32>        listNow;
-        unordered_set<uint32> uniqueNow;
+        vector<uint32>        nowList;
+        unordered_set<uint32> nowSet;
         for ( int32 index = 0; index < nodeCount; ++index )
         {
-            if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
+            if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( nodeArray[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
             {
-                listNow.push_back( static_cast<uint32>( arrNode[index].Get() ) );
-                uniqueNow.insert( listNow.back() );
+                nowList.push_back( static_cast<uint32>( nodeArray[index].Get() ) );
+                nowSet.insert( nowList.back() );
             }
         }
-        vector<uint32> listOrdered;
-        for ( const uint32 nodeID : _listSelectionOrder )
+        vector<uint32> orderedList;
+        for ( const uint32 nodeID : _selectionOrders )
         {
-            if ( ContainerUtil::contains( uniqueNow, nodeID ) )
-                listOrdered.push_back( nodeID );
+            if ( ContainerUtil::contains( nowSet, nodeID ) )
+                orderedList.push_back( nodeID );
         }
-        listOrdered.insert( listOrdered.end(), listNow.begin(), listNow.end() );
-        VectorUtil::removeRepeated<unordered_set<uint32>>( listOrdered );
+        orderedList.insert( orderedList.end(), nowList.begin(), nowList.end() );
+        VectorUtil::removeRepeated<unordered_set<uint32>>( orderedList );
         // 편집 대상은 캔버스 선택이 바뀐 프레임에만 따라간다 — 인스펙터의 전이 목록으로 고른 것을 매 프레임 덮지 않는다.
-        const bool bNodesChanged = listOrdered != _listSelectionOrder;
-        _listSelectionOrder.swap( listOrdered );
-        if ( bNodesChanged && _listSelectionOrder.empty() == false )
+        const bool bNodesChanged = orderedList != _selectionOrders;
+        _selectionOrders.swap( orderedList );
+        if ( bNodesChanged && _selectionOrders.empty() == false )
         {
-            _selectedNodeID = _listSelectionOrder.back();
+            _selectedNodeID = _selectionOrders.back();
             _selectedLinkID = 0;
         }
-        ed::LinkId   arrLink[1];
-        const uint32 canvasLinkID = ed::GetSelectedLinks( arrLink, 1 ) > 0 ? static_cast<uint32>( arrLink[0].Get() ) : 0;
+        ed::LinkId   links[1];
+        const uint32 canvasLinkID = ed::GetSelectedLinks( links, 1 ) > 0 ? static_cast<uint32>( links[0].Get() ) : 0;
         if ( canvasLinkID != _canvasLinkID )
         {
             _canvasLinkID = canvasLinkID;
@@ -566,15 +566,15 @@ namespace sw::editor
 
     void AnimationGraphPanel::linkSelectedNodes()
     {
-        if ( _listSelectionOrder.size() < 2 )
+        if ( _selectionOrders.size() < 2 )
         {
             SW_LOG_WARNING_ID( "AnimationGraph.LinkSelectedNeedsTwo", "Link Selected needs two selected nodes (click one, Ctrl+click the other)" );
             return;
         }
         GraphLink link{};
         link._id        = computeNextLinkID();
-        link._fromNode  = _listSelectionOrder[_listSelectionOrder.size() - 2];
-        link._toNode    = _listSelectionOrder.back();
+        link._fromNode  = _selectionOrders[_selectionOrders.size() - 2];
+        link._toNode    = _selectionOrders.back();
         _selectedLinkID = link._id;
         AnimationGraphEditModel::addLink( _graph, getDocumentEditRecorder(), link );
     }
@@ -582,7 +582,7 @@ namespace sw::editor
     uint32 AnimationGraphPanel::countConditionLinks() const
     {
         uint32 count{ 0 };
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : _graph._linkList )
         {
             count += link._condition != AnimationConditionType::None ? 1u : 0u;
         }
@@ -597,9 +597,9 @@ namespace sw::editor
     uint32 AnimationGraphPanel::countBranchSections() const
     {
         uint32 count{ 0 };
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : _graph._nodes )
         {
-            for ( const AnimationMontageSection& section : node._poseNode._listSection )
+            for ( const AnimationMontageSection& section : node._poseNode._sections )
             {
                 count += section._branch.empty() ? 0u : 1u;
             }
@@ -610,9 +610,9 @@ namespace sw::editor
     uint32 AnimationGraphPanel::computeLastSectionStartMs() const
     {
         float32 lastStart{ 0.0f };
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : _graph._nodes )
         {
-            for ( const AnimationMontageSection& section : node._poseNode._listSection )
+            for ( const AnimationMontageSection& section : node._poseNode._sections )
             {
                 lastStart = MathUtil::max( lastStart, section._startSeconds );
             }
@@ -623,9 +623,9 @@ namespace sw::editor
     uint32 AnimationGraphPanel::countBoneMaskEntries() const
     {
         uint32 count{ 0 };
-        for ( const AnimationBoneMaskDef& mask : _graph._listBoneMask )
+        for ( const AnimationBoneMaskDef& mask : _graph._boneMasks )
         {
-            count += static_cast<uint32>( mask._listEntry.size() );
+            count += static_cast<uint32>( mask._entryList.size() );
         }
         return count;
     }
@@ -641,7 +641,7 @@ namespace sw::editor
     {
         // 상태(노드): 이름은 클립을 묶는 열쇠다 — 이름이 곧 클립 지정이다(AnimationGraphNode::_name).
         GraphNode* pNode = nullptr;
-        for ( GraphNode& node : _graph._listNode )
+        for ( GraphNode& node : _graph._nodes )
         {
             if ( node._id == _selectedNodeID )
                 pNode = &node;
@@ -671,7 +671,7 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { "Default", pNode->_loopMode.has_value() == false } ) )
                     AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), optional<LoopMode>{} );
-                for ( const EnumeratorInfo& enumerator : pLoopInfo->_listEnumerator )
+                for ( const EnumeratorInfo& enumerator : pLoopInfo->_enumerators )
                 {
                     const LoopMode mode = static_cast<LoopMode>( enumerator._value );
                     if ( EditorWidgets::drawSelectable( { EditorWidgets::findEnumLabel( pLoopInfo, enumerator._value ), pNode->_loopMode.has_value() && *pNode->_loopMode == mode } ) )
@@ -723,14 +723,14 @@ namespace sw::editor
         bool bDraftChanged = false; // 끄는 중 — 놓을 때 들인다
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputs" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputsTip" ) );
-        for ( size_t inputIndex = 0; inputIndex < shown._listInput.size(); ++inputIndex )
+        for ( size_t inputIndex = 0; inputIndex < shown._inputs.size(); ++inputIndex )
         {
             const ScopedEditorID idScope( static_cast<int32>( inputIndex ) );
-            hashed_string        input = shown._listInput[inputIndex];
+            hashed_string        input = shown._inputs[inputIndex];
             if ( drawNameField( "##poseInput", input ) )
             {
-                edit()._listInput[inputIndex] = input;
-                bEdited                       = true;
+                edit()._inputs[inputIndex] = input;
+                bEdited                    = true;
             }
         }
         EditorAutomationTags::record( "animationGraph.pose.input" );
@@ -764,30 +764,30 @@ namespace sw::editor
             EditorAutomationTags::record( "animationGraph.pose.mirrorAxis" );
         }
 
-        if ( shown._listSection.empty() == false )
+        if ( shown._sections.empty() == false )
         {
             // 몽타주 섹션 — 이름 · 시작 · 다음 · 분기 파라미터 · 분기(언리얼 AnimMontage 의 섹션 · 링크 자리). 끝은 다음 섹션의 시작이다.
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeSections" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeSectionsTip" ) );
-            size_t removeIndex = shown._listSection.size();
-            for ( size_t sectionIndex = 0; sectionIndex < shown._listSection.size(); ++sectionIndex )
+            size_t removeIndex = shown._sections.size();
+            for ( size_t sectionIndex = 0; sectionIndex < shown._sections.size(); ++sectionIndex )
             {
-                const AnimationMontageSection& section = shown._listSection[sectionIndex];
+                const AnimationMontageSection& section = shown._sections[sectionIndex];
                 const ScopedEditorID           idScope( static_cast<int32>( sectionIndex ) );
                 ImGui::SeparatorText( section._name.view().empty() ? "?" : section._name.c_str() );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionName" ) );
                 hashed_string name = section._name;
                 if ( drawNameField( "##sectionName", name ) )
                 {
-                    edit()._listSection[sectionIndex]._name = name;
-                    bEdited                                 = true;
+                    edit()._sections[sectionIndex]._name = name;
+                    bEdited                              = true;
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionStart" ), SW_LOCKEY( "EditorAnimationGraph", "SectionStartTip" ) );
                 EditorWidth::fill().applyToNextItem();
                 float32 startSeconds = section._startSeconds;
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) )
                 {
-                    edit()._listSection[sectionIndex]._startSeconds = startSeconds;
-                    bDraftChanged                                   = true;
+                    edit()._sections[sectionIndex]._startSeconds = startSeconds;
+                    bDraftChanged                                = true;
                 }
                 bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
                 EditorAutomationTags::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
@@ -795,8 +795,8 @@ namespace sw::editor
                 hashed_string next = section._next;
                 if ( drawNameField( "##sectionNext", next ) )
                 {
-                    edit()._listSection[sectionIndex]._next = next;
-                    bEdited                                 = true;
+                    edit()._sections[sectionIndex]._next = next;
+                    bEdited                              = true;
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
                 fixed_string<constant::buffer::kMax64> branchParamMark;
@@ -804,23 +804,23 @@ namespace sw::editor
                 hashed_string branchParameter = section._branchParameter;
                 if ( AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
                 {
-                    edit()._listSection[sectionIndex]._branchParameter = branchParameter;
-                    bEdited                                            = true;
+                    edit()._sections[sectionIndex]._branchParameter = branchParameter;
+                    bEdited                                         = true;
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranch" ) );
                 hashed_string branch = section._branch;
                 if ( drawNameField( "##sectionBranch", branch ) )
                 {
-                    edit()._listSection[sectionIndex]._branch = branch;
-                    bEdited                                   = true;
+                    edit()._sections[sectionIndex]._branch = branch;
+                    bEdited                                = true;
                 }
                 EditorAutomationTags::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
-                if ( shown._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+                if ( shown._sections.size() > 1u && EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
             }
-            if ( removeIndex < shown._listSection.size() )
+            if ( removeIndex < shown._sections.size() )
             {
-                VectorUtil::removeAt( edit()._listSection, removeIndex );
+                VectorUtil::removeAt( edit()._sections, removeIndex );
                 bEdited = true;
             }
             if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )
@@ -828,9 +828,9 @@ namespace sw::editor
                 // 새 섹션은 마지막 섹션 뒤 시작이다(차례 계약). 이름은 번호로 유일하게.
                 AnimationGraphPoseNodeDef& target = edit();
                 AnimationMontageSection    added{};
-                added._name         = AnimationGraphEditModel::makeNewSectionName( target._listSection );
-                added._startSeconds = target._listSection.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
-                target._listSection.push_back( added );
+                added._name         = AnimationGraphEditModel::makeNewSectionName( target._sections );
+                added._startSeconds = target._sections.back()._startSeconds + AnimationGraphPanelInternal::kNewSectionGap;
+                target._sections.push_back( added );
                 bEdited = true;
             }
             EditorAutomationTags::record( "animationGraph.pose.addSection" );
@@ -839,7 +839,7 @@ namespace sw::editor
         if ( bEdited == false && bDraftChanged == false )
             return;
         AnimationGraphPoseNodeDef& result            = edit(); // 끌기를 놓은 프레임은 고친 값 없이 초안을 들인다
-        const bool                 bBranchIncomplete = ContainerUtil::containsIf( result._listSection, []( const AnimationMontageSection& section )
+        const bool                 bBranchIncomplete = ContainerUtil::containsIf( result._sections, []( const AnimationMontageSection& section )
         { return section._branch.empty() != section._branchParameter.empty(); } );
         if ( bEdited == false || bBranchIncomplete )
         {
@@ -858,15 +858,15 @@ namespace sw::editor
         // 전이 목록 — 누르면 그 전이를 고른다(캔버스에서 링크를 눌러도 된다).
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transitions" ) );
         // 보이는 줄만 그린다 — 줄마다 끝 노드 둘을 찾으므로(노드 수에 비례) 모든 줄을 그리면 프레임마다 전이 수 × 노드 수다.
-        EditorVirtualList virtualList( static_cast<int32>( _graph._listLink.size() ) );
+        EditorVirtualList virtualList( static_cast<int32>( _graph._linkList.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
                 const size_t                            index = static_cast<size_t>( row );
-                const GraphLink&                        link  = _graph._listLink[index];
-                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._fromNode );
-                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._toNode );
+                const GraphLink&                        link  = _graph._linkList[index];
+                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._fromNode );
+                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
                 formatTruncated( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
                                  link._condition != AnimationConditionType::None ? "  [if]" : "" );
@@ -884,7 +884,7 @@ namespace sw::editor
     void AnimationGraphPanel::drawTransitionCondition()
     {
         GraphLink* pLink = nullptr;
-        for ( GraphLink& link : _graph._listLink )
+        for ( GraphLink& link : _graph._linkList )
         {
             if ( link._id == _selectedLinkID )
                 pLink = &link;

@@ -66,17 +66,17 @@ namespace sw
         [[nodiscard]] virtual bool initializeNanCheck( IRHIDevice* pDevice ) = 0;
         /** @brief NaN 감시가 켜져 카운터가 갖춰졌는가. */
         [[nodiscard]] virtual bool isNanCheckActive() const = 0;
-        /** @brief 그래프가 끝난 뒤 @p listPass 의 부동소수 컬러 출력(@p pool 의 첨부)을 @p pipeline(`NanCheck`)으로 훑고 카운터 되읽기를 요청합니다. 자기 명령 리스트로 낸다. */
-        virtual void recordNanCheck( IRHIDevice& device, const vector<RenderGraphPassDesc>& listPass, const TransientAttachmentPool& pool, const ComputePipeline& pipeline ) = 0;
+        /** @brief 그래프가 끝난 뒤 @p passes 의 부동소수 컬러 출력(@p pool 의 첨부)을 @p pipeline(`NanCheck`)으로 훑고 카운터 되읽기를 요청합니다. 자기 명령 리스트로 낸다. */
+        virtual void recordNanCheck( IRHIDevice& device, const vector<RenderGraphPassDesc>& passes, const TransientAttachmentPool& pool, const ComputePipeline& pipeline ) = 0;
         /** @brief 도착한 NaN 카운터 사본을 읽어 늘어난 출력을 로그로 냅니다(프레임 그래프 앞). */
         virtual void pollNanCheck() = 0;
         /**
          * @brief 주 시점 첨부 목록을 렌더 타깃 창 우편함(@p registry)에 싣습니다 — 패스의 생산자 · 소비자 · 수명을 붙이고 이름순으로 정렬한다. 첨부를 만들거나 다시 가리킬 때만 부른다.
          * @param presented 화면에 나가는 첨부(꺼진 효과의 출력이면 그 원본으로 푼 이름)
-         * @param listExtraTarget 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
+         * @param extraTargets 패스가 아닌 그래프 밖 출력(HDR 표시 인코딩의 장면 · UI RT) — 그대로 싣는다
          */
-        virtual void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, hashed_string presented,
-                                           vector<RenderTargetInfo> listExtraTarget ) = 0;
+        virtual void publishRenderTargets( RenderTargetRegistrySubsystem& registry, const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& passes, hashed_string presented,
+                                           vector<RenderTargetInfo> extraTargets ) = 0;
         /**
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
          * @details 렌더 타깃 읽기는 기다리지 않는 전송(다음 프레임들이 폴링), 픽셀 덤프는 개발 명령 한 번에 한 번 GPU 를 기다린다.
@@ -132,7 +132,7 @@ namespace sw
         /** @brief 다음 프레임에 그래프 사본을 만들어 달라는 요청입니다. */
         RequestFlag& getGraphCaptureRequest() { return _graphCaptureRequest; }
         /** @brief 사본을 공개합니다(렌더 스레드). */
-        void publishGraphs( vector<RenderGraphSnapshot> listGraph );
+        void publishGraphs( vector<RenderGraphSnapshot> graphs );
         /** @brief 공개할 때마다 느는 번호입니다(0 이면 아직 없다). */
         uint64 getGraphSerial() const { return _graphSerial.load( std::memory_order_acquire ); }
         /** @brief 공개한 사본을 복사합니다. */
@@ -155,10 +155,10 @@ namespace sw
         RenderFrameStats getStats() const;
 
         /**
-         * @brief 프레임을 시작합니다(렌더 스레드, 주 시점의 씬 기록 앞). @p listPassOrder 는 주 시점 뷰 그래프의 실행 순서다 — 멈춤 패스 뒤의 패스를 가른다.
+         * @brief 프레임을 시작합니다(렌더 스레드, 주 시점의 씬 기록 앞). @p passOrders 는 주 시점 뷰 그래프의 실행 순서다 — 멈춤 패스 뒤의 패스를 가른다.
          * @details 설정을 이 프레임의 사본으로 옮기고 패스마다의 드로우 번호를 비운다. 기록할 일이 없으면(꺼짐 · 통계를 원하지 않음) `isRecording` 이 거짓이다.
          */
-        void beginFrame( const vector<hashed_string>& listPassOrder );
+        void beginFrame( const vector<hashed_string>& passOrders );
         /** @brief 이 프레임에 드로우를 기록하는가(렌더 스레드). 거짓이면 `recordDraw` 를 부를 까닭이 없다. */
         bool isRecording() const { return _bRecording.load( std::memory_order_relaxed ) != SW_FALSE; }
         /**
@@ -184,13 +184,13 @@ namespace sw
          */
         static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
         /**
-         * @brief 기록 @p listEvent 안에서 멈춤 지점을 @p delta 만큼(앞 +, 뒤 -) 옮긴 설정을 돌려줍니다 — 창의 다음 · 이전 단추와 `framedebug next|prev` 가 같은 규칙을 쓴다.
+         * @brief 기록 @p events 안에서 멈춤 지점을 @p delta 만큼(앞 +, 뒤 -) 옮긴 설정을 돌려줍니다 — 창의 다음 · 이전 단추와 `framedebug next|prev` 가 같은 규칙을 쓴다.
          * @details 지금 지점이 기록에 없으면(처음 · 전체 프레임) 앞으로는 첫 드로우, 뒤로는 마지막 드로우다. 끝을 넘지 않는다. 기록이 비면 @p current 그대로다.
          */
-        static FrameDebuggerSettings stepStop( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& current, int32 delta );
+        static FrameDebuggerSettings stepStop( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& current, int32 delta );
         /** @brief 기록에서 멈춤 지점의 번호입니다. 없으면 nullopt 입니다. */
-        static optional<uint32> findStopEvent( const vector<FrameDebugDrawEvent>& listEvent, const FrameDebuggerSettings& settings );
-        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pListBinding`). */
+        static optional<uint32> findStopEvent( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& settings );
+        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pBindings`). */
         static void describeBindings( const ShaderBindingLayout& layout, vector<string>& outList );
 
         // ------------------------------------------------------------------------------
@@ -199,7 +199,7 @@ namespace sw
         /** @brief 다음 프레임에 버퍼 목록을 공개해 달라는 요청입니다. */
         RequestFlag& getBufferListRequest() { return _bufferListRequest; }
         /** @brief 목록을 공개합니다(렌더 스레드). */
-        void publishBufferList( vector<RenderBufferEntry> listEntry );
+        void publishBufferList( vector<RenderBufferEntry> entries );
         /**
          * @brief 컴퓨트 바인딩 기록(장치의 `RHIComputeBindingLog`)을 켜 둘 남은 프레임입니다. 버퍼 보기가 목록 요청 뒤에 세고(렌더 스레드), 장치 기록은 이 값을 따른다.
          * @details 도구 상태라 자동화 단계 사이에 0 으로 돌아가고, 다음 프레임에 버퍼 보기가 장치 기록을 끈다. 장치는 서브시스템이 아니라 칸을 여기 둔다.
@@ -249,13 +249,13 @@ namespace sw
         uint64 getNanTexelCount() const { return _nanTexelCount.load( std::memory_order_acquire ); }
 
     private:
-        mutable mutex                          _mutex;
-        vector<RenderGraphSnapshot> _listGraph SW_GUARDED_BY( _mutex );
+        mutable mutex                       _mutex;
+        vector<RenderGraphSnapshot> _graphs SW_GUARDED_BY( _mutex );
         /// @brief 멈춤 지점 — Render Targets 창 · `framedebug` 이 걸고 창을 닫아도 남는 도구 상태다(자동화 단계 사이에 꺼진다).
         ToolState<FrameDebuggerSettings> _settings SW_GUARDED_BY( _mutex ){ *this, FrameDebuggerSettings{}, &_mutex };
-        vector<FrameDebugDrawEvent> _listEvent     SW_GUARDED_BY( _mutex ); ///< 공개한 한 프레임의 기록
+        vector<FrameDebugDrawEvent> _events        SW_GUARDED_BY( _mutex ); ///< 공개한 한 프레임의 기록
         RenderFrameStats _stats                    SW_GUARDED_BY( _mutex );
-        vector<RenderBufferEntry> _listBuffer      SW_GUARDED_BY( _mutex );
+        vector<RenderBufferEntry> _buffers         SW_GUARDED_BY( _mutex );
         RenderBufferContent _bufferContent         SW_GUARDED_BY( _mutex );
         string _pendingBufferName                  SW_GUARDED_BY( _mutex );
         uint32 _pendingBufferSlot                  SW_GUARDED_BY( _mutex ){ 0 };
@@ -273,12 +273,12 @@ namespace sw
             uint32           _issuedCount{ 0 }; ///< 그 가운데 낸 드로우 수(멈춤 지점 앞)
             uint64           _triangleCount{ 0 };
         };
-        unordered_map<hashed_string, PassFrame> _mapPass                       SW_GUARDED_BY( _frameMutex );
-        unordered_map<uint64, RenderBatchStats> _mapMesh                       SW_GUARDED_BY( _frameMutex ); ///< 키는 원본 에셋 id 해시
-        unordered_map<hashed_string, RenderBatchStats> _mapMaterial            SW_GUARDED_BY( _frameMutex ); ///< 키는 머티리얼 이름
-        uint32                                                                 _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )] SW_GUARDED_BY( _frameMutex ){};
-        unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
-        vector<FrameDebugDrawEvent> _listFrameEvent                            SW_GUARDED_BY( _frameMutex );
+        unordered_map<hashed_string, PassFrame> _passMap                       SW_GUARDED_BY( _frameMutex );
+        unordered_map<uint64, RenderBatchStats> _meshMap                       SW_GUARDED_BY( _frameMutex ); ///< 키는 원본 에셋 id 해시
+        unordered_map<hashed_string, RenderBatchStats> _materialMap            SW_GUARDED_BY( _frameMutex ); ///< 키는 머티리얼 이름
+        uint32                                                                 _groupBreaks[static_cast<uint32>( DrawGroupBreak::Count )] SW_GUARDED_BY( _frameMutex ){};
+        unordered_map<uint64, shared_ptr<const vector<string>>> _psoBindingMap SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
+        vector<FrameDebugDrawEvent> _frameEvents                               SW_GUARDED_BY( _frameMutex );
         optional<uint32> _stopOrder                                            SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
         uint64 _frameDrawCount                                                 SW_GUARDED_BY( _frameMutex ){ 0 };
         uint64 _frameTriangleCount                                             SW_GUARDED_BY( _frameMutex ){ 0 };

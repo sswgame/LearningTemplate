@@ -34,15 +34,15 @@ namespace
         key._detailYaw       = 180.0f;
         key._detailTolerance = 30.0f;
         key._detailRevision  = 1;
-        asset._listEvidence.push_back( key );
+        asset._evidences.push_back( key );
         const auto add = [&asset]( uint32 id, DialogueAssetNodeType type, const utf8* pText ) -> DialogueAssetNode&
         {
             DialogueAssetNode node{};
             node._id   = id;
             node._type = type;
             node._text = pText;
-            asset._listNode.push_back( node );
-            return asset._listNode.back();
+            asset._nodes.push_back( node );
+            return asset._nodes.back();
         };
         (void)add( kStart, DialogueAssetNodeType::Start, "" );
         add( kKey, DialogueAssetNodeType::Dialogue, "A key" )._grant = hashed_string( "key" );
@@ -57,7 +57,7 @@ namespace
         open._trustRestore                                           = 1;
         (void)add( kOver, DialogueAssetNodeType::Dialogue, "Enough" );
         const auto link = [&asset]( uint32 linkID, uint32 from, uint32 offset, uint32 to )
-        { asset._listLink.push_back( DialogueAssetLink{ linkID, DialogueGraphAsset::encodePin( from, offset ), DialogueGraphAsset::encodeInputPin( to ) } ); };
+        { asset._linkList.push_back( DialogueAssetLink{ linkID, DialogueGraphAsset::encodePin( from, offset ), DialogueGraphAsset::encodeInputPin( to ) } ); };
         link( 1, kStart, DialogueGraphAsset::kPinOffsetOut, kKey );
         link( 2, kKey, DialogueGraphAsset::kPinOffsetOut, kLock );
         link( 3, kLock, DialogueGraphAsset::kPinOffsetPresent, kTic );
@@ -125,12 +125,12 @@ SW_TEST_CASE( CaseComponentsTest, RejectsBrokenCaseData )
     SW_EXPECT_LOG( "Dialogue.EvidenceDetailInvalid" );
     SW_EXPECT_LOG( "Dialogue.TicInvalid" );
     DialogueGraphAsset asset = makeCase();
-    asset._listEvidence.front()._detailRevision = 5;
+    asset._evidences.front()._detailRevision = 5;
     DialogueGraphAsset loaded{};
     SW_EXPECT_FALSE( loaded.loadFromDetachedText( asset.toXML() ) );
 
     asset                                       = makeCase();
-    asset._listNode[1]._tellTo                  = 0.5f; // 증언이 아닌 줄의 버릇
+    asset._nodes[1]._tellTo                  = 0.5f; // 증언이 아닌 줄의 버릇
     SW_EXPECT_FALSE( loaded.loadFromDetachedText( asset.toXML() ) );
     SW_EXPECT_TRUE( loaded.loadFromDetachedText( makeCase().toXML() ) );
 }
@@ -143,10 +143,10 @@ SW_TEST_CASE( CaseComponentsTest, InvestigationOpensSpotsByPlaceAndEvidence )
     DialogueRunnerComponent* pRunner        = pObject->addComponent<DialogueRunnerComponent>();
     InvestigationComponent*  pInvestigation = pObject->addComponent<InvestigationComponent>();
     pRunner->setGraph( makeCase() );
-    pInvestigation->_listLocation = { InvestigationLocation{ hashed_string( "hall" ), "Hall" }, InvestigationLocation{ hashed_string( "yard" ), "Yard" } };
-    pInvestigation->_listSpot     = { InvestigationSpot{ hashed_string( "table" ), hashed_string( "hall" ), "Table", kKey },
+    pInvestigation->_locations = { InvestigationLocation{ hashed_string( "hall" ), "Hall" }, InvestigationLocation{ hashed_string( "yard" ), "Yard" } };
+    pInvestigation->_spots     = { InvestigationSpot{ hashed_string( "table" ), hashed_string( "hall" ), "Table", kKey },
                                       InvestigationSpot{ hashed_string( "guard" ), hashed_string( "yard" ), "Guard", kOver, hashed_string( "key" ) } };
-    pInvestigation->_listReaction = { InvestigationReaction{ hashed_string( "guard" ), hashed_string( "key" ), kOpen } };
+    pInvestigation->_reactions = { InvestigationReaction{ hashed_string( "guard" ), hashed_string( "key" ), kOpen } };
     manager.beginPlay();
 
     SW_EXPECT_TRUE( pInvestigation->getLocationText() == "hall" );
@@ -171,15 +171,15 @@ SW_TEST_CASE( CaseComponentsTest, ForensicTraceAndMatch )
     ForensicTest trace{};
     trace._width      = 3;
     trace._height     = 2;
-    trace._listTarget = { 1, 4 };
-    vector<int32> listRevealed;
-    SW_EXPECT_FALSE( trace.reveal( 3, 0, listRevealed ) ); // 격자 밖
-    SW_REQUIRE_TRUE( trace.reveal( 1, 0, listRevealed ) );
-    SW_EXPECT_FALSE( trace.isShown( listRevealed ) );
+    trace._targets = { 1, 4 };
+    vector<int32> revealedList;
+    SW_EXPECT_FALSE( trace.reveal( 3, 0, revealedList ) ); // 격자 밖
+    SW_REQUIRE_TRUE( trace.reveal( 1, 0, revealedList ) );
+    SW_EXPECT_FALSE( trace.isShown( revealedList ) );
     trace._radius = 1;
-    SW_REQUIRE_TRUE( trace.reveal( 1, 0, listRevealed ) );
-    SW_EXPECT_TRUE( trace.isShown( listRevealed ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), listRevealed.size() ); // 드러난 칸은 한 번만 센다
+    SW_REQUIRE_TRUE( trace.reveal( 1, 0, revealedList ) );
+    SW_EXPECT_TRUE( trace.isShown( revealedList ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), revealedList.size() ); // 드러난 칸은 한 번만 센다
 
     GameObjectManager        manager;
     GameObject*              pObject   = manager.createGameObject( hashed_string( "Case" ) );
@@ -190,13 +190,13 @@ SW_TEST_CASE( CaseComponentsTest, ForensicTraceAndMatch )
     test._id             = hashed_string( "print" );
     test._width          = 4;
     test._height         = 1;
-    test._listTarget     = { 2 };
+    test._targets     = { 2 };
     test._tries          = 2;
-    test._listCandidate  = { hashed_string( "cook" ), hashed_string( "smith" ) };
+    test._candidates  = { hashed_string( "cook" ), hashed_string( "smith" ) };
     test._answer         = hashed_string( "smith" );
     test._evidence       = hashed_string( "key" );
     test._revision       = 1;
-    pForensic->_listTest = { test };
+    pForensic->_tests = { test };
     manager.beginPlay();
 
     SW_EXPECT_FALSE( pForensic->apply( 0, 0 ) ); // 시작 전

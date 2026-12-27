@@ -58,14 +58,14 @@ namespace sw
         ShaderRecompiler* findShaderRecompiler() const { return _bReady ? _shaderRecompiler.get() : nullptr; }
 
         /**
-         * @brief @p listSourceFolder 의 셰이더로 만든 것(컴파일 결과 · PSO · 레이아웃)을 버립니다. 그 폴더의 소스를 지운 쪽이 부른다.
+         * @brief @p sourceFolders 의 셰이더로 만든 것(컴파일 결과 · PSO · 레이아웃)을 버립니다. 그 폴더의 소스를 지운 쪽이 부른다.
          * @details 리로드와 달리 옛 PSO 를 맡아 두지 않는다. 같은 자리에 다시 생긴 셰이더가 깨져 있으면 지운 소스의 그림이 남기 때문이다.
          *          컴파일 결과와 머티리얼 PSO 는 폴더를 가리지 않고 모두 버린다(드문 일이고 다음 요청이 구워 둔 것을 읽는다).
          */
-        void discardShaders( const vector<string>& listSourceFolder );
+        void discardShaders( const vector<string>& sourceFolders );
 
         /** @brief 바뀐 셰이더 경로들을 렌더 스레드에서 받는 알림입니다(`subscribeRendererReload`). */
-        using RendererReloadDelegate = Delegate<void( const vector<string>& listShaderPath )>;
+        using RendererReloadDelegate = Delegate<void( const vector<string>& shaderPaths )>;
         /**
          * @brief 주 렌더러(`FrameRenderer`) 밖에서 PSO 를 직접 든 렌더러(에디터 UI)가 셰이더 재컴파일을 받는 자리입니다.
          * @details 주 렌더러 · 화면 밖 렌더러가 PSO · 레이아웃을 고친 뒤 같은 렌더 스레드 일에서 부른다(렌더 스레드가 없으면 알린 스레드에서). 걸고 놓기는 어느 스레드에서나 한다 —
@@ -79,9 +79,9 @@ namespace sw
         void reportPipelineKept( const RHIPipelineStateDesc& desc, string_view label );
 
     private:
-        void onShaderRecompiled( const vector<string>& listShaderPath );
+        void onShaderRecompiled( const vector<string>& shaderPaths );
         /** @brief 바뀐 셰이더를 렌더러에 알립니다. @p bKeepsPrevious 가 false 면 맡아 둔 옛 머티리얼 PSO 도 놓습니다. */
-        void notifyRenderers( const vector<string>& listShaderPath, bool bKeepsPrevious );
+        void notifyRenderers( const vector<string>& shaderPaths, bool bKeepsPrevious );
 
     private:
         /** @brief 렌더러 알림의 구독 목록입니다. 렌더 스레드에 맡긴 일이 이 서브시스템보다 늦게 돌아도 되게 공유해 든다. */

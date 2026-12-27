@@ -47,17 +47,17 @@ namespace sw
             /** @brief 층 묶음 하나를 풀어 낸 것입니다 — 층 바이트(가리키기만 한다)와 링크입니다. */
             struct ParsedPack
             {
-                vector<const uint8*>   _listLayer;
-                vector<int32>          _listLayerSize;
-                vector<NavOffMeshLink> _listLink;
+                vector<const uint8*>   _layers;
+                vector<int32>          _layerSizes;
+                vector<NavOffMeshLink> _linkList;
             };
 
             /** @brief 층 격자 하나가 싣는 칸 배열 수(높이 · 영역 · 연결 차례)와 그 가운데 연결 배열의 번호입니다(`dtBuildTileCacheLayer`). */
             static constexpr size_t kLayerGridCount      = 3;
             static constexpr size_t kLayerConnectionGrid = 2;
             /** @brief 층 칸의 연결 방향 넷이 가리키는 이웃 칸의 차이입니다 — 연결 비트 n 이 방향 n 이다(Detour `getDirOffsetX` · `getDirOffsetY`: -x, +y, +x, -y). */
-            static constexpr int32 kArrConnectionOffsetX[] = { -1, 0, 1, 0 };
-            static constexpr int32 kArrConnectionOffsetY[] = { 0, 1, 0, -1 };
+            static constexpr int32 kConnectionOffsetXs[] = { -1, 0, 1, 0 };
+            static constexpr int32 kConnectionOffsetYs[] = { 0, 1, 0, -1 };
             /** @brief 묶음 하나가 싣는 링크 수의 상한입니다. Detour 가 링크 폴리곤 번호를 unsigned short 로 적는다(`dtOffMeshConnection::poly`). */
             static constexpr uint32 kMaxPackLinkCount = 0xffff;
 
@@ -93,10 +93,10 @@ namespace sw
                     for ( int32 x = 0; x < header.width; ++x )
                     {
                         const uint8 connection = pConnection[static_cast<size_t>( y ) * header.width + static_cast<size_t>( x )];
-                        for ( uint32 direction = 0; direction < SW_COUNT_OF( kArrConnectionOffsetX ); ++direction )
+                        for ( uint32 direction = 0; direction < SW_COUNT_OF( kConnectionOffsetXs ); ++direction )
                         {
-                            const int32 neighbourX = x + kArrConnectionOffsetX[direction];
-                            const int32 neighbourY = y + kArrConnectionOffsetY[direction];
+                            const int32 neighbourX = x + kConnectionOffsetXs[direction];
+                            const int32 neighbourY = y + kConnectionOffsetYs[direction];
                             const bool  bConnected = ( connection & ( 1u << direction ) ) != 0;
                             const bool  bInsideX   = 0 <= neighbourX && neighbourX < header.width;
                             const bool  bInsideY   = 0 <= neighbourY && neighbourY < header.height;
@@ -133,8 +133,8 @@ namespace sw
                     const uint8* const pLayer    = reader.readView( layerSize );
                     if ( reader.hasFailed() || isWellFormedLayer( pLayer, layerSize, pack, layerIndex ) == false )
                         return false;
-                    outPack._listLayer.push_back( pLayer );
-                    outPack._listLayerSize.push_back( static_cast<int32>( layerSize ) ); // 층 길이는 머리 + 격자 셋(한 변 255 칸까지)이라 int32 안이다
+                    outPack._layers.push_back( pLayer );
+                    outPack._layerSizes.push_back( static_cast<int32>( layerSize ) ); // 층 길이는 머리 + 격자 셋(한 변 255 칸까지)이라 int32 안이다
                 }
                 const uint32 linkCount = reader.readPod<uint32>();
                 if ( linkCount > kMaxPackLinkCount )
@@ -154,7 +154,7 @@ namespace sw
                         if ( RecastUtil::isCoordinate( value ) == false )
                             return false;
                     }
-                    outPack._listLink.push_back( link );
+                    outPack._linkList.push_back( link );
                 }
                 return reader.isFullyRead();
             }
@@ -214,7 +214,7 @@ namespace sw
         /** @brief 층에서 지은 폴리곤의 표시 비트와 그 타일의 오프 메시 링크를 채웁니다(정적 베이크와 같은 규칙 — `RecastUtil`). */
         struct RecastTileCacheMeshProcess final : public dtTileCacheMeshProcess
         {
-            const vector<NavTileData>* _pListPack{ nullptr };
+            const vector<NavTileData>* _pPacks{ nullptr };
             const NavTileGrid*         _pGrid{ nullptr };
             RecastLinkArrays           _links; ///< 짓기 인자가 가리키는 배열이라 `process` 뒤에도 살아 있어야 한다
 
@@ -224,10 +224,10 @@ namespace sw
                 // 링크는 그 타일의 첫 층에만 싣는다 — 층마다 실으면 같은 링크가 겹친다. 끝은 이웃 타일이 끼워질 때 연결된다.
                 // 층을 짓는 타일은 `installPack` 이 격자 안인지 본 자리다. 빈 칸은 바이트가 없어 `parsePack` 이 거절한다.
                 RecastTileCacheInternal::ParsedPack parsed;
-                const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pListPack )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )], parsed );
+                const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pPacks )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )], parsed );
                 if ( bLinksHere == false )
-                    parsed._listLink.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
-                _links.assign( parsed._listLink );
+                    parsed._linkList.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
+                _links.assign( parsed._linkList );
                 _links.applyTo( *pParams );
             }
         };
@@ -246,11 +246,11 @@ namespace sw
     RecastTileCache::RecastTileCache()
         : _pParts{ make_unique<Parts>() }
         , _pTileCache{ nullptr }
-        , _listPack{}
+        , _packs{}
         , _grid{}
     {
-        _pParts->_meshProcess._pListPack = &_listPack;
-        _pParts->_meshProcess._pGrid     = &_grid;
+        _pParts->_meshProcess._pPacks = &_packs;
+        _pParts->_meshProcess._pGrid  = &_grid;
     }
 
     RecastTileCache::~RecastTileCache()
@@ -262,7 +262,7 @@ namespace sw
     {
         shutdown();
         _grid = grid;
-        _listPack.resize( static_cast<size_t>( grid.getTileCount() ) );
+        _packs.resize( static_cast<size_t>( grid.getTileCount() ) );
         dtTileCacheParams params{};
         params.orig[0]                = grid._origin._x;
         params.orig[1]                = minY;
@@ -293,13 +293,13 @@ namespace sw
     {
         dtFreeTileCache( _pTileCache );
         _pTileCache = nullptr;
-        _listPack.clear();
+        _packs.clear();
         _pParts->_pendingRequestCount = 0;
         _pParts->_bUpToDate           = true;
     }
 
     bool RecastTileCache::makeLayerPack( rcContext& context, rcCompactHeightfield& compact, const rcConfig& config, int32 tileX, int32 tileZ,
-                                         const vector<NavOffMeshLink>& listLink, vector<uint8>& outBytes )
+                                         const vector<NavOffMeshLink>& links, vector<uint8>& outBytes )
     {
         using Internal = RecastTileCacheInternal;
         outBytes.clear();
@@ -368,8 +368,8 @@ namespace sw
             outBytes.clear();
             return false;
         }
-        writer.writePod( static_cast<uint32>( listLink.size() ) );
-        for ( const NavOffMeshLink& link : listLink )
+        writer.writePod( static_cast<uint32>( links.size() ) );
+        for ( const NavOffMeshLink& link : links )
         {
             writer.writePod( link._start );
             writer.writePod( link._end );
@@ -396,7 +396,7 @@ namespace sw
         NavTileData oldPack{};
         oldPack._tileX = pack._tileX;
         oldPack._tileZ = pack._tileZ;
-        oldPack._bytes = _listPack[_grid.getTileIndex( pack._tileX, pack._tileZ )]._bytes;
+        oldPack._bytes = _packs[_grid.getTileIndex( pack._tileX, pack._tileZ )]._bytes;
         if ( replacePackAt( pack, navMesh ) )
             return true;
         if ( replacePackAt( oldPack, navMesh ) == false )
@@ -412,32 +412,32 @@ namespace sw
             return false; // `installPack` 이 읽어 본 바이트 · 끼워 둔 묶음이라 닿지 않는다
 
         // 옛것을 뺀다 — 압축 층, 그 자리의 모든 층의 내비메시 타일, 묶음.
-        dtCompressedTileRef arrOldLayer[kTileQueryCapacity];
-        const int32         oldLayerCount = _pTileCache->getTilesAt( pack._tileX, pack._tileZ, arrOldLayer, static_cast<int32>( kTileQueryCapacity ) );
+        dtCompressedTileRef oldLayers[kTileQueryCapacity];
+        const int32         oldLayerCount = _pTileCache->getTilesAt( pack._tileX, pack._tileZ, oldLayers, static_cast<int32>( kTileQueryCapacity ) );
         for ( int32 index = 0; index < oldLayerCount; ++index )
         {
-            (void)_pTileCache->removeTile( arrOldLayer[index], nullptr, nullptr ); // 캐시가 들고 있던 데이터를 캐시가 놓는다
+            (void)_pTileCache->removeTile( oldLayers[index], nullptr, nullptr ); // 캐시가 들고 있던 데이터를 캐시가 놓는다
         }
         const dtNavMesh* const pConstNavMesh = &navMesh;
-        const dtMeshTile*      arrOldTile[kTileQueryCapacity];
-        const int32            oldTileCount = pConstNavMesh->getTilesAt( pack._tileX, pack._tileZ, arrOldTile, static_cast<int32>( kTileQueryCapacity ) );
+        const dtMeshTile*      oldTiles[kTileQueryCapacity];
+        const int32            oldTileCount = pConstNavMesh->getTilesAt( pack._tileX, pack._tileZ, oldTiles, static_cast<int32>( kTileQueryCapacity ) );
         for ( int32 index = 0; index < oldTileCount; ++index )
         {
-            (void)navMesh.removeTile( pConstNavMesh->getTileRef( arrOldTile[index] ), nullptr, nullptr ); // 방금 찾은 타일의 참조라 실패하지 않는다
+            (void)navMesh.removeTile( pConstNavMesh->getTileRef( oldTiles[index] ), nullptr, nullptr ); // 방금 찾은 타일의 참조라 실패하지 않는다
         }
-        NavTileData& slot = _listPack[_grid.getTileIndex( pack._tileX, pack._tileZ )];
+        NavTileData& slot = _packs[_grid.getTileIndex( pack._tileX, pack._tileZ )];
         slot              = NavTileData{};
         if ( pack._bytes.empty() )
             return true;
 
         // 새 층을 캐시에 넣는다(캐시가 복사본을 갖고 놓는다).
-        for ( size_t layerIndex = 0; layerIndex < parsed._listLayer.size(); ++layerIndex )
+        for ( size_t layerIndex = 0; layerIndex < parsed._layers.size(); ++layerIndex )
         {
-            const int32  layerSize = parsed._listLayerSize[layerIndex];
+            const int32  layerSize = parsed._layerSizes[layerIndex];
             uint8* const pData     = static_cast<uint8*>( dtAlloc( static_cast<size_t>( layerSize ), DT_ALLOC_PERM ) );
             if ( pData == nullptr )
                 return false;
-            Memory::copy( pData, parsed._listLayer[layerIndex], static_cast<size_t>( layerSize ) );
+            Memory::copy( pData, parsed._layers[layerIndex], static_cast<size_t>( layerSize ) );
             if ( dtStatusFailed( _pTileCache->addTile( pData, layerSize, DT_COMPRESSEDTILE_FREE_DATA, nullptr ) ) )
             {
                 dtFree( pData );
@@ -456,13 +456,13 @@ namespace sw
         return true;
     }
 
-    void RecastTileCache::collectPacks( vector<NavTileData>& outListPack ) const
+    void RecastTileCache::collectPacks( vector<NavTileData>& outPacks ) const
     {
-        outListPack.clear();
-        for ( const NavTileData& pack : _listPack )
+        outPacks.clear();
+        for ( const NavTileData& pack : _packs )
         {
             if ( pack._bytes.empty() == false )
-                outListPack.push_back( pack );
+                outPacks.push_back( pack );
         }
     }
 
@@ -493,16 +493,16 @@ namespace sw
             probe.orientedBox.halfExtents[2] = desc._halfExtents._z;
         }
         // Detour 는 장애물 하나가 고칠 타일 층을 DT_MAX_TOUCHED_TILES 개에서 말없이 자른다 — 넘으면 일부 타일에만 구멍이 난다. 자르지 않고 거절한다.
-        float32 arrBoundsMin[3]{};
-        float32 arrBoundsMax[3]{};
-        _pTileCache->getObstacleBounds( &probe, arrBoundsMin, arrBoundsMax );
-        dtCompressedTileRef arrTouched[DT_MAX_TOUCHED_TILES + 1]{};
+        float32 boundsMinArray[3]{};
+        float32 boundsMaxArray[3]{};
+        _pTileCache->getObstacleBounds( &probe, boundsMinArray, boundsMaxArray );
+        dtCompressedTileRef touchedArray[DT_MAX_TOUCHED_TILES + 1]{};
         int32               touchedCount{ 0 };
-        _pTileCache->queryTiles( arrBoundsMin, arrBoundsMax, arrTouched, &touchedCount, DT_MAX_TOUCHED_TILES + 1 );
+        _pTileCache->queryTiles( boundsMinArray, boundsMaxArray, touchedArray, &touchedCount, DT_MAX_TOUCHED_TILES + 1 );
         if ( touchedCount > DT_MAX_TOUCHED_TILES )
         {
-            SW_LOG_ERROR_ID( "RecastTileCache.NavObstacleBoundsX", "Nav obstacle bounds (%# x %# m) touch more than %# tile layers - split the obstacle or raise _tileSize", arrBoundsMax[0] - arrBoundsMin[0],
-                             arrBoundsMax[2] - arrBoundsMin[2], DT_MAX_TOUCHED_TILES );
+            SW_LOG_ERROR_ID( "RecastTileCache.NavObstacleBoundsX", "Nav obstacle bounds (%# x %# m) touch more than %# tile layers - split the obstacle or raise _tileSize", boundsMaxArray[0] - boundsMinArray[0],
+                             boundsMaxArray[2] - boundsMinArray[2], DT_MAX_TOUCHED_TILES );
             return 0;
         }
         dtObstacleRef  ref{ 0 };

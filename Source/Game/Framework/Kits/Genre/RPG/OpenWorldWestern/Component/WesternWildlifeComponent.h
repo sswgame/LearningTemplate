@@ -42,7 +42,7 @@ namespace sw
     /** @brief 하루 계산이 읽고 고치는 무리 상태입니다. */
     struct WesternHerdState
     {
-        vector<int32> _listFood{}; ///< 서식지마다 남은 먹이
+        vector<int32> _foods{}; ///< 서식지마다 남은 먹이
         int32         _living{ 0 };
         int32         _used{ 0 }; ///< 잡혀서 돌아올 수 있는 수
         int32         _habitat{ 0 };
@@ -72,7 +72,7 @@ namespace sw
         /** @brief 지난 날 @p elapsedDays 동안 돌아오는 마릿수입니다. 다음 마리까지 쌓인 날은 @p inoutProgress 에 남깁니다. */
         static int32 computeReturns( int32 living, int32 used, int32 minLiving, int32 regrowDays, int32 elapsedDays, int32& inoutProgress );
         /** @brief 무리의 생태를 @p elapsedDays 일 돌립니다. 하루씩 계산하므로 한 번에 건너뛰어도 결과가 같습니다. */
-        static void computeDays( const vector<WesternHabitat>& listHabitat, const WesternHerdRules& rules, bool bPredators, int32 elapsedDays, WesternHerdState& inoutState );
+        static void computeDays( const vector<WesternHabitat>& habitats, const WesternHerdRules& rules, bool bPredators, int32 elapsedDays, WesternHerdState& inoutState );
 
         FUNCTION( Watch = "Wildlife.Living", Tooltip = "Animals of this herd still to be hunted" )
         int32 getLivingCount() const { return countLiving( _animal.key() ); }
@@ -101,7 +101,7 @@ namespace sw
         PROPERTY( Category = "Ecology", DisplayName = "Food Per Animal", Min = 0 )
         int32 _foodPerAnimal{ 1 };
         PROPERTY( Category = "Ecology", DisplayName = "Habitats", Tooltip = "Places the herd can live; the first is where it starts" )
-        vector<WesternHabitat> _listHabitat{};
+        vector<WesternHabitat> _habitats{};
         PROPERTY( Category = "Ecology", DisplayName = "Spacing", Min = 0, Units = m, Tooltip = "Gap between animals after the herd moves" )
         float32 _spacing{ 3.0f };
 
@@ -116,7 +116,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _migrationCount{ 0 };
         PROPERTY( RuntimeState )
-        vector<int32> _listFood{};
+        vector<int32> _foods{};
         PROPERTY( Transient )
         int32 _placedCount{ 0 }; ///< 자리를 옮겨 놓은 이동 횟수. 저장하지 않아 불러온 뒤에는 다시 놓는다
     };

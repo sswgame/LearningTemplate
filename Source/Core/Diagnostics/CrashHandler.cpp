@@ -38,7 +38,7 @@ namespace sw
         fixed_string<kMaxValueLength> text;
         text.assignTruncated( value );
         // 같은 키를 두 스레드가 적으면 나중에 칸을 잡은 쪽이 남는다(쓰기는 낱말 몇 개를 담는 동안이라 기다림이 짧다).
-        _arrCell[key].writeRetrying( text );
+        _cells[key].writeRetrying( text );
     }
 
     void CrashBreadcrumbRing::add( string_view text )
@@ -64,7 +64,7 @@ namespace sw
         return length;
     }
 
-    atomic<CrashHandler*> CrashHandler::_s_pInstalled{ nullptr };
+    atomic<CrashHandler*> CrashHandler::s_pInstalled{ nullptr };
 
     mutex& CrashHandler::getChainMutex()
     {
@@ -96,11 +96,11 @@ namespace sw
         if ( _bInstalled == SW_TRUE )
             return;
         (void)Process::getSessionID(); // 크래시 경로에서 만들지 않게 지금 만든다(`Process::getSessionID` 설명)
-        _pOuter = _s_pInstalled.load();
+        _pOuter = s_pInstalled.load();
         if ( _pOuter == nullptr )
             CrashHandlerProcessHook::install();
         ThreadCrashStack::initializeCurrentThread();
-        _s_pInstalled.store( this );
+        s_pInstalled.store( this );
         _bInstalled = SW_TRUE;
     }
 
@@ -111,37 +111,37 @@ namespace sw
             return;
         // 사슬에서 이 처리기를 뺀다. 보통 가장 안쪽(나중에 설치한 것)이지만, 순서가 어긋나도 사슬이 끊기지 않게 어디서든 뺀다.
         CrashHandler* pInner = nullptr;
-        for ( CrashHandler* pCurrent = _s_pInstalled.load(); pCurrent != nullptr && pCurrent != this; pCurrent = pCurrent->_pOuter )
+        for ( CrashHandler* pCurrent = s_pInstalled.load(); pCurrent != nullptr && pCurrent != this; pCurrent = pCurrent->_pOuter )
         {
             pInner = pCurrent;
         }
         if ( pInner == nullptr )
-            _s_pInstalled.store( _pOuter );
+            s_pInstalled.store( _pOuter );
         else
             pInner->_pOuter = _pOuter;
         _pOuter     = nullptr;
         _bInstalled = SW_FALSE;
-        if ( _s_pInstalled.load() == nullptr )
+        if ( s_pInstalled.load() == nullptr )
             CrashHandlerProcessHook::uninstall();
     }
 
     CrashHandler* CrashHandlerProcessHook::findInstalled()
     {
-        return CrashHandler::_s_pInstalled.load();
+        return CrashHandler::s_pInstalled.load();
     }
 
-    atomic<uint64> CrashHandler::_s_reportingThreadID{ 0 };
+    atomic<uint64> CrashHandler::s_reportingThreadID{ 0 };
 
     bool CrashHandlerProcessHook::tryClaimReport( const uint64 selfThreadID, void ( *pfnWaitStep )() )
     {
         uint64 expectedID = 0;
-        if ( CrashHandler::_s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
+        if ( CrashHandler::s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
             return true;
         // 같은 스레드가 보고하다 또 죽었다. 더 할 수 있는 것이 없다.
         if ( expectedID == selfThreadID )
             return false;
         // 다른 스레드가 보고 중이다. 그 스레드가 보고를 끝내고 프로세스를 내릴 때까지 기다린다.
-        for ( uint32 waitIndex = 0; waitIndex < CrashHandler::kReportWaitStepCount && CrashHandler::_s_reportingThreadID.load() != 0; ++waitIndex )
+        for ( uint32 waitIndex = 0; waitIndex < CrashHandler::kReportWaitStepCount && CrashHandler::s_reportingThreadID.load() != 0; ++waitIndex )
         {
             pfnWaitStep();
         }
@@ -150,12 +150,12 @@ namespace sw
 
     void CrashHandlerProcessHook::releaseReport()
     {
-        CrashHandler::_s_reportingThreadID.store( 0 );
+        CrashHandler::s_reportingThreadID.store( 0 );
     }
 
     bool CrashHandlerProcessHook::isReportClaimed()
     {
-        return CrashHandler::_s_reportingThreadID.load() != 0;
+        return CrashHandler::s_reportingThreadID.load() != 0;
     }
 
     void CrashHandler::setContextValue( CrashContextKey key, string_view value )
@@ -230,24 +230,24 @@ namespace sw
 
     void CrashHandler::writeContextFile( const utf8* pReason, const void* pFaultAddress, uint64 processID, uint64 threadID )
     {
-        utf8 arrPath[constant::buffer::kMax1024]{};
-        makeReportPath( arrPath, constant::buffer::kMax1024, "txt" );
+        utf8 paths[constant::buffer::kMax1024]{};
+        makeReportPath( paths, constant::buffer::kMax1024, "txt" );
 
         // 버퍼 하나에 모두 만든 뒤 한 번에 쓴다. 줄마다 fprintf 를 부르면 그때마다 스트림 락과 내부 버퍼가 걸리고,
         // 도중에 죽으면 반쯤 쓰인 파일이 남는다.
-        utf8   arrReport[constant::buffer::kMax8192]{};
+        utf8   reports[constant::buffer::kMax8192]{};
         uint32 length{ 0 };
-        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "session   : %#\n", Process::getSessionID() );
-        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "reason    : %#\n", ( pReason != nullptr ) ? pReason : "unknown" );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "session   : %#\n", Process::getSessionID() );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "reason    : %#\n", ( pReason != nullptr ) ? pReason : "unknown" );
         // 주소는 16진수여야 맵 파일 · 디스어셈블리와 맞춰 볼 수 있다(CallStackCapture 도 같은 형식이다).
-        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "address   : 0x%#\n", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
-        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "processId : %#\n", processID );
-        appendCrashLine( arrReport, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "address   : 0x%#\n", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "processId : %#\n", processID );
+        appendCrashLine( reports, constant::buffer::kMax8192, length, "threadId  : %#\n", threadID );
 
         _contextStore.forEach( [&]( const CrashContextTable::Entry& entry )
         {
             // 키 폭을 맞춘다. 위의 고정 항목과 세로줄이 맞아야 읽기 쉽다.
-            appendCrashLine( arrReport, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
+            appendCrashLine( reports, constant::buffer::kMax8192, length, "%#: %#\n", Fmt( entry._pKey, Format().width( 9 ).leftAlign() ), entry._value.c_str() );
         } );
 
         // 소유자가 건 글(서버의 최근 틱 이력 등)을 같은 파일 끝에 싣는다 — 새 파일을 쓰지 않는다.
@@ -256,11 +256,11 @@ namespace sw
         const bool                        bHasExtraWriter = pExtraText != nullptr && pExtraText->_pWriter != nullptr;
         if ( bHasExtraWriter && length + 1 < constant::buffer::kMax8192 )
         {
-            const uint32 extraLength = pExtraText->_pWriter( pExtraText->_pUser, arrReport + length, constant::buffer::kMax8192 - length );
+            const uint32 extraLength = pExtraText->_pWriter( pExtraText->_pUser, reports + length, constant::buffer::kMax8192 - length );
             length += extraLength < constant::buffer::kMax8192 - length ? extraLength : 0;
         }
 
-        (void)FileUtil::writeCrashFile( arrPath, arrReport, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        (void)FileUtil::writeCrashFile( paths, reports, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
         recordProgress();
         // 빵부스러기도 할당 없는 단계에서 쓴다 — 컨텍스트 파일과 같은 단계(심볼 변환 · 스택 보고보다 먼저).
         writeBreadcrumbFile();
@@ -268,22 +268,22 @@ namespace sw
 
     void CrashHandler::writeBreadcrumbFile() const
     {
-        utf8         arrText[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
-        const uint32 length = _breadcrumbRing.writeText( arrText, static_cast<uint32>( sizeof( arrText ) ) );
+        utf8         texts[CrashBreadcrumbRing::kMaxBreadcrumb * CrashBreadcrumbRing::kMaxLength]{};
+        const uint32 length = _breadcrumbRing.writeText( texts, static_cast<uint32>( sizeof( texts ) ) );
         if ( length == 0 )
             return;
-        utf8 arrPath[constant::buffer::kMax1024]{};
-        makeReportPath( arrPath, constant::buffer::kMax1024, "breadcrumbs.txt" );
-        (void)FileUtil::writeCrashFile( arrPath, arrText, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        utf8 paths[constant::buffer::kMax1024]{};
+        makeReportPath( paths, constant::buffer::kMax1024, "breadcrumbs.txt" );
+        (void)FileUtil::writeCrashFile( paths, texts, length ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
     }
 
     void CrashHandler::writeStackFile( const utf8* pStackText ) const
     {
         if ( pStackText == nullptr )
             return;
-        utf8 arrPath[constant::buffer::kMax1024]{};
-        makeReportPath( arrPath, constant::buffer::kMax1024, "stack.txt" );
-        (void)FileUtil::writeCrashFile( arrPath, pStackText, StringUtil::strlen( pStackText ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
+        utf8 paths[constant::buffer::kMax1024]{};
+        makeReportPath( paths, constant::buffer::kMax1024, "stack.txt" );
+        (void)FileUtil::writeCrashFile( paths, pStackText, StringUtil::strlen( pStackText ) ); // 크래시 경로 - 못 써도 다음 보고를 이어 간다
     }
 
     void CrashHandler::writeReport( const utf8* pReason, const void* pFaultAddress, void* pPlatformContext, bool bMiniDumpWritten, void* pPlatformThread )
@@ -307,18 +307,18 @@ namespace sw
         // 들어 있어 로그와 짝지을 수도 있다.
         builder.append( "-------------- crash report files -------------\n" );
         {
-            utf8 arrReportPath[constant::buffer::kMax1024]{};
+            utf8 reportPaths[constant::buffer::kMax1024]{};
             if ( bMiniDumpWritten )
             {
-                makeReportPath( arrReportPath, constant::buffer::kMax1024, "dmp" );
-                builder.append( arrReportPath );
+                makeReportPath( reportPaths, constant::buffer::kMax1024, "dmp" );
+                builder.append( reportPaths );
                 builder.append( "\n" );
             }
-            makeReportPath( arrReportPath, constant::buffer::kMax1024, "txt" );
-            builder.append( arrReportPath );
+            makeReportPath( reportPaths, constant::buffer::kMax1024, "txt" );
+            builder.append( reportPaths );
             builder.append( "\n" );
-            makeReportPath( arrReportPath, constant::buffer::kMax1024, "stack.txt" );
-            builder.append( arrReportPath );
+            makeReportPath( reportPaths, constant::buffer::kMax1024, "stack.txt" );
+            builder.append( reportPaths );
             builder.append( "\n" );
         }
         builder.append( "===============================================\n" );

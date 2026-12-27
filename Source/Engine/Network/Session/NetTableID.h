@@ -60,15 +60,15 @@ namespace sw
 
         /** @brief 번호들이 모두 정책 범위(`kMin` ~ `kMax`) 안이고 서로 다르면 true 입니다. */
         template <size_t N>
-        static constexpr bool isValidTable( const uint32 ( &arrValue )[N] )
+        static constexpr bool isValidTable( const uint32 ( &values )[N] )
         {
             for ( size_t left = 0; left < N; ++left )
             {
-                if ( arrValue[left] < TPolicy::kMin || arrValue[left] > TPolicy::kMax )
+                if ( values[left] < TPolicy::kMin || values[left] > TPolicy::kMax )
                     return false;
                 for ( size_t right = left + 1; right < N; ++right )
                 {
-                    if ( arrValue[left] == arrValue[right] )
+                    if ( values[left] == values[right] )
                         return false;
                 }
             }
@@ -105,12 +105,12 @@ namespace sw
         using Policy = TPolicy;
         using ID     = NetTableID<TPolicy>;
 
-        static constexpr uint32 kArrValue[] = { static_cast<uint32>( kValues )... };
-        static_assert( ID::isValidTable( kArrValue ), "번호가 겹치거나 정책 범위 밖이다" );
+        static constexpr uint32 kValueArray[] = { static_cast<uint32>( kValues )... };
+        static_assert( ID::isValidTable( kValueArray ), "번호가 겹치거나 정책 범위 밖이다" );
 
         static constexpr bool contains( uint32 value )
         {
-            for ( const uint32 listed : kArrValue )
+            for ( const uint32 listed : kValueArray )
             {
                 if ( listed == value )
                     return true;
@@ -130,7 +130,7 @@ namespace sw
         static constexpr bool isDisjointWith()
         {
             static_assert( std::is_same_v<typename TOther::Policy, TPolicy>, "다른 번호 공간의 표와는 견주지 않는다" );
-            for ( const uint32 listed : kArrValue )
+            for ( const uint32 listed : kValueArray )
             {
                 if ( TOther::contains( listed ) )
                     return false;
@@ -155,12 +155,12 @@ namespace sw
     public:
         using ID = NetTableID<TPolicy>;
 
-        constexpr NetTableIDSet( std::initializer_list<ID> listID )
-            : _arrMask{}
+        constexpr NetTableIDSet( std::initializer_list<ID> ids )
+            : _masks{}
         {
-            for ( const ID id : listID )
+            for ( const ID id : ids )
             {
-                _arrMask[id._value / kWordBits] |= 1u << ( id._value % kWordBits );
+                _masks[id._value / kWordBits] |= 1u << ( id._value % kWordBits );
             }
         }
 
@@ -175,10 +175,10 @@ namespace sw
         }
 
     private:
-        constexpr bool containsValue( uint32 value ) const { return value <= TPolicy::kMax && ( ( _arrMask[value / kWordBits] >> ( value % kWordBits ) ) & 1u ) != 0; }
+        constexpr bool containsValue( uint32 value ) const { return value <= TPolicy::kMax && ( ( _masks[value / kWordBits] >> ( value % kWordBits ) ) & 1u ) != 0; }
 
     private:
-        uint32 _arrMask[kWordCount];
+        uint32 _masks[kWordCount];
     };
 
     using NetObjectTypeID   = NetTableID<NetObjectTypePolicy>;
@@ -202,15 +202,15 @@ namespace sw
 
         /** @brief 구간마다 비지 않았고 서로 겹치지 않으면 true 입니다. */
         template <size_t N>
-        static constexpr bool isDisjoint( const NetObjectIDRange ( &arrRange )[N] )
+        static constexpr bool isDisjoint( const NetObjectIDRange ( &ranges )[N] )
         {
             for ( size_t left = 0; left < N; ++left )
             {
-                if ( arrRange[left]._first >= arrRange[left]._end )
+                if ( ranges[left]._first >= ranges[left]._end )
                     return false;
                 for ( size_t right = left + 1; right < N; ++right )
                 {
-                    if ( arrRange[left].overlaps( arrRange[right] ) )
+                    if ( ranges[left].overlaps( ranges[right] ) )
                         return false;
                 }
             }

@@ -61,14 +61,14 @@ namespace sw::editor
                 return acceptedTypes.contains( outPayload._type );
             }
 
-            /** @brief `BeginDragDropTarget` 이 열린 뒤 우리 형식을 받습니다. 받았으면 @p outPayload 에 담고 true 이며, 놓인 것이면 @p outbDelivered 가 true 입니다. */
-            static bool acceptOpenTarget( ImGuiDragDropFlags flags, EditorDragPayload& outPayload, bool& outbDelivered )
+            /** @brief `BeginDragDropTarget` 이 열린 뒤 우리 형식을 받습니다. 받았으면 @p outPayload 에 담고 true 이며, 놓인 것이면 @p bOutDelivered 가 true 입니다. */
+            static bool acceptOpenTarget( ImGuiDragDropFlags flags, EditorDragPayload& outPayload, bool& bOutDelivered )
             {
                 const ImGuiPayload* pPayload = ImGui::AcceptDragDropPayload( EditorInputGUI::kPayloadTypeName, flags );
                 if ( pPayload == nullptr )
                     return false;
                 Memory::copy( &outPayload, pPayload->Data, sizeof( outPayload ) );
-                outbDelivered = pPayload->IsDelivery();
+                bOutDelivered = pPayload->IsDelivery();
                 return true;
             }
 
@@ -101,11 +101,11 @@ namespace sw::editor
         if ( bOpenRequested )
         {
             bool                        bSelectOnlyHovered = false;
-            static const vector<uint64> s_listNone{};
-            const vector<uint64>&       listSelectedID = subject._pListSelectedID != nullptr ? *subject._pListSelectedID : s_listNone;
-            EditorCommandTarget         target         = EditorCommandTarget::makeMenuTarget( subject._type, subject._hoveredID, listSelectedID, bSelectOnlyHovered );
-            target._worldPosition                      = subject._worldPosition;
-            target._bHasWorldPosition                  = subject._bHasWorldPosition;
+            static const vector<uint64> s_noneList{};
+            const vector<uint64>&       selectedIDs = subject._pSelectedIDs != nullptr ? *subject._pSelectedIDs : s_noneList;
+            EditorCommandTarget         target      = EditorCommandTarget::makeMenuTarget( subject._type, subject._hoveredID, selectedIDs, bSelectOnlyHovered );
+            target._worldPosition                   = subject._worldPosition;
+            target._bHasWorldPosition               = subject._bHasWorldPosition;
             registry.gatherContextMenu( target, menuState );
             if ( menuState.hasEnabledItem() )
             {
@@ -126,13 +126,13 @@ namespace sw::editor
                 return false;
             // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
             registry.gatherContextMenu( state._target, menuState );
-            for ( size_t itemIndex = 0; itemIndex < menuState._listItem.size(); ++itemIndex )
+            for ( size_t itemIndex = 0; itemIndex < menuState._itemList.size(); ++itemIndex )
             {
-                const EditorMenuItem&    item = menuState._listItem[itemIndex];
+                const EditorMenuItem&    item = menuState._itemList[itemIndex];
                 const EditorCommandDesc& desc = registry.getCommands()[item._commandIndex];
                 if ( item._bSeparatorBefore )
                     ImGui::Separator();
-                const bool bEnabled = menuState._listEnabled[itemIndex] != 0;
+                const bool bEnabled = menuState._enabledList[itemIndex] != 0;
                 // 시나리오가 누를 표식은 `menu.<명령 id>` 다 — 어느 창의 메뉴든 같은 명령은 같은 표식이다.
                 if ( desc._submenu.isBound() )
                 {
@@ -330,15 +330,15 @@ namespace sw::editor
         state._modifierMask    = getModifierMask();
         for ( size_t index = 0; index < EditorPointerState::kButtonCount; ++index )
         {
-            const ImGuiMouseButton button       = static_cast<ImGuiMouseButton>( index );
-            state._arrDown[index]               = ImGui::IsMouseDown( button );
-            state._arrPressed[index]            = ImGui::IsMouseClicked( button );
-            state._arrReleased[index]           = ImGui::IsMouseReleased( button );
-            state._arrDoubleClicked[index]      = ImGui::IsMouseDoubleClicked( button );
-            state._arrDragging[index]           = ImGui::IsMouseDragging( button );
-            state._arrClickedWithoutDrag[index] = EditorInputGUIInternal::wasClickedWithoutDrag( button );
-            const ImVec2 dragDelta              = ImGui::GetMouseDragDelta( button, 0.0f );
-            state._arrDragDelta[index]          = float2{ dragDelta.x, dragDelta.y };
+            const ImGuiMouseButton button     = static_cast<ImGuiMouseButton>( index );
+            state._downArray[index]           = ImGui::IsMouseDown( button );
+            state._pressedArray[index]        = ImGui::IsMouseClicked( button );
+            state._releasedArray[index]       = ImGui::IsMouseReleased( button );
+            state._doubleClickedArray[index]  = ImGui::IsMouseDoubleClicked( button );
+            state._draggingArray[index]       = ImGui::IsMouseDragging( button );
+            state._clickedWithoutDrags[index] = EditorInputGUIInternal::wasClickedWithoutDrag( button );
+            const ImVec2 dragDelta            = ImGui::GetMouseDragDelta( button, 0.0f );
+            state._dragDeltas[index]          = float2{ dragDelta.x, dragDelta.y };
         }
         return state;
     }

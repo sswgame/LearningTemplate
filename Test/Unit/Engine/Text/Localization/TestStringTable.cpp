@@ -22,9 +22,9 @@ SW_TEST_CASE( StringTableTest, RuntimeLanguageSwitchingOnSameUIKeys )
 
     // UI 위젯이 참조하는 고정된 식별자 키들(표는 키 해시로 연다)
     using sw::LocalizationKeyIndex;
-    const uint64 arrKey[] = { LocalizationKeyIndex::computeHash( "UI_BTN_START" ), LocalizationKeyIndex::computeHash( "UI_BTN_INVENTORY" ), LocalizationKeyIndex::computeHash( "UI_BTN_SETTINGS" ),
+    const uint64 keys[] = { LocalizationKeyIndex::computeHash( "UI_BTN_START" ), LocalizationKeyIndex::computeHash( "UI_BTN_INVENTORY" ), LocalizationKeyIndex::computeHash( "UI_BTN_SETTINGS" ),
                               LocalizationKeyIndex::computeHash( "UI_BTN_QUIT" ),  LocalizationKeyIndex::computeHash( "MSG_QUEST_TITLE" ),  LocalizationKeyIndex::computeHash( "MSG_STATUS_EMOJI" ) };
-    const utf8* const       arrLanguage[][6] = {
+    const utf8* const       languages[][6] = {
         {    "게임 시작",     "인벤토리",     "환경 설정",     "게임 종료",         "용사의 귀환",     "공격력 +50 | 방어력 100% | 부스터 ON"},
         {   "Start Game",    "Inventory",      "Settings",     "Quit Game",       "Hero's Return",          "ATK +50 | DEF 100% | Booster ON"},
         {   "ゲーム開始", "インベントリ",      "環境設定",    "ゲーム終了",          "勇者の帰還", "攻撃力 +50 | 防御力 100% | ブースター ON"},
@@ -34,29 +34,29 @@ SW_TEST_CASE( StringTableTest, RuntimeLanguageSwitchingOnSameUIKeys )
     };
 
     const utf8* pFirstStart = nullptr;
-    for ( const auto& arrText : arrLanguage )
+    for ( const auto& texts : languages )
     {
-        for ( size_t keyIndex = 0; keyIndex < SW_COUNT_OF( arrKey ); ++keyIndex )
+        for ( size_t keyIndex = 0; keyIndex < SW_COUNT_OF( keys ); ++keyIndex )
         {
-            stringTable.setStringByHash( arrKey[keyIndex], arrText[keyIndex] );
+            stringTable.setStringByHash( keys[keyIndex], texts[keyIndex] );
         }
-        SW_EXPECT_EQUAL( SW_COUNT_OF( arrKey ), stringTable.size() );
-        for ( size_t keyIndex = 0; keyIndex < SW_COUNT_OF( arrKey ); ++keyIndex )
+        SW_EXPECT_EQUAL( SW_COUNT_OF( keys ), stringTable.size() );
+        for ( size_t keyIndex = 0; keyIndex < SW_COUNT_OF( keys ); ++keyIndex )
         {
-            const utf8* pFound = stringTable.findByHash( arrKey[keyIndex] );
+            const utf8* pFound = stringTable.findByHash( keys[keyIndex] );
             SW_REQUIRE_NOT_NULL( pFound );
-            SW_EXPECT_EQUAL( sw::string( arrText[keyIndex] ), sw::string( pFound ) );
+            SW_EXPECT_EQUAL( sw::string( texts[keyIndex] ), sw::string( pFound ) );
         }
         if ( pFirstStart == nullptr )
-            pFirstStart = stringTable.findByHash( arrKey[0] );
+            pFirstStart = stringTable.findByHash( keys[0] );
     }
 
     // 값을 바꿔도 앞서 받은 포인터는 그 글 그대로다 — 저장소는 추가만 한다.
     SW_REQUIRE_NOT_NULL( pFirstStart );
     SW_EXPECT_EQUAL( sw::string( "게임 시작" ), sw::string( pFirstStart ) );
     // 같은 글로 되돌리면 저장소의 같은 자리를 다시 쓴다(내용이 같으면 한 번만 둔다).
-    stringTable.setStringByHash( arrKey[0], "게임 시작" );
-    SW_EXPECT_TRUE( stringTable.findByHash( arrKey[0] ) == pFirstStart );
+    stringTable.setStringByHash( keys[0], "게임 시작" );
+    SW_EXPECT_TRUE( stringTable.findByHash( keys[0] ) == pFirstStart );
 
     SW_EXPECT_NULL( stringTable.findByHash( LocalizationKeyIndex::computeHash( "UI_BTN_MISSING" ) ) );
     stringTable.clear();

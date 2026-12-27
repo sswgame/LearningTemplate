@@ -36,7 +36,7 @@ namespace
         input._keyLow               = uploadNumber;
         input._uniqueID             = accountID * 1000 + uploadNumber;
         input._maxContentPerAccount = maxOwned;
-        input._listHiddenAuthor.push_back( ServiceSanctionType::Ban );
+        input._hiddenAuthors.push_back( ServiceSanctionType::Ban );
         return input;
     }
 
@@ -56,7 +56,7 @@ namespace
         return reply._contentKey;
     }
 
-    UserContentListReply listPage( MemoryServiceDatabase& database, AccountID accountID, string_view cursor = {}, int32 maxCount = 20 )
+    UserContentListReply pages( MemoryServiceDatabase& database, AccountID accountID, string_view cursor = {}, int32 maxCount = 20 )
     {
         UserContentListRequest request;
         request._type     = kType;
@@ -85,7 +85,7 @@ namespace
     {
         ServiceSanctionState state;
         SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-        state._arrUntil[ServiceSanctionType::Ban] = until;
+        state._untilArray[ServiceSanctionType::Ban] = until;
         ServiceTransaction transaction;
         ServiceSanctionStore::stageWrite( transaction, accountID, state );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -105,15 +105,15 @@ SW_TEST_CASE( UserContentStoreLogicTest, UploadedContentIsListedAndDownloaded )
     const string          contentKey = uploadContent( database, kAuthor, 1 );
     SW_REQUIRE_TRUE( contentKey.empty() == false );
 
-    const UserContentListReply seenByStranger = listPage( database, kStranger );
-    SW_REQUIRE_TRUE( seenByStranger._listContent.size() == 1 );
-    SW_EXPECT_EQUAL( contentKey, seenByStranger._listContent[0]._contentKey );
-    SW_EXPECT_EQUAL( string( "author" ), seenByStranger._listContent[0]._authorName );
-    SW_EXPECT_EQUAL( 64, seenByStranger._listContent[0]._byteCount );
-    SW_EXPECT_TRUE( seenByStranger._listContent[0]._created == kNow );
-    SW_EXPECT_TRUE( seenByStranger._listContent[0]._bMine == SW_FALSE );
+    const UserContentListReply seenByStranger = pages( database, kStranger );
+    SW_REQUIRE_TRUE( seenByStranger._contents.size() == 1 );
+    SW_EXPECT_EQUAL( contentKey, seenByStranger._contents[0]._contentKey );
+    SW_EXPECT_EQUAL( string( "author" ), seenByStranger._contents[0]._authorName );
+    SW_EXPECT_EQUAL( 64, seenByStranger._contents[0]._byteCount );
+    SW_EXPECT_TRUE( seenByStranger._contents[0]._created == kNow );
+    SW_EXPECT_TRUE( seenByStranger._contents[0]._bMine == SW_FALSE );
     SW_EXPECT_TRUE( seenByStranger._nextCursor.empty() );
-    SW_EXPECT_TRUE( listPage( database, kAuthor )._listContent[0]._bMine == SW_TRUE );
+    SW_EXPECT_TRUE( pages( database, kAuthor )._contents[0]._bMine == SW_TRUE );
 
     UserContentDownloadReply fetched;
     SW_EXPECT_TRUE( UserContentStoreLogic::download( database, contentKey, makeInput( kStranger, 0 ), fetched ) == UserContentResult::Ok );
@@ -161,15 +161,15 @@ SW_TEST_CASE( UserContentStoreLogicTest, ListPagesNewestFirst )
     const string          middle = uploadContent( database, kAuthor, 2, kNow + Duration::fromMilliseconds( 1000 ) );
     const string          newest = uploadContent( database, kAuthor, 3, kNow + Duration::fromMilliseconds( 2000 ) );
 
-    const UserContentListReply firstPage = listPage( database, kStranger, {}, 2 );
-    SW_REQUIRE_TRUE( firstPage._listContent.size() == 2 );
-    SW_EXPECT_EQUAL( newest, firstPage._listContent[0]._contentKey );
-    SW_EXPECT_EQUAL( middle, firstPage._listContent[1]._contentKey );
+    const UserContentListReply firstPage = pages( database, kStranger, {}, 2 );
+    SW_REQUIRE_TRUE( firstPage._contents.size() == 2 );
+    SW_EXPECT_EQUAL( newest, firstPage._contents[0]._contentKey );
+    SW_EXPECT_EQUAL( middle, firstPage._contents[1]._contentKey );
     SW_EXPECT_EQUAL( middle, firstPage._nextCursor );
 
-    const UserContentListReply secondPage = listPage( database, kStranger, firstPage._nextCursor, 2 );
-    SW_REQUIRE_TRUE( secondPage._listContent.size() == 1 );
-    SW_EXPECT_EQUAL( oldest, secondPage._listContent[0]._contentKey );
+    const UserContentListReply secondPage = pages( database, kStranger, firstPage._nextCursor, 2 );
+    SW_REQUIRE_TRUE( secondPage._contents.size() == 1 );
+    SW_EXPECT_EQUAL( oldest, secondPage._contents[0]._contentKey );
     SW_EXPECT_TRUE( secondPage._nextCursor.empty() );
 }
 
@@ -185,9 +185,9 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
     upperHex[upperHex.size() - 1] = 'A'; // 같은 수를 달리 적은 글이 다른 키로 읽히지 않는다
     string trailingSlash = contentKey;
     trailingSlash.append( "/" );
-    const string arrBroken[] = { "", "voxel_island", "../usercontent_item/x", "voxel island/0000018bcfe56800/0000000000000001", "VOXEL/0000018bcfe56800/0000000000000001",
+    const string brokenArray[] = { "", "voxel_island", "../usercontent_item/x", "voxel island/0000018bcfe56800/0000000000000001", "VOXEL/0000018bcfe56800/0000000000000001",
                                  "voxel_island/18bcfe56800/1", upperHex, trailingSlash, string( 200, 'a' ) };
-    for ( const string& broken : arrBroken )
+    for ( const string& broken : brokenArray )
     {
         UserContentDownloadReply fetched;
         SW_EXPECT_TRUE( UserContentStoreLogic::download( database, broken, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kInvalidRequest ) );
@@ -238,7 +238,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, OnlyTheAuthorDeletes )
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, contentKey ).hasError( OnlineError::kNotFound ) );
     UserContentDownloadReply fetched;
     SW_EXPECT_TRUE( UserContentStoreLogic::download( database, contentKey, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.empty() );
+    SW_EXPECT_TRUE( pages( database, kStranger )._contents.empty() );
 }
 
 /** @brief [UserContentStoreLogicTest] 신고는 신고 큐에 열린 신고 하나로 쌓인다(종류 usercontent · 대상은 올린 계정 · 문맥 줄에 콘텐츠 키). 자기 것 · 없는 것 · 코드가 아닌 사유는 쌓이지 않는다 */
@@ -252,18 +252,18 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportOpensOneQueueEntry )
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
 
     SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
-    vector<ServiceReport> listReport;
+    vector<ServiceReport> reports;
     string                nextCursor;
-    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( listReport.size() == 1 );
-    SW_EXPECT_EQUAL( string( ServiceReportConstant::kUserContentCategory ), listReport[0]._category );
-    SW_EXPECT_EQUAL( string( kType ), listReport[0]._context );
-    SW_EXPECT_EQUAL( string( "inappropriate" ), listReport[0]._reason );
-    SW_EXPECT_EQUAL( kStranger, listReport[0]._reporterID );
-    SW_EXPECT_EQUAL( kAuthor, listReport[0]._targetID );
-    SW_REQUIRE_TRUE( listReport[0]._listLine.size() == 1 );
-    SW_EXPECT_EQUAL( contentKey, listReport[0]._listLine[0]._text );
-    SW_EXPECT_EQUAL( kAuthor, listReport[0]._listLine[0]._senderID );
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, reports, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( reports.size() == 1 );
+    SW_EXPECT_EQUAL( string( ServiceReportConstant::kUserContentCategory ), reports[0]._category );
+    SW_EXPECT_EQUAL( string( kType ), reports[0]._context );
+    SW_EXPECT_EQUAL( string( "inappropriate" ), reports[0]._reason );
+    SW_EXPECT_EQUAL( kStranger, reports[0]._reporterID );
+    SW_EXPECT_EQUAL( kAuthor, reports[0]._targetID );
+    SW_REQUIRE_TRUE( reports[0]._lines.size() == 1 );
+    SW_EXPECT_EQUAL( contentKey, reports[0]._lines[0]._text );
+    SW_EXPECT_EQUAL( kAuthor, reports[0]._lines[0]._senderID );
 }
 
 /** @brief [UserContentStoreLogicTest] 같은 계정이 같은 콘텐츠를 다시 신고하면(콘텐츠가 내려간 뒤에도) Ok 이고 신고가 늘지 않는다. 다른 계정의 신고는 따로 쌓인다 */
@@ -312,8 +312,8 @@ SW_TEST_CASE( UserContentStoreLogicTest, BannedAuthorsContentIsHiddenNotDeleted 
     const string          hiddenKey = uploadContent( database, kAuthor, 1, kNow + Duration::fromMilliseconds( 1000 ) );
     banAccount( database, kAuthor, ServiceSanctionState::kPermanent );
 
-    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.empty() );
-    SW_EXPECT_TRUE( listPage( database, kAuthor )._listContent.size() == 1 );
+    SW_EXPECT_TRUE( pages( database, kStranger )._contents.empty() );
+    SW_EXPECT_TRUE( pages( database, kAuthor )._contents.size() == 1 );
     UserContentDownloadReply fetched;
     SW_EXPECT_TRUE( UserContentStoreLogic::download( database, hiddenKey, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( fetched._bytes.empty() );
@@ -323,12 +323,12 @@ SW_TEST_CASE( UserContentStoreLogicTest, BannedAuthorsContentIsHiddenNotDeleted 
 
     // 가장 최근 쪽이 통째로 숨긴 것이면 다음 쪽에서 보이는 것을 찾는다
     const string visibleKey = uploadContent( database, kStranger, 1, kNow );
-    const UserContentListReply skipped = listPage( database, 44, {}, 1 );
-    SW_REQUIRE_TRUE( skipped._listContent.size() == 1 );
-    SW_EXPECT_EQUAL( visibleKey, skipped._listContent[0]._contentKey );
+    const UserContentListReply skipped = pages( database, 44, {}, 1 );
+    SW_REQUIRE_TRUE( skipped._contents.size() == 1 );
+    SW_EXPECT_EQUAL( visibleKey, skipped._contents[0]._contentKey );
 
     banAccount( database, kAuthor, UnixMilliseconds{} );
-    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.size() == 2 );
+    SW_EXPECT_TRUE( pages( database, kStranger )._contents.size() == 2 );
     SW_EXPECT_TRUE( UserContentStoreLogic::download( database, hiddenKey, makeInput( kStranger, 0 ), fetched ) == UserContentResult::Ok );
 }
 
@@ -395,9 +395,9 @@ SW_TEST_CASE( UserContentStoreLogicTest, DeleteAccountRemovesOnlyItsRows )
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kAuthor, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
-    const UserContentListReply remaining = listPage( database, kAuthor );
-    SW_REQUIRE_TRUE( remaining._listContent.size() == 1 );
-    SW_EXPECT_EQUAL( kept, remaining._listContent[0]._contentKey );
+    const UserContentListReply remaining = pages( database, kAuthor );
+    SW_REQUIRE_TRUE( remaining._contents.size() == 1 );
+    SW_EXPECT_EQUAL( kept, remaining._contents[0]._contentKey );
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kAuthor, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
 }

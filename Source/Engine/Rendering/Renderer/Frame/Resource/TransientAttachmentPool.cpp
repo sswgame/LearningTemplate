@@ -12,10 +12,10 @@
 namespace sw
 {
     TransientAttachmentPool::TransientAttachmentPool()
-        : _mapAttachment{}
-        , _mapForward{}
+        : _attachmentMap{}
+        , _forwardMap{}
         , _clearedMutex{}
-        , _listClearedThisFrame{}
+        , _clearedThisFrames{}
         , _width{ 0 }
         , _height{ 0 }
         , _outputWidth{ 0 }
@@ -27,8 +27,8 @@ namespace sw
 
     void TransientAttachmentPool::setSharedPool( SharedTransientTexturePool* pSharedPool )
     {
-        SW_ASSERT( _mapAttachment.empty() || _pSharedPool == pSharedPool );
-        if ( _mapAttachment.empty() )
+        SW_ASSERT( _attachmentMap.empty() || _pSharedPool == pSharedPool );
+        if ( _attachmentMap.empty() )
             _pSharedPool = pSharedPool;
     }
 
@@ -53,7 +53,7 @@ namespace sw
     bool TransientAttachmentPool::allocatePlaced( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                                   uint32 resolutionDivisor, uint64 heapBytes, uint64 offsetBytes )
     {
-        if ( pDevice == nullptr || _mapAttachment.find( name ) != _mapAttachment.end() )
+        if ( pDevice == nullptr || _attachmentMap.find( name ) != _attachmentMap.end() )
             return false;
         IRHIDevice& device = *pDevice;
         if ( _heap == nullptr )
@@ -72,7 +72,7 @@ namespace sw
         attachment._bPlaced    = 1;
         attachment._bViewSized = 1;
         attachment._space      = space;
-        _mapAttachment.emplace( name, attachment );
+        _attachmentMap.emplace( name, attachment );
         SW_PROFILE_COUNT( "RT.Frame.transientPlacements", 1 ); // 힙에 겹쳐 놓은 첨부 — 서술이 다른 첨부와 바이트를 나눈다
         return true;
     }
@@ -108,8 +108,8 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return nullptr;
-        const auto existing = _mapAttachment.find( name );
-        if ( existing != _mapAttachment.end() )
+        const auto existing = _attachmentMap.find( name );
+        if ( existing != _attachmentMap.end() )
             return &existing->second;
 
         const RHITextureDesc desc = makeTextureDesc( format, bDepth, ops, width, height, bUnorderedAccess );
@@ -127,7 +127,7 @@ namespace sw
             const RHITextureSlot& sharedSlot = _pSharedPool->get( sharedIndex );
             Attachment            attachment{ sharedSlot._texture, sharedSlot._srv, sharedSlot._uav, desc._width, desc._height, format, ops };
             attachment._sharedIndex = sharedIndex;
-            return &_mapAttachment.emplace( name, attachment ).first->second;
+            return &_attachmentMap.emplace( name, attachment ).first->second;
         }
         const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
@@ -140,7 +140,7 @@ namespace sw
         const RHITextureSRVIndex      srv = desc._bIsShaderResource != SW_FALSE ? pDevice->registerBindlessTexture( handle ) : kInvalidDescriptorIndex;
         const RHIUnorderedAccessIndex uav = bUnorderedAccess ? pDevice->registerBindlessTextureUAV( handle ) : kInvalidDescriptorIndex;
         SW_PROFILE_COUNT( "RT.Frame.transientAllocations", 1 ); // 새 첨부를 만들었다 — 풀이 재사용하지 못한 횟수
-        return &_mapAttachment.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } ).first->second;
+        return &_attachmentMap.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } ).first->second;
     }
 
     bool TransientAttachmentPool::allocateMemoryless( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
@@ -148,7 +148,7 @@ namespace sw
     {
         if ( pDevice == nullptr )
             return false;
-        if ( _mapAttachment.find( name ) != _mapAttachment.end() )
+        if ( _attachmentMap.find( name ) != _attachmentMap.end() )
             return true;
         IRHIDevice&    device         = *pDevice;
         RHITextureDesc desc           = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
@@ -167,7 +167,7 @@ namespace sw
         attachment._bViewSized  = 1;
         attachment._bMemoryless = 1;
         attachment._space       = space;
-        _mapAttachment.emplace( name, attachment );
+        _attachmentMap.emplace( name, attachment );
         // 메모리 없는 첨부가 아낀 바이트(같은 서술의 보통 텍스처 크기) — 타일 GPU 의 대역폭 · 메모리 절감 지표다
         RHITextureDesc committed     = desc;
         committed._bIsShaderResource = ops._sampleCount == 1 ? SW_TRUE : SW_FALSE;
@@ -178,69 +178,69 @@ namespace sw
 
     bool TransientAttachmentPool::allocateAlias( const hashed_string& name, const hashed_string& owner, const RHIAttachmentOps& ops )
     {
-        if ( _mapAttachment.find( name ) != _mapAttachment.end() )
+        if ( _attachmentMap.find( name ) != _attachmentMap.end() )
             return true;
-        const auto ownerIt = _mapAttachment.find( owner );
-        if ( ownerIt == _mapAttachment.end() || ownerIt->second._aliasOwner.empty() == false )
+        const auto ownerIt = _attachmentMap.find( owner );
+        if ( ownerIt == _attachmentMap.end() || ownerIt->second._aliasOwner.empty() == false )
             return false;
         Attachment alias  = ownerIt->second;
         alias._ops        = ops;
         alias._idleFrames = 0;
         alias._aliasOwner = owner;
-        _mapAttachment.emplace( name, alias );
+        _attachmentMap.emplace( name, alias );
         return true;
     }
 
     bool TransientAttachmentPool::releaseIfIdle( IRHIDevice* pDevice, const hashed_string& name, bool bUsedThisFrame )
     {
-        const auto it         = _mapAttachment.find( name );
-        const bool bNeverIdle = it == _mapAttachment.end() || it->second._ops.usesPreviousFrameContent();
+        const auto it         = _attachmentMap.find( name );
+        const bool bNeverIdle = it == _attachmentMap.end() || it->second._ops.usesPreviousFrameContent();
         if ( bNeverIdle || advanceIdleFrames( it->second._idleFrames, bUsedThisFrame ) == false )
             return false;
         // 별칭은 텍스처를 빌렸을 뿐이다 — 이름만 지운다. 주인은 빌린 별칭이 남아 있으면 놓지 않는다(별칭이 아직 그 텍스처를 쓴다).
         if ( it->second._aliasOwner.empty() == false )
         {
-            _mapAttachment.erase( it );
+            _attachmentMap.erase( it );
             return true;
         }
-        for ( const auto& [otherName, other] : _mapAttachment )
+        for ( const auto& [otherName, other] : _attachmentMap )
         {
             if ( other._aliasOwner == name )
                 return false;
         }
         // 앞 프레임들이 아직 GPU 에서 이 타깃을 읽을 수 있다 — 백엔드의 해제 큐가 그 프레임들이 끝난 뒤에 지운다(release 와 같은 길).
         releaseAttachment( pDevice, it->second );
-        _mapAttachment.erase( it );
+        _attachmentMap.erase( it );
         return true;
     }
 
     const TransientAttachmentPool::Attachment& TransientAttachmentPool::find( const hashed_string& name ) const
     {
         static const Attachment kEmpty{};
-        const auto              it = _mapAttachment.find( resolveName( name ) );
-        return it != _mapAttachment.end() ? it->second : kEmpty;
+        const auto              it = _attachmentMap.find( resolveName( name ) );
+        return it != _attachmentMap.end() ? it->second : kEmpty;
     }
 
     RHITextureHandle TransientAttachmentPool::findTexture( const hashed_string& name ) const
     {
-        const auto it = _mapAttachment.find( resolveName( name ) );
-        return it != _mapAttachment.end() ? it->second._texture : nullptr;
+        const auto it = _attachmentMap.find( resolveName( name ) );
+        return it != _attachmentMap.end() ? it->second._texture : nullptr;
     }
 
     const TransientAttachmentPool::Attachment* TransientAttachmentPool::findOwn( const hashed_string& name ) const
     {
-        const auto it = _mapAttachment.find( name );
-        return it != _mapAttachment.end() ? &it->second : nullptr;
+        const auto it = _attachmentMap.find( name );
+        return it != _attachmentMap.end() ? &it->second : nullptr;
     }
 
     hashed_string TransientAttachmentPool::resolveName( const hashed_string& name ) const
     {
         // 고리는 로드 검증이 막는다(출력은 그 패스만 쓰고 원본은 그 패스의 입력이다). 그래도 끝없이 돌지 않게 원본 수만큼만 따라간다.
         hashed_string resolved = name;
-        for ( size_t step = 0; step < _mapForward.size(); ++step )
+        for ( size_t step = 0; step < _forwardMap.size(); ++step )
         {
-            const auto it = _mapForward.find( resolved );
-            if ( it == _mapForward.end() )
+            const auto it = _forwardMap.find( resolved );
+            if ( it == _forwardMap.end() )
                 break;
             resolved = it->second;
         }
@@ -249,24 +249,24 @@ namespace sw
 
     bool TransientAttachmentPool::forward( const hashed_string& name, const hashed_string& source )
     {
-        const auto it = _mapForward.find( name );
-        if ( it != _mapForward.end() )
+        const auto it = _forwardMap.find( name );
+        if ( it != _forwardMap.end() )
         {
             if ( it->second == source )
                 return false;
             it->second = source;
             return true;
         }
-        _mapForward.emplace( name, source );
+        _forwardMap.emplace( name, source );
         return true;
     }
 
     bool TransientAttachmentPool::stopForward( const hashed_string& name )
     {
-        const auto it = _mapForward.find( name );
-        if ( it == _mapForward.end() )
+        const auto it = _forwardMap.find( name );
+        if ( it == _forwardMap.end() )
             return false;
-        _mapForward.erase( it );
+        _forwardMap.erase( it );
         return true;
     }
 
@@ -274,7 +274,7 @@ namespace sw
     {
         if ( pDevice != nullptr )
         {
-            for ( auto& [name, attachment] : _mapAttachment )
+            for ( auto& [name, attachment] : _attachmentMap )
             {
                 releaseAttachment( pDevice, attachment );
                 attachment._sharedIndex = constant::invalid_index::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
@@ -311,13 +311,13 @@ namespace sw
     void TransientAttachmentPool::clear()
     {
         // 디바이스 없이 잊는 길이다 — 빌린 텍스처도 풀에서 잊어야 다음 디바이스에서 옛 핸들을 빌려 주지 않는다.
-        for ( const auto& [name, attachment] : _mapAttachment )
+        for ( const auto& [name, attachment] : _attachmentMap )
         {
             if ( attachment._aliasOwner.empty() && attachment._sharedIndex != constant::invalid_index::kUint32 )
                 _pSharedPool->release( nullptr, attachment._sharedIndex, this );
         }
-        _mapAttachment.clear();
-        _mapForward.clear();
+        _attachmentMap.clear();
+        _forwardMap.clear();
         _width        = 0;
         _height       = 0;
         _outputWidth  = 0;
@@ -328,12 +328,12 @@ namespace sw
     bool TransientAttachmentPool::markCleared( const hashed_string& key )
     {
         ScopedLock<mutex> lock{ _clearedMutex };
-        return VectorUtil::addUnique( _listClearedThisFrame, key );
+        return VectorUtil::addUnique( _clearedThisFrames, key );
     }
 
     void TransientAttachmentPool::resetCleared()
     {
         ScopedLock<mutex> lock{ _clearedMutex };
-        _listClearedThisFrame.clear();
+        _clearedThisFrames.clear();
     }
 } // namespace sw

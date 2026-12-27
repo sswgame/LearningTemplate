@@ -45,9 +45,9 @@ namespace
     /** @brief 실행 수를 스레드 슬롯(`getCurrentThreadScratchSlot`)마다 센다. */
     struct ExecutionCounter
     {
-        atomic<uint32> _arrCount[kMaxSlotCount]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
+        atomic<uint32> _counts[kMaxSlotCount]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
-        void record( TaskSubsystem& manager ) { _arrCount[manager.getCurrentThreadScratchSlot()].fetch_add( 1, std::memory_order_relaxed ); }
+        void record( TaskSubsystem& manager ) { _counts[manager.getCurrentThreadScratchSlot()].fetch_add( 1, std::memory_order_relaxed ); }
     };
 
     struct TaskSubsystemBenchInternal
@@ -66,21 +66,21 @@ namespace
         {
             ExecutionCounter*  pCounter = &counter;
             TaskSubsystem*     pManager = &manager;
-            vector<TaskHandle> listLink;
-            listLink.reserve( kChainLength );
+            vector<TaskHandle> links;
+            links.reserve( kChainLength );
             for ( uint32 index = 0; index < kChainLength; ++index )
             {
-                listLink.push_back( manager.emplaceTask( "BenchChain", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
+                links.push_back( manager.emplaceTask( "BenchChain", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
                 { pCounter->record( *pManager ); } ) ) );
                 if ( index > 0 )
-                    SW_EXPECT_TRUE( listLink[index - 1].runBefore( listLink.back() ) );
+                    SW_EXPECT_TRUE( links[index - 1].runBefore( links.back() ) );
             }
             for ( uint32 index = 1; index < kChainLength; ++index )
             {
-                listLink[index].submit();
+                links[index].submit();
             }
             const Stopwatch watch;
-            listLink[0].submit();
+            links[0].submit();
             manager.waitAll( "TaskSubsystemBenchTest" );
             return watch.getElapsed().toNanoseconds();
         }
@@ -151,29 +151,29 @@ namespace
     {
         SW_REQUIRE_TRUE( manager.getScratchSlotCount() <= kMaxSlotCount );
         ExecutionCounter counter{};
-        vector<int64>    listNanosPerTask;
+        vector<int64>    nanosPerTasks;
         for ( uint32 repeat = 0; repeat < kRepeatCount; ++repeat )
         {
-            listNanosPerTask.push_back( pMeasure( manager, counter ) / static_cast<int64>( taskCountPerRun ) );
+            nanosPerTasks.push_back( pMeasure( manager, counter ) / static_cast<int64>( taskCountPerRun ) );
         }
-        VectorUtil::sort( listNanosPerTask );
+        VectorUtil::sort( nanosPerTasks );
 
         const uint32 workerCount = manager.getWorkerCount();
         uint32       minCount    = 0xFFFFFFFFu;
         uint32       maxCount    = 0;
         for ( uint32 slot = 0; slot < workerCount; ++slot )
         {
-            const uint32 count = counter._arrCount[slot].load( std::memory_order_relaxed );
+            const uint32 count = counter._counts[slot].load( std::memory_order_relaxed );
             minCount           = MathUtil::min( minCount, count );
             maxCount           = MathUtil::max( maxCount, count );
         }
         uint32 helperCount = 0;
         for ( uint32 slot = workerCount; slot < kMaxSlotCount; ++slot )
         {
-            helperCount += counter._arrCount[slot].load( std::memory_order_relaxed );
+            helperCount += counter._counts[slot].load( std::memory_order_relaxed );
         }
         SW_LOG_INFO_ID( "TaskSubsystemBenchTest.Shape", "%#: %# workers, %# ns per task (median, min %#, max %#), per-worker runs min %# max %#, helper runs %#", pShapeName, workerCount,
-                        listNanosPerTask[kRepeatCount / 2], listNanosPerTask.front(), listNanosPerTask.back(), minCount, maxCount, helperCount );
+                        nanosPerTasks[kRepeatCount / 2], nanosPerTasks.front(), nanosPerTasks.back(), minCount, maxCount, helperCount );
     }
 } // namespace
 

@@ -51,23 +51,23 @@ namespace sw::editor
             float3  _normal{};
             float2  _uv{};
             float4  _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-            uint16  _arrJoint[kInfluenceCount]{ 0, 0, 0, 0 };
-            float32 _arrWeight[kInfluenceCount]{ 1.0f, 0.0f, 0.0f, 0.0f };
+            uint16  _jointArray[kInfluenceCount]{ 0, 0, 0, 0 };
+            float32 _weights[kInfluenceCount]{ 1.0f, 0.0f, 0.0f, 0.0f };
             bool    _bHasNormal{ false };
         };
 
         /** @brief 여러 프리미티브를 합친 인덱스 메시입니다. 모프 타깃은 이름이 같은 것끼리 합치고, 타깃마다 정점별 차이를 보관합니다(없는 정점은 0). */
         struct ImportMesh
         {
-            vector<ImportVertex>   _listVertex;
-            vector<uint32>         _listIndex;
-            vector<hashed_string>  _listMorphName;
-            vector<vector<float3>> _listMorphPosition; ///< [타깃][정점] 위치 차이(엔진 공간)
-            vector<vector<float3>> _listMorphNormal;   ///< [타깃][정점] 노멀 차이(엔진 공간)
+            vector<ImportVertex>   _vertexList;
+            vector<uint32>         _indexList;
+            vector<hashed_string>  _morphNames;
+            vector<vector<float3>> _morphPositions; ///< [타깃][정점] 위치 차이(엔진 공간)
+            vector<vector<float3>> _morphNormals;   ///< [타깃][정점] 노멀 차이(엔진 공간)
             /** @brief 삼각형마다 그 프리미티브의 머티리얼입니다. 머티리얼 구간을 나눌 때 씁니다. */
-            vector<const cgltf_material*> _listTriangleMaterial;
+            vector<const cgltf_material*> _triangleMaterials;
             /** @brief 삼각형마다 그 프리미티브의 glTF 메시입니다. VRM 1인칭 가시성(메시마다 정해진다)으로 구간을 나눌 때 씁니다. */
-            vector<const cgltf_mesh*> _listTriangleSourceMesh;
+            vector<const cgltf_mesh*> _triangleSourceMeshes;
             uint32                    _skippedPrimitiveCount{ 0 };
             string                    _baseColorTextureURI;
             /** @brief 머티리얼의 baseColorFactor 를 정점 색에 곱할지 정합니다. VRM 은 머티리얼이 색을 가지고 있으므로 끕니다. 두 번 곱하지 않기 위해서입니다. */
@@ -76,13 +76,13 @@ namespace sw::editor
 
         /**
          * @brief 스킨드 프리미티브를 읽을 때 쓰는 본 매핑입니다.
-         * @details `_listJointToBone` 은 스킨의 관절 순서를 (정렬된) 스켈레톤의 본 순서로 바꿉니다. 스킨이 없는 프리미티브를 스킨드 메시에 합칠 때는
+         * @details `_jointToBone` 은 스킨의 관절 순서를 (정렬된) 스켈레톤의 본 순서로 바꿉니다. 스킨이 없는 프리미티브를 스킨드 메시에 합칠 때는
          *          모든 정점을 `_rigidBone` 에 가중치 1 로 묶습니다.
          */
         struct SkinBinding
         {
             const cgltf_skin* _pSkin{ nullptr };
-            vector<int32>     _listJointToBone;
+            vector<int32>     _jointToBone;
             uint16            _rigidBone{ 0 };
         };
 
@@ -115,11 +115,11 @@ namespace sw::editor
          */
         [[nodiscard]] static bool areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath );
         /**
-         * @brief 원본 바이트 @p listByte 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
+         * @brief 원본 바이트 @p byteList 가 가리키는 바깥 파일(버퍼 · 이미지)의 내용을 @p hash 에 섞습니다.
          * @details 텍스처 원본 폴더(`Content/<x>/raw/textures/`)의 이미지는 섞지 않는다 — 결과는 그 텍스처의 경로만 적고 내용은 텍스처 임포트가 따라간다. 채널을 다시 묶는 이미지(`ModelImportMaterial::isPackedImage`)는 섞는다. 없는 파일은 임포트가 오류로 알린다.
-         * @param outListInput 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
+         * @param outInputs 섞은 바깥 파일의 자리를 더합니다(입력 기록 — `IAssetSourceImporter::computeSourceHash`).
          */
-        [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, uint64 hash, vector<AbsolutePath>& outListInput );
+        [[nodiscard]] static uint64 mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& byteList, uint64 hash, vector<AbsolutePath>& outInputs );
 
         /** @brief 메시의 @p targetIndex 번째 모프 타깃 이름을 만듭니다. `extras.targetNames` 를 쓰고(cgltf 는 `target_names` 로 읽는다), 없으면 "target<번호>" 입니다. */
         static hashed_string makeMorphTargetName( const cgltf_mesh* pMesh, cgltf_size targetIndex );
@@ -140,7 +140,7 @@ namespace sw::editor
          * @brief 행렬을 엔진 공간으로 바꿉니다. S · M · S (S = diag(-1, 1, 1, 1)) 이므로 0 행과 0 열을 뒤집습니다(대각 [0][0] 은 그대로).
          * @details glTF 의 열 우선 배열을 행 우선으로 읽으면 전치가 되어 행 벡터 규약 행렬이 된다. 엔진의 `float4x4` 와 같은 뜻이다.
          */
-        static float4x4 convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[kMatrixFloatCount] );
+        static float4x4 convertMatrixToEngineSpace( const float32 ( &columnMajorArray )[kMatrixFloatCount] );
 
         /** @brief 본 변환을 glTF 공간에서 엔진 공간으로 바꿉니다. */
         static BoneTransform convertTransformToEngineSpace( const BoneTransform& value );
@@ -152,7 +152,7 @@ namespace sw::editor
          * @brief 접근자 하나를 통째로 float 배열로 읽습니다(`cgltf_accessor_unpack_floats` — 희소 · 정규화 정수 포함). 원소마다 @p componentCount 칸입니다.
          * @details 접근자가 없거나, 원소의 성분 수가 다르거나, 다 읽지 못하면 오류를 남기고 false 입니다. 원소 하나씩 읽다 실패한 성분을 0 으로 남기던 읽기를 대신한다.
          */
-        [[nodiscard]] static bool unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outListValue );
+        [[nodiscard]] static bool unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outValues );
 
         /** @brief glTF 객체(노드 · 메시 · 머티리얼 · 이미지)의 이름입니다. @p pName 이 없거나 비면 "<@p prefix><@p index>" 입니다. */
         static string makeNameOrNumbered( const utf8* pName, string_view prefix, uint64 index );
@@ -168,10 +168,10 @@ namespace sw::editor
         static AbsolutePath makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension );
 
         /**
-         * @brief 이미 쓴 이름(@p inoutUniqueUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
+         * @brief 이미 쓴 이름(@p inoutUsedStemSet)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").
          * @details 번호를 바탕 이름의 쓰인 수로 매기면 원본에 이미 있는 `a_1` 과 두 번째 `a` 가 같은 `a_1` 이 된다(a, a, a_1). 지어 낸 이름까지 집합으로 본다(`EditorNaming::makeNumbered` 와 같은 꼴).
          */
-        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUniqueUsedStem );
+        static string makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStemSet );
 
         /** @brief 머티리얼 XML 에 쓰는 수입니다(소수 여섯 자리까지). 음의 0 은 0 으로 쓴다(부호를 뒤집은 0 이 "-0" 으로 남지 않게 — -0 + 0 = +0). */
         static string formatMaterialNumber( float32 value );

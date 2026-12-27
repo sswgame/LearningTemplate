@@ -35,26 +35,26 @@ namespace sw
         {
             static constexpr uint32 kDefaultTreeLimit = 200;
 
-            static DevCommandResult runTree( const SceneIterationKey& key, const vector<string>& listArgument )
+            static DevCommandResult runTree( const SceneIterationKey& key, const vector<string>& arguments )
             {
                 string     reply;
                 uint64     limit      = kDefaultTreeLimit;
-                const bool bLimitRead = listArgument.empty() || StringUtil::parseUint64( listArgument[0], limit );
+                const bool bLimitRead = arguments.empty() || StringUtil::parseUint64( arguments[0], limit );
                 if ( bLimitRead == false )
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::noActiveScene();
-                vector<GameObject*> listObject;
-                pManager->getAllGameObjects( key, listObject );
-                VectorUtil::sort( listObject, []( const GameObject* pLeft, const GameObject* pRight )
+                vector<GameObject*> objects;
+                pManager->getAllGameObjects( key, objects );
+                VectorUtil::sort( objects, []( const GameObject* pLeft, const GameObject* pRight )
                 {
                     return pLeft->getObjectID() < pRight->getObjectID();
                 } );
                 // 줄 형식은 읽는 쪽(에디터 원격 검사기)과 함께 `SceneTreeRow` 하나가 정한다.
-                SceneTreeRow::appendHead( reply, listObject.size() );
+                SceneTreeRow::appendHead( reply, objects.size() );
                 uint64 written = 0;
-                for ( const GameObject* pObject : listObject )
+                for ( const GameObject* pObject : objects )
                 {
                     if ( written++ >= limit )
                     {
@@ -79,14 +79,14 @@ namespace sw
                 return DevCommandReply::ok( reply );
             }
 
-            static DevCommandResult runObjectDump( const vector<string>& listArgument )
+            static DevCommandResult runObjectDump( const vector<string>& arguments )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 const GameObject* const pObject = *found;
                 DevCommandReply         reply   = DevCommandReply::ok();
-                reply.appendFormat( "object %# id=%#%#", listArgument[0], pObject->getObjectID(), pObject->isActiveSelf() ? " active=1\n" : " active=0\n" );
+                reply.appendFormat( "object %# id=%#%#", arguments[0], pObject->getObjectID(), pObject->isActiveSelf() ? " active=1\n" : " active=0\n" );
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
                 pObject->forEachComponent( [&reply, &context]( Component* pComponent )
                 {
@@ -116,12 +116,12 @@ namespace sw
              * @param bLocal 참이면 인자는 부모 기준 자리다(부모가 없으면 월드).
              * @param teleport 있으면 그 종류로 순간이동한다(경로를 쓸지 않는다). 없으면 이어진 움직임이라 지난 자리를 든 것(끌린 자국 · 궤적 · 화면 속도)이 두 자리 사이를 잇는다.
              */
-            static DevCommandResult placeObject( const vector<string>& listArgument, const bool bLocal, const optional<TeleportType>& teleport, const utf8* pVerb )
+            static DevCommandResult placeObject( const vector<string>& arguments, const bool bLocal, const optional<TeleportType>& teleport, const utf8* pVerb )
             {
                 float3 position{};
-                if ( DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, position ) == false )
+                if ( DevCommandRegistrySubsystem::readFloat3Argument( arguments, 1, position ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
+                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( arguments[0] );
                 if ( scene.has_value() == false )
                     return DevCommandFailure::make( scene.error() );
                 SceneComponent* const pScene  = *scene;
@@ -132,98 +132,98 @@ namespace sw
                     pScene->setLocalPosition( position );
                 else
                     pScene->setWorldPosition( position );
-                return DevCommandReply::okFormat( "%# %#", pVerb, listArgument[0] );
+                return DevCommandReply::okFormat( "%# %#", pVerb, arguments[0] );
             }
 
             /** @brief `teleport` — 월드 자리로 순간이동합니다. 속도는 잇는다(`TeleportType::TeleportPhysics`). */
-            static DevCommandResult runTeleport( const vector<string>& listArgument )
+            static DevCommandResult runTeleport( const vector<string>& arguments )
             {
-                return placeObject( listArgument, false, TeleportType::TeleportPhysics, "teleported" );
+                return placeObject( arguments, false, TeleportType::TeleportPhysics, "teleported" );
             }
 
             /** @brief `move` — 월드 자리로 이어진 움직임으로 옮깁니다(시나리오가 이어진 카메라 움직임을 만든다). */
-            static DevCommandResult runMove( const vector<string>& listArgument )
+            static DevCommandResult runMove( const vector<string>& arguments )
             {
-                return placeObject( listArgument, false, nullopt, "moved" );
+                return placeObject( arguments, false, nullopt, "moved" );
             }
 
             /**
              * @brief `object.place` — 로컬 자리에 "그 자리에 멈춰 놓기" 입니다(언리얼 `SetActorLocation( …, ETeleportType::ResetPhysics )` · 고도 `teleport`).
              *        옮기기 전 운동(내려앉던 캐릭터 · 떨어지던 강체의 속도)을 잇지 않는다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계).
              */
-            static DevCommandResult runObjectPlace( const vector<string>& listArgument )
+            static DevCommandResult runObjectPlace( const vector<string>& arguments )
             {
-                return placeObject( listArgument, true, TeleportType::ResetPhysics, "placed" );
+                return placeObject( arguments, true, TeleportType::ResetPhysics, "placed" );
             }
 
             /** @brief `object.move` — 로컬 자리로 이어진 움직임으로 옮깁니다. */
-            static DevCommandResult runObjectMove( const vector<string>& listArgument )
+            static DevCommandResult runObjectMove( const vector<string>& arguments )
             {
-                return placeObject( listArgument, true, nullopt, "moved" );
+                return placeObject( arguments, true, nullopt, "moved" );
             }
 
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 요 @p 도만큼 한 프레임에 돌립니다(시나리오가 빠른 회전 뒤 스프링 머리카락 · 망토를 본다). */
-            static DevCommandResult runObjectTurn( const vector<string>& listArgument )
+            static DevCommandResult runObjectTurn( const vector<string>& arguments )
             {
                 float32 degrees = 0.0f;
-                if ( StringUtil::parseFloat( listArgument[1], degrees ) == false )
+                if ( StringUtil::parseFloat( arguments[1], degrees ) == false )
                     return DevCommandFailure::invalidArguments();
                 if ( degrees == 0.0f )
                     return DevCommandFailure::make( "the angle is relative to the current yaw - 0 turns nothing" ); // 절대 요로 알고 적은 `object.turn X 0` 이 조용히 지나갔다
-                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
+                const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( arguments[0] );
                 if ( scene.has_value() == false )
                     return DevCommandFailure::make( scene.error() );
                 SceneComponent* const pScene   = *scene;
                 float3                rotation = pScene->getLocalRotation();
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
-                return DevCommandReply::okFormat( "turned %#", listArgument[0] );
+                return DevCommandReply::okFormat( "turned %#", arguments[0] );
             }
 
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
-            static DevCommandResult runObjectActive( const vector<string>& listArgument )
+            static DevCommandResult runObjectActive( const vector<string>& arguments )
             {
                 bool bActive = false;
-                if ( StringUtil::tryParseBool( listArgument[1], bActive ) == false )
+                if ( StringUtil::tryParseBool( arguments[1], bActive ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 ( *found )->setActive( bActive );
-                return DevCommandReply::okFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
+                return DevCommandReply::okFormat( "%#%#", bActive ? "activated " : "deactivated ", arguments[0] );
             }
 
             /**
              * @brief `object.damage` — 이름 붙은 파괴 오브젝트에 메시 공간의 반경 피해 사건 하나를 줍니다.
              * @details 클라이언트에서도 적용된다(서버가 보낸 사건과 같은 길, 권한을 묻지 않는다) — 시나리오가 한쪽 구조만 어긋나게 해 해시 복구를 본다.
              */
-            static DevCommandResult runObjectDamage( const vector<string>& listArgument )
+            static DevCommandResult runObjectDamage( const vector<string>& arguments )
             {
                 DestructionDamageEvent damage;
                 damage._type         = DestructionDamageType::Radial;
-                const bool bRead     = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, damage._position ) && StringUtil::parseFloat( listArgument[4], damage._strain ) && StringUtil::parseFloat( listArgument[5], damage._radius );
+                const bool bRead     = DevCommandRegistrySubsystem::readFloat3Argument( arguments, 1, damage._position ) && StringUtil::parseFloat( arguments[4], damage._strain ) && StringUtil::parseFloat( arguments[5], damage._radius );
                 const bool bPositive = damage.isFinite() && damage._strain > 0.0f && damage._radius > 0.0f;
                 if ( bRead == false || bPositive == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<FractureBaseComponent*> found = AutomationTarget::findComponentInActiveScene<FractureBaseComponent>( listArgument[0] );
+                const expected<FractureBaseComponent*> found = AutomationTarget::findComponentInActiveScene<FractureBaseComponent>( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 ( *found )->applyDamage( damage );
-                SW_LOG_INFO_ID( "SceneInspect.ObjectDamaged", "object.damage: '%#' takes the damage at the next physics frame", listArgument[0] );
-                return DevCommandReply::okFormat( "damaged %#", listArgument[0] );
+                SW_LOG_INFO_ID( "SceneInspect.ObjectDamaged", "object.damage: '%#' takes the damage at the next physics frame", arguments[0] );
+                return DevCommandReply::okFormat( "damaged %#", arguments[0] );
             }
 
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
-            static DevCommandResult runObjectDestroy( const vector<string>& listArgument )
+            static DevCommandResult runObjectDestroy( const vector<string>& arguments )
             {
-                const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
+                const expected<GameObject*> found = AutomationTarget::findInActiveScene( arguments[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
                 GameObject* const pObject = *found;
                 if ( pObject->getMutableManager() == nullptr )
-                    return DevCommandFailure::makeFormat( "'%#' has no manager", listArgument[0] );
+                    return DevCommandFailure::makeFormat( "'%#' has no manager", arguments[0] );
                 pObject->destroy();
-                return DevCommandReply::okFormat( "destroyed %#", listArgument[0] );
+                return DevCommandReply::okFormat( "destroyed %#", arguments[0] );
             }
         };
     } // namespace

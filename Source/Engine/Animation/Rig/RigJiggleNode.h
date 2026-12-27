@@ -34,7 +34,7 @@ namespace sw
         [[nodiscard]] bool  parse( const XMLNode& element, ValidationContext& issues ) override;
         [[nodiscard]] bool  bind( const RigBindContext& context ) override;
         void                evaluate( RigEvaluateContext& context ) override;
-        void                collectWrittenBones( vector<uint32>& inoutListBone ) const override;
+        void                collectWrittenBones( vector<uint32>& inoutBones ) const override;
         void                reset() override { _chain.reset(); }
         void                applyWorldOffset( const float3& delta ) override { _chain.applyWorldOffset( delta ); }
 
@@ -52,8 +52,8 @@ namespace sw
         [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
 
     private:
-        vector<hashed_string> _listBoneName;
-        vector<uint32>        _listBone;
+        vector<hashed_string> _boneNames;
+        vector<uint32>        _boneList;
         RigSpringChain        _chain;
         hashed_string         _group;
         uint8                 _bUseSharedColliders;

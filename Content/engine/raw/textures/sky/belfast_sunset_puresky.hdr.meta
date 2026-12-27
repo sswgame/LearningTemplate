@@ -1,8 +1,8 @@
 <AssetMeta _guid="63b378ab06c4b542abff7464126414d7" _source="belfast_sunset_puresky.hdr">
-	<_listImportOverride>
+	<_importOverrides>
 		<AssetImportOverride _key="type" _value="&quot;&quot;HDR&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
+	</_importOverrides>
+	<_outputs>
 		<AssetImportOutput _name=".dds" _guid="5fceea740b9d17a7479ce287d5ca4db4" />
-	</_listOutput>
+	</_outputs>
 </AssetMeta>

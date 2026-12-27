@@ -106,23 +106,23 @@ namespace sw
         // 착불은 다른 계정이 맡긴 첨부에만 있다. 수량이 있으면 자산이 있어야 한다
         const LedgerAssetAmount& due       = message._feeDue;
         const bool               bNoDue    = due._amount == 0 && due._assetID.isEmpty();
-        const bool               bDueValid = due._assetID.isValidAmount( due._amount ) && message._fundingHolder._type == LedgerHolderType::Account && message._listAttachment.empty() == false;
+        const bool               bDueValid = due._assetID.isValidAmount( due._amount ) && message._fundingHolder._type == LedgerHolderType::Account && message._attachments.empty() == false;
         const bool               bDueOk    = bNoDue || bDueValid;
 
         const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false || bArrivalOk == false || bDueOk == false;
         if ( bInvalidMail || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
             return false;
-        return isValidContent( message._titleKey, message._body, message._senderName, message._listAttachment, message._fundingHolder );
+        return isValidContent( message._titleKey, message._body, message._senderName, message._attachments, message._fundingHolder );
     }
 
-    bool ServiceMailStore::isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment,
+    bool ServiceMailStore::isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& attachments,
                                            const LedgerHolder& fundingHolder )
     {
         const bool bTextOk = titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) && body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
                              senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
-        if ( bTextOk == false || static_cast<int32>( listAttachment.size() ) > ServiceMailConstant::kMaxAttachmentCount )
+        if ( bTextOk == false || static_cast<int32>( attachments.size() ) > ServiceMailConstant::kMaxAttachmentCount )
             return false;
-        for ( const LedgerAssetAmount& attachment : listAttachment )
+        for ( const LedgerAssetAmount& attachment : attachments )
         {
             if ( attachment._assetID.isValidAmount( attachment._amount ) == false )
                 return false;
@@ -133,10 +133,10 @@ namespace sw
         return true;
     }
 
-    bool ServiceMailStore::addAttachmentLegs( const vector<LedgerAssetAmount>& listAttachment, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
+    bool ServiceMailStore::addAttachmentLegs( const vector<LedgerAssetAmount>& attachments, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
     {
         // 첨부를 먼저 모두 검사한다 — 빈 자산 id 가 있으면 다리를 하나도 붙이지 않는다
-        for ( const LedgerAssetAmount& attachment : listAttachment )
+        for ( const LedgerAssetAmount& attachment : attachments )
         {
             if ( attachment._assetID.isEmpty() )
             {
@@ -144,7 +144,7 @@ namespace sw
                 return false;
             }
         }
-        for ( const LedgerAssetAmount& attachment : listAttachment )
+        for ( const LedgerAssetAmount& attachment : attachments )
         {
             inoutRequest.addPosting( from, to, attachment._assetID, attachment._amount );
         }
@@ -152,17 +152,17 @@ namespace sw
     }
 
     LedgerResult ServiceMailStore::stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
-                                              bool& outbReplayed, const vector<LedgerPosting>& listFeePosting )
+                                              bool& bOutReplayed, const vector<LedgerPosting>& feePostings )
     {
         outMailKey.clear();
-        outbReplayed = false;
+        bOutReplayed = false;
         if ( isValidMessage( message ) == false )
             return LedgerResult::Invalid;
 
         const ServiceStoreResult sentRead = readSent( connection, message._recipientAccountID, message._idempotencyKey, outMailKey );
         if ( sentRead == ServiceStoreResult::Ok )
         {
-            outbReplayed = true;
+            bOutReplayed = true;
             return LedgerResult::Ok;
         }
         if ( sentRead != ServiceStoreResult::NotFound )
@@ -172,8 +172,8 @@ namespace sw
                                               static_cast<uint64>( Hash::compute( message._idempotencyKey.data(), message._idempotencyKey.size(), TextCase::Exact ) ) };
         const string&            mailKey = mailItemKey.str();
         ServiceTransaction       pending;
-        const bool               bEscrow = message._fundingHolder._type != LedgerHolderType::Mint && message._listAttachment.empty() == false;
-        if ( bEscrow == false && listFeePosting.empty() == false )
+        const bool               bEscrow = message._fundingHolder._type != LedgerHolderType::Mint && message._attachments.empty() == false;
+        if ( bEscrow == false && feePostings.empty() == false )
             return LedgerResult::Invalid;
         if ( bEscrow )
         {
@@ -185,9 +185,9 @@ namespace sw
             request._instigatorID     = message._instigatorID;
             request._instigatorType   = message._instigatorType;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
-            if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
+            if ( addAttachmentLegs( message._attachments, message._fundingHolder, escrow, request ) == false )
                 return LedgerResult::Invalid;
-            for ( const LedgerPosting& fee : listFeePosting )
+            for ( const LedgerPosting& fee : feePostings )
             {
                 request.addPosting( fee._from, fee._to, fee._assetID, fee._amount );
             }
@@ -243,17 +243,17 @@ namespace sw
         return s_table;
     }
 
-    ServiceStoreResult ServiceMailStore::claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outListNotification )
+    ServiceStoreResult ServiceMailStore::claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outNotifications )
     {
-        outListNotification.clear();
+        outNotifications.clear();
         const int32              batchCount = maxCount < ServiceTransaction::kMaxWriteCount ? maxCount : ServiceTransaction::kMaxWriteCount;
-        vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getNotificationTable(), string_view{}, string_view{}, batchCount, SortOrder::Ascending, listRecord )._result;
-        if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
+        vector<ServiceRecord>    records;
+        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getNotificationTable(), string_view{}, string_view{}, batchCount, SortOrder::Ascending, records )._result;
+        if ( listed != ServiceStoreResult::Ok || records.empty() )
             return listed;
         ServiceTransaction              transaction;
-        vector<ServiceMailNotification> listNotification;
-        for ( const ServiceRecord& record : listRecord )
+        vector<ServiceMailNotification> notifications;
+        for ( const ServiceRecord& record : records )
         {
             UnixMilliseconds              arrival{};
             string_view                   mailKey;
@@ -270,7 +270,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ServiceMailStore.NotificationUnreadable", "The mail notification '%#' cannot be read - it is dropped without a push", record._key.c_str() );
                 continue;
             }
-            ServiceMailNotification& notification = listNotification.emplace_back();
+            ServiceMailNotification& notification = notifications.emplace_back();
             notification._mailKey                 = string( mailKey );
             notification._titleKey                = std::move( stored._titleKey );
             notification._recipientAccountID      = recipientAccountID;
@@ -279,7 +279,7 @@ namespace sw
             return ServiceStoreResult::Ok;
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )
-            outListNotification = std::move( listNotification );
+            outNotifications = std::move( notifications );
         return committed;
     }
 

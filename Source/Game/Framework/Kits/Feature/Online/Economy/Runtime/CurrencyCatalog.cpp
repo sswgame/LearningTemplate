@@ -18,7 +18,7 @@ namespace sw
         /** @brief 재원이 모두 정의된 비가상 화폐이면 true 입니다. */
         bool hasValidFunding( const CurrencyCatalog& catalog, const CurrencyDef& def )
         {
-            for ( const LedgerAssetID& funding : def._listFundingAsset )
+            for ( const LedgerAssetID& funding : def._fundingAssets )
             {
                 const CurrencyDef* pFunding = catalog.findCurrency( funding.getText() );
                 if ( pFunding == nullptr || pFunding->isVirtual() )
@@ -29,19 +29,19 @@ namespace sw
     } // namespace
 
     CurrencyCatalog::CurrencyCatalog()
-        : _listCurrency{}
+        : _currencies{}
         , _ledgerPolicy{ *this }
     {
     }
 
     void CurrencyCatalog::addCurrency( const CurrencyDef& def )
     {
-        VectorUtil::upsertBy<&CurrencyDef::_id>( _listCurrency, def );
+        VectorUtil::upsertBy<&CurrencyDef::_id>( _currencies, def );
     }
 
     const CurrencyDef* CurrencyCatalog::findCurrency( string_view id ) const
     {
-        return VectorUtil::findBy<&CurrencyDef::_id>( _listCurrency, id );
+        return VectorUtil::findBy<&CurrencyDef::_id>( _currencies, id );
     }
 
     int64 CurrencyCatalog::getBalanceCap( string_view assetID ) const
@@ -60,14 +60,14 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 오류다(readProperties 가 남긴다).
         // 행 하나라도 틀리면 파일째 받지 않는다. 틀린 행만 빼고 뜨면 빠진 유료 화폐가 정의 없는 자산이 되어 이전 가능 · 상한 없음(`isTransferable` · `getBalanceCap`)으로 읽힌다.
-        using Element                          = XMLCatalogElement<CurrencyCatalog>;
-        static constexpr Element kArrElement[] = {
+        using Element                        = XMLCatalogElement<CurrencyCatalog>;
+        static constexpr Element kElements[] = {
             Element::of<&CurrencyCatalog::loadCurrency>( "Currency" ),
         };
-        const XMLElementReadResult result        = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result        = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kElements );
         bool                       bFundingValid = true;
         // 가상 화폐의 재원은 정의된 비가상 화폐여야 한다. 적힌 순서와 상관없이 모두 읽은 뒤에 확인한다.
-        for ( const CurrencyDef& def : _listCurrency )
+        for ( const CurrencyDef& def : _currencies )
         {
             if ( hasValidFunding( *this, def ) == false )
             {
@@ -101,7 +101,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            def._listFundingAsset.push_back( *fundingAsset );
+            def._fundingAssets.push_back( *fundingAsset );
         }
         if ( bValid )
             addCurrency( def );

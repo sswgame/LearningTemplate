@@ -89,7 +89,7 @@ namespace sw
 
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
-        static constexpr auto kArrInfo = EnumArray<ShaderStage, ShaderStageInfo>::makeKeyed( {
+        static constexpr auto kInfos = EnumArray<ShaderStage, ShaderStageInfo>::makeKeyed( {
             {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
             // Vertex
             {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
@@ -103,7 +103,7 @@ namespace sw
             {  ShaderStage::Domain,   { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
             // Domain
         } );
-        return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
+        return kInfos[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }
 
     /** @brief 그 형식을 내는 컴파일러입니다. */
@@ -130,7 +130,7 @@ namespace sw
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr auto kArrRow = EnumArray<RHIBackend, ShaderTargetFormatInfo>::makeKeyed( {
+        static constexpr auto kRows = EnumArray<RHIBackend, ShaderTargetFormatInfo>::makeKeyed( {
             {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
             {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
             {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)
@@ -141,7 +141,7 @@ namespace sw
         /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
         static constexpr const ShaderTargetFormatInfo* find( RHIBackend backend ) noexcept
         {
-            return backend < RHIBackend::Count ? &kArrRow[backend] : nullptr;
+            return backend < RHIBackend::Count ? &kRows[backend] : nullptr;
         }
     };
 
@@ -167,14 +167,14 @@ namespace sw
             return ShaderMacroDefine{ string( name ), string( value.empty() ? string_view( "1" ) : value ) };
         }
 
-        /** @brief 글 목록(`string` · `string_view`)의 @p firstIndex 부터를 `parse` 로 풀어 @p outListDefine 뒤에 더합니다. 빈 글은 건너뛴다. */
+        /** @brief 글 목록(`string` · `string_view`)의 @p firstIndex 부터를 `parse` 로 풀어 @p outDefines 뒤에 더합니다. 빈 글은 건너뛴다. */
         template <typename TText>
-        static void appendParsed( const vector<TText>& listText, vector<ShaderMacroDefine>& outListDefine, size_t firstIndex = 0 )
+        static void appendParsed( const vector<TText>& texts, vector<ShaderMacroDefine>& outDefines, size_t firstIndex = 0 )
         {
-            for ( size_t index = firstIndex; index < listText.size(); ++index )
+            for ( size_t index = firstIndex; index < texts.size(); ++index )
             {
-                if ( listText[index].empty() == false )
-                    outListDefine.push_back( parse( listText[index] ) );
+                if ( texts[index].empty() == false )
+                    outDefines.push_back( parse( texts[index] ) );
             }
         }
 
@@ -215,7 +215,7 @@ namespace sw
             Count,
         };
 
-        EnumArray<Value, float32> _arrValue;
+        EnumArray<Value, float32> _valueArray;
 
         /** @brief 엔진 설정에서 사본을 뜹니다. 설정 덮기와 겹치지 않는 스레드(게임 스레드 · 렌더 스레드)에서만 부른다. */
         [[nodiscard]] SW_API static ShaderEnginePolicy capture();
@@ -229,7 +229,7 @@ namespace sw
     {
         ShaderSourceID            _source;                             ///< HLSL 소스의 에셋 경로(디스크 경로가 아니다 — 쿠커도 에셋 경로를 넣는다)
         string                    _entryPoint;                         ///< 진입점 함수 이름(예: "VSMain", "CSMain")
-        vector<ShaderMacroDefine> _listDefine;                         ///< 추가 전처리 매크로(-D NAME=VALUE)
+        vector<ShaderMacroDefine> _defines;                            ///< 추가 전처리 매크로(-D NAME=VALUE)
         ShaderStage               _stage        = ShaderStage::Vertex; ///< 컴파일 대상 셰이더 스테이지
         RHIBackend                _targetFormat = RHIBackend::Vulkan;  ///< 출력 포맷
         /**
@@ -293,7 +293,7 @@ namespace sw
         static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, DevConfigSection::kShaderWarning };
 
         PROPERTY( Required )
-        vector<ShaderAllowedWarning> _listAllowed;
+        vector<ShaderAllowedWarning> _allowedList;
 
         /** @brief 컴파일러가 낸 글 @p compilerText 에서 목록 밖 경고 줄만 모아 돌려줍니다. 경고가 아닌 줄(코드 · 화살표 · note)은 보지 않는다. */
         [[nodiscard]] string findDisallowedWarnings( string_view compilerText ) const;
@@ -368,7 +368,7 @@ namespace sw
          *          언리얼 `FShaderCompilingManager` 의 작업 묶음 · 중복 작업 합치기(`FShaderJobCache`) 자리다.
          * @param recordScope 기록을 요청마다 쓸지 소스마다 한 번 쓸지
          */
-        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope );
+        [[nodiscard]] static vector<ShaderCompileResult> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& descs, ShaderRecordScope recordScope );
 
         /**
          * @brief 위와 같이 컴파일하되 결과마다 @p transform 이 돌려준 값만 요청 차례의 칸에 남깁니다 — 바이트코드를 모두 쥐지 않고 결과마다 일을 하는 묶음(쿠킹 · 데우기)이 쓴다.
@@ -376,7 +376,7 @@ namespace sw
          *          쿠킹 묶음은 변형이 만 단위라(엔진 DX12 약 2 만) 결과를 모두 모으면 바이트코드가 묶음 끝까지 메모리에 남는다.
          */
         template <typename TValue>
-        [[nodiscard]] static vector<TValue> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
+        [[nodiscard]] static vector<TValue> compileBatch( const ShaderCompileKey& key, const vector<ShaderCompileDesc>& descs, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform );
 
         /**
          * @brief 엔진이 모든 컴파일에 넣는 define(머티리얼 채움 칸 앞말 `SW_MATERIAL_PADDING_FIELD`, 렌더 정책 `SW_TAA_*` · `SW_PROBE_*` · `SW_AUTO_EXPOSURE_*`)을 @p inoutList 뒤에 더합니다.
@@ -395,9 +395,9 @@ namespace sw
 
         /**
          * @brief 요청마다 컴파일한 바이트코드의 해시입니다 — 컴파일 기록이 지금 소스 · 헤더 · 도구와 맞는 것만, 없거나 낡았으면 빈 값입니다. 컴파일하지 않습니다(쿠킹본 판정).
-         * @details @p listDesc 는 `compileBatch` 에 넣는 것과 같다(엔진 define 은 안에서 더한다). 소스마다의 기록을 먼저 보고, 없으면 요청마다의 기록을 본다.
+         * @details @p descs 는 `compileBatch` 에 넣는 것과 같다(엔진 define 은 안에서 더한다). 소스마다의 기록을 먼저 보고, 없으면 요청마다의 기록을 본다.
          */
-        [[nodiscard]] static vector<optional<uint64>> findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc );
+        [[nodiscard]] static vector<optional<uint64>> findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& descs );
         /**
          * @brief 컴파일 결과 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다(메모리 캐시). 입력을 기록하지 않은 결과는 맞을 수 없습니다.
          * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `RuntimeShaderBytecodeProvider` 가 정한다.
@@ -441,16 +441,16 @@ namespace sw
         };
 
         /** @brief 묶음 컴파일의 본체입니다. 요청마다 @p writeSlot 을 꼭 한 번 부른다. */
-        static void runBatch( const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const SlotWriteDelegate& writeSlot );
+        static void runBatch( const vector<ShaderCompileDesc>& descs, ShaderRecordScope recordScope, const SlotWriteDelegate& writeSlot );
     };
 
     template <typename TValue>
-    vector<TValue> ShaderCompiler::compileBatch( const ShaderCompileKey& /*key*/, const vector<ShaderCompileDesc>& listDesc, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
+    vector<TValue> ShaderCompiler::compileBatch( const ShaderCompileKey& /*key*/, const vector<ShaderCompileDesc>& descs, ShaderRecordScope recordScope, const ShaderCompileTransform<TValue>& transform )
     {
         static_assert( std::is_same_v<TValue, bool> == false, "vector<bool> packs bits - workers would write the same byte; return uint8" );
-        vector<TValue>         listValue( listDesc.size() );
-        TransformSlots<TValue> slots{ span<TValue>( listValue.data(), listValue.size() ), &transform };
-        runBatch( listDesc, recordScope, SW_DELEGATE_METHOD( SlotWriteDelegate, &TransformSlots<TValue>::write, &slots ) );
-        return listValue;
+        vector<TValue>         values( descs.size() );
+        TransformSlots<TValue> slots{ span<TValue>( values.data(), values.size() ), &transform };
+        runBatch( descs, recordScope, SW_DELEGATE_METHOD( SlotWriteDelegate, &TransformSlots<TValue>::write, &slots ) );
+        return values;
     }
 } // namespace sw

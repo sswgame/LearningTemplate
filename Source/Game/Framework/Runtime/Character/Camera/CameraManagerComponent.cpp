@@ -146,28 +146,28 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return _viewTarget;
-        vector<CameraComponent*> listCamera;
-        findCamerasByRole( *pManager, role, listCamera );
-        vector<GameObjectHandle> listCandidate;
-        for ( const CameraComponent* pCamera : listCamera )
+        vector<CameraComponent*> cameras;
+        findCamerasByRole( *pManager, role, cameras );
+        vector<GameObjectHandle> candidates;
+        for ( const CameraComponent* pCamera : cameras )
         {
             if ( &pCamera->getOwner() != &owner )
-                listCandidate.push_back( pCamera->getOwner().getHandle() );
+                candidates.push_back( pCamera->getOwner().getHandle() );
         }
-        if ( listCandidate.empty() )
+        if ( candidates.empty() )
             return _viewTarget;
-        const optional<size_t> currentIndex = VectorUtil::findIndex( listCandidate, _viewTarget );
-        const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % listCandidate.size() : 0;
-        setViewTarget( listCandidate[nextIndex] );
+        const optional<size_t> currentIndex = VectorUtil::findIndex( candidates, _viewTarget );
+        const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % candidates.size() : 0;
+        setViewTarget( candidates[nextIndex] );
         return _viewTarget;
     }
 
-    void CameraManagerComponent::findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outListCamera )
+    void CameraManagerComponent::findCamerasByRole( const GameObjectManager& manager, CameraRole role, vector<CameraComponent*>& outCameras )
     {
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
             if ( CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() == role )
-                outListCamera.push_back( pCamera );
+                outCameras.push_back( pCamera );
         }
     }
 

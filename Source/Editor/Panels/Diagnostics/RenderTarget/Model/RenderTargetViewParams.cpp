@@ -190,7 +190,7 @@ namespace sw::editor
                 if ( bFixed && bOutside )
                     ++partial._outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
                 const uint32 bucket = static_cast<uint32>( MathUtil::clamp( position, 0.0f, static_cast<float32>( kBucketCount - 1 ) ) );
-                ++partial._arrBucket[bucket];
+                ++partial._buckets[bucket];
                 ++partial._countedCount;
             }
         },
@@ -198,14 +198,14 @@ namespace sw::editor
         {
             for ( uint32 bucket = 0; bucket < kBucketCount; ++bucket )
             {
-                left._arrBucket[bucket] += right._arrBucket[bucket];
+                left._buckets[bucket] += right._buckets[bucket];
             }
             left._countedCount += right._countedCount;
             left._skippedCount += right._skippedCount;
             left._outsideCount += right._outsideCount;
             return left;
         } );
-        for ( const uint32 count : _arrBucket )
+        for ( const uint32 count : _buckets )
         {
             _peakCount = MathUtil::max( _peakCount, count );
         }

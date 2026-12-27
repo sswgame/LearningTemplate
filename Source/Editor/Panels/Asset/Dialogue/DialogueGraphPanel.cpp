@@ -96,7 +96,7 @@ namespace sw::editor
         /** @brief 노드 그래프 캔버스를 그립니다. */
         void drawGraphCanvas( float32 canvasWidth );
         /** @brief 노드 검색 팝업의 종류 표(더할 수 있는 종류)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
-        static void collectAddTypes( vector<EditorGraphNodeType>& outListType );
+        static void collectAddTypes( vector<EditorGraphNodeType>& outTypes );
         /** @brief 노드를 캔버스에 그립니다. */
         void drawGraphNodes();
         /** @brief 노드 왼쪽의 입력 핀("-> In")을 그립니다. 입력이 있는 노드 종류가 함께 씁니다. */
@@ -126,7 +126,7 @@ namespace sw::editor
 
         /** @brief 지정한 타입의 노드를 특성 테이블의 기본값으로 추가하고 그 id 를 반환합니다. */
         uint32 addNode( DialogueAssetNodeType type );
-        /** @brief 노드 하나의 헤더, 핀, 본문 요약을 그립니다. 모양은 특성 테이블(`kArrDialogueNodeInfo`)이 정합니다. */
+        /** @brief 노드 하나의 헤더, 핀, 본문 요약을 그립니다. 모양은 특성 테이블(`kDialogueNodeInfos`)이 정합니다. */
         void drawNodeBody( const DialogueNode& node );
         /** @brief 선택한 노드의 편집 항목을 그립니다. 어떤 항목을 보일지는 특성 테이블이 정합니다. */
         void drawNodeProperties( DialogueNode& node, const DialogueNodeInfo& info );
@@ -144,11 +144,11 @@ namespace sw::editor
         InstancedStruct               _actionProperties;     ///< 지금 그리는 노드의 칸 값
         string                        _actionPropertiesText; ///< `_actionProperties` 를 푼 글. 노드 글이 바뀌면 다시 푼다
         string                        _actionError;          ///< 글을 풀지 못한 까닭
-        vector<string>                _listActionName;       ///< 고르기 목록
+        vector<string>                _actionNames;          ///< 고르기 목록
         const ActionEntry*            _pActionEntry;         ///< `_actionProperties` 의 등록 줄
         DialogueNode*                 _pActionTargetNode;    ///< 그리는 동안만 쓴다 — 칸을 고치면 이 노드의 명령을 모델 연산으로 고친다
         uint64                        _unreachableGraphKey;  ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 링크의 해시
-        unordered_set<uint32>         _uniqueLinkedPin;      ///< 링크가 닿은 핀 번호(`drawGraphNodes` 가 프레임마다 다시 채운다 — 핀마다 링크 전체를 훑지 않는다)
+        unordered_set<uint32>         _linkedPinSet;         ///< 링크가 닿은 핀 번호(`drawGraphNodes` 가 프레임마다 다시 채운다 — 핀마다 링크 전체를 훑지 않는다)
         string                        _editBuffer;           ///< 글 칸이 고치는 사본(칸은 바꿀 수 있는 버퍼를 받는다). 한 번에 칸 하나만 쓰므로 하나를 대입해 저장 공간을 다시 쓴다
     };
 
@@ -162,11 +162,11 @@ namespace sw::editor
         , _actionProperties{}
         , _actionPropertiesText{}
         , _actionError{}
-        , _listActionName{}
+        , _actionNames{}
         , _pActionEntry{ nullptr }
         , _pActionTargetNode{ nullptr }
         , _unreachableGraphKey{ 0 }
-        , _uniqueLinkedPin{}
+        , _linkedPinSet{}
         , _editBuffer{}
     {
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } ); // 흐름 핀 하나
@@ -206,7 +206,7 @@ namespace sw::editor
             {
                 for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
                 {
-                    const DialogueNodeInfo& info = kArrDialogueNodeInfo[type];
+                    const DialogueNodeInfo& info = kDialogueNodeInfos[type];
                     if ( info._bAddable == false )
                         continue;
                     if ( EditorWidgets::drawMenuItem( { info._pName } ) )
@@ -231,7 +231,7 @@ namespace sw::editor
             drawPreviewToolbar();
 
             ImGui::SameLine();
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks2", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ) ).c_str() );
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks2", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._nodes.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._linkList.size() ) ) ).c_str() );
         }
     }
 
@@ -254,7 +254,7 @@ namespace sw::editor
         drawGraphNodes();
 
         // 링크 렌더링
-        for ( const DialogueLink& link : _graph._listLink )
+        for ( const DialogueLink& link : _graph._linkList )
         {
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( link._fromPin ), EditorNodeGraphID::toPinID( link._toPin ) );
         }
@@ -275,14 +275,14 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawGraphNodes()
     {
-        _uniqueLinkedPin.clear();
-        for ( const DialogueLink& link : _graph._listLink )
+        _linkedPinSet.clear();
+        for ( const DialogueLink& link : _graph._linkList )
         {
-            _uniqueLinkedPin.insert( link._fromPin );
-            _uniqueLinkedPin.insert( link._toPin );
+            _linkedPinSet.insert( link._fromPin );
+            _linkedPinSet.insert( link._toPin );
         }
         // 노드 렌더링
-        for ( DialogueNode& node : _graph._listNode )
+        for ( DialogueNode& node : _graph._nodes )
         {
             const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( node._id );
             _nodeGraph.beginNode( node._id );
@@ -297,14 +297,14 @@ namespace sw::editor
         }
     }
 
-    void DialogueGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
+    void DialogueGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outTypes )
     {
-        outListType.clear();
+        outTypes.clear();
         for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
         {
-            const DialogueNodeInfo& info = kArrDialogueNodeInfo[type];
+            const DialogueNodeInfo& info = kDialogueNodeInfos[type];
             if ( info._bAddable )
-                outListType.push_back( EditorGraphNodeType{ info._pName, "Dialogue", static_cast<uint32>( type ) } );
+                outTypes.push_back( EditorGraphNodeType{ info._pName, "Dialogue", static_cast<uint32>( type ) } );
         }
     }
 
@@ -349,7 +349,7 @@ namespace sw::editor
         inspectorDesc._flags              = editor::EditorSectionFlags::Border;
         const ScopedEditorChild inspector = EditorChrome::beginSection( inspectorDesc );
 
-        DialogueNode* pSelectedNode = VectorUtil::findBy<&DialogueNode::_id>( _graph._listNode, _selectedNodeID );
+        DialogueNode* pSelectedNode = VectorUtil::findBy<&DialogueNode::_id>( _graph._nodes, _selectedNodeID );
 
         if ( pSelectedNode != nullptr )
         {
@@ -368,13 +368,13 @@ namespace sw::editor
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EditorDialogueGraph", "Speakers" ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakersTip" ) );
-        EditorVirtualList speakerList( static_cast<int32>( _graph._listSpeaker.size() ) ); // 화자 수는 저작이 정한다 — 보이는 줄만 그린다
+        EditorVirtualList speakerList( static_cast<int32>( _graph._speakers.size() ) ); // 화자 수는 저작이 정한다 — 보이는 줄만 그린다
         bool              bRemoved = false;
         while ( bRemoved == false && speakerList.step() )
         {
             for ( int32 speakerIndex = speakerList.getBegin(); speakerIndex < speakerList.getEnd(); ++speakerIndex )
             {
-                const DialogueSpeaker& speaker = _graph._listSpeaker[static_cast<size_t>( speakerIndex )];
+                const DialogueSpeaker& speaker = _graph._speakers[static_cast<size_t>( speakerIndex )];
                 const ScopedEditorID   idScope( static_cast<int32>( speaker._id ) );
                 _editBuffer = speaker._name;
                 if ( EditorWidgets::drawTextField( "##SpeakerName", _editBuffer ) )
@@ -437,7 +437,7 @@ namespace sw::editor
         // 기다리는 노드만 사람이 선택한다. 선택한 값은 러너와 같은 `DialogueCursor::step` 의 입력이 된다.
         if ( pInfo->_flow == DialogueNodeFlow::WaitChoice )
         {
-            for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_listChoice.size() ); ++choiceIndex )
+            for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_choiceList.size() ); ++choiceIndex )
             {
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label, "Choice %#", choiceIndex );
@@ -468,7 +468,7 @@ namespace sw::editor
     {
         _selectedNodeID = computeNextNodeID();
         DialogueGraphEditModel::addNode( _graph, type, _selectedNodeID );
-        placeNewNode( _selectedNodeID, _graph._listNode.back()._position );
+        placeNewNode( _selectedNodeID, _graph._nodes.back()._position );
         return _selectedNodeID;
     }
 
@@ -483,7 +483,7 @@ namespace sw::editor
 
     bool DialogueGraphPanel::isPinLinked( uint32 pinID ) const
     {
-        return ContainerUtil::contains( _uniqueLinkedPin, pinID );
+        return ContainerUtil::contains( _linkedPinSet, pinID );
     }
 
     void DialogueGraphPanel::updateNodeIssues()
@@ -491,38 +491,38 @@ namespace sw::editor
         // 들어오는 핀이 없는 노드(시작)에서 링크를 따라 닿지 못하는 노드는 대화 중에 돌지 않는다.
         // 노드 종류 · 링크가 그대로면 판정도 그대로다. 캔버스가 지난 판정을 들고 있으니 프레임마다 목록 · 표를 다시 짓지 않는다.
         Hasher graphKey;
-        graphKey.add( static_cast<uint32>( _graph._listNode.size() ) ).add( static_cast<uint32>( _graph._listLink.size() ) );
-        for ( const DialogueNode& node : _graph._listNode )
+        graphKey.add( static_cast<uint32>( _graph._nodes.size() ) ).add( static_cast<uint32>( _graph._linkList.size() ) );
+        for ( const DialogueNode& node : _graph._nodes )
         {
             graphKey.add( node._id ).add( node._type );
         }
-        for ( const DialogueLink& link : _graph._listLink )
+        for ( const DialogueLink& link : _graph._linkList )
         {
             graphKey.add( link._fromPin ).add( link._toPin );
         }
         if ( graphKey.finish() == _unreachableGraphKey )
             return;
         _unreachableGraphKey = graphKey.finish();
-        vector<uint32> listNode;
-        vector<uint32> listStartNode;
-        for ( const DialogueNode& node : _graph._listNode )
+        vector<uint32> nodes;
+        vector<uint32> startNodes;
+        for ( const DialogueNode& node : _graph._nodes )
         {
             const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( node._type );
             if ( pInfo == nullptr )
                 continue; // 모르는 종류는 본문이 따로 알린다
-            listNode.push_back( node._id );
+            nodes.push_back( node._id );
             if ( pInfo->_bHasInputPin == false )
-                listStartNode.push_back( node._id );
+                startNodes.push_back( node._id );
         }
-        vector<EditorGraphEdge> listEdge;
-        listEdge.reserve( _graph._listLink.size() );
-        for ( const DialogueLink& link : _graph._listLink )
+        vector<EditorGraphEdge> edges;
+        edges.reserve( _graph._linkList.size() );
+        for ( const DialogueLink& link : _graph._linkList )
         {
-            listEdge.push_back( EditorGraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
+            edges.push_back( EditorGraphEdge{ DialogueGraphAsset::decodePinNodeID( link._fromPin ), DialogueGraphAsset::decodePinNodeID( link._toPin ) } );
         }
-        vector<EditorGraphNodeIssue> listIssue;
-        EditorNodeGraphRules::collectUnreachableNodes( listNode, listStartNode, listEdge, listIssue );
-        _nodeGraph.setNodeIssues( std::move( listIssue ) );
+        vector<EditorGraphNodeIssue> issues;
+        EditorNodeGraphRules::collectUnreachableNodes( nodes, startNodes, edges, issues );
+        _nodeGraph.setNodeIssues( std::move( issues ) );
     }
 
     void DialogueGraphPanel::drawNodeBody( const DialogueNode& node )
@@ -580,15 +580,15 @@ namespace sw::editor
             case DialogueNodeOutput::Choice:
             {
                 // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
-                if ( node._listChoice.empty() )
+                if ( node._choiceList.empty() )
                 {
                     drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Choice 0 ->" );
                     return;
                 }
-                for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
+                for ( size_t choiceIndex = 0; choiceIndex < node._choiceList.size(); ++choiceIndex )
                 {
                     _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinType::Output );
-                    ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
+                    ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._choiceList[choiceIndex].c_str() );
                     _nodeGraph.endPin();
                 }
                 return;
@@ -656,9 +656,9 @@ namespace sw::editor
         const string_view currentName = GameActionCall::getCallName( node._actionCommand );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##dialogue.action", _pActionEntry != nullptr ? _pActionEntry->_pName : "(pick an action)" ) )
         {
-            _listActionName.clear();
-            ActionRegistry::collectNames( _listActionName );
-            for ( const string& name : _listActionName )
+            _actionNames.clear();
+            ActionRegistry::collectNames( _actionNames );
+            for ( const string& name : _actionNames )
             {
                 if ( EditorWidgets::drawSelectable( { name.c_str(), string_view{ name } == currentName } ) )
                     DialogueGraphEditModel::setNodeActionCommand( node, getDocumentEditRecorder(), name );
@@ -697,7 +697,7 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker } ) && node._speaker != kDialogueNoSpeaker )
                     DialogueGraphEditModel::setNodeSpeaker( node, getDocumentEditRecorder(), kDialogueNoSpeaker );
-                for ( const DialogueSpeaker& speaker : _graph._listSpeaker )
+                for ( const DialogueSpeaker& speaker : _graph._speakers )
                 {
                     const ScopedEditorID idScope( static_cast<int32>( speaker._id ) );
                     if ( EditorWidgets::drawSelectable( { speaker._name.c_str(), node._speaker == speaker._id } ) && node._speaker != speaker._id )
@@ -741,11 +741,11 @@ namespace sw::editor
         if ( info._output != DialogueNodeOutput::Choice )
             return;
 
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._listChoice.size() ) ) ).c_str() );
-        for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._choiceList.size() ) ) ).c_str() );
+        for ( size_t choiceIndex = 0; choiceIndex < node._choiceList.size(); ++choiceIndex )
         {
             const ScopedEditorID idScope( static_cast<int32>( choiceIndex ) );
-            _editBuffer = node._listChoice[choiceIndex];
+            _editBuffer = node._choiceList[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", _editBuffer ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getDocumentEditRecorder(), choiceIndex, _editBuffer );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )

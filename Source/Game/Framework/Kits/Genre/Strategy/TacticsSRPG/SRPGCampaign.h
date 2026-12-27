@@ -67,9 +67,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Cells the player must reach (objective ReachCell)" )
-        vector<int2> _listGoalCell{};
+        vector<int2> _goalCells{};
         PROPERTY( Tooltip = "Optional goals of a won mission; each one met pays its reward in funds" )
-        vector<SRPGChallenge> _listChallenge{};
+        vector<SRPGChallenge> _challenges{};
         PROPERTY( Min = 0, Tooltip = "0 = no limit. Survive: winning past this turn; any other objective: losing past it" )
         int32 _turnLimit{ 0 }; ///< 0 이면 제한이 없다. 버티기이면 이 턴을 넘기면 승리하고, 그 밖의 조건이면 이 턴을 넘기면 패배한다
         PROPERTY()
@@ -121,11 +121,11 @@ namespace sw
         /** @brief 명단에 추가합니다. 모르는 기체나 파일럿이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel = 1, bool bCommander = false );
 
-        void collectChoices( vector<int32>& outListNode ) const { _runMap.collectChoices( outListNode ); }
+        void collectChoices( vector<int32>& outNodes ) const { _runMap.collectChoices( outNodes ); }
         /** @brief 지도의 노드로 가서 작전을 엽니다. 갈 수 없거나 판이 끝났으면 false 를 반환합니다. */
         [[nodiscard]] bool startMission( int32 nodeIndex );
-        /** @brief 남은 명단을 @p listCell 순서대로 아군으로 배치하고, 배치한 수를 반환합니다. */
-        int32 deployRoster( SRPGBattlefield& field, const vector<int2>& listCell ) const;
+        /** @brief 남은 명단을 @p cells 순서대로 아군으로 배치하고, 배치한 수를 반환합니다. */
+        int32 deployRoster( SRPGBattlefield& field, const vector<int2>& cells ) const;
         /**
          * @brief 작전 결과를 받습니다. 레벨과 개발 결과를 명단으로 되돌리고, 격파된 유닛은 잃으며, 패배하면 판이 끝납니다.
          * @details 이긴 작전은 @p rule 의 도전 조건 보상(자금)과 노획(살아남은 적이 명단에 든다)을 함께 받는다. 따로 부르는 함수로 두면 디렉터가 빠뜨릴 수 있다.
@@ -141,7 +141,7 @@ namespace sw
         hashed_string                  getMissionType() const;
         uint32                         getMissionSeed() const;
         const RunMap&                  getRunMap() const { return _runMap; }
-        const vector<SRPGRosterEntry>& getRoster() const { return _listRoster; }
+        const vector<SRPGRosterEntry>& getRoster() const { return _rosters; }
         /** @brief 판의 결과입니다. 마지막 노드(보스)의 작전을 이기면 Win, 작전에 지거나 명단을 모두 잃으면 Lose, 그 전에는 Ongoing 입니다. */
         MatchResult getResult() const { return _result; }
         /** @brief 자금(게임 안 재화)입니다. 도전 조건 보상으로 늘고 뽑기로 준다. */
@@ -165,7 +165,7 @@ namespace sw
         PROPERTY( RuntimeState )
         RunMap _runMap{}; ///< 칸 사이 검사는 그 형식의 읽기 검사(`RunMap::validateRead`)가 본다
         PROPERTY( RuntimeState )
-        vector<SRPGRosterEntry> _listRoster{};
+        vector<SRPGRosterEntry> _rosters{};
         PROPERTY( RuntimeState )
         uint32 _seed{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
