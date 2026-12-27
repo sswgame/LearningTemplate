@@ -42,7 +42,7 @@ namespace sw
         int32 _proficiency{ 0 };
     };
 
-    /** @brief 파티 멤버 하나입니다. 장비만 리플렉션 밖이다 — 파티 본문이 슬롯 순서대로 아이템 id 를 손으로 싣는다. */
+    /** @brief 파티 멤버 하나입니다. 장비만 리플렉션 밖이다 — 파티 본문이 낀 칸을 `Equipment::serializeWorn` 으로 싣는다. */
     REFLECT()
     struct SW_KIT_API JRPGMember
     {
@@ -180,7 +180,7 @@ namespace sw
         void pollEvents( vector<JRPGPartyEvent>& outListEvent );
         /**
          * @brief 멤버(직업, 이름, 주문, 비급 숙련, 장비 아이템 인스턴스, 레벨, 능력치, HP/MP, 내공)를 씁니다. 가방과 지갑은 빌려 온 것이라 싣지 않습니다.
-         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 직업이나 아이템이거나, 장비 슬롯 수가 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(카탈로그와 슬롯 구성은 만들 때 받은 것입니다).
+         *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 모르는 직업이나 아이템이거나, 지금 슬롯 구성에 낄 수 없는 장비가 있거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(카탈로그와 슬롯 구성은 만들 때 받은 것입니다).
          */
         SW_DECLARE_STATE_IO();
 

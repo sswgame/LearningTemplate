@@ -365,34 +365,24 @@ namespace sw
         io.reflected( *this );
         if ( io.isOk() == false )
             return;
-        // 장비는 리플렉션 밖 값이다 — 멤버마다 슬롯 순서대로 아이템 인스턴스를 쓴다(id 만 쓰면 닳은 장비가 새것이 된다). 슬롯 구성은 만들 때 받은 것이다.
+        // 장비는 리플렉션 밖 값이다 — 멤버마다 낀 칸(칸 이름 + 아이템 인스턴스)을 싣는다(id 만 쓰면 닳은 장비가 새것이 된다). 슬롯 구성은 만들 때 받은 것이다.
+        vector<EquipmentSlot> listWorn;
         for ( JRPGMember& member : _listMember )
         {
             if ( io.isReading() )
                 member._equipment.emplace( *_pItemCatalog, _equipLayout, nullptr, nullptr );
-            Equipment&   equipment = member.requireEquipment();
-            const size_t slotTotal = equipment.getSlots().size();
-            uint32       slotCount = static_cast<uint32>( slotTotal );
-            io.count( Inventory::kSlotStateMinBytes, slotCount );
-            if ( io.validate( slotCount == slotTotal ) == false )
+            Equipment& equipment = member.requireEquipment();
+            equipment.serializeWorn( io, listWorn );
+            if ( io.isOk() == false )
                 return;
-            vector<EquipmentSlot> listWorn = equipment.getSlots();
-            for ( EquipmentSlot& slot : listWorn )
-            {
-                Inventory::serializeSlot( io, slot._item );
-            }
-            if ( io.isReading() && io.isOk() )
-            {
-                VectorUtil::removeIf( listWorn, []( const EquipmentSlot& slot )
-                { return slot._item.isEmpty(); } );
-                Inventory refused{ *_pItemCatalog, 0 }; // 칸이 없는 가방 — 낄 수 없는 것이 하나라도 있으면 깨진 상태다
-                equipment.restoreWorn( listWorn, refused );
-                if ( io.validate( refused.getOverflow().empty() ) == false )
-                    return;
-            }
+            if ( io.isWriting() )
+                continue;
+            Inventory refused{ *_pItemCatalog, 0 }; // 칸이 없는 가방 — 지금 슬롯 구성에 낄 수 없는 것이 하나라도 있으면 깨진 상태다
+            equipment.restoreWorn( listWorn, refused );
+            if ( io.validate( refused.getOverflow().empty() ) == false )
+                return;
             // 카탈로그 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다(레벨 칸은 안쪽 구조체라 그 형식의 손 검사를 여기서 한다)
-            if ( io.isReading() && io.isOk() )
-                io.validate( member.isStateValid( *_pCatalog ) && member._level.getXP() <= member._level.getTotalXP() );
+            io.validate( member.isStateValid( *_pCatalog ) && member._level.getXP() <= member._level.getTotalXP() );
         }
         if ( io.isWriting() || io.isOk() == false )
             return;
