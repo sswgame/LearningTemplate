@@ -13,11 +13,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 

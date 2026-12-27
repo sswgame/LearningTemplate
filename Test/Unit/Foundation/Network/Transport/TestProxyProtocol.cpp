@@ -28,7 +28,7 @@ namespace
     }
 
     /** @brief 장식자 서버 하나와 감싸지 않은 클라이언트(프록시 흉내) 하나입니다. */
-    struct ProxyRig : test::StreamTransportPair
+    struct ProxyFixture : test::StreamTransportPair
     {
         StreamConnectionHandle _clientHandle{};
 
@@ -123,7 +123,7 @@ SW_TEST_CASE( ProxyProtocolTest, MalformedHeadersAreInvalid )
 /** @brief [ProxyProtocolAcceptTransportTest] 신뢰 프록시의 연결은 머리를 다 받은 뒤 실제 클라이언트 주소로 열리고, 머리 뒤 바이트만 위로 간다 */
 SW_TEST_CASE( ProxyProtocolAcceptTransportTest, TrustedProxyOpensWithClientAddress )
 {
-    ProxyRig rig;
+    ProxyFixture rig;
     SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
     vector<uint8> bytes = makeHeader();
     rig.send( vector<uint8>( bytes.begin(), bytes.begin() + 10 ) ); // 잘려 온 머리
@@ -148,7 +148,7 @@ SW_TEST_CASE( ProxyProtocolAcceptTransportTest, UntrustedSourceAndBadHeaderAreCl
     SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.UntrustedSource" ); // 믿는 목록 밖의 출처(첫 경우)
     SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.InvalidHeader" );   // 믿는 프록시가 보낸 깨진 머리(둘째 경우)
     {
-        ProxyRig rig;
+        ProxyFixture rig;
         SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::make( 10, 0, 0, 1, 0 ).getIpv4() } ) );
         rig.send( makeHeader() );
         SW_EXPECT_TRUE( rig.runUntil( [&rig]()
@@ -157,7 +157,7 @@ SW_TEST_CASE( ProxyProtocolAcceptTransportTest, UntrustedSourceAndBadHeaderAreCl
         SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() );
     }
     {
-        ProxyRig rig;
+        ProxyFixture rig;
         SW_REQUIRE_TRUE( rig.start( vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } ) );
         rig.send( vector<uint8>{ 'G', 'E', 'T', ' ' } );
         SW_EXPECT_TRUE( rig.runUntil( [&rig]()

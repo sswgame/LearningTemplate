@@ -128,7 +128,7 @@ namespace
     using ProbeSubscriptionSource = sw::SubscriptionSourceOf<ProbeSubscriptionSourceImpl>;
 
     /** @brief 출처 밖에서 해제를 지켜보는 상태입니다 — 출처가 사라진 뒤에도 테스트가 읽는다. */
-    struct ReleaseProbe
+    struct ReleaseTestState
     {
         sw::atomic<uint32>                       _releasedCount{ 0 };
         sw::atomic<bool>                         _bEntered{ false };           ///< 해제가 `releaseSubscription` 에 들어왔다
@@ -136,11 +136,11 @@ namespace
         sw::unique_ptr<ProbeSubscriptionSource>* _pSourceToDestroy{ nullptr }; ///< 주면 해제 안에서 이 출처를 지운다(자기 해제 안에서 닫기)
     };
 
-    /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseProbe::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 래퍼(`SubscriptionSourceOf`)가 멤버보다 먼저 닫는다. */
+    /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseTestState::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 래퍼(`SubscriptionSourceOf`)가 멤버보다 먼저 닫는다. */
     class ProbeSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        explicit ProbeSubscriptionSourceImpl( ReleaseProbe& probe )
+        explicit ProbeSubscriptionSourceImpl( ReleaseTestState& probe )
             : _probe{ probe }
         {
         }
@@ -156,7 +156,7 @@ namespace
         void releaseSubscription( uint64 id ) override
         {
             (void)id;
-            ReleaseProbe& probe = _probe;
+            ReleaseTestState& probe = _probe;
             _releasedHere.fetch_add( 1 ); // 파생 멤버 — 출처가 소멸한 뒤라면 ASan 이 해제 뒤 사용으로 잡는다
             probe._bEntered.store( true );
             while ( probe._bReleaseHeld.load() )
@@ -169,7 +169,7 @@ namespace
         }
 
     private:
-        ReleaseProbe&      _probe;
+        ReleaseTestState&      _probe;
         uint64             _nextID{ 0 };
         sw::atomic<uint32> _releasedHere{ 0 };
     };
@@ -571,7 +571,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateDeferredRemoveDuringBroadcast )
  */
 SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCalleeAlive )
 {
-    struct BroadcastProbe
+    struct BroadcastTestState
     {
         sw::MulticastDelegate<void()> _multiDel;
         sw::vector<sw::Subscription>  _listAdded;
@@ -581,7 +581,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCal
         int32                         _markerAfterReset{ 0 };
         size_t                        _countInsideBroadcast{ 0 };
     };
-    BroadcastProbe probe;
+    BroadcastTestState probe;
 
     probe._self = probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe, marker = int32{ 1234 }]()
     {
@@ -1183,7 +1183,7 @@ SW_TEST_CASE( DelegateTest, LockedMulticastKeepsOneCaptureAndDestroysItOnRelease
 SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsReset )
 {
     constexpr uint32                        kRoundCount = 10000;
-    ReleaseProbe                            probe;
+    ReleaseTestState                            probe;
     sw::unique_ptr<ProbeSubscriptionSource> pSource;
     sw::Subscription                        subscription;
     sw::atomic<uint32>                      startedRound{ 0 };  // 본 스레드가 출처와 구독을 준비한 회차
@@ -1233,7 +1233,7 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
 SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
 {
     constexpr sw::Duration                  kCloseFinishedEarly = sw::Duration::fromMilliseconds( 200 );
-    ReleaseProbe                            probe;
+    ReleaseTestState                            probe;
     sw::unique_ptr<ProbeSubscriptionSource> pSource      = sw::make_unique<ProbeSubscriptionSource>( probe );
     sw::Subscription                        subscription = pSource->issue();
     probe._bReleaseHeld.store( true );
@@ -1269,7 +1269,7 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
  */
 SW_TEST_CASE( DelegateTest, SourceClosedInsideItsOwnReleaseDoesNotWait )
 {
-    ReleaseProbe                            probe;
+    ReleaseTestState                            probe;
     sw::unique_ptr<ProbeSubscriptionSource> pSource = sw::make_unique<ProbeSubscriptionSource>( probe );
     probe._pSourceToDestroy                         = &pSource;
     sw::Subscription subscription                   = pSource->issue();

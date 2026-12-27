@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"

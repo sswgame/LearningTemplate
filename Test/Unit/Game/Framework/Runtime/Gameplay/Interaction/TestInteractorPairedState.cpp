@@ -17,7 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestRig.h"
+#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorPairedState )
 
@@ -88,8 +88,8 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
 {
     using Util = InteractorPairedStateTestUtil;
     test::ScopedScratchDomain domain;
-    (void)test::PairedAnimationTestRig::writeAssets( domain );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "interact.pairedanim.xml" ), test::PairedAnimationTestRig::kDefXML ).has_value() );
+    (void)test::PairedAnimationTestFixture::writeAssets( domain );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "interact.pairedanim.xml" ), test::PairedAnimationTestFixture::kDefXML ).has_value() );
     const string pairedPath = test::ScopedScratchDomain::makeID( "interact.pairedanim.xml" ).str();
 
     GameObjectManager manager;
@@ -101,8 +101,8 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     pChest->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.0f, 1.0f } );
     SkeletalAnimatorComponent* pVictim = pChest->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_TRUE( pAttacker != nullptr && pVictim != nullptr && pInteractor != nullptr );
-    test::PairedAnimationTestRig::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
-    test::PairedAnimationTestRig::useAnimationSet( *pVictim );
+    test::PairedAnimationTestFixture::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
+    test::PairedAnimationTestFixture::useAnimationSet( *pVictim );
     InteractionDef def;
     def._id           = hashed_string( "takedown" );
     def._maxDistance  = 5.0f;

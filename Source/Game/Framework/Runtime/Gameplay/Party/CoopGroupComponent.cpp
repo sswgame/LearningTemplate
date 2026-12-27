@@ -4,7 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Character/Hit/IHittable.h"
@@ -33,7 +33,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

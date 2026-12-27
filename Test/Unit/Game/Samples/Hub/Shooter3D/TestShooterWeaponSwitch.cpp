@@ -19,7 +19,7 @@ using namespace sw;
 namespace
 {
     /** @brief 슈터 폰 스키마(버튼 Weapon1..3 · SwitchWeapon, 아날로그 SwitchWeapon)를 든 폰과 의도를 넣는 원격 조종자입니다. */
-    struct ShooterWeaponSwitchTestRig
+    struct ShooterWeaponSwitchTestFixture
     {
         static constexpr int32 kSwitchButton = 3;
 
@@ -28,7 +28,7 @@ namespace
         RemoteControllerComponent* _pRemote{ nullptr };
         uint32                     _tick{ 0 };
 
-        ShooterWeaponSwitchTestRig()
+        ShooterWeaponSwitchTestFixture()
             : _pPawn( _manager.createGameObject( hashed_string( "Shooter" ) )->addComponent<PawnComponent>() )
         {
             _pPawn->setButtonNames( { hashed_string( "Weapon1" ), hashed_string( "Weapon2" ), hashed_string( "Weapon3" ), hashed_string( "SwitchWeapon" ) } );
@@ -51,7 +51,7 @@ namespace
             return ShooterPlayerComponent::chooseWeaponSlot( *_pPawn, _pPawn->getIntent(), currentSlot );
         }
     };
-    using Rig = ShooterWeaponSwitchTestRig;
+    using Rig = ShooterWeaponSwitchTestFixture;
 } // namespace
 
 /** @brief [ShooterWeaponSwitchTest] 숫자 버튼은 그 슬롯을 고르고, 지금 슬롯의 버튼이면 그대로다 */

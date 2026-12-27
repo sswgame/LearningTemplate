@@ -23,7 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"

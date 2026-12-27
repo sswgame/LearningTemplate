@@ -20,7 +20,7 @@ using namespace sw;
 
 namespace
 {
-    struct WebSocketRig : test::StreamTransportPair
+    struct WebSocketFixture : test::StreamTransportPair
     {
         StreamConnectionHandle _clientHandle{};
 
@@ -270,7 +270,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
 {
-    WebSocketRig rig;
+    WebSocketFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
     const uint8                  arrEarly[]   = { 'o', 'k' };
@@ -301,7 +301,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
 /** @brief [WebSocketAcceptTransportTest] `GET ` 으로 시작하지 않는 연결은 원시 스트림이다 — 받은 바이트 · 쌓아 둔 보내기가 그대로 지난다. */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RawStreamPassesThrough )
 {
-    WebSocketRig rig;
+    WebSocketFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
     const uint8                  arrEarly[]   = { 7, 8 };
@@ -318,7 +318,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RawStreamPassesThrough )
 /** @brief [WebSocketAcceptTransportTest] 키 · 판이 없는 업그레이드 요청은 400 으로 답하고 닫는다 — 위 층은 아무 바이트도 받지 않는다. */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
 {
-    WebSocketRig rig;
+    WebSocketFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     rig.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
@@ -333,7 +333,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectsBadUpgrade )
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndSending )
 {
-    WebSocketRig rig;
+    WebSocketFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
     rig.sendText( "GET / HTTP/1.1\r\nUpgrade: websocket\r\n\r\n" );
@@ -355,7 +355,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, RejectedConnectionStopsReceivingAndS
  */
 SW_TEST_CASE( WebSocketAcceptTransportTest, PingFloodCloses )
 {
-    WebSocketRig rig;
+    WebSocketFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     rig.sendText( kUpgradeRequest );
     for ( int32 index = 0; index < 20; ++index )

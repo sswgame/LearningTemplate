@@ -10,8 +10,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/WallClock.h"
 
 namespace sw

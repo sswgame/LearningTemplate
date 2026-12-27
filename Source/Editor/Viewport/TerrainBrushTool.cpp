@@ -4,8 +4,8 @@
 
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 

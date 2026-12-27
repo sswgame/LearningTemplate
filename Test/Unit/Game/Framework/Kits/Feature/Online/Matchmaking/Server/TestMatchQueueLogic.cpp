@@ -27,7 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )

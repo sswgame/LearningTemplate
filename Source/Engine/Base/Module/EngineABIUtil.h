@@ -1,5 +1,5 @@
 /**
- * @file EngineABIDigest.h
+ * @file EngineABIUtil.h
  * @brief 이 Engine 이 빌드될 때의 Core · Engine 헤더 지문입니다(핫 리로드의 엔진 ABI 다이제스트).
  */
 #pragma once

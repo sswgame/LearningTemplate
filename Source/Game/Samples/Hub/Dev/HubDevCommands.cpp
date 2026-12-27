@@ -11,7 +11,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Config/GameAutoplay.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"

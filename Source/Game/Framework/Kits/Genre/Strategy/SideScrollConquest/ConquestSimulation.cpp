@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

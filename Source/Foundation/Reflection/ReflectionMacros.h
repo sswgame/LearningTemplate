@@ -24,8 +24,8 @@
 #include "Core/ReflectionSchema/ReflectAnnotationMacros.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-#include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw

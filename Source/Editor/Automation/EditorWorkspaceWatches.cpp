@@ -2,7 +2,7 @@
  * @file EditorWorkspaceWatches.cpp
  * @brief 편집 작업 공간 전체(플레이 상태 · 선택 · 되돌리기 · 씬 변경)를 읽는 에디터 감시 값(`Editor.*`)입니다. 한 패널의 것이 아니라 패널을 넘는 값이라 자체 테스트 폴더에 둡니다(작업 공간 폴더는 ImGui 를 모르는 코어라 EditorTest 도 받는데, 이 감시 값들은 EditorModule 에서만 읽는다).
  * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 하며 대상 id 를 정하는 시나리오용 전역 변수는
- *          `EditorWatchState.h` 에 있습니다.
+ *          `EditorWatchUtil.h` 에 있습니다.
  */
 #include "pch.h"
 
@@ -23,7 +23,7 @@
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"

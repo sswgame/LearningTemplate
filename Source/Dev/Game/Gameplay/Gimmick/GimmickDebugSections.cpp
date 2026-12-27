@@ -7,7 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Gimmick/GimmickDebugLines.h"

@@ -472,7 +472,7 @@ namespace
         }
     };
 
-    struct ParcelRig
+    struct ParcelFixture
     {
         MemoryServiceDatabase      _database{};
         ParcelNameIndex            _nameIndex{};
@@ -480,7 +480,7 @@ namespace
         MailboxParcelSettings        _policy{};
         FixedCapPolicy             _ledgerPolicy{ 0 };
 
-        ParcelRig()
+        ParcelFixture()
         {
             _policy._deliveryDelay     = kDelay;
             _policy._retention         = Duration::fromMilliseconds( 100000 );
@@ -530,8 +530,8 @@ namespace
 /** @brief [MailboxStoreLogicTest] 소포는 도착 전에는 받는 쪽에 없고, 같은 멱등 키의 재전송은 다시 옮기지 않으며, 도착 뒤 한 번 받는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
 {
-    ParcelRig                  rig;
-    const MailboxParcelRequest request = ParcelRig::makeRequest( "recipient", 20 );
+    ParcelFixture                  rig;
+    const MailboxParcelRequest request = ParcelFixture::makeRequest( "recipient", 20 );
     SW_REQUIRE_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 100 - 20 - (5 + 1)
     const uint64 hashAfter = rig._database.computeContentHash();
@@ -551,36 +551,36 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
 /** @brief [MailboxStoreLogicTest] 차단 · 모르는 차단 상태 · 모르는 이름 · 자기 자신 · 이전 불가 · 잔액 부족 · 하루 상한은 거절하고 아무것도 옮기지 않는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
 {
-    ParcelRig    rig;
+    ParcelFixture    rig;
     const uint64 hashBefore = rig._database.computeContentHash();
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "nobody", 1 ), 1 ) == MailboxResult::UnknownRecipient );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "nobody", 1 ), 1 ) == MailboxResult::UnknownRecipient );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 0 ), 4 ).hasError( OnlineError::kInvalidRequest ) );
     rig._blockList._listBlocked.push_back( make_pair( AccountID{ kRecipient }, AccountID{ kSender } ) );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 1 ), 5 ) == MailboxResult::RecipientRefused );
     rig._blockList._bReadFails = true;
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 6 ).hasError( OnlineError::kUnavailable ) );
     rig._blockList._bReadFails = false;
 
     const NoTransferPolicy   paidOnly;
     const MailboxParcelInput input{ rig._policy, rig._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
     MailboxParcelReply       reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( rig._database, ParcelRig::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
+    SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( rig._database, ParcelFixture::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "pal", 1 ), 8 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "pal", 1 ), 9 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "pal", 1 ), 10 ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( rig.send( ParcelRig::makeRequest( "pal", 1 ), 11 ) == MailboxResult::SendLimitReached );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 8 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 9 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 10 ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( rig.send( ParcelFixture::makeRequest( "pal", 1 ), 11 ) == MailboxResult::SendLimitReached );
     SW_EXPECT_EQUAL( int64( 79 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 세 번 * (1 + 6)
 }
 
 /** @brief [MailboxStoreLogicTest] 착불은 모두 받기가 건너뛰고, 요금이 모자라면 받지 못하며, 낼 수 있으면 첨부와 함께 한 번에 옮긴다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
 {
-    ParcelRig            rig;
-    MailboxParcelRequest request = ParcelRig::makeRequest( "recipient", 3 );
+    ParcelFixture            rig;
+    MailboxParcelRequest request = ParcelFixture::makeRequest( "recipient", 3 );
     request._bCashOnDelivery     = SW_TRUE;
     SW_REQUIRE_TRUE( rig.send( request, 1 ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( int64( 97 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) ); // 보낼 때는 요금이 없다
@@ -608,16 +608,16 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
 /** @brief [MailboxStoreLogicTest] 잃은 소포는 첨부와 요금을 소각하고 보낸 쪽에 알림만 남긴다. 보험 소포는 잃지 않는다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelLossBurnsAndInsurancePrevents )
 {
-    ParcelRig rig;
+    ParcelFixture rig;
     rig._policy._lossPermille = 1000;
-    SW_REQUIRE_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 20 ), 1, 0 ) == MailboxResult::Ok );
+    SW_REQUIRE_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 20 ), 1, 0 ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( rig.list( kRecipient, kArrived ).empty() );
     const vector<MailView> listLostMail = rig.list( kSender, kArrived );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLostMail.size() );
     SW_EXPECT_EQUAL( string( "mail.parcel.lost" ), listLostMail[0]._titleKey );
     SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( rig._database, kSender, "gold" ) );
 
-    MailboxParcelRequest insured = ParcelRig::makeRequest( "recipient", 20 );
+    MailboxParcelRequest insured = ParcelFixture::makeRequest( "recipient", 20 );
     insured._bInsured            = SW_TRUE;
     SW_REQUIRE_TRUE( rig.send( insured, 2, 0 ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kRecipient, kArrived ).size() );
@@ -626,8 +626,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelLossBurnsAndInsurancePrevents )
 /** @brief [MailboxStoreLogicTest] 받는 쪽만 돌려보낼 수 있고, 돌려보내면 첨부가 보낸 계정에 한 번 돌아온다 */
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelReturnGoesBackOnce )
 {
-    ParcelRig rig;
-    SW_REQUIRE_TRUE( rig.send( ParcelRig::makeRequest( "recipient", 20 ), 1 ) == MailboxResult::Ok );
+    ParcelFixture rig;
+    SW_REQUIRE_TRUE( rig.send( ParcelFixture::makeRequest( "recipient", 20 ), 1 ) == MailboxResult::Ok );
     const string                mailKey = rig.list( kRecipient, kArrived )[0]._mailKey;
     vector<LedgerBalanceChange> listChange;
     SW_EXPECT_TRUE( MailboxStoreLogic::returnParcel( rig._database, kSender, mailKey, kArrived, listChange ).hasError( OnlineError::kNotFound ) );

@@ -401,7 +401,7 @@ namespace
      * @brief 서버 씬 하나 · 클라이언트 씬 둘 · 루프백 끝단 셋입니다. 문서는 셀 (0,0) ~ (9,0)(한 변 20 m, 로딩 반경 25 m, 여유 0)에 상자 하나씩(파일 id x+1, 셀 가운데 x*20+10, z 10).
      * @details 서버 게임 몫(`syncStaticNetObjects`): 서버에 드러난 상자를 정적 복제 객체(id 101+x, 정적 id = 파일 id)로 올리고 내려간 것은 뺀다.
      */
-    struct NetMMOStreamingRig
+    struct NetMMOStreamingFixture
     {
         static constexpr int32  kCellCount   = 10;
         static constexpr int32  kClientCount = 2;
@@ -574,7 +574,7 @@ namespace
  */
 SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWithoutDuplicateSpawn )
 {
-    using Rig = NetMMOStreamingRig;
+    using Rig = NetMMOStreamingFixture;
     Rig rig;
     SW_REQUIRE_TRUE( rig.initialize() );
     const MMOSceneClientWorld worldA( rig._clientSceneA );

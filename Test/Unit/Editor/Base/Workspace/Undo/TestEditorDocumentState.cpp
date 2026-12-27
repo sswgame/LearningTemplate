@@ -21,7 +21,7 @@ namespace
 
     /** @brief 값 하나가 문서인 테스트용 모델입니다. 생성자에서 기록에 지금 값을 만들고 넣는 법, 위젯 상호작용(`_interaction`)을 읽는 법을 준다. */
     template <typename T>
-    struct StateProbe
+    struct DocumentStateTestState
     {
         using InteractionDelegate = typename EditorDocumentState<T, T>::InteractionDelegate; // 매크로 인자 안의 쉼표를 피한다
 
@@ -29,7 +29,7 @@ namespace
         EditInteraction           _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
         EditorDocumentState<T, T> _state;
 
-        StateProbe( CommandStack& stack, const T& initial )
+        DocumentStateTestState( CommandStack& stack, const T& initial )
             : _current{ initial }
             , _interaction{ EditInteraction::Commit }
             , _state{ stack, initial }
@@ -62,7 +62,7 @@ namespace
 SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
 {
     CommandStack       stack{ kTestLimit };
-    StateProbe<string> probe{ stack, string{ "a" } };
+    DocumentStateTestState<string> probe{ stack, string{ "a" } };
     SW_EXPECT_FALSE( probe._state.isUnsaved() );
 
     probe.edit( "b" );
@@ -94,8 +94,8 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
 SW_TEST_CASE( EditorDocumentStateTest, SharedStackKeepsSavePointPerDocument )
 {
     CommandStack      stack{ kTestLimit };
-    StateProbe<int32> sockets{ stack, 0 };
-    StateProbe<int32> pose{ stack, 0 };
+    DocumentStateTestState<int32> sockets{ stack, 0 };
+    DocumentStateTestState<int32> pose{ stack, 0 };
     sockets.edit( 1 );
     pose.edit( 7 );
     pose._state.markSaved( pose._current ); // 포즈 파일만 저장했다
@@ -132,7 +132,7 @@ SW_TEST_CASE( EditorDocumentStateTest, SharedStackKeepsSavePointPerDocument )
 SW_TEST_CASE( EditorDocumentStateTest, InteractionSpanMergesOneDrag )
 {
     CommandStack      stack{ kTestLimit };
-    StateProbe<int32> probe{ stack, 0 };
+    DocumentStateTestState<int32> probe{ stack, 0 };
     SW_EXPECT_FALSE( probe.edit( 0 ) ); // 같은 값 — 단계가 없다
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
 
@@ -165,7 +165,7 @@ SW_TEST_CASE( EditorDocumentStateTest, InteractionSpanMergesOneDrag )
 SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
 {
     CommandStack      stack{ kTestLimit };
-    StateProbe<int32> probe{ stack, 0 };
+    DocumentStateTestState<int32> probe{ stack, 0 };
     probe._interaction = EditInteraction::Continuous;
     SW_EXPECT_TRUE( probe.edit( 1 ) );
     probe._current = 5;
@@ -181,7 +181,7 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetDropsHeldSpan )
 SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
 {
     CommandStack      stack{ kTestLimit };
-    StateProbe<int32> probe{ stack, 0 };
+    DocumentStateTestState<int32> probe{ stack, 0 };
     probe.edit( 1 );
     probe.edit( 2 );
     SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
@@ -206,10 +206,10 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
 SW_TEST_CASE( EditorDocumentStateTest, ReleasedHistoryLeavesOtherCommands )
 {
     CommandStack      stack{ kTestLimit };
-    StateProbe<int32> kept{ stack, 0 };
+    DocumentStateTestState<int32> kept{ stack, 0 };
     kept.edit( 1 );
     {
-        StateProbe<int32> gone{ stack, 0 };
+        DocumentStateTestState<int32> gone{ stack, 0 };
         gone.edit( 5 );
         SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
     }

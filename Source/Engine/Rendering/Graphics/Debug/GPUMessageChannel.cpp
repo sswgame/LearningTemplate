@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

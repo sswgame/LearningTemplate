@@ -41,7 +41,7 @@ namespace
     };
 
     /** @brief 서버 하나와 클라이언트 여럿입니다. `step` 이 서버의 갱신만 시계로 잽니다. */
-    struct EndpointBenchRig
+    struct EndpointBenchFixture
     {
         LoopbackNetwork                             _network{};
         NetEndpoint                                 _server{};
@@ -129,7 +129,7 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
     {
         for ( const int32 capacity : { connectionCount, Internal::kLargeCapacity } )
         {
-            EndpointBenchRig rig;
+            EndpointBenchFixture rig;
             SW_REQUIRE_TRUE( rig.connectClients( capacity, connectionCount ) );
             NetInbound inbound;
             rig._server.pollInbound( inbound ); // 연결 사건을 비운다

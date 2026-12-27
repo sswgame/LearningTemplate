@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 

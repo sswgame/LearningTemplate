@@ -25,7 +25,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/GameModeEnemyTestComponent.h"
-#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
 
 // 헤더가 선언한 `sw` 형식의 정의라 감싸개 밖이다.
 void sw::DerivedOwnerTestComponent::onBeginPlay()
@@ -148,7 +148,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         world.stepTick();
         for ( size_t index = 0; index < kEnemyCount; ++index )
         {
-            listRecorded[index].push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( listCaptured[index] ) ) );
+            listRecorded[index].push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( listCaptured[index] ) ) );
         }
     }
     for ( uint32 index = 0; index < 5; ++index )
@@ -174,8 +174,8 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         world.stepTick();
         for ( size_t index = 0; index < kEnemyCount; ++index )
         {
-            const float3 position = test::ReplayBodyProbe::readPosition( manager.resolveGameObject( listRestored[index] ) );
-            SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( position, listRecorded[index][step] ) );
+            const float3 position = test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( listRestored[index] ) );
+            SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( position, listRecorded[index][step] ) );
         }
     }
     manager.endPlay();

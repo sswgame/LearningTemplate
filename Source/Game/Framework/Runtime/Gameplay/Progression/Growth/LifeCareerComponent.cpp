@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

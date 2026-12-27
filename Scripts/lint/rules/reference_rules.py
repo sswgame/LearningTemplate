@@ -846,7 +846,7 @@ def _extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
         if is_reflection_input(path, text):   # 헤더 · .cpp(`<이름>.cpp.gen.inl`) — 생성 단계와 같은 판정
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
-        if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationWatchComponent.h")):   # 매크로 정의 자체
+        if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationComponentWatch.h")):   # 매크로 정의 자체
             facts["watch"] = [registration.name for registration in list_registration if registration.kind == DEV_WATCH] + find_reflected_dev_entries(text, "Watch")
             facts["command"] = [registration.name for registration in list_registration if registration.kind == DEV_COMMAND] + find_reflected_dev_entries(text, "DevCommand")
             facts["step"] = [registration.name for registration in list_registration if registration.kind == DEV_STEP]

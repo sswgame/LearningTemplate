@@ -77,7 +77,7 @@ namespace
     };
 
 /** @brief 컨트롤러 자리를 흉내 냅니다 — 방식이 낸 속도로 몸을 옮깁니다. */
-    struct TraversalTestRig
+    struct TraversalTestFixture
     {
         sw::CharacterTraversalDef   _tuning;
         sw::CharacterTraversalState _state;
@@ -112,7 +112,7 @@ namespace
  */
 SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig.addFloor();
     rig._body._bGrounded = true;
     sw::RideGearDef inlineRide;
@@ -141,7 +141,7 @@ SW_TEST_CASE( CharacterTraversalTest, GearButtonCyclesWhileNotRiding )
 // 로프 단추로 머리 위 좁은 레일을 잡아 앞으로 가속해 타고, 점프로 뛰어내린다. 넓은 판은 잡지 않는다.
 SW_TEST_CASE( CharacterTraversalTest, SkylineGrabsAnOverheadRailAndRidesIt )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bSkyline = true;
     rig._world.add( sw::float3{ -0.05f, 2.9f, -1.0f }, sw::float3{ 0.05f, 3.1f, 30.0f } );
     rig._world.add( sw::float3{ 5.0f, 2.9f, -5.0f }, sw::float3{ 15.0f, 3.1f, 5.0f } );
@@ -175,7 +175,7 @@ SW_TEST_CASE( CharacterTraversalTest, SkylineGrabsAnOverheadRailAndRidesIt )
 // 벽 앞 공중에서 난간을 잡고, 점프로 올라서면 윗면 위에서 끝난다.
 SW_TEST_CASE( CharacterTraversalTest, LedgeHangMantlesOntoTheTop )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bParkour = true;
     rig._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 2.0f, 4.0f } );
     rig._body._position = sw::float3{ 0.0f, 0.2f, 0.55f };
@@ -202,7 +202,7 @@ SW_TEST_CASE( CharacterTraversalTest, LedgeHangMantlesOntoTheTop )
 // 옆 벽을 달리다 점프하면 벽 바깥 · 위로 튀어 나가고, 잠깐은 다시 잡지 않는다.
 SW_TEST_CASE( CharacterTraversalTest, WallRunEndsWithAWallJump )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bParkour = true;
     rig._world.add( sw::float3{ 1.0f, 0.0f, -5.0f }, sw::float3{ 2.0f, 10.0f, 20.0f } );
     rig._body._position = sw::float3{ 0.45f, 2.0f, 0.0f };
@@ -227,7 +227,7 @@ SW_TEST_CASE( CharacterTraversalTest, WallRunEndsWithAWallJump )
 // 슬라이드 중 점프는 마찰로 준 수평 속도에 긴 점프 배율을 곱한다.
 SW_TEST_CASE( CharacterTraversalTest, SlideJumpCarriesBoostedSpeed )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bParkour = true;
     rig.addFloor();
     rig._body._velocity  = sw::float3{ 0.0f, 0.0f, 6.0f };
@@ -294,7 +294,7 @@ SW_TEST_CASE( CharacterTraversalTest, SandSlopeSlidesWithoutTheButton )
 // 낮고 얇은 벽으로 달려가면 넘어서 반대편에 선다.
 SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bParkour = true;
     rig.addFloor();
     rig._world.add( sw::float3{ -2.0f, 0.0f, 1.0f }, sw::float3{ 2.0f, 1.0f, 1.2f } );
@@ -315,7 +315,7 @@ SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
 /** @brief [CharacterTraversalTest] `_bAimAlongFacing` 이면 조준 요 대신 몸이 보는 쪽의 머리 위를 겨눈다 */
 SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig.addFloor();
     rig._world.add( sw::float3{ 4.0f, 5.0f, -1.0f }, sw::float3{ 6.0f, 5.3f, 1.0f } ); // +X 쪽 앞 위의 보
     rig._body._bGrounded = true;
@@ -347,7 +347,7 @@ SW_TEST_CASE( CharacterTraversalTest, ZipPullsToTheAnchorAndPerchesOnALedge )
     const ZipCase arrCase[]{ { 6.0f, 1.0f, true }, { 30.0f, 1.0f, false }, { 6.0f, 0.0f, false } };
     for ( const ZipCase& zipCase : arrCase )
     {
-        TraversalTestRig rig;
+        TraversalTestFixture rig;
         rig.addFloor();
         rig._world.add( sw::float3{ -5.0f, 0.0f, 10.0f }, sw::float3{ 5.0f, zipCase._wallTop, 20.0f } ); // 앞(+Z) 10 m 의 건물
         rig._body._bGrounded       = true;
@@ -382,7 +382,7 @@ SW_TEST_CASE( CharacterTraversalTest, ZipPullsToTheAnchorAndPerchesOnALedge )
 // 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
 SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMomentum )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._world.add( sw::float3{ -20.0f, 10.0f, -20.0f }, sw::float3{ 20.0f, 11.0f, 20.0f } );
     rig._body._position = sw::float3{ 0.0f, 2.0f, 0.0f };
     rig._body._velocity = sw::float3{ 0.0f, 0.0f, 5.0f };
@@ -412,7 +412,7 @@ SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMome
 // 오르막의 위 성분 속도는 공중이 아니고, 착지는 보드 방향으로 트릭과 넘어짐을 가른다.
 SW_TEST_CASE( CharacterTraversalTest, RideTurnsUphillAndJudgesTheLanding )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig.addFloor();
     rig._body._bGrounded = true;
     sw::TraversalInput mount;
@@ -447,7 +447,7 @@ SW_TEST_CASE( CharacterTraversalTest, RideTurnsUphillAndJudgesTheLanding )
 // 자유 낙하에서 점프로 낙하산을 펴고, 활강은 양력으로 천천히 내려가다 기력이 다하면 끝난다.
 SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfStamina )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._bParachute = true;
     rig._body._position     = sw::float3{ 0.0f, 500.0f, 0.0f };
     rig._body._velocity     = sw::float3{ 0.0f, -20.0f, 0.0f };
@@ -459,7 +459,7 @@ SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfSta
     SW_EXPECT_TRUE( opened._bConsumedJump );
     SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::Parachute );
 
-    TraversalTestRig glideRig;
+    TraversalTestFixture glideRig;
     glideRig._tuning._bGlide  = true;
     glideRig._tuning._stamina = 1.0f;
     glideRig._body._position  = sw::float3{ 0.0f, 500.0f, 0.0f };
@@ -478,7 +478,7 @@ SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfSta
 // 타는 발은 땅 경사를 따라 앞뒤로 벌어지고(오른발이 앞), 인라인 · 빙상 스케이트는 좌우로도 벌어진다.
 SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideways )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     rig._tuning._rideGear._stanceWidth = 0.1f;
     rig._state._mode                   = sw::TraversalMode::Ride;
     rig._state._normal                 = sw::float3{ 0.0f, 0.8f, -0.6f }; // +Z 로 오르는 비탈
@@ -491,7 +491,7 @@ SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideway
 // 고정한 점에 기대는 방식(로프 · 벽 · 난간 · 레일)만 "기댄다" 로 답하고, 그렇지 않은 방식은 손 · 발 접점도 없다(목록 `SW_TRAVERSAL_MODE_LIST`).
 SW_TEST_CASE( CharacterTraversalTest, HoldingFollowsTheModeList )
 {
-    TraversalTestRig rig;
+    TraversalTestFixture rig;
     for ( const sw::TraversalMode holding : { sw::TraversalMode::ZoneClimb, sw::TraversalMode::Swing, sw::TraversalMode::Zip, sw::TraversalMode::WallRun, sw::TraversalMode::WallClimb,
                                               sw::TraversalMode::LedgeHang, sw::TraversalMode::Mantle, sw::TraversalMode::Vault, sw::TraversalMode::Skyline } )
     {

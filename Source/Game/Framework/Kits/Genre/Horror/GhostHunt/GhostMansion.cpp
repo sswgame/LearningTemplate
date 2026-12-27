@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

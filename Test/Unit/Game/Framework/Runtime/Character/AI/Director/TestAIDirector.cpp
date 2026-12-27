@@ -25,7 +25,7 @@ using namespace sw;
 namespace
 {
     /** @brief 쌓기 → 절정 → 쉼을 도는 프로필과 감독, 받은 이벤트입니다. */
-    struct DirectorRig
+    struct DirectorFixture
     {
         static constexpr const utf8* kProfileXML = R"(<AIDirector startPhase="BuildUp">
   <Intensity max="1" decayPerSecond="0.5" decayDelay="1">
@@ -54,7 +54,7 @@ namespace
         AIDirector              _director;
         vector<AIDirectorEvent> _listEvent;
 
-        explicit DirectorRig( uint32 seed = 7 )
+        explicit DirectorFixture( uint32 seed = 7 )
         {
             SW_REQUIRE_TRUE( _profile.loadFromDetachedText( kProfileXML, "DirectorTest" ) );
             _director.initialize( &_profile, nullptr, seed );
@@ -103,7 +103,7 @@ namespace
 /** @brief [AIDirectorTest] 무한대 · NaN 걸음은 흘리지 않는다 — 결함이면 시계가 NaN 이 되어 시간 조건을 단 길이 다시는 열리지 않았다 */
 SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig._director.update( std::numeric_limits<float32>::quiet_NaN() );
     rig._director.update( std::numeric_limits<float32>::infinity() );
     SW_EXPECT_EQUAL( 0.0f, rig._director.getTime() );
@@ -119,7 +119,7 @@ SW_TEST_CASE( AIDirectorTest, NonFiniteStepDoesNotAdvance )
  */
 SW_TEST_CASE( AIDirectorIntensityTest, NonFiniteSignalsAndStepsAreRefused )
 {
-    DirectorRig               rig;
+    DirectorFixture               rig;
     AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "hit" ), std::numeric_limits<float32>::quiet_NaN() ) );
     SW_EXPECT_FALSE( model.setSignal( hashed_string( "near" ), std::numeric_limits<float32>::infinity() ) );
@@ -129,7 +129,7 @@ SW_TEST_CASE( AIDirectorIntensityTest, NonFiniteSignalsAndStepsAreRefused )
 
 SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
 {
-    DirectorRig               rig;
+    DirectorFixture               rig;
     AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "nothing" ), 1.0f ) );
     SW_EXPECT_FALSE( model.addSignal( hashed_string( "near" ), 1.0f ) ); // Rate 는 setSignal 이다
@@ -152,7 +152,7 @@ SW_TEST_CASE( AIDirectorIntensityTest, ImpulseCapsAndDecaysAfterTheDelay )
 
 SW_TEST_CASE( AIDirectorIntensityTest, RateAccumulatesAndLevelIsAFloor )
 {
-    DirectorRig               rig;
+    DirectorFixture               rig;
     AIDirectorIntensityModel& model = rig._director.getBuiltinIntensityModel();
     SW_REQUIRE_TRUE( model.addSignal( hashed_string( "hit" ), 1.0f ) ); // 싸움 신호가 평온 시계를 되돌려 식기 지연 안에 든다
     SW_REQUIRE_TRUE( model.setSignal( hashed_string( "near" ), 100.0f ) );
@@ -174,7 +174,7 @@ SW_TEST_CASE( AIDirectorIntensityTest, RateAccumulatesAndLevelIsAFloor )
 
 SW_TEST_CASE( AIDirectorPhaseTest, ExitsFollowIntensityTimeAndCalmAndCountCycles )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
     rig.run( 1.0f );
     SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) ); // 긴장도가 낮고 시간도 안 찼다
@@ -200,7 +200,7 @@ SW_TEST_CASE( AIDirectorPhaseTest, ExitsFollowIntensityTimeAndCalmAndCountCycles
 
 SW_TEST_CASE( AIDirectorPhaseTest, SecondExitIsATimeLimit )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.run( 89.0f, 1.0f );
     SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "BuildUp" ) );
     rig.run( 2.0f, 1.0f );
@@ -209,7 +209,7 @@ SW_TEST_CASE( AIDirectorPhaseTest, SecondExitIsATimeLimit )
 
 SW_TEST_CASE( AIDirectorPhaseTest, ForcePhaseAndNegativeTimeAndRestart )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     SW_EXPECT_FALSE( rig._director.forcePhase( hashed_string( "Nothing" ) ) );
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
     SW_EXPECT_TRUE( rig._director.getPhase() == hashed_string( "Relax" ) );
@@ -238,7 +238,7 @@ SW_TEST_CASE( AIDirectorPhaseTest, NoProfileDoesNothing )
 
 SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
     rig.run( 0.1f );
     SW_EXPECT_EQUAL( 2, rig.count( AIDirectorEventKind::Encounter, "swarm" ) ); // picks = 2
@@ -254,7 +254,7 @@ SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
 
 SW_TEST_CASE( AIDirectorPoolTest, IntervalPoolRunsOnlyInItsPacingAndRespectsCooldown )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.run( 30.0f, 1.0f ); // 쌓기 단계에는 돌지 않는다
     SW_EXPECT_EQUAL( 0, rig.count( AIDirectorEventKind::Encounter, "stranger" ) );
 
@@ -273,7 +273,7 @@ SW_TEST_CASE( AIDirectorPoolTest, IntervalPoolRunsOnlyInItsPacingAndRespectsCool
 
 SW_TEST_CASE( AIDirectorPoolTest, BudgetPoolPaysCostAndScalesWithPhaseAndNeed )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
     AIDirectorIntensityModel& model     = rig._director.getBuiltinIntensityModel();
     const int32               poolIndex = rig._director.findPoolIndex( hashed_string( "supplies" ) ).value();
@@ -373,8 +373,8 @@ SW_TEST_CASE( AIDirectorPoolTest, LongFrameIsCappedPerUpdate )
 
 SW_TEST_CASE( AIDirectorStateTest, SameSeedSameInputsSameHash )
 {
-    DirectorRig first( 11 );
-    DirectorRig second( 11 );
+    DirectorFixture first( 11 );
+    DirectorFixture second( 11 );
     first.spike();
     second.spike();
     first.run( 40.0f );
@@ -388,13 +388,13 @@ SW_TEST_CASE( AIDirectorStateTest, SameSeedSameInputsSameHash )
 
 SW_TEST_CASE( AIDirectorStateTest, StateRoundTripsAndContinuesTheSameWay )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.spike();
     rig.spike();
     rig.run( 7.0f );
-    const vector<uint8> listSaved = DirectorRig::save( rig._director );
+    const vector<uint8> listSaved = DirectorFixture::save( rig._director );
 
-    DirectorRig restored;
+    DirectorFixture restored;
     Archive     reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored._director.readState( reading ) );
     SW_EXPECT_EQUAL( rig._director.computeStateHash(), restored._director.computeStateHash() );
@@ -408,11 +408,11 @@ SW_TEST_CASE( AIDirectorStateTest, StateRoundTripsAndContinuesTheSameWay )
 SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
 {
     SW_EXPECT_LOG( "StateIO.ReflectedLayoutChanged" ); // 칸 배치가 다른 바이트를 거절하는 것이 이 테스트가 보려는 동작이다
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.run( 1.0f );
-    const vector<uint8> listSaved = DirectorRig::save( rig._director );
+    const vector<uint8> listSaved = DirectorFixture::save( rig._director );
 
-    DirectorRig target;
+    DirectorFixture target;
     target.run( 3.0f );
     const uint64 before = target._director.computeStateHash();
 
@@ -433,7 +433,7 @@ SW_TEST_CASE( AIDirectorStateTest, BadBytesLeaveTheDirectorAlone )
 // 결함: 시간 · 순환 · 예산 · 스트레스의 범위를 보지 않아 음수 순환이나 상한을 넘는 예산을 그대로 받았다.
 SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.run( 1.0f );
     Archive                  scratch;
     AIDirectorIntensityModel model;
@@ -471,16 +471,16 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
     // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
-    vector<uint8> listFixture = DirectorRig::save( rig._director );
+    vector<uint8> listFixture = DirectorFixture::save( rig._director );
     SW_REQUIRE_EQUAL( StateIOTestUtil::computeReflectedBytes( rig._director ), listFixture.size() );
     const size_t  cycleAt     = listFixture.size() - sizeof( int32 ) * 2;
     vector<uint8> listCycleOk = listFixture; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listCycleOk, cycleAt, int32{ 0 } ) );
-    DirectorRig targetOk;
+    DirectorFixture targetOk;
     Archive     fixtureOk( listCycleOk.data(), listCycleOk.size() );
     SW_EXPECT_TRUE( targetOk._director.readState( fixtureOk ) );
     SW_REQUIRE_TRUE( StateIOTestUtil::overwrite( listFixture, cycleAt, int32{ -1 } ) );
-    DirectorRig target;
+    DirectorFixture target;
     Archive     fixture( listFixture.data(), listFixture.size() );
     SW_EXPECT_FALSE( target._director.readState( fixture ) );
 }
@@ -518,7 +518,7 @@ SW_TEST_CASE( AIDirectorProfileTest, RefusesBrokenData )
 
 SW_TEST_CASE( AIDirectorProfileTest, CollectsEveryEncounterIDOnce )
 {
-    DirectorRig           rig;
+    DirectorFixture           rig;
     vector<hashed_string> listID;
     rig._profile.collectEncounterIDs( listID );
     SW_EXPECT_EQUAL( size_t( 3 ), listID.size() );
@@ -535,7 +535,7 @@ SW_TEST_CASE( AIDirectorProfileTest, SharedCacheGivesOneObjectAndReloadDetaches 
 {
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "arena.director.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "arena.director.xml" ), DirectorRig::kProfileXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "arena.director.xml" ), DirectorFixture::kProfileXML ).has_value() );
 
     const shared_ptr<const AIDirectorProfile> pHeld  = SharedAssetCache<AIDirectorProfile>::acquire( id ).snapshot();
     const shared_ptr<const AIDirectorProfile> pAgain = SharedAssetCache<AIDirectorProfile>::acquire( id ).snapshot();
@@ -545,7 +545,7 @@ SW_TEST_CASE( AIDirectorProfileTest, SharedCacheGivesOneObjectAndReloadDetaches 
     SW_REQUIRE_TRUE( peak.has_value() );
     SW_EXPECT_NEAR( 2.0f, pHeld->getPhases()[static_cast<size_t>( *peak )]._spawnScale, 0.0001f );
 
-    string       changed = DirectorRig::kProfileXML;
+    string       changed = DirectorFixture::kProfileXML;
     const size_t at      = changed.find( "<Phase id=\"Peak\" spawnScale=\"2\">" );
     SW_REQUIRE_TRUE( at != string::npos );
     changed.replace( at, string_view( "<Phase id=\"Peak\" spawnScale=\"2\">" ).size(), "<Phase id=\"Peak\" spawnScale=\"3\">" );
@@ -565,12 +565,12 @@ SW_TEST_CASE( AIDirectorProfileTest, SharedCacheGivesOneObjectAndReloadDetaches 
  */
 SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     rig.run( 20.0f );
     const hashed_string phaseBefore = rig._director.getPhase();
     const float32       timeBefore  = rig._director.getTime();
 
-    string       tuned = DirectorRig::kProfileXML;
+    string       tuned = DirectorFixture::kProfileXML;
     const size_t at    = tuned.find( "<Phase id=\"Peak\" spawnScale=\"2\">" );
     SW_REQUIRE_TRUE( at != string::npos );
     tuned.replace( at, string_view( "<Phase id=\"Peak\" spawnScale=\"2\">" ).size(), "<Phase id=\"Peak\" spawnScale=\"3\">" );
@@ -582,7 +582,7 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     SW_EXPECT_NEAR( timeBefore, rig._director.getTime(), 0.0001f );
 
     // 풀이 하나 더 있는 프로필은 번호를 이을 수 없다 — 거절하고 쥔 프로필과 상태로 되돌린다.
-    string       reshaped = DirectorRig::kProfileXML;
+    string       reshaped = DirectorFixture::kProfileXML;
     const size_t endAt    = reshaped.find( "</AIDirector>" );
     SW_REQUIRE_TRUE( endAt != string::npos );
     reshaped.insert( endAt, "<Pool id=\"extra\" trigger=\"Interval\" interval=\"10\"><Encounter id=\"lurker\"/></Pool>\n" );
@@ -597,7 +597,7 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
 /** @brief [AIDirectorPoolTest] 항목의 `effect` 는 사건에 그대로 실린다 — 게임은 항목 id 가 아니라 이 낱말로 할 일을 고르고, 적지 않은 항목은 빈 글이다 */
 SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
 {
-    DirectorRig rig;
+    DirectorFixture rig;
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
     rig.run( 0.1f );
     int32 encounterCount = 0;

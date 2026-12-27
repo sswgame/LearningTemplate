@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <utility>
 

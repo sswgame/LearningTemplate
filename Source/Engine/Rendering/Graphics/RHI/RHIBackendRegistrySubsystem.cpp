@@ -8,7 +8,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationChain.h"
 
-#include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"

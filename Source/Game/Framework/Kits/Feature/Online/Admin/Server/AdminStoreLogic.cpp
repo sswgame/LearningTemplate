@@ -6,8 +6,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 

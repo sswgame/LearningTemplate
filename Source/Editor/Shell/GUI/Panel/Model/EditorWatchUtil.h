@@ -1,7 +1,7 @@
 /**
- * @file EditorWatchState.h
+ * @file EditorWatchUtil.h
  * @brief 에디터 감시 값(`Editor.*`)이 각 패널 · 기능 폴더의 `*Watches.cpp` 로 흩어져 있어, 그 감시 값들이 함께 쓰는 시나리오용 전역 변수와 읽기 보조 함수를 한 곳에 선언합니다.
- * @details 변수는 시나리오가 `<Variable>` 로 정하는 감시 값 대상(오브젝트 이름 · 패널 id …)입니다. 정의는 `EditorWatchState.cpp` 에 있습니다.
+ * @details 변수는 시나리오가 `<Variable>` 로 정하는 감시 값 대상(오브젝트 이름 · 패널 id …)입니다. 정의는 `EditorWatchUtil.cpp` 에 있습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

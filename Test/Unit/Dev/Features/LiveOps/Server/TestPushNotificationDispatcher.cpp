@@ -17,7 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -49,7 +49,7 @@ namespace
         MemoryServiceDatabase      _database;
         MemoryServiceStore         _store;
         FakePushProvider           _provider;
-        test::MemoryCacheRig       _cache; ///< 계정마다 알림 한도를 센다
+        test::MemoryCacheFixture       _cache; ///< 계정마다 알림 한도를 센다
         PushNotificationDispatcher _dispatcher;
         UnixMilliseconds           _now;
 

@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

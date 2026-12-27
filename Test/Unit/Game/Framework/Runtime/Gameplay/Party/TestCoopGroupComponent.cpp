@@ -103,7 +103,7 @@ namespace
     };
 
     /** @brief 서버 월드 하나와 클라이언트 월드 하나를 가짜 상대로 잇습니다. 클라이언트는 서버의 연결 `_clientID` 입니다. */
-    struct CoopNetRig
+    struct CoopNetFixture
     {
         static constexpr uint8 kGeneration = 1;
 
@@ -118,7 +118,7 @@ namespace
         PartyReplicationClient  _client{};
         int32                   _clientID{ 0 };
 
-        CoopNetRig()
+        CoopNetFixture()
             : _serverSeats{ Util::spawn( _serverManager ) }
             , _clientSeats{ Util::spawn( _clientManager ) }
             , _clientLink{ _clientManager, NetPeerRole::Client }
@@ -171,7 +171,7 @@ namespace
     };
 
     /** @brief 씬의 플레이어가 자리 0, 접속이 프리팹으로 세우는 플레이어가 자리 1 · 2 인 협동 파티를 활성 씬에 세웁니다. 자리 0 의 일지 · 가방은 디렉터처럼 테스트가 엽니다. */
-    struct CoopSaveRig
+    struct CoopSaveFixture
     {
         static constexpr const utf8* kPrefab =
             R"(<Prefab formatVersion="0" name="CoopPlayer"><GameObject _schemaVersion="0" _name="CoopPlayer" _bActive="true"><_listComponent>)"
@@ -254,7 +254,7 @@ namespace
 SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetRig rig;
+    CoopNetFixture rig;
     rig._clientID = 2;
     rig.enter( 1, 100 );
     rig.enter( 2, 200 );
@@ -274,7 +274,7 @@ SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
 SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetRig rig;
+    CoopNetFixture rig;
     rig.enter( 1, 100 );
     SW_EXPECT_TRUE( rig.updateServer().size() == 1 );
     SW_EXPECT_TRUE( rig.updateServer().empty() );
@@ -330,7 +330,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetRig rig;
+    CoopNetFixture rig;
     rig._clientID = 1;
     rig.enter( 1, 100 );
     rig.enter( 2, 200 );
@@ -364,7 +364,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
 SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetRig rig;
+    CoopNetFixture rig;
     rig._clientID = 1;
     rig.enter( 1, 100 );
     (void)rig.updateServer();
@@ -386,7 +386,7 @@ SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
 SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
-    CoopNetRig rig;
+    CoopNetFixture rig;
     rig._clientID = 1;
     rig.enter( 1, 100 );
     rig.enter( 2, 200 );
@@ -704,7 +704,7 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 /** @brief [CoopGroupComponentTest] 접속이 세운 둘째 플레이어는 세이브에 실린다. 다른 실행에서 되살려 아무도 앉지 않은 채 다시 저장해도 일지 · 가방이 남고, 돌아온 사람들은 자리 차례로 앉아 새로 세우지 않는다 */
 SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 {
-    CoopSaveRig rig;
+    CoopSaveFixture rig;
     SW_REQUIRE_TRUE( rig.build() );
     SW_REQUIRE_TRUE( rig._pGroup->join( 1, 0 ) == optional<uint32>( 0u ) );
     SW_REQUIRE_TRUE( rig._pGroup->join( 2, 0 ) == optional<uint32>( 1u ) );
@@ -731,7 +731,7 @@ SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
 /** @brief [CoopGroupComponentTest] 주체가 남은 자리는 되살린 뒤에도 그 주체를 기다린다. 다른 계정은 빈 자리가 남아 있으면 그리로 간다 */
 SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 {
-    CoopSaveRig rig;
+    CoopSaveFixture rig;
     SW_REQUIRE_TRUE( rig.build() );
     SW_REQUIRE_TRUE( rig._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
     SW_REQUIRE_TRUE( rig._pGroup->join( 2, 200 ) == optional<uint32>( 1u ) );

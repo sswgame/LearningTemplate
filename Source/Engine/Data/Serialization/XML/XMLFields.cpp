@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"

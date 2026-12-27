@@ -5,10 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"

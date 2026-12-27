@@ -4,9 +4,9 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"

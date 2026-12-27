@@ -6,8 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

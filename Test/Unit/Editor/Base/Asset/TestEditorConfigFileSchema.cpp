@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"

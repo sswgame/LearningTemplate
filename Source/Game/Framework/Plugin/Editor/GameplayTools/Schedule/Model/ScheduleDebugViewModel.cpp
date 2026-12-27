@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 

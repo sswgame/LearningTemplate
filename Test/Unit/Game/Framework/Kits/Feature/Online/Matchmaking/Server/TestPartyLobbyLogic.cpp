@@ -14,7 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
@@ -48,7 +48,7 @@ namespace
 
     struct PartyFixture
     {
-        test::MemoryCacheRig  _cache;
+        test::MemoryCacheFixture  _cache;
         MemoryServiceDatabase _storeData;
         MemoryServiceStore    _store; ///< 차단 읽기를 맡기는 저장소다. 차단 목록(`setBlockList`)을 거는 테스트만 읽는다
         PartyLobbyLogic       _service;

@@ -10,9 +10,9 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

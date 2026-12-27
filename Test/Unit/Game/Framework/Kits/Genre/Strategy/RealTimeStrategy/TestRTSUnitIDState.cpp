@@ -13,7 +13,7 @@
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"

@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Game/Network/NetSimulation/NetSimulationGameRegistry.h"
 

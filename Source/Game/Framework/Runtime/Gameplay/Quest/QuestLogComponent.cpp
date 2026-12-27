@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

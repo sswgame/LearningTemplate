@@ -20,14 +20,14 @@ using namespace sw;
 
 namespace
 {
-    struct FadeOutTestRig
+    struct FadeOutTestFixture
     {
         GameObjectManager _manager{};
         GameObject*       _pObject{ nullptr };
         SpriteComponent*  _pSprite{ nullptr };
         FadeOutComponent* _pFade{ nullptr };
 
-        explicit FadeOutTestRig( Duration duration )
+        explicit FadeOutTestFixture( Duration duration )
             : _pObject( _manager.createGameObject( hashed_string( "Effect" ) ) )
         {
             _pSprite = _pObject->addComponent<SpriteComponent>();
@@ -48,7 +48,7 @@ namespace
 /** @brief [FadeOutTest] 반투명 스프라이트는 그 알파에서 0 으로 흐려지고, 길이에 닿는 걸음에 오브젝트가 사라진다 */
 SW_TEST_CASE( FadeOutTest, FadesFromTheAuthoredAlphaThenDestroys )
 {
-    FadeOutTestRig         rig( Duration::fromSeconds( 1 ) );
+    FadeOutTestFixture         rig( Duration::fromSeconds( 1 ) );
     const GameObjectHandle handle = rig._pObject->getHandle();
     rig._pFade->onBeginPlay();
     SW_EXPECT_NEAR( 0.5f, rig._pSprite->getTint()._a, 1.0e-5f );
@@ -62,7 +62,7 @@ SW_TEST_CASE( FadeOutTest, FadesFromTheAuthoredAlphaThenDestroys )
 /** @brief [FadeOutTest] 흐려지던 상태를 다시 읽으면 흐른 시간 · 기준 알파를 잇는다 — 이미 흐려진 알파를 기준으로 다시 잡지 않는다 */
 SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
 {
-    FadeOutTestRig rig( Duration::fromSeconds( 1 ) );
+    FadeOutTestFixture rig( Duration::fromSeconds( 1 ) );
     rig._pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.25f } ); // 저장할 때 이미 흐려진 알파
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentTimer", 0.5f ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pFade, "_currentAlpha", 0.5f ) );
@@ -76,7 +76,7 @@ SW_TEST_CASE( FadeOutTest, ResumedFadeKeepsItsBase )
 /** @brief [FadeOutTest] 길이 0 은 사라지지 않는다. 흐림을 바깥에서 정하면 바로 스프라이트에 닿고 0..1 로 자른다 */
 SW_TEST_CASE( FadeOutTest, ZeroDurationStays )
 {
-    FadeOutTestRig         rig( Duration::zero() );
+    FadeOutTestFixture         rig( Duration::zero() );
     const GameObjectHandle handle = rig._pObject->getHandle();
     rig._pFade->onBeginPlay();
     rig.tick( 100.0f );

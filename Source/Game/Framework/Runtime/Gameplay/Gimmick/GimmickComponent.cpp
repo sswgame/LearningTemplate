@@ -29,8 +29,8 @@
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

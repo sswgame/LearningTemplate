@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIUtil.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"

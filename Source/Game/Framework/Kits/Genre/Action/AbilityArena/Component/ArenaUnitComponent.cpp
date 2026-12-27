@@ -29,7 +29,7 @@
 
 #include "sw/config/ArenaInputActions.gen.h" // 아레나 미니게임 입력 맵(`game/input/ability_arena/arena.input.xml`)의 액션 이름
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

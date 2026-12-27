@@ -6,10 +6,10 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Client/UI/Document/Serialization/UIDocumentWriter.h"
 #include "Dev/Engine/Client/UI/Layout/UIResolutionPresetTable.h"

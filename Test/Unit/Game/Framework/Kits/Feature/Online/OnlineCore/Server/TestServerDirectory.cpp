@@ -14,7 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 
 SW_TEST_FILE_BEGIN( TestServerDirectory )
 
@@ -60,10 +60,10 @@ namespace
     uint64 getRefreshCount( const sw::ServerDirectoryReader& reader ) { return sw::test::ReflectedFieldRead::readReference<sw::DevCounter>( reader, kRefreshCountField ).get(); }
 
     /** @brief 메모리 캐시 + 라우터입니다. 등록(쓰기)과 읽는 쪽(읽기)이 같은 라우터를 쓴다. */
-    struct DirectoryFixture : sw::test::MemoryCacheRig
+    struct DirectoryFixture : sw::test::MemoryCacheFixture
     {
         DirectoryFixture()
-            : MemoryCacheRig{ sw::MonotonicMilliseconds{ 0 } }
+            : MemoryCacheFixture{ sw::MonotonicMilliseconds{ 0 } }
         {
         }
 

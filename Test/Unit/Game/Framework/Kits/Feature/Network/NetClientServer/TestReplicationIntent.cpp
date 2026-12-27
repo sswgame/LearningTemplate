@@ -9,7 +9,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationIntent )
 
@@ -20,10 +20,10 @@ using namespace sw;
 namespace
 {
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇습니다. */
-    struct ReplicationIntentTestRig : test::ReplicationTestRig
+    struct ReplicationIntentTestFixture : test::ReplicationTestFixture
     {
-        ReplicationIntentTestRig()
-            : ReplicationTestRig{ 7u, 4100, 4200 }
+        ReplicationIntentTestFixture()
+            : ReplicationTestFixture{ 7u, 4100, 4200 }
         {
         }
 
@@ -52,8 +52,8 @@ namespace
 /** @brief [ReplicationIntentTest] 의도와 주장이 선을 지나 quantize 한 값 그대로 온다. */
 SW_TEST_CASE( ReplicationIntentTest, IntentAndClaimsRoundTrip )
 {
-    ReplicationIntentTestRig rig;
-    const ControlIntent      sent = ReplicationIntentTestRig::makeIntent();
+    ReplicationIntentTestFixture rig;
+    const ControlIntent      sent = ReplicationIntentTestFixture::makeIntent();
     vector<MeleeHitClaim>    listSentClaim;
     listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
     listSentClaim.push_back( MeleeHitClaim{ 1, 9 } );
@@ -79,14 +79,14 @@ SW_TEST_CASE( ReplicationIntentTest, IntentAndClaimsRoundTrip )
 /** @brief [ReplicationIntentTest] 첫 입력이 오기 전에 꺼내 봐도 창이 밀리지 않는다 — 서버는 입력이 올 때까지 같은 틱을 다시 묻는다. */
 SW_TEST_CASE( ReplicationIntentTest, PopBeforeFirstInputKeepsTheWindow )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     rig._server.beginTick( 10 );
     ControlIntent         received;
     bool                  bExact = false;
     vector<MeleeHitClaim> listClaim;
     SW_EXPECT_FALSE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
 
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), {} ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), {} ) );
     rig.pollUntilDelivered();
     SW_REQUIRE_TRUE( rig._server.popIntent( rig._connectionID, 1, received, bExact, listClaim ) );
     SW_EXPECT_TRUE( bExact );
@@ -96,9 +96,9 @@ SW_TEST_CASE( ReplicationIntentTest, PopBeforeFirstInputKeepsTheWindow )
 /** @brief [ReplicationIntentTest] 첫 입력의 틱은 1 이 아닐 수 있다(접속 전에도 틱을 센다) — 받은 가장 오래된 틱을 알려 준다. */
 SW_TEST_CASE( ReplicationIntentTest, OldestInputTickFollowsTheFirstReceived )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     SW_EXPECT_FALSE( rig._server.findOldestInputTick( rig._connectionID ).has_value() );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 40, ReplicationIntentTestRig::makeIntent(), {} ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 40, ReplicationIntentTestFixture::makeIntent(), {} ) );
     rig.pollUntilDelivered();
     const sw::optional<uint32> oldestTick = rig._server.findOldestInputTick( rig._connectionID );
     SW_REQUIRE_TRUE( oldestTick.has_value() );
@@ -108,10 +108,10 @@ SW_TEST_CASE( ReplicationIntentTest, OldestInputTickFollowsTheFirstReceived )
 /** @brief [ReplicationIntentTest] 되풀이한 입력은 눌림과 시선만 잇고 발동과 주장을 지운다 — 한 번 맞음이 두 번 되지 않게. */
 SW_TEST_CASE( ReplicationIntentTest, RepeatedInputClearsTriggersAndClaims )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     vector<MeleeHitClaim>    listSentClaim;
     listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), listSentClaim ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     ControlIntent         received;
@@ -130,10 +130,10 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedInputClearsTriggersAndClaims )
 /** @brief [ReplicationIntentTest] 입력 하나의 주장 상한을 넘으면 보내지 않는다. */
 SW_TEST_CASE( ReplicationIntentTest, TooManyClaimsAreRefused )
 {
-    ReplicationIntentTestRig    rig;
+    ReplicationIntentTestFixture    rig;
     const vector<MeleeHitClaim> listClaim( static_cast<size_t>( NetClientServerMessage::kMaxClaimsPerIntent + 1 ), MeleeHitClaim{ 1, 7 } );
     SW_EXPECT_LOG( "ReplicationClient.ReplicationClientTooManyClaims" );
-    SW_EXPECT_FALSE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listClaim ) );
+    SW_EXPECT_FALSE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), listClaim ) );
 }
 
 /**
@@ -141,7 +141,7 @@ SW_TEST_CASE( ReplicationIntentTest, TooManyClaimsAreRefused )
  */
 SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     rig.sendSnapshot( 500 );
     rig._client.onPollFinished();
     SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( rig._client ) );
@@ -149,7 +149,7 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
     SW_REQUIRE_TRUE( renderTick > 400.0f ); // 보간 지연만큼 500 의 과거다
 
     const vector<MeleeHitClaim> listNoClaim;
-    ControlIntent               seen = ReplicationIntentTestRig::makeIntent();
+    ControlIntent               seen = ReplicationIntentTestFixture::makeIntent();
     seen.setViewTick( rig._client.getViewTick() );
     SW_REQUIRE_TRUE( rig._client.sendIntent( 1, seen, listNoClaim ) );
     SW_REQUIRE_TRUE( rig._client.sendIntent( 2, seen, listNoClaim ) );
@@ -173,8 +173,8 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
  */
 SW_TEST_CASE( ReplicationIntentTest, TriggersKeepTheTickTheySawAndForgedOnesAreClamped )
 {
-    ReplicationIntentTestRig rig;
-    ControlIntent            first = ReplicationIntentTestRig::makeIntent();
+    ReplicationIntentTestFixture rig;
+    ControlIntent            first = ReplicationIntentTestFixture::makeIntent();
     first._listTrigger.clear();
     first._viewTick = ControlViewTick::makeSeen( 490.0 );
     first.addTrigger( 2, 0.5f, 0.125f, ControlViewTick::makeSeen( 489.0 ) ); // 한 프레임 앞에서 눌렀다
@@ -204,7 +204,7 @@ SW_TEST_CASE( ReplicationIntentTest, TriggersKeepTheTickTheySawAndForgedOnesAreC
 /** @brief [ReplicationIntentTest] 화면 시각은 프레임 안에서 움직이지 않는다 — 월드의 시계가 흘러도 라우터가 다음 프레임을 열 때까지 같은 값이다. */
 SW_TEST_CASE( ReplicationIntentTest, RenderTickMovesOnlyBetweenFrames )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     rig.sendSnapshot( 100 );
     rig._client.onPollFinished();
     const float64 renderTick = rig._client.getRenderTick();
@@ -217,8 +217,8 @@ SW_TEST_CASE( ReplicationIntentTest, RenderTickMovesOnlyBetweenFrames )
 /** @brief [ReplicationIntentTest] 의도를 낸 폰의 복제 객체 id 가 함께 온다 — 빙의가 바뀌는 사이의 의도를 다른 폰의 버튼으로 읽지 않게. */
 SW_TEST_CASE( ReplicationIntentTest, PawnNetObjectTravelsWithTheIntent )
 {
-    ReplicationIntentTestRig rig;
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), {}, 200001u ) );
+    ReplicationIntentTestFixture rig;
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), {}, 200001u ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     rig._server.accumulateInputBudget( 1.0f );
@@ -234,10 +234,10 @@ SW_TEST_CASE( ReplicationIntentTest, PawnNetObjectTravelsWithTheIntent )
 /** @brief [ReplicationIntentTest] 입력은 흐른 시간의 몫만큼만 꺼낸다 — 빠른 시계로 입력을 몰아 보낸 클라이언트(속도 치트)도 걸음 수는 시간이 정한다. */
 SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     for ( uint32 tick = 1; tick <= 20; ++tick )
     {
-        SW_REQUIRE_TRUE( rig._client.sendIntent( tick, ReplicationIntentTestRig::makeIntent(), {} ) );
+        SW_REQUIRE_TRUE( rig._client.sendIntent( tick, ReplicationIntentTestFixture::makeIntent(), {} ) );
         rig.poll();
     }
     rig.pollUntilDelivered();
@@ -269,8 +269,8 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
 /** @brief [ReplicationIntentTest] 클라이언트가 멈췄다 다시 보내면(서버 틱은 그 사이 흘렀다) 늦은 입력이 버려지지 않고 이어 꺼내진다. */
 SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
 {
-    ReplicationIntentTestRig rig;
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), {} ) );
+    ReplicationIntentTestFixture rig;
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), {} ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     rig._server.accumulateInputBudget( 0.1f );
@@ -284,7 +284,7 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
         rig._server.accumulateInputBudget( 1.0f / 30.0f );
         SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim ).has_value() );
     }
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), {} ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestFixture::makeIntent(), {} ) );
     rig.pollUntilDelivered();
     const sw::optional<uint32> tick = rig._server.popNextIntent( rig._connectionID, received, pawnNetObjectID, listClaim );
     SW_REQUIRE_TRUE( tick.has_value() );
@@ -297,7 +297,7 @@ SW_TEST_CASE( ReplicationIntentTest, LateInputIsConsumedAfterAStall )
  */
 SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     const uint8              arrGarbage[]{ 0xFF };
     rig._server.beginTick( 10 );
     ControlIntent         received;
@@ -325,12 +325,12 @@ SW_TEST_CASE( ReplicationIntentTest, RepeatedMalformedIntentsDisconnect )
  */
 SW_TEST_CASE( ReplicationIntentTest, ClaimListStorageIsReusedAcrossPops )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     vector<MeleeHitClaim>    listSentClaim;
     listSentClaim.push_back( MeleeHitClaim{ 1, 7 } );
     listSentClaim.push_back( MeleeHitClaim{ 1, 9 } );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
-    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestRig::makeIntent(), listSentClaim ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 1, ReplicationIntentTestFixture::makeIntent(), listSentClaim ) );
+    SW_REQUIRE_TRUE( rig._client.sendIntent( 2, ReplicationIntentTestFixture::makeIntent(), listSentClaim ) );
     rig.pollUntilDelivered();
     rig._server.beginTick( 10 );
     ControlIntent         received;
@@ -348,9 +348,9 @@ SW_TEST_CASE( ReplicationIntentTest, ClaimListStorageIsReusedAcrossPops )
 /** @brief [ReplicationIntentTest] 주장이 중간에 끊긴 입력은 거절하고, 앞서 읽은 주장을 목록에 남기지 않는다. */
 SW_TEST_CASE( ReplicationIntentTest, TruncatedClaimsLeaveNoPartialClaims )
 {
-    ReplicationIntentTestRig rig;
+    ReplicationIntentTestFixture rig;
     BitWriter                writer;
-    SW_REQUIRE_TRUE( ReplicationIntentTestRig::makeIntent().write( writer ) );
+    SW_REQUIRE_TRUE( ReplicationIntentTestFixture::makeIntent().write( writer ) );
     writer.writeVarUint( 2u ); // 둘이라 적고 하나만 싣는다
     MeleeHitClaim{ 1, 7 }.write( writer );
     SW_REQUIRE_TRUE( rig._client.sendInput( 1, span<const uint8>{ writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) } ) );

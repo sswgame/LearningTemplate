@@ -9,8 +9,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

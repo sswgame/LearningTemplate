@@ -19,7 +19,7 @@ using namespace sw;
 namespace
 {
     /** @brief 작업이 돌려줄 값과 불린 기록입니다. 러너가 행위자로 넘깁니다. */
-    struct BehaviorProbe
+    struct BehaviorTestState
     {
         ActionResult _arrResult[32]{};
         uint32       _arrTick[32]{};
@@ -28,7 +28,7 @@ namespace
 
         static ActionResult run( BehaviorContext& context )
         {
-            BehaviorProbe& probe = *static_cast<BehaviorProbe*>( context._pOwner );
+            BehaviorTestState& probe = *static_cast<BehaviorTestState*>( context._pOwner );
             const int32    index = context._nodeIndex;
             if ( context._bAborted != SW_FALSE )
             {
@@ -55,7 +55,7 @@ namespace
         BehaviorTree       _tree;
         BehaviorTreeRunner _runner;
         Blackboard         _blackboard;
-        BehaviorProbe      _probe;
+        BehaviorTestState      _probe;
 
         BehaviorFixture() { _blackboard.declare( kHpKey, kEnemyKey, kGoalKey, kChaseKey, kPatrolKey ); }
 
@@ -63,7 +63,7 @@ namespace
         ActionResult tick( float32 deltaTime = 0.1f ) { return _runner.tick( _blackboard, &_probe, deltaTime ); }
         int32        addAction( int32 parent, ActionResult result, const utf8* pName = "Action" )
         {
-            const int32 index                               = _tree.addAction( parent, pName, &BehaviorProbe::run ).value();
+            const int32 index                               = _tree.addAction( parent, pName, &BehaviorTestState::run ).value();
             _probe._arrResult[static_cast<size_t>( index )] = result;
             return index;
         }

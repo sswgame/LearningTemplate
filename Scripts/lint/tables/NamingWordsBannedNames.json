@@ -2459,7 +2459,7 @@
     "TickLaneChainTestComponent": "TickModeChainTestComponent — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
     "TickLaneMainTestComponent": "TickModeMainTestComponent — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
     "TickLaneMainDerivedTestComponent": "TickModeMainDerivedTestComponent — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
-    "TickLaneRig": "TickModeRig — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
+    "TickLaneRig": "TickModeFixture — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
     "TickLanesTest": "TickModesTest — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
     "DeclaredLanesRunWhereDeclared": "DeclaredModesRunWhereDeclared — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",
     "LaneFrameSystemRunsThroughJobContext": "ParallelFrameSystemRunsThroughJobContext — 틱 실행 자리는 메인 스레드 · 병렬(언리얼 game thread · bRunOnAnyThread, 유니티 Run · ScheduleParallel)",

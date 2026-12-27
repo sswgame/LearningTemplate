@@ -871,13 +871,13 @@ namespace
     };
 
     /** @brief 서버 · 클라이언트 라우터 짝입니다. */
-    struct HoldTestRig
+    struct HoldTestFixture
     {
         test::LoopbackCluster _pair{ 83u };
         NetMessageRouter      _serverRouter{};
         NetMessageRouter      _clientRouter{};
 
-        HoldTestRig()
+        HoldTestFixture()
         {
             HoldTestClock::getNow() = MonotonicNanoseconds{};
             NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
@@ -910,7 +910,7 @@ namespace
 /** @brief [NetMessageRouterTest] 대상보다 먼저 온 메시지는 보류됐다가 대상이 서면 순서대로 실행되고, 다른 대상의 메시지는 기다리지 않는다 */
 SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady )
 {
-    HoldTestRig            rig;
+    HoldTestFixture            rig;
     HoldingHandler         server;
     HoldingHandler         client;
     const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &server );
@@ -937,7 +937,7 @@ SW_TEST_CASE( NetMessageRouterTest, HeldMessagesRunInOrderWhenTheirTargetIsReady
 /** @brief [NetMessageRouterTest] 선언한 시간을 넘긴 보류는 조용히 버리지 않고 보낸 쪽에 알린다. 줄은 상한에서 멈춘다 */
 SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
 {
-    HoldTestRig            rig;
+    HoldTestFixture            rig;
     HoldingHandler         server;
     HoldingHandler         client;
     const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &server );
@@ -969,7 +969,7 @@ SW_TEST_CASE( NetMessageRouterTest, FailedHeldMessagesAreReportedToTheSender )
 /** @brief [NetMessageRouterTest] 처리기를 달기 전(씬을 읽는 동안)에 온 신뢰 메시지는 처리기가 서면 온 순서대로 전해진다 */
 SW_TEST_CASE( NetMessageRouterTest, ReliableMessagesWaitForTheirHandler )
 {
-    HoldTestRig rig;
+    HoldTestFixture rig;
     rig.send( 1, 10 );
     rig.send( 1, 11 );
     rig.pollAll();
@@ -1014,7 +1014,7 @@ namespace
  */
 SW_TEST_CASE( NetMessageRouterTest, HeldMessagesOfAClosedSessionDoNotReachTheNextSession )
 {
-    HoldTestRig           rig;
+    HoldTestFixture           rig;
     SessionClosingHandler closing;
     closing._pRouter                           = &rig._clientRouter;
     const sw::Subscription closingSubscription = rig._clientRouter.registerHandler( &closing );
@@ -1088,7 +1088,7 @@ namespace
  */
 SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
 {
-    HoldTestRig            rig;
+    HoldTestFixture            rig;
     WorldTestHandler       serverHandler;
     const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
     rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
@@ -1137,7 +1137,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesReachOnlyTheirOwnScene )
  */
 SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
 {
-    HoldTestRig            rig;
+    HoldTestFixture            rig;
     WorldTestHandler       serverHandler;
     WorldTestHandler       clientHandler;
     const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
@@ -1166,7 +1166,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldMessagesFromAPeerThatLeftAreDropped )
 /** @brief [NetMessageRouterTest] 늦게 단 서버 처리기도 이미 들어와 있는 연결을 한 번 알고, 같은 씬을 다시 세우거나(클라이언트) 다시 열면(서버) 다시 들어온 것이다 */
 SW_TEST_CASE( NetMessageRouterTest, EnteredPeersReachLateHandlersAndReenterSameScene )
 {
-    HoldTestRig rig;
+    HoldTestFixture rig;
     rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
     rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
     rig.pollAll();
@@ -1197,7 +1197,7 @@ SW_TEST_CASE( NetMessageRouterTest, EnteredPeersReachLateHandlersAndReenterSameS
 SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
 {
     {
-        HoldTestRig rig;
+        HoldTestFixture rig;
         rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
         rig.pollAll();
         SW_EXPECT_LOG( "Net.RouterMessageMalformed" );
@@ -1212,7 +1212,7 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
         SW_EXPECT_EQUAL( 0, rig._pair.getServer().getInWorldCount() );
     }
     {
-        HoldTestRig rig;
+        HoldTestFixture rig;
         SW_EXPECT_LOG( "Net.RouterWrongDirection" );
         NetMessageWriter writer;
         writer.begin( NetMessageRange::kRouterPresenceKind ).writeBits( 1, 8 );
@@ -1226,7 +1226,7 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
 SW_TEST_CASE( NetMessageRouterTest, WorldClockReachesOnlyItsOwnScene )
 {
     constexpr float64 kTolerance = static_cast<float64>( NetMessageRouter::kClockSendTicks );
-    HoldTestRig       rig;
+    HoldTestFixture       rig;
     rig._serverRouter.openWorld( rig._pair.getServer(), WorldTestUtil::kFirstScene );
     rig._clientRouter.setLocalScene( rig._pair.getClient( 0 ), WorldTestUtil::kFirstScene );
     rig.pollAll();
@@ -1260,7 +1260,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldClockReachesOnlyItsOwnScene )
 /** @brief [NetMessageRouterTest] 결함: 씬을 아직 세우지 않은 클라이언트가 서버의 문서 없는 월드(씬 번호 0)에 들어온 것으로 셌다 — 세운 뒤에만 들어온다 */
 SW_TEST_CASE( NetMessageRouterTest, ClientWithoutASceneStaysOutOfTheUndocumentedWorld )
 {
-    HoldTestRig            rig;
+    HoldTestFixture            rig;
     WorldTestHandler       serverHandler;
     const sw::Subscription serverSubscription = rig._serverRouter.registerHandler( &serverHandler );
     rig._serverRouter.openWorld( rig._pair.getServer(), 0 );
@@ -1276,7 +1276,7 @@ SW_TEST_CASE( NetMessageRouterTest, ClientWithoutASceneStaysOutOfTheUndocumented
 /** @brief [NetMessageRouterTest] 세대는 255 에서 1 로 돌아도 앞뒤를 안다 */
 SW_TEST_CASE( NetMessageRouterTest, WorldGenerationWrapsAround )
 {
-    HoldTestRig rig;
+    HoldTestFixture rig;
     for ( int32 index = 0; index < 255; ++index )
     {
         rig._serverRouter.openWorld( rig._pair.getServer(), 0 );

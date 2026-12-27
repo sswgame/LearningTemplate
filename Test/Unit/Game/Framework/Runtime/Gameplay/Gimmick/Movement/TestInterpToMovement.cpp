@@ -63,7 +63,7 @@ using namespace sw;
 namespace
 {
     /** @brief 서버 틱을 알리는 오브젝트와 바닥 둘을 둔 씬입니다. 바닥은 x 로 1 초에 1 m 씩 가는 직선(1000 초 구간)이라 x 가 곧 서버 틱의 시각이다. */
-    struct TickedMoverOrderRig
+    struct TickedMoverOrderFixture
     {
         static constexpr uint32 kMoverCount = 2;
 
@@ -71,7 +71,7 @@ namespace
         ServerTickSourceTestComponent* _pSource{ nullptr };
         SceneComponent*                _arrMoverRoot[kMoverCount]{};
 
-        TickedMoverOrderRig()
+        TickedMoverOrderFixture()
         {
             (void)ControlSystem::getOrCreate( _manager );
             const vector<float3> listWaypoint{
@@ -104,13 +104,13 @@ namespace
 /** @brief [InterpToMovementTest] 바닥은 같은 프레임에 알린 서버 틱의 자리에 선다 — 알리는 차이가 프레임마다 바뀌어 한 프레임 늦으면 어긋난다 */
 SW_TEST_CASE( InterpToMovementTest, ReadsServerTickPublishedThisFrame )
 {
-    TickedMoverOrderRig rig;
+    TickedMoverOrderFixture rig;
     // 첫 프레임에 바닥이 선행 조건을 건다(틱 중 등록은 틱 뒤에 든다). 그 뒤 프레임부터 순서가 맞아야 한다.
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
     for ( uint32 frame = 0; frame < 4; ++frame )
     {
         rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
-        const float32 expectedX = TickedMoverOrderRig::computeExpectedX( rig._pSource->_lastServerTick );
+        const float32 expectedX = TickedMoverOrderFixture::computeExpectedX( rig._pSource->_lastServerTick );
         for ( const SceneComponent* pRoot : rig._arrMoverRoot )
         {
             SW_EXPECT_NEAR( expectedX, pRoot->getWorldPosition()._x, 1.0e-4f );
@@ -143,7 +143,7 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( control.getServerTick() == control.getTick() );
-    SW_EXPECT_NEAR( TickedMoverOrderRig::computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
+    SW_EXPECT_NEAR( TickedMoverOrderFixture::computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
 }
 
 /** @brief [InterpToMovementTest] 왕복은 끝에서 되돌아오고 같은 시각이면 같은 자리다(틱의 순수 함수) */
@@ -220,7 +220,7 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
     const float64    seconds = static_cast<float64>( kTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
     pPath->applySeconds( seconds );
     const float32 absoluteX = pRoot->getWorldPosition()._x;
-    SW_EXPECT_NEAR( 10.0f + TickedMoverOrderRig::computeExpectedX( kTick ), absoluteX, 1.0e-4f );
+    SW_EXPECT_NEAR( 10.0f + TickedMoverOrderFixture::computeExpectedX( kTick ), absoluteX, 1.0e-4f );
 
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 100.0, 0.0, 0.0 } ) );
     pPath->applySeconds( seconds );

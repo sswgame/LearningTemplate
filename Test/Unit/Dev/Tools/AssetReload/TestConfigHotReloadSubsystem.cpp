@@ -27,7 +27,7 @@ namespace
     }
 
     /** @brief 파일 하나를 맡는 처리기입니다 — 부른 횟수를 세고 정해 둔 결과를 돌려준다(편집기 도구 기본값 처리기의 모양). */
-    struct ConfigReloadProbe
+    struct CountingConfigReloadHandler
     {
         AbsolutePath _path;
         ReloadResult _result{ ReloadResult::Reloaded };
@@ -67,10 +67,10 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    ConfigReloadProbe        probe;
+    CountingConfigReloadHandler        probe;
     probe._path = test::makeScratchPath( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &ConfigReloadProbe::reload, &probe ) );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
 
     // 저장한 쪽의 부름: 감시 사건 없이도 실패가 집계에 낡음으로 남는다.
     const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadKind::Config );
@@ -109,11 +109,11 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAga
 {
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    ConfigReloadProbe        probe;
+    CountingConfigReloadHandler        probe;
     probe._path        = test::makeScratchPath( "raced.json" );
     probe._outsideText = "{ \"_value\": 2 }";
     SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &ConfigReloadProbe::reload, &probe ) );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
 
     SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Reloaded );
     SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
@@ -126,11 +126,11 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAga
 {
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    ConfigReloadProbe        probe;
+    CountingConfigReloadHandler        probe;
     probe._path   = test::makeScratchPath( "resaved.json" );
     probe._result = ReloadResult::Failed;
     SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 1 }" ).has_value() );
-    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &ConfigReloadProbe::reload, &probe ) );
+    const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
     SW_EXPECT_LOG( "ConfigReload.ConfigReloadKeptPrevious" );
     SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Failed );
 

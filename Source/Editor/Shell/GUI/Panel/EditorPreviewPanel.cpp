@@ -9,8 +9,8 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
@@ -23,7 +23,7 @@
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPreviewViewportView.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"

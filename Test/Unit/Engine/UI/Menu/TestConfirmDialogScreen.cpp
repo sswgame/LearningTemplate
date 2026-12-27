@@ -14,7 +14,7 @@ using namespace sw;
 namespace
 {
     /** @brief 받은 답을 셉니다. */
-    struct ConfirmDialogProbe
+    struct ConfirmDialogTestState
     {
         int32               _count{ 0 };
         ConfirmDialogResult _last{ ConfirmDialogResult::Cancelled };
@@ -24,7 +24,7 @@ namespace
     /** @brief 시스템에 붙이지 않은 대화 상자 하나와 단추 자리 잎 하나입니다. */
     struct ConfirmDialogFixture
     {
-        ConfirmDialogProbe  _probe;
+        ConfirmDialogTestState  _probe;
         ConfirmDialogScreen _screen;
         Widget*             _pButton;
 
@@ -34,7 +34,7 @@ namespace
             , _pButton{ nullptr }
         {
             _pButton                   = &UITestUtil::addLeaf( *castTo<PanelWidget>( _screen.getTree().getRoot() ), float2{ 10.0f, 10.0f } );
-            ConfirmDialogProbe*  pProbe  = &_probe;
+            ConfirmDialogTestState*  pProbe  = &_probe;
             ConfirmDialogScreen* pScreen = &_screen;
             ConfirmDialogDesc    desc{};
             desc._title      = "Title";

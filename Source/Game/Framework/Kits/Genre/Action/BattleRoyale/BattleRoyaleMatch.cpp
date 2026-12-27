@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <algorithm>
 #include <utility>

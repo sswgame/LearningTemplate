@@ -37,7 +37,7 @@
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
+#include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModSession )
 

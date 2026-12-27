@@ -1,7 +1,7 @@
 // EditorScenarioRecordTest — 시나리오 녹화의 주인(`EditorScenarioRecordSubsystem`)이 앞 녹화를 말없이 버리지 않는지 봅니다(nogpu).
 #include "pch.h"
 
-#include "Editor/Base/Commands/Play/EditorScenarioRecordCommands.h"
+#include "Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

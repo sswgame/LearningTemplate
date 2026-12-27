@@ -4,7 +4,7 @@
 #include "Core/Path/PathKey.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"

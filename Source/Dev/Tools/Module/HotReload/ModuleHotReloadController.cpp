@@ -3,7 +3,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"

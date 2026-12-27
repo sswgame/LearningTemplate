@@ -32,7 +32,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -154,7 +154,7 @@ namespace
         FakeDirectory              _directory;
         test::FakeAccountBlockList _policy; ///< (받는 사람, 보낸 사람) 차단 쌍. 채팅은 저장소 읽기를 쓰지 않는다
         FakePresence               _presence;
-        test::MemoryCacheRig       _cache;
+        test::MemoryCacheFixture       _cache;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
         ChatLogic                  _service;
@@ -348,7 +348,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    test::MemoryCacheRig  cache;
+    test::MemoryCacheFixture  cache;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
@@ -1164,7 +1164,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    test::MemoryCacheRig  cache;
+    test::MemoryCacheFixture  cache;
     ChatLogic             service;
     scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;

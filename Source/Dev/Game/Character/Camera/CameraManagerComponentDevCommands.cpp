@@ -6,7 +6,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"

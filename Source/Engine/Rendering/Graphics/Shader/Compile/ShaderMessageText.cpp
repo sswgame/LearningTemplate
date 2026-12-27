@@ -7,8 +7,8 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/TextCursor.h"
-#include "Core/String/formatString.h"
 
 #include "shared/gpu/gpu_message_ids.hlsli"
 

@@ -303,13 +303,13 @@ namespace
     /**
      * @brief 대기 함수가 받는 컴포넌트 자리에 세우는 기록입니다. 함수는 컴포넌트 멤버를 읽지 않고 이 기록으로만 쓴다(주소만 빌린다).
      */
-    struct WaiterProbe
+    struct WaiterTestItem
     {
         PrimitiveRegistry* _pRegistry{ nullptr };
         uint32             _callCount{ 0 };
     };
 
-    Component* asComponent( WaiterProbe& probe )
+    Component* asComponent( WaiterTestItem& probe )
     {
         return reinterpret_cast<Component*>( &probe );
     }
@@ -317,7 +317,7 @@ namespace
     /** @brief 자기를 빼고 다 받았다고 답합니다(함수 안에서 자기 컴포넌트를 내리는 경우). */
     bool removeSelfAndFinish( Component& component, GameSeconds /*deltaTime*/ )
     {
-        WaiterProbe& probe = reinterpret_cast<WaiterProbe&>( component );
+        WaiterTestItem& probe = reinterpret_cast<WaiterTestItem&>( component );
         ++probe._callCount;
         probe._pRegistry->removeAssetWaiter( &component );
         return false;
@@ -326,12 +326,12 @@ namespace
     /** @brief 부른 수만 세고 계속 기다립니다. */
     bool countAndKeepWaiting( Component& component, GameSeconds /*deltaTime*/ )
     {
-        ++reinterpret_cast<WaiterProbe&>( component )._callCount;
+        ++reinterpret_cast<WaiterTestItem&>( component )._callCount;
         return true;
     }
 
     /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceFade` 의 램프 걸음). */
-    struct RampProbe
+    struct RampTestItem
     {
         float32 _appearance{ 0.0f };
         float32 _rate{ 0.0f };
@@ -339,7 +339,7 @@ namespace
 
     bool stepRamp( Component& component, GameSeconds deltaTime )
     {
-        RampProbe& probe = reinterpret_cast<RampProbe&>( component );
+        RampTestItem& probe = reinterpret_cast<RampTestItem&>( component );
         return MeshComponent::stepFadeRamp( probe._appearance, probe._rate, deltaTime.count() );
     }
 } // namespace
@@ -351,8 +351,8 @@ namespace
 SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaKeeps )
 {
     PrimitiveRegistry registry;
-    RampProbe         ditherAppear{ 0.0f, 1.0f / 4.0f };
-    RampProbe         slowFade{ 1.0f, -1.0f / 600.0f };
+    RampTestItem         ditherAppear{ 0.0f, 1.0f / 4.0f };
+    RampTestItem         slowFade{ 1.0f, -1.0f / 600.0f };
     registry.addAssetWaiter( reinterpret_cast<Component*>( &ditherAppear ), &stepRamp );
     registry.addAssetWaiter( reinterpret_cast<Component*>( &slowFade ), &stepRamp );
 
@@ -372,9 +372,9 @@ SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaK
 SW_TEST_CASE( PrimitiveRegistryTest, WaiterRemovedDuringWalkDoesNotDropAnother )
 {
     PrimitiveRegistry registry;
-    WaiterProbe       first{ &registry };
-    WaiterProbe       middle{ &registry };
-    WaiterProbe       last{ &registry };
+    WaiterTestItem       first{ &registry };
+    WaiterTestItem       middle{ &registry };
+    WaiterTestItem       last{ &registry };
     registry.addAssetWaiter( asComponent( first ), &removeSelfAndFinish );
     registry.addAssetWaiter( asComponent( middle ), &countAndKeepWaiting );
     registry.addAssetWaiter( asComponent( last ), &countAndKeepWaiting );

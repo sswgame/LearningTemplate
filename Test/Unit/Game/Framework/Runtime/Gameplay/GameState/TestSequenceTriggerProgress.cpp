@@ -27,7 +27,7 @@ using namespace sw;
 namespace
 {
     /** @brief 열린 판 상태 · 시퀀스 플레이어 · 거리로 재는 볼륨 · 기수를 둔 씬입니다. 기수는 처음에 @p riderX 에 섭니다. */
-    struct SequenceTriggerRig
+    struct SequenceTriggerFixture
     {
         GameObjectManager         _manager;
         GameStateComponent*       _pSession{ nullptr };
@@ -36,7 +36,7 @@ namespace
         GameObject*               _pRider{ nullptr };
         SceneComponent*           _pRiderRoot{ nullptr };
 
-        explicit SequenceTriggerRig( float32 riderX )
+        explicit SequenceTriggerFixture( float32 riderX )
         {
             GameObject* pSessionObject = _manager.createGameObject( hashed_string( "Ranch" ) );
             SW_REQUIRE_NOT_NULL( pSessionObject );
@@ -89,7 +89,7 @@ namespace
 /** @brief [SequenceTriggerProgressTest] 진행 플래그를 적은 볼륨은 판 상태에 본 기록을 세우고, 같은 플래그의 다른 볼륨 · 세이브에서 돌아온 플래그가 다시 틀지 않게 한다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagIsTheOnceRecord )
 {
-    SequenceTriggerRig rig( 100.0f );
+    SequenceTriggerFixture rig( 100.0f );
     SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
     SW_EXPECT_TRUE( rig._pTrigger->activate( rig._pRider ) );
     SW_EXPECT_EQUAL( 1, rig.getSeenFlag() );
@@ -146,7 +146,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, ProgressFlagWithoutSessionDoesNothing
 /** @brief [SequenceTriggerProgressTest] 기본(Activate)은 트리거 계약대로 안에서 나타난 활성자를 들어온 것으로 센다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLook )
 {
-    SequenceTriggerRig rig( 1.0f ); // 볼륨이 생길 때 이미 안이다
+    SequenceTriggerFixture rig( 1.0f ); // 볼륨이 생길 때 이미 안이다
     rig._manager.beginPlay();
     rig.tickFrames( 1 );
     SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
@@ -156,7 +156,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLoo
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨이 나타났을 때 이미 안에 있던 활성자에 틀지 않고, 나갔다 다시 들어올 때 튼다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
-    SequenceTriggerRig rig( 1.0f );
+    SequenceTriggerFixture rig( 1.0f );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨이 나타난 창(8 프레임)을 지나도록 안에 머문다
@@ -173,7 +173,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨보다 늦게 안에서 생긴 활성자(스폰 · 로그인 · 부활)에도 틀지 않는다 */
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsAnActivatorBornInside )
 {
-    SequenceTriggerRig rig( 100.0f );
+    SequenceTriggerFixture rig( 100.0f );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *rig._pTrigger, "_bIgnoreSpawnInside", "true" ) );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨의 나타남 창은 지났다

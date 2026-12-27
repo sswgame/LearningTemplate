@@ -6,7 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Base/Asset/Texture/HeightfieldImporter.h"

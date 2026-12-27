@@ -8,8 +8,8 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"

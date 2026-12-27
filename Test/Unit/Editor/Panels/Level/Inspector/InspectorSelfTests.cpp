@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -38,7 +38,7 @@ namespace sw::editor
                     InspectorTestState& probe = context.getTestState<InspectorTestState>();
                     if ( context.getStepIndex() == 0 )
                     {
-                        GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
+                        GameObjectManager* pManager = EditorSelfTestUtil::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
                         GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestCamera" ) );
@@ -71,7 +71,7 @@ namespace sw::editor
                     }
                     const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );
                     (void)context.expect( pInspector != nullptr && pInspector->Hidden == false, "the inspector was not drawn" );
-                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
                     return test::TestStep::Done;
                 }
 
@@ -94,7 +94,7 @@ namespace sw::editor
                     CommandStack&            stack = editor::getSubsystem<CommandStack>();
                     if ( context.getStepIndex() == 0 )
                     {
-                        GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
+                        GameObjectManager* pManager = EditorSelfTestUtil::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
                         GameObject*      pObject = pManager->createGameObject( hashed_string( "EditorSelfTestResetToDefault" ) );
@@ -159,7 +159,7 @@ namespace sw::editor
                 test::TestStep finish()
                 {
                     _model.endTarget();
-                    EditorSelfTestProbe::destroyProbeObject( _objectID );
+                    EditorSelfTestUtil::destroyProbeObject( _objectID );
                     return test::TestStep::Done;
                 }
 

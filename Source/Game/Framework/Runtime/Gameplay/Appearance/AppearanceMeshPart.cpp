@@ -10,7 +10,7 @@
 #include "Core/Container/LRUCache.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"

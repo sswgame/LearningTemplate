@@ -29,14 +29,14 @@ namespace
     };
 
     /** @brief 잎 "leaf" 하나를 가진 화면과 그 재생기입니다. 명령은 "tick" · "up" · "down" 을 받아 적습니다. */
-    struct AnimationRig
+    struct AnimationFixture
     {
         UIScreen             _screen;
         Widget*              _pLeaf;
         CommandLog           _log;
         vector<Subscription> _listSubscription;
 
-        AnimationRig()
+        AnimationFixture()
             : _screen{ UIScreenDef{}, make_unique<CanvasPanel>() }
             , _pLeaf{ nullptr }
             , _log{}
@@ -95,9 +95,9 @@ SW_TEST_CASE( UIAnimationPlayerTest, PlaysAndFinishes )
 {
     SW_EXPECT_LOG( "UIAnimationPlayer.AnimationNotScreen" );
     const ScopedMotion motion( false );
-    AnimationRig       rig;
+    AnimationFixture       rig;
     rig._pLeaf->setOpacity( 0.25f );
-    rig.player().setAnimations( { AnimationRig::makeFade() } );
+    rig.player().setAnimations( { AnimationFixture::makeFade() } );
     SW_EXPECT_FALSE( rig.player().play( "nothing" ) );
 
     SW_REQUIRE_TRUE( rig.player().play( "fade" ) );
@@ -122,8 +122,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, PlaysAndFinishes )
 SW_TEST_CASE( UIAnimationPlayerTest, EventsFireOncePerPass )
 {
     const ScopedMotion motion( false );
-    AnimationRig       rig;
-    rig.player().setAnimations( { AnimationRig::makeFade() } );
+    AnimationFixture       rig;
+    rig.player().setAnimations( { AnimationFixture::makeFade() } );
     SW_REQUIRE_TRUE( rig.player().play( "fade" ) );
     rig.player().update( 0.4f );
     SW_EXPECT_TRUE( rig._log._listCommand.empty() );
@@ -154,8 +154,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, EventsFireOncePerPass )
 SW_TEST_CASE( UIAnimationPlayerTest, ReverseGoesBack )
 {
     const ScopedMotion motion( false );
-    AnimationRig       rig;
-    rig.player().setAnimations( { AnimationRig::makeFade() } );
+    AnimationFixture       rig;
+    rig.player().setAnimations( { AnimationFixture::makeFade() } );
     SW_REQUIRE_TRUE( rig.player().play( "fade", 1.0f, 1, PlayDirection::Reverse ) );
     SW_EXPECT_NEAR( 1.0f, rig.opacity(), kTolerance );
     rig.player().update( 0.25f );
@@ -175,8 +175,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, ReverseGoesBack )
 SW_TEST_CASE( UIAnimationPlayerTest, SeekPausesWithoutEvents )
 {
     const ScopedMotion motion( false );
-    AnimationRig       rig;
-    rig.player().setAnimations( { AnimationRig::makeFade() } );
+    AnimationFixture       rig;
+    rig.player().setAnimations( { AnimationFixture::makeFade() } );
     SW_REQUIRE_TRUE( rig.player().seek( "fade", 0.75f ) );
     SW_EXPECT_NEAR( 0.75f, rig.opacity(), kTolerance );
     rig.player().update( 1.0f );
@@ -196,8 +196,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, SeekPausesWithoutEvents )
 SW_TEST_CASE( UIAnimationPlayerTest, CurveEventsFollowDirection )
 {
     const ScopedMotion motion( false );
-    AnimationRig       rig;
-    UIAnimation        animation = AnimationRig::makeFade();
+    AnimationFixture       rig;
+    UIAnimation        animation = AnimationFixture::makeFade();
     animation._listEvent.clear();
     UIAnimationCurveEvent rising;
     rising._threshold                       = 0.5f;
@@ -232,7 +232,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
     SW_EXPECT_LOG( "UIAnimationPlayer.TweenCannotRead" );
     SW_EXPECT_LOG( "UIAnimationPlayer.TweenWidgetNotTree" );
     const ScopedMotion motion( false );
-    AnimationRig       rig;
+    AnimationFixture       rig;
     const WidgetID     leafID = rig._pLeaf->getID();
     rig._pLeaf->setOpacity( 0.0f );
 
@@ -266,8 +266,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
 /** @brief [UIAnimationPlayerTest] 움직임 줄이기: 끝 값을 바로 쓰고 이벤트는 모두 보낸다(닫기 애니메이션의 명령이 사라지지 않는다). 재생 중에 켜도 끝으로 간다 */
 SW_TEST_CASE( UIAnimationPlayerTest, ReduceMotionJumpsToEnd )
 {
-    AnimationRig rig;
-    rig.player().setAnimations( { AnimationRig::makeFade() } );
+    AnimationFixture rig;
+    rig.player().setAnimations( { AnimationFixture::makeFade() } );
     {
         const ScopedMotion motion( true );
         SW_REQUIRE_TRUE( rig.player().play( "fade" ) );
@@ -299,8 +299,8 @@ SW_TEST_CASE( UIAnimationPlayerTest, BadTracksAreSkipped )
     SW_EXPECT_LOG( "UIAnimationPlayer.AnimationKeyValueCannot" );
     SW_EXPECT_LOG( "UIAnimationPlayer.AnimationKeysNotTime" );
     const ScopedMotion     motion( false );
-    AnimationRig           rig;
-    UIAnimation            animation = AnimationRig::makeFade();
+    AnimationFixture           rig;
+    UIAnimation            animation = AnimationFixture::makeFade();
     const UIAnimationTrack good      = animation._listTrack[0];
 
     UIAnimationTrack noWidget   = good;
@@ -323,7 +323,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, BadTracksAreSkipped )
 SW_TEST_CASE( UIAnimationPlayerTest, RadiansTrackBlendsDegreeKeys )
 {
     const ScopedMotion motion( false );
-    AnimationRig       rig;
+    AnimationFixture       rig;
     UIAnimation        animation;
     animation._name = "spin";
     UIAnimationTrack track;

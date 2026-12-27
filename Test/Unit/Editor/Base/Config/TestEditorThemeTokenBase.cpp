@@ -4,7 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Editor/Base/Config/EditorThemeTokens.h"

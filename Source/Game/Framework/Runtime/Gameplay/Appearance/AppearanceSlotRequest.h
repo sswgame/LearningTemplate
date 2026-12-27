@@ -9,8 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 

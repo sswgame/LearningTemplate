@@ -1,5 +1,5 @@
 /**
- * @file DXGITearing.h
+ * @file DXGITearingUtil.h
  * @brief DXGI 티어링 허용 여부 질의입니다(DX11, DX12 공유).
  *
  * [왜 필요한가]

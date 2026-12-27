@@ -27,7 +27,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
@@ -46,8 +46,8 @@
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/Windows/ScopedWindowsHandle.h"
+    #include "Core/String/FormatString.h"
     #include "Core/String/fixed_string.h"
-    #include "Core/String/formatString.h"
 
     #include <DbgHelp.h>
 #elif defined( SW_PLATFORM_WEB )

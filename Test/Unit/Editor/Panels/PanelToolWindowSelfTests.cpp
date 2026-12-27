@@ -2,7 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"

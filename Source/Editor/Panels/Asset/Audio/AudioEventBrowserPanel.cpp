@@ -4,9 +4,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 

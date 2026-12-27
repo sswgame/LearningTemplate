@@ -15,7 +15,7 @@
 
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include <imgui.h>
 
@@ -50,7 +50,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
                 // 로거는 비동기이므로 행이 패널에 도착할 때까지 기다린다.
-                if ( pConsole->isMessageInSnapshot( kProbeMessage ) == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                if ( pConsole->isMessageInSnapshot( kProbeMessage ) == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 if ( pConsole->getTagFilter().isTagVisible( kProbeTag ) == false )
                 {
@@ -89,7 +89,7 @@ namespace sw::editor
                 }
                 // 로거는 비동기다. 마지막 줄이 보이는 목록에 들 때까지 그린다.
                 const bool bVisible = pConsole->isMessageVisible( kLastMessage );
-                if ( bVisible == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                if ( bVisible == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bVisible, "the burst's last line never reached the console's visible rows" );
                 return test::TestStep::Done;
@@ -118,7 +118,7 @@ namespace sw::editor
                 }
                 const bool bPaused = editor::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
                 const bool bShown  = pConsole->isMessageInSnapshot( bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
-                if ( bShown == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                if ( bShown == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bShown, "the console reply never reached the Output Log" );
                 return test::TestStep::Done;

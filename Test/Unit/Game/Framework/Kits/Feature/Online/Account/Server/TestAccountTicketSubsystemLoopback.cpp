@@ -79,7 +79,7 @@ namespace
     };
 
     /** @brief 가짜 서버 + 루프백 전송을 빌린 도우미입니다. 선언 순서가 수명이다(도우미가 전송보다, 전송이 망보다 먼저 내려간다). */
-    struct TicketConnectRig
+    struct TicketConnectFixture
     {
         FakeTicketService            _service{};
         test::OnlineTestFixture      _rig{ false };
@@ -89,7 +89,7 @@ namespace
         test::OnlineTestClock        _clock{ kNow };
         uint8                        _bServerUp : 1;
 
-        TicketConnectRig()
+        TicketConnectFixture()
             : _bServerUp{ SW_FALSE }
         {
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
@@ -159,7 +159,7 @@ namespace
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, TicketArrivesFromLoopbackServer )
 {
     // 틀리면: 로그인 뒤 티켓을 보내지 않거나 자격을 채우지 않으면 Received · 표지 바이트 단언이 진다.
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
     const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
@@ -177,7 +177,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, TicketArrivesFromLoopbackServe
  */
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LoginSurvivesTheEndOfTheGame )
 {
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
     const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
@@ -195,15 +195,15 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, ExpiredSessionTicketIsRefusedA
 {
     // 틀리면: 거절을 받고도 기다리면 실패 단언이, 결과를 빼면 "result 7" 이, 연결을 남기면 다음 poll · 서버 연결 수 단언이 진다.
     static_assert( static_cast<int32>( LoginResult::Expired ) == 7 );
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._ticketResult = LoginResult::Expired;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 5000 ) ).has_value() );
     const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "game ticket refused" ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "result 7" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "game ticket refused" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "result 7" ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( rig.step(), "no ticket request in progress" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( rig.step(), "no ticket request in progress" ) );
     (void)rig.step();
     SW_EXPECT_EQUAL( 0, rig._rig._server._host.getConnectionCount() );
 }
@@ -212,11 +212,11 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, ExpiredSessionTicketIsRefusedA
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, NoServerTimesOutConnectingAtTheDeadline )
 {
     // 틀리면: 연결 실패 한 번에 포기하면 경과 하한이, 시한을 보지 않으면 실패 단언이, 이유를 잘못 고르면 문장 단언이 진다.
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const MonotonicMilliseconds       started = rig._clock._clientTime;
     const expected<AccountTicketStep> result  = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out connecting to the login server" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "timed out connecting to the login server" ) );
     const Duration elapsed = rig._clock._clientTime - started;
     SW_EXPECT_TRUE( elapsed >= Duration::fromMilliseconds( 2000 ) );
     SW_EXPECT_TRUE( elapsed <= Duration::fromMilliseconds( 2000 ) + kStep );
@@ -227,12 +227,12 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, NoServerTimesOutConnectingAtTh
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForTheLoginReply )
 {
     // 틀리면: 답 없이 티켓을 보내면 티켓 수가, 이유를 잘못 고르면 문장 단언이 진다.
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._holdMethod = AccountMethod::Login::kID;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out waiting for the login reply" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "timed out waiting for the login reply" ) );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
     SW_EXPECT_EQUAL( 0, rig._service._ticketCount );
 }
@@ -243,11 +243,11 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldLoginTimesOutWaitingForThe
  */
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterALoginTimeoutIgnoresTheCancelledReply )
 {
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._holdMethod = AccountMethod::Login::kID;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
-    SW_REQUIRE_TRUE( TicketConnectRig::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the login reply" ) );
+    SW_REQUIRE_TRUE( TicketConnectFixture::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the login reply" ) );
 
     rig._service._holdMethod = 0;
     rig._transport           = rig._rig._network.createTransport(); // `acquire` 처럼 요청마다 새 전송이다
@@ -262,12 +262,12 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterALoginTimeoutIgnores
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTheTicket )
 {
     // 틀리면: 틱마다 티켓을 다시 보내면 티켓 수가, 이유를 잘못 고르면 문장 단언이 진다.
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
     const expected<AccountTicketStep> result = rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "timed out waiting for the game ticket" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "timed out waiting for the game ticket" ) );
     SW_EXPECT_EQUAL( 1, rig._service._loginCount );
     SW_EXPECT_EQUAL( 1, rig._service._ticketCount );
 }
@@ -275,11 +275,11 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
 /** @brief [AccountTicketSubsystemLoopbackTest] 로그인까지 된 요청이 시한에 끝난 뒤 다시 청하면 앞 토큰으로 재접속하지 않고 새로 로그인만 한다 */
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterATicketTimeoutDoesNotResumeThePreviousSession )
 {
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 2000 ) ).has_value() );
-    SW_REQUIRE_TRUE( TicketConnectRig::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the game ticket" ) );
+    SW_REQUIRE_TRUE( TicketConnectFixture::failedWith( rig.runUntilSettled( Duration::fromMilliseconds( 10000 ) ), "timed out waiting for the game ticket" ) );
 
     rig._service._holdMethod = 0;
     rig._transport           = rig._rig._network.createTransport();
@@ -299,7 +299,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LateServerIsReachedWithinTheBa
 {
     // 틀리면: 서버가 없는 동안 시한 전에 포기하면 첫 Pending 단언이, 재접속 간격에 상한이 없으면 두 번째 Received 단언이 진다.
     const int64      maxBackoffMs = OnlineServiceClientDesc{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() }._maxBackoff.toMilliseconds();
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
     const expected<AccountTicketStep> waiting = rig.runUntilSettled( Duration::fromMilliseconds( 20000 ) );
     SW_REQUIRE_TRUE( waiting.has_value() );
@@ -315,7 +315,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LateServerIsReachedWithinTheBa
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFailsWithoutWaitingForTheDeadline )
 {
     // 틀리면: 끊긴 요청의 실패를 보지 않으면 시한까지 Pending 이라 실패 단언과 경과 상한이 진다.
-    TicketConnectRig rig;
+    TicketConnectFixture rig;
     rig._service._holdMethod = AccountMethod::IssueGameTicket::kID;
     rig.startServer();
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
@@ -329,7 +329,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, DropWhileWaitingForTheTicketFa
     rig.dropServer();
     const MonotonicMilliseconds       droppedAt = rig._clock._clientTime;
     const expected<AccountTicketStep> result    = rig.runUntilSettled( Duration::fromMilliseconds( 5000 ) );
-    SW_EXPECT_TRUE( TicketConnectRig::failedWith( result, "game ticket refused" ) );
+    SW_EXPECT_TRUE( TicketConnectFixture::failedWith( result, "game ticket refused" ) );
     SW_EXPECT_TRUE( rig._clock._clientTime - droppedAt < Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 0, rig._credentials._tokenSize );
 }

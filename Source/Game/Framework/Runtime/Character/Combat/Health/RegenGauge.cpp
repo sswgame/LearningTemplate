@@ -10,8 +10,8 @@
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

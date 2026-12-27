@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

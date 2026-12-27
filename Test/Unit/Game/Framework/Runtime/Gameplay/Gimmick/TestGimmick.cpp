@@ -762,17 +762,17 @@ SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
 namespace
 {
     /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
-    struct GimmickSequenceRig
+    struct GimmickSequenceFixture
     {
         GimmickNodeRegistry _registry;
         Gimmick             _circuit;
         int32               _order{ -1 };
 
-        explicit GimmickSequenceRig( string_view xmlText )
+        explicit GimmickSequenceFixture( string_view xmlText )
         {
             GimmickNodeRegistry::registerBuiltinKinds( _registry );
             GimmickDef def;
-            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceRig" ) );
+            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
             ValidationContext issues;
             SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
             _order = _circuit.findNode( hashed_string( "order" ) ).value();
@@ -795,7 +795,7 @@ namespace
 /** @brief [GimmickTest] 결함: 한 스텝에 오른 입력을 번호 순으로 모두 셌다. 두 걸음에 배선한 버튼 하나를 누르면 두 칸을 갔다 — 한 스텝은 한 걸음만 본다 */
 SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
 {
-    GimmickSequenceRig rig( R"(<Gimmick><Node id="low" kind="Interaction"/><Node id="high" kind="Interaction"/><Node id="order" kind="Sequence" count="3"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="low" kind="Interaction"/><Node id="high" kind="Interaction"/><Node id="order" kind="Sequence" count="3"/>
   <Wire from="low.OnUsed" to="order.In0"/><Wire from="low.OnUsed" to="order.In1"/><Wire from="high.OnUsed" to="order.In2"/></Gimmick>)" );
     SW_EXPECT_FALSE( rig.press( "low" ) );
     SW_EXPECT_EQUAL( 1, rig.getProgress() );
@@ -810,7 +810,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 {
     for ( const bool bCountsAsFirst : { true, false } )
     {
-        GimmickSequenceRig rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/>
+        GimmickSequenceFixture rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)"
                                                : R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)" );
@@ -823,7 +823,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 /** @brief [GimmickTest] 결함: 저장 상태의 진행 단계를 그대로 `1u << progress` 의 포트 번호로 썼다. 세이브 · 스냅숏의 범위 밖 값은 옮기지 않고 그 노드를 알린다 */
 SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 {
-    GimmickSequenceRig rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
@@ -841,7 +841,7 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 /** @brief [GimmickTest] 결함: 사건 트리거(Interaction · Damage)가 저장 상태의 쌓인 사건 수에 그대로 더해 int32 가 넘쳤다. 상한 밖 값은 옮기지 않는다 */
 SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 {
-    GimmickSequenceRig rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
@@ -858,7 +858,7 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
     const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceRig                         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
+    GimmickSequenceFixture                         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );
@@ -899,7 +899,7 @@ SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */
 SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 {
-    GimmickSequenceRig rig( R"(<Gimmick><Node id="use" kind="Interaction"/><Node id="order" kind="Counter" target="9"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="use" kind="Interaction"/><Node id="order" kind="Counter" target="9"/>
   <Wire from="use.OnUsed" to="order.Count"/></Gimmick>)" );
     const int32        use = rig._circuit.findNode( hashed_string( "use" ) ).value();
     rig._circuit.addTriggerImpulse( use, 1.0f );
@@ -921,7 +921,7 @@ SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 맞으면 OnDamaged 가 켜진 채라 오름이 하나였다. 한 스텝의 여러 피해는 오름 하나, 연속 스텝의 피해는 내림 스텝을 끼워 오름 하나씩이다 */
 SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
 {
-    GimmickSequenceRig rig( R"(<Gimmick><Node id="hit" kind="Damage" health="30"/><Node id="order" kind="Counter" target="9"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="hit" kind="Damage" health="30"/><Node id="order" kind="Counter" target="9"/>
   <Wire from="hit.OnDamaged" to="order.Count"/></Gimmick>)" );
     const int32        hit = rig._circuit.findNode( hashed_string( "hit" ) ).value();
     rig._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
@@ -947,7 +947,7 @@ SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
 namespace
 {
     /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
-    struct GimmickCheckpointRig
+    struct GimmickCheckpointFixture
     {
         static constexpr const utf8* kOwnerName = "Puzzle";
 
@@ -955,7 +955,7 @@ namespace
         GimmickComponent* _pGimmick{ nullptr };
 
         /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
-        explicit GimmickCheckpointRig( bool bBuild )
+        explicit GimmickCheckpointFixture( bool bBuild )
         {
             GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
             if ( bBuild == false )
@@ -988,7 +988,7 @@ namespace
  */
 SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
 {
-    GimmickCheckpointRig record( true );
+    GimmickCheckpointFixture record( true );
     record.pulse();
     record.pulse();
     record._pGimmick->captureCheckpoint();
@@ -1002,8 +1002,8 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( owner, componentState ) );
     SW_REQUIRE_TRUE( componentState.empty() == false );
 
-    GimmickCheckpointRig restored( false );
-    GameObject*          pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointRig::kOwnerName ) );
+    GimmickCheckpointFixture restored( false );
+    GameObject*          pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointFixture::kOwnerName ) );
     SW_REQUIRE_NOT_NULL( pRestoredOwner );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestoredOwner, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
     ComponentStateCodec::restoreObject( *pRestoredOwner, componentState ); // 시작 전이라 기믹이 들고 있다가 시작할 때 연다
@@ -1046,7 +1046,7 @@ SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
 /** @brief [GimmickTest] 롤백 · 넷 묶음(`GimmickStateSnapshot`)도 체크포인트를 실어, 바이트로 옮겨 적용한 회로의 `restoreCheckpoint` 가 기록과 같은 자리로 간다 */
 SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
 {
-    GimmickCheckpointRig record( true );
+    GimmickCheckpointFixture record( true );
     record.pulse();
     record._pGimmick->captureCheckpoint();
     const uint64 checkpointHash = record._pGimmick->getCircuit().computeStateHash();
@@ -1059,7 +1059,7 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( snapshot.write( bytes ) );
 
-    GimmickCheckpointRig other( true ); // 같은 회로, 체크포인트를 잡지 않았다
+    GimmickCheckpointFixture other( true ); // 같은 회로, 체크포인트를 잡지 않았다
     GimmickStateSnapshot received;
     SW_REQUIRE_TRUE( received.read( bytes ) == LayoutReadResult::Ok );
     SW_REQUIRE_EQUAL( 1u, received.apply( other._manager ) );
@@ -1070,7 +1070,7 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
 /** @brief [GimmickTest] `gimmick.checkpoint` · `restore` · `reset` 동작은 대상 칸의 활성자가 아니라 이름으로 고른 회로를 되돌린다 */
 SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
 {
-    GimmickCheckpointRig rig( true );
+    GimmickCheckpointFixture rig( true );
     const uint64         initialHash = rig._pGimmick->getCircuit().computeStateHash();
     ActionContext        context;
     context._world.set<ActionTargetContextKey>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );

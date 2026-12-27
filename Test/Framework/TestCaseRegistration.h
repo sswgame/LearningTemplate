@@ -34,7 +34,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/StaticAutoRegister.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include <iterator>
 #include <type_traits>

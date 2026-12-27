@@ -1,5 +1,5 @@
 /**
- * @file AutomationWatchComponent.h
+ * @file AutomationComponentWatch.h
  * @brief 컴포넌트를 읽는 감시 값 도구입니다 — 씬의 첫 컴포넌트 감시 값(`AutomationComponentWatch` · 매크로)과 대상 오브젝트의 컴포넌트를 찾는 템플릿(`AutomationWatchQuery::findTargetComponent` · `AutomationTarget::findComponent*`)의 정의.
  * @details 게임마다 `findProbeDirector` 와 그것을 부르는 `read*` 함수 대여섯을 손으로 적었다(다섯 게임). 찾기 규칙(첫 것 · 없으면 값 없음)을 한 곳에 둔다.
  *          `AutomationWatchRegistry.h` 는 에디터 창(View)이 include 해도 되는 `Dev/Tools/Client/` 헤더(`AutomationLogCapture.h`)가 include 하므로 씬 헤더(GameObject)를 끌어오지 않는다(EditorLayers.toml panelViewGuard).
@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"

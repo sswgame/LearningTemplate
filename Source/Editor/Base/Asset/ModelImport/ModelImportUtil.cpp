@@ -10,9 +10,9 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Base/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"

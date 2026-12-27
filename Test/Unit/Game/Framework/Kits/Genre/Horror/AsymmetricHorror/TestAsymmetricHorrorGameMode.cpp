@@ -38,7 +38,7 @@ namespace
     constexpr float32 kAsymmetricGameModeStep = 1.0f / 60.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 디렉터 하나입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
-    struct AsymmetricGameModeBench
+    struct AsymmetricGameModeFixture
     {
         AsymmetricHorrorRulesCatalog _catalog{};
         RecordingSoundPlayer         _soundPlayer{};
@@ -110,11 +110,11 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, CommandsBeforeTheMatchOpensAreRefuse
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, EmptyStageDoesNotOpen )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorMapLayout.Incomplete" );
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricHorrorMapLayout{}, Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, AsymmetricHorrorMapLayout{}, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -125,13 +125,13 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, EmptyStageDoesNotOpen )
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, StageWithoutHookDoesNotOpen )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorMapLayout.Incomplete" );
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
     GameObjectManager     manager;
-    AsymmetricHorrorMapLayout stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    AsymmetricHorrorMapLayout stage = AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
     stage._listHook.clear();
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, stage, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -141,28 +141,28 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StageWithoutHookDoesNotOpen )
 /** @brief [AsymmetricHorrorGameModeTest] 쓰기 명령만으로 수리 → 탈출구 → 탈출해 이기고, 탈출한 수만큼 돈을 결과로 낸다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscapes )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } ), Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } ), Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SW_EXPECT_FALSE( pDirector->submitSurvivorInput( 1, AsymmetricHorrorCommand{} ) ); // 생존자는 하나다
 
-    SW_EXPECT_TRUE( AsymmetricGameModeBench::pressUse( manager, *pDirector ) );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
     SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pDirector->getPlayerActivity() );
-    AsymmetricGameModeBench::advance( manager, 1.5f );
+    AsymmetricGameModeFixture::advance( manager, 1.5f );
     SW_EXPECT_EQUAL( 1, pDirector->getCompletedGenerators() );
     SW_EXPECT_TRUE( pDirector->isEveryGatePowered() );
 
-    SW_EXPECT_TRUE( AsymmetricGameModeBench::pressUse( manager, *pDirector ) );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
     SW_EXPECT_EQUAL( SurvivorActivity::OpeningGate, pDirector->getPlayerActivity() );
-    AsymmetricGameModeBench::advance( manager, 1.5f );
+    AsymmetricGameModeFixture::advance( manager, 1.5f );
     SW_EXPECT_EQUAL( 1, pDirector->countOpenGates() );
 
-    SW_EXPECT_TRUE( AsymmetricGameModeBench::pressUse( manager, *pDirector ) );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
     SW_EXPECT_EQUAL( 1, pDirector->countEscaped() );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     SW_EXPECT_FALSE( pDirector->isAcceptingInput() );
@@ -176,15 +176,15 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscape
 /** @brief [AsymmetricHorrorGameModeTest] 풀려난 살인마 봇이 서 있는 생존자를 두 번 쳐 쓰러뜨리고 갈고리에 걸어 희생시킨다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotHooksAStandingSurvivor )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -4.0f } ), Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -4.0f } ), Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    AsymmetricGameModeBench::advance( manager, 20.0f );
+    AsymmetricGameModeFixture::advance( manager, 20.0f );
     SW_EXPECT_EQUAL( 1, pDirector->countSacrificed() );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
@@ -196,22 +196,22 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotHooksAStandingSurvivor )
 /** @brief [AsymmetricHorrorGameModeTest] 수리 중인 판의 상태를 다른 디렉터가 받으면 같은 바이트를 낸다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
-    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    SW_EXPECT_TRUE( AsymmetricGameModeBench::pressUse( manager, *pDirector ) );
-    AsymmetricGameModeBench::advance( manager, 0.5f );
+    SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
+    AsymmetricGameModeFixture::advance( manager, 0.5f );
     Archive written;
     pDirector->writeState( written );
 
     GameObjectManager                  restoredManager;
-    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeFixture::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -224,27 +224,27 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
 /** @brief [AsymmetricHorrorGameModeTest] 쫓는 중에 뜬 상태를 받은 디렉터는 살인마의 기억까지 같아 다음 걸음도 같은 바이트를 낸다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsKillerMemoryIntoTheNextStep )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
-    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -10.0f } );
+    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -10.0f } );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, stage, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    AsymmetricGameModeBench::advance( manager, 0.5f );
+    AsymmetricGameModeFixture::advance( manager, 0.5f );
     Archive written;
     pDirector->writeState( written );
 
     GameObjectManager                  restoredManager;
-    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeFixture::addDirector( restoredManager, stage, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
-    AsymmetricGameModeBench::advance( manager, 0.5f );
-    AsymmetricGameModeBench::advance( restoredManager, 0.5f );
+    AsymmetricGameModeFixture::advance( manager, 0.5f );
+    AsymmetricGameModeFixture::advance( restoredManager, 0.5f );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
     manager.endPlay();
@@ -253,12 +253,12 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsKillerMemoryIntoTheNe
 /** @brief [AsymmetricHorrorGameModeTest] 걸음이 쓰기 전의 누름이 남은 채 뜬 상태를 받은 디렉터는 다음 걸음에 그 누름을 써 수리를 시작한다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNextStep )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
-    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    const AsymmetricHorrorMapLayout        stage = AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -269,7 +269,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
     pDirector->writeState( written );
 
     GameObjectManager                  restoredManager;
-    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeFixture::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -285,20 +285,20 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
 /** @brief [AsymmetricHorrorGameModeTest] 사람이 떠난 생존자는 받아 둔 이동을 버리고 봇이 이어받아 수리하러 간다. 다시 입력이 오면 사람이 되찾고, 생존자 0 은 넘기지 않는다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope     scopedScope( bench._scope );
-    AsymmetricHorrorMapLayout stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    AsymmetricHorrorMapLayout stage = AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
     stage._listSurvivorStart.push_back( float3{ 10.0f, 0.0f, 10.0f } );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     AsymmetricHorrorCommand away;
     away._move = float2{ 1.0f, 0.0f }; // 발전기(1,0,0)에서 멀어진다
     SW_REQUIRE_TRUE( pDirector->submitSurvivorInput( 1, away ) );
-    AsymmetricGameModeBench::advance( manager, 0.5f );
+    AsymmetricGameModeFixture::advance( manager, 0.5f );
     SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
     const float32 leftX = pDirector->getMatch().findSurvivor( 1 )->_position._x;
     SW_EXPECT_TRUE( leftX > 10.0f );
@@ -308,7 +308,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
     pDirector->releaseSurvivor( 2 ); // 없는 생존자는 아무 일도 없다
     SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
     SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
-    AsymmetricGameModeBench::advance( manager, 1.0f );
+    AsymmetricGameModeFixture::advance( manager, 1.0f );
     SW_EXPECT_TRUE( pDirector->getMatch().findSurvivor( 1 )->_position._x < leftX );
 
     SW_EXPECT_TRUE( pDirector->submitSurvivorInput( 1, away ) );
@@ -319,16 +319,16 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
 /** @brief [AsymmetricHorrorGameModeTest] 살인마 봇은 보이는데 닿지 않는 생존자를 쫓으면서 능력을 쓴다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
 {
-    AsymmetricGameModeBench bench;
+    AsymmetricGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope              scopedScope( bench._scope );
     GameObjectManager                  manager;
-    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -10.0f } ), Duration::zero() );
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeFixture::addDirector( manager, AsymmetricGameModeFixture::makeStage( float3{ 0.0f, 0.0f, -10.0f } ), Duration::zero() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SW_EXPECT_FALSE( pDirector->getMatch().getKiller()._abilityCooldown.isActive() );
-    AsymmetricGameModeBench::advance( manager, 0.5f );
+    AsymmetricGameModeFixture::advance( manager, 0.5f );
     SW_EXPECT_TRUE( pDirector->getMatch().getKiller()._abilityRemaining.isActive() );
     manager.endPlay();
 }

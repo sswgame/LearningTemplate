@@ -13,10 +13,10 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"

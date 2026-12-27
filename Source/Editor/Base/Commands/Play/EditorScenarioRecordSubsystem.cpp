@@ -1,12 +1,12 @@
 /**
- * @file EditorScenarioRecordCommands.cpp
+ * @file EditorScenarioRecordSubsystem.cpp
  * @brief 시나리오 녹화 — 실행 중 입력을 `.scenario.xml` 로 기록합니다. 개발 명령 `scenario.record start <path>` · `scenario.record stop` 과 Edit 메뉴 커맨드 하나입니다.
  * @details 녹화는 엔진의 `ScenarioRecorder` 가 하고, 여기서는 UI 프레임마다 입력 프레임을 넘기고(프레임 단계) 결과를 파일로 씁니다.
  *          기대(Expect) 단계는 녹화 뒤 손으로 더합니다.
  */
 #include "pch.h"
 
-#include "Editor/Base/Commands/Play/EditorScenarioRecordCommands.h"
+#include "Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -33,7 +33,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorScenarioRecordCommandsInternal
+        struct EditorScenarioRecordSubsystemInternal
         {
             /** @brief 기본 출력 경로 번호의 상한입니다. 다 찼으면 사람이 녹화 폴더를 비운다. */
             static constexpr uint32 kDefaultOutputNumberCount = 10000;
@@ -98,17 +98,17 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem, EditorScenarioRecordCommandsInternal::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem, EditorScenarioRecordSubsystemInternal::kSubsystemOrder );
 
     SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Automation/...scenario.xml> | stop",
-                    "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordCommandsInternal::runRecord );
+                    "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordSubsystemInternal::runRecord );
 
     SW_AUTOMATION_WATCH( editorRecordedStepCount, "Editor.RecordedStepCount", "Steps of the last recorded scenario file, read back from disk (fails when it does not parse)",
-                         &EditorScenarioRecordCommandsInternal::tryGetRecordedStepCount, Simulation );
+                         &EditorScenarioRecordSubsystemInternal::tryGetRecordedStepCount, Simulation );
 
-    SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordCommandsInternal::runFrame );
+    SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordSubsystemInternal::runFrame );
 
-    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordCommandsInternal::runToggle, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordSubsystemInternal::runToggle, nullptr, NoScene, nullptr );
 
     EditorScenarioRecordSubsystem::EditorScenarioRecordSubsystem()
         : _pRecorder{ make_unique<ScenarioRecorder>() }
@@ -172,7 +172,7 @@ namespace sw::editor
 
     string EditorScenarioRecordSubsystem::makeDefaultOutputPath()
     {
-        for ( uint32 number = 0; number < EditorScenarioRecordCommandsInternal::kDefaultOutputNumberCount; ++number )
+        for ( uint32 number = 0; number < EditorScenarioRecordSubsystemInternal::kDefaultOutputNumberCount; ++number )
         {
             StringBuilder<constant::buffer::kMax256> pathBuilder;
             pathBuilder.appendFormat( "%#/Recorded/recorded-%#%#", kAutomationOutputFolder, number, AutomationScenario::kExtension );

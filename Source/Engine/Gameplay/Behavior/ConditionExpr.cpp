@@ -6,8 +6,8 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/TextCursor.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"

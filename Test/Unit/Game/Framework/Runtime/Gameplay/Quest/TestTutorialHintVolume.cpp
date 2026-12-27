@@ -44,7 +44,7 @@ namespace
     };
 
     /** @brief 들어올 때마다 힌트를 띄우는 볼륨(원점, 반지름 2)과 거리로 재는 활성자 하나를 둔 씬입니다. 알림은 게임 범위에 빌려 건 창구로 간다. */
-    struct HintVolumeRig
+    struct HintVolumeFixture
     {
         CountingNotificationSink _sink;
         SubsystemCollection      _scope; ///< 게임 범위 — 힌트 설정만 든 사용자 설정 서비스를 둔다(없으면 엔진 범위의 서비스가 보여 그 실행의 스키마에 달린다)
@@ -54,7 +54,7 @@ namespace
         TriggerComponent*        _pVolume{ nullptr };
 
         /** @brief @p walkerX 는 활성자가 처음 놓이는 자리입니다. */
-        explicit HintVolumeRig( float32 walkerX )
+        explicit HintVolumeFixture( float32 walkerX )
         {
             const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromDetachedText(
                 "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
@@ -80,7 +80,7 @@ namespace
 /** @brief [TutorialHintVolumeTest] 거리 판정: 안에서 생겨난 활성자는 첫 틱에 들어오고, 안에 있는 동안은 다시 하지 않는다 */
 SW_TEST_CASE( TutorialHintVolumeTest, ProximitySpawnInsideCountsAsEnter )
 {
-    HintVolumeRig         rig( 1.0f );
+    HintVolumeFixture         rig( 1.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     rig.tick();
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
@@ -91,7 +91,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, ProximitySpawnInsideCountsAsEnter )
 /** @brief [TutorialHintVolumeTest] 꺼진 볼륨은 안의 활성자를 내보낸다 — 다시 켜면 안에 있는 활성자가 다시 들어온다(물리 트리거가 몸을 놓고 다시 얹는 것과 같다) */
 SW_TEST_CASE( TutorialHintVolumeTest, DisabledVolumeExitsItsActivator )
 {
-    HintVolumeRig         rig( 1.0f );
+    HintVolumeFixture         rig( 1.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     rig.tick();
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
@@ -111,7 +111,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, DisabledVolumeExitsItsActivator )
 /** @brief [TutorialHintVolumeTest] 꺼진 활성자는 나간 것이다 — 다시 켜지면 안에서 다시 들어온다(비활성 · 로그아웃의 끝, 로그인의 시작) */
 SW_TEST_CASE( TutorialHintVolumeTest, DisabledActivatorExits )
 {
-    HintVolumeRig         rig( 1.0f );
+    HintVolumeFixture         rig( 1.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     rig.tick();
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
@@ -126,7 +126,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, DisabledActivatorExits )
 /** @brief [TutorialHintVolumeTest] 거리로 재는 활성자의 몸 겹침은 받지 않는다 — 한 진입이 두 길로 두 번 되지 않는다. 다른 몸의 겹침은 받고, 상대의 감지 범위(트리거)는 받지 않는다 */
 SW_TEST_CASE( TutorialHintVolumeTest, ProximityActivatorIgnoresItsOverlap )
 {
-    HintVolumeRig         rig( 50.0f );
+    HintVolumeFixture         rig( 50.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     OverlapInfo           walkerOverlap;
     walkerOverlap._pOther = rig._pWalker;
@@ -149,7 +149,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, ProximityActivatorIgnoresItsOverlap )
 /** @brief [TutorialHintVolumeTest] 판정 자리 Local: 클라이언트 넷 월드도 제 진입으로 힌트를 띄운다 — 다만 이 월드의 로컬 플레이어가 조종하지 않는 폰(원격 플레이어의 복제 폰)은 거른다 */
 SW_TEST_CASE( TutorialHintVolumeTest, ClientWorldShowsHintsOnlyForItsLocalPlayer )
 {
-    HintVolumeRig         rig( 50.0f );
+    HintVolumeFixture         rig( 50.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     GameObject*           pRemotePlayer = rig._manager.createGameObject( hashed_string( "RemotePlayer" ) );
     (void)pRemotePlayer->addComponent<PawnComponent>();        // 쥔 로컬 조종자가 없다 — 복제된 원격 플레이어 폰 자리
@@ -165,7 +165,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, ClientWorldShowsHintsOnlyForItsLocalPlayer
 /** @brief [TutorialHintVolumeTest] 한 번 볼륨: 튜토리얼을 끈 동안 · 글이 빈 동안은 띄우지 않고 발동으로 치지도 않는다 — 다시 켜면 그때 힌트 종류로 한 번 띄운다 */
 SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
 {
-    HintVolumeRig         rig( 50.0f );
+    HintVolumeFixture         rig( 50.0f );
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( true );
     UserSettingsSubsystem* const pSettings = rig._scope.find<UserSettingsSubsystem>();

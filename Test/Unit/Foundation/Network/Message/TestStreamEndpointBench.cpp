@@ -68,7 +68,7 @@ namespace
     };
 
     /** @brief 버리는 전송 위의 엔드포인트입니다. 전송의 콜백을 벤치가 대신 부릅니다. */
-    struct StreamEndpointBenchRig
+    struct StreamEndpointBenchFixture
     {
         DiscardStreamTransport         _transport{};
         CountingListener               _listener{};
@@ -116,7 +116,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._tags = "bench", ._dis
                 settings._pingInterval        = Duration::fromNanoseconds( 1 );
                 settings._maxOutstandingPings = kPingPollCount + 1; // 퐁이 오지 않는 전송이라 핑 수만큼 둔다
             }
-            StreamEndpointBenchRig rig;
+            StreamEndpointBenchFixture rig;
             SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, settings ) );
             rig.openAll( connectionCount );
             (void)rig._endpoint.poll( rig._listener ); // 열림을 알리고 핸드셰이크 표를 비운다
@@ -147,7 +147,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._tags = "bench", ._disabl
     static constexpr int32 kRoundCount = 5;
     for ( const int32 connectionCount : StreamEndpointBenchInternal::kArrConnectionCount )
     {
-        StreamEndpointBenchRig rig;
+        StreamEndpointBenchFixture rig;
         SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );
         int64 openNanos  = 0;
         int64 closeNanos = 0;
@@ -183,7 +183,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._tags = "bench"
     static constexpr uint16 kMethod             = 2;
     for ( const int32 inFlightCount : kArrInFlightCount )
     {
-        StreamEndpointBenchRig rig;
+        StreamEndpointBenchFixture rig;
         SW_REQUIRE_TRUE( rig._endpoint.initialize( &rig._transport, StreamEndpointDesc{} ) );
         const ManualClock clock{ MonotonicMilliseconds{ 1000 } }; // 시한이 지나지 않는다
         NetRequestServer  server{ clock };

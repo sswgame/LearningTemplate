@@ -48,7 +48,7 @@ private:
 };
 
 /** @brief 창 없는 입력 관리자 위의 UI 시스템과 개발 화면 목록입니다. 소멸자가 거꾸로 내립니다. */
-struct DevOverlayHarness
+struct DevOverlayFixture
 {
     InputSubsystem             _input{};
     UISubsystem                _ui{};
@@ -69,7 +69,7 @@ struct DevOverlayHarness
         return _bOverlayUp;
     }
 
-    ~DevOverlayHarness()
+    ~DevOverlayFixture()
     {
         if ( _bOverlayUp )
             _overlay.shutdownSubsystem();
@@ -94,7 +94,7 @@ struct DevOverlayHarness
 /** @brief [DevOverlayScreensSubsystemTest] 열면 틱 · 칠하기가 돌고, 소유 값을 풀면 화면이 지워져 더는 틱도 칠하기도 하지 않는다 */
 SW_TEST_CASE( DevOverlayScreensSubsystemTest, OpenTickPaintClose )
 {
-    DevOverlayHarness harness;
+    DevOverlayFixture harness;
     SW_REQUIRE_TRUE( harness.start() );
     uint32 tickCount  = 0;
     bool   bDestroyed = false;
@@ -124,7 +124,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, OpenTickPaintClose )
 /** @brief [DevOverlayScreensSubsystemTest] 화면 그리기를 막은 동안에는 칠하지 않고(목록을 베끼지도 않는다) 틱은 돈다 */
 SW_TEST_CASE( DevOverlayScreensSubsystemTest, SuppressedPaintsNothing )
 {
-    DevOverlayHarness harness;
+    DevOverlayFixture harness;
     SW_REQUIRE_TRUE( harness.start() );
     uint32 tickCount  = 0;
     bool   bDestroyed = false;
@@ -147,7 +147,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, SuppressedPaintsNothing )
 /** @brief [DevOverlayScreensSubsystemTest] 틱이 뒤에 있는 다른 개발 화면을 지워도 그 화면은 틱 · 스타일 · 레이아웃을 건너뛰고 남은 화면은 계속 돈다 */
 SW_TEST_CASE( DevOverlayScreensSubsystemTest, TickMayReleaseAnotherScreen )
 {
-    DevOverlayHarness harness;
+    DevOverlayFixture harness;
     SW_REQUIRE_TRUE( harness.start() );
     uint32 firstTicks   = 0;
     uint32 secondTicks  = 0;
@@ -175,7 +175,7 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, TickMayReleaseAnotherScreen )
 /** @brief [DevOverlayScreensSubsystemTest] 서브시스템이 먼저 내려가면 화면이 지워지고 소유 값은 빈 값이 된다. 그 뒤 풀기 · 열기도 안전하다(콘솔 뷰는 서브시스템보다 오래 살 수 있다) */
 SW_TEST_CASE( DevOverlayScreensSubsystemTest, OwnerOutlivesSubsystem )
 {
-    DevOverlayHarness harness;
+    DevOverlayFixture harness;
     SW_REQUIRE_TRUE( harness.start() );
     uint32 tickCount  = 0;
     bool   bDestroyed = false;

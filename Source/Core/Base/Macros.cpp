@@ -44,7 +44,7 @@ namespace sw::internal
 
             /**
              * @brief 넘쳐 바이트로 잘린 글의 끝을 잘림 표지(`constant::log::kTruncatedMarker`)로 바꿉니다. 칸이 표지보다 작으면 그대로 둔다.
-             * @details `FormatString::writeEllipsis` 와 같은 규칙이다(표지 자리를 UTF-8 글자 경계까지 물린다). 이 층(Core 0)은 `formatString.h` 를 include 하지 못해 여기 둔다.
+             * @details `FormatString::writeEllipsis` 와 같은 규칙이다(표지 자리를 UTF-8 글자 경계까지 물린다). 이 층(Core 0)은 `FormatString.h` 를 include 하지 못해 여기 둔다.
              */
             static void markTruncated( utf8* pBuffer, size_t capacity ) noexcept
             {

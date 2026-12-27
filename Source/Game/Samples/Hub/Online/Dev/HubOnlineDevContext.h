@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

@@ -12,8 +12,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Tools/Client/Render/GPUNanCheck.h"
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"

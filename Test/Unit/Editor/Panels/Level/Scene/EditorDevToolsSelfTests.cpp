@@ -10,7 +10,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
@@ -43,7 +43,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>
@@ -136,7 +136,7 @@ namespace sw::editor
 
                 const EditorDebugDrawStats& stats  = pPanel->getViewportClient().getVisualizerStats()._debugDraw;
                 const bool                  bDrawn = stats._segmentCount >= 12 && stats._textCount >= 1;
-                if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the debug_draw visualizer never drew the queued box, arrow and text" );
                 return test::TestStep::Done;
@@ -383,12 +383,12 @@ namespace sw::editor
                     const bool                  bGizmo    = wasGizmoDrawn( client, frame );
                     const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene );
                     const bool                  bAllDrawn = bGrid && bGizmo && bSceneRan;
-                    if ( bAllDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                    if ( bAllDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bSceneRan, "the scene view was not drawn while its tab was in front" );
                     (void)context.expect( bGrid, "the scene view did not draw the grid" );
                     (void)context.expect( bGizmo, "the scene view did not draw the gizmo of the selection" );
-                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
                     return test::TestStep::Done;
                 }
                 static test::TestStep runGameViewHidesEditorOverlays( test::TestStepContext& context )
@@ -412,7 +412,7 @@ namespace sw::editor
                     const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Game );
                     int32                        vertexCount = 0;
                     const bool                   bImage      = view._pTextureID != nullptr && countVerticesAfterGameImage( reinterpret_cast<ImTextureID>( view._pTextureID ), vertexCount );
-                    if ( bImage == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
+                    if ( bImage == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                         return test::TestStep::Continue;
                     (void)context.expect( bImage, "the game view image was not drawn while its tab was in front" );
                     (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Game ), "the game view did not mark itself drawn" );
@@ -428,7 +428,7 @@ namespace sw::editor
                         what += " indices)";
                         (void)context.expect( vertexCount == 0, what.c_str() );
                     }
-                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
                     // 다음 테스트가 기본 탭(씬 뷰)에서 시작하게 되돌린다.
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( SceneViewPanel::kPanelTitle ).c_str() );
                     return test::TestStep::Done;
@@ -480,7 +480,7 @@ namespace sw::editor
                 const uint32              stepIndex = context.getStepIndex();
                 const EditorUIFrameOutput frame     = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
                 const bool                bDrawn    = frame.wasViewDrawn( EditorViewKind::Game );
-                if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
+                if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the game view was not drawn while its tab was in front" );
 

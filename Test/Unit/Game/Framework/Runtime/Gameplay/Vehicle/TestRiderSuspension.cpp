@@ -25,7 +25,7 @@ namespace
     constexpr float32 kRiderFrame = 1.0f / 60.0f;
 
     /** @brief 캐릭터 컨트롤러 · 이동기 · 래그돌을 단 탑승자와 좌석 하나입니다. */
-    struct RiderSuspensionRig
+    struct RiderSuspensionFixture
     {
         GameObjectManager             _manager{};
         PawnComponent*                _pRiderPawn{ nullptr };
@@ -34,7 +34,7 @@ namespace
         RagdollComponent*             _pRagdoll{ nullptr };
         VehicleSeatComponent*         _pSeat{ nullptr };
 
-        RiderSuspensionRig()
+        RiderSuspensionFixture()
         {
             GameObject* pRider = _manager.createGameObject( hashed_string( "Rider" ) );
             _pController       = pRider->addComponent<CharacterControllerComponent>();
@@ -54,7 +54,7 @@ namespace
 SW_TEST_CASE( RiderSuspensionTest, SeatAndRagdollReleaseOnlyTheirOwn )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionRig rig;
+    RiderSuspensionFixture rig;
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
     SW_EXPECT_TRUE( rig._pController->isSuspended() );
@@ -75,7 +75,7 @@ SW_TEST_CASE( RiderSuspensionTest, SeatAndRagdollReleaseOnlyTheirOwn )
 SW_TEST_CASE( RiderSuspensionTest, ImpulsesWhileSuspendedAreDropped )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionRig rig;
+    RiderSuspensionFixture rig;
     rig._manager.beginPlay();
     rig._manager.update( GameSeconds{ kRiderFrame } );
     {
@@ -102,7 +102,7 @@ SW_TEST_CASE( RiderSuspensionTest, ImpulsesWhileSuspendedAreDropped )
 SW_TEST_CASE( RiderSuspensionTest, MotionResettingTeleportClearsTheWalkVelocity )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionRig rig;
+    RiderSuspensionFixture rig;
     rig._manager.beginPlay();
     rig._manager.update( GameSeconds{ kRiderFrame } );
     CharacterMoveState state = rig._pMovement->getState();
@@ -121,7 +121,7 @@ SW_TEST_CASE( RiderSuspensionTest, MotionResettingTeleportClearsTheWalkVelocity 
 SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
 {
     SW_EXPECT_LOG( "Ragdoll.RagdollNoSkeletalMeshComponentObject" );
-    RiderSuspensionRig rig;
+    RiderSuspensionFixture rig;
     GameObject& owner = rig._pRiderPawn->getOwner();
     (void)owner.addComponent<RigidBodyComponent>();
     rig._manager.beginPlay();

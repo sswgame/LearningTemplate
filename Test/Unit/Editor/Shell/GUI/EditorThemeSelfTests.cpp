@@ -17,7 +17,7 @@
 
 #include "sw/config/ConfigConstants.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
 
 #include <imgui.h>
@@ -62,7 +62,7 @@ namespace sw::editor
 
                 static test::TestStep runThemeSwatch( test::TestStepContext& context )
                 {
-                    using PressStep = EditorSelfTestProbe::PressStep;
+                    using PressStep = EditorSelfTestUtil::PressStep;
                     // 세 번째 스와치(Neon Violet)의 색은 대화상자와 같은 토큰에서 읽는다 — 숫자를 따로 적으면 토큰 값(#RRGGBB 반올림)이 바뀔 때 어긋났다.
                     const Color violet = SW_THEME_COLOR( "AccentSwatch", "NeonViolet" );
                     // 스와치를 조준하는 동안(`pressOnMark` 가 Hovering) 같은 단계에 머문다 — 조준에 쓴 프레임만큼 단계 번호를 뺀다.
@@ -92,13 +92,13 @@ namespace sw::editor
                         }
                         case 3:
                         {
-                            if ( EditorSelfTestProbe::pressOnMark( context, "theme.swatch.violet", stepProbe._hoverSteps ) == PressStep::Failed )
+                            if ( EditorSelfTestUtil::pressOnMark( context, "theme.swatch.violet", stepProbe._hoverSteps ) == PressStep::Failed )
                                 break;
                             return test::TestStep::Continue;
                         }
                         case 4:
                         {
-                            EditorSelfTestProbe::releaseOnMark( "theme.swatch.violet" ); // 버튼은 놓을 때 눌린다. 놓는 위치도 스와치 위여야 한다
+                            EditorSelfTestUtil::releaseOnMark( "theme.swatch.violet" ); // 버튼은 놓을 때 눌린다. 놓는 위치도 스와치 위여야 한다
                             return test::TestStep::Continue;
                         }
                         case 5:

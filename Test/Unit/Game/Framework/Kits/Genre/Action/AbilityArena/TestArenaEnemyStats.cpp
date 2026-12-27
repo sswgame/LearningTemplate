@@ -28,7 +28,7 @@ namespace
 </MonsterCatalog>)";
 
     /** @brief 세트 · 표를 읽고 어빌리티 시스템 하나를 세웁니다. */
-    struct Rig
+    struct Fixture
     {
         AbilityCatalog          _abilities;
         MonsterCatalog          _monsters;
@@ -37,7 +37,7 @@ namespace
         AbilitySystemComponent* _pUnit{ nullptr };
         uint8                   _bReady : 1; ///< 세트 · 표를 읽고 어빌리티 시스템을 세웠다
 
-        Rig()
+        Fixture()
             : _pUnit{ nullptr }
             , _bReady{ SW_FALSE }
         {
@@ -57,7 +57,7 @@ namespace
 /** @brief [ArenaEnemyStatsTest] 행의 체력 · 공격력 · 이동 속도와 세트의 방어 · 마나가 한 몸에 모인다 */
 SW_TEST_CASE( ArenaEnemyStatsTest, RowAndSetFillTheCombatSet )
 {
-    Rig rig;
+    Fixture rig;
     SW_REQUIRE_TRUE( rig._bReady == SW_TRUE );
     SW_REQUIRE_TRUE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), &rig._monsters, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
     SW_EXPECT_EQUAL( 40.0f, rig.read( CombatAttributes::health() ) );
@@ -73,7 +73,7 @@ SW_TEST_CASE( ArenaEnemyStatsTest, MissingTableOrRowGivesNothing )
 {
     SW_EXPECT_LOG( "ArenaGameMode.MonsterCatalogMissing" );
     SW_EXPECT_LOG( "ArenaGameMode.EnemyRowMissing" );
-    Rig rig;
+    Fixture rig;
     SW_REQUIRE_TRUE( rig._bReady == SW_TRUE );
     SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
     SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *rig._pUnit, hashed_string( "ArenaGrunt" ), &rig._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );

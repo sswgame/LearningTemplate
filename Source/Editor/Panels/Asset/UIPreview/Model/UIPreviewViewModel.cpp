@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorDefaultAssets.h"

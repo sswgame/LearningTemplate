@@ -35,7 +35,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
-#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceReplayKey )
 
@@ -166,8 +166,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedShield ) ) );
+        listRecordedSword.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        listRecordedShield.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -186,8 +186,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
     manager.endPlay();
 }
@@ -272,8 +272,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecordedSword.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedSword ) ) );
-        listRecordedShield.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedShield ) ) );
+        listRecordedSword.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedSword ) ) );
+        listRecordedShield.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedShield ) ) );
     }
     for ( uint32 index = 0; index < 5; ++index )
     {
@@ -302,8 +302,8 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
-        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
     manager.endPlay();
 }

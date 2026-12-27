@@ -150,11 +150,11 @@ SW_TEST_CASE( TestRunnerTest, PlainCaseHasNoStepContext )
 namespace
 {
     /** @brief 먼저 만든 프로브 상태 — 놓일 때 1 을 적습니다. */
-    struct ReleaseOrderFirstProbe
+    struct ReleaseOrderFirstTestState
     {
         vector<uint32>* _pListOrder{ nullptr };
 
-        ~ReleaseOrderFirstProbe()
+        ~ReleaseOrderFirstTestState()
         {
             if ( _pListOrder != nullptr )
                 _pListOrder->push_back( 1 );
@@ -162,18 +162,18 @@ namespace
     };
 
     /** @brief 나중에 만든 프로브 상태 — 놓일 때 2 를 적고, 그때 목록에 자신이 없고 앞 상태가 살아 있으면 3 을 적습니다. */
-    struct ReleaseOrderSecondProbe
+    struct ReleaseOrderSecondTestState
     {
         vector<uint32>*        _pListOrder{ nullptr };
         test::TestStepContext* _pContext{ nullptr };
 
-        ~ReleaseOrderSecondProbe()
+        ~ReleaseOrderSecondTestState()
         {
             if ( _pListOrder == nullptr )
                 return;
             _pListOrder->push_back( 2 );
-            const bool bSelfGone   = _pContext->findTestState<ReleaseOrderSecondProbe>() == nullptr;
-            const bool bFirstAlive = _pContext->findTestState<ReleaseOrderFirstProbe>() != nullptr;
+            const bool bSelfGone   = _pContext->findTestState<ReleaseOrderSecondTestState>() == nullptr;
+            const bool bFirstAlive = _pContext->findTestState<ReleaseOrderFirstTestState>() != nullptr;
             if ( bSelfGone && bFirstAlive )
                 _pListOrder->push_back( 3 );
         }
@@ -189,12 +189,12 @@ SW_TEST_CASE( TestRunnerTest, StepStateIsReleasedNewestFirst )
     vector<uint32> listOrder;
     {
         test::TestStepContext context{ source_location::current() };
-        context.getTestState<ReleaseOrderFirstProbe>()._pListOrder = &listOrder;
-        ReleaseOrderSecondProbe& second = context.getTestState<ReleaseOrderSecondProbe>();
+        context.getTestState<ReleaseOrderFirstTestState>()._pListOrder = &listOrder;
+        ReleaseOrderSecondTestState& second = context.getTestState<ReleaseOrderSecondTestState>();
         second._pListOrder              = &listOrder;
         second._pContext                = &context;
         context.clearTestState();
-        SW_EXPECT_NULL( context.findTestState<ReleaseOrderFirstProbe>() );
+        SW_EXPECT_NULL( context.findTestState<ReleaseOrderFirstTestState>() );
     }
     const vector<uint32> listExpected{ 2, 3, 1 };
     SW_EXPECT_TRUE( listOrder == listExpected );

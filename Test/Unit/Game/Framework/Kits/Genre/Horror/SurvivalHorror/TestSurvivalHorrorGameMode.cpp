@@ -48,7 +48,7 @@ namespace
     constexpr float32     kSurvivalGameModeStep  = 1.0f / 60.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 방 그래프를 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
-    struct SurvivalGameModeBench
+    struct SurvivalGameModeFixture
     {
         test::ScopedScratchDomain _domain{};
         SurvivalHorrorCatalog     _catalog{};
@@ -139,13 +139,13 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, CommandsBeforeTheHouseOpensAreRefused 
 SW_TEST_CASE( SurvivalHorrorGameModeTest, StageMustMatchTheCatalogAndTheGraph )
 {
     SW_EXPECT_LOG( "SurvivalHorrorMapLayout.UnknownSpot" );
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
     stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "keyBlue" ) };
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -155,33 +155,33 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, StageMustMatchTheCatalogAndTheGraph )
 /** @brief [SurvivalHorrorGameModeTest] 열쇠 없이는 문에 막히고, 열쇠를 주워 열고 들어가면 괴물을 보고 어둠에서 정신력이 깎이며, 싸워 이기고 출구에 들면 이긴다 — 전투 중의 상태는 다른 디렉터로 왕복한다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope            scopedScope( bench._scope );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, SurvivalGameModeBench::makeStage() );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, SurvivalGameModeFixture::makeStage() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     SW_EXPECT_EQUAL( 1, pDirector->countMonsters() );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_EXPECT_EQUAL( 1, pDirector->getItemCount() );
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 이미 주운 자리다
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 이미 주운 자리다
     SW_EXPECT_EQUAL( 1, pDirector->getItemCount() );
 
-    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f ); // 4 m/s — 홀(4,4)에서 지하실 (12,4) 근처까지
+    SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f ); // 4 m/s — 홀(4,4)에서 지하실 (12,4) 근처까지
     SW_EXPECT_EQUAL( 0, pDirector->getItemCount() );              // 열쇠는 문에 쓰였다
     SW_EXPECT_TRUE( pDirector->isInDarkness() );
     SW_EXPECT_TRUE( bench._soundPlayer.countPosted( "SurvivalHorrorArea" ) >= 1 ); // 지하실에 들었다
     SW_EXPECT_TRUE( pDirector->getSanity() < 80.0f );                              // 목격 20 + 어둠
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_REQUIRE_TRUE( pDirector->isFighting() );
 
     Archive written;
     pDirector->writeState( written );
     GameObjectManager                restoredManager;
-    SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeBench::addDirector( restoredManager, SurvivalGameModeBench::makeStage() );
+    SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeFixture::addDirector( restoredManager, SurvivalGameModeFixture::makeStage() );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -195,7 +195,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
         manager.update( GameSeconds{ kSurvivalGameModeStep } );
     }
     SW_EXPECT_EQUAL( 0, pDirector->countMonsters() );
-    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
     pDirector->collectMinigameResult( listValue );
@@ -207,15 +207,15 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
 /** @brief [SurvivalHorrorGameModeTest] 열쇠 없이 잠긴 문을 밀면 방 안에 멈춘다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, LockedDoorStopsThePlayer )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope            scopedScope( bench._scope );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, SurvivalGameModeBench::makeStage() );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, SurvivalGameModeFixture::makeStage() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_EXPECT_TRUE( pDirector->getPlayerX() < 8.0f );
     SW_EXPECT_FALSE( pDirector->isInDarkness() );
     manager.endPlay();
@@ -225,10 +225,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, LockedDoorStopsThePlayer )
 SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
 {
     SW_EXPECT_LOG( "SurvivalHorrorEncounter.RefusedInvestigator" );
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
     SurvivalHorrorInteractionPoint    ammo;
     ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
     ammo._area     = "hall";
@@ -236,7 +236,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     ammo._count    = 3;
     stage._listSpot.push_back( ammo );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_ammoStrength", "1" ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDirector, "_ammoItem", CatalogKey<ItemDef>{ hashed_string( "ammo" ) } ) );
@@ -246,13 +246,13 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 탄약
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 열쇠
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 탄약
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 열쇠
     const hashed_string ammoID( "ammo" );
     SW_REQUIRE_EQUAL( 3, pDirector->getSession().getInventory().getItemCount( ammoID ) );
-    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_REQUIRE_TRUE( pDirector->isInDarkness() ); // 지하실의 괴물 곁이다
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_EXPECT_FALSE( pDirector->isFighting() );
     SW_EXPECT_EQUAL( 3, pDirector->getSession().getInventory().getItemCount( ammoID ) );
     manager.endPlay();
@@ -261,10 +261,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, RefusedFightKeepsTheAmmo )
 /** @brief [SurvivalHorrorGameModeTest] 겁먹은 채 연 전투는 탄약이 더하는 힘이 정신력만큼 줄고, 그 값은 저장을 거쳐도 같다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
     SurvivalHorrorInteractionPoint    ammo;
     ammo._item     = CatalogKey<ItemDef>{ hashed_string( "ammo" ) };
     ammo._area     = "hall";
@@ -272,7 +272,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     ammo._count    = 3;
     stage._listSpot.push_back( ammo );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     constexpr int32 kAmmoStrength = 6;
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDirector, "_ammoStrength", kAmmoStrength ) );
@@ -280,11 +280,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 탄약
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 열쇠
-    SurvivalGameModeBench::walkEast( manager, *pDirector, 2.0f );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 탄약
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 열쇠
+    SurvivalGameModeFixture::walkEast( manager, *pDirector, 2.0f );
     SW_REQUIRE_TRUE( pDirector->getSanityRatio() < 1.0f ); // 목격과 어둠이 정신력을 깎았다
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_REQUIRE_TRUE( pDirector->isFighting() );
     const int32* const pAim = PropertyTestUtil::findValue<int32>( *pDirector, "_aimStrength" );
     SW_REQUIRE_NOT_NULL( pAim );
@@ -293,7 +293,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     Archive written;
     pDirector->writeState( written );
     GameObjectManager                restoredManager;
-    SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeBench::addDirector( restoredManager, stage );
+    SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeFixture::addDirector( restoredManager, stage );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -306,10 +306,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
 /** @brief [SurvivalHorrorGameModeTest] 아이템 상자는 물건이 든 채로도 더 받는다 — 여러 묶음을 넣고, 넣을 것이 없으면 모두 꺼낸다. 열쇠는 가방에 남는다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope   scopedScope( bench._scope );
-    SurvivalHorrorMapLayout stage = SurvivalGameModeBench::makeStage(); // (4,5) 의 열쇠
+    SurvivalHorrorMapLayout stage = SurvivalGameModeFixture::makeStage(); // (4,5) 의 열쇠
     // 시작 자리(4,4)에서 가까운 차례로 쓴다: 약초 0.2 m → 상자 0.6 m → 열쇠 1 m
     SurvivalHorrorInteractionPoint herb;
     herb._item     = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
@@ -323,7 +323,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     box._position = float2{ 3.4f, 4.0f };
     stage._listSpot.push_back( box );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -332,19 +332,19 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     // `_bag` 은 `PROPERTY( CustomState )` 라 개발 구성 칸이다. 배포 칸만 찾는 `PropertyTestUtil::findValue` 에는 없다
     GridInventory* const pBag = &test::ReflectedFieldRead::edit<GridInventory>( *pDirector, "_bag" );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초를 줍는다
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 약초를 줍는다
     SW_REQUIRE_EQUAL( 2, pBag->getItemCount( herbID ) );
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 상자에 넣는다
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 상자에 넣는다
     SW_EXPECT_EQUAL( 0, pBag->getItemCount( herbID ) );
 
     SW_REQUIRE_EQUAL( 5, pBag->addItem( ammoID, 5 ) );
     SW_REQUIRE_EQUAL( 1, pBag->addItem( hashed_string( "keyRed" ), 1 ) );
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초가 든 상자에 탄약도 넣는다
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 약초가 든 상자에 탄약도 넣는다
     SW_EXPECT_EQUAL( 0, pBag->getItemCount( ammoID ) );
     SW_EXPECT_EQUAL( 0, pBag->getItemCount( herbID ) );
     SW_EXPECT_EQUAL( 1, pBag->getItemCount( hashed_string( "keyRed" ) ) );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 넣을 것이 없으니 모두 꺼낸다
+    SurvivalGameModeFixture::pressUse( manager, *pDirector ); // 넣을 것이 없으니 모두 꺼낸다
     SW_EXPECT_EQUAL( 5, pBag->getItemCount( ammoID ) );
     SW_EXPECT_EQUAL( 2, pBag->getItemCount( herbID ) );
     manager.endPlay();
@@ -353,10 +353,10 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
 /** @brief [SurvivalHorrorGameModeTest] 회복은 섞을 수 있는 약초를 먼저 섞고 그 다음에 쓴다 — 약초도 회복 아이템이라 쓰기가 먼저면 섞을 일이 없었다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope          scopedScope( bench._scope );
-    SurvivalHorrorMapLayout        stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout        stage = SurvivalGameModeFixture::makeStage();
     SurvivalHorrorInteractionPoint herb;
     herb._item     = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
     herb._area     = "hall";
@@ -364,11 +364,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
     herb._count    = 2;
     stage._listSpot.push_back( herb );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_REQUIRE_TRUE( pDirector->hurtPlayer( 50.0f, 0.0f ) );
 
     SurvivalHorrorCommand heal;
@@ -388,11 +388,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
 /** @brief [SurvivalHorrorGameModeTest] 체력이 남아도 정신력이 다하면 진다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, EmptySanityLosesTheMatch )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope            scopedScope( bench._scope );
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, SurvivalGameModeBench::makeStage() );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, SurvivalGameModeFixture::makeStage() );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -409,19 +409,19 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, EmptySanityLosesTheMatch )
 /** @brief [SurvivalHorrorGameModeTest] 가방에 다 들어가지 않으면 줍지 않고 자리에 둔다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
 {
-    SurvivalGameModeBench bench;
+    SurvivalGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
-    SurvivalHorrorMapLayout   stage = SurvivalGameModeBench::makeStage();
+    SurvivalHorrorMapLayout   stage = SurvivalGameModeFixture::makeStage();
     stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
     stage._listSpot[0]._count   = 20; // 두 개씩 겹치는 약초 20 개는 열 칸인데 가방은 4 x 2 다
     GameObjectManager                manager;
-    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeFixture::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
 
-    SurvivalGameModeBench::pressUse( manager, *pDirector );
+    SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_EXPECT_EQUAL( 0, pDirector->getItemCount() );
     SW_EXPECT_FALSE( pDirector->isSpotUsed( 0 ) );
     manager.endPlay();

@@ -1,5 +1,5 @@
 /**
- * @file ReplicationTestRig.h
+ * @file ReplicationTestFixture.h
  * @brief 복제 서버 하나와 클라이언트 하나를 루프백으로 이은 테스트 판입니다(Tests 폴더라 배포에 없다).
  * @details 월드에 넣은 클라이언트 하나, 기본 설정의 서버 · 클라이언트, 테스트 형식 표(`kReplicationTestTypes`)를 쓴다. 정책 · 설정이 다른 판은 생성자에서 서버를 다시 `initialize` 한다.
  */
@@ -29,7 +29,7 @@ namespace sw::test
         static bool hasSnapshot( const ReplicationClient& client ) { return ReflectedFieldRead::readReference<KeyedRingBuffer<NetSnapshot>>( client, kSnapshotField ).hasNewest(); }
     };
 
-    struct ReplicationTestRig
+    struct ReplicationTestFixture
     {
         LoopbackCluster   _cluster;
         ReplicationServer _server;
@@ -38,7 +38,7 @@ namespace sw::test
         int32             _connectionID{ -1 }; ///< 서버가 본 클라이언트의 연결 번호
 
         /** @param seed 흉내 씨앗 @param serverPort · clientPort 루프백 포트(케이스 파일마다 달라 로그에서 판을 가른다) */
-        ReplicationTestRig( uint32 seed, uint16 serverPort, uint16 clientPort )
+        ReplicationTestFixture( uint32 seed, uint16 serverPort, uint16 clientPort )
             : _cluster{ seed }
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( serverPort, clientPort ) );

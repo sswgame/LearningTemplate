@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 /**
  * @def SW_COMPILE_ERROR_IF

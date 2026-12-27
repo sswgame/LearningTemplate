@@ -42,7 +42,7 @@ using namespace sw;
 namespace
 {
     /** @brief 폰 하나와 기록 조종자 둘을 둔 씬입니다. 입력이 없어도 도는 조종자라 헤드리스로 돕니다. */
-    struct ControlRig
+    struct ControlSystemFixture
     {
         GameObjectManager               _manager;
         GameObject*                     _pPawnObject{ nullptr };
@@ -50,7 +50,7 @@ namespace
         IntentTrackControllerComponent* _pFirst{ nullptr };
         IntentTrackControllerComponent* _pSecond{ nullptr };
 
-        ControlRig()
+        ControlSystemFixture()
             : _pPawnObject( _manager.createGameObject( hashed_string( "Hero" ) ) )
         {
             _pPawn   = _pPawnObject->addComponent<PawnComponent>();
@@ -274,8 +274,8 @@ SW_TEST_CASE( ControlIntentHistoryTest, TicksAccumulatePerPawn )
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
     history.initialize( 8 );
-    history.record( 10, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
-    history.record( 11, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 10, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
+    history.record( 11, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
     SW_REQUIRE_EQUAL( 1, history.getTrackCount() );
     SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Hero" ) ) == 0 );
     SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Other" ) ).has_value() );
@@ -296,8 +296,8 @@ SW_TEST_CASE( ControlIntentHistoryTest, GapRestartsTheTrack )
 {
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
-    history.record( 1, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
-    history.record( 5, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 1, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
+    history.record( 5, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
     SW_EXPECT_EQUAL( uint32{ 5 }, history.getTrack( 0 )._firstTick );
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
@@ -308,7 +308,7 @@ SW_TEST_CASE( ControlIntentHistoryTest, GapRestartsTheTrack )
 
 SW_TEST_CASE( ControlSystemTest, PossessLinksBothSidesAndAPawnHasOneController )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     SW_EXPECT_FALSE( rig._pPawn->isPossessed() );
     rig._pFirst->possess( *rig._pPawn );
     SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pFirst->getHandle() );
@@ -325,7 +325,7 @@ SW_TEST_CASE( ControlSystemTest, PossessLinksBothSidesAndAPawnHasOneController )
 
 SW_TEST_CASE( ControlSystemTest, MovingToAnotherPawnReleasesTheFirst )
 {
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     PawnComponent* pOther = rig._manager.createGameObject( hashed_string( "Other" ) )->addComponent<PawnComponent>();
     rig._pFirst->possess( *rig._pPawn );
     rig._pFirst->possess( *pOther );
@@ -336,7 +336,7 @@ SW_TEST_CASE( ControlSystemTest, MovingToAnotherPawnReleasesTheFirst )
 // 폰의 연결은 빙의를 따라간다 — 탈것은 운전석 조종자의 연결이다.
 SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
 {
-    ControlRig                 rig;
+    ControlSystemFixture                 rig;
     RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( rig._manager, hashed_string( "Remote" ), 6, *rig._pPawn ); // 입력 피어 = 연결 id + 1
     SW_REQUIRE_NOT_NULL( pRemote );
     SW_EXPECT_EQUAL( 7u, rig._pPawn->getInputPeer() );
@@ -350,7 +350,7 @@ SW_TEST_CASE( ControlSystemTest, InputPeerFollowsThePossession )
 SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 리그의 입력 맵에 폰의 이동 액션이 없다
-    ControlRig         rig;
+    ControlSystemFixture         rig;
     AutoPlayPossession autoPlay;
     GameObjectHandle   aiObject{};
     int32              spawnCount = 0;
@@ -390,7 +390,7 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
 // 트랙이 돌려준 뒤(빈 폰 · 플레이어)에야 AI 가 쥔다.
 SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
 {
-    ControlRig         rig;
+    ControlSystemFixture         rig;
     AutoPlayPossession autoPlay;
     int32              spawnCount = 0;
     const auto         spawnAI    = [&rig, &spawnCount]()
@@ -400,7 +400,7 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
         (void)pObject->addComponent<AIControllerComponent>();
         return pObject;
     };
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, false );
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ) }, false );
     SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, true ) );
     SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, true, spawnAI ) == nullptr );
     SW_EXPECT_EQUAL( 0, spawnCount );
@@ -418,7 +418,7 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnWaitsWhileACutsceneHoldsThePawn )
 SW_TEST_CASE( AutoPlayPossessionTest, RefusedPrefabSpawnsOnceUntilReset )
 {
     SW_EXPECT_LOG( "AutoPlay.ControllerPrefabInvalid" );
-    ControlRig         rig;
+    ControlSystemFixture         rig;
     AutoPlayPossession autoPlay;
     int32              spawnCount        = 0;
     const auto         spawnNoController = [&rig, &spawnCount]()
@@ -438,8 +438,8 @@ SW_TEST_CASE( AutoPlayPossessionTest, RefusedPrefabSpawnsOnceUntilReset )
 
 SW_TEST_CASE( ControlSystemTest, ControllerProducesAndReleaseStopsTheMotion )
 {
-    ControlRig rig;
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ) }, false );
+    ControlSystemFixture rig;
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
     rig.update();
     SW_EXPECT_EQUAL( 1.0f, rig._pPawn->getIntent()._move._y );
     rig.update();
@@ -453,7 +453,7 @@ SW_TEST_CASE( ControlSystemTest, ControllerProducesAndReleaseStopsTheMotion )
 /** @brief [ControlSystemTest] 따라 조종자는 범위 안에서 원천 폰의 의도를 그대로 내고, 범위 밖이면 세운다 */
 SW_TEST_CASE( ControlSystemTest, MirrorControllerRepeatsTheSourceIntentInRange )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     rig._pPawnObject->addComponent<SceneComponent>();
     GameObject*     pFollower = rig._manager.createGameObject( hashed_string( "Follower" ) );
     SceneComponent* pPlace    = pFollower->addComponent<SceneComponent>();
@@ -463,7 +463,7 @@ SW_TEST_CASE( ControlSystemTest, MirrorControllerRepeatsTheSourceIntentInRange )
     test::ReflectedFieldRead::write( *pMirror, "_source", rig._pPawnObject->getHandle() );
     test::ReflectedFieldRead::write( *pMirror, "_linkRange", 5.0f );
     pMirror->possess( *pPawn );
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ) }, false );
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 1.0f ) }, false );
     rig.update();
     rig.update();
     SW_EXPECT_EQUAL( 1.0f, pPawn->getIntent()._move._y );
@@ -476,7 +476,7 @@ SW_TEST_CASE( ControlSystemTest, MirrorControllerRepeatsTheSourceIntentInRange )
 /** @brief [ControlSystemTest] 묶음 이동은 폰의 의도 방향으로 자기와 자식의 강체를 함께 민다 */
 SW_TEST_CASE( ControlSystemTest, ClusterDrivePushesOwnAndChildBodies )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     (void)test::PhysicsTestBodies::addBox( rig._manager, "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static );
     RigidBodyComponent* pCore = test::PhysicsTestBodies::addBox( *rig._pPawnObject, float3{ 0.0f, 0.3f, 0.0f }, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
     RigidBodyComponent* pLimb = test::PhysicsTestBodies::addBox( rig._manager, "Limb", float3{ 2.0f, 0.3f, 0.0f }, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
@@ -484,7 +484,7 @@ SW_TEST_CASE( ControlSystemTest, ClusterDrivePushesOwnAndChildBodies )
     SW_REQUIRE_NOT_NULL( pLimb );
     SW_REQUIRE_TRUE( pLimb->getOwner().attachToParent( rig._pPawnObject, AttachRule::KeepWorld ) );
     rig._pPawnObject->addComponent<ClusterDriveComponent>();
-    rig._pFirst->play( *rig._pPawn, vector<ControlIntent>( 60, ControlRig::makeMove( 1.0f ) ), false );
+    rig._pFirst->play( *rig._pPawn, vector<ControlIntent>( 60, ControlSystemFixture::makeMove( 1.0f ) ), false );
     for ( uint32 frame = 0; frame < 60; ++frame )
     {
         rig.update();
@@ -495,8 +495,8 @@ SW_TEST_CASE( ControlSystemTest, ClusterDrivePushesOwnAndChildBodies )
 
 SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStopsButKeepsItsLook )
 {
-    ControlRig    rig;
-    ControlIntent intent = ControlRig::makeMove( 1.0f );
+    ControlSystemFixture    rig;
+    ControlIntent intent = ControlSystemFixture::makeMove( 1.0f );
     intent._controlYaw   = 0.5f;
     rig._pFirst->play( *rig._pPawn, { intent, intent }, false );
     rig.update();
@@ -508,9 +508,9 @@ SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStopsButKeepsItsLook )
 // 트랙이 끝나면 다음 틱에 빙의를 돌려준다. 같은 틱에 옮기면 두 조종자가 폰을 몬다.
 SW_TEST_CASE( ControlSystemTest, PlaybackReturnsThePawnOnTheNextTick )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     rig._pFirst->possess( *rig._pPawn );
-    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, true );
+    rig._pSecond->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ) }, true );
     SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pSecond->getHandle() );
     rig.update();
     SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pSecond->getHandle() );
@@ -520,8 +520,8 @@ SW_TEST_CASE( ControlSystemTest, PlaybackReturnsThePawnOnTheNextTick )
 
 SW_TEST_CASE( ControlSystemTest, PlaybackWithNoPreviousControllerReleases )
 {
-    ControlRig rig;
-    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, true );
+    ControlSystemFixture rig;
+    rig._pSecond->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ) }, true );
     rig.update();
     rig.update();
     SW_EXPECT_FALSE( rig._pPawn->isPossessed() );
@@ -530,17 +530,17 @@ SW_TEST_CASE( ControlSystemTest, PlaybackWithNoPreviousControllerReleases )
 // 트랙이 끝난 틱에 미룬 반환이 남은 채 새 트랙을 걸면, 그 반환이 새 빙의를 풀지 않는다(시나리오의 잇단 `<Intent>`).
 SW_TEST_CASE( ControlSystemTest, PlaybackRestartedBeforeTheReturnKeepsThePawn )
 {
-    ControlRig rig;
-    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ) }, true );
+    ControlSystemFixture rig;
+    rig._pSecond->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ) }, true );
     rig.update(); // 마지막 의도를 내고 반환을 미룬다
-    rig._pSecond->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ) }, true );
+    rig._pSecond->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 1.0f ) }, true );
     rig.update();
     SW_EXPECT_TRUE( rig._pPawn->getController() == rig._pSecond->getHandle() );
 }
 
 SW_TEST_CASE( ControlSystemTest, QueuedPossessIgnoresDeadControllers )
 {
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
     system.queuePossess( TComponentHandle<ControllerComponent>{ rig._pFirst }, TComponentHandle<PawnComponent>{ rig._pPawn } );
     SW_EXPECT_FALSE( rig._pPawn->isPossessed() ); // 다음 틱 첫머리에 적용한다
@@ -558,7 +558,7 @@ SW_TEST_CASE( ControlSystemTest, QueuedPossessIgnoresDeadControllers )
 
 SW_TEST_CASE( ControlSystemTest, ControlRotationRequestsAndOffsetsApply )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     rig._pFirst->possess( *rig._pPawn );
     rig._pPawn->requestControlRotation( 1.0f, 0.25f );
     rig.update();
@@ -584,12 +584,12 @@ SW_TEST_CASE( ControlSystemTest, ControlRotationRequestsAndOffsetsApply )
 // 폰의 시계가 세계보다 빠르면 추가 걸음은 조종자를 돌리지 않고 발동은 첫 걸음에만 남는다(걸음마다 남으면 눌림 한 번이 네 번 난다).
 SW_TEST_CASE( ControlSystemTest, ExtraStepsOfAFasterPawnDoNotRepeatTriggers )
 {
-    ControlRig       rig;
+    ControlSystemFixture       rig;
     SceneTimeClocks& clocks = rig._manager.getTimeClocks();
     const uint16     fast   = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
     SW_EXPECT_TRUE( clocks.setScale( fast, 4.0f ) );
 
-    ControlIntent intent = ControlRig::makeMove( 1.0f );
+    ControlIntent intent = ControlSystemFixture::makeMove( 1.0f );
     intent.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makeSeen( 1.0 ) );
     rig._pFirst->play( *rig._pPawn, { intent, intent }, false );
     rig.update();
@@ -603,7 +603,7 @@ SW_TEST_CASE( ControlSystemTest, ExtraStepsOfAFasterPawnDoNotRepeatTriggers )
 
 SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStillAppliesRotationRequests )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     rig._pPawn->requestControlRotation( 0.5f, 0.0f );
     rig.update();
     SW_EXPECT_NEAR( 0.5f, rig._pPawn->getIntent()._controlYaw, 1e-3f );
@@ -611,7 +611,7 @@ SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStillAppliesRotationRequests )
 
 SW_TEST_CASE( ControlSystemTest, ButtonSchemaNamesFindTheirIndex )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     rig._pPawn->setButtonNames( { hashed_string( "Jump" ), hashed_string( "Fire" ) } );
     rig._pPawn->setAnalogNames( { hashed_string( "Throttle" ) } );
     SW_EXPECT_TRUE( rig._pPawn->findButton( hashed_string( "Fire" ) ) == 1 );
@@ -624,7 +624,7 @@ SW_TEST_CASE( ControlSystemTest, ButtonSchemaNamesFindTheirIndex )
 SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
 {
     // 의도의 칸 수를 넘는 이름은 조종자가 채우지 않는다. 인덱스를 주면 그 입력이 조용히 늘 꺼져 있으므로 없는 이름으로 알린다.
-    ControlRig            rig;
+    ControlSystemFixture            rig;
     fixed_string<constant::buffer::kMax32> name;
     vector<hashed_string>                  listButton;
     for ( int32 index = 0; index <= ControlIntent::kButtonCount; ++index )
@@ -737,9 +737,9 @@ SW_TEST_CASE( ControlSystemTest, SystemLeavesWhenNothingUsesIt )
 
 SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
 {
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ) }, false );
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
     system.setRecording( true, 16 );
     SW_EXPECT_TRUE( system.isRecording() );
     rig.update();
@@ -759,7 +759,7 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
 SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
 {
     SW_EXPECT_LOG( "ControlSystem.CommandTargetNameTooLong" );
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
     system.setRecording( true, 16 );
     BitWriter command;
@@ -784,9 +784,9 @@ SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 {
     SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ) }, false );
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
     ControlTickWorld         world{ system };
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
     SW_REQUIRE_TRUE( started.has_value() );
@@ -840,9 +840,9 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
 SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
 {
     SW_EXPECT_LOG( "ControlSystem.ReplayRecorderTickMismatch" );
-    ControlRig     rig;
+    ControlSystemFixture     rig;
     ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
-    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ), ControlRig::makeMove( 0.25f ), ControlRig::makeMove( -0.5f ) }, false );
+    rig._pFirst->play( *rig._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ), ControlSystemFixture::makeMove( 0.25f ), ControlSystemFixture::makeMove( -0.5f ) }, false );
     ControlTickWorld         world{ system };
     expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
     SW_REQUIRE_TRUE( started.has_value() );
@@ -879,7 +879,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listIntent.size() );
-    ControlIntent expected = ControlRig::makeMove( -0.5f );
+    ControlIntent expected = ControlSystemFixture::makeMove( -0.5f );
     expected.quantize(); // 기록은 양자화한 의도다(-0.5 는 -64/127 칸)
     SW_EXPECT_EQUAL( expected._move._y, listIntent[3]._move._y );
 }
@@ -889,13 +889,13 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
 SW_TEST_CASE( IntentPlaybackTest, TracksFindTheirPawnsByName )
 {
     SW_EXPECT_LOG( "IntentPlayback.IntentPlaybackSkippedTrack" );
-    ControlRig                            rig;
+    ControlSystemFixture                            rig;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
-    history.record( 0, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 0, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
     const TComponentHandle<PawnComponent> ghost{};
     ControlIntentHistory                  withGhost;
-    withGhost.record( 0, ghost, hashed_string( "NoSuchPawn" ), ControlRig::makeMove( 1.0f ) );
+    withGhost.record( 0, ghost, hashed_string( "NoSuchPawn" ), ControlSystemFixture::makeMove( 1.0f ) );
 
     SW_EXPECT_EQUAL( 1u, IntentPlayback::start( rig._manager, history, false, 0 ) );
     rig.update();
@@ -911,11 +911,11 @@ SW_TEST_CASE( IntentPlaybackTest, TracksFindTheirPawnsByName )
 // 다시 재생해도 조종자를 하나만 쓴다. 되감기는 키 틱에서 이어 돈다.
 SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIndex )
 {
-    ControlRig                            rig;
+    ControlSystemFixture                            rig;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
-    history.record( 0, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
-    history.record( 1, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 0, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
+    history.record( 1, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
 
     SW_EXPECT_EQUAL( 1u, IntentPlayback::start( rig._manager, history, false, 1 ) );
     rig.update();
@@ -937,11 +937,11 @@ SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIn
  */
 SW_TEST_CASE( IntentPlaybackTest, TrackBeginningAfterTheKeyStartsAtItsFirstTick )
 {
-    ControlRig                            rig;
+    ControlSystemFixture                            rig;
     ControlIntentHistory                  history;
     const TComponentHandle<PawnComponent> pawn{};
-    history.record( 3, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
-    history.record( 4, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
+    history.record( 3, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
+    history.record( 4, pawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 0.5f ) );
 
     uint32 skipped = 9;
     SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( rig._manager, history, 0, &skipped ) );
@@ -976,9 +976,9 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pKeyed->getOwner(), bytes ) ); // 조종자는 폰의 파생이라 오브젝트 상태에 함께 실린다
     SW_REQUIRE_TRUE( bytes.empty() == false );
     ControlIntentHistory history;
-    history.record( 0, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
-    history.record( 1, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
-    history.record( 2, TComponentHandle<PawnComponent>{ pLater }, hashed_string( "Enemy_2" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 0, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlSystemFixture::makeMove( 1.0f ) );
+    history.record( 1, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlSystemFixture::makeMove( 1.0f ) );
+    history.record( 2, TComponentHandle<PawnComponent>{ pLater }, hashed_string( "Enemy_2" ), ControlSystemFixture::makeMove( 1.0f ) );
 
     GameObjectManager restoredManager;
     PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
@@ -1013,7 +1013,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesPawnsAnAIControllerAlreadyHolds )
     manager.beginPlay();
     pAI->possess( *pPawn );
     ControlIntentHistory history;
-    history.record( 0, TComponentHandle<PawnComponent>{ pPawn }, hashed_string( "Grunt" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 0, TComponentHandle<PawnComponent>{ pPawn }, hashed_string( "Grunt" ), ControlSystemFixture::makeMove( 1.0f ) );
 
     uint32 skipped = 9;
     SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( manager, history, 0, &skipped ) );
@@ -1037,7 +1037,7 @@ SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 /** @brief [ControlSystemTest] 바라보던 쪽은 상태에 실리고 다시 빙의한 조종자가 잇는다 — 불러온 플레이어가 늘 같은 쪽을 보지 않는다 */
 SW_TEST_CASE( ControlSystemTest, RestoredPawnKeepsTheControlRotation )
 {
-    ControlRig rig;
+    ControlSystemFixture rig;
     Archive    forward;
     rig._pPawn->writeState( forward );
     SW_EXPECT_EQUAL( uint64{ 0 }, static_cast<uint64>( forward.getSize() ) );

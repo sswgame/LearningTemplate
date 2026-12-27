@@ -8971,7 +8971,7 @@
     },
     "fmt": {
       "paths": [
-        "Source/Core/String/formatString.h"
+        "Source/Core/String/FormatString.h"
       ],
       "hint": "줄임말은 풀어 쓴다(format) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
@@ -9369,6 +9369,34 @@
       "notTemplate": true,
       "notConstantTable": true,
       "hint": "Def 는 데이터 파일에서 읽는 저작 정의만(언리얼 DataAsset 행) — 템플릿 · 코드 상수 서술자 표는 Desc(D3D12 _DESC)"
+    },
+    "Rig": {
+      "bannedUnder": [
+        "Test"
+      ],
+      "hint": "테스트 조립은 …Fixture(언리얼 자동화 테스트 · 유니티 Test Framework 의 fixture) — Rig 은 애니메이션 · 카메라 리그만"
+    },
+    "Bench": {
+      "bannedUnder": [
+        "Test"
+      ],
+      "hint": "테스트 조립은 …Fixture — Bench 는 벤치마크 파일 이름(Test…Bench.cpp)만"
+    },
+    "Harness": {
+      "bannedUnder": [
+        "Test"
+      ],
+      "hint": "테스트 조립은 …Fixture 하나"
+    },
+    "Probe": {
+      "bannedUnder": [
+        "Test"
+      ],
+      "keepCompounds": [
+        "CameraProbe",
+        "OccluderProbe"
+      ],
+      "hint": "테스트가 읽는 기록은 …TestState, 대역은 Fake… · Counting… · Recording… — Probe 는 라이트 · 리플렉션 · 카메라 충돌 프로브만"
     },
     "Util": {
       "notBesideOwner": true,

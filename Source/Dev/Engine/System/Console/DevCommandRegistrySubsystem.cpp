@@ -8,9 +8,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"

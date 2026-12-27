@@ -57,7 +57,7 @@ namespace
     constexpr float32 kCookTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그 셋과 인벤토리를 묶어 둔 냄비입니다. */
-    struct CookingBench
+    struct CookingFixture
     {
         sw::AdventureCooking _cooking;
         sw::ItemCatalog      _items;
@@ -89,7 +89,7 @@ namespace
  */
 SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 {
-    CookingBench cooking;
+    CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     SW_EXPECT_EQUAL( 3, cooking._cooking.getMaxIngredientCount() );
 
@@ -108,7 +108,7 @@ SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
  */
 SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 {
-    CookingBench cooking;
+    CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kApple }, dish ) == sw::AdventureCookResult::Ok );
@@ -138,7 +138,7 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
  */
 SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCapped )
 {
-    CookingBench cooking;
+    CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
@@ -157,7 +157,7 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
  */
 SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 {
-    CookingBench cooking;
+    CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kApple, kPepper }, dish ) == sw::AdventureCookResult::Ok );
@@ -177,7 +177,7 @@ SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsRefused )
 {
     SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffect" );
-    CookingBench cooking;
+    CookingFixture cooking;
     SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "ghostly" ) }, dish ) == sw::AdventureCookResult::UndeclaredEffect );
@@ -193,7 +193,7 @@ SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsRefused )
  */
 SW_TEST_CASE( AdventureCookingTest, CookUsesAnExactRecipe )
 {
-    CookingBench bench;
+    CookingFixture bench;
     SW_REQUIRE_TRUE( bench.setUp( 4 ) );
     SW_REQUIRE_EQUAL( 3, bench._inventory.addItem( kMelon, 3 ) );
 
@@ -217,7 +217,7 @@ SW_TEST_CASE( AdventureCookingTest, CookUsesAnExactRecipe )
  */
 SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
 {
-    CookingBench bench;
+    CookingFixture bench;
     SW_REQUIRE_TRUE( bench.setUp( 6 ) );
     SW_REQUIRE_EQUAL( 5, bench._inventory.addItem( kApple, 5 ) );
     SW_REQUIRE_EQUAL( 1, bench._inventory.addItem( kMelon, 1 ) );
@@ -250,7 +250,7 @@ SW_TEST_CASE( AdventureCookingTest, CookFallsToGenericWithoutAUsableRecipe )
 SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
 {
     (void)sw::test::declareTestTag( "Test.Produce" );
-    CookingBench bench;
+    CookingFixture bench;
     SW_REQUIRE_TRUE( bench.setUp( 4 ) );
     SW_REQUIRE_TRUE( bench._items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item><Item id="spice" maxStack="5" tags="Test.Produce"/>
@@ -273,7 +273,7 @@ SW_TEST_CASE( AdventureCookingTest, RecipeWithATagInputIsNotAPotRecipe )
  */
 SW_TEST_CASE( AdventureCookingTest, CookKeepsIngredientsWhenItFails )
 {
-    CookingBench missing;
+    CookingFixture missing;
     SW_REQUIRE_TRUE( missing.setUp( 4 ) );
     SW_REQUIRE_EQUAL( 1, missing._inventory.addItem( kMelon, 1 ) );
     sw::AdventureDish dish;
@@ -281,21 +281,21 @@ SW_TEST_CASE( AdventureCookingTest, CookKeepsIngredientsWhenItFails )
     SW_EXPECT_EQUAL( 1, missing._inventory.getItemCount( kMelon ) );
     SW_EXPECT_TRUE( missing.cook( {}, dish ) == sw::AdventureCookResult::EmptyPot );
 
-    CookingBench genericFull;
+    CookingFixture genericFull;
     SW_REQUIRE_TRUE( genericFull.setUp( 1 ) );
     SW_REQUIRE_EQUAL( 2, genericFull._inventory.addItem( kApple, 2 ) ); // 하나를 써도 슬롯이 비지 않는다
     SW_EXPECT_TRUE( genericFull.cook( { kApple }, dish ) == sw::AdventureCookResult::NoRoom );
     SW_EXPECT_EQUAL( 2, genericFull._inventory.getItemCount( kApple ) );
     SW_EXPECT_EQUAL( 0, genericFull._inventory.getItemCount( kSimmered ) );
 
-    CookingBench recipeFull;
+    CookingFixture recipeFull;
     SW_REQUIRE_TRUE( recipeFull.setUp( 1 ) );
     SW_REQUIRE_EQUAL( 3, recipeFull._inventory.addItem( kMelon, 3 ) );
     SW_EXPECT_TRUE( recipeFull.cook( { kMelon, kMelon }, dish ) == sw::AdventureCookResult::NoRoom );
     SW_EXPECT_EQUAL( 3, recipeFull._inventory.getItemCount( kMelon ) );
     SW_EXPECT_EQUAL( 0, recipeFull._inventory.getItemCount( kFrosted ) );
 
-    CookingBench lastItem;
+    CookingFixture lastItem;
     SW_REQUIRE_TRUE( lastItem.setUp( 1 ) );
     SW_REQUIRE_EQUAL( 1, lastItem._inventory.addItem( kApple, 1 ) );
     SW_EXPECT_TRUE( lastItem.cook( { kApple }, dish ) == sw::AdventureCookResult::Ok );

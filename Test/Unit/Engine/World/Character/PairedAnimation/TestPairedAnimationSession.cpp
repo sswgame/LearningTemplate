@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestRig.h"
+#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPairedAnimationSession )
@@ -74,7 +74,7 @@ namespace
  */
 SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
 {
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     rig.update();
     rig.update();
     SW_REQUIRE_TRUE( rig.getSession().isPlaying() ); // 대조: 켜진 채로는 이어진다
@@ -92,7 +92,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSlot )
 {
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     const Duration               exitBlend  = Duration::fromMilliseconds( 200 );
     const Duration               enterBlend = Duration::fromMilliseconds( 100 );
     // 앞 세션의 끝(0.9 초) → 종료 상태로 넘어가는 중 → 새 세션의 같은 클립: 현재 슬롯에 옛 클립이, 다음 슬롯에 새 클립이 있다
@@ -108,7 +108,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSl
 SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefused )
 {
     SW_EXPECT_LOG( "PairedAnimation.PairedAnimationSnapshotNo" );
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     PairedAnimationSystem&                     system = PairedAnimationSystem::getOrCreate( rig.getManager() );
     const shared_ptr<const PairedAnimationDef> def    = make_shared<PairedAnimationDef>();
     for ( const uint32 sessionID : { 0u, UINT32_MAX } )
@@ -137,7 +137,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, BeginPlayClearsStartRetryCount )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
 {
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     rig.update();
     rig.getSession().abort( rig.getManager() );
     SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
@@ -149,7 +149,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
  */
 SW_TEST_CASE( PairedAnimationSessionTest, RolePlayingAnswersByRoleName )
 {
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     rig.update();
     SW_REQUIRE_TRUE( rig.getSession().isPlaying() );
     SW_EXPECT_TRUE( rig.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
@@ -170,7 +170,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
 {
     using Util = PairedAnimationStateTestUtil;
     test::ScopedScratchDomain                  domain;
-    const shared_ptr<const PairedAnimationDef> def = test::PairedAnimationTestRig::writeAssets( domain );
+    const shared_ptr<const PairedAnimationDef> def = test::PairedAnimationTestFixture::writeAssets( domain );
     GameObjectManager                          manager;
     GameObject*                                pAttackerObject = manager.createGameObject( hashed_string( "Attacker" ) );
     GameObject*                                pVictimObject   = manager.createGameObject( hashed_string( "Victim" ) );
@@ -178,8 +178,8 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     SkeletalAnimatorComponent*                 pVictim         = pVictimObject->addComponent<SkeletalAnimatorComponent>();
     PairedAnimationComponent*                  pPaired         = pAttackerObject->addComponent<PairedAnimationComponent>();
     SW_REQUIRE_TRUE( pAttacker != nullptr && pVictim != nullptr && pPaired != nullptr );
-    test::PairedAnimationTestRig::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
-    test::PairedAnimationTestRig::useAnimationSet( *pVictim );
+    test::PairedAnimationTestFixture::useAnimationSet( *pAttacker ); // 역할 클립은 셋의 이름이다
+    test::PairedAnimationTestFixture::useAnimationSet( *pVictim );
     pPaired->setPairedAnimationDef( def );
     pPaired->setRole( "Attacker" );
     manager.mergePendingAdds();
@@ -228,7 +228,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
 SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
 {
     SW_EXPECT_LOG( "MotionWarping.WindowNotOnPlayedClip" );
-    test::PairedAnimationTestRig rig;
+    test::PairedAnimationTestFixture rig;
     SkeletalAnimatorComponent&   attacker = rig.getAttacker();
     MotionWarpingComponent*      pWarping = attacker.getOwner().addComponent<MotionWarpingComponent>();
     SW_REQUIRE_NOT_NULL( pWarping );
@@ -256,7 +256,7 @@ SW_TEST_CASE( MotionWarpingTest, WindowOpensOnlyOnDirectlyPlayedClip )
 SW_TEST_CASE( PairedAnimationSessionTest, AnimatorClipNamesAreSetNamesOnly )
 {
     test::ScopedScratchDomain domain;
-    (void)test::PairedAnimationTestRig::writeAssets( domain );
+    (void)test::PairedAnimationTestFixture::writeAssets( domain );
     GameObjectManager          manager;
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_TRUE( pAnimator != nullptr );
@@ -264,7 +264,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, AnimatorClipNamesAreSetNamesOnly )
     SW_EXPECT_FALSE( pAnimator->preloadClip( pathName ) ); // 셋이 없다
     SW_EXPECT_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
     SW_EXPECT_TRUE( pAnimator->findClip( hashed_string( "preview" ) ) != nullptr );
-    test::PairedAnimationTestRig::useAnimationSet( *pAnimator );
+    test::PairedAnimationTestFixture::useAnimationSet( *pAnimator );
     SW_EXPECT_TRUE( pAnimator->preloadClip( hashed_string( "victim" ) ) );
 }
 
@@ -273,7 +273,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, ReplacingAClipFileDropsTheTrackMaps )
 {
     using TrackMap = unordered_map<const AnimationClip*, vector<optional<uint32>>>;
     test::ScopedScratchDomain domain;
-    (void)test::PairedAnimationTestRig::writeAssets( domain );
+    (void)test::PairedAnimationTestFixture::writeAssets( domain );
     GameObjectManager          manager;
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_NOT_NULL( pAnimator );

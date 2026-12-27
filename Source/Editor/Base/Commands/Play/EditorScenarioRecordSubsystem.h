@@ -1,5 +1,5 @@
 /**
- * @file EditorScenarioRecordCommands.h
+ * @file EditorScenarioRecordSubsystem.h
  * @brief 시나리오 녹화(실행 중 입력을 `.scenario.xml` 로)의 주인 서브시스템입니다. 개발 명령 `scenario.record` · Edit 메뉴 커맨드 · 프레임 단계가 이것을 부릅니다.
  * @details 서브시스템은 내려갈 때(`shutdownSubsystem`) · 되돌릴 때(`resetToFreshEditor`) 녹화 중이면 써서 끝낸다. 값만 지우면 녹화 중이던 입력이 파일 없이 버려진다.
  */

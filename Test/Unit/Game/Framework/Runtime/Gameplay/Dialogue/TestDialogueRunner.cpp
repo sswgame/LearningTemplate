@@ -129,7 +129,7 @@ namespace
     }
 
     /** @brief 알림을 적어 둡니다. 시험에 따라 받은 자리에서 러너를 더 부릅니다. */
-    struct DialogueProbe
+    struct DialogueTestState
     {
         DialogueRunnerComponent* _pRunner{ nullptr };
         vector<string>           _listLine{};
@@ -146,10 +146,10 @@ namespace
         void attach( DialogueRunnerComponent& runner )
         {
             _pRunner            = &runner;
-            _lineSubscription   = runner.registerDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueProbe::onLine, this ) );
-            _choiceSubscription = runner.registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueProbe::onChoices, this ) );
-            _eventSubscription  = runner.registerDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueProbe::onEvent, this ) );
-            _finishSubscription = runner.registerDialogueFinished( SW_DELEGATE_METHOD( DialogueFinishedDelegate, &DialogueProbe::onFinished, this ) );
+            _lineSubscription   = runner.registerDialogueLine( SW_DELEGATE_METHOD( OnDialogueLineDelegate, &DialogueTestState::onLine, this ) );
+            _choiceSubscription = runner.registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueTestState::onChoices, this ) );
+            _eventSubscription  = runner.registerDialogueEvent( SW_DELEGATE_METHOD( OnDialogueEventDelegate, &DialogueTestState::onEvent, this ) );
+            _finishSubscription = runner.registerDialogueFinished( SW_DELEGATE_METHOD( DialogueFinishedDelegate, &DialogueTestState::onFinished, this ) );
         }
 
         void onLine( const string& speaker, const string& text )
@@ -206,7 +206,7 @@ SW_TEST_CASE( DialogueRunnerTest, WalksLinesAndChoices )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Idle );
@@ -239,7 +239,7 @@ SW_TEST_CASE( DialogueRunnerTest, BadChoiceKeepsWaiting )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue( kChoice ) );
@@ -326,7 +326,7 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     GameFlags flags;
     flags.setFlag( sw::test::declareTestFlag( "gone" ) );
@@ -366,7 +366,7 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     probe._stopOnEventCount = 1;
     runner.setGraph( builder._asset );
@@ -380,7 +380,7 @@ SW_TEST_CASE( DialogueRunnerTest, HandlerMayAdvanceDuringLine )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     probe._bAdvanceOnLine = SW_TRUE;
     runner.setGraph( makeConversation() );
@@ -403,7 +403,7 @@ SW_TEST_CASE( DialogueRunnerTest, BrokenGraphsFinish )
 
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
     SW_REQUIRE_TRUE( runner.startDialogue( 999 ) ); // 없는 노드
@@ -426,7 +426,7 @@ SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
 {
     GameObject runnerOwner;
     DialogueRunnerComponent runner{ runnerOwner };
-    DialogueProbe           probe;
+    DialogueTestState           probe;
     probe.attach( runner );
     runner.setGraph( makeConversation() );
     runner.stopDialogue();

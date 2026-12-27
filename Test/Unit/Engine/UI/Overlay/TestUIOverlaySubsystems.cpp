@@ -34,7 +34,7 @@ namespace
         return config;
     }
 
-    struct UICommandProbe
+    struct UICommandTestState
     {
         Subscription _subscription{};
         int32        _count{ 0 };
@@ -284,14 +284,14 @@ SW_TEST_CASE( UIScreenServicesTest, ScreenFocusRuleAndClose )
 SW_TEST_CASE( UIScreenServicesTest, CommandSubscriptions )
 {
     UIScreenFixture     rig;
-    UICommandProbe      first;
-    UICommandProbe      second;
+    UICommandTestState      first;
+    UICommandTestState      second;
     const hashed_string command( "Do" );
-    first._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandProbe::onCommand, &first ) );
+    first._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &first ) );
     rig._screen.dispatchCommand( command, *rig._pLeaf );
     SW_EXPECT_EQUAL( 1, first._count );
 
-    second._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandProbe::onCommand, &second ) );
+    second._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommand, &second ) );
     first._subscription.reset(); // 옛 구독이다
     rig._screen.dispatchCommand( command, *rig._pLeaf );
     SW_EXPECT_EQUAL( 1, first._count );
@@ -308,9 +308,9 @@ SW_TEST_CASE( UIScreenServicesTest, CommandSubscriptions )
 SW_TEST_CASE( UIScreenServicesTest, CommandMayReleaseItself )
 {
     UIScreenFixture     rig;
-    UICommandProbe      probe;
+    UICommandTestState      probe;
     const hashed_string command( "Once" );
-    probe._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandProbe::onCommandReleasingItself, &probe ) );
+    probe._subscription = rig._screen.registerCommand( command, SW_DELEGATE_METHOD( UICommandDelegate, &UICommandTestState::onCommandReleasingItself, &probe ) );
     rig._screen.dispatchCommand( command, *rig._pLeaf );
     SW_EXPECT_EQUAL( 1, probe._count );
     SW_EXPECT_FALSE( rig._screen.onCommand( command, *rig._pLeaf ) );

@@ -14,8 +14,8 @@
 #include "Core/Task/TaskArgs.h"
 #include "Core/Time/TimePointFwd.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

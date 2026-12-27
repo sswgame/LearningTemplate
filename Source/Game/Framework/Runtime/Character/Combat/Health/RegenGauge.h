@@ -16,8 +16,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

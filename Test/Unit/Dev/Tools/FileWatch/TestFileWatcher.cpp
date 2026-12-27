@@ -7,7 +7,7 @@
 #include "pch.h"
 
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 

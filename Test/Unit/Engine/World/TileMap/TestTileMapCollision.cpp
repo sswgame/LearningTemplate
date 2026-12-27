@@ -42,7 +42,7 @@ namespace
          * @brief 장면 컴포넌트를 가진 오브젝트 하나에 타일맵을 붙이고 시작한다. @p listWallRow 의 행은 모두 벽으로 칠한다.
          * @details 요구 검사(`SW_REQUIRE_*`)는 케이스 본문에서만 쓸 수 있어, 준비가 끝났는지는 `_pScene` 으로 알린다(케이스가 확인한다).
          */
-        struct Rig
+        struct Fixture
         {
             GameObjectManager _manager;
             GameObject*       _pMap{ nullptr };
@@ -50,7 +50,7 @@ namespace
             TileMapComponent* _pTiles{ nullptr };
             IPhysicsScene2D*  _pScene{ nullptr }; ///< 준비가 끝났으면 바디가 든 2D 물리 씬
 
-            Rig( int32 width, int32 height, const vector<int32>& listWallRow )
+            Fixture( int32 width, int32 height, const vector<int32>& listWallRow )
             {
                 shared_ptr<TileSetAsset> pTileSet = make_shared<TileSetAsset>();
                 TileMapData           map;
@@ -128,7 +128,7 @@ namespace
 SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 4, 1, { 0 } );
+    Internal::Fixture rig( 4, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
     const PhysicsBodyHandle body = rig._pTiles->getChunkBodies()[0];
@@ -161,7 +161,7 @@ SW_TEST_CASE( TileMapCollisionTest, BodiesFollowOwnerTransform )
 SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 64, 1, { 0 } );
+    Internal::Fixture rig( 64, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
     const PhysicsBodyHandle oldChunk0 = rig._pTiles->getChunkBodies()[0];
@@ -193,7 +193,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileRebuildsOnlyItsChunk )
 SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 64, 2, { 1 } );
+    Internal::Fixture rig( 64, 2, { 1 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rig._pTiles->getChunkBodies().size() );
     const PhysicsBodyHandle chunk0 = rig._pTiles->getChunkBodies()[0];
@@ -249,7 +249,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
 SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 8, 1, { 0 } );
+    Internal::Fixture rig( 8, 1, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig._pTiles->getChunkBodies().size() );
     const PhysicsBodyHandle chunk = rig._pTiles->getChunkBodies()[0];
@@ -298,7 +298,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
 SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 3, 2, { 0 } );
+    Internal::Fixture rig( 3, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     vector<uint8> listCost;
     rig._pTiles->computeNavCosts( listCost );
@@ -314,7 +314,7 @@ SW_TEST_CASE( TileMapCollisionTest, NavCostsFollowTheTileSet )
 SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
 {
     using Internal = TestTileMapCollisionInternal;
-    Internal::Rig rig( 8, 2, { 0 } );
+    Internal::Fixture rig( 8, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( rig._pScene );
     Archive untouched;
     rig._pTiles->writeState( untouched );
@@ -328,7 +328,7 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
     vector<uint8> bytes;
     archive.writeData( bytes );
 
-    Internal::Rig restored( 8, 2, { 0 } );
+    Internal::Fixture restored( 8, 2, { 0 } );
     SW_REQUIRE_NOT_NULL( restored._pScene );
     ComponentStateCodec::restoreComponent( *restored._pTiles, vector<uint8>( bytes ) );
     restored.update( 1 );
@@ -336,7 +336,7 @@ SW_TEST_CASE( TileMapCollisionTest, PaintedCellsSurviveRestore )
     SW_EXPECT_TRUE( restored.overlapAt( restored.toWorld( 3.5f, -0.5f ) ).empty() );
     SW_EXPECT_FALSE( restored.overlapAt( restored.toWorld( 5.5f, -1.5f ) ).empty() );
 
-    Internal::Rig narrow( 4, 1, { 0 } ); // 칸 번호가 맵 밖이다
+    Internal::Fixture narrow( 4, 1, { 0 } ); // 칸 번호가 맵 밖이다
     SW_REQUIRE_NOT_NULL( narrow._pScene );
     const size_t rectCount = narrow._pTiles->getSolidRects().size();
     SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );

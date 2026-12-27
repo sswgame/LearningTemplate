@@ -35,7 +35,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
-#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletalDismemberment )
 
@@ -373,7 +373,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        listRecorded.push_back( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( capturedPiece ) ) );
+        listRecorded.push_back( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( capturedPiece ) ) );
     }
 
     SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
@@ -387,7 +387,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
     for ( uint32 step = 0; step < kStepCount; ++step )
     {
         world.stepTick();
-        SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
     }
     manager.endPlay();
 }

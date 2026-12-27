@@ -42,7 +42,7 @@
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

@@ -40,9 +40,9 @@ namespace sw
     class Component;
     class StateIO;
 
-    // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(TypeFqn.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
+    // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(ReflectTypeName.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
     template <typename E>
-    hashed_string typeFqn(); // NOLINT(readability-redundant-declaration): TypeFqn.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
+    hashed_string typeFqn(); // NOLINT(readability-redundant-declaration): ReflectTypeName.h 를 먼저 읽은 TU 에서만 겹친다. 그 헤더를 읽지 않는 TU 는 이 선언으로 이름을 본다
 
     namespace internal
     {

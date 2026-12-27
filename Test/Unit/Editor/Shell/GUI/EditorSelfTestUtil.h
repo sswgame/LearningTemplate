@@ -1,5 +1,5 @@
 /**
- * @file EditorSelfTestProbe.h
+ * @file EditorSelfTestUtil.h
  * @brief 에디터 자체 테스트 케이스가 함께 쓰는 프로브 도우미입니다(프로브 창 · 프로브 오브젝트 · 이번 프레임 테이블 찾기).
  * @details 케이스는 다루는 층을 비춘 `Test/Unit/Editor/<층>/` 에 흩어져 있어, 여러 파일이 쓰는 도우미를 이 한 곳에 둔다. ImGui 프레임 안에서만 부른다.
  */
@@ -21,7 +21,7 @@ namespace sw::test
 namespace sw::editor
 {
     /** @brief 자체 테스트 프로브 도우미입니다(전부 static). */
-    struct EditorSelfTestProbe
+    struct EditorSelfTestUtil
     {
         /** @brief 테스트가 위젯을 그리는 창 이름입니다. 위젯은 창 안에서만 그릴 수 있습니다. */
         static constexpr const utf8* kProbeWindowName = "##EditorSelfTestProbe";

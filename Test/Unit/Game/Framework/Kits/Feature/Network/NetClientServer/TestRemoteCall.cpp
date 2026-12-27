@@ -263,7 +263,7 @@ namespace
     constexpr RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 받은 메시지를 받은 채널 그대로 넘깁니다. */
-    struct RemoteCallTestRig
+    struct RemoteCallTestFixture
     {
         test::LoopbackCluster _cluster{ 11u };
         NetMessageRouter      _serverRouter; ///< 월드 세대만 쓴다(메시지는 직접 전달한다)
@@ -275,7 +275,7 @@ namespace
         int32                 _connectionID{ -1 };
         vector<Subscription>  _listRegistration;
 
-        explicit RemoteCallTestRig( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
+        explicit RemoteCallTestFixture( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4300, 4400 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _serverRouter, callLimit ) );
@@ -335,7 +335,7 @@ namespace
 /** @brief [RemoteCallTest] 주인 클라이언트가 부른 신뢰 · 검증 함수는 검증 짝을 지나 서버의 몸까지 간다. */
 SW_TEST_CASE( RemoteCallTest, OwnerCallRunsTheServerFunction )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
 
     const uint32 sequence = rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } );
@@ -351,7 +351,7 @@ SW_TEST_CASE( RemoteCallTest, OwnerCallRunsTheServerFunction )
 /** @brief [RemoteCallTest] `Reliable` 이 없는 함수는 비신뢰로 가서 그대로 불린다. */
 SW_TEST_CASE( RemoteCallTest, UnreliableFunctionTravelsUnreliable )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 2.5f ) } ) );
     rig.pollUntilDelivered();
@@ -361,7 +361,7 @@ SW_TEST_CASE( RemoteCallTest, UnreliableFunctionTravelsUnreliable )
 /** @brief [RemoteCallTest] 인자는 종류별 목록으로 오간다 — 정수 끝값 · uint64 · float64 · 글 · bool · 열거형이 바이트 손실 없이 같은 값으로 닿는다. */
 SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     const uint64  bigID  = 0xFEDCBA9876543210ull;
     const float64 number = 0.1 + 0.2; // 글로는 짧게 줄던 값이다
@@ -396,7 +396,7 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
 /** @brief [RemoteCallTest] 검증 짝이 거짓이면 몸을 부르지 않고 그 연결을 끊는다(언리얼 WithValidation). */
 SW_TEST_CASE( RemoteCallTest, FailedValidationDisconnects )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.ValidationFailed" );
     // 정직한 클라이언트도 이 호출을 보낼 수 있다(검증은 서버 몫) — 망을 더 돌리지 않고 서버 쪽만 본다.
@@ -410,7 +410,7 @@ SW_TEST_CASE( RemoteCallTest, FailedValidationDisconnects )
 /** @brief [RemoteCallTest] 주인이 아닌 연결의 호출은 남의 대상을 움직이려는 것이라 끊는다. */
 SW_TEST_CASE( RemoteCallTest, NonOwnerIsDisconnected )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID + 1000 ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
     SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
@@ -421,7 +421,7 @@ SW_TEST_CASE( RemoteCallTest, NonOwnerIsDisconnected )
 /** @brief [RemoteCallTest] 원격 역할이 없는 함수 · `Client` 함수는 클라이언트가 보내지 않고, 조작한 호출은 서버가 끊는다. */
 SW_TEST_CASE( RemoteCallTest, OnlyServerFunctionsAreCallable )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.ServerCallRefused" );
     SW_EXPECT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "applyLocal", { ReflectedValue::make( int32{ 5 } ) } ) );
@@ -434,7 +434,7 @@ SW_TEST_CASE( RemoteCallTest, OnlyServerFunctionsAreCallable )
 /** @brief [RemoteCallTest] `Reliable` 함수가 비신뢰 채널로 오면 보내는 쪽 규칙을 어긴 것이라 끊는다. */
 SW_TEST_CASE( RemoteCallTest, ReliableFunctionOnUnreliableChannelIsRefused )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
     SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
@@ -444,7 +444,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableFunctionOnUnreliableChannelIsRefused )
 /** @brief [RemoteCallTest] 없는 대상 · 함수 · 그 타입에 들지 않는 인자(int32 밖)는 끊지 않고 같은 순번으로 거절을 알린다. */
 SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     const uint32 sequence = rig._client.callServer( 999, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 1.0f ) } );
     SW_REQUIRE_TRUE( sequence != 0u );
@@ -467,7 +467,7 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
 /** @brief [RemoteCallTest] 서버가 주인 클라이언트의 `Client` 함수를 부른다. 서버는 `Server` 함수를 클라이언트에 보내지 않는다. */
 SW_TEST_CASE( RemoteCallTest, ServerCallsTheOwnerClientFunction )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
     SW_EXPECT_TRUE( rig._server.callClient( kAvatarID, "receiveHealth", { ReflectedValue::make( int32{ 42 } ) } ) );
@@ -585,7 +585,7 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
 /** @brief [RemoteCallTest] 세션 대상(id 0)은 연결마다 하나다 — 클라이언트가 서버 번호를 몰라도 양쪽이 서로 부르고, 연결이 닫히면 지워진다. */
 SW_TEST_CASE( RemoteCallTest, SessionTargetIsPerConnection )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerSessionTarget( rig._connectionID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar ) ) );
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
     SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), "attackTarget",
@@ -626,7 +626,7 @@ SW_TEST_CASE( RemoteCallTest, ClosedConnectionDropsItsTargets )
 SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 {
     // 다시 차는 간격을 길게 잡아 테스트가 도는 동안 버킷이 차지 않는다.
-    RemoteCallTestRig rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    RemoteCallTestFixture rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 5; ++index )
     {
@@ -648,7 +648,7 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 /** @brief [RemoteCallTest] 결함: 넘친 호출마다 신뢰 거절 알림을 돌려줘 작은 요청이 신뢰 창을 채웠다 — 거절 알림도 호출률만큼만 나가고 나머지는 센다. */
 SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
 {
-    RemoteCallTestRig rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    RemoteCallTestFixture rig( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 20; ++index )
     {
@@ -679,7 +679,7 @@ SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
  */
 SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 4; ++index )
     {
@@ -711,7 +711,7 @@ SW_TEST_CASE( RemoteCallTest, RateOnANonServerFunctionIsRefused )
  */
 SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     NetMessageWriter  messageWriter;
     const auto        writeCall = [&messageWriter]( uint8 worldGeneration )
     {
@@ -767,7 +767,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
  */
 SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
 {
-    RemoteCallTestRig rig;
+    RemoteCallTestFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     // 클라이언트가 아직 새 세대를 모른 채 보낸다(0) — 서버는 그 사이 새 씬을 열었다.
     SW_EXPECT_NOT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "attackTarget", { ReflectedValue::make( int32{ 7 } ), ReflectedValue::make( int32{ 20 } ) } ) );

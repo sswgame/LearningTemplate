@@ -223,7 +223,7 @@ namespace sw
 
         /**
          * @brief 화면에 표시합니다. 네이티브 스왑체인이 없으면 S_OK 로 아무것도 하지 않습니다.
-         * @details VSync 를 끈 경우 티어링 플래그를 함께 넘깁니다. 스왑체인 생성 플래그와 짝이어야 합니다(DXGITearing.h). 짝이 맞지 않으면 DXGI 가 INVALID_CALL 을 반환합니다.
+         * @details VSync 를 끈 경우 티어링 플래그를 함께 넘깁니다. 스왑체인 생성 플래그와 짝이어야 합니다(DXGITearingUtil.h). 짝이 맞지 않으면 DXGI 가 INVALID_CALL 을 반환합니다.
          */
         HRESULT present( bool bVsync )
         {

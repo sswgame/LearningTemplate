@@ -71,7 +71,7 @@ namespace sw
         /**
          * @brief 대상 오브젝트의 첫 @p TComponent(파생 포함)입니다. 대상이 없거나 그 컴포넌트가 없으면 @p outValue 에 까닭(`describeMissing( 형식 이름 )`)을 적고 nullptr 입니다.
          * @details 까닭의 형식 이름은 `TComponent::StaticType()` 에서 얻는다. 호출부가 이름을 손으로 적으면 철자가 자리마다 갈린다.
-         *          정의는 `AutomationWatchComponent.h` 에 있다. 이 헤더는 에디터 창 View 가 읽어 씬 헤더(GameObject)를 끌어오지 않는다.
+         *          정의는 `AutomationComponentWatch.h` 에 있다. 이 헤더는 에디터 창 View 가 읽어 씬 헤더(GameObject)를 끌어오지 않는다.
          */
         template <typename TComponent>
         [[nodiscard]] const TComponent* findTargetComponent( AutomationWatchValue& outValue ) const;
@@ -119,7 +119,7 @@ namespace sw
         /**
          * @brief @p target 으로 고른 오브젝트의 첫 @p TComponent(파생 포함)입니다. 못 고르면 `find` 의 까닭이고, 그 컴포넌트가 없으면 `NotFound`(대상 · 형식 이름)입니다.
          * @details 개발 명령 · 시나리오 단계 · 감시 값은 "찾기 → getComponent → 'X' has no T" 를 손으로 적지 않고 이것을 부른다.
-         *          매니저의 상수성을 따른다(const 매니저면 `const T` 로 부른다). 정의는 `AutomationWatchComponent.h` 다(이 헤더는 GameObject 를 끌어오지 않는다).
+         *          매니저의 상수성을 따른다(const 매니저면 `const T` 로 부른다). 정의는 `AutomationComponentWatch.h` 다(이 헤더는 GameObject 를 끌어오지 않는다).
          */
         template <typename TComponent, typename TManager>
         [[nodiscard]] static expected<TComponent*> findComponent( TManager* pManager, string_view target );

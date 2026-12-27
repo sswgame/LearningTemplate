@@ -19,7 +19,7 @@ namespace
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
     /** @brief 부모 오브젝트와, 그 아래 붙은 자식 오브젝트(첫 틱에 테스트의 일을 하는 컴포넌트를 단다)입니다. */
-    struct DeferredSetterRig
+    struct DeferredSetterFixture
     {
         GameObjectManager                 _manager;
         GameObject*                       _pParent{ nullptr };
@@ -28,7 +28,7 @@ namespace
         SceneComponent*                   _pChildScene{ nullptr };
         DeferredSetterProbeTestComponent* _pProbe{ nullptr };
 
-        DeferredSetterRig()
+        DeferredSetterFixture()
             : _pParent( _manager.createGameObject( hashed_string( "Parent" ) ) )
         {
             _pParentScene = _pParent->addComponent<SceneComponent>();
@@ -54,7 +54,7 @@ namespace
  */
 SW_TEST_CASE( DeferredSettersTest, CanEverTickOffThenOnKeepsLastRequest )
 {
-    DeferredSetterRig rig;
+    DeferredSetterFixture rig;
     rig.runInTick( Delegate<void( Component& )>( []( Component& self )
     {
         self.setCanEverTick( false );
@@ -68,7 +68,7 @@ SW_TEST_CASE( DeferredSettersTest, CanEverTickOffThenOnKeepsLastRequest )
  */
 SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
 {
-    DeferredSetterRig rig;
+    DeferredSetterFixture rig;
     rig.runInTick( Delegate<void( Component& )>( []( Component& self )
     {
         self.getOwner().setName( hashed_string( "B" ) );
@@ -83,7 +83,7 @@ SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
  */
 SW_TEST_CASE( DeferredSettersTest, ObjectDetachThenAttachKeepsParent )
 {
-    DeferredSetterRig rig;
+    DeferredSetterFixture rig;
     GameObject* const pParent   = rig._pParent;
     bool              bAccepted = false;
     bool* const       pAccepted = &bAccepted; // 틱 워커에서 단언하지 않고 적어 두었다가 틱 뒤에 본다
@@ -101,7 +101,7 @@ SW_TEST_CASE( DeferredSettersTest, ObjectDetachThenAttachKeepsParent )
  */
 SW_TEST_CASE( DeferredSettersTest, SceneComponentDetachThenAttachKeepsParent )
 {
-    DeferredSetterRig     rig;
+    DeferredSetterFixture     rig;
     SceneComponent* const pChildScene  = rig._pChildScene;
     SceneComponent* const pParentScene = rig._pParentScene;
     bool                  bAccepted    = false;
@@ -121,7 +121,7 @@ SW_TEST_CASE( DeferredSettersTest, SceneComponentDetachThenAttachKeepsParent )
  */
 SW_TEST_CASE( DeferredSettersTest, SmallLocalStepsAccumulate )
 {
-    DeferredSetterRig rig;
+    DeferredSetterFixture rig;
     constexpr float32 kStep = 1.0e-4f;
     for ( uint32 stepIndex = 0; stepIndex < 100; ++stepIndex )
     {
