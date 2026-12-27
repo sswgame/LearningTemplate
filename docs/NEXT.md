@@ -10,7 +10,7 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
-- 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(결함 · 성능 몫은 `w-left5`, `w-left1` 의 남긴 것은 `w-left8` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
+- 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(결함 · 성능 몫은 `w-left5`, `w-left7` 의 코드 17 건 · 같은 결함 27 곳 · 성능 9 건은 `w-left9`, `w-left8` 이 남긴 31 건은 `w-left10` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
 - 커밋 남긴 일 가운데 `w-left6` 이 하지 못한 17 건(4 · 27 · 28 · 33 · 39 · 40 · 45 · 47 · 54 · 55 · 58 · 61 · 73 · 74 · 76 · 79 · 88)과 장비 · 실행이 필요한 4 건(49 · 50 · 59 · 80)을 고친다(`reports/w-left6.md`, push 뒤 새 작업자).
 
 ## 00-1. 병합 대기 갈래
@@ -32,7 +32,7 @@
 - `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다. (`w-tools` 에서 도는 중)
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
-- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다: 열거와 표를 따로 적고 `EnumArray::makeKeyed` 로 맞추는 표 191 곳(104 파일) · CMake 명단 · 띠 구조 버퍼 · `XMLCatalog` 키트의 카탈로그 원소. (`w-extpoints4` 에서 도는 중)
+- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다(목록은 `reports/w-extpoints4.md`): 같은 모듈이 열거와 표를 따로 적은 54 곳(줄 구조체 · 반사 이름 · 열거자 런타임 메타) · 외부 API 대응이 아닌 손 표 27 곳(위층이 아래층 결과를 옮기는 표 9 · 다른 모듈의 열거에 제 값 · 위젯 · 철자를 주는 표 13 · 셰이더 컴파일러의 백엔드 줄 2 · 서드파티 대응 3 — ImGui 커서 1 · `PhysicsBodyType` 2) · `XMLCatalog` 원소 줄 492(리플렉션 생성기가 읽기 썽크를 낸다) · `Test/` 의 손 표 5 곳. RHI 백엔드 41 · 플랫폼 OS 6 곳은 예외다(CommonStructures).
 - "없음" 을 `X::Count` 로 돌려주는 15 곳(`UIPreviewLogic.cpp:545` · `ActionBinding.cpp:67` · `VulkanRHIBarrier.h:121` · `ShaderCooker.cpp:163 · 169` · `GBufferLayout.cpp:36` · `RenderPipelineAsset.cpp:188 · 194` · `SceneFrameAccess.h:77` · `NetEndpoint.cpp:285 · 288` · `AdminProtocol.cpp:64` · `AdminStoreLogic.h:66 · 68` · `AnnotationLookup.cpp:38`)을 줄마다 읽어 `optional` 로 바꾼다(`w-tools` 에서 도는 중).
 - 주석만 있고 잠금 계약이 없는 칸 4 곳(`Connection::_bClosedQueued` · `PrimitiveRegistry` 의 `_liveSlotCount` · `WebGPURHIDevice` 의 `_resourceDestroySerial` · `CacheStats` 의 `_windowHitBase`)에 계약을 붙인다.
 - 진행 초기화 명령 여섯 자리가 `discardRefusedProgress` 를 손으로 부르는 것을 형식으로 막고, `discardRefusedStats` 를 부르는 배포 화면을 둔다.
@@ -56,6 +56,7 @@
 - 허브 월드 미니게임으로 게임 추가: 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight · SD건담 G 제네레이션 이터널 식. 조사 → 키트 대조 → 설계 → 구현. 이름 · 그림 · 음악은 새로 만든다.
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
 - 미니게임 열하나에 전용 모델 · 그림 · 음악을 넣는다.
+- 커밋들이 남긴 게임 기능 38 건을 구현한다(`reports/w-left7.md` 의 「남음: 게임 기능 몫」).
 - 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판 · kartsplit 의 이기는 판.
 - 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
 - `CaseViewComponent::updateHUD` 가 프레임마다 세 줄을 푸는 것을 입력이 바뀔 때만 하게 한다.
@@ -110,9 +111,12 @@
 
 - load 초과를 가려 고치거나 예산을 다시 채우고 `_loadBlocksPush` 를 1 로 되돌린다.
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 8 개(net_simulation · panels_documents · panels_play · cloth · fracture_warm · kit_round · kit_round_action · instance_churn)를 고친다.
-- `content_browser` 1.31 ms 와 panels_documents 의 창 내내 이어지는 텍스처 읽기(프레임당 2.6 회), `Job.UI.Paint.TextLayout` 2.10 ms 의 원인을 가린다(후보: `HarfBuzzTextShaper.cpp` 의 조각마다 `hb_buffer` 만들기 · 스레드 칸마다의 `hb_face`).
-- 에디터 문서 패널의 첫 그리기 동기 준비 3 곳(materialgraph 167 ms · catalog_editor 57 ms · audioevents 37 ms)과 multiplayer 패널의 세션 띄우기 306 ms 를 줄인다.
-- `Scripts/verify/LoadBudgets.json` 의 `_listWaitScope` 에 `GT.Packet.submit` 을 더한다(같은 대기 사슬의 게임 스레드 쪽이 증가율 판정에 걸린다).
+- 끊김 판정을 측정 구간(`BeginFrameStats` ~ `EndFrameStats`) 안의 프레임만으로 하고 구간 밖 끊김은 보고만 한다(`load_budget.py` · `FrameProfileSessionSubsystem`, push 뒤).
+- UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 다: 새 카운터(`UI.TextLayout.*` · `Job.UI.Paint.TextLayout.Shape`)로 잰 뒤 손해면 나눈 커밋 둘을 되돌린다.
+- panels_documents 의 창 내내 이어지는 텍스처 읽기(프레임당 2.6 회)의 원인을 가리고, 자동화 실행에서 폴더 트리 노드마다 `toAssetID` 로 표식 글을 짓는 것(`ContentBrowserPanel.cpp:1134`)과 조회마다 키 글을 새로 짓는 맵 찾기 5 곳(`EditorAssetIndex.cpp:678 · 692` · `AssetHotReloadSubsystem.cpp:661` · `PreloadJob.cpp:230` · `AssetDatabase.cpp:440`)을 없앤다.
+- `FreeTypeRasterizer::getKerning` 의 전역 잠금을 줄인다(kern 표가 있는 대체 글꼴의 글을 나눠 배치하면 글자 쌍마다 잠근다).
+- 모든 `parallelFor` 의 부른 스레드 · 워커 청크 수를 `TaskSubsystem::WaitStats` 로 낸다(내보내는 곳은 `Engine.cpp:841-846`).
+- 에디터 문서 패널의 첫 그리기 동기 준비 둘(catalog_editor 57 ms · audioevents 37 ms)과 multiplayer 패널의 세션 띄우기 306 ms 를 줄인다.
 - 렌더 텍스처 뷰(뷰 하나에 542 us)의 빈 패스를 뺀 뒤 뷰 패스 시간을 load 로 다시 잰다.
 - 4 백엔드 값으로 `load-budget fill` 을 다시 돌린다.
 - 메모리 태그 예산을 다시 잰다.
@@ -120,12 +124,13 @@
 - 1 ms 넘는 구간을 줄인다: 내비 군중 · 에디터 그리기 스냅숏 · 패널 · 캐릭터 이동 · 애니메이션 평가 · `submitGraph` · `PrepareHook` · 외형 틱 · `updateUI` · GPUScene.
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
-- 천 부하의 물리 비용을 줄이고 최소 fps 를 60 으로 올린다.
-- 천: 동적 메시의 탄젠트 계산이 갱신마다 정점을 정렬하는 것을 없앤다(`Mesh::setDynamicVertices` → `computeTangents`, 천 하나에 1.05 ~ 1.11 ms. `w-clothperf` 에서 도는 중).
+- 천 부하: 병합 빌드에서 `testbed.load.cloth` 의 `GT.Scene.fixedStep.FrameEnd` · `GT.Mesh.dynamicTangents` 를 재고 `LoadBudgets.json` 의 `_minFramesPerSecond` 30 → 60 을 올린다.
+- 동적 메시가 고유 정점 + 인덱스를 받게 한다(천 3072 → 578 정점. 정렬을 뺀 뒤에도 `GT.Mesh.dynamicTangents` 가 0.1 ms 를 넘으면).
+- `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).
 - `AnimationSubsystem::rebuildComponents` 를 성분 단위 증분으로 바꾼다(`GT.Animation.rebuild` 0.54 ms · `collect` 0.71 ms, 유닛 1000).
-- 한 번짜리 끊김을 줄인다: 내비메시를 쿠킹한다(`GT.Navigation.createNavMesh` 268 ms · `Nav.bake.tiles` 151 ms), 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble` 235 ms, `GT.Water.rebuildSurface` 252 ms.
+- 끊김을 없앤다: materialgraph 문서 여는 프레임 167 ms(새 구간 값을 본 뒤 `onPanelOpened` 가 띄우는 잡으로) · 내비 굽기 277 ms(내비메시를 쿠킹한다) · 물 표면 다시 짓기 256 ms · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble` 235 ms.
 - 게임 스레드 직렬 구간 `GT.Scene.fixedStep.FrameBegin` 0.22 ms(character_move x500) · `GT.Navigation.writeAgents` 0.32 ms(nav_crowd x1000)를 줄인다.
 - 캐릭터 쉬기의 한계 둘을 고친다: 쉬는 캐릭터 안에 새로 놓인 정적 바디는 다음에 움직일 때 밀어낸다, 시간이 멈춘 캐릭터의 옮김 깃발이 남아 이웃이 쉬지 못한다.
 - 웹 패드 폴링의 `mapStandardButton`(배열 짚기 → 14 줄 훑기) 비용을 잰다.
@@ -163,6 +168,10 @@
 - 검증 시간을 본다: `AutomationPerBackendTest.*`(`isEvaluatedPerBackend`) · `ScenarioFilesTest.*`, `hub/minigame_theme` 시나리오, 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다.
 - 하나씩 도는 체인을 본다: 새 열거 값 · `needsDrawnFrame` · 단위 케이스 셋의 컴파일, CMake 구성(`.onebackend` 항목), 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, 백엔드 교체 시나리오가 다른 항목과 겹쳐 도는 첫 실행, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
 - 장부 고침(`w-left6`)을 본다: `PhysicsQueryFilter::kAllLayers` 로 바꾼 15 곳, `constant::texture::kMaxDimension3D`, 해시 키로 쓰는 `PathKey`, `Process.h` include 를 뺀 `DedicatedWorker.h`, `TestImportConfigRead` 의 표본율 3000 거절.
+- 장부 고침(`w-left7` · `w-left8`)을 본다: `Source/Core/Base/expected.h` 를 먼저(모든 TU 가 include 한다 — `ExpectedStorage` 의 using 선언 · protected 접근 · `= default`), `ModelImportAnimation` · `ClipTrackEditModel` · `ScenePreloadList` 의 컴파일, `ClipTrackEditModelTest` 의 왕복, 씬 프리로드 목록을 쓰고 읽는 쿠킹 · 로드. 시나리오 단계 보고에 산출물 폴더 칸이 늘어 옛 보고로는 결정성 판정 · `golden-review` 가 진다(다시 돌린다). 빌드 · 장비가 필요한 9 건은 `reports/w-left7.md`.
+- 동적 메시 탄젠트를 본다: `MeshDynamicTangentsTest.*` · `ClothLODTest.*` · `GPUMeshVertexPoolCopyTest.*`, `Hash::compute<HashAlgorithm::Local>( uint64, uint32 )` 의 오버로드 해석, 부하 보고의 `GT.Mesh.dynamicWeldSorts`.
+- 줄 구조체를 본다: `ComputeShaderParametersTest.*` · `StructRowsTest.*` · `ShaderBindingValidatorTest` · `WaterRippleRendererTest`, `AudioGraph*` · `Rig*` 단위 테스트, GPU 컬링 · VFX · 머리카락 · 물결 · 프로브 시나리오와 4 백엔드 골든, 농장 자동 플레이 시나리오, GCC · emcc · NDK 의 `StructRows` 단언, 선언 줄에서 읽는 CMake 명단(`sw_read_declared_libraries`).
+- UI 글 배치를 본다: `ctest -L ^load$ -R testbed.load.ui_widgets` 의 `Job.UI.Paint.TextLayout.Shape` 와 카운터 셋, `TextLayoutEngine::openFaces` 를 바꾼 13 파일의 컴파일.
 - 확장 지점을 목록 하나로 줄인 것을 본다: 리플렉션 생성(`AutomationExpectParams` 의 비교 칸 · 번호 칸이 사라진 컴포넌트 29 개 · `RenderPipelineFeature`), GCC · emcc · NDK 의 `RHIPlatformBackendTable`, `MaterialPackingTest.ShaderTypeFromReflection` · `CharacterPrediction` · `MountPrediction` · `MovementRewind` · `VehicleInput` · `AutomationStepArgsTest` · `PartyComponentTest` · `SubsystemSimulationStateTest` · `EditorUICommandQueueSubsystemTest`, 길들이기 · 탈것 · 상호작용 시나리오, Vulkan 골든, 부하 시나리오의 이동 스코프(걸음마다 버튼 이름을 찾는 비용).
 - 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
 - 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
