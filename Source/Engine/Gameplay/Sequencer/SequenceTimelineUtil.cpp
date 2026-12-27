@@ -202,6 +202,107 @@ namespace sw
                     writeLens( *pCamera, arrValue, arrKeyed );
             }
 
+            /** @brief 채널 셋(x · y · z)을 벡터로 읽습니다. */
+            static float3 toFloat3( const float64* pArrValue )
+            {
+                return float3{ static_cast<float32>( pArrValue[0] ), static_cast<float32>( pArrValue[1] ), static_cast<float32>( pArrValue[2] ) };
+            }
+
+            /** @brief 트랜스폼 트랙 대상의 지금 값(로컬 이동 · 회전 · 크기)을 아홉 채널로 읽습니다. */
+            static bool readTransformTrack( GameObject* pTarget, const SequenceKeyTrack&, float64* pOutArrValue )
+            {
+                const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
+                if ( pScene == nullptr )
+                    return false;
+                const float3 arrValue[3] = { pScene->getZeroOriginPosition(), pScene->getLocalRotation(), pScene->getLocalScale() };
+                for ( uint32 groupIndex = 0; groupIndex < 3; ++groupIndex )
+                {
+                    pOutArrValue[groupIndex * 3 + 0] = arrValue[groupIndex]._x;
+                    pOutArrValue[groupIndex * 3 + 1] = arrValue[groupIndex]._y;
+                    pOutArrValue[groupIndex * 3 + 2] = arrValue[groupIndex]._z;
+                }
+                return true;
+            }
+
+            static void writeTransformTrack( GameObject* pTarget, const SequenceKeyTrack&, const float64* pArrValue )
+            {
+                SceneComponent* pScene = pTarget->getPrimarySceneComponent();
+                if ( pScene == nullptr )
+                    return;
+                pScene->setZeroOriginPosition( toFloat3( pArrValue ) );
+                pScene->setLocalRotation( toFloat3( pArrValue + 3 ) );
+                pScene->setLocalScale( toFloat3( pArrValue + 6 ) );
+            }
+
+            /** @brief 프로퍼티 트랙 대상의 지금 값을 채널 수만큼 읽습니다(값보다 채널이 많으면 남는 채널은 0). */
+            static bool readPropertyTrack( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue )
+            {
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
+                    return false;
+                for ( size_t channelIndex = 0; channelIndex < track._listChannel.size(); ++channelIndex )
+                {
+                    pOutArrValue[channelIndex] = channelIndex < value._channelCount ? value._arrChannel[channelIndex] : 0.0;
+                }
+                return true;
+            }
+
+            static void writePropertyTrack( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue )
+            {
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
+                    return;
+                value._channelCount = MathUtil::min( value._channelCount, static_cast<uint32>( track._listChannel.size() ) );
+                for ( uint32 channelIndex = 0; channelIndex < value._channelCount; ++channelIndex )
+                {
+                    value._arrChannel[channelIndex] = pArrValue[channelIndex];
+                }
+                value._bUnset = false;
+                (void)pComponent->writeAnimatedValue( path, value );
+            }
+
+            /** @brief 리그 슬롯 트랙 대상의 지금 가중치를 읽습니다. */
+            static bool readRigSlotTrack( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue )
+            {
+                const PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
+                if ( pModifier == nullptr )
+                    return false;
+                pOutArrValue[0] = pModifier->getSlotWeight( hashed_string( track._propertyPath.c_str() ) );
+                return true;
+            }
+
+            static void writeRigSlotTrack( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue )
+            {
+                PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
+                if ( pModifier != nullptr )
+                    pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), static_cast<float32>( pArrValue[0] ) );
+            }
+
+            /** @brief 렌즈 트랙 대상 카메라의 지금 값(화각 · 초점 · 조리개 · 시프트)을 읽습니다. */
+            static bool readLensTrack( GameObject* pTarget, const SequenceKeyTrack&, float64* pOutArrValue )
+            {
+                const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
+                if ( pCamera == nullptr )
+                    return false;
+                pOutArrValue[kSequenceLensFieldOfView]   = pCamera->getFieldOfViewY();
+                pOutArrValue[kSequenceLensFocusDistance] = pCamera->getDepthOfField()._focusDistance;
+                pOutArrValue[kSequenceLensAperture]      = pCamera->getDepthOfField()._aperture;
+                pOutArrValue[kSequenceLensShiftX]        = pCamera->getLensShift()._x;
+                pOutArrValue[kSequenceLensShiftY]        = pCamera->getLensShift()._y;
+                return true;
+            }
+
+            static void writeLensTrack( GameObject* pTarget, const SequenceKeyTrack&, const float64* pArrValue )
+            {
+                CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
+                if ( pCamera != nullptr )
+                    writeLens( *pCamera, pArrValue, nullptr );
+            }
+
             /** @brief 그 프레임을 덮는 카메라 컷 가운데 가장 늦게 시작한 것(`SequenceAsset::findCameraCut`)의 카메라를 게임 카메라로 고릅니다. 덮는 컷이 없으면 자리만 쥡니다. */
             static void applyCameraCut( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, Subscription& inoutCameraCut )
             {
@@ -218,6 +319,14 @@ namespace sw
             }
         };
     } // namespace
+
+    const SequenceTrackHandler kSequenceTransformTrackHandler{ &SequenceTimelineUtilInternal::applyTransformTrack, &SequenceTimelineUtilInternal::readTransformTrack,
+                                                               &SequenceTimelineUtilInternal::writeTransformTrack };
+    const SequenceTrackHandler kSequencePropertyTrackHandler{ &SequenceTimelineUtilInternal::applyPropertyTrack, &SequenceTimelineUtilInternal::readPropertyTrack,
+                                                              &SequenceTimelineUtilInternal::writePropertyTrack };
+    const SequenceTrackHandler kSequenceRigSlotTrackHandler{ &SequenceTimelineUtilInternal::applyRigSlotTrack, &SequenceTimelineUtilInternal::readRigSlotTrack,
+                                                             &SequenceTimelineUtilInternal::writeRigSlotTrack };
+    const SequenceTrackHandler kSequenceLensTrackHandler{ &SequenceTimelineUtilInternal::applyLensTrack, &SequenceTimelineUtilInternal::readLensTrack, &SequenceTimelineUtilInternal::writeLensTrack };
 
     SequenceSpanState::SequenceSpanState( uint32 itemIndex )
         : _clip{}
@@ -421,33 +530,9 @@ namespace sw
             GameObject* pTarget = findTarget( pManager, bindings, track._binding );
             if ( pTarget == nullptr )
                 continue;
-            switch ( track._type )
-            {
-                case SequenceTrackType::Transform:
-                {
-                    SequenceTimelineUtilInternal::applyTransformTrack( pTarget, track, keyFrame );
-                    break;
-                }
-                case SequenceTrackType::Property:
-                {
-                    SequenceTimelineUtilInternal::applyPropertyTrack( pTarget, track, keyFrame );
-                    break;
-                }
-                case SequenceTrackType::RigSlot:
-                {
-                    SequenceTimelineUtilInternal::applyRigSlotTrack( pTarget, track, keyFrame );
-                    break;
-                }
-                case SequenceTrackType::CameraLens:
-                {
-                    SequenceTimelineUtilInternal::applyLensTrack( pTarget, track, keyFrame );
-                    break;
-                }
-                case SequenceTrackType::Count:
-                {
-                    break;
-                }
-            }
+            const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+            if ( pInfo != nullptr )
+                pInfo->_pHandler->_pApply( pTarget, track, keyFrame );
         }
     }
 
@@ -523,116 +608,17 @@ namespace sw
         const bool   bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < requiredCount;
         if ( bInvalidSampleRequest )
             return false;
-        switch ( track._type )
-        {
-            case SequenceTrackType::Transform:
-            {
-                const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
-                if ( pScene == nullptr )
-                    return false;
-                const float3 arrValue[3] = { pScene->getZeroOriginPosition(), pScene->getLocalRotation(), pScene->getLocalScale() };
-                for ( uint32 groupIndex = 0; groupIndex < 3; ++groupIndex )
-                {
-                    pOutArrValue[groupIndex * 3 + 0] = arrValue[groupIndex]._x;
-                    pOutArrValue[groupIndex * 3 + 1] = arrValue[groupIndex]._y;
-                    pOutArrValue[groupIndex * 3 + 2] = arrValue[groupIndex]._z;
-                }
-                return true;
-            }
-            case SequenceTrackType::RigSlot:
-            {
-                const PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
-                if ( pModifier == nullptr )
-                    return false;
-                pOutArrValue[0] = pModifier->getSlotWeight( hashed_string( track._propertyPath.c_str() ) );
-                return true;
-            }
-            case SequenceTrackType::CameraLens:
-            {
-                const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
-                if ( pCamera == nullptr )
-                    return false;
-                pOutArrValue[kSequenceLensFieldOfView]   = pCamera->getFieldOfViewY();
-                pOutArrValue[kSequenceLensFocusDistance] = pCamera->getDepthOfField()._focusDistance;
-                pOutArrValue[kSequenceLensAperture]      = pCamera->getDepthOfField()._aperture;
-                pOutArrValue[kSequenceLensShiftX]        = pCamera->getLensShift()._x;
-                pOutArrValue[kSequenceLensShiftY]        = pCamera->getLensShift()._y;
-                return true;
-            }
-            case SequenceTrackType::Property:
-            {
-                Component*    pComponent{ nullptr };
-                string_view   path;
-                AnimatedValue value{};
-                if ( readProperty( pTarget, track, pComponent, path, value ) == false )
-                    return false;
-                for ( size_t channelIndex = 0; channelIndex < track._listChannel.size(); ++channelIndex )
-                {
-                    pOutArrValue[channelIndex] = channelIndex < value._channelCount ? value._arrChannel[channelIndex] : 0.0;
-                }
-                return true;
-            }
-            case SequenceTrackType::Count:
-            {
-                return false;
-            }
-        }
-        return false;
+        const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+        return pInfo != nullptr && pInfo->_pHandler->_pRead( pTarget, track, pOutArrValue );
     }
 
     void SequenceTimelineUtil::writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue )
     {
         if ( pTarget == nullptr || pArrValue == nullptr )
             return;
-        const auto toFloat3 = [pArrValue]( uint32 firstIndex )
-        { return float3{ static_cast<float32>( pArrValue[firstIndex] ), static_cast<float32>( pArrValue[firstIndex + 1] ), static_cast<float32>( pArrValue[firstIndex + 2] ) }; };
-        switch ( track._type )
-        {
-            case SequenceTrackType::Transform:
-            {
-                SceneComponent* pScene = pTarget->getPrimarySceneComponent();
-                if ( pScene == nullptr )
-                    return;
-                pScene->setZeroOriginPosition( toFloat3( 0 ) );
-                pScene->setLocalRotation( toFloat3( 3 ) );
-                pScene->setLocalScale( toFloat3( 6 ) );
-                return;
-            }
-            case SequenceTrackType::RigSlot:
-            {
-                PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
-                if ( pModifier != nullptr )
-                    pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), static_cast<float32>( pArrValue[0] ) );
-                return;
-            }
-            case SequenceTrackType::CameraLens:
-            {
-                CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
-                if ( pCamera != nullptr )
-                    SequenceTimelineUtilInternal::writeLens( *pCamera, pArrValue, nullptr );
-                return;
-            }
-            case SequenceTrackType::Property:
-            {
-                Component*    pComponent{ nullptr };
-                string_view   path;
-                AnimatedValue value{};
-                if ( readProperty( pTarget, track, pComponent, path, value ) == false )
-                    return;
-                value._channelCount = MathUtil::min( value._channelCount, static_cast<uint32>( track._listChannel.size() ) );
-                for ( uint32 channelIndex = 0; channelIndex < value._channelCount; ++channelIndex )
-                {
-                    value._arrChannel[channelIndex] = pArrValue[channelIndex];
-                }
-                value._bUnset = false;
-                (void)pComponent->writeAnimatedValue( path, value );
-                return;
-            }
-            case SequenceTrackType::Count:
-            {
-                return;
-            }
-        }
+        const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+        if ( pInfo != nullptr )
+            pInfo->_pHandler->_pWrite( pTarget, track, pArrValue );
     }
 
     void SequenceTimelineUtil::clearProperty( GameObject* pTarget, const SequenceKeyTrack& track )

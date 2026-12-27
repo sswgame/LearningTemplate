@@ -197,6 +197,17 @@ namespace sw
     };
 
     /**
+     * @brief 키 트랙 종류의 값 코드 — 프레임의 키 값을 대상에 쓰기, 대상의 지금 값을 채널 순서로 읽기, 읽은 값을 그대로 되돌려 쓰기입니다. 종류 표의 줄이 가리킨다(`SequenceTrackTypeInfo::_pHandler`).
+     * @details 대상(@p pTarget)은 nullptr 이 아니다 — 부르는 쪽(`applyFrame` · `readTrackValues` · `writeTrackValues`)이 먼저 본다. 읽기는 대상에 그 값이 없으면 false 다.
+     */
+    struct SequenceTrackHandler
+    {
+        void ( *_pApply )( GameObject* pTarget, const SequenceKeyTrack& track, float32 frame );
+        bool ( *_pRead )( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue );
+        void ( *_pWrite )( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pArrValue );
+    };
+
+    /**
      * @brief 시퀀서 타임라인을 GameObject 에 반영하는 공용 도우미입니다.
      */
     struct SW_API SequenceTimelineUtil
