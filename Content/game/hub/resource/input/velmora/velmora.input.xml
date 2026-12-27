@@ -26,10 +26,10 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
-	<!-- 야영지에서 가방의 재료로 요리해 바로 먹는다 -->
+	<!-- 야영지에서 가방의 재료로 요리해 바로 먹는다. 패드 Y 는 짧게 눌렀다 떼면 요리, 길게 눌렀다 떼면 만들기(Velmora.Craft)다 -->
 	<action name="Velmora.Cook" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="C"/>
-		<bind source="Gamepad" code="Y"/>
+		<bind source="Gamepad" code="Y" trigger="Tap"/>
 	</action>
 	<!-- 바라보는 앞 칸의 풀에 횃불을 댄다(풀밭은 불이 옮겨 붙어 타고 사라진다) -->
 	<action name="Velmora.Torch" layer="Velmora" trigger="Pressed">
@@ -55,12 +55,14 @@
 		<bind source="Key" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
-	<!-- 야영지에서 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다(전투 밖에서만 듣는다) -->
+	<!-- 야영지에서 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다(전투 밖에서만 듣는다). 패드 왼쪽 방아쇠는 짧게 눌렀다 떼면 그릇 바꾸기, 누르고 있으면 듣기(Velmora.Listen)다 -->
 	<action name="Velmora.OrbReward" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="U"/>
-		<bind source="Gamepad" code="LeftTrigger"/>
+		<bind source="Gamepad" code="LeftTrigger" trigger="Tap"/>
 	</action>
-	<!-- 영웅(VelmoraHeroViewComponent): 던지기 · 회수, 분노, 처형, 동행 부르기, 장치 갈아 끼우기 · 쓰기, 만들기 · 개조, 듣기 -->
+	<!-- 영웅(VelmoraHeroViewComponent): 던지기 · 회수, 분노, 처형, 동행 부르기, 장치 갈아 끼우기 · 쓰기, 만들기 · 개조, 듣기.
+	     패드 버튼은 Start 를 빼면 15 개이고 액션은 20 개라 다섯 버튼(B · Y · 왼쪽 범퍼 · 두 방아쇠)은 두 액션이 나눠 쓴다 — 발화 규칙이 달라야 읽기가 받는다(짧게 = Tap, 길게 = Down · HoldAndRelease).
+	     Start 는 허브의 일시정지 메뉴(UI.Pause)가 먼저 가져가 쓰지 않는다. -->
 	<action name="Velmora.Throw" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="T"/>
 		<bind source="Gamepad" code="RightThumb"/>
@@ -77,19 +79,26 @@
 		<bind source="Key" code="Z"/>
 		<bind source="Gamepad" code="DPadLeft"/>
 	</action>
+	<!-- 패드: 주목(왼쪽 범퍼를 누르고 있기)과 같은 버튼을 짧게 눌렀다 뗀다 -->
 	<action name="Velmora.GadgetSwap" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="LeftShoulder" trigger="Tap"/>
 	</action>
 	<action name="Velmora.Gadget" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="RightTrigger"/>
 	</action>
 	<action name="Velmora.GadgetHold" layer="Velmora" trigger="Down">
 		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="RightTrigger"/>
 	</action>
+	<!-- 패드: 재료를 쓰는 일이라 누르는 동안 되풀이되지 않게 길게 눌렀다 뗀 순간 한 번 발화한다 -->
 	<action name="Velmora.Craft" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="N"/>
+		<bind source="Gamepad" code="Y" trigger="HoldAndRelease"/>
 	</action>
 	<action name="Velmora.Listen" layer="Velmora" trigger="Down">
 		<bind source="Key" code="L"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 </InputMap>
