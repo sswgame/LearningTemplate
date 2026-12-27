@@ -309,17 +309,17 @@ namespace sw
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addSlot( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, shaderslot::kParticleOrderBuffer );
             // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기.
-            addSlot( list, LightGridShader::kParameters[LightGridShader::Lights]._pName, ShaderBindingKind::StructuredBuffer, 0 );
-            addSlot( list, LightGridShader::kParameters[LightGridShader::Views]._pName, ShaderBindingKind::StructuredBuffer, 1 );
-            addSlot( list, LightGridShader::kParameters[LightGridShader::Grid]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
+            addSlot( list, LightGridShader{}._lights._pName, ShaderBindingKind::StructuredBuffer, 0 );
+            addSlot( list, LightGridShader{}._views._pName, ShaderBindingKind::StructuredBuffer, 1 );
+            addSlot( list, LightGridShader{}._grid._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
             // gpu_cull 컴퓨트: t0/t1 읽기, u0..u2 쓰기.
-            addSlot( list, GPUCullShader::kParameters[GPUCullShader::Instances]._pName, ShaderBindingKind::StructuredBuffer, 0 );
-            addSlot( list, GPUCullShader::kParameters[GPUCullShader::BatchInfo]._pName, ShaderBindingKind::StructuredBuffer, 1 );
-            addSlot( list, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
-            addSlot( list, GPUCullShader::kParameters[GPUCullShader::VisibleInstanceIDs]._pName, ShaderBindingKind::RwStructuredBuffer, 1 );
-            addSlot( list, GPUCullShader::kParameters[GPUCullShader::LODState]._pName, ShaderBindingKind::RwStructuredBuffer, 2 );
+            addSlot( list, GPUCullShader{}._instances._pName, ShaderBindingKind::StructuredBuffer, 0 );
+            addSlot( list, GPUCullShader{}._batchInfo._pName, ShaderBindingKind::StructuredBuffer, 1 );
+            addSlot( list, GPUCullShader{}._indirectArgs._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
+            addSlot( list, GPUCullShader{}._visibleInstanceIDs._pName, ShaderBindingKind::RwStructuredBuffer, 1 );
+            addSlot( list, GPUCullShader{}._lodState._pName, ShaderBindingKind::RwStructuredBuffer, 2 );
             // instance_animation 컴퓨트: 인스턴스 버퍼를 u0 으로 고쳐 쓴다.
-            addSlot( list, InstanceAnimationShader::kParameters[InstanceAnimationShader::Instances]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
+            addSlot( list, InstanceAnimationShader{}._instances._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
             // 엔진 텍스처 칸 t32.. / 머티리얼 텍스처 t16..t31: 에뮬 백엔드(DX11 · GL)만. Vulkan · DX12 는 선언 자체가 없어야 한다.
             // 엔진 텍스처 칸의 GL binding 은 레지스터 번호 그대로다(머티리얼 칸과 같다). 짝 샘플러는 계약에 없다 —
             // DX11 은 정적 세트로 읽고, GL 은 결합 샘플러라 리플렉션에 샘플러 이름이 따로 나오지 않는다(binding.hlsli).

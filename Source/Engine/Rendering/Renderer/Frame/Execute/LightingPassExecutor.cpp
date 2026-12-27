@@ -77,8 +77,8 @@ namespace sw
             // 1) 분류 — 간접 인자를 지우고(그룹 하나) 타일마다 그룹 하나. 렌더 패스 밖이다. G버퍼 알베도는 그래프가 이 패스의 입력으로 셰이더 읽기 상태로 옮겨 두었다.
             IRHIPassCommandList&                                cmd = *context._pCmd;
             ComputeShaderParameters<DeferredTileClassifyShader> parameters;
-            parameters.set( DeferredTileClassifyShader::TileArgs, graphPass.getBufferUAV( ViewGraphResource::getDeferredTileArgs() ) );
-            parameters.set( DeferredTileClassifyShader::TileList, graphPass.getBufferUAV( ViewGraphResource::getDeferredTileList() ) );
+            parameters._tileArgs = graphPass.getBufferUAV( ViewGraphResource::getDeferredTileArgs() );
+            parameters._tileList = graphPass.getBufferUAV( ViewGraphResource::getDeferredTileList() );
             if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "DeferredTileClassify" ) ) == false )
                 return false;
             constants._albedoIndex = cmd.bindComputeTextureParameter( EngineTextureRole::GBufferAlbedo, albedo._srv );

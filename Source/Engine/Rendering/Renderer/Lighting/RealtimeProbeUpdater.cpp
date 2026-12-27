@@ -547,10 +547,10 @@ namespace sw
             return;
         // 그룹 크기는 셰이더 리플렉션이 준다. 스레드가 한 줄(`kThreadsPerRow`)을 넘으면 y 축으로 접는다.
         ComputeShaderParameters<SceneVoxelizeShader> parameters;
-        parameters.set( SceneVoxelizeShader::Jobs, _arrVoxelJobBuffer[dispatchIndex]._srv );
-        parameters.set( SceneVoxelizeShader::Positions, _voxelPositionBuffer._srv );
-        parameters.set( SceneVoxelizeShader::Indices, _voxelIndexBuffer._srv );
-        parameters.set( SceneVoxelizeShader::VoxelGrid, _voxelBuffer._uav );
+        parameters._jobs      = _arrVoxelJobBuffer[dispatchIndex]._srv;
+        parameters._positions = _voxelPositionBuffer._srv;
+        parameters._indices   = _voxelIndexBuffer._srv;
+        parameters._voxelGrid = _voxelBuffer._uav;
         if ( parameters.apply( cmd, pipeline ) == false )
             return;
         const SceneVoxelizer::DispatchSize size = SceneVoxelizer::computeDispatchSize( threadCount );
@@ -569,11 +569,11 @@ namespace sw
 
         // 두 쓰기 버퍼의 UAV 전이와 조명 패스(그래프, t13) 앞 셰이더 읽기는 프레임 그래프가 낸다(`ProbeIrradiance` · `ProbeHistory` — `FramePassRecorder::beginFrame` 이 등록한다).
         ComputeShaderParameters<ProbeUpdateShader> parameters;
-        parameters.set( ProbeUpdateShader::Lights, lights );
-        parameters.set( ProbeUpdateShader::Params, _paramBuffer._srv );
-        parameters.set( ProbeUpdateShader::VoxelGrid, _voxelBuffer._srv );
-        parameters.set( ProbeUpdateShader::History, _historyBuffer._uav );
-        parameters.set( ProbeUpdateShader::Output, lightBuffer.getProbeUAV() );
+        parameters._lights    = lights;
+        parameters._params    = _paramBuffer._srv;
+        parameters._voxelGrid = _voxelBuffer._srv;
+        parameters._history   = _historyBuffer._uav;
+        parameters._output    = lightBuffer.getProbeUAV();
         if ( parameters.apply( cmd, pipeline ) == false )
             return;
         // 프로브가 한 줄을 넘으면 복셀 칠하기처럼 y 축으로 접는다(셰이더는 머리 행 w 의 줄 너비로 번호를 되찾는다).

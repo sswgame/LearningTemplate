@@ -224,9 +224,9 @@ namespace sw
         cmd.transitionBuffer( next._buffer, RHIBufferState::UnorderedAccess );
         cmd.transitionTextureToUnorderedAccess( _output._texture );
         ComputeShaderParameters<WaterRippleSimulateShader> parameters;
-        parameters.set( WaterRippleSimulateShader::Sources, _sources._srv );
-        parameters.set( WaterRippleSimulateShader::Previous, previous._srv );
-        parameters.set( WaterRippleSimulateShader::State, next._uav );
+        parameters._sources  = _sources._srv;
+        parameters._previous = previous._srv;
+        parameters._state    = next._uav;
         if ( parameters.apply( cmd, pipeline ) )
         {
             shadermath::WaterRippleRootConstants constants = _constants;

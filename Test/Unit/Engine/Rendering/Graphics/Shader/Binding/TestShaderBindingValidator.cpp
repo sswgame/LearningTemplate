@@ -403,11 +403,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSPIRVReporting )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::Vulkan, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::OpenGL, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::Vulkan, GPUCullShader{}._indirectArgs._pName, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::OpenGL, GPUCullShader{}._indirectArgs._pName, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::Vulkan, shaderslot::resname::kBindlessTextures, "Sampler", shaderslot::bindless::kVkTextureSet, shaderslot::bindless::kVkTextureBinding ) );
 
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, 0 ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, GPUCullShader{}._indirectArgs._pName, "StorageBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwSampler0", "Texture", 0, 0 ) );
 }
 

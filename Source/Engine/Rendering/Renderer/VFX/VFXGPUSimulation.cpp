@@ -887,14 +887,14 @@ namespace sw
                 continue;
             // 루트 상수 g_VFXParamBase 는 패스마다 `recordEmitterPasses` 가 쓴다.
             ComputeShaderParameters<VFXSimulationShader> parameters;
-            parameters.set( VFXSimulationShader::Params, _paramBuffer._srv );
-            parameters.set( VFXSimulationShader::State, state._stateBuffer._uav );
-            parameters.set( VFXSimulationShader::Particles, state._particleBuffer._uav );
-            parameters.set( VFXSimulationShader::Args, state._argsBuffer._uav );
+            parameters._params    = _paramBuffer._srv;
+            parameters._state     = state._stateBuffer._uav;
+            parameters._particles = state._particleBuffer._uav;
+            parameters._args      = state._argsBuffer._uav;
             // 라이트 버퍼 — 라이트를 쓰는 방출기만 건다. 매개변수의 라이트 행이 슬롯 수 0 이면 셰이더는 읽지도 쓰지도 않는다.
             const bool bWritesLights = dispatch._bLights && bLightBufferReady;
             if ( bWritesLights )
-                parameters.set( VFXSimulationShader::Lights, _frameInput._lightUAV );
+                parameters._lights = _frameInput._lightUAV;
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
             // 깊이는 RW 칸 kSceneDepthSlot 이다. 번호는 기록 전에 매개변수 버퍼에 적었다(`appendParams` 의 historyIndex 가 같은 규약이라 돌려받은 번호는 버린다).
@@ -922,10 +922,10 @@ namespace sw
                 continue;
             // 루트 상수는 g_VFXSortParamBase 다.
             ComputeShaderParameters<VFXParticleSortShader> parameters;
-            parameters.set( VFXParticleSortShader::Params, _paramBuffer._srv );
-            parameters.set( VFXParticleSortShader::Particles, state._particleBuffer._srv );
-            parameters.set( VFXParticleSortShader::Args, state._argsBuffer._srv );
-            parameters.set( VFXParticleSortShader::Order, _orderBuffer._uav );
+            parameters._params    = _paramBuffer._srv;
+            parameters._particles = state._particleBuffer._srv;
+            parameters._args      = state._argsBuffer._srv;
+            parameters._order     = _orderBuffer._uav;
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
             static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/effects/vfx_particle_sort.hlsl", shaderslot::cbname::kRootConstants ),
@@ -950,10 +950,10 @@ namespace sw
                 continue;
             // 루트 상수는 g_VFXMeshParamBase 다.
             ComputeShaderParameters<VFXMeshInstanceShader> parameters;
-            parameters.set( VFXMeshInstanceShader::Params, _paramBuffer._srv );
-            parameters.set( VFXMeshInstanceShader::Particles, state._particleBuffer._srv );
-            parameters.set( VFXMeshInstanceShader::Args, state._argsBuffer._srv );
-            parameters.set( VFXMeshInstanceShader::Instances, _frameInput._instanceUAV );
+            parameters._params    = _paramBuffer._srv;
+            parameters._particles = state._particleBuffer._srv;
+            parameters._args      = state._argsBuffer._srv;
+            parameters._instances = _frameInput._instanceUAV;
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
             static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/effects/vfx_mesh_instance.hlsl", shaderslot::cbname::kRootConstants ),

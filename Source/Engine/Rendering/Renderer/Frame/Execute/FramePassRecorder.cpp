@@ -51,14 +51,14 @@ namespace sw
         {
             // 컬링이 쓴 인자와 가시 목록을 그대로 읽고 쓴다(슬롯 구간은 정렬 상수의 g_Segment). 순번 테이블은 추가 뷰의 것이고, 그 밖의 뷰는 자리 표시용이다.
             ComputeShaderParameters<InstanceSortShader> parameters;
-            parameters.set( InstanceSortShader::SortParams, renderView._sortCb._index );
-            parameters.set( InstanceSortShader::Instances, gpuScene.getInstanceBuffer()._srv );
-            parameters.set( InstanceSortShader::BatchInfo, gpuScene.getBatchInfoBuffer()._srv );
-            parameters.set( InstanceSortShader::ViewRank, rankSRV );
+            parameters._sortParams = renderView._sortCb._index;
+            parameters._instances  = gpuScene.getInstanceBuffer()._srv;
+            parameters._batchInfo  = gpuScene.getBatchInfoBuffer()._srv;
+            parameters._viewRank   = rankSRV;
             // 정렬 배치는 컬링이 차례를 적어 두었다 — 정렬한 뒤 차례 → 칸으로 바꿔 쓴다.
-            parameters.set( InstanceSortShader::InstanceOrder, gpuScene.getInstanceOrderBuffer()._srv );
-            parameters.set( InstanceSortShader::IndirectArgs, gpuScene.getCullArgs()._uav );
-            parameters.set( InstanceSortShader::VisibleInstanceIDs, gpuScene.getCullVisibleInstances()._uav );
+            parameters._instanceOrder      = gpuScene.getInstanceOrderBuffer()._srv;
+            parameters._indirectArgs       = gpuScene.getCullArgs()._uav;
+            parameters._visibleInstanceIDs = gpuScene.getCullVisibleInstances()._uav;
             return parameters;
         }
 
@@ -69,10 +69,10 @@ namespace sw
         ComputeShaderParameters<GPUCullShader> makeCullParameters( const GPUScene& gpuScene, const RHIConstantBuffer& cullConstants )
         {
             ComputeShaderParameters<GPUCullShader> parameters;
-            parameters.set( GPUCullShader::CullParams, cullConstants._index );
-            parameters.set( GPUCullShader::BatchInfo, gpuScene.getBatchInfoBuffer()._srv );
-            parameters.set( GPUCullShader::IndirectArgs, gpuScene.getCullArgs()._uav );
-            parameters.set( GPUCullShader::VisibleInstanceIDs, gpuScene.getCullVisibleInstances()._uav );
+            parameters._cullParams         = cullConstants._index;
+            parameters._batchInfo          = gpuScene.getBatchInfoBuffer()._srv;
+            parameters._indirectArgs       = gpuScene.getCullArgs()._uav;
+            parameters._visibleInstanceIDs = gpuScene.getCullVisibleInstances()._uav;
             return parameters;
         }
 
@@ -840,7 +840,7 @@ namespace sw
         ComputeShaderParameters<GPUCullShader> resetParameters = makeCullParameters( scene, cullCb );
         // 앞 단계 행이 있으면 가려진 차례 목록의 머리도 비운다(목록 길이 · 뒤 단계 그룹 수).
         const RHIUnorderedAccessIndex ordersUAV = bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav;
-        resetParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
+        resetParameters._occludedOrders         = ordersUAV;
         // 되돌리기를 걸지 못하면(PSO 가 아직 없는 첫 프레임들) 컬링도 돌리지 않는다 — 돌리면 지난 프레임 칸 위에 더해 블록 개수가 가시 구간을 넘는다.
         if ( resetParameters.apply( cmd, _psoManager.getComputePSO( "IndirectArgsReset" ) ) == false )
             return false;
@@ -852,13 +852,13 @@ namespace sw
         // PSO 와 매개변수는 묶음마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 묶음이 정렬 PSO 로 컬링을 돌면 안 된다.
         // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 슬롯이 공유한다(절두체와 HZB 만 다르다).
         ComputeShaderParameters<GPUCullShader> cullParameters = makeCullParameters( scene, cullCb );
-        cullParameters.set( GPUCullShader::Instances, scene.getInstanceBuffer()._srv );
-        cullParameters.set( GPUCullShader::HZB, occlusionSRV );
-        cullParameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
+        cullParameters._instances                             = scene.getInstanceBuffer()._srv;
+        cullParameters._hzb                                   = occlusionSRV;
+        cullParameters._instanceOrder                         = scene.getInstanceOrderBuffer()._srv;
         // 전환 상태는 크로스페이드가 켜졌을 때만 읽고 쓴다. 없으면 자리표를 건다(셰이더가 진행량 0 이면 건드리지 않는다).
-        cullParameters.set( GPUCullShader::LODState, scene.hasLODState( headJob._cullViewIndex ) ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
+        cullParameters._lodState = scene.hasLODState( headJob._cullViewIndex ) ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav;
         // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리표를 건다(셰이더가 단계 0 이면 건드리지 않는다).
-        cullParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
+        cullParameters._occludedOrders = ordersUAV;
         // 슬롯의 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( cmd, _psoManager.getComputePSO( "GPUCull" ) ) )
             cmd.dispatchThreads( cullParams._instanceCount, jobCount, 1 );
@@ -939,12 +939,12 @@ namespace sw
         constants.update( cmd, &params, sizeof( params ) );
 
         ComputeShaderParameters<MeshletCullShader> parameters;
-        parameters.set( MeshletCullShader::MeshletCullParams, constants._index );
-        parameters.set( MeshletCullShader::Instances, scene.getInstanceBuffer()._srv );
-        parameters.set( MeshletCullShader::Meshlets, scene.getMeshletBuffer()._srv );
-        parameters.set( MeshletCullShader::HZB, hzbSRV );
-        parameters.set( MeshletCullShader::IndirectArgs, scene.getCullArgs()._uav );
-        parameters.set( MeshletCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
+        parameters._meshletCullParams  = constants._index;
+        parameters._instances          = scene.getInstanceBuffer()._srv;
+        parameters._meshlets           = scene.getMeshletBuffer()._srv;
+        parameters._hzb                = hzbSRV;
+        parameters._indirectArgs       = scene.getCullArgs()._uav;
+        parameters._visibleInstanceIDs = scene.getCullVisibleInstances()._uav;
         if ( parameters.apply( cmd, _psoManager.getComputePSO( "MeshletCull" ) ) == false )
             return false;
         // 단계마다 모든 배치를 돌고 UAV 배리어를 건다(meshlet_cull.hlsl 머리말). 배치끼리는 인자 구간이 겹치지 않는다.
@@ -1202,18 +1202,18 @@ namespace sw
         _lateCullCb.update( cmd, &params, sizeof( params ) );
         // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.
         ComputeShaderParameters<GPUCullShader> parameters = makeCullParameters( scene, _lateCullCb );
-        parameters.set( GPUCullShader::Instances, scene.getInstanceBuffer()._srv );
-        parameters.set( GPUCullShader::HZB, hzbSRV );
-        parameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
-        parameters.set( GPUCullShader::LODState, bLOD ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
-        parameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
+        parameters._instances                             = scene.getInstanceBuffer()._srv;
+        parameters._hzb                                   = hzbSRV;
+        parameters._instanceOrder                         = scene.getInstanceOrderBuffer()._srv;
+        parameters._lodState                              = bLOD ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav;
+        parameters._occludedOrders                        = _occludedOrders._uav;
         // 앞 단계가 모은 목록 길이만큼만 돈다(언리얼 FInstanceCullingContext 의 뒤 단계 간접 디스패치 자리). 목록은 컬링이 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽지 못한다
         // (`_lateCullDispatchArgs` 설명). 되돌리기 커널이 뒤 단계 행이면 목록 머리의 그룹 수를 인자 버퍼로 옮긴다 — 패스 기록 면에는 버퍼 복사가 없다. 끝에 인자를 등록 접근(UAV)으로 되돌린다.
         const RenderGraphBufferUAV orders = ViewGraphResource::getOccludedOrders();
         // 가시 목록: 뒤 단계 행은 칸을 비우지 않는다 — 셰이더가 묶음 칸을 선언해 건다.
         ComputeShaderParameters<GPUCullShader> argsParameters = makeCullParameters( scene, _lateCullCb );
-        argsParameters.set( GPUCullShader::IndirectArgs, _lateCullDispatchArgs._uav );
-        argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
+        argsParameters._indirectArgs                          = _lateCullDispatchArgs._uav;
+        argsParameters._occludedOrders                        = _occludedOrders._uav;
         if ( argsParameters.apply( cmd, _psoManager.getComputePSO( "IndirectArgsReset" ) ) )
             cmd.dispatchThreads( 1, 1, 1 );
         graphContext.transition( orders, RenderGraphAccess::IndirectArgs, FrameGraphResource::kLateDispatchArgsSlot ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다

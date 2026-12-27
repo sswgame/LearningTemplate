@@ -42,9 +42,9 @@ namespace sw
             const RHIStructuredBuffer& gridBuffer = recorder._state._lightBuffer.getGPUGridBuffer();
             // 상수 버퍼는 없다(뷰마다의 값은 뷰 버퍼).
             ComputeShaderParameters<LightGridShader> parameters;
-            parameters.set( LightGridShader::Lights, recorder._state._lightBuffer.getBuffer()._srv );
-            parameters.set( LightGridShader::Views, recorder._state._lightBuffer.getGPUGridViewBuffer()._srv );
-            parameters.set( LightGridShader::Grid, gridBuffer._uav );
+            parameters._lights = recorder._state._lightBuffer.getBuffer()._srv;
+            parameters._views  = recorder._state._lightBuffer.getGPUGridViewBuffer()._srv;
+            parameters._grid   = gridBuffer._uav;
             // 그룹 하나 = 뷰 하나. 그룹 안에서 세기 · 접두사 합 · 채우기를 그룹 동기화로 잇는다.
             if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "LightGrid" ) ) )
                 cmd.dispatchCompute( viewCount, 1, 1 );
