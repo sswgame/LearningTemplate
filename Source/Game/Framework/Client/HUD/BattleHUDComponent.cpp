@@ -50,17 +50,15 @@ namespace sw
             return;
         markFoundEnemies( manager, *pCommand );
 
-        BattleHUDValues values;
-        values._target      = pCommand->getSelectedTarget();
-        values._squad       = pCommand->getSelectedSquad();
-        values._found       = static_cast<int32>( pCommand->getFoundEnemies().size() );
-        values._downed      = pCommand->getDownedCount();
-        values._supportWait = static_cast<int32>( MathUtil::ceil( pCommander->getSupportWait() ) );
-        values._guardRatio  = pCommand->getGuardRatio();
-
         if ( _viewModel == nullptr )
             _viewModel = make_unique<BattleHUDViewModel>();
-        _viewModel->setValues( values );
+        BattleHUDViewModel& hud = *_viewModel;
+        hud.set( hud._target, pCommand->getSelectedTarget() );
+        hud.set( hud._squad, pCommand->getSelectedSquad() );
+        hud.set( hud._found, static_cast<int32>( pCommand->getFoundEnemies().size() ) );
+        hud.set( hud._downed, pCommand->getDownedCount() );
+        hud.setCeil( hud._supportWait, pCommander->getSupportWait() );
+        hud.setRatio( hud._guardRatio, pCommand->getGuardRatio() );
         IHUDViewModelBinder::bindIfPresent( getOwner(), _viewModel.get() );
     }
 

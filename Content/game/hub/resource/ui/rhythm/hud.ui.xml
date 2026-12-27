@@ -26,10 +26,10 @@
 			<ProgressBarWidget _name="Life" _percent="{bind:_lifeRatio}" _visibility="HitTestInvisible" _fillColor="0.3,0.85,0.4,1" _backgroundColor="0,0,0,0.55">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="308,168" _offsetMax="628,188" />
 			</ProgressBarWidget>
-			<TextWidget _name="Cleared" _text="Song clear!" _styleClass="hud" _visibility="{bind:_clearedVisibility}">
+			<TextWidget _name="Cleared" _text="Song clear!" _styleClass="hud" _visibility="{bind:_winVisibility}">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,120" _offsetMax="200,156" />
 			</TextWidget>
-			<TextWidget _name="Failed" _text="Song failed" _styleClass="hud" _visibility="{bind:_failedVisibility}">
+			<TextWidget _name="Failed" _text="Song failed" _styleClass="hud" _visibility="{bind:_loseVisibility}">
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-200,160" _offsetMax="200,196" />
 			</TextWidget>
 		</CanvasPanel>

@@ -98,8 +98,8 @@ namespace sw
     void HubCardHUDViewModel::setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn )
     {
         using Internal = HubCardHUDViewModelInternal;
-        (void)SW_SET_VIEW_MODEL_SHOWN( _tableVisibility, bSeated );
-        (void)SW_SET_VIEW_MODEL_SHOWN( _turnVisibility, bMyTurn );
+        (void)setShown( _tableVisibility, bSeated );
+        (void)setShown( _turnVisibility, bMyTurn );
         if ( bSeated == false )
             return;
         CardPile deck;
@@ -118,9 +118,9 @@ namespace sw
         {
             listTable.push_back( Internal::makeCardText( view._gameKind, deck, cardID ) );
         }
-        (void)SW_SET_VIEW_MODEL_FIELD( _hand, LocalizedMessage::join( " ", listHand ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _tableCards, LocalizedMessage::join( " ", listTable ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _opponentCount, view._opponentCardCount );
-        (void)SW_SET_VIEW_MODEL_FIELD( _status, Internal::makeStatusText( view ) );
+        (void)set( _hand, LocalizedMessage::join( " ", listHand ) );
+        (void)set( _tableCards, LocalizedMessage::join( " ", listTable ) );
+        (void)set( _opponentCount, view._opponentCardCount );
+        (void)set( _status, Internal::makeStatusText( view ) );
     }
 } // namespace sw

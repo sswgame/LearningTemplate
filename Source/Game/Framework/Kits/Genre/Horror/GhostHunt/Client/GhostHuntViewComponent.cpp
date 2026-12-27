@@ -191,13 +191,11 @@ namespace sw
 
     void GhostHuntViewComponent::fillHUD( GhostHuntHUDViewModel& outViewModel, const GhostHuntGameModeComponent& director )
     {
-        outViewModel.setDarkRooms( director.countRooms() - director.countLitRooms() );
-        outViewModel.setCoins( director.getCoins() );
-        outViewModel.setKeys( director.getKeyCount() );
-        outViewModel.setHealthRatio( director.getHealthRatio() );
-        outViewModel.setSurgeRatio( director.getMansion().getEncounter().getSurgeGauge() );
-        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
+        outViewModel.set( outViewModel._darkRooms, director.countRooms() - director.countLitRooms() );
+        outViewModel.set( outViewModel._coins, director.getCoins() );
+        outViewModel.set( outViewModel._keys, director.getKeyCount() );
+        outViewModel.setRatio( outViewModel._healthRatio, director.getHealthRatio() );
+        outViewModel.setRatio( outViewModel._surgeRatio, director.getMansion().getEncounter().getSurgeGauge() );
     }
 } // namespace sw
 

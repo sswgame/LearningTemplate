@@ -11,6 +11,8 @@
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -28,7 +30,7 @@ namespace sw
 
     /** @class SRPGBattleHUDViewModel @brief 택틱스 SRPG 판의 HUD 뷰모델입니다. 게임 스레드만. */
     REFLECT( DisplayName = "SRPG Battle HUD View Model" )
-    class SW_KIT_CLIENT_API SRPGBattleHUDViewModel : public UIViewModel
+    class SW_KIT_CLIENT_API SRPGBattleHUDViewModel : public MatchHUDViewModel
     {
     public:
         REFLECT_BODY( Override );
@@ -56,11 +58,7 @@ namespace sw
         WidgetVisibility _autoVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Develop Tree Visibility" )
         WidgetVisibility _developTreeVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Draw Visibility" )
-        WidgetVisibility _drawVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
-        PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Draw Screen Visibility" )
+        WidgetVisibility _drawScreenVisibility{ WidgetVisibility::Collapsed }; ///< 뽑기 화면(판의 비김 글 `_drawVisibility` 는 바탕 뷰모델의 칸이다)
     };
 } // namespace sw

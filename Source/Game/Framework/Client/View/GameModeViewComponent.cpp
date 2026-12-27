@@ -22,6 +22,8 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -92,8 +94,16 @@ namespace sw
     void GameModeViewComponent::updateOpenGame( GameObjectManager& manager )
     {
         GameModeComponent* const pGameMode = manager.resolveComponent( _gameMode );
-        if ( pGameMode != nullptr && pGameMode->isStarted() )
-            _binding._pUpdate( *this, manager, *pGameMode );
+        if ( pGameMode == nullptr || pGameMode->isStarted() == false )
+            return;
+        _binding._pUpdate( *this, manager, *pGameMode );
+        // 결과 칸을 든 뷰모델과 판 디렉터가 만나면 결과 보임은 여기 한 곳이 넣는다. 키트는 칸도, 넣는 줄도 적지 않는다.
+        const bool bShowsResult = _hudViewModel != nullptr && TypeCastUtil::isTypeDerivedFrom( _hudViewModel->getTypeInfo(), MatchHUDViewModel::StaticType() );
+        if ( bShowsResult == false )
+            return;
+        const MatchGameModeComponent* const pMatch = castTo<MatchGameModeComponent>( pGameMode );
+        if ( pMatch != nullptr )
+            static_cast<MatchHUDViewModel&>( *_hudViewModel ).setMatchResult( pMatch->getMatchResult() );
     }
 
     void GameModeViewComponent::dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode )

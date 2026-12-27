@@ -470,6 +470,12 @@ msgctxt "Both fall under the moon - the duel is a draw"
 msgid "Both fall under the moon - the duel is a draw"
 msgstr "달 아래 둘 다 쓰러졌습니다 - 결투는 무승부입니다"
 
+#. Context: TextWidget._text
+#: game/ui/mech_arena/hud.ui.xml
+msgctxt "Both sides are spent - the match is a draw"
+msgid "Both sides are spent - the match is a draw"
+msgstr "양쪽 전력이 함께 바닥났습니다 - 무승부"
+
 #. Context: Western name
 #: game/definitions/wild_west/wild_west.western.xml
 msgctxt "Bounty Hunters"

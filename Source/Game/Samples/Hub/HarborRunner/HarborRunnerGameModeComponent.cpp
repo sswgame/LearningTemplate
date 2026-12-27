@@ -295,9 +295,15 @@ namespace sw
         const bool                 bTimed      = bStageKnown && pStage->_timeLimit > Duration::zero();
         const float32              timeLeft    = bTimed ? MathUtil::max( pStage->_timeLimit.toSecondsFloat32() - pProgress->_stageTime, 0.0f ) : 0.0f;
         const int32                retriesLeft = MathUtil::max( _retryLimit - getRetryCount(), 0 );
-        _hudViewModel->setMission( pStage != nullptr ? string_view( pStage->_text ) : string_view{}, static_cast<int32>( timeLeft ), getWantedLevel(), retriesLeft );
-        _hudViewModel->setWarnings( _tailTimer._tooCloseTime > 0.0f, _tailTimer._tooFarTime > 0.0f, _respawn.isDead() );
-        _hudViewModel->setResult( getMatchResult() );
+        HarborRunnerHUDViewModel&  hud         = *_hudViewModel;
+        hud.set( hud._objective, pStage != nullptr ? string_view( pStage->_text ) : string_view{} );
+        hud.set( hud._timeLeft, static_cast<int32>( timeLeft ) );
+        hud.set( hud._wantedLevel, getWantedLevel() );
+        hud.set( hud._retriesLeft, retriesLeft );
+        hud.setShown( hud._tooCloseVisibility, _tailTimer._tooCloseTime > 0.0f );
+        hud.setShown( hud._tooFarVisibility, _tailTimer._tooFarTime > 0.0f );
+        hud.setShown( hud._retryVisibility, _respawn.isDead() );
+        hud.setMatchResult( getMatchResult() );
     }
 
     const GameObject* HarborRunnerGameModeComponent::findMissionObject( const QuestObjective& objective ) const

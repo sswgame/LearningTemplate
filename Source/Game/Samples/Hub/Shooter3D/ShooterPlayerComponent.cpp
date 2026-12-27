@@ -1960,23 +1960,30 @@ namespace sw
         IHUDViewModelBinder::bindIfPresent( owner, pViewModel );
         const bool bAlive  = _bFirstPerson == SW_TRUE && _healthStateMachine.isAlive() && isServerDown() == false;
         const bool bMarker = bAlive && _hitMarkerTimer.isActive();
-        pViewModel->setCrosshairShown( bAlive && _bFlashlight == SW_FALSE );
-        pViewModel->setHitMarkerShown( bMarker );
-        pViewModel->setHeadMarkerShown( bMarker && _markerKind == kMarkerHead );
-        pViewModel->setKillMarkerShown( bMarker && _markerKind == kMarkerKill );
+        pViewModel->setShown( pViewModel->_crosshairVisibility, bAlive && _bFlashlight == SW_FALSE );
+        pViewModel->setShown( pViewModel->_hitMarkerVisibility, bMarker );
+        pViewModel->setShown( pViewModel->_headMarkerVisibility, bMarker && _markerKind == kMarkerHead );
+        pViewModel->setShown( pViewModel->_killMarkerVisibility, bMarker && _markerKind == kMarkerKill );
         const ShooterInvasionComponent* const pInvasion = owner.getComponent<ShooterInvasionComponent>();
-        pViewModel->setInvasionWarningShown( pInvasion != nullptr && pInvasion->isWarning() );
+        pViewModel->setShown( pViewModel->_invasionWarningVisibility, pInvasion != nullptr && pInvasion->isWarning() );
         if ( _bServerHealth == SW_TRUE )
-            pViewModel->setHealth( _serverHealth, _maxHealth > 0.0f ? _serverHealth / _maxHealth : 0.0f );
+        {
+            pViewModel->setCeil( pViewModel->_health, _serverHealth );
+            pViewModel->setRatio( pViewModel->_healthRatio, _maxHealth > 0.0f ? _serverHealth / _maxHealth : 0.0f );
+        }
         else
-            pViewModel->setHealth( _healthStateMachine.getHealth(), _healthStateMachine.getHealthRatio() );
+        {
+            pViewModel->setCeil( pViewModel->_health, _healthStateMachine.getHealth() );
+            pViewModel->setRatio( pViewModel->_healthRatio, _healthStateMachine.getHealthRatio() );
+        }
         const WeaponState& weapon = getCurrentWeapon();
-        pViewModel->setAmmo( weapon.getMagazineAmmo(), weapon.getReserveAmmo() );
+        pViewModel->set( pViewModel->_magazineAmmo, weapon.getMagazineAmmo() );
+        pViewModel->set( pViewModel->_reserveAmmo, weapon.getReserveAmmo() );
         // 무기의 이름은 무기의 장비 아이템(무기 표의 item)의 이름 하나가 원본이고, 아이템 표의 원문이 현지화 키다.
         // 외형 데이터가 없거나 아이템이 표에 없으면 이름 줄을 비운다.
         const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
         const ItemDef*            pItem     = pDatabase != nullptr ? pDatabase->requireItemCatalog().find( getWeaponItem( _weaponIndex ) ) : nullptr;
-        pViewModel->setWeaponName( pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
+        pViewModel->set( pViewModel->_weaponName, pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
         // 거리 측정기: 정조준한 곳까지의 거리는 이름 줄 위의 제 줄에 보인다(조준하지 않으면 그 줄을 숨긴다)
         pViewModel->setAimDistance( _aimDistance );
     }

@@ -155,8 +155,8 @@ namespace sw
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
         const bool                 bBound  = pBinder != nullptr && pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
         _bHUDStale                         = bBound ? SW_FALSE : SW_TRUE;
-        _viewModel->setGateLockedShown( _bGateLocked != SW_FALSE );
-        _viewModel->setClearedShown( _notification == Notification::Cleared );
-        _viewModel->setDefeatedShown( _notification == Notification::Defeated );
+        _viewModel->setShown( _viewModel->_gateLockedVisibility, _bGateLocked != SW_FALSE );
+        _viewModel->setShown( _viewModel->_clearedVisibility, _notification == Notification::Cleared );
+        _viewModel->setShown( _viewModel->_defeatedVisibility, _notification == Notification::Defeated );
     }
 } // namespace sw

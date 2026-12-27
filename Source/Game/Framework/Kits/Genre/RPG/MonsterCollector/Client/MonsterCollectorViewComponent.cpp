@@ -298,17 +298,25 @@ namespace sw
         MonsterCollectorHUDViewModel& hud     = ensureHUDViewModel<MonsterCollectorHUDViewModel>();
         const bool                    bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
         hud.setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
-        hud.setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
-        hud.setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
-        hud.setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
-        hud.setDex( director.getStorage().getSeenCount(), director.getStorage().getCaughtCount() );
-        hud.setTradeShown( director.isTradeReady() );
+        hud.set( hud._leadName, findSpeciesName( *pCatalog, *pLead ) );
+        hud.set( hud._leadLevel, pLead->_level );
+        hud.set( hud._leadHP, pLead->_hp );
+        hud.set( hud._leadMaxHP, pLead->getMaxHP() );
+        hud.set( hud._remainingBallCount, director.getRemainingBallCount() );
+        hud.set( hud._captureCount, director.getCaptureCount() );
+        hud.set( hud._captureGoal, director.getCaptureGoal() );
+        hud.setShown( hud._restVisibility, director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        hud.set( hud._dexSeenCount, director.getStorage().getSeenCount() );
+        hud.set( hud._dexCaughtCount, director.getStorage().getCaughtCount() );
+        hud.setShown( hud._tradeVisibility, director.isTradeReady() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( findTargetPosition( director.getBattle() ) );
-        hud.setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
+        hud.set( hud._foeName, findSpeciesName( *pCatalog, foe ) );
+        hud.set( hud._foeLevel, foe._level );
+        hud.set( hud._foeHP, foe._hp );
         const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
-        hud.setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
+        hud.set( hud._moveName, pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
     }
 
     int32 MonsterCollectorViewComponent::findTargetPosition( const MonsterBattle& battle ) const

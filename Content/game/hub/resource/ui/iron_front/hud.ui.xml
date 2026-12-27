@@ -26,10 +26,10 @@
 			<TextWidget _name="DevelopTree3" _text="{bind:_developTree3}" _styleClass="hud" _visibility="{bind:_developTreeVisibility}" _bLocalized="false">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,0" _offsetMax="360,36" />
 			</TextWidget>
-			<TextWidget _name="DrawTitle" _text="Requisition draw" _styleClass="hud" _visibility="{bind:_drawVisibility}">
+			<TextWidget _name="DrawTitle" _text="Requisition draw" _styleClass="hud" _visibility="{bind:_drawScreenVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-80" _offsetMax="360,-44" />
 			</TextWidget>
-			<TextWidget _name="DrawText" _text="{bind:_drawText}" _styleClass="hud" _visibility="{bind:_drawVisibility}" _bLocalized="false">
+			<TextWidget _name="DrawText" _text="{bind:_drawText}" _styleClass="hud" _visibility="{bind:_drawScreenVisibility}" _bLocalized="false">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-360,-40" _offsetMax="360,-4" />
 			</TextWidget>
 			<TextWidget _name="WinText" _text="The front holds - the colossus is down" _styleClass="hud" _visibility="{bind:_winVisibility}">

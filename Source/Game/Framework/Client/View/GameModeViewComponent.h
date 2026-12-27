@@ -257,6 +257,7 @@ namespace sw
          * @brief 이 뷰의 HUD 뷰모델이 없으면 만들고 이 오브젝트의 HUD 에 건 뒤 돌려줍니다. 뷰모델은 베이스가 소유하고 HUD 는 빌려 쓴다.
          * @details 파생은 멤버를 두지 않고 형식 이름만 적는다. 플레이가 끝나면 베이스(`onEndPlay`)가 지우고(지워지는 뷰모델은 HUD 가 스스로 뗀다) 다음 플레이의 첫 호출이 새로 만든다.
          *          같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
+         *          판의 결과 글은 뷰모델을 `MatchHUDViewModel` 에서 물려받으면 베이스가 갱신 함수 뒤에 넣는다(디렉터가 `MatchGameModeComponent` 일 때) — 파생은 결과 칸을 두지도 넣지도 않는다.
          * @tparam TViewModel 이 뷰의 뷰모델 형식(`REFLECT_BODY( Override )` 를 단 `UIViewModel` 파생). 뷰 하나에 하나다(HUD 하나가 뷰모델 하나를 받는다). 든 것과 다른 형식을 청하면 치명 오류로 멈춘다.
          */
         template <class TViewModel>

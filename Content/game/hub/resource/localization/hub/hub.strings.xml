@@ -414,6 +414,13 @@
 				<item>game/ui/moon_duel/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Both sides are spent - the match is a draw"
+		       source="Both sides are spent - the match is a draw"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/mech_arena/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bounty Hunters" source="Bounty Hunters" context="Western name">
 			<origins>
 				<item>game/definitions/wild_west/wild_west.western.xml</item>

@@ -196,14 +196,13 @@ namespace sw
         ConquestHUDViewModel&     hud       = ensureHUDViewModel<ConquestHUDViewModel>();
         const ConquestSimulation& world     = director.getSimulation();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
-        hud.setTerritory( director.getTerritory() );
-        hud.setSiteCount( static_cast<int32>( world.getSites().size() ) );
-        hud.setSquad( director.getSquadSize() );
-        hud.setPopulation( world.computePopulation() );
-        hud.setPopulationCap( world.computePopulationCap() );
-        hud.setResource( _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
-        hud.setHealthRatio( world.getCommander()._health / maxHealth );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._territory, director.getTerritory() );
+        hud.set( hud._siteCount, static_cast<int32>( world.getSites().size() ) );
+        hud.set( hud._squad, director.getSquadSize() );
+        hud.set( hud._population, world.computePopulation() );
+        hud.set( hud._populationCap, world.computePopulationCap() );
+        hud.set( hud._resource, _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
+        hud.setRatio( hud._healthRatio, world.getCommander()._health / maxHealth );
     }
 } // namespace sw
 

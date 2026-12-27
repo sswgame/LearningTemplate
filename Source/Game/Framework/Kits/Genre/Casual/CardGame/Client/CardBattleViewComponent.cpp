@@ -186,15 +186,14 @@ namespace sw
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();
         const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.findCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
-        hud.setPlayerHP( battle.getPlayerHP() );
-        hud.setPlayerBlock( battle.getPlayerBlock() );
-        hud.setEnemyHP( battle.getEnemy()._hp );
-        hud.setEnemyIntent( pIntent != nullptr ? pIntent->_amount : 0 );
-        hud.setEnergy( battle.getEnergy() );
-        hud.setTurn( battle.getTurn() );
-        hud.setCost( pPicked != nullptr ? pPicked->_cost : 0 );
-        hud.setDrawCount( battle.getDrawPile().getCount() );
-        hud.setResult( battle.getPhase() );
+        hud.set( hud._playerHP, battle.getPlayerHP() );
+        hud.set( hud._playerBlock, battle.getPlayerBlock() );
+        hud.set( hud._enemyHP, battle.getEnemy()._hp );
+        hud.set( hud._enemyIntent, pIntent != nullptr ? pIntent->_amount : 0 );
+        hud.set( hud._energy, battle.getEnergy() );
+        hud.set( hud._turn, battle.getTurn() );
+        hud.set( hud._cost, pPicked != nullptr ? pPicked->_cost : 0 );
+        hud.set( hud._drawCount, battle.getDrawPile().getCount() );
     }
 } // namespace sw
 

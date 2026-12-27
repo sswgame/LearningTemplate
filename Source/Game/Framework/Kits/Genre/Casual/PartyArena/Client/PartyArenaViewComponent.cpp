@@ -162,13 +162,12 @@ namespace sw
         PartyHUDViewModel&            hud     = ensureHUDViewModel<PartyHUDViewModel>();
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
-        hud.setRound( director.getRound() + 1 );
-        hud.setTimeLeft( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( match.getRemaining() ) ) );
-        hud.setRoundScore( director.getPlayerRoundScore() );
-        hud.setTotal( director.getPlayerTotal() );
-        hud.setWinScore( director.getSeries().getWinScore() );
-        hud.setCombo( pPlayer != nullptr ? pPlayer->_combo : 0 );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._round, director.getRound() + 1 );
+        hud.setCeil( hud._timeLeft, match.getRemaining() );
+        hud.set( hud._roundScore, director.getPlayerRoundScore() );
+        hud.set( hud._total, director.getPlayerTotal() );
+        hud.set( hud._winScore, director.getSeries().getWinScore() );
+        hud.set( hud._combo, pPlayer != nullptr ? pPlayer->_combo : 0 );
     }
 } // namespace sw
 

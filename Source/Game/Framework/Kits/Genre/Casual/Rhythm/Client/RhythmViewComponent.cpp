@@ -309,12 +309,10 @@ namespace sw
     {
         RhythmHUDViewModel&      hud     = ensureHUDViewModel<RhythmHUDViewModel>();
         const RhythmPlaySession& session = director.getSession();
-        hud.setScore( director.getScore() );
-        hud.setCombo( session.getCombo() );
-        hud.setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
-        hud.setLifeRatio( session.getLife() / director.getMaxLife() );
-        hud.setClearedShown( session.getState() == MatchResult::Win );
-        hud.setFailedShown( session.getState() == MatchResult::Lose );
+        hud.set( hud._score, director.getScore() );
+        hud.set( hud._combo, session.getCombo() );
+        hud.set( hud._accuracy, static_cast<int32>( session.computeAccuracy() ) );
+        hud.setRatio( hud._lifeRatio, session.getLife() / director.getMaxLife() );
     }
 } // namespace sw
 

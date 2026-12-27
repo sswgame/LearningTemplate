@@ -270,16 +270,16 @@ namespace sw
         const KartRacer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );
         if ( pPlayer == nullptr )
             return;
-        hud.setPlace( pPlayer->_place );
-        hud.setRacerCount( race.getRacerCount() );
-        hud.setLap( MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
-        hud.setLapCount( director.getTrack().getLapCount() );
-        hud.setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * kSpeedDisplayScale ) );
-        hud.setCountdown( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( race.getCountdown() ) ) );
-        hud.setCountdownShown( race.getPhase() == MatchPhase::Warmup );
-        hud.setItemShown( pPlayer->_itemID.empty() == false );
-        hud.setWrongWayShown( pPlayer->_bWrongWay == SW_TRUE );
-        hud.setFinishShown( pPlayer->_finishPlace > 0 );
+        hud.set( hud._place, pPlayer->_place );
+        hud.set( hud._racerCount, race.getRacerCount() );
+        hud.set( hud._lap, MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
+        hud.set( hud._lapCount, director.getTrack().getLapCount() );
+        hud.set( hud._speed, static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * kSpeedDisplayScale ) );
+        hud.setCeil( hud._countdown, race.getCountdown() );
+        hud.setShown( hud._countdownVisibility, race.getPhase() == MatchPhase::Warmup );
+        hud.setShown( hud._itemVisibility, pPlayer->_itemID.empty() == false );
+        hud.setShown( hud._wrongWayVisibility, pPlayer->_bWrongWay == SW_TRUE );
+        hud.setShown( hud._finishVisibility, pPlayer->_finishPlace > 0 );
     }
 } // namespace sw
 

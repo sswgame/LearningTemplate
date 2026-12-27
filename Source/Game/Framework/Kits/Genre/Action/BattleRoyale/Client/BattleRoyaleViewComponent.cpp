@@ -323,20 +323,26 @@ namespace sw
     {
         BattleRoyaleHUDViewModel& hud    = ensureHUDViewModel<BattleRoyaleHUDViewModel>();
         const bool                bEnded = director.getPhase() == BattleRoyalePhase::Ended;
-        hud.setHealth( director.computePlayerHealthRatio() );
-        hud.setRemaining( director.getMatch().countRemainingPlayers() );
+        hud.setRatio( hud._healthRatio, director.computePlayerHealthRatio() );
+        hud.set( hud._remaining, director.getMatch().countRemainingPlayers() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
-        hud.setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
-        hud.setZoneSeconds( director.getMatch().getZone().getPhaseRemaining() );
-        hud.setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropPhase() == BattleRoyaleDropPhase::OnPlane, director.isPlayerDowned() && bEnded == false );
-        hud.setResult( director.getMatchResult() );
+        hud.set( hud._weaponName, pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{} );
+        hud.set( hud._magazine, director.getPlayerMagazine() );
+        hud.set( hud._spareAmmo, director.getPlayerSpareAmmo() );
+        hud.setCeil( hud._zoneSeconds, director.getMatch().getZone().getPhaseRemaining() );
+        hud.setShown( hud._dropHintVisibility, director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropPhase() == BattleRoyaleDropPhase::OnPlane );
+        hud.setShown( hud._downedVisibility, director.isPlayerDowned() && bEnded == false );
         fixed_string<constant::buffer::kMax64> heard;
         director.formatHeard( heard );
         fixed_string<constant::buffer::kMax128> status;
         director.formatStatus( status );
-        hud.setSense( heard.view(), status.view() );
-        const bool bBlind = director.computeBlindRatio( BattleRoyaleGameModeComponent::kPlayer ) > kBlindThreshold;
-        hud.setDeath( director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 ), bBlind );
+        hud.set( hud._heard, heard.view() );
+        hud.set( hud._status, status.view() );
+        const bool  bBlind = director.computeBlindRatio( BattleRoyaleGameModeComponent::kPlayer ) > kBlindThreshold;
+        const int32 killer = director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 );
+        hud.set( hud._killer, killer );
+        hud.setShown( hud._deathcamVisibility, killer >= 0 );
+        hud.setShown( hud._blindVisibility, bBlind );
     }
 } // namespace sw
 

@@ -152,15 +152,13 @@ namespace sw
 
     void SurvivalHorrorViewComponent::fillHUD( SurvivalHorrorHUDViewModel& outViewModel, const SurvivalHorrorGameModeComponent& director )
     {
-        outViewModel.setItems( director.getItemCount() );
-        outViewModel.setHealthRatio( director.getHealthRatio() );
-        outViewModel.setSanityRatio( director.getSanityRatio() );
-        outViewModel.setBatteryRatio( director.getBatteryRatio() );
-        outViewModel.setDarkShown( director.isAcceptingInput() && director.isInDarkness() && director.isFlashlightOn() == false );
-        outViewModel.setHallucinationShown( director.getSession().isHallucinating() );
-        outViewModel.setFightShown( director.isFighting() );
-        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
+        outViewModel.set( outViewModel._items, director.getItemCount() );
+        outViewModel.setRatio( outViewModel._healthRatio, director.getHealthRatio() );
+        outViewModel.setRatio( outViewModel._sanityRatio, director.getSanityRatio() );
+        outViewModel.setRatio( outViewModel._batteryRatio, director.getBatteryRatio() );
+        outViewModel.setShown( outViewModel._darkVisibility, director.isAcceptingInput() && director.isInDarkness() && director.isFlashlightOn() == false );
+        outViewModel.setShown( outViewModel._hallucinationVisibility, director.getSession().isHallucinating() );
+        outViewModel.setShown( outViewModel._fightVisibility, director.isFighting() );
     }
 } // namespace sw
 

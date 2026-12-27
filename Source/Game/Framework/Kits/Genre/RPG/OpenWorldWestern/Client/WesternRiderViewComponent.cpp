@@ -220,13 +220,14 @@ namespace sw
     void WesternRiderViewComponent::updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn )
     {
         WesternHUDViewModel* const pViewModel = &ensureHUDViewModel<WesternHUDViewModel>();
-        pViewModel->setOutlawStatus( refreshOutlawStatus( director ) );
+        pViewModel->set( pViewModel->_outlawStatus, refreshOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
         const GameObject*           pHorseObject = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
         if ( pHorseObject == nullptr )
         {
-            pViewModel->setRideStatus( SW_LOCKEYREF( "Western", "OnFoot" ) );
-            pViewModel->setStamina( 0.0f, 0.0f );
+            pViewModel->set( pViewModel->_rideStatus, string_view( SW_LOCKEYREF( "Western", "OnFoot" ) ) );
+            pViewModel->setCeil( pViewModel->_stamina, 0.0f );
+            pViewModel->setRatio( pViewModel->_staminaRatio, 0.0f );
             return;
         }
         const MountMovementComponent* pMovement       = pHorseObject->getComponent<MountMovementComponent>();
@@ -244,8 +245,9 @@ namespace sw
             _rideKey     = rideKey;
             _bRideCached = SW_TRUE;
         }
-        pViewModel->setRideStatus( _rideText );
-        pViewModel->setStamina( pHorse != nullptr ? pHorse->getStamina().getValue() : 0.0f, pHorse != nullptr ? pHorse->getStamina().getRatio() : 0.0f );
+        pViewModel->set( pViewModel->_rideStatus, _rideText );
+        pViewModel->setCeil( pViewModel->_stamina, pHorse != nullptr ? pHorse->getStamina().getValue() : 0.0f );
+        pViewModel->setRatio( pViewModel->_staminaRatio, pHorse != nullptr ? pHorse->getStamina().getRatio() : 0.0f );
     }
 } // namespace sw
 

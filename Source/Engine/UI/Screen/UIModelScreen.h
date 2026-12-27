@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY( Override );
 
-        void setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
+        void setStatus( const string& text ) { (void)set( _status, text ); }
 
     private:
         PROPERTY( DisplayName = "Status" )

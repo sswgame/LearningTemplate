@@ -278,10 +278,13 @@ namespace sw
         const MechPilot* const pPilot = director.getSimulation().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
-        hud.setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
-        hud.setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( kEnemyTeam ) );
-        hud.setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
-        hud.setResult( director.getMatchResult() );
+        hud.setRatio( hud._healthRatio, director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ) );
+        hud.setRatio( hud._boostRatio, 1.0f - pPilot->_boost.getRatio() ); // 부스트는 열이 차는 과열형이다
+        hud.set( hud._ammo, director.findPlayerAmmo().value() );
+        hud.set( hud._playerGauge, director.getPlayerGauge() );
+        hud.set( hud._enemyGauge, director.getSimulation().getTeamGauge( kEnemyTeam ) );
+        hud.setShown( hud._overheatVisibility, pPilot->_boost.isOverheated() );
+        hud.setShown( hud._destroyedVisibility, pPilot->_state == MechPilotState::Destroyed );
     }
 } // namespace sw
 

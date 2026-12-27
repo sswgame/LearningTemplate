@@ -201,13 +201,10 @@ namespace sw
         const InteractionProgress* const pProgress = match.findActivityProgress( kPlayer );
         const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
         const MatchResult                result    = director.getMatchResult();
-        outViewModel.setRemainingGenerators( director.countRemainingGenerators() );
-        outViewModel.setActivityRatio( pProgress != nullptr ? pProgress->getProgress() : 0.0f );
-        outViewModel.setHeartbeat( match.computeHeartbeat( kPlayer ) );
-        outViewModel.setSkillCheckShown( bCheck );
-        outViewModel.setWinShown( result == MatchResult::Win );
-        outViewModel.setDrawShown( result == MatchResult::Draw );
-        outViewModel.setLoseShown( result == MatchResult::Lose );
+        outViewModel.set( outViewModel._remainingGenerators, director.countRemainingGenerators() );
+        outViewModel.setRatio( outViewModel._activityRatio, pProgress != nullptr ? pProgress->getProgress() : 0.0f );
+        outViewModel.setRatio( outViewModel._heartbeat, match.computeHeartbeat( kPlayer ) );
+        outViewModel.setShown( outViewModel._skillCheckVisibility, bCheck );
     }
 } // namespace sw
 

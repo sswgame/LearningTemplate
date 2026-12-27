@@ -42,9 +42,6 @@ namespace sw
         static constexpr float3 kMonsterScale = float3( 2.4f, 2.0f, 2.4f );
         static constexpr float3 kClueSize     = float3( 0.4f, 0.3f, 0.4f );
 
-        /** @brief 보이는 정수(소수는 올림)입니다. */
-        static int32 toDisplayValue( float32 value ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( value ) ); }
-
     public:
         REFLECT_BODY();
 
@@ -205,12 +202,17 @@ namespace sw
     {
         MonsterHuntHUDViewModel& hud = ensureHUDViewModel<MonsterHuntHUDViewModel>();
         hud.setPhase( director.getPhase(), director.getMatchResult() );
-        hud.setReward( director.getReward() );
-        hud.setHunter( director.getPlayerHP(), toDisplayValue( director.getCombat().getStamina().getValue() ) );
-        hud.setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
-        hud.setAlchemy( director.getOilHits(), toDisplayValue( director.getToxicity() ) );
-        hud.setSkills( director.getSkills().getPoints(), director.getSignIntensity() );
-        hud.setClues( director.getFoundClueCount(), bClueNearby );
+        hud.set( hud._reward, director.getReward() );
+        hud.set( hud._hunterHP, director.getPlayerHP() );
+        hud.setCeil( hud._stamina, director.getCombat().getStamina().getValue() );
+        hud.set( hud._monsterHP, director.getMonsterHP() );
+        hud.setShown( hud._weaknessVisibility, director.isWeaknessKnown() );
+        hud.set( hud._oilHits, director.getOilHits() );
+        hud.setCeil( hud._toxicity, director.getToxicity() );
+        hud.set( hud._skillPoints, director.getSkills().getPoints() );
+        hud.set( hud._signIntensity, director.getSignIntensity() );
+        hud.set( hud._foundClueCount, director.getFoundClueCount() );
+        hud.setShown( hud._senseVisibility, bClueNearby );
     }
 
     void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager )

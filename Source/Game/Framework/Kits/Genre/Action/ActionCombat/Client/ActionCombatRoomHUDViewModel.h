@@ -20,19 +20,11 @@ namespace sw
     public:
         REFLECT_BODY( Override );
 
-        /** @brief 문이 잠겼다는 표시를 보이거나 숨깁니다. */
-        void setGateLockedShown( bool bShown );
-        /** @brief 방을 비웠다는 알림을 보이거나 숨깁니다. */
-        void setClearedShown( bool bShown );
-        /** @brief 쓰러졌다는 알림을 보이거나 숨깁니다. */
-        void setDefeatedShown( bool bShown );
-
-    private:
         PROPERTY( DisplayName = "Gate Locked Visibility" )
-        WidgetVisibility _gateLockedVisibility{ WidgetVisibility::Collapsed };
+        WidgetVisibility _gateLockedVisibility{ WidgetVisibility::Collapsed }; ///< 문이 잠겼다는 표시를 보이거나 숨깁니다
         PROPERTY( DisplayName = "Cleared Visibility" )
-        WidgetVisibility _clearedVisibility{ WidgetVisibility::Collapsed };
+        WidgetVisibility _clearedVisibility{ WidgetVisibility::Collapsed }; ///< 방을 비웠다는 알림을 보이거나 숨깁니다
         PROPERTY( DisplayName = "Defeated Visibility" )
-        WidgetVisibility _defeatedVisibility{ WidgetVisibility::Collapsed };
+        WidgetVisibility _defeatedVisibility{ WidgetVisibility::Collapsed }; ///< 쓰러졌다는 알림을 보이거나 숨깁니다
     };
 } // namespace sw

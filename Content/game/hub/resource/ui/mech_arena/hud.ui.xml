@@ -41,6 +41,10 @@
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
 				<_style _alignment="Center" />
 			</TextWidget>
+			<TextWidget _name="DrawText" _text="Both sides are spent - the match is a draw" _styleClass="hud" _visibility="{bind:_drawVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
 		</CanvasPanel>
 	</SafeZonePanel>
 </UIDocument>
