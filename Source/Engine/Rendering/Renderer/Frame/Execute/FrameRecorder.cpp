@@ -155,7 +155,7 @@ namespace sw
             {
                 return ContainerUtil::containsIf( desc._listPass, [&desc, &name]( const RenderGraphPassDesc& pass )
                 {
-                    if ( pass._type != "SceneColorCopy" || VectorUtil::contains( pass._listOutput, name ) == false )
+                    if ( RenderPassKindInfo::find( pass._type ).isSourceCopy() == false || VectorUtil::contains( pass._listOutput, name ) == false )
                         return false;
                     const RenderGraphPassDesc::ResolvedAttachment* const pInput  = pass.findInputByRole( EngineTextureRole::SourceColor );
                     const RenderPassAttachment* const                    pSource = pInput != nullptr ? desc.findAttachment( pInput->_attachment ) : nullptr;
@@ -1506,9 +1506,9 @@ namespace sw
         // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와
         // PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
         const RenderGraphPassDesc& passDesc = listPass[passIndex];
-        // 개발 보기 `gpu.show <첨부>` 는 Present 가 선언 밖 첨부를 읽는 유일한 길이다 — 무엇을 보일지가 실행 중에 바뀌어(개발 명령) 선언으로 적을 수 없다.
+        // 개발 보기 `gpu.show <첨부>` 는 Present(주 출력에 그리는 후처리 체인)가 선언 밖 첨부를 읽는 유일한 길이다 — 무엇을 보일지가 실행 중에 바뀌어(개발 명령) 선언으로 적을 수 없다.
         // 패스 몸통은 전체 리스트에 닿지 않으므로 실행기(그래프 문맥의 friend — 이 한 자리)가 몸통 앞에서 이 패스의 리스트로 옮긴다(개발 전용).
-        if ( passDesc._type == "Present" && graphContext._pCommandList != nullptr )
+        if ( RenderPassKindInfo::find( passDesc._type ).isPostChainOutput() && graphContext._pCommandList != nullptr )
             prepareVisualizedAttachment( *graphContext._pCommandList );
 
 #if SW_PROFILE_COMPILED
@@ -3858,13 +3858,13 @@ namespace sw
         const bool                       bNoLateInstances  = _pActiveView != _pMainView || _framePassRecorder.hasLatePhaseRun() == false;
         const bool                       bPrepassRan       = _bHasExecutedDepthPrepass.load() != 0 && bSameDepth;
         const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
-        const RHIPipelineStateHandle     psoNoDepthWrite   = input._passType == "ForwardOpaque" && bPrepassCoversAll
-                                                               ? _psoManager.getEnginePSO( "ForwardOpaqueNoDepthWrite" )
-                                                               : nullptr;
-        const RHIPipelineStateHandle     psoForward        = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
+        // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassKindInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.
+        const RenderPassKindInfo&    passKind        = RenderPassKindInfo::find( input._passType );
+        const bool                   bUsePrimedSlot  = passKind.getDepthPrimedSlot().empty() == false && bPrepassCoversAll;
+        const RHIPipelineStateHandle psoNoDepthWrite = bUsePrimedSlot ? _psoManager.getEnginePSO( passKind.getDepthPrimedSlot() ) : nullptr;
+        const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
-        const bool bOpaquePass = input._passType == "ForwardOpaque" || input._passType == "ForwardOnlyOpaque";
-        if ( bOpaquePass && _pActiveView == _pMainView )
+        if ( passKind.shouldDrawStrandHairColor() && _pActiveView == _pMainView )
             drawStrandHair( context );
         context.endRenderPass();
     }

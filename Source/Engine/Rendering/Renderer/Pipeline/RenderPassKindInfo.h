@@ -122,6 +122,11 @@ namespace sw
         HasInputContract   = 1u << 11, ///< 입력 계약(`_listRequiredInput` · `_listOptionalInput`)이 이 패스의 입력을 검사한다. 목록이 비어도 적은 줄은 선언한 입력을 검사한다.
         CullFront          = 1u << 12, ///< PSO 기본값으로 앞면 컬링을 쓴다(인버티드 헐 외곽선). XML 은 None 으로만 바꿀 수 있다(Back 은 로드 오류 `PassCullFrontKind`).
         /**
+         * @brief 후처리 체인(post_chain.hlsl)의 패스다(톤맵 자리 · Present) — 톤맵 · 표시 부호화 · 보기 모드의 화면 버퍼 합성을 패스의 퍼뮤테이션이 고른다(`RenderGraphPassDesc::usesTonemap`).
+         * @details 주 출력에 그리지 않는 줄(톤맵 자리 — `isTonemapStage`)은 부호화만 하라는 퍼뮤테이션이 없으면 톤맵하고, 출력 패스(`OutputPass`)인 줄은 톤맵 퍼뮤테이션을 적었을 때만 톤맵한다.
+         */
+        PostChain = 1u << 13,
+        /**
          * @brief 프레임 그래프의 비동기 컴퓨트 결과를 읽지 않는 뷰 패스다(그림자 · 깊이 프리패스 · 하늘 LUT · 구름 그림자) — 그 앞에서 조인하지 않아 컴퓨트와 겹친다.
          * @details 뷰 패스는 프레임 그래프의 결과를 입력으로 적지 않으므로(bindless 로 읽는다) 선언 접근만으로는 알 수 없다. 표시가 없는 패스는 늘 조인한다.
          */
@@ -157,6 +162,11 @@ namespace sw
          *          파이프라인에서 Swapchain 을 출력으로 적을 수 있는 패스는 이 비트가 있는 패스뿐이다(`RenderPipelineAsset::validate`).
          */
         OutputPass = 1u << 19,
+        /**
+         * @brief 가닥 머리카락을 이 패스에 함께 그린다. 깊이만 쓰는 줄(그림자 · 깊이 프리패스)은 패스 PSO 의 서술 위에 지은 깊이 PSO 로, 색 줄(불투명)은 머리카락 PSO 로 그린다.
+         * @details 머리카락 PSO 를 준비하는 쪽(`StrandHairRenderer::ensurePSO` · PSO 예열)과 그리는 쪽(`FrameRecorder`)이 같은 줄을 본다 — 한쪽만 종류 이름을 알면 PSO 없는 패스에 그린다.
+         */
+        DrawsStrandHair = 1u << 20,
         /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createPassPSOs`). */
         DisplayOutput = 1u << 21,
         /** @brief 내부 패스가 깊이 비교를 Always 로 쓴다(가상 그림자 페이지의 칸 지우기 — 이미 든 깊이를 1 로 덮는다). `DepthTest` · `DepthWrite` 와 함께 쓴다. */
@@ -184,6 +194,16 @@ namespace sw
          *        이 패스만 남긴다. 런타임 PSO 와 쿠커가 같은 스테이지 목록을 본다.
          */
         WritesPixelDepth = 1u << 27,
+        /**
+         * @brief 그리지 않고 원본(SourceColor 입력)을 출력에 복사한다 — 멀티샘플 원본은 단일 샘플 출력에 푼다(리졸브). 렌더 패스를 열지 않아 이웃 패스와 렌더 패스를 잇지 못한다.
+         * @details 멀티샘플 첨부를 셰이더가 읽게 하는 길은 이 패스로 푼 사본뿐이다(`RenderPipelineAsset::validate` 의 `PassReadsMultisample`).
+         */
+        CopiesSource = 1u << 28,
+        /**
+         * @brief 셰이더가 고른 이름으로만 입력을 읽는 풀스크린 패스다 — 역할 계약(`HasInputContract`)이 없고 실행이 PassCB 끝 칸(`g_<첨부>Index`)에 번호를 적는다.
+         * @details 파이프라인 XML 은 `_inputBinding="Name"` 과 `_shaderPath` 를 적는다(`RenderPipelineAsset::validate` 의 `PassFullscreenNeedsNamedBinding`). PSO 를 만들 때 PassCB 의 칸 이름을 선언과 맞춰 본다.
+         */
+        BindsInputsByName = 1u << 29,
         /**
          * @brief 읽는 쪽을 위해서만 도는 생산 패스다(장면 색 사본) — 출력을 혼자 쓰고, 출력을 읽는 패스가 이번 뷰에 모두 쉬면 뷰 패스 고르기가 출력을 빼고 실행은 기록하지 않는다.
          * @details 일반 풀스크린 패스(장면 깊이 사본)는 이 표시 없이도 같은 규칙을 탄다. 읽는 쪽이 누구인지는 파이프라인 선언과 그 패스의 이번 뷰 판정이 정한다 — 생산 패스가 읽는 쪽을 알지 않는다(언리얼 RDG 의 소비자 없는 패스 컬링).
@@ -294,6 +314,30 @@ namespace sw
         CloudFarBake,            ///< 볼륨 구름이 있고 먼 구름 맵을 켰다
         SkyAtmosphere,           ///< 장면을 그리는 뷰의 하늘이 대기 모드다
         VolumetricFog,           ///< 장면을 그리는 뷰가 볼륨 안개를 계산한다
+    };
+
+    /**
+     * @enum RenderPassRule
+     * @brief 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(패스 종류 표의 칸 `_listRule`). 규칙의 몸통은 파이프라인 읽기(`RenderPipelineAsset` 의 검증 · 조회 표)가 들고 어느 종류가 받는지는 줄이 고른다.
+     * @details 코드가 종류 이름을 견주던 자리다(`pass._type == "Sky"`) — 같은 규칙을 받는 종류를 더할 때 검증 코드를 고치지 않는다. 새 규칙은 열거자 하나와 그 몸통이다.
+     *          패스가 하는 일(그리는 대상 · PSO 상태)은 깃발(`RenderPassTraitFlag`)이고, 여기는 파이프라인 XML 의 선언이 지켜야 하는 모양만 둔다.
+     */
+    ENUM()
+    enum class RenderPassRule : uint8
+    {
+        ShadowDepthRole,              ///< 깊이 첨부가 그림자 역할(ShadowMap · LocalShadowMap)을 적는다 — 그 역할이 그릴 타일과 아틀라스 크기를 정하고, 조회 표가 역할로 패스를 찾는다
+        BlendableLocation,            ///< 후처리 머티리얼의 자리(`_blendableLocation`)를 하나 적는다(다른 종류는 비운다). 자리마다 패스 하나이고, 사슬 사이에 자기 타깃을 복사해 렌더 패스 안에서만 사는 첨부를 쓰지 못한다
+        TemporalJitter,               ///< `_bTemporalJitter` 를 적어야 한다(TAA 는 지터한 프레임을 모은다)
+        ShadowMomentInput,            ///< 그림자 깊이(역할 ShadowMap)와 앞 패스의 모멘트(역할 ShadowMoment) 가운데 하나만 읽는다
+        SortedTransparency,           ///< 정렬 반투명이다 — 가중 누적 패스(`WeightedTransparency`)가 있는 파이프라인에서는 순서 무관 배치를 빼야 한다(안 빼면 두 번 섞는다)
+        WeightedTransparency,         ///< 가중 누적(순서 무관) 반투명이다 — 정렬 반투명 패스가 이 패스의 배치를 빼는지 본다
+        SwapchainLast,                ///< 주 출력(Swapchain)에 그리고, 그 뒤에 Swapchain 을 쓰는 패스가 없어야 한다(화면 UI 가 덮인다)
+        DepthAttachment,              ///< 깊이 첨부를 적어야 한다(하늘은 깊이 테스트로 빈 곳만 칠한다)
+        FogVolumeOutput,              ///< 출력이 froxel 격자 크기(binding_slots.hlsli `SW_FOG_VOLUME_DIM_*`)의 첨부다
+        FixedSizeLoadOutput,          ///< 출력이 고정 크기이고 `_loadOp="Load"` 다(먼 구름 맵 — 열 묶음으로 나눠 굽고 앞 프레임의 열이 남아야 한다)
+        DBufferOutputs,               ///< 컬러 출력이 DBufferA · B · C 이 차례다(decal.hlsl 의 SV_TARGET0..2)
+        AmbientOcclusionNormalSource, ///< 노멀을 G버퍼 입력(역할 GBufferNormal)이나 깊이 복원 퍼뮤테이션(`kAmbientOcclusionNormalFromDepthDefine`) 가운데 하나로만 얻는다
+        Count
     };
 
     struct RenderPassKindTable;
@@ -433,6 +477,14 @@ namespace sw
          *          (`PassExecutorTable` — `FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`).
          */
         const hashed_string& getExecutorName() const { return _executor; }
+        /**
+         * @brief 깊이 프리패스가 장면 깊이를 다 쓴 프레임에 이 종류 대신 그리는 내부 슬롯의 이름입니다(깊이는 테스트만 한다). 빈 이름이면 없습니다.
+         * @details 줄이 따로 적지 않는다 — 이 종류를 `_targetSourceKind` 로 가리키면서 깊이 쓰기(`DepthWrite`)가 없는 내부 슬롯을 로드가 찾아 둔다(`ForwardOpaqueNoDepthWrite`).
+         *          가리키는 쪽 한 곳에만 적으므로 두 줄이 어긋날 수 없다. 그런 슬롯이 종류 하나에 둘이면 표 검사가 거절한다.
+         */
+        const hashed_string& getDepthPrimedSlot() const { return _depthPrimedSlot; }
+        /** @brief 파이프라인 로드가 이 종류의 패스에 규칙 @p rule 을 거는지 반환합니다(표의 칸 `_listRule`). */
+        bool hasRule( RenderPassRule rule ) const { return ( _ruleMask & EnumUtil::bit<uint32>( rule ) ) != 0; }
 
         // 깃발(`RenderPassTraitFlag`)은 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         // 깃발 하나를 읽는 질의의 뜻은 그 열거자의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.
@@ -461,6 +513,19 @@ namespace sw
         bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::CullWhenUnconsumed ); }
         bool usesBoxVolume() const { return hasFlag( RenderPassTraitFlag::DrawsBoxVolume ); }
         bool overlapsAsyncCompute() const { return hasFlag( RenderPassTraitFlag::OverlapsAsyncCompute ); }
+        bool isPostChain() const { return hasFlag( RenderPassTraitFlag::PostChain ); }
+        bool isSourceCopy() const { return hasFlag( RenderPassTraitFlag::CopiesSource ); }
+        bool usesNamedInputs() const { return hasFlag( RenderPassTraitFlag::BindsInputsByName ); }
+        /** @brief 고정 컬러 포맷 · 첨부 수를 G버퍼 명세(`GBufferLayout`)에서 받는 종류인지 반환합니다. 파이프라인 검증이 출력 선언을 명세와 맞춰 본다. */
+        bool usesGBufferLayout() const { return hasFlag( RenderPassTraitFlag::ColorFormatsFromGBufferLayout ); }
+        /** @brief 후처리 체인의 톤맵 자리(주 출력에 그리지 않는 `PostChain` 줄)인지 반환합니다. 덧그릴 것이 없는 뷰에서는 주 출력에 바로 그려 출력 포맷마다 PSO 를 둔다. */
+        bool isTonemapStage() const { return hasFlag( RenderPassTraitFlag::PostChain ) && hasFlag( RenderPassTraitFlag::OutputPass ) == false; }
+        /** @brief 후처리 체인을 주 출력에 그리는 줄(Present)인지 반환합니다. 개발 보기 `gpu.show` 가 고른 첨부를 이 패스가 낸다. */
+        bool isPostChainOutput() const { return hasFlag( RenderPassTraitFlag::PostChain ) && hasFlag( RenderPassTraitFlag::OutputPass ); }
+        /** @brief 가닥 머리카락을 이 패스의 색 타깃에 함께 그리는지 반환합니다(불투명 패스). */
+        bool shouldDrawStrandHairColor() const { return hasFlag( RenderPassTraitFlag::DrawsStrandHair ) && hasFlag( RenderPassTraitFlag::DepthOnly ) == false; }
+        /** @brief 가닥 머리카락의 깊이를 이 패스에 함께 그리는지 반환합니다(그림자 · 깊이 프리패스). */
+        bool shouldDrawStrandHairDepth() const { return hasFlag( RenderPassTraitFlag::DrawsStrandHair ) && hasFlag( RenderPassTraitFlag::DepthOnly ); }
         /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다(Shipping 은 정책이 늘 기본값이라 PSO 도 디스패치도 없다). */
         bool isDiagnostic() const { return _diagnosticRequest != RenderDiagnosticSwitch::None; }
 
@@ -684,6 +749,8 @@ namespace sw
         RenderDiagnosticSwitch _diagnosticRequest{ RenderDiagnosticSwitch::None }; ///< 이 패스를 켜는 진단 정책의 스위치입니다(None 이면 진단 패스가 아니다)
         PROPERTY( SkipIfEmpty )
         vector<InstanceHighlightStyle> _listHighlightStyle; ///< 이 패스가 그리는 인스턴스 강조 방식입니다(`getHighlightStyleMask`)
+        PROPERTY( SkipIfEmpty )
+        vector<RenderPassRule> _listRule; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
 
         // 아래는 읽은 뒤 단계(`RenderPassKindTable::postLoad`)가 위 칸에서 한 번 푼 값이다(직렬화 대상이 아니다). 프레임마다 도는 질의가 목록 · 글을 다시 훑지 않는다.
         RenderPassInputSignature          _inputContract{};
@@ -691,6 +758,8 @@ namespace sw
         const ComputeShaderParameterInfo* _pComputeParameters{ nullptr };
         uint32                            _computeParameterCount{ 0 };
         uint32                            _engineResourceMask{ 0 };
+        uint32                            _ruleMask{ 0 };
+        hashed_string                     _depthPrimedSlot{};
         uint32                            _index{ 0 };
         uint8                             _highlightStyleMask{ 0 };
     };
@@ -715,7 +784,7 @@ namespace sw
          * @details 규칙마다 까닭은 몸통의 주석에 있다. 실행 원형 이름은 실행기(프레임 층)가 푼다 — 여기서는 파이프라인 패스가 원형을 고를 길(이름이나 일반 풀스크린 깃발)이 있는지만 본다.
          */
         void validate( ValidationContext& context ) const;
-        /** @brief 읽은 뒤 단계입니다. 줄 번호 · 이름 색인을 짓고, 줄이 이름으로 적은 것(컴퓨트 셰이더 형식 · 입력 계약 · 자원 · 강조 방식 · 머티리얼 거르기 · G버퍼 포맷)을 한 번 풀어 둡니다. */
+        /** @brief 읽은 뒤 단계입니다. 줄 번호 · 이름 색인을 짓고, 줄이 이름으로 적은 것(컴퓨트 셰이더 형식 · 입력 계약 · 자원 · 강조 방식 · 규칙 · 머티리얼 거르기 · G버퍼 포맷 · 깊이 프리패스 뒤의 슬롯)을 한 번 풀어 둡니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
 
         /** @brief 기동이 읽어 둔 표입니다. 읽기 전이면 폴백 없이 멈춘다(`EngineDefaultSettingsAutoRegister::requireLoaded`). */

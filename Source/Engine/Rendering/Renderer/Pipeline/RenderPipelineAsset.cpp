@@ -93,11 +93,13 @@ namespace sw
             const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( pass._type );
             if ( pKind != nullptr )
                 _lookup._listKindSlot[pKind->getIndex()].add( passIndex );
-            const size_t depthRoleIndex = static_cast<size_t>( pass._resolvedDepthRole );
-            if ( pass._type == "Shadow" && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
+            const bool   bShadowDepthRole   = pKind != nullptr && pKind->hasRule( RenderPassRule::ShadowDepthRole );
+            const bool   bBlendableLocation = pKind != nullptr && pKind->hasRule( RenderPassRule::BlendableLocation );
+            const size_t depthRoleIndex     = static_cast<size_t>( pass._resolvedDepthRole );
+            if ( bShadowDepthRole && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
                 _lookup._arrShadowDepthRoleSlot[depthRoleIndex].add( passIndex );
             const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
-            if ( pass._type == "PostProcessMaterial" && locationIndex < kPostProcessBlendableLocationCount )
+            if ( bBlendableLocation && locationIndex < kPostProcessBlendableLocationCount )
                 _lookup._arrBlendableSlot[locationIndex].add( passIndex );
             if ( pass.usesTonemap() )
                 _lookup._tonemapSlot.add( passIndex );
@@ -621,7 +623,7 @@ namespace sw
             {
                 const RenderPassKindInfo& info          = RenderPassKindInfo::find( pass._type );
                 const bool                bComputePass  = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
-                const bool                bDrawsNothing = bComputePass || pass._type == "SceneColorCopy";
+                const bool                bDrawsNothing = bComputePass || info.isSourceCopy();
                 if ( info.isViewPass() == false || bDrawsNothing )
                     return false;
                 return VectorUtil::allOf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
@@ -768,7 +770,7 @@ namespace sw
                     {
                         const RenderGraphPassDesc& opener = desc._listPass[listOpener[openerIndex]];
                         const bool                 bLast  = openerIndex + 1 == listOpener.size();
-                        bChained                          = canShareRenderPass( opener ) && opener._type != "PostProcessMaterial" && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
+                        bChained                          = canShareRenderPass( opener ) && RenderPassKindInfo::find( opener._type ).hasRule( RenderPassRule::BlendableLocation ) == false && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
                     }
                     attachment._bRenderPassLocal = bChained ? SW_TRUE : SW_FALSE;
                 }
@@ -1010,7 +1012,7 @@ namespace sw
                     // 이름 바인딩 · 값은 컴퓨트 패스의 루트 상수, 풀스크린 패스의 PassCB 끝 칸이다 — 다른 패스는 읽는 쪽이 없다.
                     const RenderPassKindInfo& info             = RenderPassKindInfo::find( pass._type );
                     const bool                bNamed           = pass._inputBinding == RenderPassInputBinding::Name;
-                    const bool                bFullscreen      = pass._type == "Fullscreen";
+                    const bool                bFullscreen      = info.usesNamedInputs();
                     const bool                bPipelineCompute = info.isPipelineComputePass();
                     const bool                bUsesNamedParams = bNamed || pass._listValue.empty() == false;
                     const bool                bNamedCompute    = bNamed && bFullscreen == false;
@@ -1230,7 +1232,7 @@ namespace sw
                                          sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
                         ++issueCount;
                     }
-                    if ( pass._type == "TAA" && pass._bTemporalJitter == SW_FALSE )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter ) && pass._bTemporalJitter == SW_FALSE )
                     {
                         // 지터 없는 TAA 는 픽셀 안의 다른 자리를 모으지 못하고 흐리게만 한다(언리얼 · 유니티 · Godot 의 TAA 는 모두 투영을 지터한다)
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterMissing", "[%#] TAA pass '%#': declare _bTemporalJitter=\"true\" - TAA accumulates jittered frames", sourcePath, pass._name );
@@ -1295,7 +1297,7 @@ namespace sw
                 {
                     const EngineTextureRole role        = pass._resolvedDepthRole;
                     const bool              bShadowRole = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
-                    if ( pass._type != "Shadow" || bShadowRole )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::ShadowDepthRole ) == false || bShadowRole )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowDepthRole", "[%#] shadow pass '%#': depth attachment '%#' declares no shadow role - write _role=\"ShadowMap\" (directional cascades) or \"LocalShadowMap\" (point · spot tiles)",
                                      sourcePath, pass._name, pass._depthAttachment );
@@ -1315,7 +1317,7 @@ namespace sw
                 {
                     const bool bReadsDepth  = pass.findInputByRole( EngineTextureRole::ShadowMap ) != nullptr;
                     const bool bReadsMoment = pass.findInputByRole( EngineTextureRole::ShadowMoment ) != nullptr;
-                    if ( pass._type != "ShadowMoment" || bReadsDepth != bReadsMoment )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::ShadowMomentInput ) == false || bReadsDepth != bReadsMoment )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowMomentInput", "[%#] 패스 '%#': ShadowMoment 패스는 입력으로 그림자 깊이(역할 ShadowMap)나 앞 패스의 모멘트(역할 ShadowMoment) 하나만 읽는다 - %#",
                                      sourcePath, pass._name, bReadsDepth ? "둘 다 적었다" : "둘 다 없다" );
@@ -1347,8 +1349,9 @@ namespace sw
                                          filter._requiredDefine );
                         ++issueCount;
                     }
-                    const bool bDrawsTwice = pass._type == "Transparent" && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._listPass, []( const RenderGraphPassDesc& other )
-                    { return other._type == "WeightedTransparent"; } );
+                    const bool bSorted     = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::SortedTransparency );
+                    const bool bDrawsTwice = bSorted && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._listPass, []( const RenderGraphPassDesc& other )
+                    { return RenderPassKindInfo::find( other._type ).hasRule( RenderPassRule::WeightedTransparency ); } );
                     if ( bDrawsTwice )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOrderIndependentDrawnTwice", "[%#] 패스 '%#': WeightedTransparent 패스가 있는 파이프라인은 _excludedMaterialDefine=\"%#\" 를 적어야 한다 - 없으면 같은 배치를 두 번 섞는다",
@@ -1438,7 +1441,7 @@ namespace sw
                     if ( isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
-                if ( pass._type == "Fullscreen" )
+                if ( RenderPassKindInfo::find( pass._type ).usesNamedInputs() )
                 {
                     // PassCB 칸 이름 `g_<첨부>Index` · `g_<첨부>HistoryIndex` — 실행이 프레임마다 그 칸에 번호를 적는다
                     for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._listResolvedInput )
@@ -1470,7 +1473,7 @@ namespace sw
             static uint32 validatePassInputRoles( const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32     issueCount{ 0 };
-                const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || pass._type == "Compute";
+                const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || RenderPassKindInfo::find( pass._type ).isPipelineComputePass();
                 if ( pass._listInputRole.empty() == false && bNotRoleBound )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _listInputRole needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
@@ -1522,7 +1525,7 @@ namespace sw
                     ++issueCount;
                 }
                 // 후처리 머티리얼의 자리는 그 패스의 칸이다 — 다른 패스가 적으면 실행이 읽지 않고, 그 패스가 비우면 그릴 블렌더블을 고를 수 없다. 셰이더는 머티리얼이 준다.
-                const bool bPostMaterialPass = pass._type == "PostProcessMaterial";
+                const bool bPostMaterialPass = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation );
                 if ( bPostMaterialPass != ( pass._blendableLocation != PostProcessBlendableLocation::None ) )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendableLocation", "[%#] pass '%#' (%#): _blendableLocation %# - PostProcessMaterial passes name one location, other passes leave it None", sourcePath,
@@ -1709,7 +1712,7 @@ namespace sw
                         }
                     } );
                     // 지터를 빠뜨린 TAA 는 PassTemporalJitterMissing 이 이미 냈다 — 같은 결함을 두 번 세지 않는다.
-                    const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || pass._type == "TAA";
+                    const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter );
                     if ( pFirst == nullptr || bJitterPass )
                         continue;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
@@ -1745,6 +1748,7 @@ namespace sw
                 }
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
+                    const bool                  bCopiesSource  = RenderPassKindInfo::find( pass._type ).isSourceCopy();
                     const RenderPassAttachment* pResolveSource = nullptr;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
@@ -1752,7 +1756,7 @@ namespace sw
                         const bool                  bMultisample = pInput != nullptr && pInput->isMultisample();
                         if ( bMultisample == false || pass.usesAttachmentAsTarget( input._attachment ) )
                             continue;
-                        if ( pass._type == "SceneColorCopy" && input._role == EngineTextureRole::SourceColor )
+                        if ( bCopiesSource && input._role == EngineTextureRole::SourceColor )
                         {
                             pResolveSource = pInput;
                             continue;
@@ -1761,7 +1765,7 @@ namespace sw
                                          sourcePath, pass._name, pass._type, input._attachment );
                         ++issueCount;
                     }
-                    if ( pass._type != "SceneColorCopy" )
+                    if ( bCopiesSource == false )
                         continue;
                     forEachOpenedAttachment( desc, pass, [&]( const RenderPassAttachment& output )
                     {
@@ -1796,9 +1800,9 @@ namespace sw
                                          sourcePath, pass._name, pass._type );
                         ++issueCount;
                     }
-                    // G버퍼 · 가중 누적은 셰이더가 표의 수만큼 타깃을 쓴다.
+                    // 표가 MRT 수를 정한 종류(G버퍼 · 가중 누적)는 셰이더가 그 수만큼 타깃을 쓴다.
                     const uint32 expectedColorCount = RenderPassKindInfo::find( pass._type ).getColorTargetCount();
-                    const bool   bFixedColorCount   = pass._type == "GBuffer" || pass._type == "WeightedTransparent";
+                    const bool   bFixedColorCount   = expectedColorCount > 1;
                     const bool   bCountMatches      = pass._listResolvedColorOutput.empty() || pass._listResolvedColorOutput.size() == expectedColorCount;
                     if ( bFixedColorCount == false || bCountMatches )
                         continue;
@@ -1820,7 +1824,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type != "GBuffer" || pass._listResolvedColorOutput.size() != GBufferLayout::kAttachmentCount )
+                    if ( RenderPassKindInfo::find( pass._type ).usesGBufferLayout() == false || pass._listResolvedColorOutput.size() != GBufferLayout::kAttachmentCount )
                         continue;
                     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
                     {
@@ -1875,7 +1879,7 @@ namespace sw
                                              outputName.c_str(), getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
-                        const bool bForwardShape = pass._type == "GBuffer" || ( listColor.size() == 2 && outputIndex == 1 );
+                        const bool bForwardShape = RenderPassKindInfo::find( pass._type ).usesGBufferLayout() || ( listColor.size() == 2 && outputIndex == 1 );
                         if ( bForwardShape == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityOutputSlot", "[%#] pass '%#' (%#): velocity must be the second of exactly two color outputs (color, velocity) - the shader writes SV_TARGET1",
@@ -1943,7 +1947,7 @@ namespace sw
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const bool bWritesSwapchain = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() );
-                    if ( pass._type == "Canvas" )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::SwapchainLast ) )
                     {
                         if ( bWritesSwapchain == false )
                         {
@@ -1962,7 +1966,7 @@ namespace sw
                 }
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type != "Sky" || pass._depthAttachment.empty() == false )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::DepthAttachment ) == false || pass._depthAttachment.empty() == false )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassSkyDepthAttachmentEmpty", "[%#] pass '%#' (Sky): _depthAttachment is empty - the sky paints only where nothing was drawn, using the depth test", sourcePath, pass._name );
                     ++issueCount;
@@ -1990,7 +1994,7 @@ namespace sw
                 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type == "VolumetricFog" || pass._type == "VolumetricFogIntegrate" )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::FogVolumeOutput ) )
                     {
                         for ( const hashed_string& outputName : pass._listOutput )
                         {
@@ -2013,7 +2017,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type != "CloudFarBake" )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::FixedSizeLoadOutput ) == false )
                         continue;
                     for ( const hashed_string& outputName : pass._listOutput )
                     {
@@ -2154,7 +2158,7 @@ namespace sw
                 const EngineTextureRole arrExpected[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type != "Decal" )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::DBufferOutputs ) == false )
                         continue;
                     bool bShape = pass._listResolvedColorOutput.size() == SW_COUNT_OF( arrExpected );
                     for ( size_t index = 0; bShape && index < SW_COUNT_OF( arrExpected ); ++index )
@@ -2180,7 +2184,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( pass._type != "PostProcessMaterial" || pass._blendableLocation == PostProcessBlendableLocation::None )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) == false || pass._blendableLocation == PostProcessBlendableLocation::None )
                         continue;
                     if ( pass._blendableLocation != PostProcessBlendableLocation::ReplacingTonemap )
                         continue;
@@ -2255,7 +2259,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( pass._type != "SSAO" )
+                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::AmbientOcclusionNormalSource ) == false )
                         continue;
                     const bool bGBufferNormal = pass.findInputByRole( EngineTextureRole::GBufferNormal ) != nullptr;
                     const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
@@ -2372,7 +2376,7 @@ namespace sw
                 ++issueCount;
             }
             const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
-            const bool   bTrackedLocation = pass._type == "PostProcessMaterial" && locationIndex < kPostProcessBlendableLocationCount;
+            const bool   bTrackedLocation = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && locationIndex < kPostProcessBlendableLocationCount;
             if ( bTrackedLocation && passIndex != _lookup._arrBlendableSlot[locationIndex]._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,

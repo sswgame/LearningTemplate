@@ -2128,7 +2128,7 @@ namespace sw
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
             {
-                const bool           bDepthPass = pass._type == "Shadow" || pass._type == "DepthPrepass";
+                const bool           bDepthPass = RenderPassKindInfo::find( pass._type ).shouldDrawStrandHairDepth();
                 RHIPipelineStateDesc passDesc{};
                 if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
                     inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );

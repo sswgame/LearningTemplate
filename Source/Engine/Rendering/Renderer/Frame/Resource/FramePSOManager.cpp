@@ -231,7 +231,7 @@ namespace sw
             for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
             {
                 const hashed_string        passType{ info.getName() };
-                const RenderGraphPassDesc* pTonemap       = passType == "Tonemap" ? _pipeline.findUniquePass( passType ) : nullptr;
+                const RenderGraphPassDesc* pTonemap       = info.isTonemapStage() ? _pipeline.findUniquePass( passType ) : nullptr;
                 const bool                 bDirectTonemap = pTonemap != nullptr && pTonemap->hasOptionalStage() == false;
                 if ( info.isOutputPass() == false && bDirectTonemap == false )
                     continue;
@@ -602,7 +602,7 @@ namespace sw
                 (void)validatePassInputContract( job._passType, job._readableRoleMask, *pLayout ); // 오류는 남겼다 — 그래도 그린다(다른 패스로 대신하지 않는다)
             }
             const bool bHasLayout      = pLayout != nullptr && pLayout->isEmpty() == false;
-            const bool bFullscreenPass = job._pPassDesc != nullptr && job._pPassDesc->_type == "Fullscreen";
+            const bool bFullscreenPass = job._pPassDesc != nullptr && RenderPassKindInfo::find( job._pPassDesc->_type ).usesNamedInputs();
             if ( bHasLayout && bFullscreenPass )
             {
                 static const vector<ShaderVariableInfo> kNoMember{};

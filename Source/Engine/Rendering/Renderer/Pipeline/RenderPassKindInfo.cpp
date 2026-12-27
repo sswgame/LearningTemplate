@@ -324,6 +324,24 @@ namespace sw
                 addBroken( row, "_executor 는 파이프라인 패스(View · RepeatableView · Frame)만 적는다" );
             if ( row.isPipelinePass() && bHasExecutor == false )
                 addBroken( row, "파이프라인 패스는 _executor 나 GenericFullscreen 이 있어야 한다" );
+            // 규칙은 뷰 그래프의 검증(`RenderPipelineAsset::validate`)만 읽는다 — 다른 범위의 줄에 적으면 아무도 보지 않는다.
+            if ( row._listRule.empty() == false && row.isViewPass() == false )
+                addBroken( row, "_listRule 은 뷰 패스만 적는다" );
+            // 이름으로 읽는 풀스크린 패스는 역할 계약이 없다 — 둘을 함께 적으면 계약이 선언한 입력을 역할로 검사한다.
+            if ( row.hasFlag( Flag::BindsInputsByName ) && row.hasFlag( Flag::HasInputContract ) )
+                addBroken( row, "BindsInputsByName 과 HasInputContract 를 함께 적을 수 없다" );
+            // 가닥 머리카락은 씬 메시 패스의 타깃에 함께 그린다.
+            if ( row.hasFlag( Flag::DrawsStrandHair ) && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
+                addBroken( row, "DrawsStrandHair 는 DrawsSceneMeshes 줄만 적는다" );
+            // 깊이 프리패스 뒤에 대신 그리는 슬롯(깊이 쓰기 없는 `_targetSourceKind` 줄 — `getDepthPrimedSlot`)은 종류마다 하나다. 둘이면 어느 것으로 그릴지 정할 수 없다.
+            const bool bDepthPrimedSlot = row._targetSourceKind.empty() == false && row.hasFlag( Flag::DepthWrite ) == false;
+            for ( size_t earlierIndex = 0; bDepthPrimedSlot && earlierIndex < index; ++earlierIndex )
+            {
+                const RenderPassKindInfo& earlier     = _listKind[earlierIndex];
+                const bool                bSameSource = earlier._targetSourceKind.empty() == false && earlier._targetSourceKind.getHash() == row._targetSourceKind.getHash();
+                if ( bSameSource && earlier.hasFlag( Flag::DepthWrite ) == false )
+                    addBroken( row, "같은 종류를 _targetSourceKind 로 가리키면서 DepthWrite 가 없는 줄이 둘이다" );
+            }
         }
     }
 
@@ -367,6 +385,12 @@ namespace sw
             {
                 row._highlightStyleMask = static_cast<uint8>( row._highlightStyleMask | EnumUtil::bit<uint32>( style ) );
             }
+            row._ruleMask = 0;
+            for ( const RenderPassRule rule : row._listRule )
+            {
+                row._ruleMask |= EnumUtil::bit<uint32>( rule );
+            }
+            row._depthPrimedSlot       = hashed_string{};
             row._defaultMaterialFilter = MaterialPassFilter{ row._requiredMaterialDefine, row._excludedMaterialDefine };
 
             const ComputeShaderRegistration* const pComputeShader = row._computeShader.empty() ? nullptr : NamedEntryRegistry<ComputeShaderRegistration>::find( string_view( row._computeShader ) );
@@ -385,6 +409,14 @@ namespace sw
             // 고정 포맷이 있으면 컬러 RT 수는 그 길이다(포맷과 수를 따로 적지 않는다).
             if ( row._listColorFormat.empty() == false )
                 row._colorTargetCount = static_cast<uint32>( row._listColorFormat.size() );
+        }
+        // 깊이 프리패스 뒤에 대신 그리는 슬롯을 받는 쪽 줄에 풀어 둔다 — 가리키는 쪽(`_targetSourceKind`) 한 곳만 적는다. 표에 없는 이름 · 겹친 슬롯은 표 검사가 이미 거절했다.
+        for ( const RenderPassKindInfo& slot : _listKind )
+        {
+            const bool                      bDepthPrimedSlot = slot._targetSourceKind.empty() == false && slot.hasFlag( RenderPassTraitFlag::DepthWrite ) == false;
+            const RenderPassKindInfo* const pSource          = bDepthPrimedSlot ? tryGet( slot._targetSourceKind ) : nullptr;
+            if ( pSource != nullptr )
+                _listKind[pSource->_index]._depthPrimedSlot = slot._name;
         }
         return true;
     }

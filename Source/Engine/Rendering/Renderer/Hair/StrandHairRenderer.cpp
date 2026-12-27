@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw
@@ -122,7 +123,7 @@ namespace sw
         {
             for ( const RenderGraphPassDesc& pass : listPass )
             {
-                if ( pass._type == "Shadow" || pass._type == "DepthPrepass" )
+                if ( RenderPassKindInfo::find( pass._type ).shouldDrawStrandHairDepth() )
                     ensureDepthPSO( psoManager, pass );
             }
         }
