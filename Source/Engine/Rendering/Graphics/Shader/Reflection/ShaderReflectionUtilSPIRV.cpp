@@ -622,71 +622,42 @@ namespace sw
                 }
             }
 
+            /** @brief 표 기능 하나와 그 기능을 요구하는 capability 들입니다(기능 목록 `SW_RHI_DEVICE_FEATURE_LIST` 의 셋째 칸). */
+            struct FeatureCapabilities
+            {
+                static constexpr uint32 kMaxCapabilityCount = 2;
+
+                RHIDeviceFeature _feature;
+                SPIRVCapability  _arrCapability[kMaxCapabilityCount];
+                uint32           _capabilityCount;
+            };
+            /** @brief 목록의 capability 묶음(`( A, B )` · `()`)을 인자로 받아 한 줄을 짓습니다. 묶음이 `kMaxCapabilityCount` 를 넘으면 컴파일되지 않습니다. */
+            template <RHIDeviceFeature kFeature, typename... TCapability>
+            static constexpr FeatureCapabilities makeFeatureCapabilities( TCapability... capability )
+            {
+                return FeatureCapabilities{ kFeature, { capability... }, static_cast<uint32>( sizeof...( capability ) ) };
+            }
+
             /**
              * @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
-             * @details 표에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
+             * @details 짝은 기능 목록(`SW_RHI_DEVICE_FEATURE_LIST`)의 셋째 칸이고 여기서만 펼친다. 목록에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
              */
             static bool tryGetCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
-                struct Pair
-                {
-                    SPIRVCapability  _capability;
-                    RHIDeviceFeature _feature;
+                static constexpr FeatureCapabilities kArrFeatureCapabilities[] = {
+#define SW_RHI_DEVICE_FEATURE_CAPABILITIES( id, vulkanSlot, spirvCapabilities ) makeFeatureCapabilities<RHIDeviceFeature::id> spirvCapabilities,
+                    SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_CAPABILITIES )
+#undef SW_RHI_DEVICE_FEATURE_CAPABILITIES
                 };
-                static constexpr Pair kPairs[] = {
-                    // 코어 기능 구조체(VkPhysicalDeviceFeatures)
-                    {                                 SPIRVCapability::Geometry,                            RHIDeviceFeature::ShaderGeometry},
-                    {                             SPIRVCapability::Tessellation,                        RHIDeviceFeature::ShaderTessellation},
-                    {                        SPIRVCapability::GeometryPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                    SPIRVCapability::TessellationPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                                  SPIRVCapability::Float64,                             RHIDeviceFeature::ShaderFloat64},
-                    {                                    SPIRVCapability::Int64,                               RHIDeviceFeature::ShaderInt64},
-                    {                                    SPIRVCapability::Int16,                               RHIDeviceFeature::ShaderInt16},
-                    {                             SPIRVCapability::ClipDistance,                        RHIDeviceFeature::ShaderClipDistance},
-                    {                             SPIRVCapability::CullDistance,                        RHIDeviceFeature::ShaderCullDistance},
-                    {                        SPIRVCapability::SampleRateShading,                          RHIDeviceFeature::ShaderSampleRate},
-                    {                           SPIRVCapability::ImageCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                         SPIRVCapability::SampledCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                      SPIRVCapability::ImageGatherExtended,                 RHIDeviceFeature::ShaderImageGatherExtended},
-                    {                                   SPIRVCapability::MinLOD,                      RHIDeviceFeature::ShaderResourceMinLOD},
-                    {                  SPIRVCapability::StorageImageMultisample,             RHIDeviceFeature::ShaderStorageImageMultisample},
-                    {            SPIRVCapability::StorageImageReadWithoutFormat,            RHIDeviceFeature::ShaderStorageImageReadNoFormat},
-                    {           SPIRVCapability::StorageImageWriteWithoutFormat,           RHIDeviceFeature::ShaderStorageImageWriteNoFormat},
-                    {                            SPIRVCapability::MultiViewport,                       RHIDeviceFeature::ShaderMultiViewport},
-                    // 1.1 · 1.2 기능 구조체
-                    {                           SPIRVCapability::DrawParameters,                      RHIDeviceFeature::ShaderDrawParameters},
-                    {                 SPIRVCapability::StorageBuffer16BitAccess,                  RHIDeviceFeature::StorageBuffer16BitAccess},
-                    {       SPIRVCapability::UniformAndStorageBuffer16BitAccess,        RHIDeviceFeature::UniformAndStorageBuffer16BitAccess},
-                    {                    SPIRVCapability::StoragePushConstant16,                     RHIDeviceFeature::StoragePushConstant16},
-                    {                     SPIRVCapability::StorageInputOutput16,                      RHIDeviceFeature::StorageInputOutput16},
-                    {                                SPIRVCapability::MultiView,                           RHIDeviceFeature::ShaderMultiview},
-                    {            SPIRVCapability::VariablePointersStorageBuffer,             RHIDeviceFeature::VariablePointersStorageBuffer},
-                    {                         SPIRVCapability::VariablePointers,                          RHIDeviceFeature::VariablePointers},
-                    {                                  SPIRVCapability::Float16,                             RHIDeviceFeature::ShaderFloat16},
-                    {                                     SPIRVCapability::Int8,                                RHIDeviceFeature::ShaderInt8},
-                    {                  SPIRVCapability::StorageBuffer8BitAccess,                   RHIDeviceFeature::StorageBuffer8BitAccess},
-                    {        SPIRVCapability::UniformAndStorageBuffer8BitAccess,         RHIDeviceFeature::UniformAndStorageBuffer8BitAccess},
-                    {                     SPIRVCapability::StoragePushConstant8,                      RHIDeviceFeature::StoragePushConstant8},
-                    {                             SPIRVCapability::Int64Atomics,                        RHIDeviceFeature::ShaderInt64Atomics},
-                    {                              SPIRVCapability::ShaderLayer,                         RHIDeviceFeature::ShaderOutputLayer},
-                    {                      SPIRVCapability::ShaderViewportIndex,                 RHIDeviceFeature::ShaderOutputViewportIndex},
-                    {                   SPIRVCapability::RuntimeDescriptorArray,                    RHIDeviceFeature::RuntimeDescriptorArray},
-                    {     SPIRVCapability::UniformBufferArrayNonUniformIndexing,      RHIDeviceFeature::UniformBufferArrayNonUniformIndexing},
-                    {      SPIRVCapability::SampledImageArrayNonUniformIndexing,       RHIDeviceFeature::SampledImageArrayNonUniformIndexing},
-                    {     SPIRVCapability::StorageBufferArrayNonUniformIndexing,      RHIDeviceFeature::StorageBufferArrayNonUniformIndexing},
-                    {      SPIRVCapability::StorageImageArrayNonUniformIndexing,       RHIDeviceFeature::StorageImageArrayNonUniformIndexing},
-                    {SPIRVCapability::UniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
-                    {SPIRVCapability::StorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
-                    {                        SPIRVCapability::VulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
-                    {             SPIRVCapability::VulkanMemoryModelDeviceScope,                         RHIDeviceFeature::VulkanMemoryModel}, // 표 기능 하나가 두 비트를 함께 켠다
-                    {           SPIRVCapability::PhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
-                };
-                for ( const Pair& pair : kPairs )
+                for ( const FeatureCapabilities& row : kArrFeatureCapabilities )
                 {
-                    if ( pair._capability != capability )
-                        continue;
-                    outFeature = pair._feature;
-                    return true;
+                    for ( uint32 index = 0; index < row._capabilityCount; ++index )
+                    {
+                        if ( row._arrCapability[index] != capability )
+                            continue;
+                        outFeature = row._feature;
+                        return true;
+                    }
                 }
                 return false;
             }

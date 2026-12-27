@@ -732,65 +732,24 @@ namespace sw
             }
 
             /**
-             * @brief 표 기능의 Vulkan 짝입니다. 셰이더 기능은 명세 부록 "SPIR-V Capabilities" 표의 짝이다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
-             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. Float32Filterable 은 Vulkan 에선 형식 기능이라 짝이 없다.
-             *          열거자마다 줄이 있어야 컴파일된다(`EnumArray::makeKeyed`). 기본값으로 끝나는 switch 는 빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             * @brief 표 기능의 Vulkan 짝입니다. 짝은 기능 목록(`SW_RHI_DEVICE_FEATURE_LIST`)의 둘째 칸이고 여기서만 펼친다(칸의 `Core` · `V11` · `V12` · `make*` 는 이 함수의 이름이다).
+             * @details 셰이더 기능은 PSO 공용 입구가 셰이더와 대조한다. 목록의 줄마다 칸이 있어 기능을 더하면서 짝을 빠뜨릴 수 없다 — 기본값으로 끝나는 switch 는
+             *          빠뜨린 기능을 "늘 있음" 으로 답해 장치에서 켜지 않는다.
+             *          vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSPIRV-vulkanMemoryModel-06265).
+             *          DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
              */
             static FeatureSlot findFeatureSlot( RHIDeviceFeature feature )
             {
-                using Core                            = VkPhysicalDeviceFeatures;
-                using V11                             = VkPhysicalDeviceVulkan11Features;
-                using V12                             = VkPhysicalDeviceVulkan12Features;
+                using Core = VkPhysicalDeviceFeatures;
+                using V11  = VkPhysicalDeviceVulkan11Features;
+                using V12  = VkPhysicalDeviceVulkan12Features;
+                // clang-format off
                 static constexpr auto kArrFeatureSlot = EnumArray<RHIDeviceFeature, FeatureSlot>::makeKeyed( {
-                    { RHIDeviceFeature::IndirectFirstInstance, makeCore( &Core::drawIndirectFirstInstance ) },
-                    { RHIDeviceFeature::Float32Filterable, makeUnpaired() },
-                    { RHIDeviceFeature::IndependentBlend, makeCore( &Core::independentBlend ) },
-                    { RHIDeviceFeature::ShaderGeometry, makeCore( &Core::geometryShader ) },
-                    { RHIDeviceFeature::ShaderTessellation, makeCore( &Core::tessellationShader ) },
-                    { RHIDeviceFeature::ShaderPointSize, makeCore( &Core::shaderTessellationAndGeometryPointSize ) },
-                    { RHIDeviceFeature::ShaderFloat64, makeCore( &Core::shaderFloat64 ) },
-                    { RHIDeviceFeature::ShaderInt64, makeCore( &Core::shaderInt64 ) },
-                    { RHIDeviceFeature::ShaderInt16, makeCore( &Core::shaderInt16 ) },
-                    { RHIDeviceFeature::ShaderClipDistance, makeCore( &Core::shaderClipDistance ) },
-                    { RHIDeviceFeature::ShaderCullDistance, makeCore( &Core::shaderCullDistance ) },
-                    { RHIDeviceFeature::ShaderSampleRate, makeCore( &Core::sampleRateShading ) },
-                    { RHIDeviceFeature::ShaderImageCubeArray, makeCore( &Core::imageCubeArray ) },
-                    { RHIDeviceFeature::ShaderImageGatherExtended, makeCore( &Core::shaderImageGatherExtended ) },
-                    { RHIDeviceFeature::ShaderResourceMinLOD, makeCore( &Core::shaderResourceMinLod ) },
-                    { RHIDeviceFeature::ShaderStorageImageMultisample, makeCore( &Core::shaderStorageImageMultisample ) },
-                    { RHIDeviceFeature::ShaderStorageImageReadNoFormat, makeCore( &Core::shaderStorageImageReadWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderStorageImageWriteNoFormat, makeCore( &Core::shaderStorageImageWriteWithoutFormat ) },
-                    { RHIDeviceFeature::ShaderMultiViewport, makeCore( &Core::multiViewport ) },
-                    { RHIDeviceFeature::VertexPipelineStores, makeCore( &Core::vertexPipelineStoresAndAtomics ) },
-                    { RHIDeviceFeature::FragmentStores, makeCore( &Core::fragmentStoresAndAtomics ) },
-                    { RHIDeviceFeature::ShaderDrawParameters, make11( &V11::shaderDrawParameters ) },
-                    { RHIDeviceFeature::StorageBuffer16BitAccess, make11( &V11::storageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, make11( &V11::uniformAndStorageBuffer16BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant16, make11( &V11::storagePushConstant16 ) },
-                    { RHIDeviceFeature::StorageInputOutput16, make11( &V11::storageInputOutput16 ) },
-                    { RHIDeviceFeature::ShaderMultiview, make11( &V11::multiview ) },
-                    { RHIDeviceFeature::VariablePointersStorageBuffer, make11( &V11::variablePointersStorageBuffer ) },
-                    { RHIDeviceFeature::VariablePointers, make11( &V11::variablePointers ) },
-                    { RHIDeviceFeature::ShaderFloat16, make12( &V12::shaderFloat16 ) },
-                    { RHIDeviceFeature::ShaderInt8, make12( &V12::shaderInt8 ) },
-                    { RHIDeviceFeature::StorageBuffer8BitAccess, make12( &V12::storageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, make12( &V12::uniformAndStorageBuffer8BitAccess ) },
-                    { RHIDeviceFeature::StoragePushConstant8, make12( &V12::storagePushConstant8 ) },
-                    { RHIDeviceFeature::ShaderInt64Atomics, make12( &V12::shaderBufferInt64Atomics, &V12::shaderSharedInt64Atomics ) },
-                    { RHIDeviceFeature::ShaderOutputLayer, make12( &V12::shaderOutputLayer ) },
-                    { RHIDeviceFeature::ShaderOutputViewportIndex, make12( &V12::shaderOutputViewportIndex ) },
-                    { RHIDeviceFeature::RuntimeDescriptorArray, make12( &V12::runtimeDescriptorArray ) },
-                    { RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, make12( &V12::shaderUniformBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::SampledImageArrayNonUniformIndexing, make12( &V12::shaderSampledImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, make12( &V12::shaderStorageBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageImageArrayNonUniformIndexing, make12( &V12::shaderStorageImageArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, make12( &V12::shaderUniformTexelBufferArrayNonUniformIndexing ) },
-                    { RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, make12( &V12::shaderStorageTexelBufferArrayNonUniformIndexing ) },
-                    // vulkanMemoryModel 을 켜면 vulkanMemoryModelDeviceScope 없이는 Device 범위를 쓸 수 없다(VUID-RuntimeSPIRV-vulkanMemoryModel-06265).
-                    // DXC 는 GLSL450 메모리 모델에서도 InterlockedAdd 를 Device 범위 OpAtomicIAdd 로 내므로, 짝이 없는 장치(dzn)에서는 둘 다 켜지 않는다.
-                    { RHIDeviceFeature::VulkanMemoryModel, make12WithCompanion( &V12::vulkanMemoryModel, &V12::vulkanMemoryModelDeviceScope ) },
-                    { RHIDeviceFeature::BufferDeviceAddress, make12( &V12::bufferDeviceAddress ) },
+#define SW_RHI_DEVICE_FEATURE_SLOT( id, vulkanSlot, spirvCapabilities ) { RHIDeviceFeature::id, vulkanSlot },
+                    SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_SLOT )
+#undef SW_RHI_DEVICE_FEATURE_SLOT
                 } );
+                // clang-format on
                 return kArrFeatureSlot[feature];
             }
 

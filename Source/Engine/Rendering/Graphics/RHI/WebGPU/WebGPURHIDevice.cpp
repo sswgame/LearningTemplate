@@ -524,55 +524,9 @@ namespace sw
                     outName = WGPUFeatureName_Float32Filterable;
                     return true;
                 }
-                case RHIDeviceFeature::IndependentBlend:
-                {
-                    return false;
-                }
-                // 셰이더 기능은 SPIR-V capability 의 짝이다. WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다(`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
-                case RHIDeviceFeature::ShaderGeometry:
-                case RHIDeviceFeature::ShaderTessellation:
-                case RHIDeviceFeature::ShaderPointSize:
-                case RHIDeviceFeature::ShaderFloat64:
-                case RHIDeviceFeature::ShaderInt64:
-                case RHIDeviceFeature::ShaderInt16:
-                case RHIDeviceFeature::ShaderClipDistance:
-                case RHIDeviceFeature::ShaderCullDistance:
-                case RHIDeviceFeature::ShaderSampleRate:
-                case RHIDeviceFeature::ShaderImageCubeArray:
-                case RHIDeviceFeature::ShaderImageGatherExtended:
-                case RHIDeviceFeature::ShaderResourceMinLOD:
-                case RHIDeviceFeature::ShaderStorageImageMultisample:
-                case RHIDeviceFeature::ShaderStorageImageReadNoFormat:
-                case RHIDeviceFeature::ShaderStorageImageWriteNoFormat:
-                case RHIDeviceFeature::ShaderMultiViewport:
-                case RHIDeviceFeature::VertexPipelineStores:
-                case RHIDeviceFeature::FragmentStores:
-                case RHIDeviceFeature::ShaderDrawParameters:
-                case RHIDeviceFeature::StorageBuffer16BitAccess:
-                case RHIDeviceFeature::UniformAndStorageBuffer16BitAccess:
-                case RHIDeviceFeature::StoragePushConstant16:
-                case RHIDeviceFeature::StorageInputOutput16:
-                case RHIDeviceFeature::ShaderMultiview:
-                case RHIDeviceFeature::VariablePointersStorageBuffer:
-                case RHIDeviceFeature::VariablePointers:
-                case RHIDeviceFeature::ShaderFloat16:
-                case RHIDeviceFeature::ShaderInt8:
-                case RHIDeviceFeature::StorageBuffer8BitAccess:
-                case RHIDeviceFeature::UniformAndStorageBuffer8BitAccess:
-                case RHIDeviceFeature::StoragePushConstant8:
-                case RHIDeviceFeature::ShaderInt64Atomics:
-                case RHIDeviceFeature::ShaderOutputLayer:
-                case RHIDeviceFeature::ShaderOutputViewportIndex:
-                case RHIDeviceFeature::RuntimeDescriptorArray:
-                case RHIDeviceFeature::UniformBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::SampledImageArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageImageArrayNonUniformIndexing:
-                case RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
-                case RHIDeviceFeature::VulkanMemoryModel:
-                case RHIDeviceFeature::BufferDeviceAddress:
-                case RHIDeviceFeature::Count:
+                // 나머지는 WebGPU 에 짝이 없다 — 독립 블렌드는 코어이고, 셰이더 기능은 SPIR-V capability 의 짝이라 WebGPU 셰이더 꾸러미는 그 대조를 받지 않는다
+                // (`RHICapabilities::_deviceFeatures` 는 모두 켠 것으로 둔다).
+                default:
                 {
                     return false;
                 }
