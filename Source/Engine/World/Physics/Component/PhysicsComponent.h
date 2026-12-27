@@ -37,16 +37,6 @@ namespace sw
     class GameObjectManager;
     class ScenePhysicsSubsystem;
 
-    /** @brief 물리 컴포넌트가 도는 단계입니다. 관절은 바디가 있어야 만들 수 있어 그 뒤입니다. */
-    ENUM()
-    enum class PhysicsComponentPhase : uint8
-    {
-        Body = 0,
-        Joint,
-        Character,
-        Count
-    };
-
     /**
      * @brief 월드 배율이 셰이프 칸마다 먹이는 배율입니다(`PhysicsComponent::computeShapeScale3D` · `computeShapeScale2D`). 모두 절댓값이다.
      * @details `makeScaledShape` 와 에디터 모양 손잡이(`ShapeScale=Physics`)가 이 값 하나를 읽어, 그리는 모양이 곧 시뮬레이션하는 모양이다.

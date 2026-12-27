@@ -6,6 +6,7 @@
  * `_userSettingsSchema`)을 덧붙입니다. 코드가 가진 것은 이름으로 고르는 핸들러 레지스트리(`UserSettingsHandlerRegistry`)뿐입니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -29,17 +30,28 @@ namespace sw
     class UserSettingsHandlerRegistry;
     class XMLNode;
 
+    /**
+     * @brief 설정 종류와 그 성질(`UserSettingKindTraits`)의 목록입니다. 종류를 더하면 여기 한 줄이다 — 열거자와 성질 표(`UserSettingsSchema::getTypeTraits`)가 함께 나온다.
+     * @details 칸은 열거자, 대상으로 받는 전역 변수 타입 비트(`UserSettingsSchema.cpp` 의 `k*Variable`), 파일 모양(`UserSettingStorageKind`), min · max · step 이 있는지다.
+     */
+    // clang-format off
+#define SW_USER_SETTING_KIND_LIST( X )                                                                                                                          \
+    X( Bool,       kBooleanVariable,                                                  Bool,   false ) /* `true` · `false` */                                    \
+    X( Int,        kInt32Variable | kEnumVariable,                                    Number, true  ) /* 정수입니다. min, max, step 이 있습니다. */              \
+    X( Float,      kFloatVariable,                                                    Number, true  ) /* 실수입니다. min, max, step 이 있습니다. */              \
+    X( Enum,       kInt32Variable | kEnumVariable | kStringVariable | kFloatVariable, Text,   false ) /* 선택지 이름 하나(`<Option value=…>` 또는 `optionsFrom` 공급자) */ \
+    X( KeyBinding, 0,                                                                 Text,   false ) /* 입력 슬롯 글(`InputKey`). 빈 글은 "입력 맵의 기본 바인딩" 입니다. */ \
+    X( String,     kStringVariable,                                                   Text,   false ) /* 자유 텍스트입니다. */
+    // clang-format on
+
     /** @brief 설정 값의 종류입니다. 값은 늘 정규화한 글(`UserSettingsSchema::normalizeValue`)로 다닙니다. */
     ENUM()
     enum class UserSettingKind : uint8
     {
-        Bool,       ///< `true` · `false`
-        Int,        ///< 정수입니다. min, max, step 이 있습니다.
-        Float,      ///< 실수입니다. min, max, step 이 있습니다.
-        Enum,       ///< 선택지 이름 하나(`<Option value=…>` 또는 `optionsFrom` 공급자)
-        KeyBinding, ///< 입력 슬롯 글(`InputKey`). 빈 글은 "입력 맵의 기본 바인딩" 입니다.
-        String,     ///< 자유 텍스트입니다.
-        Count,      ///< 끝 표식(종류 수, `kEnumCount`). 값으로 쓰지 않는다
+#define SW_USER_SETTING_KIND_ENUMERATOR( id, variableMask, storageKind, bNumeric ) id,
+        SW_USER_SETTING_KIND_LIST( SW_USER_SETTING_KIND_ENUMERATOR )
+#undef SW_USER_SETTING_KIND_ENUMERATOR
+        Count, ///< 끝 표식(종류 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /** @brief 설정 값을 사용자 파일(JSON)에 적는 모양입니다. */
@@ -79,14 +91,16 @@ namespace sw
         Scale,    ///< 숫자 값에 `scale` 을 곱합니다(0~100 → 0~1).
     };
 
-    /** @brief 설정이 보이고 적용되는 플랫폼입니다(`platforms="Windows, Linux"`). */
+    /**
+     * @brief 설정이 보이고 적용되는 플랫폼입니다(`platforms="Windows, Linux"`).
+     * @details 빌드 플랫폼(`build::Platform`)과 같은 목록에서 나와 값이 같다 — `UserSettingsSchema::getCurrentPlatform` 이 그대로 옮긴다.
+     */
     ENUM()
     enum class UserSettingPlatform : uint8
     {
-        Windows,
-        Linux,
-        Android,
-        Web,
+#define SW_USER_SETTING_PLATFORM_ENUMERATOR( id, text ) id,
+        SW_BUILD_PLATFORM_LIST( SW_USER_SETTING_PLATFORM_ENUMERATOR )
+#undef SW_USER_SETTING_PLATFORM_ENUMERATOR
     };
 
     /** @brief `<EnabledWhen setting value notEqual>` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. 값은 어떤 글이든 된다(구분자 문법이 없다). */
@@ -179,8 +193,8 @@ namespace sw
 
     /**
      * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터(스키마 이름 · 파일 모양 · 전역 변수 대상 · 옵션 메뉴 행)는 이 표의 한 줄에서 읽습니다.
-     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 종류를 더하면 열거자와 표 한 줄을 같이 더합니다 — 표 순서가 열거자 순서와
-     *          어긋나면 컴파일이 멈춥니다. 값 정규화처럼 종류마다 코드가 다른 것은 각자의 switch 에 남고, UI 쪽 성질(행 문서 · 값 위젯 필드)은 그것을 그리는 옵션 메뉴(`OptionsMenuScreen`)가 갖습니다.
+     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 줄은 열거자와 함께 `SW_USER_SETTING_KIND_LIST` 에서 나옵니다.
+     *          값 정규화처럼 종류마다 코드가 다른 것은 각자의 switch 에 남고, UI 쪽 성질(행 문서 · 값 위젯 필드)은 그것을 그리는 옵션 메뉴(`OptionsMenuScreen`)가 갖습니다.
      */
     struct UserSettingKindTraits
     {

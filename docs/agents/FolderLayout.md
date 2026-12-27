@@ -48,22 +48,7 @@
 - 층 격자(`Scripts/common/LayerGrid.toml`, 0 절의 두 축)는 타깃 사이의 상한이다. 높이나 종류가 더 높은 칸을 include 하면 린트 `layers`(grid 갈래)가 멈추고, 지금 어긋남은 기준선 `LayersBaseline.json` 에 있다(고치면 `--ratchet`).
 - 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
-`Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다. `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다(분류를 늘리면 `FolderLayout.json` `_engineCategories` 와 이 표를 함께 고친다).
-
-| 분류 | 담는 것 |
-| --- | --- |
-| `Base` | 층 바닥(공용 형식) |
-| `System` | `Subsystem` · `Config` · `Console` · `Module` · `Launch` |
-| `Data` | `Serialization` · `Reflection` · `Content` · `Asset` · `Compression` · `Curve` |
-| `Platform` | `Window` · `Input`(`Input/Core`) |
-| `Rendering` | `Graphics`(`Graphics/Core`) · `Renderer` · `Visual` · `VFX` |
-| `Animation` | `Animation/Core` · `Animation/Notify` 와 재생 · 스켈레탈 |
-| `Audio` · `UI` | 그 기능 |
-| `Text` | 글자 · `Text/Localization` |
-| `World` | `Object` · `Scene` · `TileMap` · `Environment` · `Destruction` · `Navigation` · `Replay` · `Physics`(`Physics/Cloth`) · `Character` · `Significance` · `Link`(링크 너머 세계의 읽기 · 놓기) |
-| `Gameplay` | `Behavior` · `Dialogue` · `Sequencer` · `Time` · `UserSettings` |
-| `Diagnostics` | `Profiling` · `Observability` · `Telemetry` · `Automation` |
-| `Net` | `Network` · `Server` |
+`Engine` 최상위 폴더는 성격별 분류만 두고 기능 폴더는 그 아래에 둔다. `Dev/Engine` · `Test/Unit/Engine` 도 같은 모양이고, 그 최상위의 구성 폴더(`Client/`) 안도 분류 이름을 쓴다. 분류 밖 최상위 폴더와 `X/` 곁의 `XCore/` · `XNotify/` 는 린트 `folder-layout` 이 막는다. 분류와 분류마다 담는 것은 `Scripts/lint/tables/FolderLayout.json` 의 `_engineCategories`(분류 → 담는 것) 한 곳에 적는다(분류를 늘리면 그 표에 한 줄).
 
 ## 3 CMake · 테스트 경로
 

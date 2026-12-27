@@ -245,7 +245,6 @@ namespace sw
         , _lastStayListenerID{ 0 }
         , _stayListenerSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
     {
-        static_assert( SW_COUNT_OF( _arrListComponent ) == ScenePhysicsSubsystemInternal::kPhaseCount, "one component list per PhysicsComponentPhase" );
     }
 
     ScenePhysicsSubsystem::~ScenePhysicsSubsystem()

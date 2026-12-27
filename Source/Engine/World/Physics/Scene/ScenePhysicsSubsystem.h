@@ -31,6 +31,7 @@
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/DebrisBudget.h"
 #include "Engine/World/Physics/Scene/PhysicsOverlapTracker.h"
 
@@ -38,8 +39,6 @@
 
 namespace sw
 {
-    enum class PhysicsComponentPhase : uint8;
-
     struct PhysicsSettings;
     struct FixedStepClockGroup;
 
@@ -494,9 +493,9 @@ namespace sw
         unique_ptr<IPhysicsScene3D>        _pScene3D;
         unique_ptr<IPhysicsScene2D>        _pScene2D;
         FixedStepTimer                     _stepTimer;
-        vector<PhysicsComponent*>          _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                     _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
-        vector<uint32>                     _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
+        vector<PhysicsComponent*>          _arrListComponent[static_cast<size_t>( PhysicsComponentPhase::Count )]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
+        vector<uint32>                     _listBodyPoseSlot3D;                                                    ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
+        vector<uint32>                     _listBodyPoseSlot2D;                                                    ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>      _listFrameEvent3D;
         vector<PhysicsContactEvent2D>      _listFrameEvent2D;
         vector<size_t>                     _listStepEventEnd3D;    ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다

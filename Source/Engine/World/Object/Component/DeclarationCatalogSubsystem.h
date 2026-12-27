@@ -15,6 +15,12 @@
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
+// 팩 매니페스트가 적는 선언 표의 목록이다(이름 · 매니페스트의 종류 이름 `<Data kind="…">` · 엔진 팩에 없으면 기동과 쿠킹이 멈추는지).
+// 표를 더하면 여기 한 줄과 그 표의 코드다 — 카탈로그 `<이름>Catalog`, 더한 이름을 담는 `DeclaredNameSet::_list<이름>` 과 그것을 빼는 `removeNames`.
+#define SW_DECLARATION_TABLE_LIST( X ) \
+    X( Tag, "tags", true )             \
+    X( Flag, "flags", false )
+
 namespace sw
 {
     /** @brief 팩 매니페스트가 적는 선언 표 하나입니다. */
@@ -42,12 +48,16 @@ namespace sw
     public:
         SW_SUBSYSTEM_NAME( "DeclarationTable", MemoryTag::Reflection );
 
-        /** @brief 태그 표(`TagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
-        static constexpr DeclarationCatalogFile kTagTableFile{ "tags", true };
-        /** @brief 플래그 표(`FlagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록도 이 값을 쓴다. */
-        static constexpr DeclarationCatalogFile kFlagTableFile{ "flags", false };
+        /** @brief 표마다의 종류(`kTagTableFile` — `TagCatalog`, `kFlagTableFile` — `FlagCatalog`)입니다. 종류 이름은 그 에셋 종류 등록(`SW_ASSET_TYPE`)도 이 값을 쓴다. */
+#define SW_DECLARATION_TABLE_FILE( id, kind, bRequiredInEnginePack ) static constexpr DeclarationCatalogFile k##id##TableFile{ kind, bRequiredInEnginePack };
+        SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_FILE )
+#undef SW_DECLARATION_TABLE_FILE
         /** @brief 팩마다 읽는 선언 표의 종류입니다. 아무 참조도 표를 가리키지 않으므로 팩 쿠커도 이 목록으로 굽는 팩마다 매니페스트의 그 줄을 담는다. */
-        static constexpr DeclarationCatalogFile kArrTableFile[] = { kTagTableFile, kFlagTableFile };
+        static constexpr DeclarationCatalogFile kArrTableFile[] = {
+#define SW_DECLARATION_TABLE_ROW( id, kind, bRequiredInEnginePack ) k##id##TableFile,
+            SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_ROW )
+#undef SW_DECLARATION_TABLE_ROW
+        };
 
         DeclarationCatalogSubsystem()           = default;
         ~DeclarationCatalogSubsystem() override = default;
