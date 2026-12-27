@@ -508,6 +508,13 @@
 	<Field owner="FarmFamilyDef" field="_bouquet" tag="ItemDef"/>
 	<Field owner="FarmFamilyDef" field="_ring" tag="ItemDef"/>
 	<Element type="ItemStackParams" catalog="FarmLifeCatalog" path="Project/Need"/>
+	<Element type="FarmOrchardTreeDef" catalog="FarmLifeCatalog" path="OrchardTree"/>
+	<Field owner="FarmOrchardTreeDef" field="_seed" tag="ItemDef"/>
+	<Field owner="FarmOrchardTreeDef" field="_produce" tag="ItemDef"/>
+	<Element type="FarmLetterDef" catalog="FarmLifeCatalog" path="Letter"/>
+	<Field owner="FarmLetterDef" field="_item" tag="ItemDef"/>
+	<Element type="FarmFairDef" catalog="FarmLifeCatalog" path="Fair"/>
+	<Field owner="FarmFairDef" field="_reward" tag="ItemDef"/>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
 	<Cooked root="AbilityCatalog"/>
 	<Cooked root="ActionPlatformer"/>

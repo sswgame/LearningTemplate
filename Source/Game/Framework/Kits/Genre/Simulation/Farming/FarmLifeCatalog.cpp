@@ -24,6 +24,9 @@ namespace sw
             Element::of<&FarmLifeCatalog::_listFood>( "Food" ),
             Element::of<&FarmLifeCatalog::_animalCatalog>( "Animal" ),
             Element::of<&FarmLifeCatalog::loadProject>( "Project" ),
+            Element::of<&FarmLifeCatalog::_orchardTreeCatalog>( "OrchardTree" ),
+            Element::of<&FarmLifeCatalog::_letterCatalog>( "Letter" ),
+            Element::of<&FarmLifeCatalog::_fairCatalog>( "Fair" ),
         };
         return XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
     }

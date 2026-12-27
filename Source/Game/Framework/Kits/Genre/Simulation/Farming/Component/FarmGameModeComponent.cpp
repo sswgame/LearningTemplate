@@ -527,12 +527,13 @@ namespace sw
                     return;
                 Inventory&    bag = pBag->requireInventory();
                 hashed_string produce;
-                int32         count = 0;
-                result              = requireField().harvest( x, y, produce, count, &bag );
+                int32         count   = 0;
+                const int32   quality = requireField().computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
+                result                = requireField().harvest( x, y, produce, count, &bag );
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
-                    const int32 added = bag.addItem( produce, count );
-                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
+                    const int32 added = bag.addItem( produce, count, quality );
+                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag, quality %#)", produce.c_str(), count, added, quality );
                     getSoundQueue().queueEvent( _harvestSound );
                 }
                 break;

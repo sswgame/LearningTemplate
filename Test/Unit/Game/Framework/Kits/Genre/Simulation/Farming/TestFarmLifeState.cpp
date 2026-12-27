@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -23,6 +24,7 @@ namespace
             <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
             <Item id="stone" maxStack="99"/><Item id="gem" maxStack="99"/><Item id="jam" maxStack="99"/><Item id="hay" maxStack="99"/>
             <Item id="egg" maxStack="99" tags="Test.Produce.Egg"/><Item id="large_egg" maxStack="99" tags="Test.Produce.Egg" quality="1"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
+            <Item id="plum_sapling" maxStack="9"/><Item id="plum" maxStack="99"/><Item id="plank" maxStack="99"/><Item id="ribbon" maxStack="9"/>
         </ItemCatalog>)";
 
         static constexpr const utf8* kLifeXML = R"(<FarmLifeCatalog>
@@ -36,6 +38,10 @@ namespace
             <Stock item="hay" price="20"/>
             <Food item="jam" stamina="25"/>
             <Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="3" spouseWaterCount="2"/>
+            <OrchardTree id="plum" seed="plum_sapling" produce="plum" season="Spring" growthDays="3" maxProduce="2" qualityDays="2" maxQuality="2"/>
+            <Letter id="thanks" flag="farmTestLetter" item="plank" count="3"/>
+            <Letter id="keepsake" flag="farmTestFair" item="plum" quality="2"/>
+            <Fair id="fair" season="Spring" dayOfSeason="13" fromHour="9" toHour="14" minQuality="1" flag="farmTestFair" reward="ribbon"/>
         </FarmLifeCatalog>)";
 
         static constexpr const utf8* kReputationXML = R"(<ReputationCatalog>
@@ -58,7 +64,7 @@ namespace
         FarmLifeStateTestInternal()
             : _bLoaded{ SW_FALSE }
         {
-            (void)test::declareTestFlag( "farmTestBridge" );
+            test::declareTestFlags( { "farmTestBridge", "farmTestLetter", "farmTestFair" } );
             (void)test::declareTestTag( "Test.Produce.Egg" );
             const bool bLoaded = _items.loadFromDetachedText( kItemXML, "FarmLifeTest" ) && _life.loadFromDetachedText( kLifeXML, "FarmLifeTest" ) &&
                        _reputation.loadFromDetachedText( kReputationXML, "FarmLifeTest" ) && _recipes.loadFromDetachedText( kRecipeXML, "FarmLifeTest" );
@@ -342,6 +348,112 @@ SW_TEST_CASE( FarmLifeTest, DatingMarriageAndChild )
     SW_EXPECT_EQUAL( state._childCount, 0 );
     state.advanceFamily( family, reputation, 5 );
     SW_EXPECT_EQUAL( state._childCount, 1 );
+}
+
+/** @brief [FarmLifeTest] 과수는 묘목을 심고 다 자란 뒤 제철에만 하루 하나씩 한도까지 열린다. 열매 품질은 다 자란 뒤의 나이로 오르고, 담을 자리가 없으면 열매가 남는다 */
+SW_TEST_CASE( FarmLifeTest, OrchardTreeYieldsInSeasonAndAgesIntoQuality )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    Inventory           bag( data._items, 12 );
+    const hashed_string spot( "orchard" );
+    const hashed_string seed( "plum_sapling" );
+    const hashed_string spring( "Spring" );
+
+    SW_EXPECT_FALSE( state.plantTree( data._life, spot, bag ) ); // 묘목이 없다
+    (void)bag.addItem( seed, 2 );
+    SW_REQUIRE_TRUE( state.plantTree( data._life, spot, bag ) );
+    SW_EXPECT_FALSE( state.plantTree( data._life, spot, bag ) ); // 자리에 나무가 있다
+    SW_EXPECT_EQUAL( bag.getItemCount( seed ), 1 );
+
+    state.advanceTrees( data._life, spring, 2 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 0 ); // 덜 자랐다
+    state.advanceTrees( data._life, hashed_string( "Winter" ), 1 ); // 다 자랐지만 제철이 아니다
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 0 );
+    state.advanceTrees( data._life, spring, 1 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 0 ); // 갓 다 자란 나무의 열매는 보통이다
+
+    state.advanceTrees( data._life, spring, 5 ); // 닷새가 지나도 두 개까지만 달린다
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 2 );
+    Inventory full( data._items, 1 );
+    (void)full.addItem( hashed_string( "plank" ), 1 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, full ), 0 );
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 2 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 2 );
+    SW_EXPECT_EQUAL( bag.getSlot( 2 )._quality, 2 ); // 다 자란 뒤 엿새 — 이틀마다 한 단계, 상한 2. 보통 열매와 다른 칸이다
+    SW_EXPECT_EQUAL( bag.getSlot( 2 )._count, 2 );
+
+    // 한 번에 사흘을 넘긴 새 나무는 다 자란 날 하루치만 열린다
+    const hashed_string second( "orchard_second" );
+    SW_REQUIRE_TRUE( state.plantTree( data._life, second, bag ) );
+    state.advanceTrees( data._life, spring, 3 );
+    SW_EXPECT_EQUAL( state.findTree( second )->_produceCount, 1 );
+}
+
+/** @brief [FarmLifeTest] 편지는 깃발이 서야 오고, 적은 순서로 한 통씩 읽으며 동봉한 것을 그 품질로 받는다. 담을 자리가 없으면 편지가 남고, 읽은 편지는 다시 오지 않는다 */
+SW_TEST_CASE( FarmLifeTest, LettersArriveByFlagAndAreReadOnce )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState state;
+    GameFlags     flags;
+    Inventory     bag( data._items, 12 );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 0 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, bag ).has_value() );
+
+    flags.setFlag( test::declareTestFlag( "farmTestLetter" ) );
+    flags.setFlag( test::declareTestFlag( "farmTestFair" ) );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 2 );
+    Inventory full( data._items, 1 );
+    (void)full.addItem( hashed_string( "herb" ), 1 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, full ).has_value() );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 2 );
+
+    const optional<hashed_string> first = state.readLetter( data._life, flags, bag );
+    SW_REQUIRE_TRUE( first.has_value() );
+    SW_EXPECT_TRUE( *first == hashed_string( "thanks" ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "plank" ) ), 3 );
+    const optional<hashed_string> second = state.readLetter( data._life, flags, bag );
+    SW_REQUIRE_TRUE( second.has_value() );
+    SW_EXPECT_TRUE( *second == hashed_string( "keepsake" ) );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 2 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, bag ).has_value() );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 0 );
+}
+
+/** @brief [FarmLifeTest] 품평회는 그 계절 그 날 그 시간에만 받고, 낸 조각의 품질이 모자라면 돌려준다. 붙으면 출품작이 나가고 상품이 들어온다 */
+SW_TEST_CASE( FarmLifeTest, FairJudgesTheBestStackOfTheEntry )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    const FarmFairDef* pFair = data._life.findFair( hashed_string( "fair" ) );
+    SW_REQUIRE_TRUE( pFair != nullptr );
+    Inventory           bag( data._items, 12 );
+    const hashed_string produce( "plum" );
+    const hashed_string ribbon( "ribbon" );
+    const hashed_string spring( "Spring" );
+    (void)bag.addItem( produce, 1, 1 );
+    (void)bag.addItem( produce, 1 ); // 보통 조각이 뒤쪽 칸에 있어도 품질 1 조각을 낸다
+
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 12, 10 ) == FarmFairResult::Closed );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 14 ) == FarmFairResult::Closed );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, hashed_string( "Summer" ), 13, 10 ) == FarmFairResult::Closed );
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 2 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, ribbon, bag, spring, 13, 10 ) == FarmFairResult::Refused ); // 가방에 없다
+
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 10 ) == FarmFairResult::Won );
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( ribbon ), 1 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 10 ) == FarmFairResult::Refused ); // 남은 것은 보통이다
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 1 );
+
+    // 상품을 담을 자리가 없으면 출품작이 남는다
+    Inventory full( data._items, 1 );
+    (void)full.addItem( produce, 2, 1 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, full, spring, 13, 10 ) == FarmFairResult::Refused );
+    SW_EXPECT_EQUAL( full.getItemCount( produce ), 2 );
 }
 
 SW_TEST_FILE_END()
