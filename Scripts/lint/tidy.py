@@ -14,7 +14,9 @@ clang-tidy 를 병렬로 돌리고 진단을 검사 이름별로 모아 센다. 
 워크트리에서 돌리면 DB 의 본 트리 경로(build · Tools 밖)를 이 트리로 바꾼 사본을 임시 폴더에 두고 그것을 쓴다(헤더도 이 트리 것을 본다).
 PCH 사용 플래그(/Yu · /Fp)는 뺀다 — clang-tidy 가 남이 짓는 중인 .pch 를 읽지 않게. 강제 포함(/FI)은 둔다(TU 가 그 헤더에 기댄다).
 tidy 전용 PCH(임시 폴더에 clang-cl /Yc)는 2026-12-02 재 보고 넣지 않았다. 헤더 파싱이 TU 당 CPU 1~3 초로 전체(17~68 초)의 2~4% 라 잡음 안이었다.
-TU 시간의 대부분은 검사 자체이고, 큰 TU 는 clang-analyzer 가 60~70% 다.
+TU 시간의 대부분은 검사 자체이고 clang-analyzer 가 59% 다(2026-12-27 무작위 16 TU: CPU 196 초 가운데 analyzer 를 빼면 81 초, 파싱 29 초).
+`--changed` 의 TU 가 `_tidyAnalyzerUnitLimit`(Verify.json)를 넘으면 analyzer 를 빼고 돈다 — 밀린 묶음이 전체 트리가 되면 몇 시간이 걸린다. 빠진 몫은 인자 없는 전체 실행이 본다
+(상용 엔진도 정적 분석기는 일상 빌드와 따로 돈다 — UE `-StaticAnalyzer`).
 
 헤더 하나가 바뀌면 그 헤더를 포함하는 TU 를 모두 돌지 않고 하나만 돈다(같은 폴더 · 같은 이름 .cpp, 없으면 가장 가까운 포함 TU — `select_entries`).
 바뀐 줄만 보는 진단 필터(clang-tidy-diff 의 -line-filter)는 두지 않는다 — 분석은 TU 전체를 그대로 해 시간이 줄지 않고, 판정은 진단이 아니라 실패한 TU 수다.
@@ -47,7 +49,8 @@ from common.run_process import ExitCode, map_in_threads, run_process
 from common.project_constants import DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET
 from common.file_store import ResultCache, file_sha256, to_cache_key
 from common.tool_download import load_search_paths
-from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
+from common.config_file import require_table, require_value
+from common.verify_config import OUT_OF_MEMORY_PATTERN, VERIFY_CONFIG_PATH, MemoryAdmission
 from environment_setup.llvm import clang_tidy_file_name
 
 #: 묶음 검증이 늘 짓는 구성. DB 의 유니티 묶음 항목은 `split_unity_entry` 가 원본 TU 로 펼친다.
@@ -174,6 +177,11 @@ def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, cache
     return None if material is None else hashlib.sha256(f"{base_digest}\n{material}".encode()).hexdigest()
 
 
+def select_check_args(unit_count: int, changed_only: bool, unit_limit: int) -> list[str]:
+    """이 실행에 덧붙일 검사 인자. `.clang-tidy` 의 목록 뒤에 붙는다(clang-tidy `--checks`)."""
+    return ["--checks=-clang-analyzer-*"] if changed_only and unit_count > unit_limit else []
+
+
 def _run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: list[str]) -> tuple[str, int, str]:
     result = run_process([clang_tidy, "-p", database_dir, "--quiet", *list_extra, file_path])
     return file_path, result.return_code, result.stdout + result.stderr
@@ -216,9 +224,14 @@ class TidyCommand(Command):
         use_cache = not list_extra
 
         lower_priority(idle=True)
+        config_path = tree_root / VERIFY_CONFIG_PATH
+        unit_limit = require_value(require_table(config_path), "_tidyAnalyzerUnitLimit", int, config_path)
+        list_check = select_check_args(len(list_entry), args.changed is not None, unit_limit)
+        if list_check:
+            print(f"[tidy] TU {len(list_entry)} > {unit_limit}: clang-analyzer 를 빼고 돈다 — 전체 검사는 `py -3 -m Scripts tidy`", flush=True)
         started = time.monotonic()
         cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
-        base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
+        base_digest = _make_base_digest(clang_tidy, compiler, tree_root, main_root, [*list_check, *list_extra]) if use_cache else ""
         closure = IncludeClosure()
         list_result: list[tuple[str, int, str]] = []
         list_run: list[tuple[dict, str | None]] = []
@@ -234,7 +247,7 @@ class TidyCommand(Command):
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
             print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
-            list_done = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], list_extra), list_run, admission.cpu_limit)
+            list_done = map_in_threads(lambda run: admission.run(_run_one, clang_tidy, Path(database_dir), run[0]["file"], [*list_check, *list_extra]), list_run, admission.cpu_limit)
             for index, ((_, key), result) in enumerate(zip(list_run, list_done), 1):
                 if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
                     cache.write(key, result[2])
