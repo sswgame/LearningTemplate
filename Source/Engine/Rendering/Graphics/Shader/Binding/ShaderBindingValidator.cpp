@@ -476,7 +476,8 @@ namespace sw
 
             /**
              * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kEngineConstants` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
-             * @details 바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
+             * @details 표와 binding.hlsli 의 버퍼 몸통은 한 목록(engine_constants.hlsli)에서 나온다. 여기서 걸리는 것은 몸통에 손으로 적은 필드와 제 버퍼를 따로 선언한 셰이더다.
+             *          바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
              *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
              *          (또는 패스마다) 올라가 C++ 가 쓰는 때와 어긋난다. 풀스크린 패스가 덧붙인 칸(PassCB 만)은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
              *          패스 정의가 이름으로 채우므로 둘째 검사에서 뺀다. D3D 리플렉션은 쓰지 않는 필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은
@@ -500,7 +501,7 @@ namespace sw
                         { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;
-                        reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
+                        reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (버퍼 몸통은 engine_constants.hlsli 의 그 버퍼 목록으로만 편다 — binding.hlsli 1 절)", buffer._name,
                                       shaderslot::kEngineConstants[constant]._pName );
                     }
 
@@ -515,7 +516,7 @@ namespace sw
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
                         reportFormat( buffer._name,
-                                      "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstants 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
+                                      "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (engine_constants.hlsli 의 이 버퍼 목록에 한 줄로 더하거나, "
                                       "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
                                       buffer._name, variable._name );
                     }
