@@ -38,6 +38,7 @@ namespace sw
                    "RHIStaticCapabilities::kD3D* 나 constant::texture 가 D3D11 SDK 한도와 다르다" );
     // 큐브 한도는 2D 한도와 SDK 값이 같아 한 식에 이으면 같은 비교 둘이 된다.
     static_assert( constant::texture::kMaxDimension2D == D3D11_REQ_TEXTURECUBE_DIMENSION, "constant::texture::kMaxDimension2D 가 D3D11 큐브 텍스처 한도와 다르다" );
+    static_assert( constant::texture::kMaxDimension3D == D3D11_REQ_TEXTURE3D_U_V_OR_W_DIMENSION, "constant::texture::kMaxDimension3D 가 D3D11 3D 텍스처 한도와 다르다" );
 
     namespace
     {
