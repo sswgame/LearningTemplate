@@ -26,8 +26,8 @@ namespace sw
 
     SRPGCursorComponent::SRPGCursorComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SRPGCursorComponent::updateCursor, &SRPGCursorComponent::submitInput>() )
-        , _cubeViews{}
-        , _unitViews{}
+        , _cubeViews{ *this }
+        , _unitViews{ *this }
         , _cursor{}
         , _listThreat{}
         , _cursorEdgeX{}
@@ -48,12 +48,6 @@ namespace sw
         _screen        = SRPGBattleHUDScreen::None;
         _cursorEdgeX.reset();
         _cursorEdgeY.reset();
-    }
-
-    void SRPGCursorComponent::destroyViews( GameObjectManager& manager )
-    {
-        _cubeViews.destroyAll( manager );
-        _unitViews.destroyAll( manager );
     }
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
@@ -82,7 +76,7 @@ namespace sw
             _bCursorPlaced = SW_TRUE;
         }
         dispatchInput( manager, director );
-        drawFrame( std::tie( _cubeViews, _unitViews ), manager, &SRPGCursorComponent::showField, director, manager );
+        drawFrame( manager, &SRPGCursorComponent::showField, director, manager );
         _developBranchCount = ensureHUDViewModel<SRPGBattleHUDViewModel>().show( director, _cursor, _screen );
     }
 
@@ -93,9 +87,7 @@ namespace sw
             (void)director.toggleAutoBattle();
         if ( input.wasActionTriggered( _skipAction ) )
             (void)director.skipAIPhase();
-        const bool bSpeedActions = _pauseAction.empty() == false && _fasterAction.empty() == false && _slowerAction.empty() == false;
-        if ( bSpeedActions )
-            input.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
+        input.submitSpeedActions( director, _speedActions ); // 비운 이름은 누르지 않음으로 답한다
         // 화면(계통도 · 뽑기)은 보기만 하므로 언제든 넘긴다.
         if ( input.wasActionTriggered( _screenAction ) )
             _screen = static_cast<SRPGBattleHUDScreen>( ( static_cast<uint8>( _screen ) + 1 ) % static_cast<uint8>( SRPGBattleHUDScreen::Count ) );

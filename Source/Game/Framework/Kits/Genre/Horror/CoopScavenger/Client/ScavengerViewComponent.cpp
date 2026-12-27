@@ -19,8 +19,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Client/View/VoiceCapture.h"
-#include "Game/Framework/Client/View/VoicePlayback.h"
+#include "Game/Framework/Client/View/SeatVoiceChat.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Client/ScavengerHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Component/ScavengerNetSessionComponent.h"
@@ -160,30 +159,25 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Scavenger.ViewCrew", Tooltip = "Index of the crew member on screen" )
         int32 _viewCrew{ 0 }; ///< 이번 프레임에 화면이 보이는 승무원
         PROPERTY( Transient )
-        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
-        PROPERTY( Transient )
-        VoicePlayback _voicePlayback;
+        SeatVoiceChat _voice;
     };
 
     ScavengerViewComponent::ScavengerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ScavengerViewComponent::updateAvatar, &ScavengerViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _markers{}
+        , _markers{ *this }
         , _terminalIndex{ 0 }
         , _terminalEdge{}
         , _turnEdge{}
         , _selectedCrew{ 0 }
-        , _voiceCapture{}
-        , _voicePlayback{}
+        , _voice{}
     {
     }
 
     ScavengerViewComponent::~ScavengerViewComponent() = default;
 
-    void ScavengerViewComponent::destroyViews( GameObjectManager& manager )
+    void ScavengerViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        _markers.destroyAll( manager );
-        _voiceCapture.close();
-        _voicePlayback.release();
+        _voice.close();
     }
 
     void ScavengerViewComponent::updateAvatar( GameObjectManager& manager, ScavengerGameModeComponent& director )
@@ -192,7 +186,7 @@ namespace sw
         updateVoice( director );
         _viewCrew = director.getExpedition().findViewCrew( director.getLocalCrew(), _selectedCrew );
         updateCamera( manager, director );
-        drawFrame( std::tie( _markers ), manager, &ScavengerViewComponent::drawGame, manager, director );
+        drawFrame( manager, &ScavengerViewComponent::drawGame, manager, director );
         fillHUD( ensureHUDViewModel<ScavengerHUDViewModel>(), director );
     }
 
@@ -201,17 +195,7 @@ namespace sw
         ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
         if ( pSession == nullptr )
             return;
-        for ( const SeatVoiceBlock& block : pSession->takeHeard() )
-        {
-            _voicePlayback.push( block );
-        }
-        _voicePlayback.update();
-        vector<vector<uint8>> listPacket;
-        _voiceCapture.update( getOwner().getManager(), director.isAcceptingInput(), listPacket );
-        for ( const vector<uint8>& packet : listPacket )
-        {
-            pSession->submitVoice( packet );
-        }
+        (void)_voice.update( getOwner().getManager(), pSession, director.isAcceptingInput() );
     }
 
     const ScavengerMoonDef* ScavengerViewComponent::findTerminalMoon( const ScavengerGameModeComponent& director, uint32 stockCount, uint32 terminalIndex )

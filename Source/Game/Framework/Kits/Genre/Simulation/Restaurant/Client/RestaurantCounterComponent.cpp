@@ -56,10 +56,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateCounter( GameObjectManager& manager, RestaurantGameModeComponent& director );
@@ -123,8 +119,8 @@ namespace sw
 
     RestaurantCounterComponent::RestaurantCounterComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
-        , _bodies{}
-        , _markers{}
+        , _bodies{ *this }
+        , _markers{ *this }
         , _row{ 0 }
         , _rowEdge{}
     {
@@ -139,17 +135,11 @@ namespace sw
         _rowEdge.reset();
     }
 
-    void RestaurantCounterComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
-
     void RestaurantCounterComponent::updateCounter( GameObjectManager& manager, RestaurantGameModeComponent& director )
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( std::tie( _bodies, _markers ), manager, &RestaurantCounterComponent::draw, director, manager );
+        drawFrame( manager, &RestaurantCounterComponent::draw, director, manager );
     }
 
     void RestaurantCounterComponent::submitInput( const GameModeInput& input, RestaurantGameModeComponent& director )

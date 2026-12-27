@@ -15,6 +15,7 @@
 
 namespace sw
 {
+    class GameModeViewComponent;
     class GameObjectManager;
     class PrefabAsset;
     struct AbsolutePosition;
@@ -23,6 +24,10 @@ namespace sw
     class SW_GAME_API PrefabViewPoolSet
     {
     public:
+        PrefabViewPoolSet() = default;
+        /** @brief 뷰 @p view 의 묶음으로 만듭니다(`PrefabViewPool` 의 같은 생성자 — 베이스가 지우고 비우고 끈다). 안의 프리팹별 묶음은 등록하지 않는다. */
+        explicit PrefabViewPoolSet( GameModeViewComponent& view );
+
         /** @brief 이번 프레임에 보일 것을 처음부터 적습니다(모든 묶음). */
         void begin();
         /** @brief 하나를 @p prefab 의 묶음에 적습니다(`PrefabViewPool::show`). 그 프리팹의 묶음이 아직 없으면 만듭니다. */

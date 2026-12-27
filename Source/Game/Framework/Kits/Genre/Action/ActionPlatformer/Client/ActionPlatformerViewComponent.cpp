@@ -61,10 +61,6 @@ namespace sw
         explicit ActionPlatformerViewComponent( GameObject& owner );
         ~ActionPlatformerViewComponent() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 스테이지를 그립니다. */
         void updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director );
@@ -174,9 +170,9 @@ namespace sw
 
     ActionPlatformerViewComponent::ActionPlatformerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionPlatformerViewComponent::updateAvatar, &ActionPlatformerViewComponent::submitInput>() )
-        , _cubeViews{}
-        , _secretViews{}
-        , _bodyViews{}
+        , _cubeViews{ *this }
+        , _secretViews{ *this }
+        , _bodyViews{ *this }
         , _tileRevision{}
         , _listTileRun{}
     {
@@ -184,17 +180,10 @@ namespace sw
 
     ActionPlatformerViewComponent::~ActionPlatformerViewComponent() = default;
 
-    void ActionPlatformerViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _cubeViews.destroyAll( manager );
-        _secretViews.destroyAll( manager );
-        _bodyViews.destroyAll( manager );
-    }
-
     void ActionPlatformerViewComponent::updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _cubeViews, _secretViews, _bodyViews ), manager, &ActionPlatformerViewComponent::showStage, director, manager );
+        drawFrame( manager, &ActionPlatformerViewComponent::showStage, director, manager );
         if ( director.isRogue() ) // HUD 뷰모델은 갈림길 판에서만 만든다
             ensureHUDViewModel<ActionPlatformerHUDViewModel>().show( director );
     }

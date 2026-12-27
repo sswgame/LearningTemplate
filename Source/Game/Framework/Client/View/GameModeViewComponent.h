@@ -71,13 +71,13 @@ namespace sw
          * @tparam TDirector `bool submitTimeInput( GameSpeedCommand )` 를 가진 디렉터
          */
         template <class TDirector>
-        void submitSpeedActions( TDirector& director, const hashed_string& pauseAction, const hashed_string& fasterAction, const hashed_string& slowerAction ) const
+        void submitSpeedActions( TDirector& director, const GameSpeedActions& actions ) const
         {
-            if ( wasActionTriggered( pauseAction ) )
+            if ( wasActionTriggered( actions._pause ) )
                 (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
-            if ( wasActionTriggered( fasterAction ) )
+            if ( wasActionTriggered( actions._faster ) )
                 (void)director.submitTimeInput( GameSpeedCommand::Faster );
-            if ( wasActionTriggered( slowerAction ) )
+            if ( wasActionTriggered( actions._slower ) )
                 (void)director.submitTimeInput( GameSpeedCommand::Slower );
         }
 
@@ -210,6 +210,30 @@ namespace sw
     };
 
     /**
+     * @struct GameModeViewBatch
+     * @brief 뷰에 스스로 등록한 모습 묶음(`PrefabViewPool` · `PrefabViewPoolSet`) 하나입니다. 베이스가 형식을 모른 채 비우기 · 끄기 · 지우기를 부른다.
+     */
+    struct GameModeViewBatch
+    {
+        void* _pBatch;
+        void ( *_pBegin )( void* );
+        void ( *_pEnd )( void*, GameObjectManager& );
+        void ( *_pDestroy )( void*, GameObjectManager& );
+
+        /** @brief `begin()` · `end( manager )` · `destroyAll( manager )` 를 가진 묶음 @p batch 의 줄입니다. 묶음은 뷰의 멤버라 뷰보다 먼저 사라지지 않는다. */
+        template <typename TBatch>
+        static GameModeViewBatch of( TBatch& batch )
+        {
+            return GameModeViewBatch{ &batch, []( void* pBatch )
+            { static_cast<TBatch*>( pBatch )->begin(); },
+                                      []( void* pBatch, GameObjectManager& manager )
+            { static_cast<TBatch*>( pBatch )->end( manager ); },
+                                      []( void* pBatch, GameObjectManager& manager )
+            { static_cast<TBatch*>( pBatch )->destroyAll( manager ); } };
+        }
+    };
+
+    /**
      * @class GameModeViewComponent
      * @brief 디렉터 하나를 보이는 클라이언트 컴포넌트의 공통 몫입니다 — 디렉터 찾기 · 열린 판에서만 갱신 · 틱 뒤 게임 스레드 · 입력 거르기를 맡습니다.
      * @details 디렉터는 같은 오브젝트에 먼저 붙인다. 등록에서 찾아 핸들로 들고, 없으면 플레이가 시작될 때 오류 하나를 남긴다(편집 중에는 컴포넌트를 하나씩 더하는 동안 비어 있다).
@@ -239,13 +263,18 @@ namespace sw
          * @details 공개 읽기다. 감시 값 · HUD 섹션은 개발 기능 DLL 에 있어 파생 멤버가 될 수 없다(언리얼 GameplayDebugger 카테고리도 액터의 공개 읽기만 쓴다).
          */
         const GameModeComponent* findGameMode( const GameObjectManager& manager ) const;
+        /**
+         * @brief 모습 묶음을 이 뷰에 등록합니다. 뷰를 받는 묶음 생성자(`PrefabViewPool{ *this }`)가 부르므로 파생은 부르지 않는다.
+         * @details 등록한 묶음은 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다 — 묶음 하나를 더할 때 멤버 선언 밖에 적을 곳이 없다.
+         */
+        void registerViewBatch( const GameModeViewBatch& batch ) { _listViewBatch.push_back( batch ); }
 
     protected:
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
 
         /**
-         * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
-         * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다. HUD 뷰모델은 베이스가 지운다(`onEndPlay`).
+         * @brief 플레이가 끝날 때 이 뷰가 세운 것(표지 · 음악 · 손으로 세운 오브젝트)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
+         * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다. 등록한 모습 묶음(`registerViewBatch`)과 HUD 뷰모델은 베이스가 지운다(`onEndPlay`).
          */
         virtual void destroyViews( GameObjectManager& /*manager*/ ) {}
 
@@ -293,6 +322,14 @@ namespace sw
             std::apply( [&manager]( TBatch&... batch )
             { ( batch.end( manager ), ... ); }, batches );
         }
+        /** @brief 등록한 묶음 모두(`registerViewBatch`)로 하는 `drawFrame` 입니다. 뷰의 묶음을 프레임마다 모두 다시 적는 뷰는 묶음 목록을 적지 않는다. */
+        template <typename TView, typename... TParams, typename... TArgs>
+        void drawFrame( GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
+        {
+            beginViewBatches();
+            ( static_cast<TView&>( *this ).*draw )( std::forward<TArgs>( args )... );
+            endViewBatches( manager );
+        }
         /**
          * @brief 씬에 둔 몸 @p body 의 메시를 켜고 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다.
          * @return 둔 메시(회전 같은 덧칸을 호출자가 더한다). 몸이 없거나 메시가 없으면 nullptr 입니다.
@@ -310,6 +347,10 @@ namespace sw
 
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
+        /** @brief 등록한 묶음을 모두 비웁니다(`drawFrame` 의 앞). */
+        void beginViewBatches();
+        /** @brief 등록한 묶음마다 이번 프레임에 적지 않은 인스턴스를 끕니다(`drawFrame` 의 뒤). */
+        void endViewBatches( GameObjectManager& manager );
         /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(오브젝트 이름 + 뷰 형식 + 사용자. 트랙 종류는 `ControlIntentTrackKind::GameModeInput` 이 가르므로 이름에 표지를 붙이지 않는다). 재생은 이 이름으로 답을 찾는다. */
         hashed_string makeInputTrackName( uint32 localUser ) const;
 
@@ -318,6 +359,8 @@ namespace sw
         GameModeViewBinding _binding;
         PROPERTY( Transient )
         TComponentHandle<GameModeComponent> _gameMode;
+        PROPERTY( Transient )
+        vector<GameModeViewBatch> _listViewBatch; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
         PROPERTY( Transient )
         unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
         PROPERTY( Transient )

@@ -73,7 +73,7 @@ namespace sw
         void submitInput( const GameModeInput& inputMap, CityBuilderGameModeComponent& director );
         void updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
         /** @brief 포인터 아래 칸을 고릅니다. 카메라 리그가 없거나 땅 밖이면 커서가 없다. */
-        void updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
+        void updateCursor( GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap );
         /** @brief 커서 칸에 고른 것을 짓습니다. */
         void placeSelected( CityBuilderGameModeComponent& director );
         /** @brief 고른 건물입니다. 도로 · 구역 도구면 nullptr 입니다. */
@@ -97,12 +97,8 @@ namespace sw
         hashed_string _roadToolAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Toggle Auto Plan" )
         hashed_string _autoPlanAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Pause" )
-        hashed_string _pauseAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
-        hashed_string _fasterAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Slower" )
-        hashed_string _slowerAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Speed Actions", Tooltip = "Pause, faster and slower" )
+        GameSpeedActions _speedActions{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the city status" )
         hashed_string _statusAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "Opens the next neighbour trade deal, or closes all" )

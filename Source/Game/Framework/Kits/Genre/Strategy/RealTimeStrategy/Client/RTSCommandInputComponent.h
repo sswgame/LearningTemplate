@@ -159,8 +159,7 @@ namespace sw
         /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandKind::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
         /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryGetCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
-        [[nodiscard]] bool       tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
-        CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
+        [[nodiscard]] bool tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )
@@ -206,12 +205,8 @@ namespace sw
         hashed_string _replayAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
         hashed_string _jumpToSelectionAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
-        hashed_string _fasterAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Slower" )
-        hashed_string _slowerAction{};
-        PROPERTY( Category = "Input Actions", DisplayName = "Pause" )
-        hashed_string _pauseAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Speed Actions", Tooltip = "Pause, faster and slower" )
+        GameSpeedActions _speedActions{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the match status" )
         hashed_string _statusAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Player Pan", Tooltip = "Camera pan while a human plays (letter keys are commands)" )

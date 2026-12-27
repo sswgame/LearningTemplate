@@ -13,8 +13,7 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
-#include "Game/Framework/Client/View/VoiceCapture.h"
-#include "Game/Framework/Client/View/VoicePlayback.h"
+#include "Game/Framework/Client/View/SeatVoiceChat.h"
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -97,18 +96,15 @@ namespace sw
         PROPERTY( Transient )
         AxisStepEdge _pickEdge;
         PROPERTY( Transient )
-        VoiceCapture _voiceCapture; ///< 마이크 — 다시 켜면 새로 연다
-        PROPERTY( Transient )
-        VoicePlayback _voicePlayback;
+        SeatVoiceChat _voice;
     };
 
     HiddenRoleViewComponent::HiddenRoleViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&HiddenRoleViewComponent::updateView, &HiddenRoleViewComponent::submitInput>() )
-        , _playerViews{}
-        , _blockViews{}
+        , _playerViews{ *this }
+        , _blockViews{ *this }
         , _pickEdge{}
-        , _voiceCapture{}
-        , _voicePlayback{}
+        , _voice{}
     {
     }
 
@@ -121,12 +117,9 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void HiddenRoleViewComponent::destroyViews( GameObjectManager& manager )
+    void HiddenRoleViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        _playerViews.destroyAll( manager );
-        _blockViews.destroyAll( manager );
-        _voiceCapture.close();
-        _voicePlayback.release();
+        _voice.close();
     }
 
     int32 HiddenRoleViewComponent::findSlotCount( const HiddenRoleGameModeComponent& director )
@@ -154,31 +147,20 @@ namespace sw
             _selectedSlot = 0; // 앞 단계에서 고른 자리를 이어 쓰지 않는다
         }
         _selectedSlot = MathUtil::clamp( _selectedSlot, 0, MathUtil::max( 0, findSlotCount( director ) - 1 ) );
-        drawFrame( std::tie( _playerViews, _blockViews ), manager, &HiddenRoleViewComponent::showRound, manager, director );
+        drawFrame( manager, &HiddenRoleViewComponent::showRound, manager, director );
         updateHUD( director );
     }
 
     void HiddenRoleViewComponent::updateMicrophone( HiddenRoleGameModeComponent& director )
     {
-        const HiddenRolePhase          phase    = director.getRound().getPhase();
-        const bool                     bTalking = phase == HiddenRolePhase::Playing || phase == HiddenRolePhase::Meeting;
-        HiddenRoleNetSessionComponent* pSession = getOwner().getComponent<HiddenRoleNetSessionComponent>();
-        if ( pSession != nullptr )
+        const HiddenRolePhase          phase       = director.getRound().getPhase();
+        const bool                     bTalking    = phase == HiddenRolePhase::Playing || phase == HiddenRolePhase::Meeting;
+        HiddenRoleNetSessionComponent* pSession    = getOwner().getComponent<HiddenRoleNetSessionComponent>();
+        const uint32                   packetCount = _voice.update( getOwner().getManager(), pSession, bTalking );
+        // 혼자 하는 판은 보낼 곳이 없다 — 만든 패킷 수만큼 디렉터에 말했다고 알린다.
+        for ( uint32 packet = 0; pSession == nullptr && packet < packetCount; ++packet )
         {
-            for ( const SeatVoiceBlock& block : pSession->takeHeard() )
-            {
-                _voicePlayback.push( block );
-            }
-        }
-        _voicePlayback.update();
-        vector<vector<uint8>> listPacket;
-        _voiceCapture.update( getOwner().getManager(), bTalking, listPacket );
-        for ( const vector<uint8>& packet : listPacket )
-        {
-            if ( pSession == nullptr )
-                director.speak();
-            else
-                pSession->submitVoice( packet );
+            director.speak();
         }
     }
 

@@ -174,8 +174,8 @@ namespace sw
 
     AdventureViewComponent::AdventureViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&AdventureViewComponent::updateAvatar, &AdventureViewComponent::submitInput>() )
-        , _cubeViews{}
-        , _sphereViews{}
+        , _cubeViews{ *this }
+        , _sphereViews{ *this }
         , _burningRevision{}
         , _listBurningCell{}
         , _listUpdraftCell{}
@@ -191,10 +191,8 @@ namespace sw
         return string( text.view() );
     }
 
-    void AdventureViewComponent::destroyViews( GameObjectManager& manager )
+    void AdventureViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        _cubeViews.destroyAll( manager );
-        _sphereViews.destroyAll( manager );
         _burningRevision.reset();
         _listBurningCell.clear();
         _listUpdraftCell.clear();
@@ -206,7 +204,7 @@ namespace sw
     void AdventureViewComponent::updateAvatar( GameObjectManager& manager, AdventureGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _cubeViews, _sphereViews ), manager, &AdventureViewComponent::showWorld, director, manager );
+        drawFrame( manager, &AdventureViewComponent::showWorld, director, manager );
     }
 
     void AdventureViewComponent::submitInput( const GameModeInput& input, AdventureGameModeComponent& director )

@@ -65,4 +65,27 @@ SW_TEST_CASE( InstancedMeshComponentTest, EntryRadiusIsNotPreScaled )
     SW_EXPECT_EQUAL( pMesh->getBoundingRadius() + pMesh->getLocalBoundsCenter().getLength(), pBatch->getEntry( 0 )._localBoundsRadius );
 }
 
+/**
+ * @brief [InstancedMeshComponentTest] 수를 맞춘 옮기기는 모자란 칸을 크기 0 으로 채우고 넘는 것을 버려 늘 같은 수를 낸다
+ * @details 변이: 채우지 않으면 프레임마다 수가 달라져 `moveInstances` 가 배치를 다시 짓는다.
+ */
+SW_TEST_CASE( InstancedMeshComponentTest, PaddedMoveKeepsTheInstanceCount )
+{
+    GameObjectManager       manager;
+    GameObject*             pObject   = manager.createGameObject( hashed_string( "Batch" ) );
+    InstancedMeshComponent* pInstance = pObject->addComponent<InstancedMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pInstance );
+    InstancedMeshTransform shown;
+    shown._position = float3{ 1.0f, 2.0f, 3.0f };
+    pInstance->setInstances( "Cube", "", hashed_string{}, vector<InstancedMeshTransform>{} ); // 메시가 있어야 배치를 짓는다
+    pInstance->moveInstancesPadded( vector<InstancedMeshTransform>{ shown }, 3 );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, pInstance->getInstances().size() );
+    SW_EXPECT_TRUE( pInstance->getInstances()[0]._scale == float3( 1.0f, 1.0f, 1.0f ) );
+    SW_EXPECT_TRUE( pInstance->getInstances()[1]._scale == float3( 0.0f, 0.0f, 0.0f ) );
+    SW_EXPECT_TRUE( pInstance->getInstances()[2]._scale == float3( 0.0f, 0.0f, 0.0f ) );
+
+    pInstance->moveInstancesPadded( vector<InstancedMeshTransform>{ shown, shown, shown, shown }, 3 );
+    SW_EXPECT_EQUAL( size_t{ 3 }, pInstance->getInstances().size() );
+}
+
 SW_TEST_FILE_END()

@@ -185,6 +185,8 @@ namespace sw
          *          어느 매니저의 뷰 타깃인 것 하나를 고른다 — 둘 이상이면 오류를 남기고 nullptr 이다(등록 순서로 고르지 않는다, `ComponentRegistry::findUnique`).
          */
         static CameraDirectorComponent* findViewDirector( const GameObjectManager& manager, uint32 playerIndex = 0 );
+        /** @brief 씬 칸이 가리키는 카메라 리그 오브젝트 @p rig 의 디렉터입니다. 칸이 비었거나 오브젝트 · 디렉터가 없으면 nullptr 입니다. 뷰가 초점 · 커서 점 · 시점 덮기에 쓴다(뷰마다 찾는 두 줄을 다시 적지 않는다). */
+        static CameraDirectorComponent* findOnObject( GameObjectManager& manager, const GameObjectHandle& rig );
         /** @brief 어느 플레이어의 화면이든 모는 디렉터인지입니다(게임 시점 카메라에 있거나 카메라 매니저의 뷰 타깃). 캡처 카메라의 디렉터는 아니다. */
         [[nodiscard]] bool isViewDirector( const GameObjectManager& manager ) const;
 

@@ -37,10 +37,6 @@ namespace sw
         explicit VelmoraEncounterViewComponent( GameObject& owner );
         ~VelmoraEncounterViewComponent() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 룸을 그립니다. */
         void updateView( GameObjectManager& manager, VelmoraEncounterGameModeComponent& director );
@@ -78,21 +74,16 @@ namespace sw
 
     VelmoraEncounterViewComponent::VelmoraEncounterViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&VelmoraEncounterViewComponent::updateView, &VelmoraEncounterViewComponent::submitInput>() )
-        , _sphereViews{}
+        , _sphereViews{ *this }
     {
     }
 
     VelmoraEncounterViewComponent::~VelmoraEncounterViewComponent() = default;
 
-    void VelmoraEncounterViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _sphereViews.destroyAll( manager );
-    }
-
     void VelmoraEncounterViewComponent::updateView( GameObjectManager& manager, VelmoraEncounterGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _sphereViews ), manager, &VelmoraEncounterViewComponent::showRoom, director, manager );
+        drawFrame( manager, &VelmoraEncounterViewComponent::showRoom, director, manager );
     }
 
     void VelmoraEncounterViewComponent::submitInput( const GameModeInput& input, VelmoraEncounterGameModeComponent& director )

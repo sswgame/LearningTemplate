@@ -157,7 +157,7 @@ namespace sw
             return;
         // 카메라 이동과 확대는 리그(PostPhysics)가 읽는다. 여기서는 속도, 일시정지, 명령을 처리한다. 키는 입력 맵이 정한다.
         // 거절은 디렉터가 알린다.
-        inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
+        inputMap.submitSpeedActions( director, _speedActions );
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
         if ( inputMap.wasActionTriggered( _replayAction ) && director.startReplay() == false )
@@ -182,7 +182,7 @@ namespace sw
         // 사람 쪽은 글자 키가 명령이라 카메라는 방향키만 쓴다. 둘 다 AI 면 맵 전체가 보이게 물러선 프리셋(`_watchCameraPreset`, 씬 데이터)으로 시작하고 WASD 도 카메라를 움직인다.
         // 프리셋 고르기는 카메라 오브젝트의 시작 순서에 기대지 않는다(`startWithPreset` — 시작 전이면 시작 프리셋, 뒤면 컷).
         const bool                     bHuman = director.isLocalPlayerHuman();
-        CameraDirectorComponent* const pRig   = findCameraRig( manager );
+        CameraDirectorComponent* const pRig   = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         if ( pRig != nullptr )
         {
             pRig->setPanAction( bHuman ? _playerPanAction : _spectatorPanAction ); // 플레이할 때 WASD 는 명령 단축키다.
@@ -238,7 +238,7 @@ namespace sw
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
-                                                             &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
+                                                             &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_speedActions._faster, &_speedActions._slower, &_speedActions._pause, &_statusAction,
                                                              &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
                                                              &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
                                                            kOwner ) &&
@@ -367,7 +367,7 @@ namespace sw
         {
             // 선택한 유닛으로 이동한다. 카메라 디렉터는 다음 프레임의 PostPhysics 틱 뒤에 이 초점을 읽는다.
             const RTSUnit* const           pPrimary = world.findUnit( _selection.getPrimary() );
-            CameraDirectorComponent* const pRig     = findCameraRig( manager );
+            CameraDirectorComponent* const pRig     = CameraDirectorComponent::findOnObject( manager, _cameraRig );
             if ( pPrimary != nullptr && pRig != nullptr )
                 pRig->setFocusPoint( manager.getWorldOrigin().toLocal( float3{ pPrimary->_position._x, 0.0f, pPrimary->_position._z } ) );
         }
@@ -555,17 +555,11 @@ namespace sw
     bool RTSCommandInputComponent::tryGetGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
-        const CameraDirectorComponent* const pRig = findCameraRig( manager );
+        const CameraDirectorComponent* const pRig = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         if ( inputMap.tryGetCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
             return false;
         const NavGrid& grid = director.getWorld().getGrid();
         return 0.0f <= outPoint._x && outPoint._x < static_cast<float32>( grid.getWidth() ) && 0.0f <= outPoint._z && outPoint._z < static_cast<float32>( grid.getHeight() );
-    }
-
-    CameraDirectorComponent* RTSCommandInputComponent::findCameraRig( GameObjectManager& manager ) const
-    {
-        GameObject* const pRigObject = manager.resolveGameObject( _cameraRig );
-        return pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
     }
 
     void RTSCommandInputComponent::playStepEvents( const SkirmishGameModeComponent& director ) const

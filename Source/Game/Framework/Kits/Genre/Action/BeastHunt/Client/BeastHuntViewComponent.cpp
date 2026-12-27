@@ -103,9 +103,6 @@ namespace sw
         explicit BeastHuntViewComponent( GameObject& owner );
         ~BeastHuntViewComponent() override;
 
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         void updateView( GameObjectManager& manager, BeastHuntGameModeComponent& director );
         void submitInput( const GameModeInput& input, BeastHuntGameModeComponent& director );
@@ -184,8 +181,8 @@ namespace sw
 
     BeastHuntViewComponent::BeastHuntViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BeastHuntViewComponent::updateView, &BeastHuntViewComponent::submitInput>() )
-        , _fighterViews{}
-        , _blockViews{}
+        , _fighterViews{ *this }
+        , _blockViews{ *this }
         , _boardEdgeX{}
         , _boardEdgeY{}
     {
@@ -193,18 +190,12 @@ namespace sw
 
     BeastHuntViewComponent::~BeastHuntViewComponent() = default;
 
-    void BeastHuntViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _fighterViews.destroyAll( manager );
-        _blockViews.destroyAll( manager );
-    }
-
     void BeastHuntViewComponent::updateView( GameObjectManager& manager, BeastHuntGameModeComponent& director )
     {
         if ( director.hasRun() == false )
             return;
         dispatchInput( manager, director );
-        drawFrame( std::tie( _fighterViews, _blockViews ), manager, &BeastHuntViewComponent::showHunt, manager, director );
+        drawFrame( manager, &BeastHuntViewComponent::showHunt, manager, director );
         updateHUD( director );
     }
 

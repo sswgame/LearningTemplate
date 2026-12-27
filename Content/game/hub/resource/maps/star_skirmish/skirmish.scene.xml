@@ -196,15 +196,13 @@
 							                          _gateAction="Skirmish.Gate"
 							                          _replayAction="Skirmish.Replay"
 							                          _tradeAction="Skirmish.Trade"
-					                          _fasterAction="Faster"
-					                          _slowerAction="Slower"
-					                          _pauseAction="Pause"
 					                          _statusAction="Status"
 					                          _playerPanAction="Skirmish.PlayerPan"
 					                          _spectatorPanAction="Camera.Pan"
 					                          _selectSound="RTSSelect"
 					                          _builtSound="RTSBuilt"
 					                          _blockedSound="RTSBlocked">
+						<_speedActions _pause="Pause" _faster="Faster" _slower="Slower" />
 						<_listTrainAction>
 							<item>Skirmish.Command1</item>
 							<item>Skirmish.Command2</item>

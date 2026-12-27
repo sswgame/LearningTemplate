@@ -102,10 +102,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director );
@@ -215,8 +211,8 @@ namespace sw
 
     JRPGViewComponent::JRPGViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&JRPGViewComponent::updateAvatar, &JRPGViewComponent::submitInput>() )
-        , _bodies{}
-        , _markers{}
+        , _bodies{ *this }
+        , _markers{ *this }
         , _target{ 0 }
         , _boost{ 0 }
         , _targetEdge{}
@@ -238,17 +234,11 @@ namespace sw
         _partyYaw    = kPartyBattleYaw; // 걷기 전에는 길이 난 쪽(+X)을 본다
     }
 
-    void JRPGViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
-
     void JRPGViewComponent::updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director )
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( std::tie( _bodies, _markers ), manager, &JRPGViewComponent::draw, director, manager );
+        drawFrame( manager, &JRPGViewComponent::draw, director, manager );
     }
 
     void JRPGViewComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )

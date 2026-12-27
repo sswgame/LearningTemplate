@@ -116,6 +116,14 @@ namespace sw
         rebuildBatch();
     }
 
+    void InstancedMeshComponent::moveInstancesPadded( vector<InstancedMeshTransform> listInstance, size_t capacity )
+    {
+        InstancedMeshTransform hidden;
+        hidden._scale = float3{ 0.0f, 0.0f, 0.0f };
+        listInstance.resize( capacity, hidden );
+        moveInstances( std::move( listInstance ) );
+    }
+
     void InstancedMeshComponent::moveInstances( vector<InstancedMeshTransform> listInstance )
     {
         const bool bSameCount = listInstance.size() == _listInstance.size();

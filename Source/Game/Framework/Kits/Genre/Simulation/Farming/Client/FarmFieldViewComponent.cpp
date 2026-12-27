@@ -474,8 +474,7 @@ namespace sw
     void FarmFieldViewComponent::updateCameraFocus( GameObjectManager& manager, const FarmGameModeComponent& director ) const
     {
         // 비스듬히 내려다보는 직교 시점으로, 밭 중심과 농부 사이를 본다. 카메라 디렉터는 PostPhysics 틱 뒤에 이 초점을 읽고, 카메라 오브젝트에는 다른 쓰기가 없다.
-        GameObject* const              pRigObject = manager.resolveGameObject( _cameraRig );
-        CameraDirectorComponent* const pRig       = pRigObject != nullptr ? pRigObject->getComponent<CameraDirectorComponent>() : nullptr;
+        CameraDirectorComponent* const pRig = CameraDirectorComponent::findOnObject( manager, _cameraRig );
         if ( pRig == nullptr )
             return;
         const FarmField& field = director.getField();

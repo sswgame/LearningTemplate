@@ -62,10 +62,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, MonsterCollectorGameModeComponent& director );
@@ -151,9 +147,9 @@ namespace sw
 
     MonsterCollectorViewComponent::MonsterCollectorViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterCollectorViewComponent::updateAvatar, &MonsterCollectorViewComponent::submitInput>() )
-        , _bodies{}
-        , _monsters{}
-        , _markers{}
+        , _bodies{ *this }
+        , _monsters{ *this }
+        , _markers{ *this }
         , _moveSlot{ 0 }
         , _shownBranchCount{ 0 }
         , _moveSlotEdge{}
@@ -172,18 +168,11 @@ namespace sw
         _moveSlotEdge.reset();
     }
 
-    void MonsterCollectorViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _monsters.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
-
     void MonsterCollectorViewComponent::updateAvatar( GameObjectManager& manager, MonsterCollectorGameModeComponent& director )
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterCollectorViewComponent::draw, director, manager );
+        drawFrame( manager, &MonsterCollectorViewComponent::draw, director, manager );
     }
 
     void MonsterCollectorViewComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )

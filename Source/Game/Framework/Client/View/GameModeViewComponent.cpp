@@ -38,6 +38,7 @@ namespace sw
         : Component{ owner }
         , _binding{ binding }
         , _gameMode{}
+        , _listViewBatch{}
         , _hudViewModel{}
         , _shownViewRevision{ 0 }
         , _bTimeRunning{ SW_FALSE }
@@ -58,10 +59,32 @@ namespace sw
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
+        {
             destroyViews( *pManager );
+            for ( const GameModeViewBatch& batch : _listViewBatch )
+            {
+                batch._pDestroy( batch._pBatch, *pManager );
+            }
+        }
         _hudViewModel.reset();    // 지워지는 뷰모델은 HUD 가 스스로 뗀다. 다음 플레이가 앞 플레이의 값으로 시작하지 않는다
         invalidateViewRevision(); // 걷은 모습은 다음 플레이의 첫 갱신이 다시 맞춘다
         Component::onEndPlay();
+    }
+
+    void GameModeViewComponent::beginViewBatches()
+    {
+        for ( const GameModeViewBatch& batch : _listViewBatch )
+        {
+            batch._pBegin( batch._pBatch );
+        }
+    }
+
+    void GameModeViewComponent::endViewBatches( GameObjectManager& manager )
+    {
+        for ( const GameModeViewBatch& batch : _listViewBatch )
+        {
+            batch._pEnd( batch._pBatch, manager );
+        }
     }
 
     bool GameModeViewComponent::consumeViewRevision( const GameModeComponent& gameMode )

@@ -129,8 +129,8 @@ namespace sw
 
     RhythmViewComponent::RhythmViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
-        , _laneViews{}
-        , _noteViews{}
+        , _laneViews{ *this }
+        , _noteViews{ *this }
         , _listLaneHeld{}
         , _listBarBeat{}
         , _firstBarIndex{ 0 }
@@ -156,20 +156,18 @@ namespace sw
         _musicPhase     = MusicPhase::Idle;
     }
 
-    void RhythmViewComponent::destroyViews( GameObjectManager& manager )
+    void RhythmViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
         if ( _musicPhase == MusicPhase::Playing )
             GameSound::stopMusic();
         _musicPhase = MusicPhase::Idle;
-        _laneViews.destroyAll( manager );
-        _noteViews.destroyAll( manager );
     }
 
     void RhythmViewComponent::updateView( GameObjectManager& manager, RhythmGameModeComponent& director )
     {
         updateMusic( director );
         dispatchInput( manager, director );
-        drawFrame( std::tie( _laneViews, _noteViews ), manager, &RhythmViewComponent::showNotes, manager, director );
+        drawFrame( manager, &RhythmViewComponent::showNotes, manager, director );
         updateHUD( director );
     }
 

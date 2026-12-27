@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -39,6 +40,22 @@ namespace sw
         TogglePause = 0,
         Faster,
         Slower,
+    };
+
+    /**
+     * @struct GameSpeedActions
+     * @brief 배속 입력 셋의 입력 맵 액션 이름입니다 — 입력 뷰가 씬 칸 하나로 들고 `GameModeInput::submitSpeedActions` 에 넘긴다. 비운 이름은 이 판에 없는 입력이다.
+     */
+    REFLECT()
+    struct SW_GAME_API GameSpeedActions
+    {
+        REFLECT_BODY();
+        PROPERTY( Tooltip = "InputMap action that toggles pause" )
+        hashed_string _pause{};
+        PROPERTY( Tooltip = "InputMap action that speeds the game up one step" )
+        hashed_string _faster{};
+        PROPERTY( Tooltip = "InputMap action that slows the game down one step" )
+        hashed_string _slower{};
     };
 
     /**

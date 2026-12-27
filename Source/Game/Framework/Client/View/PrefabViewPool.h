@@ -19,6 +19,7 @@
 
 namespace sw
 {
+    class GameModeViewComponent;
     class GameObject;
     class GameObjectManager;
     class MeshComponent;
@@ -36,6 +37,8 @@ namespace sw
     {
     public:
         PrefabViewPool();
+        /** @brief 뷰 @p view 의 묶음으로 만듭니다 — 뷰에 등록해(`GameModeViewComponent::registerViewBatch`) 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다. */
+        explicit PrefabViewPool( GameModeViewComponent& view );
 
         /** @brief 이번 프레임에 보일 것을 처음부터 적습니다. */
         void begin() { _shownCount = 0; }

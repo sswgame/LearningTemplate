@@ -50,10 +50,6 @@ namespace sw
         explicit MonsterHuntViewComponent( GameObject& owner );
         ~MonsterHuntViewComponent() override;
 
-    protected:
-        /** @brief 세운 모습을 지웁니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director );
@@ -129,21 +125,14 @@ namespace sw
 
     MonsterHuntViewComponent::MonsterHuntViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MonsterHuntViewComponent::updateAvatar, &MonsterHuntViewComponent::submitInput>() )
-        , _bodies{}
-        , _monsters{}
-        , _markers{}
+        , _bodies{ *this }
+        , _monsters{ *this }
+        , _markers{ *this }
         , _listClue{}
     {
     }
 
     MonsterHuntViewComponent::~MonsterHuntViewComponent() = default;
-
-    void MonsterHuntViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _bodies.destroyAll( manager );
-        _monsters.destroyAll( manager );
-        _markers.destroyAll( manager );
-    }
 
     void MonsterHuntViewComponent::updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director )
     {
@@ -152,7 +141,7 @@ namespace sw
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
             director.collectNearbyClues( _listClue );
         updateHUD( director, _listClue.empty() == false );
-        drawFrame( std::tie( _bodies, _monsters, _markers ), manager, &MonsterHuntViewComponent::draw, director, _listClue, manager );
+        drawFrame( manager, &MonsterHuntViewComponent::draw, director, _listClue, manager );
     }
 
     void MonsterHuntViewComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const

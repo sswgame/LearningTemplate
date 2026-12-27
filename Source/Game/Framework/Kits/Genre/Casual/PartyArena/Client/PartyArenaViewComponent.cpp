@@ -45,10 +45,6 @@ namespace sw
         explicit PartyArenaViewComponent( GameObject& owner );
         ~PartyArenaViewComponent() override;
 
-    protected:
-        /** @brief 플레이가 끝날 때 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 모습과 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, PartyGameModeComponent& director );
@@ -93,25 +89,18 @@ namespace sw
 
     PartyArenaViewComponent::PartyArenaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&PartyArenaViewComponent::updateView, &PartyArenaViewComponent::submitInput>() )
-        , _floorViews{}
-        , _playerViews{}
-        , _itemViews{}
+        , _floorViews{ *this }
+        , _playerViews{ *this }
+        , _itemViews{ *this }
     {
     }
 
     PartyArenaViewComponent::~PartyArenaViewComponent() = default;
 
-    void PartyArenaViewComponent::destroyViews( GameObjectManager& manager )
-    {
-        _floorViews.destroyAll( manager );
-        _playerViews.destroyAll( manager );
-        _itemViews.destroyAll( manager );
-    }
-
     void PartyArenaViewComponent::updateView( GameObjectManager& manager, PartyGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        drawFrame( std::tie( _floorViews, _playerViews, _itemViews ), manager, &PartyArenaViewComponent::showArena, manager, director );
+        drawFrame( manager, &PartyArenaViewComponent::showArena, manager, director );
         updateHUD( director );
     }
 
