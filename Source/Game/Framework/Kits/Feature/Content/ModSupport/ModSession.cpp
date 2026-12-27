@@ -15,6 +15,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Animation/AnimationClip.h"
 #include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
@@ -75,6 +76,20 @@ namespace sw
                     return nullopt;
                 }
                 return std::move( *index );
+            }
+
+            /**
+             * @brief 팩의 애니메이션 클립 @p entryPath 가 엔진이 블롭을 끝까지 검사하는 코덱(원본 코덱)의 것이면 true 입니다. 읽지 못하는 클립도 false 다.
+             * @details ACL 블롭은 클립 읽기가 머리 · 크기 · 해시까지만 본다(`ACLAnimationCodec::readTrackCount`). 그 뒤 ACL 디코더는 블롭 안의 오프셋 · 비트 수를 믿고 읽으므로,
+             *          해시를 다시 맞춘 꾸민 블롭은 버퍼 밖을 읽게 한다. 원본 코덱은 표본 수 × 트랙 수가 바이트 수와 맞는지 엔진이 검사한다(`RawAnimationCodec::readTrackCount`).
+             *          모드는 임포트 규칙의 `animationCodec="raw"` 로 클립을 만든다. 항목 크기 상한을 `validatePack` 의 훑기가 먼저 본 뒤에만 부른다.
+             */
+            [[nodiscard]] static bool isCheckedCodecClip( const PackReader& reader, const string& entryPath )
+            {
+                vector<uint8> bytes;
+                AnimationClip clip;
+                const bool    bRead = reader.readFile( entryPath, ByteRange::whole(), bytes ) && clip.readFromBytes( bytes.data(), bytes.size(), entryPath );
+                return bRead && clip.getCodecID() == AnimationCodecID::Raw;
             }
 
             /**
@@ -682,6 +697,12 @@ namespace sw
             if ( bIndexFile == false && bDeclared == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#/' nor a declared <Override>", packPath.str(), entryPath, packRoot );
+                return false;
+            }
+            // 모드 팩은 바깥 사람이 쓴 입력이다 — 디코더가 블롭을 믿고 읽는 코덱(ACL)의 클립은 받지 않는다(`isCheckedCodecClip`).
+            if ( StringUtil::endsWith( entryPath, AnimationClip::kExtension ) && ModSessionInternal::isCheckedCodecClip( reader, entryPath ) == false )
+            {
+                SW_LOG_ERROR_ID( "ModSession.ClipCodecRefused", "모드 팩 '%#': 애니메이션 클립 '%#' 을 읽지 못했거나 원본 코덱이 아니다 - 모드의 클립은 animationCodec=\"raw\" 로 임포트한다", packPath.str(), entryPath );
                 return false;
             }
         }

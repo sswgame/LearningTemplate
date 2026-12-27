@@ -56,15 +56,18 @@ namespace sw
     };
 
     /**
-     * @brief 예약하는 슬롯 하나입니다. 스마트 오브젝트는 (오브젝트 id, 슬롯 번호), 카탈로그 자리는 (0, 자리 번호)입니다.
+     * @brief 예약하는 슬롯 하나입니다. 스마트 오브젝트는 (오브젝트, 슬롯 번호), 카탈로그 자리는 (0, 자리 번호)입니다.
      * @details 언리얼 `FSmartObjectSlotHandle`(오브젝트 핸들 + 슬롯 번호)과 같은 꼴이다. 제공자마다 따로 두던 슬롯 칸을 하나로 모았다.
+     *          씬 오브젝트는 씬 안의 영속 정체인 파일 id(`_fileID`)로 가린다. 오브젝트가 내려가도(스트리밍 셀 · 데이터 레이어) 열쇠가 그대로라, 새 런타임 id 로 다시 오른 오브젝트가
+     *          같은 예약을 받는다(언리얼 스마트 오브젝트가 액터가 내려가도 컬렉션의 영속 핸들로 런타임 항목을 드는 자리). 파일 id 가 없는 오브젝트만 런타임 id(`_objectID`)로 가린다.
      */
     struct ScheduleSlotKey
     {
-        uint64 _objectID{ 0 };
+        uint64 _objectID{ 0 }; ///< 런타임 오브젝트 id. 파일 id 로 가리는 슬롯과 카탈로그 자리는 0 이다
         int32  _index{ 0 };
+        uint64 _fileID{ 0 }; ///< 씬 오브젝트의 파일 id(`Scene::getOrAssignFileID`). 0 이면 없다
 
-        bool operator==( const ScheduleSlotKey& other ) const noexcept { return _objectID == other._objectID && _index == other._index; }
+        bool operator==( const ScheduleSlotKey& other ) const noexcept { return _objectID == other._objectID && _index == other._index && _fileID == other._fileID; }
         bool operator!=( const ScheduleSlotKey& other ) const noexcept { return ( *this == other ) == false; }
     };
 
@@ -75,6 +78,7 @@ namespace sw
         hashed_string   _kind{};
         uint32          _id{ 0 };
         ScheduleSlotKey _slot{};
+        float3          _position{}; ///< 예약할 때의 슬롯 자리(절대). 오브젝트가 내려가 있는 동안 제공자가 이 자리로 답한다
         int32           _day{ 0 };
         int32           _startMinute{ 0 };
         int32           _endMinute{ 0 };
@@ -113,16 +117,16 @@ namespace sw
          * @details 옛 창만 들면 나머지 시간을 남이 겹쳐 잡는다. 넓히지 않아도 정원을 다시 본다 — 데이터에서 정원이 줄었거나 다른 쪽이 차지한 저장을 복원했으면 새 슬롯을 고르게 한다.
          */
         [[nodiscard]] bool tryExtend( size_t index, const ScheduleReserveRequest& request, int32 capacity );
-        /** @brief 요청의 NPC · 종류 · 날 · 창으로 @p slot 을 예약하고 새 id 를 돌려줍니다. */
-        uint32 add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot );
+        /** @brief 요청의 NPC · 종류 · 날 · 창으로 자리 @p position(절대)의 @p slot 을 예약하고 새 id 를 돌려줍니다. */
+        uint32 add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot, const float3& position );
         void   removeAt( size_t index );
         void   release( uint32 reservationID );
 
         /**
-         * @brief 저장한 예약 하나를 슬롯 @p slot 으로 되살립니다. 깨진 저장의 id(0 · 최댓값 · 이미 있는 id)면 버리고 false 입니다.
+         * @brief 저장한 예약 하나를 자리 @p position(절대)의 슬롯 @p slot 으로 되살립니다. 깨진 저장의 id(0 · 최댓값 · 이미 있는 id)면 버리고 false 입니다.
          * @details 0 은 "예약 없음" 이고 겹친 id 는 `release` 가 하나만 지워 남은 쪽이 그날 슬롯을 끝까지 쥔다. 최댓값은 다음 id 가 0 으로 돈다.
          */
-        bool restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot );
+        bool restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot, const float3& position );
 
     private:
         vector<ScheduleReservation> _listReservation;

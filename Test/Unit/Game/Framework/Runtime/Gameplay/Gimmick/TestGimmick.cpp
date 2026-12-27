@@ -1114,4 +1114,94 @@ SW_TEST_CASE( GimmickTest, TriggerCarriesUnreadDamageAndUses )
     SW_EXPECT_NEAR( 2.0f, pRestored->peekUses()._amount, 1.0e-4f );
 }
 
+/**
+ * @brief [GimmickTest] 결함: Spawner 는 Reset 사이의 누계만 세어, Reset 을 타이머에 이은 회로가 오브젝트를 끝없이 늘렸다.
+ *        살아 있는 수(바깥이 넣는 트리거 값)가 maxAlive 에 닿은 동안은 내지 않고 누계에도 세지 않으며, 자리가 나면 다시 낸다
+ * @details 변이: 스텝이 살아 있는 수를 보지 않으면 둘째 누름에서 낸다. 막힌 누름을 누계에 세면 둘째 누름 뒤에 Exhausted 가 켜진다. maxAlive 범위 검사를 빼면 0 · 257 이 만들어진다.
+ */
+SW_TEST_CASE( GimmickTest, SpawnerHoldsWhileItsLiveCountIsFull )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    for ( const utf8* pRefusedXML : { R"(<Gimmick><Node id="s" kind="Spawner" maxAlive="0"/></Gimmick>)", R"(<Gimmick><Node id="s" kind="Spawner" maxAlive="257"/></Gimmick>)" } )
+    {
+        GimmickDef refused;
+        SW_REQUIRE_TRUE( refused.loadFromDetachedText( pRefusedXML, "SpawnerMaxAlive" ) );
+        Gimmick           refusedCircuit;
+        ValidationContext refusedIssues;
+        SW_EXPECT_FALSE( refusedCircuit.populate( refused, registry, refusedIssues ) );
+    }
+    GimmickDef def;
+    SW_REQUIRE_TRUE( def.loadFromDetachedText( R"(<Gimmick><Node id="sig" kind="Signal"/><Node id="s" kind="Spawner" maxCount="2" maxAlive="1"/>
+  <Wire from="sig.Active" to="s.Spawn"/></Gimmick>)",
+                                               "SpawnerMaxAlive" ) );
+    Gimmick           circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
+    const int32 signal  = circuit.findNode( hashed_string( "sig" ) ).value();
+    const int32 spawner = circuit.findNode( hashed_string( "s" ) ).value();
+    // 살아 있는 수가 @p aliveCount 일 때 신호를 켰다 끄고, 켠 스텝에 냈는지를 돌려준다.
+    const auto press = [&circuit, signal, spawner]( float32 aliveCount )
+    {
+        circuit.setTriggerValue( spawner, aliveCount );
+        circuit.setTriggerValue( signal, 1.0f );
+        circuit.step();
+        const bool bSpawned = circuit.getOutput( spawner, hashed_string( "OnSpawn" ) );
+        circuit.setTriggerValue( signal, 0.0f );
+        circuit.step();
+        return bSpawned;
+    };
+    SW_EXPECT_TRUE( press( 0.0f ) );
+    SW_EXPECT_FALSE( press( 1.0f ) );                                              // 하나가 살아 있다
+    SW_EXPECT_FALSE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) ); // 막힌 누름은 누계에 세지 않았다
+    SW_EXPECT_TRUE( press( 0.0f ) );                                               // 그것이 사라지면 다시 낸다
+    SW_EXPECT_TRUE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) );  // 누계 2 = maxCount
+}
+
+/**
+ * @brief [GimmickTest] 기믹은 제 Spawner 가 세워 살아 있는 오브젝트를 표지(`GimmickSpawnedComponent`)로 센다 — 다른 노드의 것은 세지 않고, 사라지면 빠지며,
+ *        뜬 오브젝트 상태(리플레이 키 · 되감기가 싣는 스냅샷)로 되살아난 오브젝트는 다시 센다
+ * @details 연결을 기믹의 상태 칸(핸들 목록)에 두면 상태 바이트가 싣지 못해 저장하는 순간 멈췄다(6bf3acc413 을 되돌린 까닭) — 그래서 세운 오브젝트 쪽에 둔다.
+ *          프리팹을 비워 실제로 세우지는 않고, 세운 오브젝트는 표지를 단 오브젝트로 대신한다. 변이: 표지 칸을 Transient 로 두면 되살린 오브젝트를 세지 못해 마지막 누름에서 낸다.
+ */
+SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
+{
+    GameObjectManager        manager;
+    GameObject*              pOwner   = manager.createGameObject( hashed_string( "Dispenser" ) );
+    GimmickTriggerComponent* pTrigger = pOwner->addComponent<GimmickTriggerComponent>();
+    GimmickComponent*        pGimmick = pOwner->addComponent<GimmickComponent>();
+    pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+    pGimmick->addNode( hashed_string( "spawn" ), hashed_string( "Spawner" ), "maxCount=9; maxAlive=1" );
+    pGimmick->addWire( "signal.Active", "spawn.Spawn" );
+    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    manager.beginPlay();
+    const int32 spawner = pGimmick->findNode( hashed_string( "spawn" ) ).value();
+    // 신호를 켰다 끄고, 켠 스텝에 Spawner 가 냈는지를 돌려준다.
+    const auto press = [pGimmick, pTrigger, spawner]()
+    {
+        pTrigger->setSignal( 1.0f );
+        pGimmick->stepOnce();
+        const bool bSpawned = pGimmick->getCircuit().getOutput( spawner, hashed_string( "OnSpawn" ) );
+        pTrigger->setSignal( 0.0f );
+        pGimmick->stepOnce();
+        return bSpawned;
+    };
+    SW_EXPECT_TRUE( press() ); // 살아 있는 것이 없다
+    GameObject* pOtherSpawn = manager.createGameObject( hashed_string( "OtherSpawn" ) );
+    GimmickSpawnedComponent::mark( *pOtherSpawn, pOwner->getHandle(), hashed_string( "elsewhere" ) );
+    SW_EXPECT_TRUE( press() ); // 다른 노드가 세운 것은 세지 않는다
+    GameObject* pSpawned = manager.createGameObject( hashed_string( "Spawned" ) );
+    GimmickSpawnedComponent::mark( *pSpawned, pOwner->getHandle(), hashed_string( "spawn" ) );
+    SW_EXPECT_FALSE( press() ); // 제 노드가 세운 하나가 살아 있다
+
+    const expected<string> state = ObjectStateSerializer::save( pSpawned, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+    pSpawned->destroy();
+    SW_EXPECT_TRUE( press() ); // 사라졌다 — 다시 낸다
+    GameObject* pRevived = manager.createGameObject( hashed_string( "Revived" ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRevived, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_NOT_NULL( pRevived->getComponent<GimmickSpawnedComponent>() );
+    SW_EXPECT_FALSE( press() ); // 되살아난 오브젝트의 표지가 같은 기믹 · 노드를 가리킨다
+}
+
 SW_TEST_FILE_END()

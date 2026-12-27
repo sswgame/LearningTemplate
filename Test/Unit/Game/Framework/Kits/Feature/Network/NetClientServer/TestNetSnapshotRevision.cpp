@@ -402,4 +402,70 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFill
     SW_EXPECT_EQUAL( uint32{ 2 }, written._listNetObject[0]._netObjectID );
 }
 
+/**
+ * @brief [NetSnapshotRevisionTest] 결함: 기준 없는 본문(확인이 보낸 기록의 링 버퍼보다 오래 끊긴 연결)이 예산에 밀려 일부만 실으면 받는 쪽이 목록을 비우고 실린 것만 남겨,
+ *        못 실린 복제 객체가 사라졌다가 뒤 델타에 다시 섰다(그 사이 `RemotePawnTable::retainVisible` 이 몸을 거둔다).
+ *        다 싣지 못한 본문은 그렇다고 알리고(`_bComplete`), 받는 쪽은 가진 것을 이어 두었다가 다 실린 본문에서 서버가 더는 보내지 않는 것만 거둔다
+ * @details 서버에는 1 · 2 · 3 이 관련 있고, 받는 쪽은 1 · 2 · 9 를 가졌다(9 는 그 사이 서버에서 사라졌다). 첫 예산은 복제 객체 하나만 든다.
+ *          변이: 받는 쪽이 `_bComplete` 를 보지 않고 비우면 첫 복원에 1 · 9 가 없다. 다 실린 본문에서 이어 둔 것을 거두지 않으면 9 가 끝까지 남는다.
+ */
+SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheClientHas )
+{
+    using Internal = NetSnapshotRevisionTestInternal;
+    vector<NetObjectState> listWorld;
+    listWorld.push_back( Internal::makeNetObject( 1, 11, 10 ) );
+    listWorld.push_back( Internal::makeNetObject( 2, 22, 21 ) );
+    listWorld.push_back( Internal::makeNetObject( 3, 33, 30 ) );
+    const vector<uint32> listRelevant{ 0, 1, 2 };
+    const vector<int32>  listOrder{ 1, 2, 0 }; // 2 가 먼저다
+    NetOwnerState        heavyOwnerState;      // 예산을 채워 복제 객체 하나만 실린다(첫 항목 예외)
+    heavyOwnerState._buffer.assign( 200, uint8{ 7 } );
+    heavyOwnerState._bPresent = true;
+    const NetDeltaSource source{ listWorld, listRelevant, listOrder, heavyOwnerState, 6, 0 };
+    NetSnapshotBody      partial;
+    NetSentSnapshot      firstRecord;
+    vector<uint8>        listCurrent;
+    NetSnapshot::writeDelta( source, nullptr, 133, partial, firstRecord, listCurrent );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, firstRecord._listNetObject.size() );
+    SW_EXPECT_FALSE( partial._bHasBaseline );
+    SW_EXPECT_FALSE( partial._bComplete ); // 1 · 3 을 싣지 못했다
+
+    NetSnapshot clientLatest;
+    clientLatest._tick = 5;
+    clientLatest._listNetObject.push_back( Internal::makeNetObject( 1, 1, 0 ) );
+    clientLatest._listNetObject.push_back( Internal::makeNetObject( 2, 2, 0 ) );
+    clientLatest._listNetObject.push_back( Internal::makeNetObject( 9, 99, 0 ) );
+    NetSnapshot first;
+    SW_REQUIRE_TRUE( NetSnapshot::readDelta( partial, &clientLatest, test::kReplicationTestTypes, first ) == NetSnapshot::ReadResult::Ok );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, first._listNetObject.size() ); // 1 · 2 · 9 — 못 실린 것이 남아 있다
+    const NetObjectState* pCarried = first.findNetObject( 1 );
+    const NetObjectState* pWritten = first.findNetObject( 2 );
+    SW_REQUIRE_TRUE( pCarried != nullptr && pWritten != nullptr );
+    SW_EXPECT_TRUE( pCarried->_bCarried );
+    SW_EXPECT_TRUE( pCarried->_buffer == clientLatest._listNetObject[0]._buffer ); // 마지막으로 받은 값 그대로
+    SW_EXPECT_FALSE( pWritten->_bCarried );
+    SW_EXPECT_TRUE( pWritten->_buffer == listWorld[1]._buffer );
+    NetSnapshot firstConnect; // 가진 스냅샷이 없는 받는 쪽(첫 연결)은 실린 것만 든다
+    SW_REQUIRE_TRUE( NetSnapshot::readDelta( partial, nullptr, test::kReplicationTestTypes, firstConnect ) == NetSnapshot::ReadResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 1 }, firstConnect._listNetObject.size() );
+
+    // 다음 델타(기준은 첫 기록)가 나머지를 싣는다 — 관련 셋이 모두 기록에 들어 다 실린 본문이다.
+    const NetOwnerState  lightOwnerState;
+    const NetDeltaSource nextSource{ listWorld, listRelevant, listOrder, lightOwnerState, 7, 0 };
+    NetSnapshotBody      rest;
+    NetSentSnapshot      secondRecord;
+    NetSnapshot::writeDelta( nextSource, &firstRecord, 1000, rest, secondRecord, listCurrent );
+    SW_EXPECT_TRUE( rest._bHasBaseline );
+    SW_EXPECT_TRUE( rest._bComplete );
+    NetSnapshot second;
+    SW_REQUIRE_TRUE( NetSnapshot::readDelta( rest, &first, test::kReplicationTestTypes, second ) == NetSnapshot::ReadResult::Ok );
+    SW_REQUIRE_EQUAL( listWorld.size(), second._listNetObject.size() ); // 이어 둔 채 남은 9 는 거뒀다
+    for ( size_t index = 0; index < listWorld.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( listWorld[index]._netObjectID, second._listNetObject[index]._netObjectID );
+        SW_EXPECT_TRUE( listWorld[index]._buffer == second._listNetObject[index]._buffer );
+        SW_EXPECT_FALSE( second._listNetObject[index]._bCarried );
+    }
+}
+
 SW_TEST_FILE_END()

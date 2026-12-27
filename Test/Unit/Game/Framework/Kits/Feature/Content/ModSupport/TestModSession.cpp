@@ -12,6 +12,8 @@
 #include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+#include "Engine/Animation/AnimationClip.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -34,6 +36,7 @@
 
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -376,6 +379,44 @@ SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
     SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, settings ) );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
     SW_EXPECT_EQUAL( string( "base" ), Internal::read( Internal::kBasePath ) );
+}
+
+/**
+ * @brief [ModSessionTest] 결함: 모드 팩의 클립이 ACL 블롭을 실으면 읽기가 머리 · 해시까지만 보았다. ACL 디코더는 블롭 안의 오프셋을 믿고 읽어, 해시를 다시 맞춘 꾸민 블롭이 버퍼 밖을 읽게 한다.
+ *        모드 팩의 클립은 엔진이 바이트 수까지 검사하는 원본 코덱의 것만 받는다
+ * @details 같은 원본 표본을 두 코덱으로 압축한 클립을 실은 모드 둘을 견준다. 변이: 클립 검사를 빼면 ACL 클립을 실은 모드가 켜진다.
+ */
+SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
+{
+    using Internal = TestModSessionInternal;
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
+    const AnimationRawClip rawClip = test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 8u, 30.0f, 0.5f );
+    // 소스 모드 @p id 에 코덱 @p pCodecName 으로 압축한 클립 하나를 더 씁니다.
+    const auto writeClipMod = [&rawClip]( const AbsolutePath& installFolder, string_view id, const utf8* pCodecName )
+    {
+        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( pCodecName );
+        AnimationClip          clip;
+        if ( pCodec == nullptr || clip.compressFrom( rawClip, *pCodec, AnimationCodecSettings{}, nullptr ) == false )
+            return false;
+        StringBuilder<constant::buffer::kMax256> clipPath;
+        clipPath.appendFormat( "mods/%#/animation/wave.animclip", id );
+        return Internal::writeSourceMod( installFolder, id ) && clip.saveToFile( installFolder.join( id ).join( ModPackBuilder::kSourceFolderName ).join( clipPath.view() ) );
+    };
+    const AbsolutePath root   = test::makeScratchPath( "ModClipRoot" );
+    AssetManager&      assets = engine::getSubsystem<AssetManager>();
+    {
+        const ModSessionRequest checkedRequest = Internal::makeRequest( root, { "rawclips" } );
+        SW_REQUIRE_TRUE( writeClipMod( checkedRequest._installFolder, "rawclips", "raw" ) );
+        ModSession checkedSession( assets );
+        SW_EXPECT_TRUE( checkedSession.apply( ContentPreparationTestAccess::getToken(), checkedRequest, Internal::makeSettings() ) ); // 대조: 원본 코덱의 클립은 받는다
+    }
+    const ModSessionRequest request = Internal::makeRequest( root, { "aclclips" } );
+    SW_REQUIRE_TRUE( writeClipMod( request._installFolder, "aclclips", "acl" ) );
+    ModSession session( assets );
+    SW_EXPECT_LOG( "ModSession.ClipCodecRefused" );
+    SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
+    SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
 
 // 층을 밝힌 모드는 엔진 덮어쓰기 층 끝에 자기 층 뿌리를 더하고, 기본 표는 원본을 부모로 항목이 더해져 읽힌다. 세션이 끝나면 층 목록이 앞 값으로 돌아간다.

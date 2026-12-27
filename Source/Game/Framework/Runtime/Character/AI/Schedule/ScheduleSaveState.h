@@ -72,6 +72,8 @@ namespace sw
         PROPERTY()
         GameObjectReference _object{};
         PROPERTY()
+        float3 _position{}; ///< 씬 오브젝트 슬롯의 자리(절대). 불러올 때 그 오브젝트가 내려가 있으면(스트리밍 셀 · 데이터 레이어) 예약이 이 자리로 답한다
+        PROPERTY()
         hashed_string _spot{};
         PROPERTY()
         hashed_string _npc{};

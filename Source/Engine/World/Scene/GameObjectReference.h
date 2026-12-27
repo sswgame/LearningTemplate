@@ -65,6 +65,11 @@ namespace sw
          */
         [[nodiscard]] static bool makeReference( Scene& scene, uint64 objectID, GameObjectReference& outReference );
         /**
+         * @brief @p scene 의 파일 id @p fileID 를 가리키는 참조를 만듭니다. 그 씬 오브젝트가 내려가 있어도(스트리밍 셀 · 데이터 레이어) 됩니다 — 파일 id 는 오브젝트 없이도 정체다.
+         * @return 씬에 원본 경로가 없거나 @p fileID 가 0 이면 없음입니다.
+         */
+        [[nodiscard]] static optional<GameObjectReference> makeFileReference( const Scene& scene, uint64 fileID );
+        /**
          * @brief 올라와 있는 모든 씬(로드된 씬 + 미리보기 씬, `SceneSubsystem::collectAllScenes`)의 컴포넌트 중에 @p targetScene 의 오브젝트 @p objectID 를 가리키는 `GameObjectReference` 칸(`vector<GameObjectReference>` 같은 컨테이너 칸과 리플렉션 구조체 안의 칸 포함)이 있는지 봅니다. 있으면 첫 하나를 @p outHolder 에 적습니다("씬/오브젝트.컴포넌트.프로퍼티").
          * @details 오브젝트를 씬 파일 밖으로 옮기기(다시 스폰되는 쪽으로 넘기기) 전에 부른다 — 옮기면 그 파일 id 가 다음 로드에 사라져 참조가 끊긴다.
          *          @p typeRegistry 는 구조체 안의 칸을 보려고 필수로 받는다(없을 때 구조체 안을 건너뛰고 통과시키는 길을 두지 않는다).

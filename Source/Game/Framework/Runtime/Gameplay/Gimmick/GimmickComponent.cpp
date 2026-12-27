@@ -136,8 +136,21 @@ namespace sw
                 } );
             }
 
-            /** @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다. */
-            static void applySpawner( const Gimmick& circuit, GimmickParamSlot prefabParam, GimmickParamSlot offsetParam, GameObjectManager& manager, const SceneComponent* pScene )
+            /** @brief 틱 뒤로 미룬 스폰 하나입니다. 칸을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본 하나로 넘긴다. */
+            struct SpawnRequest
+            {
+                AssetID          _prefab;
+                float3           _position;
+                GameObjectHandle _spawner; ///< 세우는 기믹의 오브젝트
+                hashed_string    _node;    ///< 세우는 Spawner 노드의 id
+            };
+
+            /**
+             * @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다.
+             * @details 세운 오브젝트에 표지(`GimmickSpawnedComponent`)를 달아 기믹 @p spawner 의 노드 @p node 가 살아 있는 수를 센다.
+             */
+            static void applySpawner( const Gimmick& circuit, GimmickParamSlot prefabParam, GimmickParamSlot offsetParam, GameObjectManager& manager, const SceneComponent* pScene,
+                                      GameObjectHandle spawner, const hashed_string& node )
             {
                 const AssetID& prefab       = circuit.getParamAsset( prefabParam );
                 const bool     bCannotSpawn = prefab.isEmpty() || pScene == nullptr;
@@ -145,13 +158,15 @@ namespace sw
                     return;
                 const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
-                // id 를 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]
+                manager.executeOrDeferPostTick( [pManager, pRequest = sw::make_shared<const SpawnRequest>( SpawnRequest{ prefab, position, spawner, node } )]
                 {
-                    GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, pPrefab->view(), SpawnLifetime::Persistent );
-                    SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
+                    GameObject* pSpawned = PrefabCache::spawnInScene( *pManager, pRequest->_prefab.view(), SpawnLifetime::Persistent );
+                    if ( pSpawned == nullptr )
+                        return;
+                    SceneComponent* pSpawnedScene = pSpawned->getPrimarySceneComponent();
                     if ( pSpawnedScene != nullptr )
-                        pSpawnedScene->setWorldPosition( position );
+                        pSpawnedScene->setWorldPosition( pRequest->_position );
+                    GimmickSpawnedComponent::mark( *pSpawned, pRequest->_spawner, pRequest->_node );
                 } );
             }
 
@@ -169,6 +184,15 @@ namespace sw
         /** @brief 회로 상태 · 쉬는 자세 · 체크포인트를 모든 게임의 상태 스냅샷에 싣는다. */
         const StatefulComponentAutoRegister<GimmickComponent> s_gimmickComponentStateRegistration{ "GimmickComponent" };
     } // namespace
+
+    void GimmickSpawnedComponent::mark( GameObject& spawned, GameObjectHandle spawner, const hashed_string& node )
+    {
+        GimmickSpawnedComponent* pMark = spawned.addComponent<GimmickSpawnedComponent>();
+        if ( pMark == nullptr )
+            return;
+        pMark->_spawner = spawner;
+        pMark->_node    = node;
+    }
 
     GimmickComponent::GimmickComponent( GameObject& owner )
         : Component{ owner }
@@ -549,6 +573,25 @@ namespace sw
         return read._read._amount;
     }
 
+    int32 GimmickComponent::countLiveSpawns( const GameObjectManager& manager, int32 node ) const
+    {
+        const GameObjectHandle spawner = getOwner().getHandle();
+        const hashed_string&   nodeID  = _circuit.getNodeID( node );
+        int32                  count   = 0;
+        // 표지의 칸과 등록 목록의 구조는 틱 중에 바뀌지 않는다(`GimmickSpawnedComponent::kTickReadSafe`, 구조 변경은 틱 뒤로 미뤄진다).
+        for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
+        {
+            if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )
+                ++count;
+        }
+        for ( const int32 pendingNode : _listPendingPulse )
+        {
+            if ( pendingNode == node )
+                ++count;
+        }
+        return count;
+    }
+
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )
     {
         for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
@@ -596,6 +639,11 @@ namespace sw
                 case Binding::Proximity:
                 {
                     _circuit.setTriggerValue( node, computeProximity( manager, node, *pTarget ) );
+                    break;
+                }
+                case Binding::Spawner:
+                {
+                    _circuit.setTriggerValue( node, static_cast<float32>( countLiveSpawns( manager, node ) ) );
                     break;
                 }
                 default:
@@ -738,7 +786,7 @@ namespace sw
             }
             case Binding::Spawner:
             {
-                Internal::applySpawner( _circuit, getBoundParam( node, 0 ), getBoundParam( node, 1 ), manager, pScene );
+                Internal::applySpawner( _circuit, getBoundParam( node, 0 ), getBoundParam( node, 1 ), manager, pScene, getOwner().getHandle(), _circuit.getNodeID( node ) );
                 break;
             }
             case Binding::Sound:
