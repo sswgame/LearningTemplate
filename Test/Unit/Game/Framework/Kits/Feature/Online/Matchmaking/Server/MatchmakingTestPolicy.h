@@ -32,6 +32,7 @@ namespace sw::test
             policy._noServerGiveUp = Duration::fromMilliseconds( 30000 );
             policy._resultGrace    = Duration::fromMilliseconds( 10000 );
             policy._ratingWait     = Duration::fromMilliseconds( 3000 );
+            policy._registryRefreshPeriod = Duration::fromMilliseconds( 2000 );
             return policy;
         }
 
