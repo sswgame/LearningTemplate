@@ -215,7 +215,7 @@ namespace sw
 /**
  * @brief 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자, @p pName 은 시나리오가 쓰는 이름입니다.
  * @details 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에 둔다. 배포 구성은 EngineDev 를 짓지 않아 이 헤더를 include 하는 TU 가 컴파일되지 않는다.
- *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+ *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_tests.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` · `HostFrame` · `Render` 낱말이다(`AutomationReadSource` —감시 매크로 모두의 마지막 인자).
  */
 #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source )                                                  \

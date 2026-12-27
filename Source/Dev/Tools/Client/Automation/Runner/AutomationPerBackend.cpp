@@ -349,7 +349,7 @@ namespace sw
             }
 
             /**
-             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
+             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/verify_record.py` `read_parent_report`).
              * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
              *          자식을 띄우거나 거둘 때마다 다시 쓴다. 이 부모가 바깥 시한에 끊겨도 어느 백엔드가 무엇을 맡았는지 남는다(거두지 않은 자식의 결과는 unfinished).
              */

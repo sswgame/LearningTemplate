@@ -1,5 +1,5 @@
 """
-scenario_determinism 회귀 검사 — 돌릴 차례, 바이트 비교, 진 실행 · 사진 없는 시나리오를 통과로 치지 않는 것.
+scenario_bisect 회귀 검사 — 돌릴 차례, 바이트 비교, 진 실행 · 사진 없는 시나리오를 통과로 치지 않는 것.
 
 실행: python -X utf8 Scripts/verify/tests/test_scenario_determinism.py (CTest `Scripts.ScenarioDeterminism`). 앱을 띄우지 않고 임시 폴더만 쓴다.
 """
@@ -14,8 +14,8 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.scenario_determinism import SequenceResult, find_determinism_problems, make_sequence_command, make_stage_runs  # noqa: E402
-from verify.scenario_reports import describe_stage_skip  # noqa: E402
+from verify.scenario_bisect import SequenceResult, find_determinism_problems, make_sequence_command, make_stage_runs  # noqa: E402
+from verify.scenario_bisect import describe_stage_skip  # noqa: E402
 
 
 class FakeApp:
