@@ -46,11 +46,11 @@ namespace sw
         }
         for ( auto& [requestID, pending] : mapPending )
         {
-            complete( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
+            complete( requestID, pending, NetRequestStatus::Cancelled, nullptr, 0 );
         }
     }
 
-    void NetRequestClient::complete( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize )
+    void NetRequestClient::complete( uint64 requestID, const Pending& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize )
     {
         if ( pending._onResponse.isBound() == false )
             return;
@@ -114,7 +114,7 @@ namespace sw
         }
         if ( failure != NetRequestStatus::Ok )
         {
-            complete( requestID, std::move( failed ), failure, nullptr, 0 );
+            complete( requestID, failed, failure, nullptr, 0 );
             return 0;
         }
         return requestID;
@@ -135,7 +135,7 @@ namespace sw
             _writer.writeVarUint( requestID );
             (void)_pEndpoint->sendFrame( pending._handle, StreamFrameKind::Cancel, _writer.getBytes().data(), _writer.getByteCount() );
         }
-        complete( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
+        complete( requestID, pending, NetRequestStatus::Cancelled, nullptr, 0 );
         return true;
     }
 
@@ -160,7 +160,7 @@ namespace sw
         const uint8* pPayload    = nullptr;
         int32        payloadSize = 0;
         NetRequestWire::findPayload( reader, pBody, bodySize, pPayload, payloadSize );
-        complete( requestID, std::move( pending ), status, pPayload, payloadSize );
+        complete( requestID, pending, status, pPayload, payloadSize );
         return true;
     }
 
@@ -185,7 +185,7 @@ namespace sw
         }
         for ( auto& [requestID, pending] : listCompleted )
         {
-            complete( requestID, std::move( pending ), status, nullptr, 0 );
+            complete( requestID, pending, status, nullptr, 0 );
         }
     }
 

@@ -230,9 +230,11 @@ namespace sw
     {
     public:
         /** @brief 값을 옮겨 받아 만듭니다. */
-        constexpr FormattedValue( T&& value, const Format& format ) noexcept
+        constexpr FormattedValue( T&& value, const Format& format ) noexcept // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): T 는 `Fmt` 가 추론한 전달 형식이라(참조일 수 있다) forward 가 맞다
             : _value{ std::forward<T>( value ) }
-            , _format{ format } {}
+            , _format{ format }
+        {
+        }
 
         /** @brief 포맷할 값입니다. */
         constexpr T getValue() const noexcept { return _value; }

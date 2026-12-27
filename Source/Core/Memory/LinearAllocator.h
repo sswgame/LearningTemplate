@@ -122,7 +122,7 @@ namespace sw
         {
         }
         template <typename U>
-        FrameAllocator( const FrameAllocator<U>& other ) noexcept
+        FrameAllocator( const FrameAllocator<U>& other ) noexcept // NOLINT(misc-explicit-constructor): 할당자를 다른 원소 형식으로 다시 묶는 암시 변환이다(std 할당자 요구)
             : _pArena{ other.getArena() }
         {
         }

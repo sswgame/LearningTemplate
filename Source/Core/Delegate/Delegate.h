@@ -105,13 +105,13 @@ namespace sw
          * @note 자주 불리는 이벤트(예: 매 프레임 발생하는 Tick)에는 람다 대신 멤버 함수 바인딩(SW_DELEGATE_METHOD)을 쓰십시오.
          */
         template <typename Lambda, typename = std::enable_if_t<std::is_same_v<std::decay_t<Lambda>, Delegate> == false && std::is_invocable_r_v<R, Lambda, Args...>>>
-        Delegate( const Lambda& lambdaFunc ) { *this = create( lambdaFunc ); }
+        Delegate( const Lambda& lambdaFunc ) { *this = create( lambdaFunc ); } // NOLINT(misc-explicit-constructor): 콜백 자리에 람다를 그대로 넘긴다(std::function)
 
         /** @brief 빈 델리게이트를 만듭니다. */
         Delegate() = default;
 
         /** @brief nullptr 로 빈 델리게이트를 만듭니다. */
-        Delegate( std::nullptr_t ) {}
+        Delegate( std::nullptr_t ) {} // NOLINT(misc-explicit-constructor): 콜백 자리에 nullptr 를 그대로 넘긴다(std::function)
 
         /** @brief 바인딩과 람다 저장소를 해제합니다. */
         ~Delegate() { release(); }
@@ -148,7 +148,7 @@ namespace sw
         }
 
         /** @brief 정적 함수 포인터로 델리게이트를 만듭니다. */
-        Delegate( R ( *func )( Args... ) ) { *this = create( func ); }
+        Delegate( R ( *func )( Args... ) ) { *this = create( func ); } // NOLINT(misc-explicit-constructor): 콜백 자리에 함수를 그대로 넘긴다(std::function)
 
         /**
          * @brief 두 델리게이트가 같은 대상을 가리키는지 비교합니다.
@@ -248,7 +248,7 @@ namespace sw
         void copyFrom( const Delegate& other ) { bindFrom( other, DelegateManagerOp::Copy ); }
 
         /** @brief 다른 델리게이트를 옮겨 옵니다. */
-        void moveFrom( Delegate&& other )
+        void moveFrom( Delegate&& other ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 이 함수가 이동의 구현이다 — 칸을 넘겨받고 원본을 비운다
         {
             bindFrom( other, DelegateManagerOp::Move );
             other._pInstance   = nullptr;

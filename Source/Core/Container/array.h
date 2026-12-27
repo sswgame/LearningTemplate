@@ -56,8 +56,10 @@ namespace sw
         constexpr array() = default;
 
         template <typename... Args, typename = std::enable_if_t<( sizeof...( Args ) > 0 && sizeof...( Args ) <= N && ( std::is_convertible_v<Args, T> && ... ) )>>
-        constexpr array( Args&&... args )
-            : _elems{ static_cast<T>( std::forward<Args>( args ) )... } {}
+        constexpr array( Args&&... args ) // NOLINT(misc-explicit-constructor): std::array 의 집합체 초기화 `= { a }` 자리다
+            : _elems{ static_cast<T>( std::forward<Args>( args ) )... }
+        {
+        }
 
         /**
          * @brief 중괄호 목록(`array<float3, 2>{ { 1, 2, 3 }, { 4, 5, 6 } }` 처럼 원소마다 중괄호를 쓴 꼴)으로 만듭니다. 모자란 칸은 값 초기화(0)입니다.

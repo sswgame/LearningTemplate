@@ -276,7 +276,7 @@ namespace sw
         Allocator() = default;
 
         template <typename U>
-        constexpr Allocator( const Allocator<U>& ) noexcept {}
+        constexpr Allocator( const Allocator<U>& ) noexcept {} // NOLINT(misc-explicit-constructor): 할당자를 다른 원소 형식으로 다시 묶는 암시 변환이다(std::allocator)
 
         /** @brief 원소 `n` 개 분량의 메모리를 잡습니다(`allocateArrayStorage`, 넘침 · 실패는 `std::bad_alloc` — `vector::max_size()` 의 한계를 여기서 강제한다). */
         [[nodiscard]] T* allocate( size_t n ) { return Memory::allocateArrayStorage<T>( n ); }
@@ -325,7 +325,7 @@ namespace sw
          * @details 해제 길이 하나라 과정렬 파생 타입도 기반 포인터로 지울 수 있다(예전에는 정렬 해제 짝이 달라 컴파일 오류로 막았다).
          */
         template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
-        default_delete( const default_delete<U>& ) noexcept
+        default_delete( const default_delete<U>& ) noexcept // NOLINT(misc-explicit-constructor): std::default_delete 의 파생 → 기반 암시 변환
         {
         }
 
@@ -376,7 +376,7 @@ namespace sw
             , _deleter{}
         {
         }
-        constexpr unique_ptr( std::nullptr_t ) noexcept
+        constexpr unique_ptr( std::nullptr_t ) noexcept // NOLINT(misc-explicit-constructor): std::unique_ptr 처럼 nullptr 를 그대로 받는다
             : _pPointer{ nullptr }
             , _deleter{}
         {
@@ -406,7 +406,7 @@ namespace sw
                   typename = std::enable_if_t<std::is_array_v<U> == std::is_array_v<T> && std::is_convertible_v<E, Deleter> &&
                                               std::is_convertible_v<std::remove_extent_t<U>*, pointer> &&
                                               ( std::is_array_v<T> == false || std::is_same_v<std::remove_cv_t<std::remove_extent_t<U>>, std::remove_cv_t<element_type>> )>>
-        unique_ptr( unique_ptr<U, E>&& other ) noexcept
+        unique_ptr( unique_ptr<U, E>&& other ) noexcept // NOLINT(misc-explicit-constructor, cppcoreguidelines-rvalue-reference-param-not-moved): std::unique_ptr 의 파생 → 기반 암시 변환. 소유는 release 로 넘기고 해제자는 E 가 참조일 수 있어 forward 한다
             : _pPointer{ other.release() }
             , _deleter{ std::forward<E>( other.get_deleter() ) }
         {
@@ -427,7 +427,7 @@ namespace sw
             return *this;
         }
         template <typename U, typename E, typename = std::enable_if_t<std::is_constructible_v<unique_ptr, unique_ptr<U, E>&&>>>
-        unique_ptr& operator=( unique_ptr<U, E>&& other ) noexcept
+        unique_ptr& operator=( unique_ptr<U, E>&& other ) noexcept // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 소유는 release 로 넘기고 해제자는 E 가 참조일 수 있어 forward 한다
         {
             reset( other.release() );
             _deleter = std::forward<E>( other.get_deleter() );
@@ -720,7 +720,7 @@ namespace sw
             , _pCount{ nullptr }
         {
         }
-        constexpr shared_ptr( std::nullptr_t ) noexcept
+        constexpr shared_ptr( std::nullptr_t ) noexcept // NOLINT(misc-explicit-constructor): std::shared_ptr 처럼 nullptr 를 그대로 받는다
             : _pPointer{ nullptr }
             , _pCount{ nullptr }
         {
@@ -765,7 +765,7 @@ namespace sw
                 _pCount->addStrong();
         }
         template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
-        shared_ptr( const shared_ptr<U>& other ) noexcept
+        shared_ptr( const shared_ptr<U>& other ) noexcept // NOLINT(misc-explicit-constructor): std::shared_ptr 의 파생 → 기반 암시 변환
             : _pPointer{ other._pPointer }
             , _pCount{ other._pCount }
         {
@@ -778,14 +778,14 @@ namespace sw
         {
         }
         template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
-        shared_ptr( shared_ptr<U>&& other ) noexcept
+        shared_ptr( shared_ptr<U>&& other ) noexcept // NOLINT(misc-explicit-constructor, cppcoreguidelines-rvalue-reference-param-not-moved): std::shared_ptr 의 파생 → 기반 암시 변환. 두 칸을 std::exchange 로 넘겨받는다
             : _pPointer{ std::exchange( other._pPointer, nullptr ) }
             , _pCount{ std::exchange( other._pCount, nullptr ) }
         {
         }
         /** @brief 혼자 소유하던 것을 해제자와 함께 넘겨받습니다. 빈 것은 블록 없이 빈 값입니다. */
         template <typename U, typename Deleter, typename = std::enable_if_t<std::is_convertible_v<typename unique_ptr<U, Deleter>::pointer, T*>>>
-        shared_ptr( unique_ptr<U, Deleter>&& other )
+        shared_ptr( unique_ptr<U, Deleter>&& other ) // NOLINT(misc-explicit-constructor): std::shared_ptr 처럼 unique_ptr 를 그대로 받는다
             : _pPointer{ nullptr }
             , _pCount{ nullptr }
         {
@@ -870,7 +870,7 @@ namespace sw
         {
         }
         template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
-        weak_ptr( const shared_ptr<U>& other ) noexcept
+        weak_ptr( const shared_ptr<U>& other ) noexcept // NOLINT(misc-explicit-constructor): std::weak_ptr 처럼 shared_ptr 를 그대로 받는다
             : _pPointer{ other._pPointer }
             , _pCount{ other._pCount }
         {

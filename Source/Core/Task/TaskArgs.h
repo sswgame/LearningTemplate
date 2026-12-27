@@ -157,7 +157,7 @@ namespace sw
         template <typename T,
                   typename Decayed = std::decay_t<T>,
                   typename         = std::enable_if_t<!std::is_same_v<Decayed, TaskValue>>>
-        TaskValue( T&& value )
+        TaskValue( T&& value ) // NOLINT(misc-explicit-constructor): std::any 처럼 값을 그대로 받는다
         {
             if constexpr ( kIsInline<Decayed> )
             {

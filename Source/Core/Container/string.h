@@ -328,7 +328,7 @@ namespace sw
         }
 
         basic_string( const CharT* pS, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, count ); }
-        basic_string( const CharT* pS, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, Traits::length( pS ) ); }
+        basic_string( const CharT* pS, [[maybe_unused]] const Allocator& alloc = Allocator() ) { _storage.initialize( pS, Traits::length( pS ) ); } // NOLINT(misc-explicit-constructor): std::string 처럼 글자 리터럴을 그대로 받는다
 
         /**
          * @brief 뷰의 문자를 복사해 소유합니다.
@@ -545,7 +545,7 @@ namespace sw
         }
 
         /** @brief string_view 로 변환합니다. */
-        operator View() const noexcept
+        operator View() const noexcept // NOLINT(misc-explicit-constructor): std::string 처럼 뷰로 암시 변환된다
         {
             SW_SCOPED_RACE_READ();
             return viewInternal();

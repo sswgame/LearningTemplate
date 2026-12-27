@@ -114,7 +114,7 @@ namespace sw
     class SW_API NetEmulationTransport final : public INetTransport
     {
     public:
-        NetEmulationTransport( INetTransport* pInner, uint32 seed = 1u );
+        explicit NetEmulationTransport( INetTransport* pInner, uint32 seed = 1u );
 
         NetEmulationTransport( const NetEmulationTransport& )            = delete;
         NetEmulationTransport& operator=( const NetEmulationTransport& ) = delete;

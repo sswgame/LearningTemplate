@@ -475,7 +475,7 @@ namespace sw
         return deviceCount;
     }
 
-    void AsyncLogBackend::submitRecord( LogRecord&& record )
+    void AsyncLogBackend::submitRecord( LogRecord&& record ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 큐의 `tryEnqueue( T& )` 가 넣을 때만 옮겨 간다(실패하면 그대로 남아 다시 넣는다)
     {
         // 초기화 전이거나 큐가 가득 차면 이 스레드에서 바로 쓴다.
         if ( _bInitialized == false || _bIsRunning.load( std::memory_order_relaxed ) == false )

@@ -326,10 +326,10 @@ namespace sw
         bool operator!=( const T* pStr ) const { return compare( pStr ) != 0; }
 
         /** @brief std::basic_string 으로 변환합니다(동적 할당이 생깁니다). */
-        operator std::basic_string<T>() const { return std::basic_string<T>{ _arrData, size() }; }
+        operator std::basic_string<T>() const { return std::basic_string<T>{ _arrData, size() }; } // NOLINT(misc-explicit-constructor): 글 형식 사이의 값 변환이다(아래 뷰 변환과 짝)
 
         /** @brief 힙 할당 없는 std::basic_string_view 로 암시적 변환합니다. */
-        operator std::basic_string_view<T>() const noexcept { return { _arrData, size() }; }
+        operator std::basic_string_view<T>() const noexcept { return { _arrData, size() }; } // NOLINT(misc-explicit-constructor): 뷰를 받는 자리에 그대로 넘긴다
 
     private:
         /** @brief 대입이 배열 전체를 먼저 0 으로 채우는 크기 상한(바이트)입니다. */

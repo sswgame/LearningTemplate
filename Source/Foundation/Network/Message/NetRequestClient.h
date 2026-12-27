@@ -158,7 +158,7 @@ namespace sw
             uint16                               _method{ 0 };
         };
 
-        static void complete( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
+        static void complete( uint64 requestID, const Pending& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
         /** @brief @p shouldComplete 가 참인 대기 요청을 잠금 아래 표에서 꺼내고, 잠금 밖에서 @p status 로 끝냅니다(연결 닫힘 · 시한). */
         template <typename TPredicate>
         void completeWhere( TPredicate shouldComplete, NetRequestStatus status );

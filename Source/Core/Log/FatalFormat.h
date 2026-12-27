@@ -29,7 +29,7 @@ namespace sw
         source_location _location;
 
         template <size_t Count>
-        constexpr FatalFormat( const utf8 ( &arrFormat )[Count], source_location location = source_location::current() ) noexcept
+        constexpr FatalFormat( const utf8 ( &arrFormat )[Count], source_location location = source_location::current() ) noexcept // NOLINT(misc-explicit-constructor): 서식 리터럴이 부른 자리(`source_location`)와 함께 이 형식으로 바뀐다
             : _format{ arrFormat, Count - 1 }
             , _location{ location }
         {

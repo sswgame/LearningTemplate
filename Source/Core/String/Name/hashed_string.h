@@ -112,8 +112,10 @@ namespace sw
          *          (InputMap 의 쌍 37개를 이 규칙으로 제거했다).
          */
         template <size_type U>
-        hashed_string( const value_type ( &str )[U] ) noexcept
-            : hashed_string{ intern( str ) } {}
+        hashed_string( const value_type ( &str )[U] ) noexcept // NOLINT(misc-explicit-constructor): 리터럴만 암시 변환한다(위 주석)
+            : hashed_string{ intern( str ) }
+        {
+        }
 
         /** @brief 널 종료 문자열을 intern 하고 그 인덱스를 가집니다. */
         explicit hashed_string( const value_type* pStr ) noexcept
@@ -378,7 +380,7 @@ namespace sw
         NameHash    _hash;
 
         template <size_t N>
-        constexpr HashedNameLiteral( const utf8 ( &name )[N] ) noexcept
+        constexpr HashedNameLiteral( const utf8 ( &name )[N] ) noexcept // NOLINT(misc-explicit-constructor): 리터럴로 이름 상수를 선언한다
             : _pName{ name }
             , _hash{ hashed_string::computeHash( string_view{ name, N - 1 } ) }
         {

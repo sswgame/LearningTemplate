@@ -132,7 +132,7 @@ namespace sw
             VectorIterator() = default;
             /** @brief iterator → const_iterator 변환입니다. */
             template <typename U = T, typename = std::enable_if_t<std::is_const_v<U>>>
-            VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept
+            VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept // NOLINT(misc-explicit-constructor): iterator → const_iterator 는 암시 변환이다(std 컨테이너 요구)
                 : _pElement{ other._pElement }
                 , _pGeneration{ other._pGeneration }
                 , _generation{ other._generation }
