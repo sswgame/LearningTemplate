@@ -23,14 +23,23 @@ namespace sw
     {
         outReference = GameObjectReference{};
         if ( scene.getSourcePath().empty() )
+            return false; // 참조를 만들 수 없는 씬의 오브젝트에는 파일 id 도 새로 주지 않는다
+        optional<GameObjectReference> reference = makeFileReference( scene, scene.getOrAssignFileID( objectID ) );
+        if ( reference.has_value() == false )
             return false;
-        const uint64 fileID = scene.getOrAssignFileID( objectID );
-        if ( fileID == 0 )
-            return false;
-        if ( outReference._targetScene.assign( scene.getSourcePath() ) == false )
-            return false; // 씬 파일 이름이 아니다 — 이유는 `assign` 이 남겼다
-        outReference._fileID = fileID;
+        outReference = std::move( *reference );
         return true;
+    }
+
+    optional<GameObjectReference> GameObjectReference::makeFileReference( const Scene& scene, uint64 fileID )
+    {
+        GameObjectReference reference;
+        if ( fileID == 0 || scene.getSourcePath().empty() )
+            return nullopt;
+        if ( reference._targetScene.assign( scene.getSourcePath() ) == false )
+            return nullopt; // 씬 파일 이름이 아니다 — 이유는 `assign` 이 남겼다
+        reference._fileID = fileID;
+        return reference;
     }
 
     bool GameObjectReference::isReferenceTypeName( const hashed_string& typeName )

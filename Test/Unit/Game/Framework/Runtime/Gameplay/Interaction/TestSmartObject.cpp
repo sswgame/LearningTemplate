@@ -257,4 +257,58 @@ SW_TEST_CASE( SmartObjectTest, LocatorReservationSurvivesNewRuntimeIDs )
     SW_EXPECT_TRUE( listSaved.empty() );
 }
 
+/**
+ * @brief [SmartObjectTest] 결함: 예약을 런타임 오브젝트 id 로만 들어, 오브젝트가 내려가면(스트리밍 셀 · 데이터 레이어) 예약이 버려지고 세이브 복원도 내려간 오브젝트의 예약을 버렸다.
+ *        열쇠를 파일 id 로 들어, 내려간 오브젝트의 예약이 남아 예약할 때의 자리로 답하고, 저장 · 복원을 지나며, 새 런타임 id 로 다시 오른 오브젝트가 같은 예약을 받는다
+ * @details 내려감은 오브젝트를 지우고 그 파일 id 를 든 것으로 알리는 것으로(`Scene::recordHeldFileIDs` — 셀을 내릴 때와 같은 표시), 오름은 새 오브젝트에 그 파일 id 를 다시 붙이는 것으로 대신한다.
+ *          변이: 열쇠를 런타임 id 로 되돌리면 내려간 뒤의 같은 요청이 거절된다(후보가 없다). 복원이 `ObjectNotLoaded` 를 버리면 복원한 쪽의 예약 수가 0 이다.
+ */
+SW_TEST_CASE( SmartObjectTest, ReservationOutlivesAnUnloadedObject )
+{
+    Scene scene( "SmartObjectUnloaded" );
+    scene.setSourcePath( "game/maps/test/reservation.scene.xml" );
+    GameObjectManager&              manager = *scene.getObjectManager();
+    SmartObjectComponent*           pBench  = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
+    GameObject*                     pFirst  = manager.createGameObject( hashed_string( "anna" ) );
+    SmartObjectScheduleSlotProvider locator{ scene };
+    ScheduleLocation                spot;
+    uint32                          reservationID = 0;
+    SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), spot, reservationID ) );
+    const uint64 fileID = scene.findFileID( pBench->getOwner().getObjectID() );
+    SW_REQUIRE_TRUE( fileID != 0 ); // 예약한 오브젝트는 파일 id 를 받았다
+
+    // 셀이 내려간다 — 오브젝트는 사라지고 그 파일 id 는 든 것으로 남는다.
+    pBench->getOwner().destroy();
+    scene.recordHeldFileIDs( vector<uint64>{ fileID }, fileID );
+    ScheduleLocation heldSpot;
+    uint32           heldID = 0;
+    SW_REQUIRE_TRUE( locator.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), heldSpot, heldID ) );
+    SW_EXPECT_EQUAL( reservationID, heldID );                            // 예약이 남았다
+    SW_EXPECT_NEAR( spot._position._x, heldSpot._position._x, 1.0e-4f ); // 예약할 때의 자리로 답한다
+    SW_EXPECT_FALSE( locator.claimReserved( reservationID, *pFirst ) );  // 오브젝트가 없는 동안은 점유하지 못한다
+
+    vector<ScheduleReservationSaveState> listSaved;
+    locator.fillState( listSaved );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSaved.size() );
+    SW_EXPECT_EQUAL( fileID, listSaved[0]._object._fileID );
+    SmartObjectScheduleSlotProvider restored{ scene };
+    restored.restoreState( listSaved );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, restored.getReservationCount() ); // 내려간 오브젝트의 예약을 버리지 않는다
+
+    // 셀이 다시 오른다 — 같은 파일 id 의 새 오브젝트(새 런타임 id)다.
+    SmartObjectComponent* pReloaded = Util::makeObject( manager, "Bench", float3{ 10.0f, 0.0f, 0.0f } );
+    scene.rebindRestoredFileIDs( {
+        Scene::SavedFileID{ pReloaded->getOwner().getObjectID(), fileID }
+    } );
+    ScheduleLocation liveSpot;
+    uint32           liveID = 0;
+    SW_REQUIRE_TRUE( restored.reserve( Util::makeRequest( "anna", 600, 720, float3{} ), liveSpot, liveID ) );
+    SW_EXPECT_EQUAL( reservationID, liveID );
+    SW_EXPECT_TRUE( restored.claimReserved( reservationID, *pFirst ) );
+    ScheduleLocation otherSpot;
+    uint32           otherID = 0;
+    SW_REQUIRE_TRUE( restored.reserve( Util::makeRequest( "ben", 600, 720, float3{} ), otherSpot, otherID ) );
+    SW_EXPECT_TRUE( float3::getDistance( otherSpot._position, liveSpot._position ) > 0.1f ); // 같은 창의 다른 NPC 는 그 슬롯을 받지 못한다
+}
+
 SW_TEST_FILE_END()
