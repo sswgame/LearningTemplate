@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
