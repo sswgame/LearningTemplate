@@ -11,6 +11,7 @@
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
 - 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(결함 · 성능 몫은 `w-left5`, `w-left1` 의 남긴 것은 `w-left8` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
+- 커밋 남긴 일 가운데 `w-left6` 이 하지 못한 17 건(4 · 27 · 28 · 33 · 39 · 40 · 45 · 47 · 54 · 55 · 58 · 61 · 73 · 74 · 76 · 79 · 88)과 장비 · 실행이 필요한 4 건(49 · 50 · 59 · 80)을 고친다(`reports/w-left6.md`, push 뒤 새 작업자).
 
 ## 00-1. 병합 대기 갈래
 
@@ -76,14 +77,14 @@
 - 뷰 계획에서 아직 못 빼는 빈 패스 3 곳(스프라이트가 0 인 렌즈 플레어 · 앞 단계가 차례를 적지 않은 프레임의 뒤 단계 가림 · 마지막 뷰가 아닌 뷰의 Canvas)을 뺀다.
 - 2 단계 가림을 쓰는데 뒤 단계 패스가 없는 파이프라인(`forward_pipeline.xml`)에서 `FramePassRecorder::registerViewGraphResources` 가 뒤 단계를 기록했다고 적는 것(`_bLatePhaseRan` · `Render.OcclusionLatePhase`)을 고친다(`occlusion_two_phase` 로 확인).
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
-- 전체 검증을 20 분 안으로 줄인다(창을 숨긴 전체 실행은 어림 40 ~ 49 분):
-  - 백엔드 하나에서 도는 시나리오(약 430 개)를 슬롯 하나짜리 체인으로 뗀다(실행기 인자 · CMake).
-  - `Log.Count` 만으로 백엔드 넷에 걸린 시나리오 10 개를 `Log.SimulationCount` 로 바꾼다(줄을 남기는 스레드를 먼저 본다).
-  - 감시 값 등록의 "그려야 바뀐다" 와 "백엔드마다 다르다" 를 칸 둘로 나눈다(등록 154 줄).
-  - 혼자 도는 항목(`RUN_SERIAL`, 약 5 분)과 load 단계(5 ~ 10 분)를 줄인다.
-  - 백엔드 배정을 수가 아니라 시간으로 고른다.
+- 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
+  - 시나리오 단계마다 게임 인스턴스를 다시 세우며 같은 파일을 다시 읽는 318 ms 를 없앤다(`GameInstance::startInstance` 의 `applyPackConfig` · `loadAudioEvents` · `loadDeclaredCharacterData`. `w-stepreload` 에서 도는 중).
+  - 씬을 켤 때마다 도는 내비메시 굽기 146 ~ 235 ms 를 줄인다.
+  - 혼자 도는 항목(`RUN_SERIAL`)의 남은 8 곳과 load 단계(5 ~ 10 분, `_preflightLoadFirstPassSeconds`)를 줄인다.
+  - `Render` 등록으로 남은 감시 값 115 곳 가운데 CPU 가 세는 값을 `DrawnFrame` 으로 옮긴다(`VFX.ParticlesInBox` 는 묶음 표가 `VFX` 를 이름으로 세는 것과 함께 본다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
-- `gv_timeScale` 을 직접 거는 시나리오 4 곳을 실행기 배속으로 옮긴다.
+- `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
+- OpenGL 시작 멈춤의 원인을 멈춘 자식의 스택으로 가린다(프로그램 읽기 · 재컴파일 안내는 아니다).
 - 1 배속과 8 배속의 판정을 대조한다.
 - 시험 틀 · 시나리오를 개편한다(시간 · 흔들림 · 중복, 층 나누기, 빠지는 단언 0).
 - 기능 목록과 대조해 모든 기능에 결과를 단언하는 시나리오(화면 없는 층은 단위 테스트)를 만들고, 없는 기능은 구현한다.
@@ -160,6 +161,8 @@
 - 시뮬레이션 비용 고침을 본다: `SkeletonBoneLODTest.*` · `AppearanceSocketPartTest.*` · `PhysicsCharacterTest.*` · `PhysicsScene3DTest.SimulationState*`, 리플레이 비트 대조(캐릭터 쉬기), load `testbed.load.(appearance_churn|character_move|character_parts)`.
 - 승 · 패 시나리오 17 편을 처음 돌린다: 클론다이크 두 값(59 수 패 · 94 수 승)이 어긋나면 `klondike.py` 로 씨앗을 다시 고른다, 카트 둘의 순위, 고철 원정 자동 플레이(`PlayerX` 여유 0.3 m).
 - 검증 시간을 본다: `AutomationPerBackendTest.*`(`isEvaluatedPerBackend`) · `ScenarioFilesTest.*`, `hub/minigame_theme` 시나리오, 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다.
+- 하나씩 도는 체인을 본다: 새 열거 값 · `needsDrawnFrame` · 단위 케이스 셋의 컴파일, CMake 구성(`.onebackend` 항목), 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, 백엔드 교체 시나리오가 다른 항목과 겹쳐 도는 첫 실행, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
+- 장부 고침(`w-left6`)을 본다: `PhysicsQueryFilter::kAllLayers` 로 바꾼 15 곳, `constant::texture::kMaxDimension3D`, 해시 키로 쓰는 `PathKey`, `Process.h` include 를 뺀 `DedicatedWorker.h`, `TestImportConfigRead` 의 표본율 3000 거절.
 - 확장 지점을 목록 하나로 줄인 것을 본다: 리플렉션 생성(`AutomationExpectParams` 의 비교 칸 · 번호 칸이 사라진 컴포넌트 29 개 · `RenderPipelineFeature`), GCC · emcc · NDK 의 `RHIPlatformBackendTable`, `MaterialPackingTest.ShaderTypeFromReflection` · `CharacterPrediction` · `MountPrediction` · `MovementRewind` · `VehicleInput` · `AutomationStepArgsTest` · `PartyComponentTest` · `SubsystemSimulationStateTest` · `EditorUICommandQueueSubsystemTest`, 길들이기 · 탈것 · 상호작용 시나리오, Vulkan 골든, 부하 시나리오의 이동 스코프(걸음마다 버튼 이름을 찾는 비용).
 - 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
 - 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
