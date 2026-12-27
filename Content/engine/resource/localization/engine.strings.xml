@@ -427,6 +427,51 @@
 				<item>Source/Engine/Text/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
+		<entry key="ExtractionRaid.BasePrompt" source="Take - Store - Next slot. Leave the base to deploy">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Extracted" source="Extracted - the bag went to the stash">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Extracting" source="Extracting - hold on">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Lost" source="You did not make it back - the bag is lost">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Raid" source="Time {time}  Rounds {rounds}  Visible {visible}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Settled" source="Kept {kept}  Lost {lost}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Stash" source="Stash {count}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.StashSelected" source="Stash {count}  Selected {item} x{amount}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.Status" source="HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Free camera" source="Free camera" context="TextWidget._text">
 			<origins>
 				<item>engine/ui/screens/replay_bar.ui.xml</item>

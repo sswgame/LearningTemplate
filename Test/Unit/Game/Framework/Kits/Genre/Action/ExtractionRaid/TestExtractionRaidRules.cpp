@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/string.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -15,7 +16,7 @@
 
 SW_TEST_FILE_BEGIN( TestExtractionRaidRules )
 
-// 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 출혈, 시야 원뿔, 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과)과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
+// 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 출혈, 시야 원뿔, 벽의 가림(시야 · 탄 · 걸음), 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과), 자동 플레이 명령과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
 
 using namespace sw;
 
@@ -31,8 +32,11 @@ namespace
         <Item id="copper_coil" name="Copper Coil" maxStack="10" value="12"/>
     </ItemCatalog>)";
 
-    /** @brief 기지 하나, 탈출구 하나, 상자 하나, 방어구 등급이 @p botArmorTier 인 봇 하나인 작은 판입니다. 보관함 칸은 보급 순서(약한 탄 · 붕대 · 강한 탄 · 조끼)다. */
-    string makeRaidXML( int32 botArmorTier )
+    /** @brief 기지(0, 0)와 탈출구(0, 20) 사이를 가로막는 벽입니다: x -3 ~ 3, z 9.5 ~ 10.5. 봇(0, 12)은 벽 북쪽에 있다. */
+    constexpr const utf8* kWallXML = R"(<Wall x="0" z="10" sizeX="6" sizeZ="1"/>)";
+
+    /** @brief 기지 하나, 탈출구 하나, 상자 하나, 방어구 등급이 @p botArmorTier 인 봇 하나인 작은 판입니다. 보관함 칸은 보급 순서(약한 탄 · 붕대 · 강한 탄 · 조끼)다. @p pWallXML 는 덧붙일 `<Wall>` 줄이다. */
+    string makeRaidXML( int32 botArmorTier, const utf8* pWallXML = "" )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.append( R"(<ExtractionRaidCatalog>
@@ -51,7 +55,7 @@ namespace
             <Crate id="locker" item="copper_coil" count="3" x="0" z="8"/>
             <Bot id="guard" ammo="round_soft" loot="round_hard" lootCount="4" x="0" z="12" facingX="0" facingZ="-1" health="40" sightRange="6" sightHalfAngle="60"
                  hearRadius="1" fireRange="5" fireInterval="1" accuracy="1" armorTier=")" );
-        xml.append( botArmorTier ).append( R"("/></ExtractionRaidCatalog>)" );
+        xml.append( botArmorTier ).append( R"("/>)" ).append( pWallXML ).append( "</ExtractionRaidCatalog>" );
         return xml.toString();
     }
 
@@ -67,9 +71,9 @@ namespace
         ItemCatalog                 _items;
         optional<ExtractionRaidRun> _run;
 
-        [[nodiscard]] bool open( int32 botArmorTier = 0 )
+        [[nodiscard]] bool open( int32 botArmorTier = 0, const utf8* pWallXML = "" )
         {
-            const string xml = makeRaidXML( botArmorTier );
+            const string xml = makeRaidXML( botArmorTier, pWallXML );
             if ( _catalog.loadFromDetachedText( xml.c_str(), "ExtractionRaidTest" ) == false )
                 return false;
             if ( _items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) == false )
@@ -116,6 +120,9 @@ namespace
             command._bFire = true;
             step( command );
         }
+
+        /** @brief 자동 플레이 명령으로 한 걸음 갑니다(디렉터가 자동 플레이 때 하는 일). */
+        void stepBot() { step( _run->makeBotCommand( GameSeconds{ kStep } ) ); }
     };
 } // namespace
 
@@ -631,6 +638,164 @@ SW_TEST_CASE( ExtractionRaidTest, StateBytesRestoreTheSameRaid )
     Archive readingMismatched( bytes.data(), bytes.size() );
     SW_EXPECT_FALSE( mismatched->readState( readingMismatched ) );
     SW_EXPECT_TRUE( mismatched->getPhase() == ExtractionRaidPhase::Base ); // 거절하면 그대로다
+}
+
+/**
+ * @brief [ExtractionRaidTest] 벽은 가로지르거나 가장자리에 닿는 선분을 막고 비껴가는 선분은 두며, 봇의 자리가 벽 안인 파일은 읽지 않는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, WallBlocksCrossingSegmentsAndRefusesWalledPlacements )
+{
+    ExtractionRaidCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeRaidXML( 0, kWallXML ).c_str(), "ExtractionRaidTest" ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( catalog.getWallDefs().size() ) );
+    SW_EXPECT_TRUE( catalog.isBlocked( float2{ 0.0f, 6.0f }, float2{ 0.0f, 12.0f } ) );    // 가로지른다
+    SW_EXPECT_TRUE( catalog.isBlocked( float2{ -5.0f, 5.0f }, float2{ 5.0f, 15.0f } ) );   // 비스듬히 가로지른다
+    SW_EXPECT_TRUE( catalog.isBlocked( float2{ 3.0f, 0.0f }, float2{ 3.0f, 20.0f } ) );    // 가장자리에 닿아도 막힌다
+    SW_EXPECT_FALSE( catalog.isBlocked( float2{ 4.0f, 6.0f }, float2{ 4.0f, 12.0f } ) );   // 옆을 지난다
+    SW_EXPECT_FALSE( catalog.isBlocked( float2{ -5.0f, 5.0f }, float2{ -3.5f, 15.0f } ) ); // 비스듬히 비껴간다
+    SW_EXPECT_FALSE( catalog.isBlocked( float2{ 0.0f, 6.0f }, float2{ 0.0f, 9.0f } ) );    // 닿기 전에 끝난다
+    SW_EXPECT_TRUE( catalog.isBlocked( float2{ 0.0f, 10.0f }, float2{ 0.0f, 10.0f } ) );   // 벽 안의 점
+    SW_EXPECT_FALSE( catalog.isBlocked( float2{ 0.0f, 9.0f }, float2{ 0.0f, 9.0f } ) );
+
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.InsideWall" );
+        ExtractionRaidCatalog walled; // 봇(0, 12)을 덮는 벽
+        SW_EXPECT_FALSE( walled.loadFromDetachedText( makeRaidXML( 0, R"(<Wall x="0" z="12" sizeX="2" sizeZ="2"/>)" ).c_str(), "ExtractionRaidTest" ) );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 벽 너머의 봇은 원뿔 · 사거리 안이어도 보이지 않아 쏘지 못하고, 봇도 벽 너머의 플레이어를 보지 못하며 쫓다가도 놓친다
+ */
+SW_TEST_CASE( ExtractionRaidTest, WallHidesThePlayerAndBotsFromEachOther )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( 0, kWallXML ) );
+    ExtractionRaidRun& run = *raid._run;
+    raid.take( kSoftSlot );
+    raid.deployPacified();
+    SW_REQUIRE_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+
+    run.placePlayer( float2{ 0.0f, 6.0f } ); // 봇(0, 12)을 바라보지만 사이에 벽이 있다
+    run.facePlayer( float2{ 0.0f, 1.0f } );
+    SW_EXPECT_FALSE( run.isBotVisible( 0 ) );
+    SW_EXPECT_EQUAL( 0, run.countVisibleBots() );
+    raid.fire();
+    SW_EXPECT_EQUAL( 0, run.getShotCount() );
+    SW_EXPECT_EQUAL( 10, run.getStash().countBagItems() );
+
+    // 벽이 없는 판에서는 (0, 8)의 플레이어가 맞는다(BotHitsAreBluntedByCarriedArmorAndHealStopsTheBleed).
+    run.setPacified( false );
+    run.placePlayer( float2{ 0.0f, 8.0f } );
+    raid.step();
+    SW_EXPECT_FALSE( run.getBots()[0]._bAlerted );
+    SW_EXPECT_NEAR( 100.0f, run.getPlayer()._health.getHealth(), 0.001f );
+
+    run.placePlayer( float2{ 0.0f, 11.0f } ); // 벽 북쪽, 봇의 1 m 앞
+    raid.step();
+    SW_EXPECT_TRUE( run.getBots()[0]._bAlerted );
+    SW_EXPECT_NEAR( 80.0f, run.getPlayer()._health.getHealth(), 0.001f );
+
+    run.placePlayer( float2{ 0.0f, 8.0f } ); // 벽 뒤로 숨으면 쫓던 봇이 놓친다
+    raid.step();
+    SW_EXPECT_FALSE( run.getBots()[0]._bAlerted );
+    SW_EXPECT_NEAR( 80.0f, run.getPlayer()._health.getHealth(), 0.001f ); // 더 맞지 않았다(출혈의 첫 틱은 1 초 뒤다)
+
+    run.setPacified( true );
+    run.placePlayer( float2{ 4.0f, 12.0f } ); // 벽을 돌아 트인 자리
+    run.facePlayer( float2{ -1.0f, 0.0f } );
+    SW_EXPECT_TRUE( run.isBotVisible( 0 ) );
+    raid.fire();
+    SW_EXPECT_EQUAL( 1, run.getShotCount() );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 플레이어는 벽을 지나지 못하고, 비스듬히 밀면 벽을 따라 미끄러져 끝을 돌아간다
+ */
+SW_TEST_CASE( ExtractionRaidTest, WallStopsThePlayerWhoSlidesAlongIt )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( 0, kWallXML ) );
+    ExtractionRaidRun& run = *raid._run;
+    raid.deployPacified();
+    run.placePlayer( float2{ 0.0f, 8.0f } );
+
+    ExtractionRaidCommand north;
+    north._move = float2{ 0.0f, 1.0f };
+    for ( int32 index = 0; index < 4; ++index ) // 한 걸음에 1 m — 벽(z 9.5 부터) 앞 9 에서 멈춘다
+    {
+        raid.step( north );
+    }
+    SW_EXPECT_NEAR( 0.0f, run.getPosition()._x, 0.001f );
+    SW_EXPECT_NEAR( 9.0f, run.getPosition()._y, 0.001f );
+
+    ExtractionRaidCommand diagonal;
+    diagonal._move = float2{ 1.0f, 1.0f };
+    raid.step( diagonal );
+    raid.step( diagonal ); // 막힌 z 를 빼고 x 로만 간다
+    SW_EXPECT_TRUE( run.getPosition()._x > 1.0f );
+    SW_EXPECT_NEAR( 9.0f, run.getPosition()._y, 0.001f );
+    for ( int32 index = 0; index < 4; ++index ) // 벽 끝(x 3)을 지나면 다시 비스듬히 간다
+    {
+        raid.step( diagonal );
+    }
+    SW_EXPECT_TRUE( run.getPosition()._x > 3.0f );
+    SW_EXPECT_TRUE( run.getPosition()._y > 10.0f );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 자동 플레이 명령은 기지에서 탄 · 치료 · 방어구를 꺼내고, 길의 봇을 쏘아 쓰러뜨리고 주검을 뒤진 뒤 탈출구에서 버텨 탈출한다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BotCommandPacksFightsLootsAndExtracts )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+
+    for ( int32 index = 0; index < 7; ++index ) // 꺼내기 넷 + 커서 넘기기 셋
+    {
+        raid.stepBot();
+    }
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Base );
+    SW_EXPECT_EQUAL( kSupplied, run.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( 0, run.getStash().countVaultItems() );
+
+    // 출격 시간 60 초는 240 걸음이다. 그 전에 끝나야 시간 초과가 아니라 탈출이다.
+    for ( int32 index = 0; index < 120 && run.getPhase() != ExtractionRaidPhase::Settled; ++index )
+    {
+        raid.stepBot();
+    }
+    SW_REQUIRE_TRUE( run.getPhase() == ExtractionRaidPhase::Settled );
+    SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Extracted );
+    SW_EXPECT_EQUAL( 0, run.countLivingBots() );
+    SW_EXPECT_EQUAL( 2, run.getShotCount() ); // 가방의 가장 높은 관통 탄(30)이 체력 40 을 두 발에 끝낸다
+    SW_EXPECT_EQUAL( 0, run.getBots()[0]._lootLeft );
+    // 조끼(등급 3)가 봇의 관통 1 탄을 둔상 4 로 줄여 붕대를 쓰지 않는다. 가방: 보급 18 - 쏜 2 + 주검의 4. 상자의 구리는 가방 네 칸이 차 있어 줍지 못한다.
+    SW_EXPECT_EQUAL( kSupplied - 2 + 4, run.getSettlement()._keptCount );
+    SW_EXPECT_EQUAL( 0, run.getSettlement()._lostCount );
+    SW_EXPECT_EQUAL( 3, run.getCrateLeft( 0 ) );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 자동 플레이 명령은 탈출구까지의 곧은 길을 벽이 막으면 벽 끝을 돌아 탈출한다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BotCommandWalksAroundAWall )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open( 0, kWallXML ) );
+    ExtractionRaidRun& run = *raid._run;
+    run.setPacified( true );
+
+    float32 widest = 0.0f;
+    for ( int32 index = 0; index < 120 && run.getPhase() != ExtractionRaidPhase::Settled; ++index )
+    {
+        raid.stepBot();
+        widest = MathUtil::max( widest, MathUtil::abs( run.getPosition()._x ) );
+    }
+    SW_REQUIRE_TRUE( run.getPhase() == ExtractionRaidPhase::Settled ); // 벽 앞에 서 있었다면 240 걸음째의 시간 초과다
+    SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Extracted );
+    SW_EXPECT_TRUE( widest > 3.0f ); // 벽(x -3 ~ 3)의 끝을 돌았다
+    SW_EXPECT_EQUAL( 0, run.getSettlement()._lostCount );
 }
 
 SW_TEST_FILE_END()

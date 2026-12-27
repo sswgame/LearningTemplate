@@ -1,10 +1,10 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -28,8 +28,9 @@ namespace sw
 {
     /**
      * @class ExtractionRaidViewComponent
-     * @brief 출격 · 탈출 판의 클라이언트 쪽입니다. 입력을 디렉터에 내고 땅 · 기지 · 탈출구 · 상자 · 플레이어와 시야 원뿔의 가장자리, 시야 안의 봇, 전리품이 남은 주검을 보입니다.
-     * @details 시야 밖의 산 봇은 그리지 않는다(규칙이 겨눌 수 없는 것과 같은 판정 `ExtractionRaidRun::isBotVisible`). 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둡니다.
+     * @brief 출격 · 탈출 판의 클라이언트 쪽입니다. 입력을 디렉터에 내고 땅 · 기지 · 탈출구 · 벽 · 상자 · 플레이어와 시야 원뿔의 가장자리, 시야 안의 봇, 전리품이 남은 주검을 보입니다.
+     * @details 시야 밖이거나 벽에 가린 산 봇은 그리지 않는다(규칙이 겨눌 수 없는 것과 같은 판정 `ExtractionRaidRun::isBotVisible`). 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둡니다.
+     *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)다. 공용 HUD 문서 `run_hud` 의 글 위젯은 키를 풀지 않아(`_bLocalized="false"`, 다른 키트가 데이터 글을 그대로 넣는다) 여기서 지금 언어로 풀어 넣는다.
      */
     REFLECT( Category = "ExtractionRaid", DisplayName = "Extraction Raid View", Tooltip = "Client side of an extraction raid: shows the base, exits, crates, the player's vision cone and the bots inside it, and sends input" )
     class ExtractionRaidViewComponent : public GameModeViewComponent
@@ -37,6 +38,7 @@ namespace sw
     private:
         static constexpr float32 kFlatHeight  = 0.05f;
         static constexpr float32 kCrateSize   = 0.8f;
+        static constexpr float32 kWallHeight  = 1.6f;
         static constexpr float32 kMarkerSize  = 0.2f;
         static constexpr float32 kConeSpacing = 2.0f; ///< 원뿔 가장자리 표지 사이(m)
 
@@ -86,6 +88,8 @@ namespace sw
         SRGBColor _baseColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Exit Color" )
         SRGBColor _exitColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Wall Color" )
+        SRGBColor _wallColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Crate Color" )
         SRGBColor _crateColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
@@ -181,6 +185,10 @@ namespace sw
         {
             showFlat( manager, float2{ exit._x, exit._z }, float2{ exit._radius * 2.0f, exit._radius * 2.0f }, 0.0f, _exitColor );
         }
+        for ( const ExtractionRaidWallDef& wall : catalog.getWallDefs() )
+        {
+            _blockViews.showStanding( manager, _blockPrefab, place( float2{ wall._x, wall._z }, 0.0f ), float3{ wall._sizeX, kWallHeight, wall._sizeZ }, _wallColor );
+        }
         for ( size_t index = 0; index < catalog.getCrateDefs().size(); ++index )
         {
             const ExtractionRaidCrateDef& crate = catalog.getCrateDefs()[index];
@@ -196,7 +204,7 @@ namespace sw
                     showFlat( manager, bot._position, float2{ kCrateSize, kCrateSize }, kFlatHeight, _fallenColor );
                 continue;
             }
-            // 시야 밖의 산 봇은 보이지 않는다.
+            // 시야 밖이거나 벽에 가린 산 봇은 보이지 않는다.
             if ( run.isBotVisible( index ) )
                 (void)_fighterViews.show( manager, _fighterPrefab, place( bot._position, 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, MathUtil::atan2( bot._facing._x, bot._facing._y ), bot._bAlerted ? _alertedColor : _botColor );
         }
@@ -207,46 +215,47 @@ namespace sw
 
     void ExtractionRaidViewComponent::updateHUD( const ExtractionRaidGameModeComponent& director )
     {
-        const ExtractionRaidRun&   run   = director.getRun();
-        const ExtractionRaidStash& stash = run.getStash();
-        const ItemCatalog&         items = stash.getBag().getCatalog();
-        RunHUDViewModel&           hud   = ensureHUDViewModel( _hudViewModel );
-        StringBuilder              status;
-        status.append( "HP " ).append( static_cast<int32>( run.getPlayer()._health.getHealth() ) );
-        status.append( "  출혈 " ).append( run.getPlayer()._bleedCount );
-        status.append( "  방어 " ).append( run.computeArmorTier() );
-        status.append( "  가방 " ).append( stash.countBagItems() );
-        StringBuilder choice;
-        const utf8*   pPrompt = "";
+        const ExtractionRaidRun&   run    = director.getRun();
+        const ExtractionRaidStash& stash  = run.getStash();
+        const ItemCatalog&         items  = stash.getBag().getCatalog();
+        RunHUDViewModel&           hud    = ensureHUDViewModel( _hudViewModel );
+        LocalizedMessage           status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
+        status.addInteger( "health", static_cast<int32>( run.getPlayer()._health.getHealth() ) ).addInteger( "bleed", run.getPlayer()._bleedCount );
+        status.addInteger( "armor", run.computeArmorTier() ).addInteger( "bag", stash.countBagItems() );
+        string choice;
+        string prompt;
         switch ( run.getPhase() )
         {
             case ExtractionRaidPhase::Base:
             {
                 const InventorySlot* pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
                 const ItemDef*       pDef   = pPiece != nullptr ? items.find( pPiece->_itemID ) : nullptr;
-                choice.append( "보관함 " ).append( stash.countVaultItems() ).append( "개" );
                 if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
-                    choice.append( "  고른 칸 " ).append( LocalizedText::resolveNow( pDef->_name ).c_str() ).append( " x" ).append( pPiece->_count );
-                pPrompt = "꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격";
+                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", stash.countVaultItems() ).addKey( "item", pDef->_name ).addInteger( "amount", pPiece->_count ).str();
+                else
+                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", stash.countVaultItems() ).str();
+                prompt = SW_LOCKEYREF( "ExtractionRaid", "BasePrompt" );
                 break;
             }
             case ExtractionRaidPhase::Raid:
             {
-                const ExtractionRaidAmmoDef* pAmmo = run.findLoadedAmmo();
-                choice.append( "남은 시간 " ).append( static_cast<int32>( run.getRaidTimeLeft() ) );
-                choice.append( "  탄 " ).append( pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0 );
-                choice.append( "  보이는 적 " ).append( run.countVisibleBots() );
-                pPrompt = run.getExtractTimeLeft() > 0.0f ? "탈출하는 중 — 버텨라" : "";
+                const ExtractionRaidAmmoDef* pAmmo  = run.findLoadedAmmo();
+                LocalizedMessage             raid   = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" );
+                const int32                  rounds = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0;
+                raid.addInteger( "time", static_cast<int32>( run.getRaidTimeLeft() ) ).addInteger( "rounds", rounds ).addInteger( "visible", run.countVisibleBots() );
+                choice = raid.str();
+                if ( run.getExtractTimeLeft() > 0.0f )
+                    prompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
                 break;
             }
             case ExtractionRaidPhase::Settled:
             {
-                choice.append( "보관 " ).append( run.getSettlement()._keptCount ).append( "개  잃음 " ).append( run.getSettlement()._lostCount ).append( "개" );
-                pPrompt = run.getResult() == ExtractionRaidResult::Extracted ? "탈출했다 — 가방이 보관함으로 갔다" : "돌아오지 못했다 — 가방을 잃었다";
+                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Settled" ).addInteger( "kept", run.getSettlement()._keptCount ).addInteger( "lost", run.getSettlement()._lostCount ).str();
+                prompt = run.getResult() == ExtractionRaidResult::Extracted ? SW_LOCKEYREF( "ExtractionRaid", "Extracted" ) : SW_LOCKEYREF( "ExtractionRaid", "Lost" );
                 break;
             }
         }
-        hud.setLines( status.toString(), choice.toString(), string{ pPrompt } );
+        hud.setLines( LocalizedText::resolveNow( status.str() ), LocalizedText::resolveNow( choice ), LocalizedText::resolveNow( prompt ) );
     }
 } // namespace sw
 

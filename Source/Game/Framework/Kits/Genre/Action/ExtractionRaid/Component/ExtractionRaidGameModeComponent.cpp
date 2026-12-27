@@ -72,7 +72,7 @@ namespace sw
         const float32             healthBefore  = run.getPlayer()._health.getHealth();
         const int32               shotsBefore   = run.getShotCount();
         const int32               carriedBefore = run.getStash().countBagItems();
-        run.update( frameTime, _command );
+        run.update( frameTime, isAutoPlayOn() ? run.makeBotCommand( frameTime ) : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move = _command._move;
         _command          = ExtractionRaidCommand{};

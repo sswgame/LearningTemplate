@@ -1,10 +1,12 @@
 <TranslationTable culture="ja">
 	<entries>
 		<entry key="-1s" text="-1秒" sourceHash="de541617ddf8b888" />
-		<entry key="ActionPlatformer.ChoiceCursed" text="{name}({rooms}部屋のあいだ呪い)" />
-		<entry key="ActionPlatformer.ChoicePrice" text="{name}(金貨 {price})" />
-		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" />
-		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" />
+		<entry key="ActionPlatformer.ChoiceCursed"
+		       text="{name}({rooms}部屋のあいだ呪い)"
+		       sourceHash="cccdf9f36ee0f99e" />
+		<entry key="ActionPlatformer.ChoicePrice" text="{name}(金貨 {price})" sourceHash="551efc16ae3dc92c" />
+		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" sourceHash="01eb634e627aef1e" />
+		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" sourceHash="cd429dd45196e3bb" />
 		<entry key="Already used by" text="使用中:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="量" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="適用" sourceHash="b8f855b49234b81b" />
@@ -119,6 +121,25 @@
 		       text="区間の間に表示する字幕行のローカライズキー(Namespace.Key)です。"
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="不明" sourceHash="498865c7bd1f3959" />
+		<entry key="ExtractionRaid.BasePrompt"
+		       text="取り出す · しまう · 次の枠 — 基地を出ると出撃"
+		       sourceHash="f5561478431201f7" />
+		<entry key="ExtractionRaid.Extracted"
+		       text="脱出した — バッグは保管庫に入った"
+		       sourceHash="9b9b9b003ad46418" />
+		<entry key="ExtractionRaid.Extracting" text="脱出中 — 持ちこたえろ" sourceHash="cd5ca4f3bc4edf1f" />
+		<entry key="ExtractionRaid.Lost" text="戻れなかった — バッグを失った" sourceHash="0f271dec20c1d466" />
+		<entry key="ExtractionRaid.Raid"
+		       text="残り時間 {time}  弾 {rounds}  見える敵 {visible}"
+		       sourceHash="4479d710c45cc1d1" />
+		<entry key="ExtractionRaid.Settled" text="保管 {kept}個  喪失 {lost}個" sourceHash="0a6c83092cb6fff5" />
+		<entry key="ExtractionRaid.Stash" text="保管庫 {count}個" sourceHash="ec0999d14cf94ef9" />
+		<entry key="ExtractionRaid.StashSelected"
+		       text="保管庫 {count}個  選択 {item} x{amount}"
+		       sourceHash="bcc96e06802b62e1" />
+		<entry key="ExtractionRaid.Status"
+		       text="HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}"
+		       sourceHash="ab92ba26f4d16e43" />
 		<entry key="Free camera" text="フリーカメラ" sourceHash="260c1e98eef465ca" />
 		<entry key="Game Rules" text="ゲームルール" sourceHash="4bb06bc21bd22200" />
 		<entry key="Keep" text="維持" sourceHash="d60a7dde73859828" />
