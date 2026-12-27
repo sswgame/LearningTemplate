@@ -8,6 +8,12 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kRLEEmptyBound      = 16;
+        constexpr int32 kRLELiteralRunLimit = 128; ///< 리터럴 런 하나가 싣는 바이트 수의 끝 — 그만큼마다 제어 바이트가 하나 든다
+        constexpr int32 kRLEBoundSlack      = 64;
+        constexpr int32 kRLERunFlag         = 0x80; ///< 제어 바이트의 반복 런 표지
+        constexpr int32 kRLERunLengthMask   = 0x7F;
+
         constexpr size_t kMaxRunLength     = 130;
         constexpr size_t kMaxLiteralLength = 128;
     } // namespace
@@ -74,8 +80,8 @@ namespace sw
     size_t RLECompressionCodec::compressBound( size_t uncompressedSize ) const
     {
         if ( uncompressedSize == 0 )
-            return 16;
-        return uncompressedSize + ( uncompressedSize / 128 ) + 64;
+            return kRLEEmptyBound;
+        return uncompressedSize + ( uncompressedSize / kRLELiteralRunLimit ) + kRLEBoundSlack;
     }
 
     size_t RLECompressionCodec::decompressBound( size_t compressedSize ) const
@@ -123,7 +129,7 @@ namespace sw
                 if ( writePosition + 2 > destinationCapacity )
                     return false;
 
-                pOutput[writePosition++] = static_cast<uint8>( 0x80 | ( runLength - 3 ) );
+                pOutput[writePosition++] = static_cast<uint8>( kRLERunFlag | ( runLength - 3 ) );
                 pOutput[writePosition++] = pInput[readPosition];
                 readPosition += runLength;
             }
@@ -183,10 +189,10 @@ namespace sw
         {
             const uint8 control = pInput[readPosition++];
 
-            if ( ( control & 0x80 ) != 0 )
+            if ( ( control & kRLERunFlag ) != 0 )
             {
                 // 반복 런
-                const size_t runLength = static_cast<size_t>( control & 0x7F ) + 3;
+                const size_t runLength = static_cast<size_t>( control & kRLERunLengthMask ) + 3;
                 if ( readPosition >= sourceSize )
                     return false;
 

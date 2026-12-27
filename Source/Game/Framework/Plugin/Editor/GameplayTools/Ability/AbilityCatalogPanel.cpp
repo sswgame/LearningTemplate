@@ -34,6 +34,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kAbilityReferenceRowIDBase = 10000; ///< 목록마다 겹치지 않는 ImGui id 구간
+    } // namespace
+
     // 에디터 확장 GameplayTools 의 글(에디터 현지화 폴더의 `plugins/gameplay_tools/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
     SW_LOCALIZATION_PROJECT( EditorPluginGameplayToolsText, "editor/localization/plugins/gameplay_tools/gameplay_tools.locproject.xml" );
 } // namespace sw
@@ -396,7 +401,7 @@ namespace sw::editor
         {
             const AbilityCatalogReference&           ref  = _model.getReferences()[static_cast<size_t>( reference )];
             const AbilityCatalogEntry&               user = _model.getEntries()[static_cast<size_t>( ref._from )];
-            const ScopedEditorID                     idScope( 10000 + reference );
+            const ScopedEditorID                     idScope( kAbilityReferenceRowIDBase + reference );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
             const string label = labelBuilder.toString();

@@ -64,7 +64,7 @@ namespace sw::editor
 
     expected<void> GroupModifier::writeExtraJSON( const JSONValue& object ) const
     {
-        const expected<string> stackText = _stack.makeJSONText( -1 );
+        const expected<string> stackText = _stack.makeJSONText( JSONValue::kCompactIndent );
         if ( stackText.has_value() == false )
             return unexpected( stackText.error() );
         DeformableExtraParams extra{};

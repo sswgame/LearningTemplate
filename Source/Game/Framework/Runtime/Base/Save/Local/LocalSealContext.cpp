@@ -17,6 +17,10 @@ namespace sw
     {
         struct LocalSealContextInternal
         {
+            static constexpr int32 kOriginalSizeOffset = 12; ///< 봉인 머리의 칸 자리
+            static constexpr int32 kBodySizeOffset     = 20;
+            static constexpr int32 kKeyIDOffset        = 28;
+
             static constexpr uint8  kArrMagic[4] = { 'S', 'W', 'L', 'S' };
             static constexpr size_t kCRCSize     = 4;
             static constexpr size_t kKeyIDSize   = 8;
@@ -41,9 +45,9 @@ namespace sw
                 pOut[6] = header._codec;
                 pOut[7] = 0;
                 ByteOrderCodec::writeUint32( pOut + 8, header._formatVersion );
-                ByteOrderCodec::writeUint64( pOut + 12, header._originalSize );
-                ByteOrderCodec::writeUint64( pOut + 20, header._bodySize );
-                ByteOrderCodec::writeUint64( pOut + 28, header._keyID );
+                ByteOrderCodec::writeUint64( pOut + kOriginalSizeOffset, header._originalSize );
+                ByteOrderCodec::writeUint64( pOut + kBodySizeOffset, header._bodySize );
+                ByteOrderCodec::writeUint64( pOut + kKeyIDOffset, header._keyID );
             }
 
             /** @brief 장치 키에서 봉인 키 · 키 표시를 가릅니다. 보안 제공자나 키 제공자가 없으면 Invalid. */

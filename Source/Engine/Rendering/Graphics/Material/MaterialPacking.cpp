@@ -23,6 +23,10 @@ namespace sw
     {
         struct MaterialPackingInternal
         {
+            static constexpr int32  kMaxValueWords = 16; ///< 값 하나가 차지하는 가장 많은 32 비트 낱말(4×4 행렬)
+            static constexpr uint32 kRegisterBytes = 16; ///< 상수 버퍼의 레지스터(float4) 하나
+            static constexpr uint32 kMatrixBytes   = 64;
+
             /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름 · 크기는 `kArrTypeRow` 가 든다. */
             struct PropertyTypeAlias
             {
@@ -251,13 +255,13 @@ namespace sw
                     else if ( bUintPackedType )
                     {
                         uint64 component{ 0 };
-                        bRead              = StringUtil::parseUint64( listToken[wordIndex], component, 10 ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
+                        bRead              = StringUtil::parseUint64( listToken[wordIndex], component, StringUtil::kDecimalBase ) && component <= MathUtil::kMaxUInt32; // 넘치는 값이 잘려 다른 값이 되지 않는다
                         arrWord[wordIndex] = static_cast<uint32>( component );
                     }
                     else
                     {
                         int32 component{ 0 };
-                        bRead = StringUtil::parseInt( listToken[wordIndex], component, 10 );
+                        bRead = StringUtil::parseInt( listToken[wordIndex], component, StringUtil::kDecimalBase );
                         Memory::copy( &arrWord[wordIndex], &component, sizeof( component ) );
                     }
                     if ( bRead == false )
@@ -483,7 +487,7 @@ namespace sw
                 if ( need == 0 || packSize < need )
                     return false;
                 // 모자란 칸의 규칙은 `writeNumericValue` 와 같다(0, 색의 알파는 1).
-                float32      arrWord[16]{};
+                float32      arrWord[kMaxValueWords]{};
                 const uint32 wordCount = need / 4;
                 for ( uint32 index = 0; index < wordCount && index < count; ++index )
                 {
@@ -569,10 +573,10 @@ namespace sw
     uint32 MaterialPacking::alignOffset( uint32 offset, uint32 typeSize )
     {
         uint32 align = 4;
-        if ( 4 < typeSize && typeSize <= 16 )
-            align = 16;
-        if ( typeSize == 64 )
-            align = 16;
+        if ( 4 < typeSize && typeSize <= MaterialPackingInternal::kRegisterBytes )
+            align = MaterialPackingInternal::kRegisterBytes;
+        if ( typeSize == MaterialPackingInternal::kMatrixBytes )
+            align = MaterialPackingInternal::kRegisterBytes;
         return MathUtil::align( offset, align );
     }
 

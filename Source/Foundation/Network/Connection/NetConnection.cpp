@@ -16,6 +16,12 @@ namespace sw
     {
         struct NetConnectionInternal
         {
+            static constexpr int32   kAckBitCount       = 32;  ///< 머리의 확인 비트 수(가장 새 것 앞의 패킷 서른둘)
+            static constexpr int32   kLossWindowPackets = 64;  ///< 손실률을 재는 구간
+            static constexpr float64 kLossSampleBoost   = 4.0; ///< 표본이 드문 구간은 더 빨리 따라간다
+            static constexpr float32 kBitsPerByte       = 8.0f;
+            static constexpr float32 kBitsPerKilobit    = 1000.0f;
+
             static constexpr int32 kChannelBits    = 2;
             static constexpr int32 kReliableIDBits = 16;
 
@@ -398,7 +404,7 @@ namespace sw
     uint32 NetConnection::computeAckBits( uint16 ack ) const
     {
         uint32 ackBits = 0;
-        for ( int32 bitIndex = 0; bitIndex < 32; ++bitIndex )
+        for ( int32 bitIndex = 0; bitIndex < NetConnectionInternal::kAckBitCount; ++bitIndex )
         {
             if ( _receivedPackets.contains( static_cast<uint16>( ack - 1 - bitIndex ) ) )
                 ackBits |= 1u << bitIndex;
@@ -542,9 +548,9 @@ namespace sw
         expireQueuedUnreliable( time, maxUnreliableAge );
         const uint16 sequence = _nextPacketSequence++;
         const uint16 ack      = _receivedPackets.hasNewest() ? _receivedPackets.getNewest() : static_cast<uint16>( 0xFFFF );
-        writer.writeBits( sequence, 16 );
-        writer.writeBits( ack, 16 );
-        writer.writeBits( _receivedPackets.hasNewest() ? computeAckBits( ack ) : 0u, 32 );
+        writer.writeBits( sequence, BitMath::kUint16Bits );
+        writer.writeBits( ack, BitMath::kUint16Bits );
+        writer.writeBits( _receivedPackets.hasNewest() ? computeAckBits( ack ) : 0u, BitMath::kUint32Bits );
         const bool bReplyOnly = _bAckPending != SW_FALSE;
         _bAckPending          = SW_FALSE;
 
@@ -697,9 +703,9 @@ namespace sw
 
     bool NetConnection::readPacket( MonotonicNanoseconds time, BitReader& reader )
     {
-        const uint16 sequence = static_cast<uint16>( reader.readBits( 16 ) );
-        const uint16 ack      = static_cast<uint16>( reader.readBits( 16 ) );
-        const uint32 ackBits  = reader.readBits( 32 );
+        const uint16 sequence = static_cast<uint16>( reader.readBits( BitMath::kUint16Bits ) );
+        const uint16 ack      = static_cast<uint16>( reader.readBits( BitMath::kUint16Bits ) );
+        const uint32 ackBits  = reader.readBits( BitMath::kUint32Bits );
         if ( reader.hasFailed() )
             return false;
         if ( _receivedPackets.contains( sequence ) || _receivedPackets.isStale( sequence ) )
@@ -826,7 +832,7 @@ namespace sw
 
     void NetConnection::processAcks( MonotonicNanoseconds time, uint16 ack, uint32 ackBits )
     {
-        for ( int32 bitIndex = -1; bitIndex < 32; ++bitIndex )
+        for ( int32 bitIndex = -1; bitIndex < NetConnectionInternal::kAckBitCount; ++bitIndex )
         {
             if ( bitIndex >= 0 && ( ( ackBits >> bitIndex ) & 1u ) == 0 )
                 continue;
@@ -878,7 +884,7 @@ namespace sw
         // 확인된 가장 새 패킷보다 kFastResendGap 개를 넘게 앞서는데 확인이 없는 패킷은 잃은 것으로 본다(그 사이의 순서 바뀜은 기다린다). 확인 비트(32) 안만 본다.
         if ( _sentPackets.contains( ack ) == false || _sentPackets.find( ack )->_bAcked == SW_FALSE )
             return;
-        for ( int32 offset = kFastResendGap; offset <= 33; ++offset )
+        for ( int32 offset = kFastResendGap; offset <= NetConnectionInternal::kAckBitCount + 1; ++offset )
         {
             SentPacket* pSent           = _sentPackets.find( static_cast<uint16>( ack - offset ) );
             const bool  bSkipSentPacket = pSent == nullptr || pSent->_bAcked != SW_FALSE || pSent->_bLossDetected != SW_FALSE;
@@ -904,7 +910,7 @@ namespace sw
         const Duration lostAge   = MathUtil::max( NetConnectionInternal::kMinLostAge, Duration::fromSeconds( static_cast<float64>( _stats._rtt ) * 2.0 ) );
         int32          lostCount = 0;
         int32          sentCount = 0;
-        for ( int32 offset = 1; offset <= 64; ++offset )
+        for ( int32 offset = 1; offset <= NetConnectionInternal::kLossWindowPackets; ++offset )
         {
             const SentPacket* pSent                         = _sentPackets.find( static_cast<uint16>( _nextPacketSequence - offset ) );
             const bool        bPacketCountedAsLostCandidate = pSent != nullptr && pSent->_bAckRequested && time - pSent->_time >= lostAge;
@@ -932,9 +938,9 @@ namespace sw
         if ( sentCount > 0 )
         {
             const float64 sample = static_cast<float64>( lostCount ) / static_cast<float64>( sentCount );
-            _stats._packetLoss   = NetConnectionInternal::smoothTowards( _stats._packetLoss, sample, NetConnectionInternal::kLossSmoothing * 4.0 );
+            _stats._packetLoss   = NetConnectionInternal::smoothTowards( _stats._packetLoss, sample, NetConnectionInternal::kLossSmoothing * NetConnectionInternal::kLossSampleBoost );
         }
-        _stats._sentBandwidth     = static_cast<float32>( sentBytes ) * 8.0f / 1000.0f;
-        _stats._receivedBandwidth = static_cast<float32>( recvBytes ) * 8.0f / 1000.0f;
+        _stats._sentBandwidth     = static_cast<float32>( sentBytes ) * NetConnectionInternal::kBitsPerByte / NetConnectionInternal::kBitsPerKilobit;
+        _stats._receivedBandwidth = static_cast<float32>( recvBytes ) * NetConnectionInternal::kBitsPerByte / NetConnectionInternal::kBitsPerKilobit;
     }
 } // namespace sw

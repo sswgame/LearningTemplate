@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -227,7 +227,7 @@ namespace sw
         if ( bNew == false )
             return false;
         const KartBoostPadDef& def = _listBoostPad[static_cast<size_t>( *pad )]._def;
-        motor.startBoost( def._duration, -1 );
+        motor.startBoost( def._duration, KinematicVehicleMotor::kNoBoostSource );
         if ( def._launchSpeed > 0.0f )
             motor.launch( def._launchSpeed, def._glideGravity );
         return true;

@@ -67,6 +67,11 @@
 
 namespace
 {
+    constexpr float32 kSplashConfigProgress = 0.40f; ///< 스플래시 진행 막대의 단계 값
+    constexpr float32 kSplashWindowProgress = 0.60f;
+    constexpr float32 kSplashModuleProgress = 0.75f;
+    constexpr float32 kSplashFinalProgress  = 0.95f;
+
     /** @brief 웹 영속 폴더입니다 — IndexedDB 를 비추는 IDBFS 마운트(유니티 WebGL 의 /idbfs 와 같은 모양). */
     constexpr const char* kWebPersistentRoot = "/persistent";
 } // namespace
@@ -354,7 +359,7 @@ namespace sw
         // 기동이 중간에 멈추면 스플래시를 닫는다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다).
         ScopeExit dismissUnlessShown{ [&splash]()
         { splash.dismiss(); } };
-        splash.updateStatus( "Loading Configuration & Display...", 0.40f );
+        splash.updateStatus( "Loading Configuration & Display...", kSplashConfigProgress );
 
         ConfigSubsystem*   pConfigManager = _launch.getEngine().getConfigSubsystem();
         const CommandLine* pCommandLine   = _launch.getEngine().getCommandLine();
@@ -375,13 +380,13 @@ namespace sw
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &App::onConfigReloaded, this ) );
 
         // 2. 창 소유권을 가져온다(초기화 중에는 숨긴 상태로 시작한다).
-        splash.updateStatus( "Initializing Platform Window & Graphics...", 0.60f );
+        splash.updateStatus( "Initializing Platform Window & Graphics...", kSplashWindowProgress );
         if ( acquireMainWindow( *pEngineConfig, *pCommandLine ) == false )
             return false;
         markStartupPhase( "window" );
 
         // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
-        splash.updateStatus( "Loading Modules & Compiling Shaders...", 0.75f );
+        splash.updateStatus( "Loading Modules & Compiling Shaders...", kSplashModuleProgress );
         _launch.addGameHostSubsystem( _pWindow, {} );
         // 사용자 설정의 화면 적용.
         _launch.addDelegateHostSubsystem(
@@ -416,7 +421,7 @@ namespace sw
         }
 
         // 4. 창 콜백과 이벤트 전달을 설정한다.
-        splash.updateStatus( "Finalizing Setup...", 0.95f );
+        splash.updateStatus( "Finalizing Setup...", kSplashFinalProgress );
         registerHostCallbacks();
 
         // 보는 사람이 있으면(무인이 아니거나, 무인이어도 지켜보는 표시가 있으면) 창을 띄운다 — `MainWindowSubsystem::shouldRenderOffScreen`.

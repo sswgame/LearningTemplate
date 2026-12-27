@@ -42,6 +42,8 @@ namespace sw
         /** @brief 프레임 간격 백분위 읽기와 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
         struct FrameProfileSessionSubsystemInternal
         {
+            static constexpr int32 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+
             /** @brief 프레임 간격 히스토그램(칸 폭은 `FrameProfileSessionSubsystem::getPacingBinLowerMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
             static int64 computeBinMiddleMicroseconds( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
@@ -338,7 +340,7 @@ namespace sw
         {
             const uint64 allocationCount   = pMemory->getTotalAllocationCount() - _window._allocationCountAtStart;
             report._allocationCount        = static_cast<int64>( allocationCount );
-            report._allocationsPerFrameX10 = static_cast<int64>( ( allocationCount * 10 ) / frames );
+            report._allocationsPerFrameX10 = static_cast<int64>( ( allocationCount * FrameProfileSessionSubsystemInternal::kTenthScale ) / frames );
             report._allocationTracked      = 1;
             report._bMemoryBaseline        = _window._bTrackingWasEnabled;
             // 모든 태그를 쓴다. 비교기(`load-budget`)는 엔진 설정 `_memoryBudget` 의 범주를 칸 이름으로 찾고, 행이 없으면 결함으로 진다.
@@ -504,7 +506,7 @@ namespace sw
 
         const int64 perFrameX10 = _report._allocationsPerFrameX10;
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.AllocFrameSwAllocations", "[Profile] alloc/frame  %#.%#   (%# sw allocations / %# frames - std allocator and direct CRT calls excluded)",
-                        perFrameX10 / 10, perFrameX10 % 10, _report._allocationCount, frames );
+                        perFrameX10 / FrameProfileSessionSubsystemInternal::kTenthScale, perFrameX10 % FrameProfileSessionSubsystemInternal::kTenthScale, _report._allocationCount, frames );
 
         if ( gv_profileAllocSites > 0 )
         {
@@ -514,10 +516,10 @@ namespace sw
             for ( size_t index = 0; index < shown; ++index )
             {
                 const CallStackAllocationStats& site       = listSite[index];
-                const uint64                    countX10   = ( site._totalCount * 10 ) / frames;
+                const uint64                    countX10   = ( site._totalCount * FrameProfileSessionSubsystemInternal::kTenthScale ) / frames;
                 const uint64                    bytesFrame = site._totalBytes / frames;
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  [%#]  %#.%# /frame  %# B/frame  (total %#)", index + 1, getMemoryTagName( site._tag ),
-                                countX10 / 10, countX10 % 10, bytesFrame, site._totalCount );
+                                countX10 / FrameProfileSessionSubsystemInternal::kTenthScale, countX10 % FrameProfileSessionSubsystemInternal::kTenthScale, bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );
             }
         }

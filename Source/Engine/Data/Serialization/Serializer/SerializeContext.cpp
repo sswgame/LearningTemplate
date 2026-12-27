@@ -333,7 +333,7 @@ namespace sw
             [[nodiscard]] static bool readSlotHandleText( void* pPointer, string_view stringView )
             {
                 uint64 packed{ 0 };
-                if ( StringUtil::parseUint64( StringUtil::trim( stringView ), packed, 10 ) == false )
+                if ( StringUtil::parseUint64( StringUtil::trim( stringView ), packed, StringUtil::kDecimalBase ) == false )
                     return false;
                 *static_cast<SlotHandle*>( pPointer ) = SlotHandle::fromPacked( packed );
                 return true;
@@ -391,7 +391,7 @@ namespace sw
                 else if constexpr ( std::is_unsigned_v<T> )
                 {
                     uint64 parsed{ 0 };
-                    if ( StringUtil::parseUint64( trimmed, parsed, 10 ) == false )
+                    if ( StringUtil::parseUint64( trimmed, parsed, StringUtil::kDecimalBase ) == false )
                         return false;
                     if ( parsed > static_cast<uint64>( std::numeric_limits<T>::max() ) )
                         return rejectOutOfRange( trimmed, sizeof( T ) );
@@ -400,7 +400,7 @@ namespace sw
                 else
                 {
                     int64 parsed{ 0 };
-                    if ( StringUtil::parseInt64( trimmed, parsed, 10 ) == false )
+                    if ( StringUtil::parseInt64( trimmed, parsed, StringUtil::kDecimalBase ) == false )
                         return false;
                     if ( parsed < static_cast<int64>( std::numeric_limits<T>::min() ) || parsed > static_cast<int64>( std::numeric_limits<T>::max() ) )
                         return rejectOutOfRange( trimmed, sizeof( T ) );
@@ -539,8 +539,8 @@ namespace sw
                         return false;
                     uint64 objectID{ 0 };
                     uint64 componentID{ 0 };
-                    if ( StringUtil::parseUint64( trimmed.substr( 0, sep ), objectID, 10 ) == false ||
-                         StringUtil::parseUint64( trimmed.substr( sep + 1 ), componentID, 10 ) == false )
+                    if ( StringUtil::parseUint64( trimmed.substr( 0, sep ), objectID, StringUtil::kDecimalBase ) == false ||
+                         StringUtil::parseUint64( trimmed.substr( sep + 1 ), componentID, StringUtil::kDecimalBase ) == false )
                         return false;
                     *static_cast<ComponentHandle*>( pPointer ) =
                         ComponentHandle::makeOwned( objectID, componentID );
@@ -554,7 +554,7 @@ namespace sw
                     []( void* pPointer, string_view stringView )
                 {
                     uint64 value{ 0 };
-                    if ( StringUtil::parseUint64( StringUtil::trim( stringView ), value, 10 ) == false )
+                    if ( StringUtil::parseUint64( StringUtil::trim( stringView ), value, StringUtil::kDecimalBase ) == false )
                         return false;
                     *static_cast<GameObjectHandle*>( pPointer ) = GameObjectHandle::fromValue( value );
                     return true;

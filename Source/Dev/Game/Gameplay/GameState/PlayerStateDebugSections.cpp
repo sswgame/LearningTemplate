@@ -8,7 +8,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"

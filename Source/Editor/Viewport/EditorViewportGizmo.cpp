@@ -20,6 +20,8 @@ namespace sw::editor
     {
         struct EditorViewportGizmoInternal
         {
+            static constexpr int32 kGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
+
             /// 가운데 마크의 반폭(글자 크기 비율) — ImGuizmo 의 가운데 사각형(화면 평면 이동)보다 작게, 누른 자리가 축 손잡이에 닿지 않는다
             static constexpr float32 kCenterMarkHalfFontRatio = 0.25f;
 
@@ -116,7 +118,7 @@ namespace sw::editor
     void EditorViewportGizmo::manipulateSingle( const EditorGizmoTarget& target, const float32* pView, const float32* pProj, uint32 operation, uint32 gizmoMode,
                                                 const float32* pSnap, bool bSurfaceSnap )
     {
-        float32 arrMatrix[16];
+        float32 arrMatrix[EditorViewportGizmoInternal::kGizmoMatrixSize];
         EditorViewportProjection::storeGizmoMatrix( arrMatrix, target._world );
         const bool bPressed = EditorViewportGizmoInternal::wasGizmoPressed();
         float4x4   movedWorld{};

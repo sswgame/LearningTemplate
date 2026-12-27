@@ -1,5 +1,5 @@
 /**
- * @file EditorInputActionNames.h
+ * @file EditorInputAction.h
  * @brief 명령이 아닌 에디터 입력 액션(코드가 `EditorInputGUI::wasActionTriggered` · `isActionDown` 으로 읽는 것)의 열거와 이름입니다.
  * @details 열거자와 이름의 목록(`SW_EDITOR_INPUT_ACTION_LIST`)은 단축키 데이터(`Content/editor/resource/input/editor.input.xml`)에서 configure 때 만든다 —
  *          그 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것이 코드 액션이다. 액션을 더하는 곳은 맵 파일 하나이고, 맵에 없는 열거자는 컴파일되지 않는다.

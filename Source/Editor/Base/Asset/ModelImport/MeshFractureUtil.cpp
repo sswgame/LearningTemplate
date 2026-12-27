@@ -24,6 +24,10 @@ namespace sw::editor
     {
         struct MeshFractureUtilInternal
         {
+            static constexpr int32   kClipOutputSlack = 16;
+            static constexpr float32 kCollinearOffset = 1.0e-5f; ///< 이웃 두 점을 잇는 선에서 이만큼 안이면 한 줄 위의 점이다
+            static constexpr float64 kMinVolume6      = 1.0e-18;
+
             static constexpr int32   kOuterTag     = -1;
             static constexpr int32   kSurfaceTag   = -2;      ///< 대리 부피를 쪼갤 때의 원래 겉면 태그다(막지 않고 자른다).
             static constexpr float32 kPlaneEpsilon = 1.0e-5f; ///< 이 거리(미터) 안의 정점은 자르는 평면 위에 있는 것으로 본다.
@@ -186,7 +190,7 @@ namespace sw::editor
             static void clipTriangles( const vector<Triangle>& listInput, const float3& normal, float32 offset, vector<Triangle>& outListOutput, vector<Segment>& outListSegment )
             {
                 outListOutput.clear();
-                outListOutput.reserve( listInput.size() + 16 );
+                outListOutput.reserve( listInput.size() + kClipOutputSlack );
                 for ( const Triangle& triangle : listInput )
                 {
                     float32 arrDistance[3];
@@ -626,7 +630,7 @@ namespace sw::editor
                                 const float3& next         = _mapPoint[listLoop[( index + 1 ) % count]];
                                 const float32 span         = ( next - previous ).getLength();
                                 const float32 offset       = span > 0.0f ? ( currentPoint - previous ).cross( next - previous ).getLength() / span : 1.0f;
-                                const bool    bLine        = offset <= 1.0e-5f && ( currentPoint - previous ).dot( next - currentPoint ) > 0.0f;
+                                const bool    bLine        = offset <= kCollinearOffset && ( currentPoint - previous ).dot( next - currentPoint ) > 0.0f;
                                 if ( bLine == false )
                                     _mapKeep[listLoop[index]] = SW_TRUE;
                             }
@@ -1272,7 +1276,7 @@ namespace sw::editor
         float3 lo{};
         float3 hi{};
         MeshFractureUtilInternal::collectBounds( listVertex, lo, hi );
-        const float32 epsilon = MathUtil::max( ( hi - lo ).getLength(), 1.0e-3f ) * MathUtil::kEpsilon;
+        const float32 epsilon = MathUtil::max( ( hi - lo ).getLength(), MathUtil::kCoarseEpsilon ) * MathUtil::kEpsilon;
         uint32        arrStart[4];
         if ( MeshFractureUtilInternal::pickSeedTetrahedron( listPoint, epsilon, arrStart ) == false )
             return;
@@ -1360,7 +1364,7 @@ namespace sw::editor
             arrMoment[1] += det * static_cast<float64>( a._y + b._y + c._y );
             arrMoment[2] += det * static_cast<float64>( a._z + b._z + c._z );
         }
-        if ( MathUtil::abs( volume6 ) < 1.0e-18 )
+        if ( MathUtil::abs( volume6 ) < MeshFractureUtilInternal::kMinVolume6 )
         {
             outCentroid = float3{};
             for ( const MeshVertex& vertex : listVertex )

@@ -125,8 +125,8 @@ namespace sw
     void WindowsFileWatcher::workerThreadMain()
     {
         // 64 KB 를 넘기면 네트워크 폴더에서 ERROR_INVALID_PARAMETER 로 실패한다(ReadDirectoryChangesW 문서). 넘쳐도 감시 창구가 스냅숏과 디스크를 견줘 되찾으므로 키우지 않는다.
-        constexpr DWORD bufferSize = 64 * 1024;
-        vector<uint8>   buffer( bufferSize );
+        constexpr DWORD kBufferSize = 64 * 1024;
+        vector<uint8>   buffer( kBufferSize );
         OVERLAPPED      overlapped{};
 
         DWORD notifyFilter = FILE_NOTIFY_CHANGE_FILE_NAME |
@@ -145,7 +145,7 @@ namespace sw
             BOOL bResult = ReadDirectoryChangesW(
                 _folder.get(),
                 buffer.data(),
-                bufferSize,
+                kBufferSize,
                 _depth == ScanDepth::Recursive ? TRUE : FALSE,
                 notifyFilter,
                 &bytesReturned,

@@ -64,6 +64,8 @@ namespace sw
 
         struct EpollStreamTransportInternal
         {
+            static constexpr int32 kManualRunTimeoutMilliseconds = 10;
+
             static constexpr int32 kEventBatch    = 64;
             static constexpr int32 kLoopWaitMilli = 100;
             /// 루프 차례 한 번에 받는 연결 수 상한(Netty `maxMessagesPerRead` 16 의 받기 자리). 수락 폭주가 루프 0 의 연결 읽기 · 명령을 굶기지 않게 하고, 남은 것은 다음 차례가 잇는다.
@@ -860,7 +862,7 @@ namespace sw
             const Deadline deadline = Deadline::after( ClockReference::realTime(), State::kShutdownTimeout );
             while ( state._table.getOpenCount() > 0 && deadline.isExpired() == false )
             {
-                (void)state.runOnce( 0, 10, state._manualNextSweep );
+                (void)state.runOnce( 0, EpollStreamTransportInternal::kManualRunTimeoutMilliseconds, state._manualNextSweep );
             }
         }
         // 루프가 모두 멈췄다 — 이제 이 스레드가 연결의 주인이다. 시한 안에 거두지 못한 연결(멈추는 사이 붙은 것 포함)도 닫고 닫힘을 알린 뒤 슬롯을 돌린다.

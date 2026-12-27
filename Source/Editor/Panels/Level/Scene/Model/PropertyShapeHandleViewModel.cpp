@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
@@ -51,7 +51,7 @@ namespace sw::editor
             uint32        _index{ 0 };
         };
 
-        struct PropertyShapeViewModelInternal
+        struct PropertyShapeHandleViewModelInternal
         {
             /** @brief 모양 선의 알파입니다 — 선택 윤곽 색을 조금 눌러 메시 윤곽과 가른다. */
             static constexpr float32 kLineAlpha = 0.85f;
@@ -417,7 +417,7 @@ namespace sw::editor
 
     expected<void> PropertyShapeInfo::collect( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl )
     {
-        using Internal = PropertyShapeViewModelInternal;
+        using Internal = PropertyShapeHandleViewModelInternal;
         static const hashed_string s_shapeKey( "Shape" );
         static const hashed_string s_rangeKey( "ShapeRange" );
         static const hashed_string s_axesKey( "ShapeAxes" );
@@ -551,7 +551,7 @@ namespace sw::editor
             return nullopt;
         const hashed_string         name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
         optional<PropertyShapeType> type = tryParseEnum<PropertyShapeType>( name.view() );
-        if ( type.has_value() == false || ( _typeMask & PropertyShapeViewModelInternal::toTypeBit( *type ) ) == 0 )
+        if ( type.has_value() == false || ( _typeMask & PropertyShapeHandleViewModelInternal::toTypeBit( *type ) ) == 0 )
             return nullopt;
         return type;
     }
@@ -562,7 +562,7 @@ namespace sw::editor
         value._frame       = frame;
         value._type        = findSelectedType( pInstance ).value_or( _type ); // 열거자 밖 값은 부르는 쪽(`forEachShape`)이 미리 거른다
         value._bBaseOrigin = _bBaseOrigin;
-        using Internal     = PropertyShapeViewModelInternal;
+        using Internal     = PropertyShapeHandleViewModelInternal;
         if ( _pCenterProperty != nullptr )
         {
             // 쓰는 쪽은 `float3::transform( _center, world )` 다 — 축(회전) × 배율 크기가 행렬의 행이라 같은 점이다. float2(2D 셰이프)는 z 0 이다.
@@ -641,9 +641,9 @@ namespace sw::editor
         const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
         if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
-        PropertyShapeViewModelInternal::forEachShape( *pObject, session,
-                                                      [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
-        { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
+        PropertyShapeHandleViewModelInternal::forEachShape( *pObject, session,
+                                                            [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
+        { PropertyShapeHandleViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
         outState._object = pObject->getHandle();
     }
 
@@ -672,7 +672,7 @@ namespace sw::editor
             {
                 pTarget = pListProp->getRawPointer( root.get() ); // 구조체 칸 하나
             }
-            pTargetType = PropertyShapeViewModelInternal::findOwnerType( *pListProp, registry );
+            pTargetType = PropertyShapeHandleViewModelInternal::findOwnerType( *pListProp, registry );
             if ( pTarget == nullptr || pTargetType == nullptr )
                 return false;
             request._path._listNode.push_back( PropertyPathNode{ handle._property, 0, PropertyPathStep::Field } );
@@ -680,7 +680,7 @@ namespace sw::editor
         const PropertyInfo* pProp = pTargetType->findProperty( handle._property );
         if ( pProp == nullptr )
             return false;
-        using Internal = PropertyShapeViewModelInternal;
+        using Internal = PropertyShapeHandleViewModelInternal;
         // 벡터 칸 쓰기 — float2(2D 셰이프)는 z 를 버리고 그 형식으로 넘긴다. 같은 값이면 쓰지 않는다.
         const auto writeVector = [&]( const float3& next ) -> bool
         {
@@ -771,7 +771,7 @@ namespace sw::editor
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
         const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findProperty( command._handle._listProperty ) : nullptr;
-        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
+        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeHandleViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
         const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findProperty( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};
         _object                        = command._object;
@@ -910,8 +910,8 @@ namespace sw::editor
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,
                                                              vector<PropertyShapeHandle>& outListHandle )
     {
-        PropertyShapeViewModelInternal::forEachInstanceShape( type, pInstance, frame, *this, [&]( const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
-        { PropertyShapeViewModelInternal::appendHandles( componentID, decl, value, owner, outListHandle ); } );
+        PropertyShapeHandleViewModelInternal::forEachInstanceShape( type, pInstance, frame, *this, [&]( const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
+        { PropertyShapeHandleViewModelInternal::appendHandles( componentID, decl, value, owner, outListHandle ); } );
     }
 
     void PropertyShapeGatherer::gather( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
@@ -919,9 +919,9 @@ namespace sw::editor
         if ( args._pObjectManager == nullptr )
             return;
         EditorVisualizerLine prototype{};
-        prototype._thickness                      = PropertyShapeViewModelInternal::kLineThickness;
+        prototype._thickness                      = PropertyShapeHandleViewModelInternal::kLineThickness;
         prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
-        prototype._color._w                       = PropertyShapeViewModelInternal::kLineAlpha;
+        prototype._color._w                       = PropertyShapeHandleViewModelInternal::kLineAlpha;
         PropertyShapeHandleSession&     session   = editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
         const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
@@ -930,20 +930,20 @@ namespace sw::editor
             const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
             if ( bActive == false )
                 continue;
-            PropertyShapeViewModelInternal::forEachShape( *pObject, session,
-                                                          [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+            PropertyShapeHandleViewModelInternal::forEachShape( *pObject, session,
+                                                                [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
             { value.addLines( prototype, outDrawList ); } );
         }
     }
 
     SW_AUTOMATION_WATCH( editorPropertyShapeCommitCount, "Editor.PropertyShapeCommitCount", "Declared property shape handle drags that finished and left an undo entry",
-                         &PropertyShapeViewModelInternal::tryGetCommitCount, Simulation );
+                         &PropertyShapeHandleViewModelInternal::tryGetCommitCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeHandleCount, "Editor.PropertyShapeHandleCount", "Declared property shape handles drawn in the last frame",
-                         &PropertyShapeViewModelInternal::tryGetDrawnHandleCount, Simulation );
+                         &PropertyShapeHandleViewModelInternal::tryGetDrawnHandleCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeNumber, "Editor.PropertyShapeNumber", "First float32 declared shape value (radius, half angle) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::tryGetFirstNumber, Simulation );
+                         &PropertyShapeHandleViewModelInternal::tryGetFirstNumber, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeVectorX, "Editor.PropertyShapeVectorX", "Stored x of the first float3 declared shape value (box half size, cylinder radius) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::tryGetFirstVectorX, Simulation );
+                         &PropertyShapeHandleViewModelInternal::tryGetFirstVectorX, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapePointSum, "Editor.PropertyShapePointSum", "Sum of the stored components of the first declared point list of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::tryGetFirstPointSum, Simulation );
+                         &PropertyShapeHandleViewModelInternal::tryGetFirstPointSum, Simulation );
 } // namespace sw::editor

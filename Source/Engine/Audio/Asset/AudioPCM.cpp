@@ -14,6 +14,15 @@ namespace sw
     {
         struct AudioPCMInternal
         {
+            static constexpr int32 kMinFileSize          = 44; ///< RIFF 머리 + fmt + data 머리
+            static constexpr int32 kContainerHeaderSize  = 12;
+            static constexpr int32 kPCMFormatSize        = 16; ///< WAVEFORMAT 의 PCM 부분
+            static constexpr int32 kBitsPerSampleOffset  = 14;
+            static constexpr int32 kExtensibleFormatSize = 40;
+            static constexpr int32 kSubFormatTailOffset  = 28;
+            static constexpr int32 kExtensionOffset      = 18;
+            static constexpr int32 kExtensionSize        = 22;
+
             static constexpr uint16 kWaveFormatPCM        = 0x0001;
             static constexpr uint16 kWaveFormatIeeeFloat  = 0x0003;
             static constexpr uint16 kWaveFormatExtensible = 0xFFFE;
@@ -26,13 +35,13 @@ namespace sw
     bool AudioPCM::parseWAVLayout( const uint8* pBytes, size_t byteCount, AudioPCM& outFormat, size_t& outDataOffset, uint32& outDataSize )
     {
         using Internal = AudioPCMInternal;
-        if ( pBytes == nullptr || byteCount < 44 )
+        if ( pBytes == nullptr || byteCount < AudioPCMInternal::kMinFileSize )
             return false;
         if ( Memory::compare( pBytes, "RIFF", 4 ) != 0 || Memory::compare( pBytes + 8, "WAVE", 4 ) != 0 )
             return false;
 
         AudioPCM     pcm;
-        size_t       offset = 12;
+        size_t       offset = AudioPCMInternal::kContainerHeaderSize;
         const uint8* pData  = nullptr;
         uint32       dataSize{ 0 };
         bool         bHaveFormat{ false };
@@ -46,7 +55,7 @@ namespace sw
             if ( chunkSize > byteCount - offset )
                 break;
 
-            if ( Memory::compare( pChunkID, "fmt ", 4 ) == 0 && chunkSize >= 16 )
+            if ( Memory::compare( pChunkID, "fmt ", 4 ) == 0 && chunkSize >= AudioPCMInternal::kPCMFormatSize )
             {
                 // 형식 태그 · 채널 수 · 표본율 · 초당 바이트 · 블록 정렬 · 표본 비트(16 바이트), 확장형이면 그 뒤에 크기 · 유효 비트 · 채널 마스크 · 하위 형식이다.
                 const uint8* pFormat = pBytes + offset;
@@ -54,15 +63,15 @@ namespace sw
                 baseFormatTag      = format.readUint16();
                 pcm._channelCount  = format.readUint16();
                 pcm._sampleRate    = format.readUint32();
-                pcm._bitsPerSample = ByteReader( pFormat + 14, chunkSize - 14 ).readUint16();
+                pcm._bitsPerSample = ByteReader( pFormat + AudioPCMInternal::kBitsPerSampleOffset, chunkSize - AudioPCMInternal::kBitsPerSampleOffset ).readUint16();
                 // 확장형이면 유효 비트, 채널 마스크, 하위 형식 GUID 가 뒤에 온다. 하위 형식이 PCM 이나 IEEE float 일 때만 받는다.
                 if ( baseFormatTag == Internal::kWaveFormatExtensible )
                 {
                     baseFormatTag = 0;
-                    if ( chunkSize >= 40 && Memory::compare( pFormat + 28, Internal::kArrSubFormatTail, sizeof( Internal::kArrSubFormatTail ) ) == 0 )
+                    if ( chunkSize >= AudioPCMInternal::kExtensibleFormatSize && Memory::compare( pFormat + AudioPCMInternal::kSubFormatTailOffset, Internal::kArrSubFormatTail, sizeof( Internal::kArrSubFormatTail ) ) == 0 )
                     {
                         pcm._bExtensible = SW_TRUE;
-                        ByteReader extension( pFormat + 18, chunkSize - 18 );
+                        ByteReader extension( pFormat + AudioPCMInternal::kExtensionOffset, chunkSize - AudioPCMInternal::kExtensionOffset );
                         pcm._validBitsPerSample = extension.readUint16();
                         pcm._channelMask        = extension.readUint32();
                         baseFormatTag           = static_cast<uint16>( extension.readUint32() );
@@ -128,7 +137,7 @@ namespace sw
         const uint32     dataSize       = frameCount * blockAlign;
 
         outBytes.clear();
-        outBytes.reserve( 12 + 8 + kFormatSize + 8 + static_cast<size_t>( dataSize ) );
+        outBytes.reserve( AudioPCMInternal::kContainerHeaderSize + 8 + kFormatSize + 8 + static_cast<size_t>( dataSize ) );
         outBytes.insert( outBytes.end(), { 'R', 'I', 'F', 'F' } );
         ByteOrderCodec::appendUint32( outBytes, 4 + 8 + kFormatSize + 8 + dataSize );
         outBytes.insert( outBytes.end(), { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' } );
@@ -139,7 +148,7 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, sampleRate * blockAlign );
         ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( blockAlign ) );
         ByteOrderCodec::appendUint16( outBytes, kBitsPerSample );
-        ByteOrderCodec::appendUint16( outBytes, 22 ); // cbSize: 확장 부분의 바이트 수
+        ByteOrderCodec::appendUint16( outBytes, AudioPCMInternal::kExtensionSize ); // cbSize: 확장 부분의 바이트 수
         ByteOrderCodec::appendUint16( outBytes, kBitsPerSample );
         ByteOrderCodec::appendUint32( outBytes, channelMask );
         // 하위 형식 GUID: 앞 4 바이트가 형식 태그(IEEE float), 뒤 12 바이트는 KSDATAFORMAT_SUBTYPE_* 공통 꼬리다.

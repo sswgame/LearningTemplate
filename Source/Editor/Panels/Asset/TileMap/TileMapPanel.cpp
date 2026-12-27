@@ -19,7 +19,7 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/EditorVirtualList.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
@@ -33,6 +33,12 @@ struct ImVec2;
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr uint32 kHashColorBase = 80; ///< 해시에서 뽑는 구분 색의 채널 범위(80 ~ 207)
+        constexpr uint32 kHashColorMask = 0x7Fu;
+    } // namespace
+
     /**
      * @brief Game TileMap XML 의 Visual, Warp, Tile, 플래그 레이어를 페인트합니다.
      * @details Tile 레이어는 타일셋(`.tileset.xml`)의 브러시(일반 타일, 규칙 타일)를 칠한다. 셀에는 브러시만 기록하고, 화면에 보일 아틀라스 셀은 규칙이
@@ -619,7 +625,7 @@ namespace sw::editor
         // 브러시마다 다른 색(이름 해시) + 규칙이 고른 아틀라스 셀 번호 — 이웃을 칠하면 번호가 바뀌는 것이 규칙 타일이 일하는 모습이다.
         const uint16 brushValue = listBrushIndex[_document.getIndexOf( x, y )];
         const uint32 hash       = static_cast<uint32>( tileSet.getBrushes()[brushValue - 1u]._name.getHash() );
-        const ImU32  color      = EditorColorUtil::toImU32( Color::fromBytes( static_cast<uint8>( 80 + ( hash & 0x7Fu ) ), static_cast<uint8>( 80 + ( ( hash >> 8 ) & 0x7Fu ) ), static_cast<uint8>( 80 + ( ( hash >> 16 ) & 0x7Fu ) ) ) );
+        const ImU32  color      = EditorColorUtil::toImU32( Color::fromBytes( static_cast<uint8>( kHashColorBase + ( hash & kHashColorMask ) ), static_cast<uint8>( kHashColorBase + ( ( hash >> 8 ) & kHashColorMask ) ), static_cast<uint8>( kHashColorBase + ( ( hash >> 16 ) & kHashColorMask ) ) ) );
         pDrawList->AddRectFilled( cellMin, cellMax, color );
         const string number = to_string( *cell );
         pDrawList->AddText( ImVec2( cellMin.x + 2.0f, cellMin.y + 1.0f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), number.c_str() );

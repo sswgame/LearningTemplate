@@ -50,13 +50,15 @@ namespace sw
     /** @struct AutomationPerBackendParams @brief 백엔드마다 실행 하나의 입력입니다. */
     struct AutomationPerBackendParams
     {
+        static constexpr int32 kSplitOffsetByDate = -1; ///< `run` 이 UTC 날짜로 정한다
+
         AbsolutePath           _executablePath{};                      ///< 자식으로 띄울 App(이 프로세스의 실행 파일)
         string                 _scenarioPath{};                        ///< `-scenario` 의 값 그대로
         vector<string>         _listBackend{};                         ///< 명령줄 이름(`dx11` · `vk` …) — 쿠킹 표 순서
         vector<string>         _listPassThroughArgument{};             ///< 자식에 그대로 넘길 원본 인자(`-unattended` · `-EnableEditor` …) — 백엔드 목록 · 로그 · 보고 · 백엔드 인자는 뺐다
         AbsolutePath           _logFilePath{};                         ///< 부모의 `-log-file`(비면 기본 폴더)
         AbsolutePath           _reportPath{};                          ///< 부모의 `-scenario-report`(비면 기본 폴더의 `parent.json`)
-        int32                  _splitOffset{ -1 };                     ///< `-scenario-backend-split-offset` — 나눌 때 첫 시나리오를 맡을 백엔드. -1 이면 `run` 이 UTC 날짜로 정한다
+        int32                  _splitOffset{ kSplitOffsetByDate };     ///< `-scenario-backend-split-offset` — 나눌 때 첫 시나리오를 맡을 백엔드. -1 이면 `run` 이 UTC 날짜로 정한다
         AutomationBackendSplit _split{ AutomationBackendSplit::None }; ///< `-scenario-backend-split` — 백엔드 하나에만 줄 시나리오(`assignScenarios`)
         AutomationLoadRequest  _loadRequest{};                         ///< 부하 시나리오의 규모 · 프레임 수. 자식은 넘겨받은 같은 인자를 읽는다
         int32                  _slotCount{ 0 };                        ///< `-scenario-backend-slots` — 동시에 도는 자식 수의 상한. 0 이면 모두 함께 띄운다

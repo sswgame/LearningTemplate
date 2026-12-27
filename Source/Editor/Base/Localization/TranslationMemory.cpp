@@ -26,6 +26,8 @@ namespace sw
     {
         struct TranslationMemoryInternal
         {
+            static constexpr float32 kNormalizedMatchScore = 0.99f; ///< 공백 · 대소문자만 다른 원문의 일치 점수
+
             static void decodeCodepoints( string_view text, vector<uint32>& outListCodepoint )
             {
                 outListCodepoint.clear();
@@ -169,7 +171,7 @@ namespace sw
             if ( longer > 0.0f && shorter / longer < minScore )
                 continue;
             const string& candidateNormalized = stored._normalizedSource;
-            float32       score               = 0.99f;
+            float32       score               = TranslationMemoryInternal::kNormalizedMatchScore;
             if ( candidateNormalized != normalized )
             {
                 TranslationMemoryInternal::decodeCodepoints( candidateNormalized, listCandidate );

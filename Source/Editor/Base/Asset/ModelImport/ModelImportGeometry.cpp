@@ -168,14 +168,14 @@ namespace sw::editor
         };
     } // namespace
 
-    float3 ModelImportGeometry::transformPoint( const float32 ( &arrMatrix )[16], const float3& point )
+    float3 ModelImportGeometry::transformPoint( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& point )
     {
         return float3{ arrMatrix[0] * point._x + arrMatrix[4] * point._y + arrMatrix[8] * point._z + arrMatrix[12],
                        arrMatrix[1] * point._x + arrMatrix[5] * point._y + arrMatrix[9] * point._z + arrMatrix[13],
                        arrMatrix[2] * point._x + arrMatrix[6] * point._y + arrMatrix[10] * point._z + arrMatrix[14] };
     }
 
-    float32 ModelImportGeometry::computeDeterminant3( const float32 ( &arrMatrix )[16] )
+    float32 ModelImportGeometry::computeDeterminant3( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount] )
     {
         const float3 column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3 column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
@@ -183,7 +183,7 @@ namespace sw::editor
         return column0.dot( column1.cross( column2 ) );
     }
 
-    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector type )
+    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& normal, NormalVector type )
     {
         const float3  column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3  column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
@@ -212,14 +212,14 @@ namespace sw::editor
         return transformed;
     }
 
-    float3 ModelImportGeometry::transformDirection( const float32 ( &arrMatrix )[16], const float3& direction )
+    float3 ModelImportGeometry::transformDirection( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& direction )
     {
         return float3{ arrMatrix[0] * direction._x + arrMatrix[4] * direction._y + arrMatrix[8] * direction._z,
                        arrMatrix[1] * direction._x + arrMatrix[5] * direction._y + arrMatrix[9] * direction._z,
                        arrMatrix[2] * direction._x + arrMatrix[6] * direction._y + arrMatrix[10] * direction._z };
     }
 
-    bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
+    bool ModelImportGeometry::appendMorphTargets( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
                                                   cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const size_t totalCount = inoutMesh._listVertex.size();
@@ -335,7 +335,7 @@ namespace sw::editor
         return baseColor;
     }
 
-    bool ModelImportGeometry::appendPrimitiveVertices( const cgltf_primitive& primitive, const PrimitiveAccessors& accessors, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
+    bool ModelImportGeometry::appendPrimitiveVertices( const cgltf_primitive& primitive, const PrimitiveAccessors& accessors, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], const ModelImportUtil::SkinBinding* pSkin,
                                                        ModelImportUtil::ImportMesh& inoutMesh )
     {
         // 정점 속성은 접근자 단위로 통째로 읽는다 — 정점 하나씩 읽다 실패한 칸을 0 · 흰색으로 남기지 않는다(못 읽으면 임포트가 실패한다).
@@ -392,7 +392,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportGeometry::appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], const ModelImportUtil::SkinBinding* pSkin,
+    bool ModelImportGeometry::appendPrimitive( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], const ModelImportUtil::SkinBinding* pSkin,
                                                ModelImportUtil::ImportMesh& inoutMesh )
     {
         if ( primitive.type != cgltf_primitive_type_triangles )
@@ -418,7 +418,7 @@ namespace sw::editor
         return appendPrimitiveTriangles( primitive, pSourceMesh, arrWorld, baseVertex, vertexCount, inoutMesh );
     }
 
-    bool ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[16], uint32 baseVertex,
+    bool ModelImportGeometry::appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &arrWorld )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
                                                         cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh )
     {
         const cgltf_size indexCount   = primitive.indices != nullptr ? primitive.indices->count : vertexCount;
@@ -578,7 +578,7 @@ namespace sw::editor
     {
         if ( node.mesh != nullptr )
         {
-            float32 arrWorld[16]{};
+            float32 arrWorld[ModelImportUtil::kMatrixFloatCount]{};
             cgltf_node_transform_world( &node, arrWorld );
             for ( cgltf_size primitiveIndex = 0; primitiveIndex < node.mesh->primitives_count; ++primitiveIndex )
             {

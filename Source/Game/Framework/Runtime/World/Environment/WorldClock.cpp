@@ -15,6 +15,13 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kClockHoursPerDay    = 24.0f;
+        constexpr float64 kClockHoursPerDay64  = 24.0;
+        constexpr float64 kHourBoundaryEpsilon = 1.0e-6;
+    } // namespace
+
     WorldClock::WorldClock()
         : _settings{}
         , _eventBuffer{}
@@ -59,20 +66,20 @@ namespace sw
     {
         if ( validateInitialized( "set the time" ) == false )
             return false;
-        const bool bInvalid = day < 0 || MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= 24.0f; // NaN 은 두 비교를 모두 지난다
+        const bool bInvalid = day < 0 || MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= kClockHoursPerDay; // NaN 은 두 비교를 모두 지난다
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "WorldClock.WorldClockRefusedTimeDay", "WorldClock: refused time day %# hour %# - day must not be negative and hour must be within [0, 24)", day, hour );
             return false;
         }
         _day         = day;
-        _secondOfDay = static_cast<float64>( hour ) / 24.0 * _settings._dayLength.toSeconds();
+        _secondOfDay = static_cast<float64>( hour ) / kClockHoursPerDay64 * _settings._dayLength.toSeconds();
         return true;
     }
 
     float32 WorldClock::getHour() const
     {
-        return static_cast<float32>( _secondOfDay / _settings._dayLength.toSeconds() * 24.0 );
+        return static_cast<float32>( _secondOfDay / _settings._dayLength.toSeconds() * kClockHoursPerDay64 );
     }
 
     int32 WorldClock::getMinute() const
@@ -131,14 +138,14 @@ namespace sw
 
     void WorldClock::advanceToHour( float32 hour )
     {
-        const bool bInvalid = MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= 24.0f; // `setTime` 과 같은 거절(NaN 은 두 비교를 모두 지난다)
+        const bool bInvalid = MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= kClockHoursPerDay; // `setTime` 과 같은 거절(NaN 은 두 비교를 모두 지난다)
         if ( bInvalid )
         {
             SW_LOG_ERROR_ID( "WorldClock.RefusedAdvanceHour", "WorldClock: refused to advance to hour %# - the hour must be within [0, 24)", hour );
             return;
         }
         const float32 dayLength = _settings._dayLength.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
-        const float32 target    = hour / 24.0f * dayLength;
+        const float32 target    = hour / kClockHoursPerDay * dayLength;
         float32       gap       = static_cast<float32>( target - _secondOfDay );
         if ( gap <= 0.0f )
             gap += dayLength;
@@ -182,7 +189,7 @@ namespace sw
             const DayPhase phaseBefore = getDayPhase();
             const float64  boundary    = static_cast<float64>( hour + 1 ) * secondsPerHour;
             const float64  toNextHour  = boundary - _secondOfDay;
-            if ( left < toNextHour - 1.0e-6 )
+            if ( left < toNextHour - kHourBoundaryEpsilon )
             {
                 _secondOfDay += left; // 이 시 안에서 끝난다
                 left = 0.0;

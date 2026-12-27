@@ -20,6 +20,8 @@ namespace sw
     {
         struct RhythmPlaySessionInternal
         {
+            static constexpr float32 kFarPast = 1.0e30f; ///< 어떤 음표보다 앞선 시각
+
             /** @brief 다음에 처리할 지난 일의 종류입니다. */
             ENUM()
             enum class DueType : uint8
@@ -76,7 +78,7 @@ namespace sw
         _life              = _settings._initialLife;
         _score             = 0;
         _accuracyWeightSum = 0.0;
-        _now               = -1.0e30f;
+        _now               = -RhythmPlaySessionInternal::kFarPast;
         _combo             = 0;
         _maxCombo          = 0;
         _missCount         = 0;
@@ -254,7 +256,7 @@ namespace sw
             io.value( lane._holdingNote );
             if ( io.isWriting() )
                 continue;
-            if ( io.validate( cursor <= lane._listNoteIndex.size() && -1 <= lane._holdingNote ) == false )
+            if ( io.validate( cursor <= lane._listNoteIndex.size() && constant::invalid_index::kInt32 <= lane._holdingNote ) == false )
                 return;
             // 누르고 있는 노트는 이 레인에서 방금 머리를 판정한 롱노트이다(`pressInternal`). 보통 노트나 아직 안 온 노트를 들면 끝 판정만 공짜로 받는다.
             const bool bHoldsJudgedNote = lane._holdingNote >= 0 && cursor > 0 && lane._listNoteIndex[cursor - 1] == lane._holdingNote;

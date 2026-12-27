@@ -8,6 +8,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
@@ -71,6 +72,8 @@ namespace sw::editor
          */
         struct ModelImporterInternal
         {
+            static constexpr float32 kMillimetersPerMeter = 1000.0f;
+
             /** @brief 모델 임포트의 굽기 단계입니다. 섞는 순서도 이 순서다. */
             using BakeSteps = BakeStepList<MeshFractureUtil, MeshLODLevel, MeshImpostor, BodySurfaceTransfer>;
 
@@ -136,7 +139,7 @@ namespace sw::editor
             /** @brief 노드의 로컬 변환 행렬(엔진 공간)입니다. */
             static float4x4 readLocalMatrix( const cgltf_node& node )
             {
-                float32 arrLocal[16]{};
+                float32 arrLocal[ModelImportUtil::kMatrixFloatCount]{};
                 cgltf_node_transform_local( &node, arrLocal );
                 return ModelImportUtil::convertMatrixToEngineSpace( arrLocal );
             }
@@ -165,10 +168,10 @@ namespace sw::editor
                     {
                         // 역 바인드 행렬이 없는 스킨은 단위 행렬이다(glTF 규약). 적었는데 읽지 못하면 단위 행렬로 두지 않고 실패한다.
                         float4x4 inverseBind = float4x4::Identity;
-                        float32  arrMatrix[16]{};
+                        float32  arrMatrix[ModelImportUtil::kMatrixFloatCount]{};
                         if ( skin.inverse_bind_matrices != nullptr )
                         {
-                            if ( ModelImportUtil::readFloats( skin.inverse_bind_matrices, jointIndex, arrMatrix, 16 ) == false )
+                            if ( ModelImportUtil::readFloats( skin.inverse_bind_matrices, jointIndex, arrMatrix, ModelImportUtil::kMatrixFloatCount ) == false )
                             {
                                 SW_LOG_ERROR_ID( "ModelImporter.GlTFInverseBindMatrix", "glTF '%#': inverse bind matrix %# of a skin cannot be read", sourcePath, static_cast<uint32>( jointIndex ) );
                                 return false;
@@ -186,11 +189,11 @@ namespace sw::editor
                         // 한 관절을 두 스킨이 다른 바인드로 쓰면 한 팔레트로 둘 다 맞출 수 없으므로 알린다. 대개는 같다.
                         const float4x4& existing  = listInverseBind[it->second];
                         float32         maxDiffer = 0.0f;
-                        for ( uint32 element = 0; element < 16; ++element )
+                        for ( uint32 element = 0; element < ModelImportUtil::kMatrixFloatCount; ++element )
                         {
                             maxDiffer = MathUtil::max( maxDiffer, MathUtil::abs( existing.data()[element] - inverseBind.data()[element] ) );
                         }
-                        if ( maxDiffer > 1e-3f )
+                        if ( maxDiffer > MathUtil::kCoarseEpsilon )
                         {
                             SW_LOG_WARNING_ID( "ModelImporter.GlTFJointDifferentBind", "glTF '%#': joint '%#' has different bind matrices in two skins - the first is used", sourcePath,
                                                ModelImportUtil::makeNodeName( data, *skin.joints[jointIndex] ).c_str() );
@@ -221,13 +224,13 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "ModelImporter.GlTFParentJointMissing", "glTF '%#': the parent joint of '%#' has no bone yet", sourcePath, ModelImportUtil::makeNodeName( data, *pNode ).c_str() );
                             return false;
                         }
-                        const int32   parentBone = pParentJoint != nullptr ? itParent->second : -1;
+                        const int32   parentBone = pParentJoint != nullptr ? itParent->second : int32{ constant::invalid_index::kInt32 };
                         BoneTransform local      = ModelImportUtil::convertTransformToEngineSpace( ModelImportAnimation::readNodeLocal( *pNode ) );
                         // 부모 본까지(루트는 장면까지)의 관절 아닌 노드 변환을 합친다 — 관절 사이에 관절 아닌 노드를 둘 수 있다(glTF 명세). 빼면 그 본부터 자리가 어긋난다.
                         float4x4 parentOffset = float4x4::Identity;
                         if ( parentBone < 0 && pNode->parent != nullptr )
                         {
-                            float32 arrParentWorld[16]{};
+                            float32 arrParentWorld[ModelImportUtil::kMatrixFloatCount]{};
                             cgltf_node_transform_world( pNode->parent, arrParentWorld );
                             parentOffset = ModelImportUtil::convertMatrixToEngineSpace( arrParentWorld );
                         }
@@ -306,7 +309,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFAttachmentJointMissing", "glTF '%#': attachment '%#' hangs under a joint with no bone", sourcePath, ModelImportUtil::makeNodeName( data, node ).c_str() );
                     return false; // 0 번 본에 조용히 붙이지 않는다(D4-09)
                 }
-                float32               arrIdentity[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                float32               arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
                 ModelImportAttachment attachment{};
                 attachment._name       = ModelImportUtil::makeNodeName( data, node );
                 attachment._parentBone = inoutResult._skeleton.getBone( static_cast<uint32>( itJointBone->second ) )._name;
@@ -360,7 +363,7 @@ namespace sw::editor
                     return false;
                 vector<const cgltf_node*> listStack( listRoot.rbegin(), listRoot.rend() );
                 unordered_set<string>     uniqueUsedStem;
-                float32                   arrIdentity[16]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+                float32                   arrIdentity[ModelImportUtil::kMatrixFloatCount]{ 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f };
                 while ( listStack.empty() == false )
                 {
                     const cgltf_node* pNode = listStack.back();
@@ -386,7 +389,7 @@ namespace sw::editor
                     const cgltf_node* pJoint = ModelImportAnimation::findJointAncestor( *pNode, mapJointBone );
                     if ( pJoint == nullptr || rule._bImportAttachments == SW_FALSE )
                     {
-                        float32 arrWorld[16]{};
+                        float32 arrWorld[ModelImportUtil::kMatrixFloatCount]{};
                         cgltf_node_transform_world( pNode, arrWorld );
                         for ( cgltf_size primitiveIndex = 0; primitiveIndex < pNode->mesh->primitives_count; ++primitiveIndex )
                         {
@@ -1022,7 +1025,7 @@ namespace sw::editor
                     inoutCompressedByteTotal += imported._stats._compressedByteCount;
                     SW_LOG_INFO_ID( "ModelImporter.ClipBytesXMax", "Clip '%#' (%#): %# s, %# -> %# bytes (x%#), max error %# mm", imported._clip.getName().c_str(), rule._animationCodec.c_str(),
                                     imported._clip.getDuration().toSeconds(), imported._stats._rawByteCount, imported._stats._compressedByteCount, imported._stats.computeRatio(),
-                                    imported._stats._maxError * 1000.0f );
+                                    imported._stats._maxError * kMillimetersPerMeter );
                 }
                 const AbsolutePath setPath = ModelImportUtil::makeSidePath( sideFolder, stem, AnimationSet::kExtension );
                 if ( FileUtil::writeFile( setPath, animationSet.saveToString() ).has_value() == false )

@@ -131,7 +131,7 @@ namespace sw::editor
         BoneTransform transform{};
         if ( node.has_matrix != 0 )
         {
-            float32 arrMatrix[16]{};
+            float32 arrMatrix[ModelImportUtil::kMatrixFloatCount]{};
             Memory::copy( arrMatrix, node.matrix, sizeof( arrMatrix ) );
             transform = BoneTransform::makeFromMatrix( float4x4{ arrMatrix } );
             return transform;
@@ -279,7 +279,7 @@ namespace sw::editor
         uint32 intervalCount = 0;
         if ( duration > 0.0f )
         {
-            const optional<uint32> counted = tryCountSampleIntervals( duration * sampleRate - 1e-3f );
+            const optional<uint32> counted = tryCountSampleIntervals( duration * sampleRate - MathUtil::kCoarseEpsilon );
             if ( counted.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.AnimationTooManySamples", "애니메이션 '%#' 의 길이 %# 초 × 표본율 %# 이 표본 구간 상한 %# 을 넘습니다", animation.name != nullptr ? animation.name : "", duration,

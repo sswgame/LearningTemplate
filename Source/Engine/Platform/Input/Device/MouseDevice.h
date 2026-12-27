@@ -32,6 +32,8 @@ namespace sw
     class SW_API MouseDevice : public IInputDevice
     {
     public:
+        static constexpr float32 kMaxSmoothing = 0.99f; ///< 1 이면 커서가 멈춘다
+
         /**
          * @brief 스무딩과 가속 설정값이 기준으로 삼는 시간(60 Hz 한 프레임)입니다.
          * @details 설정값의 뜻은 "이 시간 동안 남기는 비율" 입니다. 프레임이 길든 짧든 같은 시간이 지나면 같은 만큼 따라옵니다.
@@ -111,7 +113,7 @@ namespace sw
          *          프레임 레이트와 폴링 레이트에는 영향받지 않는다.
          */
         float32 getSmoothing() const { return _smoothingFactor; }
-        void    setSmoothing( float32 factor ) { _smoothingFactor = factor < 0.0f ? 0.0f : ( factor > 0.99f ? 0.99f : factor ); }
+        void    setSmoothing( float32 factor ) { _smoothingFactor = factor < 0.0f ? 0.0f : ( factor > kMaxSmoothing ? kMaxSmoothing : factor ); }
         /**
          * @brief 가속 지수입니다. 1 이면 가속하지 않습니다.
          * @details 속도를 `kSmoothingReferenceSeconds` 당 픽셀로 측정한 값 s 가 1 보다 크면 이동에 s^( power - 1 ) 을 곱한다.

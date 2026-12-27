@@ -1996,7 +1996,7 @@
     "parseIndexKey": "ServiceTTLRule::parseTTLIndexKey — TTL 색인 키",
     "sweepIndex": "ServiceTTLRule::sweepTTLIndex — TTL 색인 범위 쓸기",
     "SwEngineABIStamp": "SwEngineABIDigest — 엔진 ABI 다이제스트 생성 CMake 타깃",
-    "swEngineABIStamp": "swEngineABIDigest — 엔진 ABI 다이제스트 문자열 머리(파일 바이트에서 찾는 표식) — 정본은 EngineABIDigestMarker.h 한 줄",
+    "swEngineABIStamp": "swEngineABIDigest — 엔진 ABI 다이제스트 문자열 머리(파일 바이트에서 찾는 표식) — 정본은 EngineABIDigestMacros.h 한 줄",
     "expireIndexEntry": "ServiceTTLRule::expireTTLIndexEntry — TTL 색인 줄 하나",
     "_retentionMs": "_expireAfterMs — MongoDB TTL index 의 expireAfterSeconds",
     "makeInviteRetentionRule": "GuildLogic::makeInviteTTLRule",
@@ -3983,8 +3983,8 @@
     "RigTargetGizmoEditInternal": "RigTargetGizmoViewModelInternal — RigTargetEdit → RigTargetGizmoViewModel 을 따른다",
     "RigTraceSpec": "RigTraceDef — 리그 데이터에서 읽는 RigTargetDef 의 하위 칸이다(저작 정의는 Def)",
     "TerrainBrushEdit": "TerrainBrushViewModel — 뷰(지형 브러시)의 상태를 모으고 명령을 받는 쪽은 ViewModel(EditorUI.md MVVM)",
-    "PropertyShapeEdit": "PropertyShapeViewModel — 뷰(프로퍼티 모양 핸들)의 상태를 모으고 명령을 받는 쪽은 ViewModel(EditorUI.md MVVM)",
-    "PropertyShapeEditInternal": "PropertyShapeViewModelInternal — PropertyShapeEdit → PropertyShapeViewModel 을 따른다",
+    "PropertyShapeEdit": "PropertyShapeHandleViewModel — 뷰(프로퍼티 모양 핸들)의 상태를 모으고 명령을 받는 쪽은 ViewModel(EditorUI.md MVVM)",
+    "PropertyShapeEditInternal": "PropertyShapeHandleViewModelInternal — PropertyShapeEdit → PropertyShapeHandleViewModel 을 따른다",
     "EditorViewportPick": "EditorViewportPickViewModel — View 의 EditorViewportPicker 와 한 글자로 갈렸다. Model 쪽은 ViewModel(언리얼 HitProxy 판정)",
     "EditorViewportPickInternal": "EditorViewportPickViewModelInternal — EditorViewportPick → EditorViewportPickViewModel 을 따른다",
     "EditorViewportPickTest": "EditorViewportPickViewModelTest — EditorViewportPick → EditorViewportPickViewModel 을 따른다",
@@ -11898,6 +11898,11 @@
     "getTownRevision": "getViewRevision — 디렉터 베이스가 판 번호를 쥔다(GameModeComponent::getViewRevision)",
     "getFieldRevision": "getViewRevision — 디렉터 베이스가 판 번호를 쥔다(GameModeComponent::getViewRevision)",
     "getParkRevision": "getViewRevision — 디렉터 베이스가 판 번호를 쥔다(GameModeComponent::getViewRevision)",
+    "PropertyShapeViewModelInternal": "PropertyShapeHandleViewModelInternal — 파일 이름을 주 형식(PropertyShapeHandleViewModel)으로 바꿨다(TU 전용 구조체는 파일 줄기 + Internal)",
+    "CharacterDataCacheInternal": "CharacterDataRegistrationInternal — 캐시 선언은 에셋 헤더로 옮기고 등록 파일은 CharacterDataRegistration.cpp 다(TU 전용 구조체는 파일 줄기 + Internal)",
+    "findDXGIPreferredAdapter": "DXGIAdapterUtil::findPreferredAdapter — 두 TU 가 쓰는 주인 없는 정적 묶음은 XxxUtil 구조체다(CppStyle Helpers 2)",
+    "editorcommand": "EditorCommandIDs — 명령 id 상수는 주인 형식의 정적 상수다(파일 이름 = 주 형식)",
+    "kMemoryProfilerCacheLineSize": "constant::memory::kCacheLineBytes — 캐시 라인 크기는 Core 상수 한 곳이다(ConcurrentQueue · TaskSubsystem · CacheStats 와 함께 쓴다)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

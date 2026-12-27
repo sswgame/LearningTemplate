@@ -28,6 +28,9 @@ namespace sw
     {
         struct ShooterViewComponentInternal
         {
+            static constexpr float32 kMaxStepTime   = 0.1f; ///< 긴 프레임을 자른다
+            static constexpr float32 kShootPoseHold = 0.2f; ///< 쏜 뒤 이만큼은 조준 자세를 지킨다(초)
+
             /** @brief 프레임마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 만들기는 전역 표 조회이고 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
@@ -320,7 +323,7 @@ namespace sw
         const bool        bPosed = pSource != nullptr && pScene != nullptr && context.getDeltaTime().count() > 0.0f && tryReadPose( *pSource, pose );
         if ( bPosed == false )
             return;
-        const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
+        const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), ShooterViewComponentInternal::kMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
         const float32          step = stepTime.count();
         const optional<float3> gun  = findGunInBody();
         sampleGunJerk( gun, _locomotion.getDirection() != LocomotionDirection::Idle );
@@ -366,7 +369,7 @@ namespace sw
         // 상체 — 겨눈 자세는 늘, 쏘는 동작은 막 쏜 동안. 맞음 · 쓰러짐 동안은 비켜선다.
         const bool    bUpperBodyFree = bAlive && _hitTimer.isActive() == false;
         const float32 aimTarget      = bUpperBodyFree ? 1.0f : 0.0f;
-        const float32 shootTarget    = bUpperBodyFree && pose._timeSinceShot < 0.2f ? 1.0f : 0.0f;
+        const float32 shootTarget    = bUpperBodyFree && pose._timeSinceShot < ShooterViewComponentInternal::kShootPoseHold ? 1.0f : 0.0f;
         _aimWeight                   = MathUtil::moveToward( _aimWeight, aimTarget, _layerBlendRate * step );
         _shootWeight                 = MathUtil::moveToward( _shootWeight, shootTarget, _layerBlendRate * 2.0f * step );
         // 레이어(클립 · 상체 마스크)는 그래프 데이터("layers" · "bone_masks")가 갖는다 — 코드는 가중치 파라미터만 쓴다.

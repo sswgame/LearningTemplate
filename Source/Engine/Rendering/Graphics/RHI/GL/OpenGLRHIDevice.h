@@ -116,6 +116,8 @@ namespace sw
      */
     class OpenGLRHIDevice : public IRHIDevice
     {
+        static constexpr int32 kVsyncNotApplied = -1; ///< 아직 스왑 간격을 적용한 적이 없다
+
         friend class OpenGLRHICommandContext;
 
     public:

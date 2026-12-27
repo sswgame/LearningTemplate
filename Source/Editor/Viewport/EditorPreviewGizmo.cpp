@@ -17,6 +17,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr int32 kPreviewGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
+    } // namespace
+
     EditorPreviewGizmo::EditorPreviewGizmo()
         : _gizmo{}
         , _edit{}
@@ -38,8 +43,8 @@ namespace sw::editor
         float4x4 projection{};
         float3   eye{};
         viewport.computeViewAndProjection( imageSize._x / MathUtil::max( 1.0f, imageSize._y ), view, projection, eye );
-        float32 arrView[16];
-        float32 arrProj[16];
+        float32 arrView[kPreviewGizmoMatrixSize];
+        float32 arrProj[kPreviewGizmoMatrixSize];
         EditorViewportProjection::storeGizmoMatrix( arrView, view );
         EditorViewportProjection::storeGizmoMatrix( arrProj, projection );
         _gizmo.draw( _state, arrView, arrProj, viewport.getImagePosition(), imageSize, _overlayBars, nullptr ); // 미리보기 창은 여럿이라 마크 이름이 겹친다 — 가운데 마크는 씬 뷰만

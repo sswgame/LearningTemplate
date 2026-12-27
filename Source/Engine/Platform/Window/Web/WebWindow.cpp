@@ -30,6 +30,9 @@ namespace sw
     {
         struct WebWindowInternal
         {
+            static constexpr float64 kWheelPixelsPerNotch = 100.0; ///< DOM 휠 한 칸의 픽셀 · 줄 수(브라우저마다 다르다)
+            static constexpr float64 kWheelLinesPerNotch  = 3.0;
+
             /** @brief CSS 변수 하나(셸 HTML 의 `--sw-safe-*` — `env(safe-area-inset-*)` 를 담는다)를 CSS 픽셀로 읽습니다. 없으면 0 입니다. */
             static float32 readSafeInset( const utf8* pVariable )
             {
@@ -275,7 +278,7 @@ namespace sw
         PlatformInputEvent input{};
         input._type = PlatformInputType::Wheel;
         // DOM 은 아래가 + 이고 줄 · 픽셀 단위가 섞인다 — 한 칸(줄 3 · 100 픽셀 남짓)을 1 로 접는다(브라우저마다 다르다, 기억).
-        const double lines = pEvent->deltaMode == DOM_DELTA_PIXEL ? pEvent->deltaY / 100.0 : ( pEvent->deltaMode == DOM_DELTA_LINE ? pEvent->deltaY / 3.0 : pEvent->deltaY );
+        const double lines = pEvent->deltaMode == DOM_DELTA_PIXEL ? pEvent->deltaY / WebWindowInternal::kWheelPixelsPerNotch : ( pEvent->deltaMode == DOM_DELTA_LINE ? pEvent->deltaY / WebWindowInternal::kWheelLinesPerNotch : pEvent->deltaY );
         input._wheel       = static_cast<float32>( -lines );
         static_cast<WebWindow*>( pUserData )->queueInput( input );
         return EM_TRUE;

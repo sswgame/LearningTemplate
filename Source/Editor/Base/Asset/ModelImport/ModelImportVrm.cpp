@@ -8,6 +8,7 @@
 #include "Editor/Base/Asset/ModelImport/ModelImportVrm.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -86,7 +87,7 @@ namespace sw::editor
         {
             const cgltf_node& node = data.nodes[nodeIndex];
             outNames._listNodeName.push_back( ModelImportUtil::makeNodeName( data, node ) );
-            outNames._listNodeMesh.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : -1 );
+            outNames._listNodeMesh.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : int32{ constant::invalid_index::kInt32 } );
             for ( cgltf_size childIndex = 0; childIndex < node.children_count; ++childIndex )
             {
                 if ( node.children[childIndex] != nullptr )

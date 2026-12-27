@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        [[maybe_unused]] constexpr int32 kNanosecondsPerTimerTick = 100;
+    } // namespace
+
     MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
     {
         return MonotonicClock::now();
@@ -76,7 +81,7 @@ namespace sw
             if ( hTimer != nullptr )
             {
                 LARGE_INTEGER dueTime{};
-                dueTime.QuadPart = -( remaining / 100 ); // 음수 = 상대, 100 ns 단위
+                dueTime.QuadPart = -( remaining / kNanosecondsPerTimerTick ); // 음수 = 상대, 100 ns 단위
                 if ( dueTime.QuadPart == 0 )
                     dueTime.QuadPart = -1;
                 if ( SetWaitableTimer( hTimer, &dueTime, 0, nullptr, nullptr, FALSE ) != FALSE )
@@ -85,7 +90,7 @@ namespace sw
                     continue;
                 }
             }
-            Sleep( static_cast<DWORD>( ( remaining + 999999 ) / constant::time::kNanosecondsPerMillisecond ) );
+            Sleep( static_cast<DWORD>( ( remaining + constant::time::kNanosecondsPerMillisecond - 1 ) / constant::time::kNanosecondsPerMillisecond ) );
 #elif defined( SW_PLATFORM_POSIX )
             timespec request{};
             request.tv_sec  = static_cast<time_t>( remaining / constant::time::kNanosecondsPerSecond );

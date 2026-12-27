@@ -27,6 +27,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -147,7 +148,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".fit.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 줄이 로더를 더한다). */
+        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataRegistration.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "FitTables", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 연산 이름과 인자는 @p operators 에 대조합니다. */
@@ -193,4 +194,10 @@ namespace sw
         vector<FitProfileDef>     _listProfile;
         vector<FitInteractionDef> _listInteraction;
     };
+
+    /**
+     * @brief 피팅 표(`*.fit.xml`)를 엔진 기본 연산 레지스트리로 읽어 나눠 줍니다("FitTables"). 다시 읽으면 새 판을 넣고(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다), 외형 컴포넌트는 다시 읽은 횟수가 바뀌면 다시 조립합니다.
+     * @details 사용자 연산을 등록한 풀이기의 표는 이 캐시가 아니라 그 풀이기의 레지스트리로 직접 읽는다(캐시는 경로만으로 나눠 주므로 레지스트리를 고를 수 없다).
+     */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, FitTables );
 } // namespace sw

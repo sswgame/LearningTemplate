@@ -17,6 +17,12 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kHubInterestCellSize      = 32.0f;
+        constexpr float32 kHubInterestLoadingRadius = 96.0f;
+    } // namespace
+
     HubSimulationComponent::HubSimulationComponent( GameObject& owner )
         : Component{ owner }
         , _pServer{}
@@ -25,8 +31,8 @@ namespace sw
         , _bRulesValid{ SW_FALSE }
         , _bLinkTried{ SW_FALSE }
     {
-        _interestGrid._cellSize      = 32.0f;
-        _interestGrid._loadingRadius = 96.0f;
+        _interestGrid._cellSize      = kHubInterestCellSize;
+        _interestGrid._loadingRadius = kHubInterestLoadingRadius;
     }
 
     HubNetRole HubSimulationComponent::getNetRole() const

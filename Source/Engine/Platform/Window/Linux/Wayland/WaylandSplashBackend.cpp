@@ -29,6 +29,8 @@ namespace sw
     {
         struct WaylandSplashBackendInternal
         {
+            static constexpr uint32 kOpaquePixelMask = 0x00FFFFFFu; ///< XRGB 픽셀은 알파 바이트를 쓰지 않는다
+
             static constexpr uint32 kTextPixelSize = 14;
 
             static constexpr const utf8* kAppID = "sw-engine-splash";
@@ -130,7 +132,7 @@ namespace sw
             {
                 uint32 pixel = 0;
                 Memory::copy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
-                pPixels[index] = pixel & 0x00FFFFFFu;
+                pPixels[index] = pixel & WaylandSplashBackendInternal::kOpaquePixelMask;
             }
         }
         else

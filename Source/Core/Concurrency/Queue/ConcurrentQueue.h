@@ -14,6 +14,7 @@
  *          "가득 참이 생길 수 없는" 자리는 `size() < capacity()` 인 false 를 잠깐으로 보고 다시 시도한다(물리 백엔드의 잡 대기열).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -170,6 +171,8 @@ namespace sw
         };
     } // namespace internal
 
+    /** @brief `ConcurrentQueue` 의 기본 링 크기(칸 수)입니다. */
+    inline constexpr uint32 kConcurrentQueueDefaultCapacity = 1024;
     /**
      * @brief 스레드 사이 큐입니다(시퀀스 번호 링).
      * @tparam T        요소 타입
@@ -177,7 +180,7 @@ namespace sw
      * @tparam TMode   넣고 꺼내는 스레드 수
      * @tparam TFull    링이 찼을 때 넣기가 하는 일
      */
-    template <typename T, uint32 Capacity = 1024, QueueMode TMode = QueueMode::MultiProducerMultiConsumer, QueueFullPolicy TFull = QueueFullPolicy::Fail>
+    template <typename T, uint32 Capacity = kConcurrentQueueDefaultCapacity, QueueMode TMode = QueueMode::MultiProducerMultiConsumer, QueueFullPolicy TFull = QueueFullPolicy::Fail>
     class ConcurrentQueue : private internal::Storage<T, Capacity>
     {
         static_assert( ( Capacity & ( Capacity - 1 ) ) == 0, "Capacity must be a power of 2!" );
@@ -421,7 +424,7 @@ namespace sw
 
     private:
         internal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이다
-        alignas( 64 ) atomic<uint32> _enqueuePosition{ 0 };
-        alignas( 64 ) atomic<uint32> _dequeuePosition{ 0 };
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _enqueuePosition{ 0 };
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _dequeuePosition{ 0 };
     };
 } // namespace sw

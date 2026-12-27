@@ -25,6 +25,9 @@ namespace sw::editor
     {
         struct RenderTargetViewParamsInternal
         {
+            static constexpr int32   kMaxByte     = 255;
+            static constexpr float32 kMinPlaneGap = 0.001f;
+
             /** @brief 분포를 나눠 셀 때 블록 하나의 행 수입니다. */
             static constexpr uint32 kRowsPerBlock = 32;
 
@@ -51,7 +54,7 @@ namespace sw::editor
             {
                 // NaN 은 saturate 를 그대로 지나가므로 먼저 0 으로 둔다.
                 if ( MathUtil::isFinite( value ) == false )
-                    return value > 0.0f ? 255 : 0;
+                    return value > 0.0f ? kMaxByte : 0;
                 return unorm8::fromFloat( value ).getRaw();
             }
 
@@ -210,8 +213,8 @@ namespace sw::editor
 
     void RenderTargetViewParams::setDepthPlanes( float32 nearPlane, float32 farPlane )
     {
-        _nearPlane = MathUtil::max( nearPlane, 0.001f );
-        _farPlane  = MathUtil::max( farPlane, _nearPlane + 0.001f );
+        _nearPlane = MathUtil::max( nearPlane, RenderTargetViewParamsInternal::kMinPlaneGap );
+        _farPlane  = MathUtil::max( farPlane, _nearPlane + RenderTargetViewParamsInternal::kMinPlaneGap );
     }
 
     void RenderTargetViewParams::setExposure( float32 exposure )
@@ -324,7 +327,7 @@ namespace sw::editor
                     pOut[0] = RenderTargetViewParamsInternal::toUnorm8( shown._x );
                     pOut[1] = RenderTargetViewParamsInternal::toUnorm8( shown._y );
                     pOut[2] = RenderTargetViewParamsInternal::toUnorm8( shown._z );
-                    pOut[3] = 255; // 알파는 미리보기를 비치게 하지 않는다 — 알파는 A 채널로 본다
+                    pOut[3] = RenderTargetViewParamsInternal::kMaxByte; // 알파는 미리보기를 비치게 하지 않는다 — 알파는 A 채널로 본다
                     pOut += 4;
                 }
             }

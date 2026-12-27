@@ -32,6 +32,8 @@ namespace sw::editor
     {
         struct EditorTransformCommandsInternal
         {
+            static constexpr float32 kAlignSearchLimit = 1e9f; ///< 최소 · 최대를 찾기 시작하는 값
+
             static float32 getAxisValue( const float3& position, CoordinateAxis axis )
             {
                 if ( axis == CoordinateAxis::X )
@@ -270,9 +272,9 @@ namespace sw::editor
 
         float32 targetAxisValue = 0.0f;
         if ( type == AlignType::Min )
-            targetAxisValue = 1e9f;
+            targetAxisValue = EditorTransformCommandsInternal::kAlignSearchLimit;
         else if ( type == AlignType::Max )
-            targetAxisValue = -1e9f;
+            targetAxisValue = -EditorTransformCommandsInternal::kAlignSearchLimit;
 
         float32 sumValue   = 0.0f;
         uint32  validCount = 0;

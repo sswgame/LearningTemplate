@@ -16,6 +16,8 @@ namespace sw::editor
     {
         struct EditorAssetThumbnailRendererInternal final
         {
+            static constexpr float32 kCheckerMargin = 4.0f;
+
             /** @brief 밝은 면(머티리얼 하이라이트 · 셰이더 윤곽)을 글자색 쪽으로 섞는 비율입니다. */
             static constexpr float32 kHighlightTextMix = 0.5f;
             /** @brief 프리팹 큐브 왼쪽 · 오른쪽 면의 밝기 배율입니다(윗면이 1). */
@@ -27,11 +29,11 @@ namespace sw::editor
     /** @brief 오디오 — 이퀄라이저 막대. */
     bool EditorAssetThumbnailRenderer::drawAudio( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        constexpr int32   kBarCount               = 5;
-        constexpr float32 arrBarHeight[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
-        constexpr float32 kBarWidth               = 3.0f;
-        constexpr float32 kBarGap                 = 3.0f;
-        constexpr float32 kTotalWidth             = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
+        constexpr int32   kBarCount                = 5;
+        constexpr float32 kArrBarHeight[kBarCount] = { 0.25f, 0.55f, 0.95f, 0.65f, 0.35f };
+        constexpr float32 kBarWidth                = 3.0f;
+        constexpr float32 kBarGap                  = 3.0f;
+        constexpr float32 kTotalWidth              = kBarCount * kBarWidth + ( kBarCount - 1 ) * kBarGap;
 
         const float32 height  = maxPosition._y - minPosition._y;
         const float32 centerX = minPosition._x + ( maxPosition._x - minPosition._x ) * 0.5f;
@@ -40,7 +42,7 @@ namespace sw::editor
         for ( int32 barIndex = 0; barIndex < kBarCount; ++barIndex )
         {
             const float32 barX      = startX + static_cast<float32>( barIndex ) * ( kBarWidth + kBarGap );
-            const float32 barHeight = height * 0.45f * arrBarHeight[barIndex];
+            const float32 barHeight = height * 0.45f * kArrBarHeight[barIndex];
             pDrawList->AddRectFilled( ImVec2( barX, centerY - barHeight * 0.5f ), ImVec2( barX + kBarWidth, centerY + barHeight * 0.5f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Audio" ) ), 1.0f );
         }
         return true;
@@ -114,20 +116,20 @@ namespace sw::editor
 
         // 체크무늬 배경. 격자는 정수 인덱스로 돈다 — 위치는 곱셈 한 번, 셀 색은 인덱스 합의 홀짝이다.
         constexpr float32 kCheckerSize = 6.0f;
-        const float32     startX       = minPosition._x + 4.0f;
-        const float32     startY       = minPosition._y + 4.0f;
-        const int32       countX       = static_cast<int32>( MathUtil::max( ( maxPosition._x - 4.0f - startX ) / kCheckerSize, 0.0f ) ) + 1;
-        const int32       countY       = static_cast<int32>( MathUtil::max( ( maxPosition._y - 4.0f - startY ) / kCheckerSize, 0.0f ) ) + 1;
+        const float32     startX       = minPosition._x + EditorAssetThumbnailRendererInternal::kCheckerMargin;
+        const float32     startY       = minPosition._y + EditorAssetThumbnailRendererInternal::kCheckerMargin;
+        const int32       countX       = static_cast<int32>( MathUtil::max( ( maxPosition._x - EditorAssetThumbnailRendererInternal::kCheckerMargin - startX ) / kCheckerSize, 0.0f ) ) + 1;
+        const int32       countY       = static_cast<int32>( MathUtil::max( ( maxPosition._y - EditorAssetThumbnailRendererInternal::kCheckerMargin - startY ) / kCheckerSize, 0.0f ) ) + 1;
         for ( int32 indexY = 0; indexY < countY; ++indexY )
         {
             const float32 y = startY + static_cast<float32>( indexY ) * kCheckerSize;
-            if ( y >= maxPosition._y - 4.0f )
+            if ( y >= maxPosition._y - EditorAssetThumbnailRendererInternal::kCheckerMargin )
                 break;
 
             for ( int32 indexX = 0; indexX < countX; ++indexX )
             {
                 const float32 x = startX + static_cast<float32>( indexX ) * kCheckerSize;
-                if ( x >= maxPosition._x - 4.0f )
+                if ( x >= maxPosition._x - EditorAssetThumbnailRendererInternal::kCheckerMargin )
                     break;
 
                 const bool bDark = ( ( indexX + indexY ) % 2 ) == 0;

@@ -15,6 +15,8 @@ namespace sw
     {
         struct CameraModeStateInternal
         {
+            static constexpr float32 kMinHalfFieldSine = 0.01f;
+
             /**
              * @brief 모드가 정하는 시점(위치, 회전, 투영)입니다. 렌즈의 나머지 값(초점, 조리개, 시프트, 더치)과 후처리는 `CameraModeState::evaluate` 가 적용한다.
              * @details 모드마다 일찍 끝나는 분기가 있어서, 모든 모드에 같이 적용하는 값은 이 함수 밖에서 한 번에 적용한다.
@@ -188,7 +190,7 @@ namespace sw
             if ( bOrtho )
                 inoutPose._orthoHeight = MathUtil::max( inoutPose._orthoHeight, radius * 2.0f );
             else
-                distance = MathUtil::max( distance, radius / MathUtil::max( 0.01f, MathUtil::sin( inoutPose._fieldOfViewY * 0.5f ) ) );
+                distance = MathUtil::max( distance, radius / MathUtil::max( CameraModeStateInternal::kMinHalfFieldSine, MathUtil::sin( inoutPose._fieldOfViewY * 0.5f ) ) );
         }
         if ( bOrtho )
             inoutPose._orthoHeight = clampZoom( confiner, inoutPose._orthoHeight );

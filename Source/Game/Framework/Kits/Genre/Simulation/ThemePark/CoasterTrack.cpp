@@ -18,6 +18,15 @@ namespace sw
     {
         struct CoasterTrackInternal
         {
+            static constexpr float32 kClosedLoopSlack       = 10.0f;
+            static constexpr float32 kTangentScale          = 1.2f;
+            static constexpr float32 kLengthEstimateScale   = 1.6f;
+            static constexpr float32 kMinSectionLength      = 0.1f;
+            static constexpr float32 kBankEaseSpan          = 0.2f;
+            static constexpr float32 kLoopBottomRadiusScale = 1.4f;
+            static constexpr float32 kLoopTopRadiusScale    = 0.6f;
+            static constexpr float32 kLoopArcMargin         = 1.1f;
+
             static float32 smoothStepSlope( float32 t ) { return 6.0f * t * ( 1.0f - t ); }
 
             /** @brief @p up 을 @p tangent 에 직교하는 단위 벡터로 맞춥니다. 퇴화하면 @p fallback 을 반환합니다. */
@@ -94,7 +103,7 @@ namespace sw
         _bClosed = bClosed ? SW_TRUE : SW_FALSE;
         // 닫힌 회로에서 마지막 점이 첫 점과 같으면 한 점으로 본다.
         const bool bLastIsFirst = bClosed && _listPoint.size() > 2 &&
-                                  float3::getDistance( _listPoint.back()._position, _listPoint.front()._position ) < MathUtil::kLooseEpsilon * 10.0f;
+                                  float3::getDistance( _listPoint.back()._position, _listPoint.front()._position ) < MathUtil::kLooseEpsilon * CoasterTrackInternal::kClosedLoopSlack;
         if ( bLastIsFirst )
             _listPoint.pop_back();
 
@@ -251,8 +260,8 @@ namespace sw
                 // 끝이 시작점을 이미 지나 있으면(시작점이 끝의 뒤) 연결 곡선이 되접혀 날카롭게 꺾인다. 레이아웃이 틀렸다고 알린다.
                 if ( ( startPosition - endPosition ).dot( endTangent ) < 0.0f )
                     SW_LOG_WARNING_ID( "CoasterTrack.CoasterLayoutEndsM", "Coaster layout ends %# m past its station - the closing connector folds back; end the layout behind the station", gap );
-                const float32 tangentScale = gap * 1.2f;
-                const uint32  segmentCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( gap * 1.6f / kSampleSpacing ) ) + 1u;
+                const float32 tangentScale = gap * CoasterTrackInternal::kTangentScale;
+                const uint32  segmentCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( gap * CoasterTrackInternal::kLengthEstimateScale / kSampleSpacing ) ) + 1u;
                 for ( uint32 segmentIndex = 1; segmentIndex < segmentCount; ++segmentIndex )
                 {
                     const float32 u        = static_cast<float32>( segmentIndex ) / static_cast<float32>( segmentCount );
@@ -278,7 +287,7 @@ namespace sw
 
     void CoasterTrackBuilder::appendProfile( float32 length, float32 height, CoasterPieceType type, uint8 flags )
     {
-        const float32 horizontalLength = MathUtil::max( 0.1f, length );
+        const float32 horizontalLength = MathUtil::max( CoasterTrackInternal::kMinSectionLength, length );
         float32       rise             = 0.0f;
         if ( type == CoasterPieceType::LiftHill )
             rise = MathUtil::abs( height );
@@ -287,7 +296,7 @@ namespace sw
         const bool bHill = type == CoasterPieceType::Hill;
 
         // 경사가 있으면 실제 곡선이 길다. 간격이 넓어지지 않게 높이만큼 점을 더 둔다.
-        const float32 estimatedLength = horizontalLength + MathUtil::abs( height ) * 1.6f;
+        const float32 estimatedLength = horizontalLength + MathUtil::abs( height ) * CoasterTrackInternal::kLengthEstimateScale;
         const uint32  stepCount       = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( estimatedLength / kSampleSpacing ) );
         const float3  start           = _position;
         const float3  forward         = computeForward();
@@ -334,7 +343,7 @@ namespace sw
             const float3 tangent = CoasterTrackInternal::getForwardOf( heading ) * radius +
                                    float3{ 0.0f, rise * CoasterTrackInternal::smoothStepSlope( u ) / totalAngle, 0.0f };
             // 뱅크는 들어가며 기울고 나오며 바로 선다(앞뒤 20% 구간에서 부드럽게 변한다). 조각 경계에서 위쪽 벡터가 튀지 않게 하려는 것이다.
-            const float32 edge       = MathUtil::min( u, 1.0f - u ) / 0.2f;
+            const float32 edge       = MathUtil::min( u, 1.0f - u ) / CoasterTrackInternal::kBankEaseSpan;
             const float32 bankFactor = MathUtil::smoothstep( 0.0f, 1.0f, MathUtil::clamp( edge, 0.0f, 1.0f ) );
             appendPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::kNone );
         }
@@ -347,15 +356,15 @@ namespace sw
         // 클로소이드(물방울) 루프: 진행 각 φ 에서의 곡률 반지름이 아래는 크고(1.4R) 위는 작다(0.6R). 원형 루프는 위를 넘을 속도를 내려면 아래에서
         // G 가 너무 크다(실제 코스터가 원형을 쓰지 않는 이유이다). 높이는 2R 이고, 앞으로 π·0.4R 만큼 나아가 끝난다.
         const float32 radius       = MathUtil::max( 2.0f, piece._radius );
-        const float32 bottomRadius = radius * 1.4f;
-        const float32 topRadius    = radius * 0.6f;
+        const float32 bottomRadius = radius * CoasterTrackInternal::kLoopBottomRadiusScale;
+        const float32 topRadius    = radius * CoasterTrackInternal::kLoopTopRadiusScale;
         const float32 width        = piece._width;
         const float3  start        = _position;
         const float3  forward      = computeForward();
         const float3  right        = CoasterTrackInternal::getRightOf( _heading );
         const float3  worldUp{ 0.0f, 1.0f, 0.0f };
         const float32 fullTurn  = 2.0f * MathUtil::kPi;
-        const uint32  stepCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( fullTurn * radius * 1.1f / kSampleSpacing ) ) * 2u; // 적분 간격이다. 점은 이보다 성기게 둔다
+        const uint32  stepCount = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( fullTurn * radius * CoasterTrackInternal::kLoopArcMargin / kSampleSpacing ) ) * 2u; // 적분 간격이다. 점은 이보다 성기게 둔다
         const float32 stepAngle = fullTurn / static_cast<float32>( stepCount );
 
         float32 along  = 0.0f; // 앞으로 간 거리

@@ -23,6 +23,9 @@ namespace sw
     {
         struct TrampolineArenaInternal
         {
+            static constexpr float32 kItemSpawnRadiusRatio = 0.75f;
+            static constexpr float32 kBounceAssistRatio    = 0.3f;
+
             static constexpr float32 kTiny       = 1.0e-5f;
             static constexpr int32   kMinPlayers = 2;
             static constexpr int32   kMaxPlayers = 4;
@@ -186,7 +189,7 @@ namespace sw
 
         _itemSpawner.reset();
         if ( pItems != nullptr && pItemCatalog != nullptr )
-            _itemSpawner.emplace( *pItems, float3{}, _settings._arenaRadius * 0.75f, seed );
+            _itemSpawner.emplace( *pItems, float3{}, _settings._arenaRadius * TrampolineArenaInternal::kItemSpawnRadiusRatio, seed );
         _eventBuffer.clear();
         _timer     = FixedStepTimer( _settings._step, constant::time::kDefaultMaxFrameSeconds );
         _stepCount = TrampolineStepCount{};
@@ -609,7 +612,7 @@ namespace sw
         const float32 power = strength * target._knockbackTaken;
         target._velocity._x = direction._x * power;
         target._velocity._z = direction._z * power;
-        target._velocity._y = MathUtil::max( target._velocity._y, power * 0.3f );
+        target._velocity._y = MathUtil::max( target._velocity._y, power * TrampolineArenaInternal::kBounceAssistRatio );
         target._stunTimer.start( _settings._stunTime );
         target._attackTimer.clear();
         target._bPounding   = SW_FALSE;

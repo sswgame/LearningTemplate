@@ -12,7 +12,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

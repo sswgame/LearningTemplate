@@ -26,6 +26,9 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kCurvePopupColumns = 85.0f;
+        constexpr float32 kCurvePopupLines   = 19.0f;
+
         /**
          * @class FloatCurvePropertyDrawer
          * @brief 편집기는 작업 사본을 고치고, 마칠 때(끌기를 놓음 · 메뉴 동작) 한 번 값에 입힌다 — 되돌리기 한 줄(모델의 `setPropertyText`).
@@ -53,7 +56,7 @@ namespace sw::editor
                 const ImGuiID popupID = ImGui::GetID( "CurveEditor" );
                 // 창 가운데에 연다 — 인스펙터는 오른쪽 끝이라 누른 위치에 열면 편집기가 창 밖으로 나간다.
                 ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2{ 0.5f, 0.5f } );
-                EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 85.0f, 19.0f ), EditorSizeCond::Appearing );
+                EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( kCurvePopupColumns, kCurvePopupLines ), EditorSizeCond::Appearing );
                 const ScopedEditorPopup popup = EditorInputGUI::beginSizedPopup( "CurveEditor", ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar );
                 if ( popup.isOpen() == false )
                     return true;

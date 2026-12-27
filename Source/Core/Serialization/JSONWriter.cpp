@@ -13,6 +13,8 @@ namespace sw
     {
         struct JSONWriterInternal
         {
+            static constexpr int32 kDecimalBase = 10;
+
             /** @brief 수 한 개의 최대 글자 수입니다(고정 소수: 정수부 20 자 + `.` + 소수 18 자, 실수: 가장 짧은 왕복 24 자 + `.0`). */
             static constexpr uint32 kNumberBufferSize = 48;
             /** @brief 고정 소수 자리의 한도입니다. 10^19 는 uint64 를 넘는다. */
@@ -23,7 +25,7 @@ namespace sw
                 uint64 power = 1;
                 for ( uint32 index = 0; index < exponent; ++index )
                 {
-                    power *= 10;
+                    power *= kDecimalBase;
                 }
                 return power;
             }
@@ -185,8 +187,8 @@ namespace sw
             uint64 fraction = scaled % divisor;
             for ( uint32 index = fractionDigits; index > 0; --index )
             {
-                pEnd[index - 1] = static_cast<utf8>( '0' + fraction % 10 );
-                fraction /= 10;
+                pEnd[index - 1] = static_cast<utf8>( '0' + fraction % JSONWriterInternal::kDecimalBase );
+                fraction /= JSONWriterInternal::kDecimalBase;
             }
             pEnd += fractionDigits;
         }

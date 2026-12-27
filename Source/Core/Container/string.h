@@ -11,7 +11,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/BitwiseRelocatable.h"
+#include "Core/Container/is_bitwise_relocatable.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
@@ -27,7 +27,7 @@ namespace sw
      * 배치는 EASTL `basic_string` · folly `fbstring` 과 같은 세 칸(64 비트 24 바이트)이다: 긴 글은 { 포인터, 글자 수, 용량 | 힙 표식 }, 짧은 글(utf8 23 자)은 그 세 칸을 통째로
      * 글자로 쓰고 마지막 칸에 "남은 칸 수" 를 둔다 — 꽉 찬 짧은 글은 남은 칸 수 0 이 곧 널 문자다. 언리얼 `FString`(TArray) · Godot `String`(CowData)은 짧은 글 버퍼가 없어
      * 이름 하나도 할당한다. 표준 라이브러리의 짧은 글 길이(MSVC · libstdc++ 15 · libc++ 22)와 크기(32 · 32 · 24)는 저마다 갈려 같은 코드의 할당 수가 플랫폼마다 다르다.
-     * 자기 주소를 담은 칸이 없다(포인터는 힙 버퍼만 가리킨다 — BitwiseRelocatable.h).
+     * 자기 주소를 담은 칸이 없다(포인터는 힙 버퍼만 가리킨다 — is_bitwise_relocatable.h).
      * [참고] 마지막 칸은 짧은 글의 남은 칸 수다 — `data()` 로 `[0, size()]` 밖(용량 안쪽)을 쓰지 않는다. 글자 수를 늘려 쓰려면 먼저 `resize` 한다(std 와 같은 계약).
      */
     namespace internal

@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 
-#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 
 namespace sw::editor
 {

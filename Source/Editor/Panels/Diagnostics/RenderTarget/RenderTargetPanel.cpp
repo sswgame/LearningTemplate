@@ -29,6 +29,9 @@ namespace sw::editor
 
     namespace
     {
+        constexpr float32 kRenderTargetFallbackAspect = 16.0f / 9.0f;
+        constexpr float32 kMinPreviewAspect           = 0.001f;
+
         /// @brief 목록 열의 너비입니다. 이름이 길어도(GBufferAlbedo) 잘리지 않을 만큼 잡습니다.
         constexpr float32 kListColumns      = 29.0f;    ///< 목록 폭(글자 칸 수)
         constexpr float32 kMipColumns       = 16.0f;    ///< 밉 슬라이더 폭(글자 칸 수)
@@ -406,7 +409,7 @@ namespace sw::editor
         const ImVec2  avail  = ImGui::GetContentRegionAvail();
         const float32 aspect = ( pSelected->_height > 0 )
                                  ? ( static_cast<float32>( pSelected->_width ) / static_cast<float32>( pSelected->_height ) )
-                                 : ( 16.0f / 9.0f );
+                                 : kRenderTargetFallbackAspect;
 
         float32 drawWidth  = 0.0f;
         float32 drawHeight = 0.0f;
@@ -414,7 +417,7 @@ namespace sw::editor
         {
             // 창에 맞춘다. 가로 · 세로 중 먼저 걸리는 쪽에 맞춰야 비율이 유지된다.
             drawWidth  = MathUtil::max( avail.x, 1.0f );
-            drawHeight = drawWidth / MathUtil::max( aspect, 0.001f );
+            drawHeight = drawWidth / MathUtil::max( aspect, kMinPreviewAspect );
             if ( drawHeight > avail.y && avail.y > 1.0f )
             {
                 drawHeight = avail.y;

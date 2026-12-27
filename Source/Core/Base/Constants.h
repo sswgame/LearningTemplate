@@ -91,6 +91,11 @@ namespace sw::constant::memory
     inline constexpr size_t kBytesPerMegabyte = size_t{ 1024 } * 1024;
     /** @brief 1 GiB 의 바이트 수입니다. */
     inline constexpr size_t kBytesPerGigabyte = kBytesPerMegabyte * 1024;
+    /**
+     * @brief 캐시 라인의 바이트 수입니다. 다른 스레드가 쓰는 칸끼리 한 줄을 나눠 쓰지 않게(false sharing) `alignas` 로 이 경계에 둔다.
+     * @details 지원 플랫폼(x64 · ARM64 의 Windows · Linux · Android)이 모두 64 다(언리얼 `PLATFORM_CACHE_LINE_SIZE` 자리).
+     */
+    inline constexpr size_t kCacheLineBytes = 64;
 } // namespace sw::constant::memory
 
 namespace sw::constant::texture

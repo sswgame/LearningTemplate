@@ -25,7 +25,7 @@
 namespace sw
 {
     /** @brief `subspan` 의 "끝까지" 입니다(`std::dynamic_extent` 와 같습니다). */
-    inline constexpr size_t dynamic_extent = static_cast<size_t>( -1 );
+    inline constexpr size_t dynamic_extent = ~size_t{ 0 };
 
     template <typename T>
     class span;

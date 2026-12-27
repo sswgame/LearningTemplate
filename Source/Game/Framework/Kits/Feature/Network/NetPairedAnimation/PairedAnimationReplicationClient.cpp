@@ -7,7 +7,6 @@
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

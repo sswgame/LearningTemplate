@@ -64,6 +64,11 @@ namespace sw
     {
         struct DebugHUDSubsystemInternal
         {
+            static constexpr float32 kPanelCornerRadius = 6.0f;
+            static constexpr float32 kPanelPaddingX     = 10.0f;
+            static constexpr float32 kPanelPaddingY     = 8.0f;
+            static constexpr float32 kColumnSpacing     = 8.0f;
+
             /** @brief 기동 단계 범위의 HUD 입니다. 개발 명령 `hud` 와 감시 값이 찾는다. 엔진 밖이거나 HUD 가 없으면(UI 없는 실행) nullptr 입니다. */
             static DebugHUDSubsystem* findEngineHUD() { return engine::findSubsystem<DebugHUDSubsystem>(); }
 
@@ -331,12 +336,12 @@ namespace sw
                 unique_ptr<CanvasPanel> root  = make_unique<CanvasPanel>();
                 unique_ptr<BorderPanel> panel = make_unique<BorderPanel>();
                 panel->setName( hashed_string( DebugHUDSubsystem::kPanelName ) );
-                panel->setBackground( UIBrush::makeSolid( DebugHUDSubsystemInternal::kPanelColor, 6.0f ) );
-                panel->setContentPadding( float4{ 10.0f, 8.0f, 10.0f, 8.0f } );
+                panel->setBackground( UIBrush::makeSolid( DebugHUDSubsystemInternal::kPanelColor, DebugHUDSubsystemInternal::kPanelCornerRadius ) );
+                panel->setContentPadding( float4{ DebugHUDSubsystemInternal::kPanelPaddingX, DebugHUDSubsystemInternal::kPanelPaddingY, DebugHUDSubsystemInternal::kPanelPaddingX, DebugHUDSubsystemInternal::kPanelPaddingY } );
                 unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
                 column->setName( hashed_string( "DebugHUDColumn" ) );
                 column->setOrientation( UIOrientation::Vertical );
-                column->setSpacing( 8.0f );
+                column->setSpacing( DebugHUDSubsystemInternal::kColumnSpacing );
                 const WidgetID panelID  = panel->getID();
                 const WidgetID columnID = column->getID();
                 (void)panel->addChild( std::move( column ) );

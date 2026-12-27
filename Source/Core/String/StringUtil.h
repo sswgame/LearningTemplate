@@ -70,6 +70,19 @@ namespace sw
     // ------------------------------------------------------------------------------
     struct SW_API StringUtil
     {
+        static constexpr int32  kDecimalBase            = 10; ///< 수를 읽고 쓰는 기본 진법
+        static constexpr int32  kHexBase                = 16;
+        static constexpr int32  kMaxNumberBase          = 36;    ///< 숫자 열과 영문자 스물여섯으로 적을 수 있는 가장 큰 진법
+        static constexpr int32  kDefaultPrecisionOrBase = -1;    ///< 형식의 기본 표기(정수는 10진, 실수는 가장 짧은 왕복 표기)
+        static constexpr uint32 kUTF8OneByteMask        = 0x80u; ///< UTF-8 첫 바이트의 길이 표지(RFC 3629) — 마스크와 그 값
+        static constexpr uint32 kUTF8OneByteTag         = 0x00u;
+        static constexpr uint32 kUTF8TwoByteMask        = 0xE0u;
+        static constexpr uint32 kUTF8TwoByteTag         = 0xC0u;
+        static constexpr uint32 kUTF8ThreeByteMask      = 0xF0u;
+        static constexpr uint32 kUTF8ThreeByteTag       = 0xE0u;
+        static constexpr uint32 kUTF8FourByteMask       = 0xF8u;
+        static constexpr uint32 kUTF8FourByteTag        = 0xF0u;
+
         static constexpr const utf8*  kWhiteSpace  = " \n\r\t\f\v";
         static constexpr const utf16* kWhiteSpaceW = L" \n\r\t\f\v";
 
@@ -121,13 +134,13 @@ namespace sw
          */
         [[nodiscard]] static constexpr uint32 getUTF8SequenceLength( uint8 leadByte )
         {
-            if ( ( leadByte & 0x80u ) == 0x00u )
+            if ( ( leadByte & kUTF8OneByteMask ) == kUTF8OneByteTag )
                 return 1;
-            if ( ( leadByte & 0xE0u ) == 0xC0u )
+            if ( ( leadByte & kUTF8TwoByteMask ) == kUTF8TwoByteTag )
                 return 2;
-            if ( ( leadByte & 0xF0u ) == 0xE0u )
+            if ( ( leadByte & kUTF8ThreeByteMask ) == kUTF8ThreeByteTag )
                 return 3;
-            if ( ( leadByte & 0xF8u ) == 0xF0u )
+            if ( ( leadByte & kUTF8FourByteMask ) == kUTF8FourByteTag )
                 return CharUtil::kMaxUTF8CharacterBytes;
             return 0;
         }
@@ -530,7 +543,7 @@ namespace sw
          * @brief string_view 토큰을 32비트 정수로 파싱합니다(할당 없음).
          * @return 성공하면 true, 실패하면 false(outValue 는 바꾸지 않습니다)
          */
-        [[nodiscard]] static bool parseInt( string_view token, int32& outValue, int32 base = 10 );
+        [[nodiscard]] static bool parseInt( string_view token, int32& outValue, int32 base = kDecimalBase );
 
         /**
          * @brief @p separators 로 나뉜 32비트 정수(부호 허용) 목록을 @p outListValue 에 읽습니다.
@@ -542,13 +555,13 @@ namespace sw
          * @brief string_view 토큰을 64비트 정수로 파싱합니다(할당 없음).
          * @return 성공하면 true, 실패하면 false(outValue 는 바꾸지 않습니다)
          */
-        [[nodiscard]] static bool parseInt64( string_view token, int64& outValue, int32 base = 10 );
+        [[nodiscard]] static bool parseInt64( string_view token, int64& outValue, int32 base = kDecimalBase );
 
         /**
          * @brief string_view 토큰을 64비트 부호 없는 정수로 파싱합니다(할당 없음).
          * @return 성공하면 true, 실패하면 false(outValue 는 바꾸지 않습니다)
          */
-        [[nodiscard]] static bool parseUint64( string_view token, uint64& outValue, int32 base = 10 );
+        [[nodiscard]] static bool parseUint64( string_view token, uint64& outValue, int32 base = kDecimalBase );
 
         /**
          * @brief @p text 앞의 10 진 숫자 열(`[0-9]+`)을 읽고 그 뒤 글을 @p outRest 에 둡니다. 바깥 글 안의 숫자를 읽는 정본이라 손 `value * 10 + ( ch - '0' )` 루프를 따로 두지 않는다.
@@ -565,7 +578,7 @@ namespace sw
          * @param precisionOrBase 정수면 진법(기본 10), 실수면 소수점 아래 자릿수(기본 -1: 가장 짧은 표현)
          */
         template <typename T>
-        static uint32 formatNumber( utf8* pOutBuffer, uint32 capacity, T value, int32 precisionOrBase = -1 )
+        static uint32 formatNumber( utf8* pOutBuffer, uint32 capacity, T value, int32 precisionOrBase = kDefaultPrecisionOrBase )
         {
             if ( pOutBuffer == nullptr || capacity == 0 )
                 return 0;
@@ -579,7 +592,7 @@ namespace sw
             else
             {
                 static_assert( std::is_integral_v<T> || std::is_enum_v<T>, "formatNumber: 정수 · 실수만 받는다" );
-                result = std::to_chars( pOutBuffer, pLast, value, ( precisionOrBase <= 0 ) ? 10 : precisionOrBase );
+                result = std::to_chars( pOutBuffer, pLast, value, ( precisionOrBase <= 0 ) ? kDecimalBase : precisionOrBase );
             }
             const uint32 writtenLength = ( result.ec == std::errc{} ) ? static_cast<uint32>( result.ptr - pOutBuffer ) : 0;
             pOutBuffer[writtenLength]  = '\0';
@@ -602,7 +615,7 @@ namespace sw
          * @details 64 글자에 들어가지 않는 값(고정 소수점의 아주 큰 실수)은 `formatNumber` 처럼 아무것도 붙이지 않습니다.
          */
         template <typename T>
-        static void appendNumber( string& inoutText, T value, int32 precisionOrBase = -1 )
+        static void appendNumber( string& inoutText, T value, int32 precisionOrBase = kDefaultPrecisionOrBase )
         {
             utf8         arrBuffer[constant::buffer::kMax64];
             const uint32 length = formatNumber( arrBuffer, constant::buffer::kMax64, value, precisionOrBase );

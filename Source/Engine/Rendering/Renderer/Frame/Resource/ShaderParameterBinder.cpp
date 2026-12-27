@@ -156,6 +156,8 @@ namespace sw
          */
         struct ShaderParameterBinderInternal
         {
+            static constexpr uint32 kEngineConstantAlignment = 16u;
+
             /** @brief 이번 바인딩에서 bindless 인덱스를 검사하는지입니다. 검사 데코레이터가 붙지 않았으면(배포 · 개발 기능 꺼짐) false 다. */
             static bool isIndexCheckOn( const BindlessIndexCheckSite* pIndexCheck ) { return pIndexCheck != nullptr && pIndexCheck->isEnabled(); }
 
@@ -180,7 +182,7 @@ namespace sw
                                                   optional<EngineTextureRole> skipAutoIndexTexture = nullopt )
             {
                 SW_PROFILE_SCOPE( "RT.Bind.fillEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
-                const uint32 alignedSize = MathUtil::align( plan._size, 16u );
+                const uint32 alignedSize = MathUtil::align( plan._size, kEngineConstantAlignment );
                 // 슬롯은 EngineConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
                 if ( alignedSize > EngineConstantRing::kSlotBytes )
                 {

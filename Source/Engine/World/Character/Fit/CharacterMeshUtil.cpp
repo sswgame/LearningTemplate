@@ -20,6 +20,8 @@ namespace sw
     {
         struct CharacterMeshUtilInternal
         {
+            static constexpr int32 kVisibleBitsPerWord = 32;
+
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
@@ -42,7 +44,7 @@ namespace sw
             {
                 const uint32 indexCount        = source.getIndexCount();
                 const bool   bGeometryMismatch = welded._listIndex.size() != indexCount || welded.getVertexCount() != fit._listVertexDelta.size();
-                const bool   bTriangleMismatch = fit._triangleCount != indexCount / 3 || fit._listVisibleBit.size() * 32 < fit._triangleCount;
+                const bool   bTriangleMismatch = fit._triangleCount != indexCount / 3 || fit._listVisibleBit.size() * kVisibleBitsPerWord < fit._triangleCount;
                 if ( bGeometryMismatch == false && bTriangleMismatch == false )
                     return true;
                 SW_LOG_ERROR_ID( "CharacterMeshUtil.FitResultDoesNot", "Fit result does not match its mesh (%# indices, %# welded, %# deltas, %# triangles) - the baked mesh is not made", indexCount,

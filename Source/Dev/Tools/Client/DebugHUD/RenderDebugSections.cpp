@@ -15,7 +15,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 

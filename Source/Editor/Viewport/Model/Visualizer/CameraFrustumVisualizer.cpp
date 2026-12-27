@@ -17,13 +17,17 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kCameraWireThickness  = 1.2f;
+        constexpr float32 kCameraIconHalfWidth  = 0.6f;
+        constexpr float32 kCameraIconHalfHeight = 0.4f;
+
         /** @brief 활성 카메라를 뺀 CameraComponent 의 프러스텀(눈에서 근평면 사각형으로 넷, 사각형 테두리 넷)을 모읍니다. 카메라 레지스트리만 봅니다. 색은 테마 토큰 `CameraWire` 입니다. */
         void gatherCameraFrustums( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
         {
             if ( args._pCameraRegistry == nullptr )
                 return;
             EditorVisualizerLine prototype{};
-            prototype._thickness = 1.2f;
+            prototype._thickness = kCameraWireThickness;
             prototype._colorRole = EditorVisualizerColorRole::CameraWire;
             for ( CameraComponent* pCam : args._pCameraRegistry->getAll() )
             {
@@ -38,10 +42,10 @@ namespace sw::editor
 
                 const float3 nearCenter = eye + fwd * 1.0f;
                 const float3 arrNear[4] = {
-                    nearCenter - rgt * 0.6f - up * 0.4f,
-                    nearCenter + rgt * 0.6f - up * 0.4f,
-                    nearCenter + rgt * 0.6f + up * 0.4f,
-                    nearCenter - rgt * 0.6f + up * 0.4f,
+                    nearCenter - rgt * kCameraIconHalfWidth - up * kCameraIconHalfHeight,
+                    nearCenter + rgt * kCameraIconHalfWidth - up * kCameraIconHalfHeight,
+                    nearCenter + rgt * kCameraIconHalfWidth + up * kCameraIconHalfHeight,
+                    nearCenter - rgt * kCameraIconHalfWidth + up * kCameraIconHalfHeight,
                 };
                 for ( const float3& corner : arrNear )
                 {

@@ -24,6 +24,9 @@ namespace sw
          */
         struct DirectionalLightComponentInternal
         {
+            static constexpr float32 kNearVerticalDot = 0.99f;
+            static constexpr float32 kMinShadowRange  = 0.01f;
+
             /// @brief 기본 주광 값입니다.
             static constexpr SRGBColor kDefaultColor{ 1.0f, 0.82f, 0.62f };
             static constexpr float32   kDefaultIntensity{ 1.35f };
@@ -158,7 +161,7 @@ namespace sw
             }
 
             /** @brief 빛이 나아가는 방향을 내려다보는 빛 공간의 위 방향입니다. 빛과 거의 나란하면 다른 축으로 갈아탄다. */
-            static float3 computeLightUp( const float3& lightDir ) { return MathUtil::abs( lightDir._y ) > 0.99f ? float3::Forward : float3::Up; }
+            static float3 computeLightUp( const float3& lightDir ) { return MathUtil::abs( lightDir._y ) > kNearVerticalDot ? float3::Forward : float3::Up; }
 
             /** @brief 카메라 절두체의 꼭짓점 여덟 — NDC 상자(x · y ∈ [-1, 1], z ∈ [0, 1])를 역행렬로 되돌린다. 직교 · 원근이 같은 식이다. */
             static void computeFrustumCorners( const float4x4& cameraViewProj, float3 ( &outArrCorner )[8] )
@@ -339,13 +342,13 @@ namespace sw
 
     void DirectionalLightComponent::setShadowExtent( float32 extent )
     {
-        _shadowExtent = MathUtil::max( extent, 0.01f );
+        _shadowExtent = MathUtil::max( extent, DirectionalLightComponentInternal::kMinShadowRange );
         onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowExtent ) );
     }
 
     void DirectionalLightComponent::setShadowDistance( float32 distance )
     {
-        _shadowDistance = MathUtil::max( distance, 0.01f );
+        _shadowDistance = MathUtil::max( distance, DirectionalLightComponentInternal::kMinShadowRange );
         onPropertyChanged( SW_PROPERTY_NAME( DirectionalLightComponent, _shadowDistance ) );
     }
 

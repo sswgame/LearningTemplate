@@ -10,7 +10,7 @@
 #include "Core/Time/CalendarDate.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"

@@ -20,6 +20,8 @@ namespace sw
     {
         struct NetEmulationTransportInternal
         {
+            static constexpr float32 kMaxPercent = 100.0f;
+
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
 
@@ -88,7 +90,7 @@ namespace sw
             template <float32 NetEmulationConditions::* TMember>
             [[nodiscard]] static bool writePercent( NetEmulationConditions& conditions, float32 value )
             {
-                conditions.*TMember = MathUtil::min( value, 100.0f ) * kPercent;
+                conditions.*TMember = MathUtil::min( value, kMaxPercent ) * kPercent;
                 return true;
             }
             static float64 readKilobytesPerSecond( const NetEmulationConditions& conditions )

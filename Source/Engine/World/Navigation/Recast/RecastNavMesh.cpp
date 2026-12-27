@@ -28,6 +28,9 @@ namespace sw
     {
         struct RecastNavMeshInternal
         {
+            static constexpr float32 kMinDetailSampleDistance = 0.9f; ///< Recast 는 이보다 촘촘한 세부 표본을 끈다
+            static constexpr float32 kInnerEdgeAlpha          = 0.35f;
+
             /** @brief 질의 객체 하나의 노드 수(경로 찾기가 한 번에 펼치는 폴리곤 상한)입니다. */
             static constexpr int32 kMaxQueryNodeCount = 4096;
             /** @brief 경로가 지나는 폴리곤의 상한입니다. */
@@ -135,7 +138,7 @@ namespace sw
                 config.borderSize             = computeBakeBorderCells( agent );
                 config.width                  = config.tileSize + config.borderSize * 2;
                 config.height                 = config.tileSize + config.borderSize * 2;
-                config.detailSampleDist       = agent._detailSampleDistance < 0.9f ? 0.0f : config.cs * agent._detailSampleDistance;
+                config.detailSampleDist       = agent._detailSampleDistance < kMinDetailSampleDistance ? 0.0f : config.cs * agent._detailSampleDistance;
                 config.detailSampleMaxError   = config.ch * agent._detailSampleMaxError;
 
                 const float32 border = static_cast<float32>( config.borderSize ) * config.cs;
@@ -1057,9 +1060,9 @@ namespace sw
         if ( _pNavMesh == nullptr )
             return;
         // 폴리곤 테두리는 걸을 면의 바깥 경계를 진하게, 안쪽 이음을 옅게 그린다. 바닥과 겹쳐 깜빡이지 않게 조금 띄운다.
-        const float4 innerColor{ color._x, color._y, color._z, color._w * 0.35f };
-        const float3 lift{ 0.0f, 0.05f, 0.0f };
-        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&renderer, &color, &innerColor, &lift]( const dtMeshTile& tile )
+        const float4 innerColor{ color._x, color._y, color._z, color._w * RecastNavMeshInternal::kInnerEdgeAlpha };
+        const float3 kLift{ 0.0f, 0.05f, 0.0f };
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&renderer, &color, &innerColor, &kLift]( const dtMeshTile& tile )
         {
             const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
@@ -1070,19 +1073,19 @@ namespace sw
                 for ( int32 edgeIndex = 0; edgeIndex < poly.vertCount; ++edgeIndex )
                 {
                     const int32  nextIndex = ( edgeIndex + 1 ) % poly.vertCount;
-                    const float3 from      = float3( &pTile->verts[static_cast<size_t>( poly.verts[edgeIndex] ) * 3] ) + lift;
-                    const float3 to        = float3( &pTile->verts[static_cast<size_t>( poly.verts[nextIndex] ) * 3] ) + lift;
+                    const float3 from      = float3( &pTile->verts[static_cast<size_t>( poly.verts[edgeIndex] ) * 3] ) + kLift;
+                    const float3 to        = float3( &pTile->verts[static_cast<size_t>( poly.verts[nextIndex] ) * 3] ) + kLift;
                     const bool   bBoundary = poly.neis[edgeIndex] == 0;
                     renderer.drawLine( from, to, bBoundary ? color : innerColor );
                 }
             }
             // 오프 메시 링크는 두 끝을 연결하는 활로 그린다. 막힌 링크(표시 0)는 빨강이다.
-            const float4 blockedColor{ 1.0f, 0.15f, 0.1f, color._w };
+            const float4 kBlockedColor{ 1.0f, 0.15f, 0.1f, color._w };
             for ( int32 linkIndex = 0; linkIndex < pTile->header->offMeshConCount; ++linkIndex )
             {
                 const dtOffMeshConnection& link   = pTile->offMeshCons[linkIndex];
-                const float3               start  = float3( &link.pos[0] ) + lift;
-                const float3               end    = float3( &link.pos[3] ) + lift;
+                const float3               start  = float3( &link.pos[0] ) + kLift;
+                const float3               end    = float3( &link.pos[3] ) + kLift;
                 const float32              height = ( end - start ).getLength() * RecastNavMeshInternal::kLinkArcHeightRatio;
                 const bool                 bOpen  = pTile->polys[link.poly].flags != 0;
                 float3                     from   = start;
@@ -1090,7 +1093,7 @@ namespace sw
                 {
                     const float32 ratio = static_cast<float32>( segment ) / static_cast<float32>( RecastNavMeshInternal::kLinkArcSegmentCount );
                     const float3  to    = start + ( end - start ) * ratio + float3{ 0.0f, height * 4.0f * ratio * ( 1.0f - ratio ), 0.0f };
-                    renderer.drawLine( from, to, bOpen ? color : blockedColor );
+                    renderer.drawLine( from, to, bOpen ? color : kBlockedColor );
                     from = to;
                 }
             }

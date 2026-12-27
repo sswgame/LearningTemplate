@@ -19,6 +19,8 @@ namespace sw
     {
         struct HardwareDetectionResultInternal
         {
+            static constexpr int32 kKilobyteDivisor = 1024; ///< 쪽 수 × 쪽 크기를 MB 로 바꾼다(곱이 넘치지 않게 두 번 나눈다)
+
             /** @brief OS 가 건 메모리 한도(컨트롤 그룹 · Job Object, 도커 `--memory` · 부하 검증의 하드웨어 흉내) @p limitBytes 가 있으면 그것이 이 프로세스의 메모리다. */
             static void applyMemoryLimit( HardwareDetectionResult& result, const optional<uint64>& limitBytes )
             {
@@ -103,7 +105,7 @@ namespace sw
         const int64 pageCount = static_cast<int64>( sysconf( _SC_PHYS_PAGES ) );
         const int64 pageSize  = static_cast<int64>( sysconf( _SC_PAGE_SIZE ) );
         if ( pageCount > 0 && pageSize > 0 )
-            result._systemMemoryMb = static_cast<uint32>( ( pageCount / 1024 ) * pageSize / 1024 );
+            result._systemMemoryMb = static_cast<uint32>( ( pageCount / HardwareDetectionResultInternal::kKilobyteDivisor ) * pageSize / HardwareDetectionResultInternal::kKilobyteDivisor );
 #else
     #error "Unsupported platform"
 #endif

@@ -36,8 +36,10 @@ namespace sw
     class ClientPrediction
     {
     public:
+        static constexpr int32 kDefaultCapacity = 128; ///< 기록해 두는 틱 수의 기본값
+
         /** @brief @p capacity 틱의 기록을 둡니다. 2보다 작으면 다시 시뮬레이션할 틱이 남지 않으므로 받지 않습니다. */
-        explicit ClientPrediction( int32 capacity = 128 )
+        explicit ClientPrediction( int32 capacity = kDefaultCapacity )
             : _bHasRecord{ SW_FALSE }
         {
             SW_ASSERT( capacity >= 2 && "ClientPrediction needs room for the server tick and at least one predicted tick" );

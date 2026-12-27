@@ -41,6 +41,9 @@ namespace sw::editor
         /** @brief 이 TU 전용 도우미 모음입니다. 유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다. */
         struct InputMapPanelInternal
         {
+            static constexpr Duration kTestComboWindow       = Duration::fromSeconds( 0.8 );
+            static constexpr Duration kTestVibrationDuration = Duration::fromSeconds( 0.3 );
+
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr EditorPx        kStickRadius{ 50.0f };
             static constexpr EditorPx        kStickDotRadius{ 6.0f };
@@ -455,7 +458,7 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, EditorWidth::columns( InputMapPanelInternal::kPatternFieldColumns ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PatternTip" ) );
         ImGui::SameLine();
-        if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), sw::Duration::fromSeconds( 0.8 ) ) )
+        if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), InputMapPanelInternal::kTestComboWindow ) )
             EditorThemeUtil::textSuccess( "MATCHED" );
         else
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "WaitingForInput" ) );
@@ -708,7 +711,7 @@ namespace sw::editor
                 EditorWidgets::sliderFloat( SW_WIDGET_ID( "##RightMotor" ), &_testVibrationRight, 0.0f, 1.0f );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RightMotorTip" ) );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "TestPulse03s" ), SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) ) ) )
-                    InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, Duration::fromSeconds( 0.3 ) );
+                    InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, InputMapPanelInternal::kTestVibrationDuration );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorInputMap", "StopVibrationTip" ) ) ) )
                     InputMapViewModel::stopGamepadVibration();
             }

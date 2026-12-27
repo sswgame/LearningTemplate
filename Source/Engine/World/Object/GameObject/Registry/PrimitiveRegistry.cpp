@@ -13,6 +13,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr uint32 kDirtyWordBits = 64u; ///< 더러운 칸 비트의 낱말 폭
+    } // namespace
+
     void PrimitiveRegistry::add( MeshSlot mesh )
     {
         PrimitiveComponent* const pComp = mesh._pBase;
@@ -82,9 +87,9 @@ namespace sw
         if ( count <= _dirtyFlagCapacity )
             return;
         // 두 배씩 늘린다. 프리미티브가 하나씩 늘 때마다 배열을 다시 만들지 않는다. 용량은 워드 단위(64 칸)다.
-        const uint32                 capacity        = MathUtil::max( 64u, MathUtil::roundUpToPowerOfTwo( count ) );
-        const uint32                 oldWordCount    = _dirtyFlagCapacity / 64u;
-        const uint32                 wordCount       = capacity / 64u;
+        const uint32                 capacity        = MathUtil::max( kDirtyWordBits, MathUtil::roundUpToPowerOfTwo( count ) );
+        const uint32                 oldWordCount    = _dirtyFlagCapacity / kDirtyWordBits;
+        const uint32                 wordCount       = capacity / kDirtyWordBits;
         unique_ptr<atomic<uint64>[]> arrNew          = make_unique<atomic<uint64>[]>( wordCount );
         unique_ptr<atomic<uint64>[]> arrNewTransform = make_unique<atomic<uint64>[]>( wordCount );
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
@@ -262,7 +267,7 @@ namespace sw
     void PrimitiveRegistry::markWordBit( atomic<uint64>* pArrWord, uint32 slot )
     {
         atomic<uint64>& word = pArrWord[slot >> 6];
-        const uint64    bit  = static_cast<uint64>( 1 ) << ( slot & 63u );
+        const uint64    bit  = static_cast<uint64>( 1 ) << ( slot & ( kDirtyWordBits - 1u ) );
         // 이미 서 있으면 읽기만 한다. 같은 워드의 이웃 칸을 찍는 워커와 캐시 라인을 다투지 않는다.
         if ( ( word.load( std::memory_order_relaxed ) & bit ) != 0u )
             return;
@@ -274,7 +279,7 @@ namespace sw
 
     bool PrimitiveRegistry::takeWordBit( atomic<uint64>* pArrWord, uint32 slot )
     {
-        const uint64 bit = static_cast<uint64>( 1 ) << ( slot & 63u );
+        const uint64 bit = static_cast<uint64>( 1 ) << ( slot & ( kDirtyWordBits - 1u ) );
         return ( pArrWord[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel ) & bit ) != 0u;
     }
 
@@ -425,7 +430,7 @@ namespace sw
         // 워드를 훑는다. 8000 칸이 워드 125 개다. 빈 워드는 읽기만, 선 워드만 exchange 한 번 하고 켜진 비트를 골라 돈다.
         // 번호 공간은 줄지 않는다(지운 칸은 비워 둔다). 공간 밖 비트는 없지만 경계는 그대로 본다.
         const uint32 count     = MathUtil::min( getSlotCount(), _dirtyFlagCapacity );
-        const uint32 wordCount = ( count + 63u ) / 64u;
+        const uint32 wordCount = ( count + ( kDirtyWordBits - 1u ) ) / kDirtyWordBits;
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
             atomic<uint64>& stateWord     = _arrDirtyWord[wordIndex];
@@ -437,13 +442,13 @@ namespace sw
             const uint64 transformBits = transformWord.exchange( 0u, std::memory_order_acq_rel ) & ~stateBits;
             MathUtil::forEachSetBit( stateBits, [&]( uint32 bit )
             {
-                const uint32 slot = wordIndex * 64u + bit;
+                const uint32 slot = wordIndex * kDirtyWordBits + bit;
                 if ( slot < count )
                     outListStateSlot.push_back( slot );
             } );
             MathUtil::forEachSetBit( transformBits, [&]( uint32 bit )
             {
-                const uint32 slot = wordIndex * 64u + bit;
+                const uint32 slot = wordIndex * kDirtyWordBits + bit;
                 if ( slot < count )
                     outListTransformSlot.push_back( slot );
             } );
@@ -515,7 +520,7 @@ namespace sw
     void PrimitiveRegistry::clearDirtyLocked()
     {
         _bAnyDirty.store( 0u, std::memory_order_release );
-        const uint32 wordCount = _dirtyFlagCapacity / 64u;
+        const uint32 wordCount = _dirtyFlagCapacity / kDirtyWordBits;
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
             if ( _arrDirtyWord[wordIndex].load( std::memory_order_relaxed ) != 0u )

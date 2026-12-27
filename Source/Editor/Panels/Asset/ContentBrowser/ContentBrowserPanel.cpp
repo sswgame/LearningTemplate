@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -30,7 +31,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/EditorVirtualList.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
@@ -47,6 +48,9 @@ namespace sw::editor
     {
         struct ContentBrowserPanelInternal
         {
+            static constexpr float32 kMinTileSize = 64.0f;
+            static constexpr float32 kMaxTileSize = 160.0f;
+
             /** @brief OS 파일 놓기 미리보기 테두리 두께(96 DPI 픽셀) — 계층의 놓을 위치 표시와 같다. */
             static constexpr float32 kDropOutlineThickness = 2.0f;
 
@@ -439,7 +443,7 @@ namespace sw::editor
     int32 ContentBrowserPanel::getActiveCollectionItemCount() const
     {
         const ContentBrowserCollection* pCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
-        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : -1;
+        return pCollection != nullptr ? static_cast<int32>( pCollection->getAssetCount() ) : int32{ constant::invalid_index::kInt32 };
     }
 
     void ContentBrowserPanel::saveCollections( bool bShared )
@@ -1038,7 +1042,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 11.0f );
-            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##cb_tile" ), &_tileSize, 64.0f, 160.0f, "%.0f" );
+            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##cb_tile" ), &_tileSize, ContentBrowserPanelInternal::kMinTileSize, ContentBrowserPanelInternal::kMaxTileSize, "%.0f" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TileSize" ) );
         }
     }
@@ -1363,11 +1367,11 @@ namespace sw::editor
                             handleEntryInteraction( entry, bPressed, EditorDragItemIDPolicy::AllowNull );
 
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
-                            constexpr float32 inset     = 6.0f;
-                            drawAssetThumbnail( pDrawList, float2{ cursor.x + inset, cursor.y + inset },
-                                                float2{ cursor.x + cell - inset, cursor.y + cell * 0.65f }, entry );
+                            constexpr float32 kInset    = 6.0f;
+                            drawAssetThumbnail( pDrawList, float2{ cursor.x + kInset, cursor.y + kInset },
+                                                float2{ cursor.x + cell - kInset, cursor.y + cell * 0.65f }, entry );
 
-                            drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
+                            drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - kInset, cursor.y + kInset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
                             const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathUtil::isSameAssetID( entry._relativePath, _syncedAssetID );
                             if ( bSyncedAsset )

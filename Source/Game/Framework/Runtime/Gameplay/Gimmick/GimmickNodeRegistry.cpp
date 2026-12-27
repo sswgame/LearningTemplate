@@ -25,6 +25,8 @@ namespace sw
         /** @brief 내장 노드 종류입니다. 포트 번호는 종류를 만들 때 적은 이름의 순서와 같습니다. */
         struct GimmickNodeRegistryInternal
         {
+            static constexpr float32 kFullTurnDegrees = 360.0f;
+
             static constexpr uint32 kMaxPortCount     = 32;
             static constexpr int32  kDelayCapacity    = 16;
             static constexpr int32  kDelayQueueStart  = 4;
@@ -513,9 +515,9 @@ namespace sw
                 {
                     if ( bEnabled )
                     {
-                        angle = MathUtil::fmod( angle + speed * context._stepTime * ( context.isInput( 1 ) ? -1.0f : 1.0f ), 360.0f );
+                        angle = MathUtil::fmod( angle + speed * context._stepTime * ( context.isInput( 1 ) ? -1.0f : 1.0f ), kFullTurnDegrees );
                         if ( angle < 0.0f )
-                            angle += 360.0f;
+                            angle += kFullTurnDegrees;
                     }
                 }
                 else

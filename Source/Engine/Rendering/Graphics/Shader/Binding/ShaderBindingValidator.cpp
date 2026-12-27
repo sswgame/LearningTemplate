@@ -33,6 +33,8 @@ namespace sw
 
         struct ShaderBindingValidatorInternal
         {
+            static constexpr uint32 kRegisterAlignment = 16; ///< 4 성분 벡터(레지스터 하나)의 정렬
+
             /// @brief 한 리소스를 이름공간 키로 만들 때 쓰는 레지스터 종류입니다(DX 기준).
             enum class RegisterClass : uint8
             {
@@ -747,11 +749,11 @@ namespace sw
             static uint32 computeStd430Alignment( const ShaderVariableInfo& variable )
             {
                 if ( variable.isMatrix() )
-                    return 16; // 열 하나가 4 성분 벡터 정렬
+                    return ShaderBindingValidatorInternal::kRegisterAlignment; // 열 하나가 4 성분 벡터 정렬
                 if ( variable._columns == 2 )
                     return 8;
                 if ( variable._columns >= 3 )
-                    return 16;
+                    return ShaderBindingValidatorInternal::kRegisterAlignment;
                 return 4;
             }
 

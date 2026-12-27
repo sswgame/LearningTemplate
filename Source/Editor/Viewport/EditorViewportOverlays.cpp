@@ -39,6 +39,10 @@ namespace sw::editor
     {
         struct EditorViewportOverlaysInternal
         {
+            static constexpr float32 kToolbarBackgroundAlpha = 0.88f;
+            static constexpr float32 kGripDotTopRatio        = 0.3f;
+            static constexpr float32 kGripDotRowRatio        = 0.2f;
+
             static constexpr EditorPx kSnapDistance{ 16.0f }; ///< 가장자리에 붙는 거리(배율 1)
             static constexpr EditorPx kEdgeMargin{ 6.0f };    ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
             static constexpr EditorPx kBarPaddingX{ 4.0f };   ///< 바 안쪽 여백 · 항목 사이 가로
@@ -426,7 +430,7 @@ namespace sw::editor
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
         const Color             background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
         const ScopedEditorStyle barStyle( {
-                                              { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
+                                              { ImGuiCol_ChildBg, background.withAlpha( EditorViewportOverlaysInternal::kToolbarBackgroundAlpha ) }
         },
                                           { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
 
@@ -500,7 +504,7 @@ namespace sw::editor
             {
                 for ( uint32 column = 0; column < 2; ++column )
                 {
-                    pDrawList->AddCircleFilled( ImVec2{ gripMin.x + Internal::kGripDotLeft.toScreen() + Internal::kGripDotPitch.toScreen() * static_cast<float32>( column ), gripMin.y + gripSize.y * ( 0.3f + 0.2f * static_cast<float32>( row ) ) },
+                    pDrawList->AddCircleFilled( ImVec2{ gripMin.x + Internal::kGripDotLeft.toScreen() + Internal::kGripDotPitch.toScreen() * static_cast<float32>( column ), gripMin.y + gripSize.y * ( EditorViewportOverlaysInternal::kGripDotTopRatio + EditorViewportOverlaysInternal::kGripDotRowRatio * static_cast<float32>( row ) ) },
                                                 dotRadius, dotColor );
                 }
             }

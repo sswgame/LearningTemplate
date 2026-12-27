@@ -61,7 +61,7 @@ namespace sw
         , _programCachedCount{ 0 }
         , _programBuiltCount{ 0 }
         , _arrRootConstantUbo{}
-        , _lastVsync{ -1 }
+        , _lastVsync{ kVsyncNotApplied }
         , _bTimestampReady{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
         , _bNvxMemoryInfo{ SW_FALSE }

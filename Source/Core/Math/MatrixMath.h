@@ -458,7 +458,7 @@ namespace sw
     };
 
     // data() 로 [0..15] 를 읽을 수 있다는 가정을 여기서 고정한다. 패딩이 끼거나 첫 멤버가 객체 주소에서 벗어나면 컴파일이 멈춘다.
-    static_assert( std::is_standard_layout_v<float4x4> && sizeof( float4x4 ) == 16 * sizeof( float32 ), "float4x4 must be 16 contiguous floats" );
+    static_assert( std::is_standard_layout_v<float4x4> && sizeof( float4x4 ) == 4 * sizeof( float4 ), "float4x4 must be 16 contiguous floats" );
 
     /** @brief 성분별로 더합니다. */
     inline float4x4 operator+( const float4x4& lhs, const float4x4& rhs ) noexcept

@@ -27,6 +27,12 @@ namespace sw
      */
     struct SW_API BitMath
     {
+        static constexpr int32 kUint16Bits = 16;
+        static constexpr int32 kUint64Bits = 64;
+
+        static constexpr int32  kUint32Bits      = 32;
+        static constexpr uint32 kVarIntByteLimit = 0x80u; ///< 가변 길이 정수의 한 바이트가 싣는 값의 끝(7 비트)
+
         /** @brief `writeBits` · `readBits` 한 번에 다루는 비트 수의 상한입니다. 64 비트까지는 `writeBits64` · `readBits64` 가 나눠 씁니다. */
         static constexpr int32 kMaxBitsPerCall = 32;
 
@@ -40,7 +46,7 @@ namespace sw
         static constexpr int32 computeVarUintBits( uint64 value )
         {
             int32 byteCount = 1;
-            while ( value >= 0x80u )
+            while ( value >= kVarIntByteLimit )
             {
                 ++byteCount;
                 value >>= 7;
@@ -99,7 +105,7 @@ namespace sw
          * @return 범위 밖이거나 범위가 뒤집혔으면 아무것도 쓰지 않고 false 입니다. 잘라 쓰면 받는 쪽이 경고 없이 다른 값을 받습니다.
          */
         [[nodiscard]] bool writeInt( int64 value, int64 minValue, int64 maxValue );
-        void               writeUint32( uint32 value ) { writeBits( value, 32 ); }
+        void               writeUint32( uint32 value ) { writeBits( value, BitMath::kUint32Bits ); }
         void               writeFloat( float32 value );
         /** @brief 성분 셋(x, y, z)을 차례로 `writeFloat` 로 씁니다. 받는 쪽은 `readFiniteFloat3` 다. */
         void writeFloat3( const float3& value );
@@ -180,7 +186,7 @@ namespace sw
             static_assert( std::is_integral_v<T> && std::is_signed_v<T>, "readInt reads a signed range; unsigned ranges above int64 max do not fit" );
             return static_cast<T>( readRangedInt64( minValue, maxValue ) );
         }
-        uint32 readUint32() { return readBits( 32 ); }
+        uint32 readUint32() { return readBits( BitMath::kUint32Bits ); }
         /**
          * @brief `writeFloat` 로 쓴 값을 읽습니다. 받은 데이터의 실수는 이것으로 읽습니다.
          * @return 비트가 모자라거나 값이 NaN · 무한대면 0 이고 `hasFailed` 가 섭니다. 유한하지 않은 값도 깨진 데이터다

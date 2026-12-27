@@ -18,6 +18,8 @@ namespace sw
     {
         struct NavMeshGeometryInternal
         {
+            static constexpr int32 kBoxIndexCount = 36;
+
             /** @brief 색인 셀 수의 상한입니다. 넘으면 셀을 키웁니다. */
             static constexpr int64 kMaxIndexCellCount = 1 << 20;
             /** @brief 정점 번호가 담기는 정점 수의 상한입니다(번호가 uint32 다). */
@@ -245,7 +247,7 @@ namespace sw
         // 바깥을 보는 면이다(위에서 보아 시계 반대 방향이며, 윗면의 법선이 +Y 다). 베이크하는 쪽은 법선으로 경사를 측정한다.
         // 서식기를 끈다. 한 줄이 한 면이다.
         // clang-format off
-        const uint32 arrIndex[36] = {
+        const uint32 arrIndex[NavMeshGeometryInternal::kBoxIndexCount] = {
             4, 7, 6, 4, 6, 5, // 위
             0, 1, 2, 0, 2, 3, // 아래
             0, 4, 5, 0, 5, 1, // -Z
@@ -254,7 +256,7 @@ namespace sw
             1, 5, 6, 1, 6, 2, // +X
         };
         // clang-format on
-        return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, 36, world, area );
+        return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, NavMeshGeometryInternal::kBoxIndexCount, world, area );
     }
 
     bool NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )

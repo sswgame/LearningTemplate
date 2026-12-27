@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Animation/AnimationRewindRecorder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
@@ -40,6 +41,8 @@ namespace sw
     {
         struct AnimationRewindRecorderInternal
         {
+            static constexpr float32 kQuantizeMax = 32767.0f; ///< int16 로 양자화한다
+
             /** @brief 기록 창 길이의 하한입니다. 기본값은 `gv_animationRewindSeconds` 하나다. */
             static constexpr Duration kMinRecordSpan = Duration::fromMilliseconds( 100 );
             static Duration           clampSpan( Duration window ) { return window < kMinRecordSpan ? kMinRecordSpan : window; }
@@ -61,10 +64,10 @@ namespace sw
                 if ( range <= 0.0f )
                     return 0;
                 const float32 normalized = MathUtil::clamp( value / range, -1.0f, 1.0f );
-                return MathUtil::roundToInt<int16>( normalized * 32767.0f );
+                return MathUtil::roundToInt<int16>( normalized * kQuantizeMax );
             }
 
-            static float32 dequantize( int16 value, float32 range ) { return static_cast<float32>( value ) / 32767.0f * range; }
+            static float32 dequantize( int16 value, float32 range ) { return static_cast<float32>( value ) / kQuantizeMax * range; }
 
             /** @brief 디버그 섹션 `animrewind` 의 순서입니다(`sequence` 바로 뒤). */
             static constexpr int32 kSectionOrder = 295;
@@ -87,7 +90,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "rewind %#, window %# s, %# tracks, %# KB, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
                                    to_string( AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() ), static_cast<uint32>( rewind.getTracks().size() ),
-                                   rewind.getByteCount() / 1024u, history.c_str() );
+                                   rewind.getByteCount() / constant::memory::kBytesPerKilobyte, history.c_str() );
                 if ( rewind.isScrubbing() )
                     line.appendFormat( ", scrubbing %# s ago", static_cast<float32>( rewind.getLatestTime() - rewind.getScrubTime() ) );
                 return line.toString();

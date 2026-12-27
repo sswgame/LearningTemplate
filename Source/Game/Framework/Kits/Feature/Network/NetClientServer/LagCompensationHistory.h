@@ -41,7 +41,9 @@ namespace sw
     class SW_KIT_API LagCompensationHistory
     {
     public:
-        explicit LagCompensationHistory( int32 capacity = 32 );
+        static constexpr int32 kDefaultCapacity = 32; ///< 되감아 볼 수 있는 틱 수의 기본값
+
+        explicit LagCompensationHistory( int32 capacity = kDefaultCapacity );
 
         /** @brief 한 틱의 몸을 기억합니다. @p listRecord 안의 `_netObjectID` 는 서로 달라야 한다. */
         void record( uint32 tick, const vector<LagRecord>& listRecord );

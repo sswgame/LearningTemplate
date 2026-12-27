@@ -43,6 +43,9 @@ namespace sw
     {
         struct LinuxGamepadBackendInternal
         {
+            static constexpr float32 kAxisMax   = 32767.0f; ///< evdev 축 값의 끝(int16)
+            static constexpr float32 kAxisRange = 65534.0f;
+
             static constexpr int32 kHexBase = 16; ///< sysfs 의 id 값은 16 진 글이다
 
             /** @brief 조이스틱 노드의 입력 장치 USB 제조사 번호입니다. 못 읽으면 0(xpad 규칙)입니다. */
@@ -71,7 +74,7 @@ namespace sw
             /** @brief js_event 축 값(-32767~32767)을 [-1, 1] 스틱 축으로 정규화합니다. bInvert 면 부호를 뒤집습니다. */
             static float32 normalizeStickAxis( int16 rawValue, bool bInvert )
             {
-                float32 normalized = static_cast<float32>( rawValue ) / 32767.0f;
+                float32 normalized = static_cast<float32>( rawValue ) / kAxisMax;
                 if ( bInvert )
                     normalized = -normalized;
                 return MathUtil::clamp( normalized, -1.0f, 1.0f );
@@ -80,7 +83,7 @@ namespace sw
             /** @brief js_event 축 값(-32767~32767)을 [0, 1] 트리거 압력으로 정규화합니다(쉬는 값 -32767 가정). */
             static float32 normalizeTriggerAxis( int16 rawValue )
             {
-                const float32 normalized = ( static_cast<float32>( rawValue ) + 32767.0f ) / 65534.0f;
+                const float32 normalized = ( static_cast<float32>( rawValue ) + kAxisMax ) / kAxisRange;
                 return MathUtil::clamp( normalized, 0.0f, 1.0f );
             }
         };

@@ -279,7 +279,7 @@ namespace sw
         const auto isOtherAttribute = []( const utf8* pName )
         { return isRenderStateAttribute( pName ) == false; };
         const TypeInfo&  stateType = *FixedRenderState::StaticType();
-        FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0x00 );
+        FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0 );
         FixedRenderState overOnes  = RenderStateOverride::makeFilledState( 0xFF );
         // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다.
         ValidationContext stateIssues( sourceName );

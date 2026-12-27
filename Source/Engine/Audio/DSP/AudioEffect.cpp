@@ -50,7 +50,7 @@ namespace sw
             {
                 const float32 frequency = _listParameter[0];
                 const bool    bOpenLow  = _type == AudioBiquadType::LowPass && frequency >= AudioMath::kFilterOpenHz;
-                const bool    bOpenHigh = _type == AudioBiquadType::HighPass && frequency <= 10.0f;
+                const bool    bOpenHigh = _type == AudioBiquadType::HighPass && frequency <= AudioMath::kHighPassOpenHz;
                 _bBypass                = bOpenLow || bOpenHigh;
                 _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _listParameter[1], _listParameter[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
@@ -253,6 +253,12 @@ namespace sw
         class AudioReverbEffect final : public AudioEffect
         {
         public:
+            static constexpr float32 kRoomScale           = 0.28f; ///< Freeverb 의 눈금(방 크기 · 감쇠 · wet)
+            static constexpr float32 kRoomOffset          = 0.7f;
+            static constexpr float32 kDampScale           = 0.4f;
+            static constexpr float32 kWetScale            = 3.0f;
+            static constexpr uint32  kReferenceSampleRate = 44100u; ///< 지연 길이 표의 기준 샘플레이트
+
             AudioReverbEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
                 : AudioEffect{ typeInfo, layout }
                 , _arrComb{}
@@ -383,9 +389,9 @@ namespace sw
             void onParameterChanged() override
             {
                 // Freeverb 의 눈금: 방 크기 0..1 → 피드백 0.7..0.98, 감쇠 0..1 → 0..0.4, wet 은 ×3.
-                _feedback             = _listParameter[0] * 0.28f + 0.7f;
-                _damp                 = _listParameter[1] * 0.4f;
-                const float32 wet     = _listParameter[2] * 3.0f;
+                _feedback             = _listParameter[0] * kRoomScale + kRoomOffset;
+                _damp                 = _listParameter[1] * kDampScale;
+                const float32 wet     = _listParameter[2] * kWetScale;
                 const float32 width   = _listParameter[4];
                 _wetMain              = wet * ( width * 0.5f + 0.5f );
                 _wetCross             = wet * ( ( 1.0f - width ) * 0.5f );
@@ -399,7 +405,7 @@ namespace sw
             static constexpr uint32 kAllpassCount = 4;
 
             /** @brief 원본 44.1 kHz 지연 길이를 출력 샘플레이트에 맞게 늘립니다. */
-            static uint32 scaleLength( uint32 samplesAt44k ) { return samplesAt44k * AudioBlockView::kSampleRate / 44100u; }
+            static uint32 scaleLength( uint32 samplesAt44k ) { return samplesAt44k * AudioBlockView::kSampleRate / kReferenceSampleRate; }
 
             /** @brief 지연선 길이만큼 늘 가득 찬 링입니다(길이는 Freeverb 튜닝을 샘플레이트로 늘린 값이라 2 의 거듭제곱이 아니다 — 용량을 올리면 소리가 바뀐다). */
             using DelayRing = RingBuffer<float32, kRingDynamicCapacity>;

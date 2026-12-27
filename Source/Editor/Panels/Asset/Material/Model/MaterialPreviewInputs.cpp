@@ -16,6 +16,14 @@ namespace sw::editor
     {
         struct MaterialPreviewInputsInternal
         {
+            static constexpr float32 kPreviewLightY           = 0.7f; ///< 미리보기 구를 비추는 빛의 방향
+            static constexpr float32 kPreviewLightZ           = 0.6f;
+            static constexpr float32 kSpecularExponentRange   = 254.0f;
+            static constexpr float32 kNonMetalReflectance     = 0.04f; ///< 비금속의 정반사율(F0)
+            static constexpr float32 kSpecularSmoothnessRange = 0.96f;
+            static constexpr float32 kSpecularBoost           = 4.0f;
+            static constexpr float32 kByteScale               = 255.0f;
+
             /** @brief 주변광 세기입니다. */
             static constexpr float32 kAmbient = 0.12f;
             /** @brief 평균을 낼 때 한 변의 표본 수입니다. */
@@ -127,10 +135,10 @@ namespace sw::editor
         const float32 normalZ = MathUtil::sqrt( 1.0f - radiusSq );
 
         // 빛은 왼쪽 위 앞에서 온다(언리얼 · 유니티 미리보기의 기본 구도).
-        const float32 lightLength = MathUtil::sqrt( 0.5f * 0.5f + 0.7f * 0.7f + 0.6f * 0.6f );
+        const float32 lightLength = MathUtil::sqrt( 0.5f * 0.5f + MaterialPreviewInputsInternal::kPreviewLightY * MaterialPreviewInputsInternal::kPreviewLightY + MaterialPreviewInputsInternal::kPreviewLightZ * MaterialPreviewInputsInternal::kPreviewLightZ );
         const float32 lightX      = -0.5f / lightLength;
-        const float32 lightY      = 0.7f / lightLength;
-        const float32 lightZ      = 0.6f / lightLength;
+        const float32 lightY      = MaterialPreviewInputsInternal::kPreviewLightY / lightLength;
+        const float32 lightZ      = MaterialPreviewInputsInternal::kPreviewLightZ / lightLength;
         const float32 diffuse     = MathUtil::max( 0.0f, normalX * lightX + normalY * lightY + normalZ * lightZ );
 
         // 블린-퐁 하이라이트 — 거칠수록 넓고 약하다. 금속은 하이라이트가 기본색을 띤다.
@@ -142,8 +150,8 @@ namespace sw::editor
         halfY /= halfLength;
         halfZ /= halfLength;
         const float32 smoothness = 1.0f - inputs._roughness;
-        const float32 exponent   = 2.0f + smoothness * smoothness * 254.0f;
-        const float32 specular   = MathUtil::pow( MathUtil::max( 0.0f, normalX * halfX + normalY * halfY + normalZ * halfZ ), exponent ) * ( 0.04f + 0.96f * smoothness ) *
+        const float32 exponent   = 2.0f + smoothness * smoothness * MaterialPreviewInputsInternal::kSpecularExponentRange;
+        const float32 specular   = MathUtil::pow( MathUtil::max( 0.0f, normalX * halfX + normalY * halfY + normalZ * halfZ ), exponent ) * ( MaterialPreviewInputsInternal::kNonMetalReflectance + MaterialPreviewInputsInternal::kSpecularSmoothnessRange * smoothness ) *
                                    ( diffuse > 0.0f ? 1.0f : 0.0f );
 
         const float32 diffuseWeight = 1.0f - inputs._metallic;
@@ -152,8 +160,8 @@ namespace sw::editor
         for ( uint32 channel = 0; channel < 3; ++channel )
         {
             const float32 base         = arrChannel[channel];
-            const float32 specularTint = 0.04f + ( base - 0.04f ) * inputs._metallic;
-            const float32 linear       = base * diffuseWeight * ( MaterialPreviewInputsInternal::kAmbient + diffuse ) + specular * specularTint * 4.0f + arrEmissive[channel];
+            const float32 specularTint = MaterialPreviewInputsInternal::kNonMetalReflectance + ( base - MaterialPreviewInputsInternal::kNonMetalReflectance ) * inputs._metallic;
+            const float32 linear       = base * diffuseWeight * ( MaterialPreviewInputsInternal::kAmbient + diffuse ) + specular * specularTint * MaterialPreviewInputsInternal::kSpecularBoost + arrEmissive[channel];
             arrChannel[channel]        = Color::encodeSRGB( MathUtil::saturate( linear ) );
         }
         return float3{ arrChannel[0], arrChannel[1], arrChannel[2] };
@@ -172,7 +180,7 @@ namespace sw::editor
                 if ( nx * nx + ny * ny > 1.0f )
                     continue;
                 const float3 color = shadePoint( inputs, nx, ny );
-                sum += ( color._x - color._z ) * 255.0f;
+                sum += ( color._x - color._z ) * MaterialPreviewInputsInternal::kByteScale;
                 ++sampleCount;
             }
         }

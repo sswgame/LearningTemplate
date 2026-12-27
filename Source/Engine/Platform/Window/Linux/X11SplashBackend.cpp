@@ -12,6 +12,12 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kSplashPropertyFormat = 32; ///< X 속성 형식 32 는 C `long` 배열이다
+        constexpr int32 kSplashBitmapPad      = 32; ///< XImage 줄의 정렬 비트
+    } // namespace
+
     X11SplashBackend::X11SplashBackend()
         : LinuxSplashBackend{ &X11SplashBackend::runEventLoop }
     {
@@ -75,7 +81,7 @@ namespace sw
         const Atom splashTypeAtom = XInternAtom( pDisplay, "_NET_WM_WINDOW_TYPE_SPLASH", 0 );
         if ( windowTypeAtom != 0 && splashTypeAtom != 0 ) // Xlib 의 `None` 매크로는 이 저장소가 해제한다.
         {
-            XChangeProperty( pDisplay, win, windowTypeAtom, XA_ATOM, 32, PropModeReplace,
+            XChangeProperty( pDisplay, win, windowTypeAtom, XA_ATOM, kSplashPropertyFormat, PropModeReplace,
                              reinterpret_cast<const uint8*>( &splashTypeAtom ), 1 );
         }
 
@@ -165,7 +171,7 @@ namespace sw
                 pDisplay, DefaultVisual( pDisplay, screen ),
                 static_cast<uint32>( DefaultDepth( pDisplay, screen ) ), ZPixmap, 0,
                 const_cast<utf8*>( reinterpret_cast<const utf8*>( frame._listScaledPixel.data() ) ),
-                width, height, 32, 0 );
+                width, height, kSplashBitmapPad, 0 );
             if ( pImage != nullptr )
             {
                 XPutImage( pDisplay, pixmap, gc, pImage, 0, 0, 0, 0, width, height );

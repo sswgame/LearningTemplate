@@ -39,6 +39,8 @@ namespace sw::editor
     {
         struct GimmickGraphPanelInternal
         {
+            static constexpr float32 kInvertedWireThickness = 3.0f;
+
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
             static constexpr string_view kClipboardType      = "GimmickGraph";
@@ -249,7 +251,7 @@ namespace sw::editor
         {
             const bool   bInvert = wire._bInvert == SW_TRUE;
             const ImVec4 color   = bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( wire._fromPin ), EditorNodeGraphID::toPinID( wire._toPin ), color, bInvert ? 3.0f : 1.0f );
+            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( wire._fromPin ), EditorNodeGraphID::toPinID( wire._toPin ), color, bInvert ? GimmickGraphPanelInternal::kInvertedWireThickness : 1.0f );
         }
 
         _nodeGraph.drawNodeIssues();

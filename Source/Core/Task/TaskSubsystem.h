@@ -370,14 +370,14 @@ namespace sw
         static constexpr Duration kStageWaitReport = Duration::fromSeconds( 10 );
 
         /** @brief 스테이지의 모든 작업이 끝났는지 확인합니다. */
-        bool isTaskGroupComplete( const TaskGroupHandle& stage );
+        bool isTaskGroupComplete( const TaskGroupHandle& stage ) const;
         /**
          * @brief @p task 를 @p inoutStage 에 넣습니다(제출 전에 부른다). 스테이지가 아직 없으면 @p stageName 으로 만듭니다 — 오래 사는 주인이 처음 낼 때 만든다.
          * @details @p inoutStage 를 쓰는 일은 부르는 쪽이 직렬로 한다(주인의 잠금 · 한 스레드). 만들어진 뒤의 `addTask` 는 원자 연산이라 어느 스레드든 된다.
          */
         void addToTaskGroup( TaskGroupHandle& inoutStage, const TaskHandle& task, string_view stageName );
         /** @brief 스테이지에 아직 끝나지 않은 태스크 수입니다. */
-        uint32 getTaskGroupPendingCount( const TaskGroupHandle& stage );
+        uint32 getTaskGroupPendingCount( const TaskGroupHandle& stage ) const;
 
         /**
          * @brief 만들 때(빌더) 걸어 둔 임시 잠금 의존성을 해제하고 태스크를 스케줄러에 제출합니다.
@@ -683,7 +683,7 @@ namespace sw
          *          쪽은 그 주소로 깨웁니다. 조건 변수 하나에 게임 · 렌더 · 로더 스레드를 함께 재우면 어떤 완료든 모두를 깨우고,
          *          깨어난 쪽은 뮤텍스를 다시 잡아야 돌아옵니다.
          */
-        struct alignas( 64 ) WaiterSlot
+        struct alignas( constant::memory::kCacheLineBytes ) WaiterSlot
         {
             atomic<uint32> _word; ///< 0 에서 시작한다(래퍼의 기본 생성). 값 자체에는 의미가 없고 바뀌었는지만 본다
         };
@@ -711,7 +711,7 @@ namespace sw
          * @details 비트를 내린 쪽만 깨우므로 두 제출자가 같은 워커를 두 번 깨우지 않고, n 번의 깨우기는 서로 독립적인 n 번의 주소
          *          깨우기입니다(조건 변수의 `notify_one` 은 누구를 깨울지 고를 수 없고, 깨어난 워커가 모두 뮤텍스를 다시 잡아야 합니다).
          */
-        alignas( 64 ) atomic<uint64> _idleWorkerMask;
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint64> _idleWorkerMask;
         /**
          * @brief 작업이 들어올 때마다 오르는 세대입니다. 스핀 중인 워커는 이 값만 읽습니다.
          * @details 스핀 중에 매번 큐를 뒤지면(`tryTakeItem`) 전역 MPMC 큐의 CAS 와 데크마다의 steal 을 워커 전부가 동시에 반복해서
@@ -719,13 +719,13 @@ namespace sw
          *          세대가 바뀌었을 때만 큐를 건드립니다. `SubmitBatch` 는 넣는 동안 세대를 올리지 않고 범위 끝에
          *          한 번 올립니다.
          */
-        alignas( 64 ) atomic<uint32> _jobEpoch;
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _jobEpoch;
         /**
          * @brief 완료 브로드캐스트입니다(스테이지 완료 · 활성 수 0 · 메인 작업 · clear). `waitAll` 과 "두 번째 대기자" 가 잠듭니다.
          * @details 스테이지 · 병렬 그룹은 대기자 하나를 자기 조인 카운터에 적어 두고, 마지막 태스크가 그 스레드만 깨웁니다. 같은
          *          스테이지를 둘이 기다리거나 `waitAll` 처럼 대상이 전체인 대기만 여기서 잠듭니다.
          */
-        alignas( 64 ) EventCount _completionBroadcast;
+        alignas( constant::memory::kCacheLineBytes ) EventCount _completionBroadcast;
         /// @brief 완료 브로드캐스트에서 잠든(또는 잠들려는) 워커 수입니다. 0 이 아니면 일을 넣는 쪽이 브로드캐스트로 깨운다(`parkOnBroadcast`).
         atomic<uint32> _broadcastParkedWorkerCount;
         /**
@@ -737,6 +737,10 @@ namespace sw
          */
         atomic<int32> _mainThreadParkedSlot;
 
+        static constexpr uint32 kHighQueueCapacity       = 1024;
+        static constexpr uint32 kWorkerQueueCapacity     = 4096;
+        static constexpr uint32 kLowQueueCapacity        = 1024;
+        static constexpr uint32 kMainThreadQueueCapacity = 1024;
         /**
          * @brief `Priority::High` 전용 전역 큐입니다. 모든 워커가 자기 데크보다 먼저 봅니다.
          * @details 게임 스레드의 대량 잡(트랜스폼 플러시 · 씬 수집)과 렌더 스레드의 병렬 패스 기록이 같은 풀을 씁니다. 우선순위 큐가 없으면
@@ -744,16 +748,16 @@ namespace sw
          *          기다리므로 그 줄이 그대로 프레임 지연이 됩니다(큐브 8000개 벤치에서 렌더 스레드의 그래프 기록이 약 1.5 배로 늘어납니다).
          *          상용 엔진이 렌더 · 오디오 잡을 별도 큐에 두는 이유입니다.
          */
-        ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalHighQueue;
-        ConcurrentQueue<uintptr_t, 4096, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalWorkerQueue; ///< `Normal` 전역 큐. 워커가 아닌 스레드(게임 · 렌더 스레드)가 넣는 곳
+        ConcurrentQueue<uintptr_t, kHighQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>   _globalHighQueue;
+        ConcurrentQueue<uintptr_t, kWorkerQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalWorkerQueue; ///< `Normal` 전역 큐. 워커가 아닌 스레드(게임 · 렌더 스레드)가 넣는 곳
         /** @brief `Priority::Low` 전용 전역 큐입니다. 훔쳐 올 것도 없을 때만 봅니다. 백그라운드 I/O · 통계용입니다. */
-        ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalLowQueue;
+        ConcurrentQueue<uintptr_t, kLowQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalLowQueue;
         /** @brief 메인 스레드 전용 태스크 큐입니다. 평소에는 잠금 없는 링이고, 차면 넘침 목록이 받아 넣는 쪽이 메인을 기다리지 않는다. */
-        ConcurrentQueue<TaskNode*, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
+        ConcurrentQueue<TaskNode*, kMainThreadQueueCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
         /** @brief 워커가 아닌 스레드(메인 · 렌더 · 로더 …)의 대기자 슬롯입니다. 번호는 `getCurrentThreadScratchSlot` 의 도우미 칸과 같습니다. */
         WaiterSlot _arrHelperWaiter[kMaxHelperThreadCount];
 
-        alignas( 64 ) atomic<uint32> _activeTaskCount; ///< 지금 실행 중이거나 대기 중인 활성 태스크의 총 수
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint32> _activeTaskCount; ///< 지금 실행 중이거나 대기 중인 활성 태스크의 총 수
         /// 대기 계기(`WaitStats`)의 칸 — 잠드는 길(futex 앞)과 합류 대기 끝에서만 relaxed 로 더한다. 태스크마다 쓰는 `_activeTaskCount` 와 같은 줄에 두어 새로 오가는 캐시 줄을 만들지 않는다.
         /// 배포는 세지 않는다(`DevCounter` 가 빈 형식이다). 읽는 쪽은 프로파일 카운터뿐이다.
         DevCounter _joinWaitCount;

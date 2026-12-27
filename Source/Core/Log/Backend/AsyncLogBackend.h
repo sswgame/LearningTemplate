@@ -124,20 +124,21 @@ namespace sw
          * @brief 메모리 리스너(에디터 콘솔 UI · 테스트 캡처)입니다. 방송은 잠금 밖에서 불변 사본을 부르고, 해제는 그 전에 시작한 방송이 끝나기를 기다린다
          *        (콘솔 패널 파괴 · 모듈 언로드 뒤에 그 코드로 들어가지 않게). 이 백엔드의 `_mutex` 와 따로인 잎 잠금이다.
          */
-        LockedMulticastDelegate<void( const LogEntry& )> _onLogWritten;
-        LogOnceClaims                                    _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
-        vector<unique_ptr<ILogOutput>> _listOutput       SW_GUARDED_BY( _mutex );
-        FileLogOutput*                                   _pFileOutput; ///< _listOutput 이 소유한다. getLogFolderPath 용 비소유 포인터
-        unique_ptr<ConcurrentQueue<LogRecord, 4096>>     _pQueue;      ///< 힙에 둔다 — 레코드마다 인라인 줄 칸(256 B)이 있어 4096 칸이 1 MB 를 넘는다(백엔드를 스택에 두면 넘친다)
-        sw::thread                                       _workerThread;
-        condition_variable                               _cv;
-        mutex                                            _mutex;   ///< 리스너 목록과 출력 목록을 보호한다
-        mutex                                            _cvMutex; ///< 조건 변수 대기용 뮤텍스
-        atomic<bool>                                     _bIsRunning;
-        atomic<bool>                                     _bInitialized;              ///< 쓰는 스레드는 락 없이 읽는다(초기화 · 종료와 경쟁하지 않게 원자값)
-        atomic<bool>                                     _bWantsStructured;          ///< `needsStructuredProperties` 장치가 달렸으면 true. 생산자가 줄마다 JSON 을 만들지 정한다
-        atomic<bool>                                     _bJSONLinesEnabled;         ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
-        Logger::GlobalBackendSubscription                _globalBackendSubscription; ///< `initialize` 때 비어 있던 전역 칸에 건 등록(이미 다른 백엔드가 있으면 빈 토큰)
+        LockedMulticastDelegate<void( const LogEntry& )>       _onLogWritten;
+        LogOnceClaims                                          _onceClaims; ///< `LogOnce` 의 상태 — 전역 백엔드일 때만 읽힌다
+        vector<unique_ptr<ILogOutput>> _listOutput             SW_GUARDED_BY( _mutex );
+        FileLogOutput*                                         _pFileOutput;          ///< _listOutput 이 소유한다. getLogFolderPath 용 비소유 포인터
+        static constexpr uint32                                kQueueCapacity = 4096; ///< 레코드 큐의 칸 수
+        unique_ptr<ConcurrentQueue<LogRecord, kQueueCapacity>> _pQueue;               ///< 힙에 둔다 — 레코드마다 인라인 줄 칸(256 B)이 있어 4096 칸이 1 MB 를 넘는다(백엔드를 스택에 두면 넘친다)
+        sw::thread                                             _workerThread;
+        condition_variable                                     _cv;
+        mutex                                                  _mutex;   ///< 리스너 목록과 출력 목록을 보호한다
+        mutex                                                  _cvMutex; ///< 조건 변수 대기용 뮤텍스
+        atomic<bool>                                           _bIsRunning;
+        atomic<bool>                                           _bInitialized;              ///< 쓰는 스레드는 락 없이 읽는다(초기화 · 종료와 경쟁하지 않게 원자값)
+        atomic<bool>                                           _bWantsStructured;          ///< `needsStructuredProperties` 장치가 달렸으면 true. 생산자가 줄마다 JSON 을 만들지 정한다
+        atomic<bool>                                           _bJSONLinesEnabled;         ///< `enableJSONLinesOutput` 이 이미 장치를 달았다
+        Logger::GlobalBackendSubscription                      _globalBackendSubscription; ///< `initialize` 때 비어 있던 전역 칸에 건 등록(이미 다른 백엔드가 있으면 빈 토큰)
         /**
          * @brief 작업 스레드가 조건 변수에서 잠들려 하거나 잠들어 있으면 true 입니다. 생산자는 이때만 깨웁니다.
          * @details 작업 스레드는 `_cvMutex` 를 쥔 채 이 값을 올리고(seq_cst) 큐를 확인한 뒤 잠들고, 생산자는 넣기 → 펜스 → 이 값을 봅니다(Dekker 짝).

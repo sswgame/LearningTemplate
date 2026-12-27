@@ -11,6 +11,23 @@ namespace sw
     {
         struct StringUtilInternal
         {
+            static constexpr int32  kUTF8TwoBytePayloadMask      = 0x1F; ///< UTF-8 첫 바이트가 싣는 비트(RFC 3629)
+            static constexpr int32  kUTF8ThreeBytePayloadMask    = 0x0F;
+            static constexpr int32  kUTF8FourBytePayloadMask     = 0x07;
+            static constexpr int32  kUTF8TwoByteMinCodepoint     = 0x80; ///< 이보다 작은 값을 두 바이트로 적으면 과장 표기다
+            static constexpr int32  kUTF8ThreeByteMinCodepoint   = 0x800;
+            static constexpr uint32 kUTF8OneByteMaxCodepoint     = 0x7F;
+            static constexpr uint32 kUTF8TwoByteMaxCodepoint     = 0x7FF;
+            static constexpr int32  kUTF8ContinuationPayloadMask = 0x3F; ///< 이어지는 바이트가 싣는 6 비트
+            static constexpr int32  kUTF8ContinuationLead        = 0x80;
+            static constexpr int32  kUTF8TwoByteLead             = 0xC0;
+            static constexpr int32  kUTF8ThreeByteLead           = 0xE0;
+            static constexpr int32  kUTF8FourByteLead            = 0xF0;
+            static constexpr int32  kNonASCIIBit                 = 0x80;                  ///< 이 비트가 서면 ASCII 가 아니다
+            static constexpr uint64 kNonASCIIBlockMask           = 0x8080808080808080ULL; ///< 여덟 바이트 가운데 하나라도 ASCII 가 아닌가
+            static constexpr int32  kEscapeReserveSlack          = 16;
+            static constexpr int32  kFirstPrintableASCII         = 0x20; ///< 이보다 작은 바이트는 제어 문자다
+
             /**
              * @brief 목적지 버퍼에 원본을 채우고 반드시 NUL 로 끝냅니다. 들어가지 않으면 자릅니다.
              * @details 두 오버로드(utf8 · utf16)가 같은 규칙을 따르도록 한 곳에 둡니다(플랫폼 함수를 부르면 플랫폼마다 결과가 다릅니다).
@@ -59,13 +76,13 @@ namespace sw
                 switch ( StringUtil::getUTF8SequenceLength( leadByte ) ) // 길이 규칙은 StringUtil 하나, 여기는 길이별 초기 비트와 최소 코드 포인트만
                 {
                     case 1:
-                        return { 1, leadByte, 0x0 };
+                        return { 1, leadByte, 0 };
                     case 2:
-                        return { 2, static_cast<uint32>( leadByte & 0x1F ), 0x80 };
+                        return { 2, static_cast<uint32>( leadByte & kUTF8TwoBytePayloadMask ), kUTF8TwoByteMinCodepoint };
                     case 3:
-                        return { 3, static_cast<uint32>( leadByte & 0x0F ), 0x800 };
+                        return { 3, static_cast<uint32>( leadByte & kUTF8ThreeBytePayloadMask ), kUTF8ThreeByteMinCodepoint };
                     case 4:
-                        return { 4, static_cast<uint32>( leadByte & 0x07 ), kUTF16LowBoundary };
+                        return { 4, static_cast<uint32>( leadByte & kUTF8FourBytePayloadMask ), kUTF16LowBoundary };
                     default:
                         return { 0, 0, 0 };
                 }
@@ -78,7 +95,7 @@ namespace sw
                 {
                     uint64 chunk{ 0 };
                     Memory::copy( &chunk, pData + position, 8 );
-                    if ( ( chunk & 0x8080808080808080ULL ) != 0 )
+                    if ( ( chunk & kNonASCIIBlockMask ) != 0 )
                         break;
                     position += 8;
                 }
@@ -101,7 +118,7 @@ namespace sw
                 while ( position < length )
                 {
                     // 1바이트 ASCII 문자(0x00 ~ 0x7F) 뒤에는 다시 8바이트 빠른 검사를 시도한다
-                    if ( ( pData[position] & 0x80 ) == 0 )
+                    if ( ( pData[position] & kNonASCIIBit ) == 0 )
                     {
                         position = skipASCIIBlocks( pData, position + 1, length );
                         continue;
@@ -146,7 +163,7 @@ namespace sw
                     const bool bTruncated = byteIndex >= remaining;
                     if ( bTruncated || CharUtil::isUTF8Continuation( pData[byteIndex] ) == false )
                         return { kReplacementCodepoint, byteIndex, false };
-                    codepoint = ( codepoint << 6 ) | ( static_cast<uint8>( pData[byteIndex] ) & 0x3F );
+                    codepoint = ( codepoint << 6 ) | ( static_cast<uint8>( pData[byteIndex] ) & kUTF8ContinuationPayloadMask );
                 }
 
                 const bool bIsOverlong       = codepoint < lead._minCodepoint;
@@ -202,27 +219,27 @@ namespace sw
 
             static void appendUTF8( string& outValue, const uint32 codepoint )
             {
-                if ( codepoint <= 0x7F )
+                if ( codepoint <= kUTF8OneByteMaxCodepoint )
                 {
                     outValue.push_back( static_cast<utf8>( codepoint ) );
                 }
-                else if ( codepoint <= 0x7FF )
+                else if ( codepoint <= kUTF8TwoByteMaxCodepoint )
                 {
-                    outValue.push_back( static_cast<utf8>( 0xC0 | ( codepoint >> 6 ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8TwoByteLead | ( codepoint >> 6 ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( codepoint & kUTF8ContinuationPayloadMask ) ) );
                 }
                 else if ( codepoint <= 0xFFFF )
                 {
-                    outValue.push_back( static_cast<utf8>( 0xE0 | ( codepoint >> 12 ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ThreeByteLead | ( codepoint >> 12 ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( ( codepoint >> 6 ) & kUTF8ContinuationPayloadMask ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( codepoint & kUTF8ContinuationPayloadMask ) ) );
                 }
                 else
                 {
-                    outValue.push_back( static_cast<utf8>( 0xF0 | ( codepoint >> 18 ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 12 ) & 0x3F ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( ( codepoint >> 6 ) & 0x3F ) ) );
-                    outValue.push_back( static_cast<utf8>( 0x80 | ( codepoint & 0x3F ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8FourByteLead | ( codepoint >> 18 ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( ( codepoint >> 12 ) & kUTF8ContinuationPayloadMask ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( ( codepoint >> 6 ) & kUTF8ContinuationPayloadMask ) ) );
+                    outValue.push_back( static_cast<utf8>( kUTF8ContinuationLead | ( codepoint & kUTF8ContinuationPayloadMask ) ) );
                 }
             }
 
@@ -354,11 +371,11 @@ namespace sw
 
                 const bool bHexPrefix = trimmed.size() >= 2 && trimmed[0] == '0' && ( trimmed[1] == 'x' || trimmed[1] == 'X' );
                 if ( inoutBase == 0 )
-                    inoutBase = bHexPrefix ? 16 : 10;
-                if ( inoutBase == 16 && bHexPrefix )
+                    inoutBase = bHexPrefix ? StringUtil::kHexBase : StringUtil::kDecimalBase;
+                if ( inoutBase == StringUtil::kHexBase && bHexPrefix )
                     trimmed.remove_prefix( 2 );
 
-                const bool bInvalidBaseOrDigits = inoutBase < 2 || inoutBase > 36 || trimmed.empty();
+                const bool bInvalidBaseOrDigits = inoutBase < 2 || inoutBase > StringUtil::kMaxNumberBase || trimmed.empty();
                 if ( bInvalidBaseOrDigits )
                     return false;
                 outDigits = trimmed;
@@ -1190,7 +1207,7 @@ namespace sw
             uint32 digit{ 0 };
             if ( CharUtil::isLower( ch ) || CharUtil::tryParseHexDigit( ch, digit ) == false ) // U+ 표기는 대문자 16진만 받는다
                 return false;
-            value = value * 16 + digit;
+            value = value * StringUtil::kHexBase + digit;
         }
         const bool bSurrogate = StringUtilInternal::kSurrogateBegin <= value && value <= StringUtilInternal::kSurrogateEnd;
         if ( value > StringUtilInternal::kMaxUnicodeCodepoint || bSurrogate )
@@ -1202,7 +1219,7 @@ namespace sw
     string StringUtil::escapeInvalidUTF8( string_view text )
     {
         string result;
-        result.reserve( text.size() + 16 );
+        result.reserve( text.size() + StringUtilInternal::kEscapeReserveSlack );
         size_t position = 0;
         while ( position < text.size() )
         {
@@ -1270,7 +1287,7 @@ namespace sw
         while ( offset < text.size() )
         {
             const uint8 byte   = static_cast<uint8>( text[offset] );
-            const bool  bPlain = 0x20 <= byte && CharUtil::isASCII( byte ) && byte != '"' && byte != '\\';
+            const bool  bPlain = StringUtilInternal::kFirstPrintableASCII <= byte && CharUtil::isASCII( byte ) && byte != '"' && byte != '\\';
             if ( bPlain )
             {
                 ++offset;

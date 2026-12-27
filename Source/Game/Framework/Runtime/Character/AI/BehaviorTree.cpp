@@ -27,6 +27,8 @@ namespace sw
     {
         struct BehaviorTreeInternal
         {
+            static constexpr float32 kFarPast = 1.0e30f; ///< 어떤 시각보다 앞선 값(쿨다운이 걸린 적 없다)
+
             /** @brief 값이 없으면 NaN 이라 어떤 비교도 참이 아니다 — 없는 키를 0 으로 보지 않는다(있는지는 `hasBlackboard` 로 묻는다). */
             static float64 readBlackboard( const GameplayContext& context, const ConditionNameParams& args )
             {
@@ -440,7 +442,7 @@ namespace sw
         const size_t nodeCount = pTree != nullptr ? static_cast<size_t>( pTree->getNodeCount() ) : 0;
         _listCursor.assign( nodeCount, 0 );
         _listTimer.assign( nodeCount, 0.0f );
-        _listCooldownUntil.assign( nodeCount, -1.0e30f );
+        _listCooldownUntil.assign( nodeCount, -BehaviorTreeInternal::kFarPast );
         _listCounter.assign( nodeCount, 0 );
         _listActive.assign( nodeCount, SW_FALSE );
         _listLastCondition.assign( nodeCount, SW_FALSE );

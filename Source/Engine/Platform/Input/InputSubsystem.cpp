@@ -3,6 +3,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
@@ -36,6 +37,8 @@ namespace sw
     {
         struct InputSubsystemInternal
         {
+            static constexpr int32 kKeyMaskWordBits = 64; ///< 잡힌 키 마스크의 낱말 하나가 싣는 키 수
+
             static constexpr uint32 kLeftTriggerBit  = EnumUtil::bit<uint32>( GamepadButton::Count );
             static constexpr uint32 kRightTriggerBit = kLeftTriggerBit << 1;
 
@@ -301,7 +304,7 @@ namespace sw
     void InputSubsystem::assignFrameFractions( size_t osEventCount, float32 deltaSeconds )
     {
         // 창은 지난 프레임 길이만큼이다 — 엔진이 측정한 델타와 같은 시계(QPC)를 본다. 창 밖(그보다 먼저 들어온 이벤트)은 0, 시계 앞은 1 로 자른다.
-        const int64   windowMicroseconds = MathUtil::max( int64{ 1 }, static_cast<int64>( static_cast<float64>( deltaSeconds ) * 1.0e6 ) );
+        const int64   windowMicroseconds = MathUtil::max( int64{ 1 }, static_cast<int64>( static_cast<float64>( deltaSeconds ) * static_cast<float64>( constant::time::kMicrosecondsPerSecond ) ) );
         const int64   windowStart        = _frameEndMicroseconds - windowMicroseconds;
         const float64 inverseWindow      = 1.0 / static_cast<float64>( windowMicroseconds );
         for ( size_t eventIndex = 0; eventIndex < osEventCount; ++eventIndex )
@@ -738,14 +741,14 @@ namespace sw
             {
                 const Key    key      = rawEvent._payload._keyData._key;
                 const size_t keyIndex = static_cast<size_t>( key );
-                const uint64 keyBit   = uint64{ 1 } << ( keyIndex % 64 );
+                const uint64 keyBit   = uint64{ 1 } << ( keyIndex % InputSubsystemInternal::kKeyMaskWordBits );
                 if ( keyIndex < kEnumCount<Key> )
                 {
                     // 게임이 아닌 쪽이 키보드를 가진 동안 눌린 키는 뗄 때까지 게임에 가린다. 게임이 가진 동안 새로 누르면 가림을 해제한다.
                     if ( _keyboardFocus != InputKeyboardFocus::Game )
-                        _arrCapturedKeyMask[keyIndex / 64] |= keyBit;
+                        _arrCapturedKeyMask[keyIndex / InputSubsystemInternal::kKeyMaskWordBits] |= keyBit;
                     else
-                        _arrCapturedKeyMask[keyIndex / 64] &= ~keyBit;
+                        _arrCapturedKeyMask[keyIndex / InputSubsystemInternal::kKeyMaskWordBits] &= ~keyBit;
                 }
                 if ( _pKeyboard != nullptr )
                     _pKeyboard->setKeyDown( key, true );
@@ -1054,7 +1057,7 @@ namespace sw
         const size_t keyIndex = static_cast<size_t>( key );
         if ( keyIndex >= kEnumCount<Key> )
             return true;
-        return ( _arrCapturedKeyMask[keyIndex / 64] & ( uint64{ 1 } << ( keyIndex % 64 ) ) ) == 0;
+        return ( _arrCapturedKeyMask[keyIndex / InputSubsystemInternal::kKeyMaskWordBits] & ( uint64{ 1 } << ( keyIndex % InputSubsystemInternal::kKeyMaskWordBits ) ) ) == 0;
     }
 
     bool InputSubsystem::isGamepadControlVisibleToGame( uint32 deviceIndex, uint16 controlIndex ) const
@@ -1096,7 +1099,7 @@ namespace sw
         {
             MathUtil::forEachSetBit( _arrCapturedKeyMask[wordIndex], [this, wordIndex]( uint32 bitIndex )
             {
-                const Key key = static_cast<Key>( wordIndex * 64 + bitIndex );
+                const Key key = static_cast<Key>( wordIndex * InputSubsystemInternal::kKeyMaskWordBits + bitIndex );
                 if ( _pKeyboard->isKeyDown( key ) == false )
                     _arrCapturedKeyMask[wordIndex] &= ~( uint64{ 1 } << bitIndex );
             } );

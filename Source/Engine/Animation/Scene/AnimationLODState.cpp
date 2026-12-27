@@ -18,6 +18,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr uint32 kMaxLODGrade = 255u; ///< 등급 칸은 uint8 이다
+    } // namespace
+
     bool AnimationLODSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, sourceLabel, *this );
@@ -146,7 +151,7 @@ namespace sw
         {
             ++grade;
         }
-        _lodGrade          = static_cast<uint8>( MathUtil::min( grade, 255u ) );
+        _lodGrade          = static_cast<uint8>( MathUtil::min( grade, kMaxLODGrade ) );
         _updateRateDivisor = budgetedDivisor;
     }
 

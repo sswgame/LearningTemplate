@@ -17,7 +17,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/EditorComponentMenu.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
@@ -205,9 +205,9 @@ namespace sw::editor
         if ( HierarchyViewModel::hasActiveScene() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
-            (void)EditorCommandGUI::drawCommandButton( editorcommand::kSceneNew ); // 누르면 다음 프레임 첫머리에 실행된다
+            (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kSceneNew ); // 누르면 다음 프레임 첫머리에 실행된다
             ImGui::SameLine();
-            (void)EditorCommandGUI::drawCommandButton( editorcommand::kSceneOpen );
+            (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kSceneOpen );
             return;
         }
 
@@ -374,7 +374,7 @@ namespace sw::editor
         if ( _state._bEmptyScene != 0 )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "HierarchyEmptyScene" ) );
-            (void)EditorCommandGUI::drawCommandButton( editorcommand::kGameObjectCreate );
+            (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kGameObjectCreate );
         }
     }
 

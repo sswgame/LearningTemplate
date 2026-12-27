@@ -26,6 +26,8 @@ namespace sw::editor
     {
         struct MeshPreviewViewModelInternal
         {
+            static constexpr float32 kMinFrameRadius = 0.01f;
+
             /// @brief 경계 구 반지름에 곱해 화면 가장자리에 붙지 않게 하는 여유 비율입니다.
             static constexpr float32 kFrameMargin = 1.15f;
             /// @brief 미리보기 가닥 굵기의 하한(m)입니다 — `StrandHairComponent` 굵기 칸의 `Min` 과 같다(칸이 비공개라 값을 읽어 오지 못한다).
@@ -34,7 +36,7 @@ namespace sw::editor
             /** @brief 경계 반지름 @p radius 로 카메라를 맞출 반지름입니다(여유를 곱한다. 점 하나 같은 대상도 보이게 하한을 둔다). */
             static float32 makeFrameRadius( float32 radius )
             {
-                return MathUtil::max( radius, 0.01f ) * kFrameMargin;
+                return MathUtil::max( radius, kMinFrameRadius ) * kFrameMargin;
             }
 
             // 가닥 컴포넌트의 그룸 · 굵기 칸은 setter 없는 PROPERTY 다 — 인스펙터처럼 리플렉션 칸으로 읽고 쓴다(`TypeInfo::requireCodeProperty`, 이름이 바뀌면 치명 오류).

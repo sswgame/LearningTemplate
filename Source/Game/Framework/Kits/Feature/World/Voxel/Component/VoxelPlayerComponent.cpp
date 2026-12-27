@@ -37,6 +37,9 @@ namespace sw
     {
         struct VoxelPlayerComponentInternal
         {
+            static constexpr float32 kMaxStepTime    = 0.1f;  ///< 긴 프레임을 자른다
+            static constexpr float32 kFallResetDepth = 10.0f; ///< 이만큼 아래로 떨어지면 되돌린다
+
             static constexpr StateFormatDesc kStateFormat{ "PLYR" };
             static constexpr float32         kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
             static constexpr int32           kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
@@ -202,7 +205,7 @@ namespace sw
             return;
         if ( _bBodyPlaced == SW_FALSE )
             initializeBody( *pGameMode );
-        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
+        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), VoxelPlayerComponentInternal::kMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
         const float32     step = stepTime.count();
 
         float3 wish{ 0.0f, 0.0f, 0.0f };
@@ -234,7 +237,7 @@ namespace sw
                 _soundQueue.queueEvent( _landSound );
         }
         // 월드 밖은 비어 있어(`VoxelWorld::isSolid`) 가장자리를 넘거나 바닥을 뚫은 몸은 여기까지 떨어진다. 처음 위치로 되돌린다.
-        if ( _body.getPosition()._y < -10.0f )
+        if ( _body.getPosition()._y < -VoxelPlayerComponentInternal::kFallResetDepth )
             respawn( *pGameMode );
         placeCameraEye( *pCamera );
 

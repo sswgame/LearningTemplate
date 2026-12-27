@@ -24,6 +24,8 @@ namespace sw
     /// @brief 등록된 enum 의 정보입니다. 이름과 값의 대응, Flags 여부, Invalid 와 Count 센티널을 담습니다.
     struct SW_API EnumInfo
     {
+        static constexpr int32 kFlagTextReserve = 64;
+
         unordered_map<hashed_string, int64> _mapNameToValue; ///< 지금 열거자 이름만 담습니다. 옛 이름은 `_mapRedirectNameToValue` 에 있습니다
         unordered_map<int64, hashed_string> _mapValueToName;
         /**
@@ -180,7 +182,7 @@ namespace sw
             vector<hashed_string> listName;
             (void)collectFlagNames( rawValue, listName ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
             string result;
-            result.reserve( 64 );
+            result.reserve( kFlagTextReserve );
             for ( const hashed_string& name : listName )
             {
                 if ( result.empty() == false )

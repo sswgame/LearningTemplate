@@ -10,6 +10,10 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kMinLowPassHz       = 20.0f;
+        constexpr float32 kLowPassUpdateRatio = 0.005f;  ///< 차단 주파수가 이 비율보다 덜 바뀌면 계수를 다시 내지 않는다
+        constexpr float32 kFlatResponseQ      = 0.7071f; ///< 1/√2
+
         /** @brief 메모리에 통째로 푼 클립에서 보간 샘플을 읽습니다. */
         struct AudioVoiceMemorySampler
         {
@@ -234,15 +238,15 @@ namespace sw
 
     void AudioVoice::setLowPass( float32 cutoffHz )
     {
-        const float32 cutoff = MathUtil::clamp( cutoffHz, 20.0f, AudioMath::kFilterOpenHz );
-        if ( MathUtil::abs( cutoff - _lowPassHz ) <= _lowPassHz * 0.005f )
+        const float32 cutoff = MathUtil::clamp( cutoffHz, kMinLowPassHz, AudioMath::kFilterOpenHz );
+        if ( MathUtil::abs( cutoff - _lowPassHz ) <= _lowPassHz * kLowPassUpdateRatio )
             return;
         // 열려 있다가 처음 걸리면 상태를 비운다(오래된 상태가 튀지 않게).
         if ( _lowPassHz >= AudioMath::kFilterOpenHz )
             _lowPass.reset();
         _lowPassHz = cutoff;
         if ( cutoff < AudioMath::kFilterOpenHz )
-            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadType::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
+            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadType::LowPass, cutoff, kFlatResponseQ, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
     }
 
     void AudioVoice::mix( const AudioBlockView& bus )

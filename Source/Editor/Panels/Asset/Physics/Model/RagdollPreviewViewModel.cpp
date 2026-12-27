@@ -14,7 +14,7 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -23,7 +23,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

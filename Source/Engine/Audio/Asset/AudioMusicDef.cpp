@@ -87,7 +87,7 @@ namespace sw
     {
         const float32 segmentTempo = _listSegment[segmentIndex]._tempo;
         const float32 tempo        = segmentTempo > 0.0f ? segmentTempo : _tempo;
-        return 60.0 / static_cast<float64>( tempo ) * static_cast<float64>( AudioBlockView::kSampleRate );
+        return static_cast<float64>( constant::time::kSecondsPerMinute ) / static_cast<float64>( tempo ) * static_cast<float64>( AudioBlockView::kSampleRate );
     }
 
     uint32 AudioMusicDef::getBeatsPerBar( uint32 segmentIndex ) const

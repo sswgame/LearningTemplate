@@ -47,6 +47,8 @@ namespace sw
     {
         struct RenderViewCollectorInternal
         {
+            static constexpr float32 kFallbackAspectRatio = 16.0f / 9.0f; ///< 뷰 크기를 모를 때의 종횡비
+
             /// 백만 픽셀 단위 예산을 픽셀 수로 바꾸는 비율입니다.
             static constexpr float64 kPixelsPerMegapixel = 1.0e6;
             /**
@@ -120,7 +122,7 @@ namespace sw
                     width  = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( width, 1.0f, zoom ) );
                     height = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( height, 1.0f, zoom ) );
                 }
-                return ( width > 0.0f && height > 0.0f ) ? width / height : ( 16.0f / 9.0f );
+                return ( width > 0.0f && height > 0.0f ) ? width / height : kFallbackAspectRatio;
             }
 
             /** @brief 카메라 @p camera 의 뷰 번호 · 투영(화면비 @p aspect) · 위치 · 투명 정렬 축을 @p request 에 채웁니다(추가 뷰 · 호스트 뷰가 함께 쓴다). */

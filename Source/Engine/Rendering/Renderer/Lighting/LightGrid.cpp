@@ -15,6 +15,8 @@ namespace sw
     {
         struct LightGridInternal
         {
+            static constexpr uint32 kLightTypeMaskBits = 32u;
+
             /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
             static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
         };
@@ -134,7 +136,7 @@ namespace sw
                 continue;
             }
             // 경계 구로 넣는 타입은 binding_slots.hlsli 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
-            const bool   bLocal = lightType < 32u && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
+            const bool   bLocal = lightType < LightGridInternal::kLightTypeMaskBits && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
             ClusterRange range{};
             if ( bLocal == false || computeLightRange( viewProj, light, range ) == false )
                 continue;

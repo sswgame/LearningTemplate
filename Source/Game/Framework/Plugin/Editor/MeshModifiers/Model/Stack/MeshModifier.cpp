@@ -26,6 +26,8 @@ namespace sw::editor
     {
         struct MeshModifierInternal
         {
+            static constexpr float32 kHelperAxisSwitchDot = 0.9f;
+
             /** @brief 기즈모 회전(도, X → Y → Z 차례)입니다. 행 벡터 규약(v · M)이라 X 회전을 먼저 건다. */
             static float4x4 makeGizmoRotation( const float3& rotationDegree )
             {
@@ -93,7 +95,7 @@ namespace sw::editor
 
                         // 법선에 수직인 접선 둘을 조금 밀어 변형된 접선을 얻고, 그 외적이 새 법선이다(t1 × t2 = n 이 되게 고른다)
                         const float3      normal   = point._normal;
-                        const float3      helper   = MathUtil::abs( normal._x ) < 0.9f ? float3::UnitX : float3::UnitY;
+                        const float3      helper   = MathUtil::abs( normal._x ) < kHelperAxisSwitchDot ? float3::UnitX : float3::UnitY;
                         const float3      tangent1 = normal.cross( helper ).normalizedOr( float3::UnitZ, MathUtil::kEpsilon );
                         const float3      tangent2 = normal.cross( tangent1 );
                         MeshModifierPoint shifted  = point;

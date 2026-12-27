@@ -11,6 +11,13 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kShakeVerticalFrequencyScale = 1.3f; ///< 세로 흔들림은 가로와 다른 주기로 돈다
+        constexpr float32 kShakeVerticalAmplitudeScale = 0.75f;
+        constexpr float32 kShakeFieldOfViewMargin      = 0.01f;
+    } // namespace
+
     float32 CameraImpulse::computeEnvelope() const
     {
         const float32 duration = _def._duration.toSecondsFloat32();
@@ -34,7 +41,7 @@ namespace sw
             return offset;
         // 위상은 흐른 시간으로 간다. 두 축의 진동수를 어긋나게 해 한 직선 위를 오가지 않게 한다.
         const float32 horizontal = MathUtil::sin( _elapsed * _def._frequency ) * amplitude;
-        const float32 vertical   = MathUtil::cos( _elapsed * ( _def._frequency * 1.3f ) ) * ( amplitude * 0.75f );
+        const float32 vertical   = MathUtil::cos( _elapsed * ( _def._frequency * kShakeVerticalFrequencyScale ) ) * ( amplitude * kShakeVerticalAmplitudeScale );
         offset._position         = float3{ horizontal, vertical, 0.0f };
         offset._rotation         = float3{ vertical * _def._rotationScale, horizontal * _def._rotationScale, 0.0f };
         return offset;
@@ -152,7 +159,7 @@ namespace sw
     {
         const float32 scale  = computeScale();
         CameraPose    kicked = pose;
-        kicked._fieldOfViewY = MathUtil::min( pose._fieldOfViewY * scale, MathUtil::kPi - 0.01f );
+        kicked._fieldOfViewY = MathUtil::min( pose._fieldOfViewY * scale, MathUtil::kPi - kShakeFieldOfViewMargin );
         kicked._orthoHeight  = pose._orthoHeight * scale;
         return kicked;
     }

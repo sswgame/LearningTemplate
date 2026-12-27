@@ -18,6 +18,8 @@ namespace sw
     {
         struct NetPacketSealerInternal
         {
+            static constexpr int32 kSaltPairBytes = 16; ///< 클라이언트 · 서버 솔트(uint64 둘)
+
             /** @brief 보안 머리에서 패킷 번호(8 바이트, 빅 엔디언)의 자리입니다 — 종류 1 바이트와 연결 값 4 바이트 뒤. */
             static constexpr size_t kPacketNumberOffset = 1 + sizeof( uint32 );
 
@@ -55,10 +57,10 @@ namespace sw
                     return nullopt;
                 ByteOrderCodec::writeUint64( pOutAad, clientSalt );
                 ByteOrderCodec::writeUint64( pOutAad + 8, serverSalt );
-                Memory::copy( pOutAad + 16, pPublicKey, NetSecurityConstant::kX25519KeySize );
+                Memory::copy( pOutAad + kSaltPairBytes, pPublicKey, NetSecurityConstant::kX25519KeySize );
                 if ( tokenSize > 0 )
-                    Memory::copy( pOutAad + 16 + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
-                return 16 + NetSecurityConstant::kX25519KeySize + tokenSize;
+                    Memory::copy( pOutAad + kSaltPairBytes + NetSecurityConstant::kX25519KeySize, pToken, static_cast<size_t>( tokenSize ) );
+                return kSaltPairBytes + NetSecurityConstant::kX25519KeySize + tokenSize;
             }
 
             /**

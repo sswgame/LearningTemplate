@@ -28,6 +28,11 @@ namespace sw
 {
     namespace
     {
+        [[maybe_unused]] constexpr int32 kScopeNameColumnWidth = 32;
+        [[maybe_unused]] constexpr int32 kProfileTenthScale    = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+        constexpr int32                  kMedianPercentile     = 50;
+        constexpr int32                  kTailPercentile       = 99;
+
         /** @brief 이 스레드에서 지금 열린 계측 구간 수입니다(타임라인의 겹). */
         thread_local uint16 t_profileScopeDepth = 0;
 
@@ -346,7 +351,7 @@ namespace sw
         }
 
         fixed_string<constant::buffer::kMax64> nameColumn;
-        padRight( nameColumn, "scope", 32 );
+        padRight( nameColumn, "scope", kScopeNameColumnWidth );
 
         SW_LOG_INFO_ID( "FrameProfilerSubsystem.Frames", "[Profile] ===== %# — %# frames =====", pTitle != nullptr ? pTitle : "", frames );
         SW_LOG_INFO_ID( "FrameProfilerSubsystem.AvgUsP50Us", "[Profile] %#  avg_us   p50_us   p99_us   min_us   max_us   per_frame", nameColumn.c_str() );
@@ -356,9 +361,9 @@ namespace sw
         for ( const FrameProfileScopeSummary& summary : listSummary )
         {
             // 시간이 0 인 구간은 순수 카운터(SW_PROFILE_COUNT)다. 시간 열은 의미가 없다.
-            padRight( nameColumn, summary._name.c_str(), 32 );
+            padRight( nameColumn, summary._name.c_str(), kScopeNameColumnWidth );
             SW_LOG_INFO_ID( "FrameProfilerSubsystem.ScopeRow", "[Profile] %#  %#   %#   %#   %#   %#   %#.%#", nameColumn.c_str(), summary._avgMicro, summary._p50Micro,
-                            summary._p99Micro, summary._minMicro, summary._maxMicro, summary._callsPerFrameX10 / 10, summary._callsPerFrameX10 % 10 );
+                            summary._p99Micro, summary._minMicro, summary._maxMicro, summary._callsPerFrameX10 / kProfileTenthScale, summary._callsPerFrameX10 % kProfileTenthScale );
         }
 #endif
     }
@@ -380,11 +385,11 @@ namespace sw
             FrameProfileScopeSummary summary;
             summary._name             = pScopeName;
             summary._avgMicro         = toMicro( scope._totalNanos / scope._sampledFrames );
-            summary._p50Micro         = toMicro( getPercentileNanos( index, 50 ) );
-            summary._p99Micro         = toMicro( getPercentileNanos( index, 99 ) );
+            summary._p50Micro         = toMicro( getPercentileNanos( index, kMedianPercentile ) );
+            summary._p99Micro         = toMicro( getPercentileNanos( index, kTailPercentile ) );
             summary._minMicro         = toMicro( scope._minNanos );
             summary._maxMicro         = toMicro( scope._maxNanos );
-            summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * 10 ) / scope._sampledFrames );
+            summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * kProfileTenthScale ) / scope._sampledFrames );
             outListSummary.push_back( std::move( summary ) );
         }
     }

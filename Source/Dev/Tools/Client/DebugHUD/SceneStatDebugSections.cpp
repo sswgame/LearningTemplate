@@ -12,7 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"

@@ -21,6 +21,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kResourceMinHeight   = 0.4f; ///< 남은 자원 · 건설 진행을 높이로 보인다
+        constexpr float32 kResourceHeightRange = 0.6f;
+        constexpr float32 kBuildMinHeight      = 0.2f;
+        constexpr float32 kBuildHeightRange    = 0.8f;
+    } // namespace
+
     RTSUnitViewComponent::RTSUnitViewComponent( GameObject& owner )
         : GameComponent{ owner }
         , _lastPosition{ 0.0f, 0.0f, 0.0f }
@@ -114,9 +122,9 @@ namespace sw
             const float32 size   = static_cast<float32>( def._footprint ) * _footprintFill / _modelWidth;
             float32       height = 1.0f;
             if ( pUnit->isResource() && def._bNeedsExtractor == false )
-                height = 0.4f + 0.6f * ( def._resourceAmount > 0 ? static_cast<float32>( pUnit->_resourceLeft ) / static_cast<float32>( def._resourceAmount ) : 1.0f );
+                height = kResourceMinHeight + kResourceHeightRange * ( def._resourceAmount > 0 ? static_cast<float32>( pUnit->_resourceLeft ) / static_cast<float32>( def._resourceAmount ) : 1.0f );
             else if ( pUnit->isBuilding() )
-                height = 0.2f + 0.8f * MathUtil::clamp( pUnit->_buildProgress, 0.0f, 1.0f );
+                height = kBuildMinHeight + kBuildHeightRange * MathUtil::clamp( pUnit->_buildProgress, 0.0f, 1.0f );
             scale    = float3{ size, size * height, size };
             position = float3{ pUnit->_position._x, 0.0f, pUnit->_position._z };
         }

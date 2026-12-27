@@ -310,7 +310,7 @@ namespace sw
 
     void JoltSoftBodyManager::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
-        const float4 color{ 0.3f, 0.9f, 0.9f, 1.0f };
+        const float4 kSoftBodyColor{ 0.3f, 0.9f, 0.9f, 1.0f };
         _softBodies.forEachHandle( [&]( SlotHandle, const Record& record )
         {
             JPH::BodyLockRead lock( _system.GetBodyLockInterface(), record._bodyID );
@@ -323,7 +323,7 @@ namespace sw
             {
                 const JPH::Vec3 from = JPH::Vec3( transform * pMotion->GetVertex( edge.mVertex[0] ).mPosition );
                 const JPH::Vec3 to   = JPH::Vec3( transform * pMotion->GetVertex( edge.mVertex[1] ).mPosition );
-                renderer.drawLine( JoltUtil::toEngine( from ), JoltUtil::toEngine( to ), color );
+                renderer.drawLine( JoltUtil::toEngine( from ), JoltUtil::toEngine( to ), kSoftBodyColor );
             }
         } );
     }

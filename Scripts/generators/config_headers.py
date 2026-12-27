@@ -709,7 +709,7 @@ class EditorCheckedNamesGenerator(CodeGenerator):
 # 맵에 없는 이름을 쓴 코드는 컴파일되지 않는다.
 # - sw/config/<구조체>.gen.h: `INPUT_ACTION_TABLES` 의 맵마다 `struct <구조체>`(액션 상수)와 그 안의 `struct Layer`(레이어 상수).
 # - sw/config/EditorInputActions.gen.h: 에디터 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것, 곧 코드가 열거자로 읽는 액션의
-#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )`. 열거형과 이름 배열은 쓰는 쪽(`EditorInputActionNames.h`)이 펼친다.
+#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )`. 열거형과 이름 배열은 쓰는 쪽(`EditorInputAction.h`)이 펼친다.
 # 유니티 Input System 이 `.inputactions` 에서 C# 래퍼를 만드는 것과 같은 자리다. 언리얼은 Native Gameplay Tag 를 C++ 에 선언해 코드가 원본인데,
 # 여기는 키 재배치 · 미니게임 차이 파일이 맵 데이터 위에 얹혀 데이터가 원본이다.
 # ------------------------------------------------------------------------------

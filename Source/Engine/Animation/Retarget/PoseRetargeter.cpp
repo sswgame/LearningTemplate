@@ -20,6 +20,8 @@ namespace sw
     {
         struct PoseRetargeterInternal
         {
+            static constexpr float32 kUsableReachRatio = 0.999f; ///< 다 편 팔은 꺾는 방향을 잃는다
+
             /** @brief 파일 베이크의 샘플율(Hz)입니다. 임포트 규칙의 기본과 같습니다. */
             static constexpr float32 kBakeSampleRate = 30.0f;
 
@@ -306,7 +308,7 @@ namespace sw
                 reach += ( _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex] ) - _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex - 1] ) ).getLength();
             }
             const float3  toGoal     = goal - _targetBuffer.getModelPosition( chain._listTargetBone.front() );
-            const float32 usable     = reach * 0.999f;
+            const float32 usable     = reach * PoseRetargeterInternal::kUsableReachRatio;
             const float32 horizontal = toGoal._x * toGoal._x + toGoal._z * toGoal._z;
             if ( toGoal.getLength() <= usable || horizontal >= usable * usable )
                 continue;

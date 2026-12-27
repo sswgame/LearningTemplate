@@ -63,7 +63,7 @@ namespace sw::editor
             }
 
             /** @brief 검사가 적은 에셋 @p assetID 를 콘텐츠 브라우저에서 보입니다(디스크에 없는 에셋이면 명령이 꺼져 있다). */
-            static void browseTo( const string& assetID ) { (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, assetID ); }
+            static void browseTo( const string& assetID ) { (void)EditorCommandSubsystem::executeOnAsset( EditorCommandIDs::kAssetBrowseTo, assetID ); }
 
             /** @brief 감시 값 `Editor.MapCheckIssueCount` — 활성 씬 표의 결과 수(거르기 전)입니다. */
             [[nodiscard]] static bool tryGetIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )

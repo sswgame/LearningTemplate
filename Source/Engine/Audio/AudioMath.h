@@ -26,6 +26,10 @@ namespace sw
      */
     struct AudioMath
     {
+        static constexpr float32 kSemitonesPerOctave = 12.0f;
+        static constexpr float32 kHighPassOpenHz     = 10.0f;  ///< 하이패스가 열렸다고 보는 주파수
+        static constexpr float32 kMinFilterState     = 1e-20f; ///< 이보다 작은 필터 상태는 0 으로 민다(디노멀이 CPU 를 잡지 않게)
+
         /** @brief "들리지 않음" 으로 보는 dB 바닥입니다. 이 아래는 0 으로 다룹니다. */
         static constexpr float32 kSilenceDb = -96.0f;
         /** @brief 필터 컷오프의 위 끝(Hz)입니다. 이 이상이면 필터를 건너뜁니다. */
@@ -51,7 +55,7 @@ namespace sw
         }
 
         /** @brief 반음 수를 재생 속도 비로 바꿉니다(12 반음 = 2 배). */
-        static SW_INLINE float32 semitonesToRatio( float32 semitones ) { return MathUtil::pow( 2.0f, semitones / 12.0f ); }
+        static SW_INLINE float32 semitonesToRatio( float32 semitones ) { return MathUtil::pow( 2.0f, semitones / kSemitonesPerOctave ); }
 
         /** @brief 두 주파수 사이를 로그 축에서 보간합니다(필터 컷오프 블렌드용). @p t 는 [0, 1] 로 묶습니다. */
         static SW_INLINE float32 lerpFrequency( float32 fromHz, float32 toHz, float32 t )

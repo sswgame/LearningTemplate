@@ -25,6 +25,9 @@ namespace sw
     /** @brief 이동 방향 가르기 · 보는 쪽 성분 계산입니다(전부 static, 상태 없음). */
     struct SW_GAME_API LocomotionMath
     {
+        static constexpr float32 kDefaultSideBias = 1.2f;
+        static constexpr float32 kStickySideBias  = 1.3f; ///< 이미 옆걸음이면 더 오래 옆걸음으로 본다
+
         /** @brief 수평 속도를 보는 쪽(@p yaw)의 앞 성분(+) · 오른쪽 성분(+)으로 나눕니다. */
         static float2 computeLocalVelocity( const float3& velocity, float32 yaw );
         /** @brief `computeLocalVelocity` 의 역입니다. 앞(`_x`) · 오른쪽(`_y`) 성분을 수평 월드 속도(Y 는 0)로 되돌립니다. */
@@ -33,12 +36,12 @@ namespace sw
          * @brief 수평 속도와 보는 요로 이동 방향을 고릅니다. 옆 성분이 앞뒤 성분의 @p sideBias 배를 넘어야 옆걸음입니다(대각선은 앞이나 뒤로 본다).
          * @param idleSpeed 이보다 느리면 `Idle` 입니다(m/s).
          */
-        static LocomotionDirection classify( const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = 1.2f );
+        static LocomotionDirection classify( const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = kDefaultSideBias );
         /**
          * @brief `classify` 에 히스테리시스를 적용합니다. 지금이 옆걸음이면 앞뒤로 돌아가는 데 옆 성분이 앞뒤 성분의 1 / @p sideBias 배 아래로 내려가야 하고,
          *        지금이 앞뒤면 @p sideBias 배를 넘어야 옆걸음입니다. 대각선 근처에서 둘을 오가지 않습니다.
          */
-        static LocomotionDirection classifyFrom( LocomotionDirection current, const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = 1.3f );
+        static LocomotionDirection classifyFrom( LocomotionDirection current, const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = kStickySideBias );
     };
 
     /**

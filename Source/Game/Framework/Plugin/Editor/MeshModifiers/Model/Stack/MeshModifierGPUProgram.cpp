@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
@@ -131,7 +132,7 @@ namespace sw::editor
     bool MeshModifierGPUProgram::canMake( const MeshModifierStack& stack, int32* pOutBlockingIndex )
     {
         if ( pOutBlockingIndex != nullptr )
-            *pOutBlockingIndex = -1;
+            *pOutBlockingIndex = constant::invalid_index::kInt32;
         return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex, 0 );
     }
 

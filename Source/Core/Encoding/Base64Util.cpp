@@ -11,6 +11,8 @@ namespace sw
     {
         struct Base64UtilInternal
         {
+            static constexpr uint32 kSixBitMask = 0x3Fu; ///< Base64 글자 하나가 싣는 6 비트
+
             static constexpr utf8  kStandardAlphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
             static constexpr utf8  kURLAlphabet[]      = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
             static constexpr int32 kInvalidDigit       = constant::invalid_index::kInt32;
@@ -35,11 +37,11 @@ namespace sw
                     while ( bufferedBitCount >= 6 )
                     {
                         bufferedBitCount -= 6;
-                        text.push_back( pAlphabet[( buffer >> bufferedBitCount ) & 0x3Fu] );
+                        text.push_back( pAlphabet[( buffer >> bufferedBitCount ) & kSixBitMask] );
                     }
                 }
                 if ( bufferedBitCount > 0 )
-                    text.push_back( pAlphabet[( buffer << ( 6 - bufferedBitCount ) ) & 0x3Fu] );
+                    text.push_back( pAlphabet[( buffer << ( 6 - bufferedBitCount ) ) & kSixBitMask] );
                 while ( bPad && text.size() % 4 != 0 )
                 {
                     text.push_back( '=' );

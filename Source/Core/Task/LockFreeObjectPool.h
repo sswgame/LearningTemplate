@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    inline constexpr uint32 kLockFreeObjectPoolDefaultCapacity = 512;
     // ------------------------------------------------------------------------------
     // 1) LockFreeObjectPool — allocate(placement new) / free(~T 뒤 스택에 반납)
     //    바닥나면 allocate 는 nullptr
@@ -35,7 +36,7 @@ namespace sw
      * @tparam T 풀링할 객체 타입
      * @tparam Capacity 풀에 미리 잡아 둘 최대 객체 수
      */
-    template <typename T, uint32 Capacity = 512>
+    template <typename T, uint32 Capacity = kLockFreeObjectPoolDefaultCapacity>
     class LockFreeObjectPool
     {
         static_assert( 0 < Capacity && Capacity < 0xFFFFFFFFu, "LockFreeObjectPool Capacity must fit a slot index below the empty marker" );

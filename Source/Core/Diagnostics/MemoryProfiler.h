@@ -3,6 +3,7 @@
  * @brief 할당 추적 · 콜 스택 프로파일, CRT/LSan 누수 검사, (선택) 전역 new 훅입니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
@@ -80,8 +81,6 @@ namespace sw
     /** @brief 슬롯 번호를 슬롯 수 안으로 접는 마스크입니다. */
     inline constexpr uint32 kMemoryProfilerShardMask = kMemoryProfilerShardCount - 1;
     static_assert( ( kMemoryProfilerShardCount & kMemoryProfilerShardMask ) == 0, "kMemoryProfilerShardCount must be a power of two" );
-    /** @brief 캐시 라인 크기(바이트)입니다. 다른 스레드가 쓰는 값끼리 한 줄을 나눠 쓰지 않게(false sharing) 이 경계에서 시작한다. */
-    inline constexpr size_t kMemoryProfilerCacheLineSize = 64;
 
     /**
      * @class ShardArray
@@ -100,7 +99,7 @@ namespace sw
 
     private:
         /** @brief 슬롯 하나입니다. */
-        struct alignas( kMemoryProfilerCacheLineSize ) Slot
+        struct alignas( constant::memory::kCacheLineBytes ) Slot
         {
             TBlock _block{};
         };
@@ -118,7 +117,7 @@ namespace sw
      * @brief 태그마다 하나뿐인 값(최고치 · 예산)입니다. 할당 경로는 건드리지 않고, 합을 읽는 쪽이 고칩니다.
      * @details 태그마다 캐시 라인 경계에서 시작해, 합을 읽는 스레드(프레임 예산 확인 · 패널)끼리 이웃 태그 줄을 나눠 쓰지 않습니다.
      */
-    struct alignas( kMemoryProfilerCacheLineSize ) MemoryTagSummary
+    struct alignas( constant::memory::kCacheLineBytes ) MemoryTagSummary
     {
         atomic<uint64> _peakAllocatedBytes{ 0 };
         atomic<uint64> _peakAllocationCount{ 0 };

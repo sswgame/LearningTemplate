@@ -3,11 +3,12 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
@@ -67,12 +68,12 @@ namespace sw
     int32 MonsterNatureDef::computePercent( MonsterStat stat ) const
     {
         if ( stat == MonsterStat::HP || _raised == _lowered )
-            return 100;
+            return constant::ratio::kPercent<int32>;
         if ( stat == _raised )
             return _raisedPercent;
         if ( stat == _lowered )
             return _loweredPercent;
-        return 100;
+        return constant::ratio::kPercent<int32>;
     }
 
     MonsterMoveDef MonsterBattleRules::makeStruggleMove() const

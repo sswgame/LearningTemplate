@@ -27,6 +27,9 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kFirstPrintableCodepoint = 32;
+        constexpr int32  kKeyDownStateBit         = 0x8000; ///< `GetKeyState` 의 눌림 비트
+
         /**
          * @brief 커서 모양의 Win32 표준 커서 자원 번호(`IDC_*`)입니다.
          * @details `IDC_*` 는 `MAKEINTRESOURCE` 포인터라 constexpr 표에 못 담아 WinUser.h 의 번호를 적고 쓰는 곳에서 `MAKEINTRESOURCEW` 로 바꾼다.
@@ -104,7 +107,7 @@ namespace sw
             else if ( bIsLowSurrogate )
                 codepoint = 0xFFFD;
 
-            const bool bIsText = bIsHighSurrogate == false && ( codepoint >= 32 || codepoint == '\t' || codepoint == '\n' || codepoint == '\r' );
+            const bool bIsText = bIsHighSurrogate == false && ( codepoint >= kFirstPrintableCodepoint || codepoint == '\t' || codepoint == '\n' || codepoint == '\r' );
             if ( bIsText )
                 StringUtil::appendUTF8( text, codepoint );
             return text;
@@ -289,7 +292,7 @@ namespace sw
                     int32 mouseY = 0;
                     readMouseEventPosition( event._lParam, mouseX, mouseY );
 
-                    const bool bNoMouseButtonHeld = ( GetKeyState( VK_LBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_RBUTTON ) & 0x8000 ) == 0 && ( GetKeyState( VK_MBUTTON ) & 0x8000 ) == 0;
+                    const bool bNoMouseButtonHeld = ( GetKeyState( VK_LBUTTON ) & kKeyDownStateBit ) == 0 && ( GetKeyState( VK_RBUTTON ) & kKeyDownStateBit ) == 0 && ( GetKeyState( VK_MBUTTON ) & kKeyDownStateBit ) == 0;
                     if ( bNoMouseButtonHeld )
                         ReleaseCapture();
 
@@ -333,13 +336,13 @@ namespace sw
             }
             case WM_MOUSEWHEEL:
             {
-                const float32 delta = static_cast<float32>( GET_WHEEL_DELTA_WPARAM( event._wParam ) ) / 120.0f;
+                const float32 delta = static_cast<float32>( GET_WHEEL_DELTA_WPARAM( event._wParam ) ) / static_cast<float32>( WHEEL_DELTA );
                 postRawEvent( RawInputEvent::makeMouseWheel( delta ) );
                 break;
             }
             case WM_MOUSEHWHEEL:
             {
-                const float32 delta = static_cast<float32>( GET_WHEEL_DELTA_WPARAM( event._wParam ) ) / 120.0f;
+                const float32 delta = static_cast<float32>( GET_WHEEL_DELTA_WPARAM( event._wParam ) ) / static_cast<float32>( WHEEL_DELTA );
                 postRawEvent( RawInputEvent::makeMouseHorizontalWheel( delta ) );
                 break;
             }
@@ -409,7 +412,7 @@ namespace sw
             const InputKeyTable::VkKeyPair* pTable = InputKeyTable::getWin32PollKeyTable( count );
             for ( uint32 eventIndex = 0; eventIndex < count; ++eventIndex )
             {
-                _pKeyboard->setKeyDown( pTable[eventIndex]._key, ( GetAsyncKeyState( pTable[eventIndex]._vk ) & 0x8000 ) != 0 );
+                _pKeyboard->setKeyDown( pTable[eventIndex]._key, ( GetAsyncKeyState( pTable[eventIndex]._vk ) & kKeyDownStateBit ) != 0 );
             }
         }
 
@@ -430,7 +433,7 @@ namespace sw
             };
             for ( const PolledButton& polled : kArrPolledButton )
             {
-                const bool bDown = isMouseButtonConsumed( polled._button ) == false && ( GetAsyncKeyState( polled._virtualKey ) & 0x8000 ) != 0;
+                const bool bDown = isMouseButtonConsumed( polled._button ) == false && ( GetAsyncKeyState( polled._virtualKey ) & kKeyDownStateBit ) != 0;
                 _pMouse->setButtonDown( polled._button, bDown );
             }
 

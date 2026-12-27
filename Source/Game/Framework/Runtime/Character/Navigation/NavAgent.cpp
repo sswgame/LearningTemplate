@@ -10,6 +10,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kNavStuckSpeedRatio = 0.1f; ///< 낼 수 있는 속도의 이 비율보다 덜 움직이면 막힌 것으로 센다
+    } // namespace
+
     // ------------------------------------------------------------------------------
     // Steering
     // ------------------------------------------------------------------------------
@@ -233,7 +238,7 @@ namespace sw
         }
         // 끼임 — 바라는 만큼의 1/10 도 못 움직이는 틱이 쌓이면.
         const float32 moved = float3::getHorizontalDistance( before, _position );
-        _stuckTimer         = moved < _settings._maxSpeed * deltaTime * 0.1f ? _stuckTimer + deltaTime : 0.0f;
+        _stuckTimer         = moved < _settings._maxSpeed * deltaTime * kNavStuckSpeedRatio ? _stuckTimer + deltaTime : 0.0f;
         if ( _stuckTimer >= _settings._stuck.toSecondsFloat32() ) // 누적기(`_stuckTimer`)와 같은 float 로 견준다
         {
             _state    = NavAgentState::Stuck;

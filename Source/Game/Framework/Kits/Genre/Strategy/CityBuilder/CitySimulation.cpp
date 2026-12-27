@@ -21,6 +21,10 @@ namespace sw
     {
         struct CitySimulationInternal
         {
+            static constexpr float32 kMaxFrameCatchUp     = 5.0f; ///< 빨리 감기에서도 한 프레임에 따라잡는 모의 시간의 끝(초)
+            static constexpr int32   kDistanceScoreWeight = 100;
+            static constexpr int32   kRowScoreWeight      = 10;
+
             static constexpr uint32 kMinTileStateBytes     = 13; ///< 칸 하나의 최소 바이트 — 건물(4) + 도로 번호(4) + 매력(2) + 지형(1) + 도로(1) + 구역(1)
             static constexpr uint32 kMinBuildingStateBytes = 40; ///< 건물 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
             static constexpr uint32 kMinWalkerStateBytes   = 56; ///< 일꾼 하나의 상태가 최소한 차지하는 바이트 수(개수 상한 계산용)
@@ -81,7 +85,7 @@ namespace sw
                 if ( building._pDef == nullptr )
                     return false;
                 const CityBuildingDef& def         = *building._pDef;
-                const bool             bPlaceValid = topology.isRectInside( building._origin, int2{ def._size, def._size } ) && ( building.hasRoadAccess() ? topology.isInside( building._accessTile ) : building._accessTile == int2{ -1, -1 } );
+                const bool             bPlaceValid = topology.isRectInside( building._origin, int2{ def._size, def._size } ) && ( building.hasRoadAccess() ? topology.isInside( building._accessTile ) : building._accessTile == int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 } );
                 const bool             bTimeValid  = 0.0f <= building._productionProgress && 0.0f <= building._evolveTimer && 0.0f <= building._devolveTimer; // 간격 시계(Countdown)는 늦음을 음수로 싣는다
                 const bool             bJobValid   = 0.0f <= building._efficiency && building._efficiency <= 1.0f && 0 <= building._assignedWorkers && building._assignedWorkers <= def._workers && 0 <= building._activeWalkerCount;
                 const int32            levelCount  = static_cast<int32>( catalog.getHouseLevels().size() );
@@ -97,7 +101,7 @@ namespace sw
                 {
                     const bool bIndexValid = constant::invalid_index::kInt32 <= tile._buildingIndex && tile._buildingIndex < buildingCount && ( tile._buildingIndex < 0 || listBuilding[static_cast<size_t>( tile._buildingIndex )]._bAlive != SW_FALSE );
                     // 도로 위에는 건물을 짓지 못한다(`placeBuilding`).
-                    const bool bComponentValid = -1 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( listTile.size() ); // 조각 수만큼 공급망 표를 잡는다
+                    const bool bComponentValid = constant::invalid_index::kInt32 <= tile._roadComponent && tile._roadComponent < static_cast<int32>( listTile.size() ); // 조각 수만큼 공급망 표를 잡는다
                     const bool bRoadValid      = tile._bRoad <= SW_TRUE && bComponentValid && ( tile._bRoad == SW_FALSE || tile._buildingIndex < 0 );
                     if ( bIndexValid == false || bRoadValid == false )
                         return false;
@@ -131,7 +135,7 @@ namespace sw
                     return true;
                 const bool bHomeAlive       = walker._homeBuilding >= 0 && listBuilding[static_cast<size_t>( walker._homeBuilding )]._bAlive != SW_FALSE;
                 const bool bTargetAlive     = walker._targetBuilding < 0 || listBuilding[static_cast<size_t>( walker._targetBuilding )]._bAlive != SW_FALSE;
-                const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ -1, -1 } || topology.isInside( walker._previousTile ) );
+                const bool bTilesValid      = topology.isInside( walker._tile ) && topology.isInside( walker._nextTile ) && ( walker._previousTile == int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 } || topology.isInside( walker._previousTile ) );
                 const bool bLinksValid      = bHomeAlive && bTargetAlive && bTilesValid;
                 const bool bProgressInvalid = walker._progress < 0.0f || 1.0f <= walker._progress;
                 if ( bLinksValid == false || bProgressInvalid )
@@ -166,7 +170,7 @@ namespace sw
         , _bDesirabilityDirty{ SW_TRUE }
     {
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
-        _stepTimer = FixedStepTimer( _settings._fixedStep, 5.0f );
+        _stepTimer = FixedStepTimer( _settings._fixedStep, CitySimulationInternal::kMaxFrameCatchUp );
         _random.setSeed( _settings._randomSeed );
         _disasterRandom.setSeed( _settings._randomSeed + 1u );
     }
@@ -588,7 +592,7 @@ namespace sw
     void CitySimulation::refreshAccess( CityBuilding& building ) const
     {
         // 둘레 한 셀 안의 도로를 찾는다(대각선은 제외). 집은 파라오처럼 두 셀 안이면 된다.
-        building._accessTile  = int2{ -1, -1 };
+        building._accessTile  = int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
         const int32 size      = building._pDef->_size;
         const int32 reach     = building.isHouse() ? 2 : 1;
         int32       bestScore = 1 << 30;
@@ -603,7 +607,7 @@ namespace sw
                 const bool bNotEntrance = building.isHouse() == false && bInsideX == false && bInsideY == false;
                 if ( bNotEntrance )
                     continue; // 대각선 모서리는 입구가 아니다
-                const int32 score = CitySimulationInternal::computeChebyshevDistance( int2{ x, y }, building._origin, size ) * 100 + y * 10 + x;
+                const int32 score = CitySimulationInternal::computeChebyshevDistance( int2{ x, y }, building._origin, size ) * CitySimulationInternal::kDistanceScoreWeight + y * CitySimulationInternal::kRowScoreWeight + x;
                 if ( score < bestScore )
                 {
                     bestScore            = score;

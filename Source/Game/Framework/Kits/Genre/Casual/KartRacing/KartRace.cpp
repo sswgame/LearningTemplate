@@ -27,6 +27,9 @@ namespace sw
     {
         struct KartRaceInternal
         {
+            static constexpr float32 kLaneOffsetRatio   = 0.25f;
+            static constexpr int32   kAxisQuantizeLimit = 127; ///< 입력 축을 int8 범위로 적는다
+
             static constexpr float32 kAheadPriority = 100.0f; ///< 빨간 껍질은 바로 앞 순위의 차를 먼저 잡는다
 
             /** @brief 차 한 대입니다. 경기 걸음 @p raceStep 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
@@ -271,7 +274,7 @@ namespace sw
         if ( bCannotStartRace )
             return;
         // 격자: 결승선 뒤로 두 줄씩, 왼쪽과 오른쪽을 번갈아 세운다.
-        const float32 laneOffset = _pTrack->getWidth() * 0.25f;
+        const float32 laneOffset = _pTrack->getWidth() * KartRaceInternal::kLaneOffsetRatio;
         for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
         {
             KartRacer&           kart     = _listRacer[racerIndex];
@@ -1191,7 +1194,7 @@ namespace sw
             for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
             {
                 // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.validate( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
+                io.validate( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && constant::invalid_index::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && constant::invalid_index::kInt32 <= projectile._target.toIndex() &&
                              projectile._target.toIndex() < racerCount );
             }
         }
@@ -1285,7 +1288,7 @@ namespace sw
 
     bool KartGhost::writeFrame( BitWriter& writer, const KartGhostFrame& frame )
     {
-        const bool bAxesWritten = writer.writeInt( frame._throttle, -127, 127 ) && writer.writeInt( frame._steer, -127, 127 );
+        const bool bAxesWritten = writer.writeInt( frame._throttle, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit ) && writer.writeInt( frame._steer, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( bAxesWritten == false )
             return false;
         writer.writeBits( frame._buttons, KartGhostInternal::kButtonBits );
@@ -1296,8 +1299,8 @@ namespace sw
     {
         int32 throttle{ 0 };
         int32 steer{ 0 };
-        throttle = reader.readInt( -127, 127 );
-        steer    = reader.readInt( -127, 127 );
+        throttle = reader.readInt( -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
+        steer    = reader.readInt( -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( reader.hasFailed() )
             return false;
         const uint8 buttons = static_cast<uint8>( reader.readBits( KartGhostInternal::kButtonBits ) );

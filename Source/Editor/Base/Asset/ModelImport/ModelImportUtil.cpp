@@ -164,7 +164,7 @@ namespace sw::editor
         return quaternion{ value._x, -value._y, -value._z, value._w };
     }
 
-    float4x4 ModelImportUtil::convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[16] )
+    float4x4 ModelImportUtil::convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[kMatrixFloatCount] )
     {
         float4x4 matrix{ arrColumnMajor };
         matrix._12 = -matrix._12;

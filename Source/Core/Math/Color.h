@@ -22,6 +22,12 @@ namespace sw
      */
     struct SW_API Color final
     {
+        static constexpr uint8   kOpaqueByte     = 255;     ///< 바이트 채널의 최댓값(불투명 알파)
+        static constexpr uint32  kHexTextSize    = 10;      ///< `#RRGGBBAA` 와 끝 NUL
+        static constexpr float32 kLuminanceRed   = 0.2126f; ///< 지각 밝기 가중치(Rec. 709)
+        static constexpr float32 kLuminanceGreen = 0.7152f;
+        static constexpr float32 kLuminanceBlue  = 0.0722f;
+
         float32 _r{ 1.0f };
         float32 _g{ 1.0f };
         float32 _b{ 1.0f };
@@ -44,7 +50,7 @@ namespace sw
         /** @brief `0xAARRGGBB` 에서 만듭니다(D3D 의 `D3DCOLOR` · `DXGI_FORMAT_B8G8R8A8_UNORM` 의 정수 값). */
         [[nodiscard]] static Color fromArgb( uint32 packed ) noexcept;
         /** @brief 0~255 바이트 채널에서 만듭니다. */
-        [[nodiscard]] static constexpr Color fromBytes( const uint8 r, const uint8 g, const uint8 b, const uint8 a = 255 ) noexcept
+        [[nodiscard]] static constexpr Color fromBytes( const uint8 r, const uint8 g, const uint8 b, const uint8 a = kOpaqueByte ) noexcept
         {
             return Color{ static_cast<float32>( r ) * kByteToUnit, static_cast<float32>( g ) * kByteToUnit, static_cast<float32>( b ) * kByteToUnit, static_cast<float32>( a ) * kByteToUnit };
         }
@@ -72,7 +78,7 @@ namespace sw
         /** @brief `float4`(x=R, y=G, z=B, w=A)로 바꿉니다. */
         [[nodiscard]] constexpr float4 toFloat4() const noexcept { return float4{ _r, _g, _b, _a }; }
         /** @brief `#RRGGBBAA` 글자를 @p outText 에 씁니다(끝의 NUL 까지 10 칸, `fromHex` 로 되돌릴 수 있다). */
-        void toHex( utf8 ( &outText )[10] ) const noexcept;
+        void toHex( utf8 ( &outText )[kHexTextSize] ) const noexcept;
         /** @brief HSV (색상 0~1, 채도, 명도)입니다. 무채색(채도 0)이면 색상은 0 입니다. `fromHueSaturationValue` 의 역이고 알파는 담지 않습니다(유니티 `Color.RGBToHSV`). */
         [[nodiscard]] float3 toHueSaturationValue() const noexcept;
 
@@ -113,7 +119,7 @@ namespace sw
         /** @brief 지각 밝기(Rec.709 가중치, RGB 가 같은 색 공간일 때)입니다. */
         [[nodiscard]] constexpr float32 getLuminance() const noexcept { return getLuminance( float3{ _r, _g, _b } ); }
         /** @brief RGB 를 담은 벡터(텍스처 표본 · 렌더 타깃 값)의 지각 밝기입니다. 가중치는 이 한 곳에만 둔다. */
-        [[nodiscard]] static constexpr float32 getLuminance( const float3& rgb ) noexcept { return rgb._x * 0.2126f + rgb._y * 0.7152f + rgb._z * 0.0722f; }
+        [[nodiscard]] static constexpr float32 getLuminance( const float3& rgb ) noexcept { return rgb._x * kLuminanceRed + rgb._y * kLuminanceGreen + rgb._z * kLuminanceBlue; }
 
         /** @brief 네 채널의 차이가 모두 @p tolerance 보다 작으면 true 입니다(언리얼 `FLinearColor::Equals`). `==` 는 정확히 같아야 한다. */
         [[nodiscard]] bool isNearlyEqual( const Color& other, float32 tolerance ) const noexcept;

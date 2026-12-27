@@ -9,6 +9,7 @@
  * 4. 이동: 힙 버퍼를 가지고 있으면 복사 없이 포인터만 넘깁니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -20,7 +21,7 @@
 
 namespace sw
 {
-    template <uint32 Capacity = 256>
+    template <uint32 Capacity = constant::buffer::kMax256>
     /**
      * @class StringBuilder
      * @brief 처음에는 고정 용량 스택 버퍼로 할당 없이 동작하고, 필요하면 힙 버퍼로 자동으로 늘어나는 문자열 빌더입니다.
@@ -28,6 +29,8 @@ namespace sw
     class StringBuilder
     {
     public:
+        static constexpr size_t kMinHeapCapacity = 32; ///< 힙으로 넘어갈 때의 최소 용량
+
         /**
          * @brief 스택 버퍼(_arrStaticBuffer)를 처음 버퍼로 두고 널 문자로 끝냅니다.
          * @note `_arrStaticBuffer` 는 일부러 값 초기화하지 않습니다. 아래에서 `[0] = '\0'` 으로 널 종료를 세우고, 이후 모든
@@ -266,7 +269,7 @@ namespace sw
             if ( requiredCapacity > kMaxCapacity )
                 SW_LOW_LEVEL_FATAL( "StringBuilder: %zu bytes exceed the uint32 length limit", requiredCapacity );
 
-            size_t newCapacity = MathUtil::max( static_cast<size_t>( _capacity ) * 2, size_t{ 32 } );
+            size_t newCapacity = MathUtil::max( static_cast<size_t>( _capacity ) * 2, kMinHeapCapacity );
             while ( newCapacity < requiredCapacity )
             {
                 newCapacity *= 2;

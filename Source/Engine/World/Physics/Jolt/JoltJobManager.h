@@ -15,6 +15,7 @@
  *          그 실행이 끝나기를 기다린다(슬롯별 들어감 · 나옴 수, 나옴은 release).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -51,7 +52,7 @@ namespace sw
 
     private:
         /** @brief 태스크를 실행하는 스레드 하나(스크래치 슬롯)의 잡 실행 수입니다. 나옴 수는 release 로 올려 기다리는 쪽이 그 실행과 선후를 맺는다. */
-        struct alignas( 64 ) ExecutorSlot
+        struct alignas( constant::memory::kCacheLineBytes ) ExecutorSlot
         {
             atomic<uint64> _enterCount; ///< 기본 생성이 0 이다
             atomic<uint64> _exitCount;

@@ -50,6 +50,9 @@ namespace sw
     {
         struct FoliageComponentInternal
         {
+            static constexpr float32 kMinMeshRadius = 0.01f;
+            static constexpr float32 kMinCellSize   = 4.0f;
+
             /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
             struct ViewMaterialNames
             {
@@ -67,7 +70,7 @@ namespace sw
             /** @brief 메시 원점(인스턴스 위치)에서 정점까지의 가장 먼 거리입니다. 바운드 중심이 인스턴스 위치라 그만큼 덮어야 합니다. 0 이면 셀 바운드가 무너지므로 1 cm 아래로 내리지 않는다. */
             static float32 computeOriginRadius( const Mesh& mesh )
             {
-                return MathUtil::max( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.getOriginRadius(), 0.01f );
+                return MathUtil::max( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.getOriginRadius(), kMinMeshRadius );
             }
 
             /** @brief 항목 @p world 의 식물 키입니다. 흔들림이 다 차는 높이에 위 축 길이(크기 배율)를 곱한다. */
@@ -829,7 +832,7 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );
+        const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
         if ( cells.has_value() == false )
         {
             SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), cells.error() );

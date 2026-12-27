@@ -14,6 +14,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMinDashOffsetSquared = 1.0e-12f;
+    } // namespace
+
     void ArenaMeleeStrikeAbility::activateAbility( const AbilityEventData* /*pTriggerEvent*/ )
     {
         if ( commitOrCancelAbility() == false )
@@ -49,7 +54,7 @@ namespace sw
                     HitInfo      hit;
                     const float3 offset = pTo->getWorldPosition() - pFrom->getWorldPosition();
                     hit._point          = pTo->getWorldPosition();
-                    hit._direction      = offset.getLengthSquared() > 1.0e-12f ? offset.normalized() : float3{};
+                    hit._direction      = offset.getLengthSquared() > kMinDashOffsetSquared ? offset.normalized() : float3{};
                     hit._damage         = *damage;
                     damageEffect.setHit( hit );
                 }

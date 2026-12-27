@@ -19,6 +19,8 @@ namespace sw
     {
         struct MetricRegistryInternal
         {
+            static constexpr float64 kArrDefaultLatencyBucket[] = { 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0 }; ///< 지연 히스토그램의 기본 구간(초, Prometheus 기본값)
+
             static void addFloat( atomic<uint64>& inoutBits, float64 delta )
             {
                 uint64 expected = inoutBits.load( std::memory_order_relaxed );
@@ -379,6 +381,6 @@ namespace sw
 
     vector<float64> MetricRegistry::makeLatencyBounds()
     {
-        return vector<float64>{ 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0 };
+        return vector<float64>( std::begin( MetricRegistryInternal::kArrDefaultLatencyBucket ), std::end( MetricRegistryInternal::kArrDefaultLatencyBucket ) );
     }
 } // namespace sw

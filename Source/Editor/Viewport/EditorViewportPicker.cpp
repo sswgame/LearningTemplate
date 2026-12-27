@@ -22,6 +22,8 @@ namespace sw::editor
     {
         struct EditorViewportPickerInternal
         {
+            static constexpr float32 kMarqueeFillAlpha = 0.15f;
+
             static constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
             static constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
         };
@@ -71,7 +73,7 @@ namespace sw::editor
             if ( pointer.isDragging( EditorMouseButton::Left ) )
             {
                 const Color accent = SW_THEME_COLOR( "Base", "Accent" ); // 선택을 나타내는 상자라 강조색이다(앱 화면 규칙 — 강조색은 선택에)
-                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, 0.15f } ) );
+                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, EditorViewportPickerInternal::kMarqueeFillAlpha } ) );
                 pDrawList->AddRect( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( accent ) );
             }
             return;

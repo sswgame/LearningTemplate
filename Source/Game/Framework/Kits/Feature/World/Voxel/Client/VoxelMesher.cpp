@@ -46,6 +46,8 @@ namespace sw
 
         struct VoxelMesherInternal
         {
+            static constexpr float32 kOpaqueAlpha = 0.999f;
+
             static constexpr VoxelFaceFrame kArrFaceFrame[kVoxelFaceCount] = {
                 {{ 1, 0, 0 }, 0, 1, 2}, // +X : Y × Z = X
                 {{ 0, 0, 0 }, 0, 2, 1}, // -X : Z × Y = -X
@@ -310,7 +312,7 @@ namespace sw
                             }
                             const VoxelBlockIndex    blockIndex = static_cast<VoxelBlockIndex>( cell & kByteMask );
                             const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
-                            vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
+                            vector<MeshBuildVertex>& outList    = block._color._a < kOpaqueAlpha ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
                             const int32              lightLevel = static_cast<int32>( ( cell >> kLightShift ) & kLightMask );
                             appendQuad( catalog, block, table._arrLinearColor[blockIndex], face, base, width, height, ( cell >> 8 ) & kByteMask, lightLevel, outList );

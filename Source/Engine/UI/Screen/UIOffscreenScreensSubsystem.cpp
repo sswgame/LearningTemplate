@@ -25,6 +25,10 @@ namespace sw
     {
         struct UIOffscreenScreensSubsystemInternal
         {
+            static constexpr float32 kClearColorRed   = 0.06f; ///< 오프스크린 화면의 바탕색
+            static constexpr float32 kClearColorGreen = 0.07f;
+            static constexpr float32 kClearColorBlue  = 0.09f;
+
             /** @brief 핸들 @p handle 의 화면 항목입니다(없으면 nullptr). 상수 목록이면 상수 포인터다. */
             template <typename TList>
             static auto findEntry( TList& list, UIScreenHandle handle )
@@ -217,7 +221,7 @@ namespace sw
             CanvasTargetDrawList& target = inoutListTarget.emplace_back();
             target._targetPath           = offscreen._targetPath;
             target._pList                = offscreen._output.getSharedCanvas(); // 칠할 때 대상 크기를 이 뷰포트로 정했다(`beginPaint`)
-            target._clearColor           = float4{ 0.06f, 0.07f, 0.09f, 1.0f };
+            target._clearColor           = float4{ UIOffscreenScreensSubsystemInternal::kClearColorRed, UIOffscreenScreensSubsystemInternal::kClearColorGreen, UIOffscreenScreensSubsystemInternal::kClearColorBlue, 1.0f };
             target._contentRevision      = offscreen._output.getRevision();
         }
     }

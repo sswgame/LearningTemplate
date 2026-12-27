@@ -16,12 +16,14 @@
 
 namespace sw
 {
+    inline constexpr uint32 kPagedArrayDefaultElementPerChunk = 256;
+    inline constexpr uint32 kPagedArrayDefaultMaxChunk        = 4096;
     /**
      * @brief 고정 크기 청크 표 정책입니다. 원소는 번호로 바로 쓰고(`getOrCreate`), 읽기는 락이 없습니다.
      * @tparam kElementPerChunkValue 청크 하나의 원소 수. 2의 거듭제곱이면 번호 계산이 시프트와 마스크가 됩니다.
      * @tparam kMaxChunkValue        청크 표의 칸 수. 둘을 곱한 값이 다룰 수 있는 번호 범위입니다.
      */
-    template <uint32 kElementPerChunkValue = 256, uint32 kMaxChunkValue = 4096>
+    template <uint32 kElementPerChunkValue = kPagedArrayDefaultElementPerChunk, uint32 kMaxChunkValue = kPagedArrayDefaultMaxChunk>
     struct PagedArrayIndexed
     {
         static constexpr uint32 kElementPerChunk = kElementPerChunkValue;

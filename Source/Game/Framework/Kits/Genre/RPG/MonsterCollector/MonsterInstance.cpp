@@ -134,7 +134,7 @@ namespace sw
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
             const MonsterStat stat          = static_cast<MonsterStat>( index );
-            const int32       naturePercent = pNature != nullptr ? pNature->computePercent( stat ) : 100;
+            const int32       naturePercent = pNature != nullptr ? pNature->computePercent( stat ) : constant::ratio::kPercent<int32>;
             inoutMonster._arrStat[index]    = computeStat( stat, pSpecies->_arrBaseStat[index], inoutMonster._arrIv[index], inoutMonster._arrEv[index],
                                                            inoutMonster._level, naturePercent );
         }

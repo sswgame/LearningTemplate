@@ -21,7 +21,6 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/FitSolver.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 

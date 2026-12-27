@@ -14,6 +14,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kSplashInitialProgress = 0.05f;
+    } // namespace
+
     SubsystemInitResult SplashSubsystem::initializeSubsystem()
     {
         // 이미지는 에디터 도메인 에셋이고 에디터 팩은 만들지 않는다 — 팩만 읽는 실행(배포 · `-cooked-content`)은 띄우지 않는다. 무인 실행도 보는 사람이 없어 띄우지 않는다.
@@ -21,7 +26,7 @@ namespace sw
         const bool bUnattended    = engine::getSubsystem<CommandLine>().isAutomatedRun();
         if ( bCookedContent == false && bUnattended == false )
             _pSplash = SplashWindow::open( AssetID{ engine::getSubsystem<EngineConfig>()._splashImage.get() }, "SW Engine", "Initializing Engine Subsystems..." ); // 스플래시 없이 기동하는 것도 정상 경로다(`SplashWindow::open` 설명)
-        _pSplash->setProgress( 0.05f );
+        _pSplash->setProgress( kSplashInitialProgress );
         return SubsystemInitResult::Succeeded;
     }
 

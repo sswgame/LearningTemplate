@@ -68,6 +68,11 @@ namespace sw::editor
 
     namespace
     {
+        constexpr float32 kAssetButtonCount   = 3.0f; ///< 입력란 옆 단추 수
+        constexpr float32 kAssetPickerColumns = 43.0f;
+        constexpr float32 kAssetPickerLines   = 14.0f;
+        constexpr float32 kFineDragSpeed      = 0.01f; ///< 0 ~ 1 범위 값의 드래그 속도
+
         /** @brief 속성 값 칸의 숨은 id 입니다. 이름표는 행 앞 열(`drawPropertyRowLabel`)에 있다. */
         constexpr EditorWidgetID kValueWidgetID = SW_WIDGET_ID( "##value" );
 
@@ -120,7 +125,7 @@ namespace sw::editor
                 showTooltipIfHovered( row );
             }
             /** @brief 색 편집 플래그입니다. `ColorHDR` 이면 1 을 넘는 값을 받습니다. */
-            ImGuiColorEditFlags getColorFlags( const PropertyValueRow& row )
+            ImGuiColorEditFlags getColorFlags( const PropertyValueRow& row ) const
             {
                 return ImGuiColorEditFlags_Float | ( row._bColorHDR != SW_FALSE ? ImGuiColorEditFlags_HDR : ImGuiColorEditFlags_None );
             }
@@ -165,7 +170,7 @@ namespace sw::editor
                 {
                     const ScopedEditorID idScope( _pLabel );
                     const float32        itemWidth      = ImGui::CalcItemWidth();
-                    const float32        buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * 3.0f;
+                    const float32        buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * kAssetButtonCount;
                     constexpr float32    kMinFieldWidth = 10.0f; ///< 단추 셋을 빼고도 입력란에 남아야 하는 최소 폭
                     ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
                     // 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 둔다(빈 칸 · 모르는 종류는 흐린 파일 아이콘) — 경로를 읽지 않아도 무슨 에셋인지 보인다(언리얼 에셋 칸의 썸네일 자리).
@@ -201,10 +206,10 @@ namespace sw::editor
                         AssetPickerState& picker = _assetPicker;
                         if ( ImGui::IsWindowAppearing() )
                             ImGui::SetKeyboardFocusHere();
-                        EditorChrome::setNextItemWidthColumns( 43.0f );
+                        EditorChrome::setNextItemWidthColumns( kAssetPickerColumns );
                         const bool bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
                         picker.refreshShown();
-                        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( 43.0f ), EditorHeight::lines( 14.0f ) } );
+                        const ScopedEditorChild childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( kAssetPickerColumns ), EditorHeight::lines( kAssetPickerLines ) } );
                         // Enter 는 맞는 첫 에셋을 고른다 — 그 줄이 스크롤 밖이어도 같다.
                         if ( bEnter && picker._listShownIndex.empty() == false )
                         {
@@ -236,7 +241,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
                         if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
-                            (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
+                            (void)EditorCommandSubsystem::executeOnAsset( EditorCommandIDs::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
@@ -366,7 +371,7 @@ namespace sw::editor
                     for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
                     {
                         const ScopedEditorID idScope2( rowIndex );
-                        bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, 0.01f );
+                        bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, kFineDragSpeed );
                     }
                 }
             }
@@ -436,7 +441,7 @@ namespace sw::editor
         bool drawDirectionWidget( EditorWidgetID id, T& value )
         {
             float3 direction = value.toNormal();
-            if ( EditorWidgets::dragFloat3( id, &direction._x, 0.01f ) == false )
+            if ( EditorWidgets::dragFloat3( id, &direction._x, kFineDragSpeed ) == false )
                 return false;
             value = OctahedralNormal::fromNormal( direction );
             return true;
@@ -476,7 +481,7 @@ namespace sw::editor
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( kWidget == PropertyGridValueWidget::Number )
             {
-                return EditorWidgets::dragScalar( id, getNumberDataType<T>(), &value, std::is_integral_v<T> ? 1.0f : 0.01f, nullptr, nullptr, getNumberFormat<T>() );
+                return EditorWidgets::dragScalar( id, getNumberDataType<T>(), &value, std::is_integral_v<T> ? 1.0f : kFineDragSpeed, nullptr, nullptr, getNumberFormat<T>() );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )
             {
@@ -504,15 +509,15 @@ namespace sw::editor
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector2 )
             {
-                return EditorWidgets::dragFloat2( id, &value._x, 0.1f );
+                return EditorWidgets::dragFloat2( id, &value._x, EditorWidgets::kDefaultDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector3 )
             {
-                return EditorWidgets::dragFloat3( id, &value._x, 0.1f );
+                return EditorWidgets::dragFloat3( id, &value._x, EditorWidgets::kDefaultDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector4 )
             {
-                return EditorWidgets::dragFloat4( id, &value._x, 0.01f );
+                return EditorWidgets::dragFloat4( id, &value._x, kFineDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Matrix )
             {
@@ -583,7 +588,7 @@ namespace sw::editor
             {
                 // 표시 단위(라디안에서 도)의 배율은 실수에만 적용한다. 정수는 단위를 문자열로만 붙인다. 단위 · 서식은 모델이 묶음과 함께 캐시한다.
                 const float64 scale     = kIsInteger ? 1.0 : static_cast<float64>( row._scale );
-                const float32 dragSpeed = kIsInteger ? 1.0f : ( row._dragSpeed > 0.0f ? row._dragSpeed : 0.01f );
+                const float32 dragSpeed = kIsInteger ? 1.0f : ( row._dragSpeed > 0.0f ? row._dragSpeed : kFineDragSpeed );
                 // 위젯은 `UIMin` 과 `UIMax`(없으면 `Min` 과 `Max`) 안에서 움직인다. 적히지 않은 쪽은 nullptr 이므로 ImGui 가 타입의 범위로 제한한다(uint8 은 0..255).
                 const PropertyGridNumericRange& range    = row._range;
                 const T                         minValue = static_cast<T>( range._widgetMin * scale );
@@ -949,7 +954,7 @@ namespace sw::editor
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
-                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, EditorWidth::columns( 14.0f ), row._dragSpeed );
+                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, EditorWidth::columns( EditorWidgets::kVectorLabelColumns ), row._dragSpeed );
                     if ( bChanged )
                         edited = shown * ( 1.0f / row._scale );
                 }
@@ -969,7 +974,7 @@ namespace sw::editor
             void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float4& value ) override
             {
                 float4     edited   = value;
-                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, 0.01f );
+                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, kFineDragSpeed );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );

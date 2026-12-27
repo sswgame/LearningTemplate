@@ -99,6 +99,8 @@ namespace sw
 
     namespace
     {
+        constexpr float32 kMinBladeLengthSquared = 1.0e-12f;
+
         /** @brief 칼날 표본점 수입니다. 두 끝과 가운데 — 칼날이 돌며 지나간 자리를 끝점 둘만으로는 놓친다. */
         constexpr uint32 kMeleeHitboxBladeSampleCount = 3;
     } // namespace
@@ -144,7 +146,7 @@ namespace sw
 
     void MeleeHitboxComponent::beginAttack( int32 damage, Duration duration )
     {
-        if ( ( _bladeEnd - _bladeStart ).getLengthSquared() <= 1.0e-12f )
+        if ( ( _bladeEnd - _bladeStart ).getLengthSquared() <= kMinBladeLengthSquared )
         {
             SW_LOG_ERROR_ID( "MeleeHitbox.MeleeHitboxComponentBladeNoLength", "MeleeHitboxComponent: blade has no length - call setBlade() with two different points before beginAttack()" );
             return;

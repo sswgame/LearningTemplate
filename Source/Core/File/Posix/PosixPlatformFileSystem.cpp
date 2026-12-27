@@ -35,6 +35,10 @@ namespace sw
     {
         struct PosixPlatformFileSystemInternal
         {
+            static constexpr int32 kTicksPerSecond     = 10'000'000; ///< 파일 시각의 틱은 100 ns 다
+            static constexpr int32 kNanosecondsPerTick = 100;
+            static constexpr int32 kPermissionBitsMask = 07777; ///< `chmod` 가 받는 권한 · 특수 비트 전부
+
             /** @brief 1601-01-01(Windows FILETIME 기원)에서 유닉스 기원까지의 100 ns 눈금 수입니다. */
             static constexpr int64 kUnixEpochTicks = 116'444'736'000'000'000;
             /** @brief 복사가 한 번에 읽는 바이트 수입니다. */
@@ -62,7 +66,7 @@ namespace sw
                 return fstatat( dirFd, pName, &info, AT_SYMLINK_NOFOLLOW ) == 0 && S_ISLNK( info.st_mode );
             }
 
-            static int64 toTicks( const timespec& time ) { return static_cast<int64>( time.tv_sec ) * 10'000'000 + time.tv_nsec / 100 + kUnixEpochTicks; }
+            static int64 toTicks( const timespec& time ) { return static_cast<int64>( time.tv_sec ) * kTicksPerSecond + time.tv_nsec / kNanosecondsPerTick + kUnixEpochTicks; }
 
             /** @brief `stat` 결과 @p info 를 @p outStatus 의 종류 · 크기 · 시각 · 읽기 전용에 옮깁니다(링크 칸은 부르는 쪽이 정한다). 상태를 묻는 세 길이 이 한 규칙을 쓴다. */
             static void fillStatus( const struct stat& info, PlatformFileSystem::FileStatus& outStatus )
@@ -77,16 +81,16 @@ namespace sw
             static timespec fromTicks( const int64 ticks )
             {
                 const int64 sinceUnix = ticks - kUnixEpochTicks;
-                int64       seconds   = sinceUnix / 10'000'000;
-                int64       rest      = sinceUnix % 10'000'000;
+                int64       seconds   = sinceUnix / kTicksPerSecond;
+                int64       rest      = sinceUnix % kTicksPerSecond;
                 if ( rest < 0 ) // 1970 이전
                 {
-                    rest += 10'000'000;
+                    rest += kTicksPerSecond;
                     --seconds;
                 }
                 timespec time;
                 time.tv_sec  = static_cast<time_t>( seconds );
-                time.tv_nsec = static_cast<long>( rest * 100 );
+                time.tv_nsec = static_cast<long>( rest * kNanosecondsPerTick );
                 return time;
             }
 
@@ -400,7 +404,7 @@ namespace sw
             return false;
         // 켤 때는 소유자만(파일이 가진 다른 쓰기 비트는 그대로), 끌 때는 셋 모두 끈다.
         const mode_t mode = bWritable ? ( info.st_mode | S_IWUSR ) : ( info.st_mode & ~static_cast<mode_t>( S_IWUSR | S_IWGRP | S_IWOTH ) );
-        return chmod( native.c_str(), mode & 07777 ) == 0;
+        return chmod( native.c_str(), mode & PosixPlatformFileSystemInternal::kPermissionBitsMask ) == 0;
     }
 
     bool PlatformFileSystem::setWriteTicks( string_view path, const int64 ticks )

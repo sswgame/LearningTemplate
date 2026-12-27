@@ -10,6 +10,10 @@ namespace sw
     {
         struct MatrixMathInternal
         {
+            static constexpr float32 kNearVerticalDot = 0.99f;   ///< 보는 방향이 위아래와 거의 나란하다
+            static constexpr float32 kSlerpLinearDot  = 0.9995f; ///< 두 회전이 거의 같으면 선형 보간으로 간다(0 나누기를 피한다)
+            static constexpr float32 kMinFieldOfView  = 0.001f;  ///< 시야각을 (0, π) 안에 둔다
+
             /// 정규화한 축의 길이 제곱은 0(퇴화, normalize 가 0 벡터를 돌려줌)이거나 1 이다. 그 사이를 가르는 문턱.
             static constexpr float32 kDegenerateAxisLengthSquared = 0.5f;
             /// `orthogonalize` 가 1 행에 수직인 보조 축을 고를 때, 1 행의 y 가 이보다 크면 위(+Y) 대신 앞(+Z)을 쓴다(나란한 축의 외적을 피한다).
@@ -46,7 +50,7 @@ namespace sw
                 float3 xAxis = upVec.cross( zAxis ).normalized();
                 if ( xAxis.getLengthSquared() < MathUtil::kEpsilon )
                 {
-                    const float3 altUp = MathUtil::abs( zAxis._y ) > 0.99f ? float3::Forward : float3::Up;
+                    const float3 altUp = MathUtil::abs( zAxis._y ) > kNearVerticalDot ? float3::Forward : float3::Up;
                     xAxis              = altUp.cross( zAxis ).normalized();
                 }
 
@@ -165,7 +169,7 @@ namespace sw
             q2       = -to;
         }
 
-        if ( dotValue > 0.9995f )
+        if ( dotValue > MatrixMathInternal::kSlerpLinearDot )
             return lerp( from, q2, t );
 
         const float32 theta    = MathUtil::acos( MathUtil::clamp( dotValue, -1.0f, 1.0f ) );
@@ -435,7 +439,7 @@ namespace sw
         if ( pArray == nullptr )
             return;
         float32* const pElement = data(); // 행 우선 16 칸 — Math(층 1)는 Memory(층 2)를 보지 않는다(Config/Build/Layers/CoreLayers.toml)
-        for ( uint32 index = 0; index < 16; ++index )
+        for ( uint32 index = 0; index < MatrixMathInternal::kMatrixElementCount; ++index )
         {
             pElement[index] = pArray[index];
         }
@@ -495,7 +499,7 @@ namespace sw
 
     float4x4 float4x4::makePerspectiveFieldOfView( float32 fov, float32 aspectRatio, float32 nearPlane, float32 farPlane ) noexcept
     {
-        const float32 safeFOV    = MathUtil::clamp( fov, 0.001f, MathUtil::kPi - 0.001f );
+        const float32 safeFOV    = MathUtil::clamp( fov, MatrixMathInternal::kMinFieldOfView, MathUtil::kPi - MatrixMathInternal::kMinFieldOfView );
         const float32 safeAspect = aspectRatio > MathUtil::kEpsilon ? aspectRatio : 1.0f;
         const float32 safeSpan   = MatrixMathInternal::getNonZeroSpan( farPlane - nearPlane );
 

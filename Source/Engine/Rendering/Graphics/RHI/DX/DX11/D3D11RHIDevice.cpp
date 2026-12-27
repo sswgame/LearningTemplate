@@ -23,7 +23,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Base/EnginePlatformHeaders.h"
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
-    #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapterUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
     #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -525,7 +525,7 @@ namespace sw
         if ( deviceDesc._bSoftwareAdapter == false )
         {
             if ( SUCCEEDED( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ) ) )
-                adapter = findDXGIPreferredAdapter( factory.Get(), deviceDesc._bPreferMinimumPower );
+                adapter = DXGIAdapterUtil::findPreferredAdapter( factory.Get(), deviceDesc._bPreferMinimumPower );
             if ( adapter == nullptr )
             {
                 SW_LOG_ERROR_ID( "D3D11.NoHardwareAdapter", "No hardware DXGI adapter (IDXGIFactory6 high-performance enumeration found none)" );

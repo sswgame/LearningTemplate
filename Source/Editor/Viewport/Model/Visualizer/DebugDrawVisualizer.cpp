@@ -26,6 +26,9 @@ namespace sw::editor
     {
         struct DebugDrawVisualizerInternal
         {
+            static constexpr uint32  kDemoSeconds  = 10;
+            static constexpr float32 kDemoDistance = 6.0f;
+
             /**
              * @brief 디버그 큐가 확정한 도형을 모읍니다. 구는 대원 셋(2D 뷰는 XY 원 하나)입니다. 그린 수는 그리는 쪽이 센다.
              * @details 큐는 `Engine::endFrame` 이 지난 프레임에 넣은 것을 확정합니다 — 게임 업데이트든 씬 틱이든 넣은 것이 모두 보인다.
@@ -70,7 +73,7 @@ namespace sw::editor
              */
             static DevCommandResult runDebugDrawDemo( const vector<string>& listArgument )
             {
-                uint32     seconds      = 10;
+                uint32     seconds      = DebugDrawVisualizerInternal::kDemoSeconds;
                 const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
@@ -81,7 +84,7 @@ namespace sw::editor
                 const float4x4           world    = pCamera->getWorldMatrix();
                 const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
                 const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
-                const float3             center   = pCamera->getWorldPosition() + forward * 6.0f;
+                const float3             center   = pCamera->getWorldPosition() + forward * DebugDrawVisualizerInternal::kDemoDistance;
                 const Duration           duration = Duration::fromSeconds( seconds );
                 pQueue->drawBox( center - right * 1.5f, float3{ 0.5f, 0.5f, 0.5f }, float4{ 1.0f, 0.4f, 0.1f, 1.0f }, duration, "Demo" );
                 pQueue->drawSphere( center + right * 1.5f, 0.6f, float4{ 0.2f, 0.8f, 1.0f, 1.0f }, duration, "Demo" );

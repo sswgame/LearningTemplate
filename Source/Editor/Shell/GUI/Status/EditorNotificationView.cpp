@@ -16,14 +16,24 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kToastSlotLines       = 4.0f; ///< 토스트 하나가 쌓이는 세로 간격(글자 줄)
+        constexpr float32 kToastBackgroundAlpha = 0.92f;
+        constexpr float32 kToastRounding        = 6.0f;
+        constexpr float32 kToastBorderSize      = 1.5f;
+        constexpr float32 kToastProgressLines   = 0.25f;
+        constexpr float32 kToastGap             = 8.0f;
+    } // namespace
+
     void EditorNotificationView::draw( const vector<NotificationItem>& listNotification )
     {
         if ( listNotification.empty() )
             return;
 
-        constexpr float32 toastColumns    = 40.0f;
-        constexpr float32 toastMargin     = 12.0f;
-        const float32     toastSlotHeight = EditorChrome::resolveTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) )._y; ///< 토스트 하나가 쌓이는 세로 간격(글자 줄 4 줄)
+        constexpr float32 kToastColumns   = 40.0f;
+        constexpr float32 kToastMargin    = 12.0f;
+        const float32     toastSlotHeight = EditorChrome::resolveTextExtent( EditorTextExtent::ofText( 0.0f, kToastSlotLines ) )._y; ///< 토스트 하나가 쌓이는 세로 간격(글자 줄 4 줄)
 
         // 메인 뷰포트는 ImGui 프레임 안에서 항상 있다 — 없으면 호출 시점이 틀린 것이라 임의 크기로 계속하지 않고 멈춘다
         float2     viewportPosition{};
@@ -34,7 +44,7 @@ namespace sw::editor
             return;
         const float32 screenWidth  = viewportSize._x;
         const float32 screenHeight = viewportSize._y;
-        float32       currentY     = viewportPosition._y + screenHeight - toastMargin;
+        float32       currentY     = viewportPosition._y + screenHeight - kToastMargin;
         string        revealPath; // 명령은 목록을 다 그린 뒤에 부른다 — 실패하면 알림을 쌓아 도는 목록이 다시 할당된다
         string        dismissKey;
         bool          bReloadShaders = false;
@@ -48,10 +58,10 @@ namespace sw::editor
             if ( item._key.empty() && remainingTime < 0.5f )
                 alpha = remainingTime / 0.5f;
 
-            const Color bgColor   = SW_THEME_COLOR( "Base", "OverlayBg" ).withAlpha( 0.92f * alpha );
+            const Color bgColor   = SW_THEME_COLOR( "Base", "OverlayBg" ).withAlpha( kToastBackgroundAlpha * alpha );
             const Color typeColor = EditorThemeUtil::findEnumColor( item._type ).withAlpha( alpha );
 
-            float32 positionX = viewportPosition._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( toastColumns, 0.0f ) )._x - toastMargin;
+            float32 positionX = viewportPosition._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( kToastColumns, 0.0f ) )._x - kToastMargin;
             currentY -= toastSlotHeight;
 
             fixed_string<constant::buffer::kMax32> windowID;
@@ -60,9 +70,9 @@ namespace sw::editor
             editor::EditorOverlayDesc toastDesc{};
             toastDesc._pID            = windowID.c_str();
             toastDesc._anchorPosition = float2{ positionX, currentY };
-            toastDesc._size           = EditorTextExtent::ofText( toastColumns, 0.0f );
-            toastDesc._rounding       = EditorPx{ 6.0f };
-            toastDesc._borderSize     = EditorPx{ 1.5f };
+            toastDesc._size           = EditorTextExtent::ofText( kToastColumns, 0.0f );
+            toastDesc._rounding       = EditorPx{ kToastRounding };
+            toastDesc._borderSize     = EditorPx{ kToastBorderSize };
             toastDesc._bgAlpha        = bgColor._a;
             toastDesc._flags          = editor::EditorOverlayFlags::NoDecoration |
                                         editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
@@ -112,11 +122,11 @@ namespace sw::editor
                         dismissKey = item._key;
 
                     if ( item._progress >= 0.0f )
-                        ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
+                        ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, kToastProgressLines ) ).y }, "" );
                 }
             }
 
-            currentY -= 8.0f;
+            currentY -= kToastGap;
         }
         if ( revealPath.empty() == false )
             EditorStatusViewModel::showInFileExplorer( revealPath );

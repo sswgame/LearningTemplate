@@ -3,13 +3,14 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
@@ -125,7 +126,7 @@ namespace sw
             if ( bMalformedClock )
                 return false;
         }
-        const bool  bMinuteValid      = 0 <= minutes && minutes < 60;
+        const bool  bMinuteValid      = 0 <= minutes && minutes < constant::time::kMinutesPerHour;
         const int32 total             = hours * constant::time::kMinutesPerHour + minutes;
         const bool  bInvalidClockTime = bMinuteValid == false || hours < 0 || total > constant::time::kMinutesPerDay;
         if ( bInvalidClockTime )
@@ -257,8 +258,8 @@ namespace sw
     {
         using Internal             = ScheduleCatalogInternal;
         auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-        appointment._startMinute   = Internal::readClock( appointment, appointment._startText, context, pID, bValid ).value_or( -1 );
-        appointment._endMinute     = Internal::readClock( appointment, appointment._endText, context, pID, bValid ).value_or( -1 );
+        appointment._startMinute   = Internal::readClock( appointment, appointment._startText, context, pID, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );
+        appointment._endMinute     = Internal::readClock( appointment, appointment._endText, context, pID, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );
         bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
         const bool bBadSpan        = appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute;
         if ( bValid && bBadSpan )
@@ -381,7 +382,7 @@ namespace sw
     void ScheduleCatalog::readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
     {
         ScheduleBlockDef block;
-        int32            tailEndMinute{ -1 };
+        int32            tailEndMinute{ constant::invalid_index::kInt32 };
         if ( readSingleBlock( node, context, ownerName, bInRoutine, block, tailEndMinute ) == false )
             return;
         inoutListBlock.push_back( block );
@@ -401,7 +402,7 @@ namespace sw
                                            int32& outTailEndMinute ) const
     {
         using Internal   = ScheduleCatalogInternal;
-        outTailEndMinute = -1;
+        outTailEndMinute = constant::invalid_index::kInt32;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다. 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
         auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
         outBlock                          = std::move( blockDef );
@@ -466,8 +467,8 @@ namespace sw
                 break;
             }
         }
-        outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( -1 );
-        outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( -1 );
+        outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );
+        outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( int32{ constant::invalid_index::kInt32 } );
         // `overnight="true"` 인 칸은 끝이 시작보다 이른 것이 정상이다(22:00–6:00, 자정을 넘는다). 끝이 0:00 이면 24:00 으로 읽는다.
         // 표시가 없는 칸의 start ≥ end 는 실수라서 아래에서 경고하고 뺀다.
         const bool bWrapsMidnight = bValid && outBlock._bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&
@@ -477,7 +478,7 @@ namespace sw
             outTailEndMinute    = outBlock._endMinute;
             outBlock._endMinute = constant::time::kMinutesPerDay;
             if ( outTailEndMinute == 0 )
-                outTailEndMinute = -1; // 24:00 에서 끝나는 칸일 뿐, 새벽 쪽은 없다
+                outTailEndMinute = constant::invalid_index::kInt32; // 24:00 에서 끝나는 칸일 뿐, 새벽 쪽은 없다
         }
         const bool bBadSpan = outBlock._startMinute < 0 || outBlock._endMinute <= outBlock._startMinute;
         if ( bValid && bBadSpan )

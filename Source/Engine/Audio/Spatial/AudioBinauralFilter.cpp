@@ -44,7 +44,7 @@ namespace sw
             {
                 const float32 output = ear._b0 * delayed + ear._b1 * ear._x1 - ear._a1 * ear._y1;
                 ear._x1              = delayed;
-                ear._y1              = MathUtil::abs( output ) < 1e-20f ? 0.0f : output;
+                ear._y1              = MathUtil::abs( output ) < AudioMath::kMinFilterState ? 0.0f : output;
                 return output;
             }
         };

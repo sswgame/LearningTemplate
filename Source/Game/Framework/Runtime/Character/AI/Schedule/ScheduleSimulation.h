@@ -179,7 +179,7 @@ namespace sw
             hashed_string _id{};
             int32         _priority{ 0 };
             int32         _startMinute{ 0 };
-            int32         _expireMinute{ -1 };
+            int32         _expireMinute{ constant::invalid_index::kInt32 };
         };
 
         static constexpr int32 kNoPlanDay = -1; ///< 아직 계획을 세우지 않은 NPC 의 계획 날(`getPlanDay`)

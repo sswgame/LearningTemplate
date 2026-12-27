@@ -522,8 +522,8 @@ namespace sw
             io.value( player._downedBy );
             io.value( player._revivingTarget );
             const bool bCountsValid   = 0 <= player._kills && 0 <= player._knocks;
-            const bool bDownedByValid = -1 <= player._downedBy && player._downedBy < playerLimit;
-            const bool bRevivingValid = -1 <= player._revivingTarget && player._revivingTarget < playerLimit;
+            const bool bDownedByValid = constant::invalid_index::kInt32 <= player._downedBy && player._downedBy < playerLimit;
+            const bool bRevivingValid = constant::invalid_index::kInt32 <= player._revivingTarget && player._revivingTarget < playerLimit;
             const bool bPlayerValid   = bCountsValid && bDownedByValid && bRevivingValid;
             if ( io.validate( bPlayerValid ) == false )
                 return;

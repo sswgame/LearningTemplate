@@ -13,6 +13,8 @@ namespace sw
     {
         struct XMLWriterInternal
         {
+            static constexpr int32 kFirstPrintableByte = 0x20; ///< 이보다 작은 바이트는 제어 문자다
+
             /** @brief XML 1.0 이 받지 않는 글자 · 잘못된 UTF-8 바이트 자리에 쓰는 U+FFFD(UTF-8 세 바이트)입니다. */
             static constexpr string_view kReplacement = "\xEF\xBF\xBD";
             /** @brief 정수 하나의 최대 글자 수입니다. */
@@ -35,7 +37,7 @@ namespace sw
                 const bool bMarkup = byte == '&' || byte == '<' || byte == '>' || ( bAttribute && byte == '"' );
                 if ( CharUtil::isASCII( byte ) == false || bMarkup )
                     return false;
-                if ( byte >= 0x20 )
+                if ( byte >= kFirstPrintableByte )
                     return true;
                 const bool bLayout = byte == '\t' || byte == '\n' || byte == '\r';
                 return bLayout && bAttribute == false; // 속성 값의 탭 · 줄바꿈은 파서가 공백으로 바꾸므로 문자 참조로 쓴다

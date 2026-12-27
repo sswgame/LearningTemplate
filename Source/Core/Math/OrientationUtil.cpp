@@ -6,6 +6,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kNearVerticalForwardDot = 0.999f; ///< 앞 방향이 거의 수직이다
+    } // namespace
+
     float3 OrientationUtil::computeEulerFromForwardUp( const float3& forward, const float3& up )
     {
         const float32 forwardLength = forward.getLength();
@@ -15,7 +20,7 @@ namespace sw
         const float32 pitch       = -MathUtil::asin( MathUtil::clamp( unitForward._y, -1.0f, 1.0f ) );
 
         // 앞이 거의 수직이면 요를 위 방향에서 고른다 — 롤 없는 위가 그대로 @p up 이 되게.
-        if ( MathUtil::abs( unitForward._y ) > 0.999f )
+        if ( MathUtil::abs( unitForward._y ) > kNearVerticalForwardDot )
         {
             const float32 yaw = unitForward._y > 0.0f ? MathUtil::atan2( -up._x, -up._z ) : MathUtil::atan2( up._x, up._z );
             return float3{ pitch, yaw, 0.0f };

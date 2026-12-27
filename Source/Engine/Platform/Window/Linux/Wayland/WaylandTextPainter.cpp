@@ -15,6 +15,8 @@ namespace sw
     {
         struct WaylandTextPainterInternal
         {
+            static constexpr uint32 kMaxAlpha = 255u;
+
             /** @brief 윤곽 둘레로 거리값을 담는 픽셀 수입니다(덮임 비율을 구하는 데 1 픽셀이면 된다). */
             static constexpr uint32 kSpreadPx = 2;
             /** @brief SDF 바이트에서 윤곽(거리 0)의 값과 거리 한 칸(spread 픽셀)이 바이트 몇을 움직이는지입니다(`SDFGlyphBitmap`: 128 = 윤곽, 큰 값 = 안쪽). */
@@ -176,9 +178,9 @@ namespace sw
                     const uint32 backRed   = ( back >> 16 ) & 0xFFu;
                     const uint32 backGreen = ( back >> 8 ) & 0xFFu;
                     const uint32 backBlue  = back & 0xFFu;
-                    const uint32 red       = ( foreRed * alpha + backRed * ( 255u - alpha ) ) / 255u;
-                    const uint32 green     = ( foreGreen * alpha + backGreen * ( 255u - alpha ) ) / 255u;
-                    const uint32 blue      = ( foreBlue * alpha + backBlue * ( 255u - alpha ) ) / 255u;
+                    const uint32 red       = ( foreRed * alpha + backRed * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
+                    const uint32 green     = ( foreGreen * alpha + backGreen * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
+                    const uint32 blue      = ( foreBlue * alpha + backBlue * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
                     pRow[targetX]          = ( red << 16 ) | ( green << 8 ) | blue;
                 }
             }

@@ -21,6 +21,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr Duration kAudioPreviewStopFade = Duration::fromSeconds( 0.05 ); ///< 미리듣기를 멈출 때의 페이드
+    } // namespace
+
     AudioGraphViewModel::AudioGraphViewModel()
         : _editGraph{}
         , _nodeIDs{}
@@ -132,7 +137,7 @@ namespace sw::editor
     {
         if ( _previewID.isValid() == false || isPreviewAudioReady() == false )
             return;
-        editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, Duration::fromSeconds( 0.05 ) );
+        editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, kAudioPreviewStopFade );
         _previewID = SoundPlayingID{};
     }
 

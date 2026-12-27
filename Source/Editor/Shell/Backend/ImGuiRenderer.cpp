@@ -45,6 +45,8 @@ namespace sw::editor
     {
         struct ImGuiRendererInternal
         {
+            static constexpr uint32 kOpaqueChannel = 255u; ///< 알파만 든 글꼴 아틀라스를 흰 RGBA 로 편다
+
             /** @brief 셰이더 — 에디터 전용이라 에디터 도메인에 둔다. 정점 배치가 아래 static_assert 와 묶여 있어 데이터로 바꿔 끼우지 않는다. */
             static constexpr const utf8* kShaderPath = "editor/shaders/imgui.hlsl";
             /** @brief ImDrawVert 하나가 차지하는 uint 칸 수입니다(셰이더 `kImGuiVertexWords`). */
@@ -129,9 +131,9 @@ namespace sw::editor
                     }
                     for ( uint32 column = 0; column < width; ++column )
                     {
-                        pTarget[column * 4u + 0u] = 255u;
-                        pTarget[column * 4u + 1u] = 255u;
-                        pTarget[column * 4u + 2u] = 255u;
+                        pTarget[column * 4u + 0u] = kOpaqueChannel;
+                        pTarget[column * 4u + 1u] = kOpaqueChannel;
+                        pTarget[column * 4u + 2u] = kOpaqueChannel;
                         pTarget[column * 4u + 3u] = pSource[column];
                     }
                 }

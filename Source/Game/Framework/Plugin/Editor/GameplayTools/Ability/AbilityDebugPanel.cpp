@@ -99,7 +99,7 @@ namespace sw::editor
         {
             // 안내 아래에 그 다음 할 일(Play) 단추를 둔다 — 도구줄까지 눈을 옮기지 않는다(Godot 빈 독의 할 일 단추).
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintPlayOnly" ) );
-            (void)EditorCommandGUI::drawCommandButton( editorcommand::kPlayStart );
+            (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlayStart );
             return;
         }
         if ( _state._bHasSnapshot == SW_FALSE )

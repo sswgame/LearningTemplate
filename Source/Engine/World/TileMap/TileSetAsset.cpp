@@ -27,6 +27,8 @@ namespace sw
     {
         struct TileSetAssetInternal
         {
+            static constexpr int32 kMaskTextSize = 11; ///< 세 칸씩 세 묶음과 사이 공백 둘
+
             /** @brief 패턴 글자 아홉 칸 중 이웃 여덟의 자리입니다(가운데 다섯째는 보지 않는다). */
             static constexpr uint32 kArrCellOfNeighbor[8] = { 0, 1, 2, 3, 5, 6, 7, 8 };
 
@@ -84,8 +86,8 @@ namespace sw
                 {
                     arrCell[kArrCellOfNeighbor[neighbor]] = TileRule::getPatternCharacter( arrNeighbor[neighbor] );
                 }
-                const utf8 arrText[11] = { arrCell[0], arrCell[1], arrCell[2], ' ', arrCell[3], arrCell[4], arrCell[5], ' ', arrCell[6], arrCell[7], arrCell[8] };
-                return string( arrText, 11 );
+                const utf8 arrText[kMaskTextSize] = { arrCell[0], arrCell[1], arrCell[2], ' ', arrCell[3], arrCell[4], arrCell[5], ' ', arrCell[6], arrCell[7], arrCell[8] };
+                return string( arrText, kMaskTextSize );
             }
 
             /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`makeVisual` 의 짝). */

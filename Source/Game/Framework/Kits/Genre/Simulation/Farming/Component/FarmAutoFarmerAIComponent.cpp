@@ -40,6 +40,8 @@ namespace sw
 
         struct FarmAutoFarmerAIComponentInternal
         {
+            static constexpr float32 kShopFrontOffset = 1.8f; ///< 가게 앞면(1.4 m)과 몸 반지름 밖
+
             /** @brief 지친 것으로 보는 체력 · 시각입니다(이보다 적거나 늦으면 출하하고 잔다). */
             static constexpr int32   kTiredStamina = 8;
             static constexpr float32 kTiredHour    = 22.0f;
@@ -237,7 +239,7 @@ namespace sw
         blackboard.set( Internal::kCanAffordSeedKey, pSeasonalCrop != nullptr && pWallet->getWallet().canAfford( gameMode.getCurrency(), pSeasonalCrop->_seedPrice ) );
         Internal::writeTileJob( gameMode.getField(), pManager->getWorldOrigin(), _cultivateLimit, seasonalSeed.has_value(), bHasSeed, blackboard );
         blackboard.set( Internal::kShipSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShippingBinPosition() + float3{ -1.0f, 0.0f, 0.0f } ) );
-        blackboard.set( Internal::kShopSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShopPosition() + float3{ 1.8f, 0.0f, 0.0f } ) ); // 가게 앞면(1.4 m)과 몸 반지름 밖
+        blackboard.set( Internal::kShopSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShopPosition() + float3{ FarmAutoFarmerAIComponentInternal::kShopFrontOffset, 0.0f, 0.0f } ) ); // 가게 앞면(1.4 m)과 몸 반지름 밖
     }
 
     // 자동 농부 트리 데이터(`ai/harvest_valley/auto_farmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.

@@ -27,6 +27,8 @@ namespace sw::editor
      */
     struct ModelImportUtil
     {
+        static constexpr uint32 kMatrixFloatCount = 16; ///< glTF 의 열 우선 4×4 행렬
+
         /** @brief 스탬프 파일의 머리 줄입니다. */
         static constexpr string_view kImportDigestHeader = "SWMODELIMPORT 0";
 
@@ -138,7 +140,7 @@ namespace sw::editor
          * @brief 행렬을 엔진 공간으로 바꿉니다. S · M · S (S = diag(-1, 1, 1, 1)) 이므로 0 행과 0 열을 뒤집습니다(대각 [0][0] 은 그대로).
          * @details glTF 의 열 우선 배열을 행 우선으로 읽으면 전치가 되어 행 벡터 규약 행렬이 된다. 엔진의 `float4x4` 와 같은 뜻이다.
          */
-        static float4x4 convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[16] );
+        static float4x4 convertMatrixToEngineSpace( const float32 ( &arrColumnMajor )[kMatrixFloatCount] );
 
         /** @brief 본 변환을 glTF 공간에서 엔진 공간으로 바꿉니다. */
         static BoneTransform convertTransformToEngineSpace( const BoneTransform& value );

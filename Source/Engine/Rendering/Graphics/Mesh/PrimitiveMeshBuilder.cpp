@@ -18,6 +18,29 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kPrimitiveShadeAmbient = 0.45f; ///< 내장 도형의 정점 색(가짜 조명)
+        constexpr float32 kPrimitiveShadeDiffuse = 0.55f;
+        constexpr float32 kPrimitiveLightX       = 0.35f;
+        constexpr float32 kPrimitiveLightY       = 0.85f;
+        constexpr float32 kPrimitiveLightZ       = 0.40f;
+        constexpr float32 kPrimitiveTintBase     = 0.55f;
+        constexpr float32 kPrimitiveTintRange    = 0.45f;
+        constexpr float32 kCapsuleCapVSpan       = 0.25f; ///< 캡슐 UV 의 v 는 반구 둘이 1/4 씩, 원통이 가운데 절반을 쓴다
+        constexpr float32 kCapsuleLowerCapV      = 0.75f;
+        constexpr int32   kCubeVertexCount       = 36;
+        constexpr int32   kRevolvedVertexReserve = 12; ///< 마디 하나가 내는 정점 수(삼각형 넷)
+        constexpr float32 kCheckerDarkTone       = 0.52f;
+        constexpr float32 kCheckerLightTone      = 0.72f;
+        constexpr float32 kCheckerBlueTint       = 1.05f;
+        constexpr uint32  kGrassSeed             = 0x2545F491u; ///< 고정 씨앗 — 포기 모양이 실행마다 같다
+        constexpr float32 kGrassRadius           = 0.22f;
+        constexpr float32 kGrassHeightRange      = 0.3f;
+        constexpr float32 kGrassWidthBase        = 0.05f;
+        constexpr float32 kGrassWidthRange       = 0.03f;
+        constexpr float32 kGrassLeanBase         = 0.08f;
+        constexpr float32 kGrassLeanRange        = 0.18f;
+        constexpr float32 kGrassNormalTilt       = 0.35f;
+
         // 생성기는 정점을 `MeshBuildVertex`(위치 · 노멀 · UV 가 같이 다닌다)로 다룬다. 셋을 따로 넘기면 감김을 바로잡느라 맞바꿀 때 하나를 빠뜨려
         // 노멀이나 UV 만 짝이 어긋난다. 색은 `makeShadedVertex` 가 노멀에서 뽑으므로 생성기 정점의 색 칸은 읽지 않는다.
 
@@ -26,9 +49,9 @@ namespace sw
         {
             // 축마다 다른 밝기를 주어 곡면이 단색 덩어리로 보이지 않게 한다(큐브의 면별 색과 같은 목적).
             const float32 shade =
-                0.45f + 0.55f * MathUtil::max( 0.0f, source._normal.dot( float3{ 0.35f, 0.85f, 0.40f }.normalized() ) );
-            const float4 color{ shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) ), shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) ),
-                                shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) ), 1.0f };
+                kPrimitiveShadeAmbient + kPrimitiveShadeDiffuse * MathUtil::max( 0.0f, source._normal.dot( float3{ kPrimitiveLightX, kPrimitiveLightY, kPrimitiveLightZ }.normalized() ) );
+            const float4 color{ shade * ( kPrimitiveTintBase + kPrimitiveTintRange * MathUtil::abs( source._normal._x ) ), shade * ( kPrimitiveTintBase + kPrimitiveTintRange * MathUtil::abs( source._normal._y ) ),
+                                shade * ( kPrimitiveTintBase + kPrimitiveTintRange * MathUtil::abs( source._normal._z ) ), 1.0f };
             return MeshVertex::make( source._position, source._normal, source._uv, color );
         }
 
@@ -179,7 +202,7 @@ namespace sw
             const float3  delta  = position - center;
             const float3  normal = ( delta.getLengthSquared() > MathUtil::kEpsilon ) ? delta.normalized() : float3{ 0.0f, bTop ? 1.0f : -1.0f, 0.0f };
             const float32 ratio  = static_cast<float32>( stack ) / static_cast<float32>( shape._stackCount );
-            const float32 v      = bTop ? ( 0.25f - ratio * 0.25f ) : ( 0.75f + ratio * 0.25f );
+            const float32 v      = bTop ? ( kCapsuleCapVSpan - ratio * kCapsuleCapVSpan ) : ( kCapsuleLowerCapV + ratio * kCapsuleCapVSpan );
             return MeshBuildVertex{ position, normal, revolvedUV( slice, shape._sliceCount, v ) };
         }
 
@@ -235,7 +258,7 @@ namespace sw
     {
         shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
-        listVert.reserve( 36 );
+        listVert.reserve( kCubeVertexCount );
 
         // 면마다 색을 달리한다. 어느 면을 보고 있는지가 그림에서 바로 읽혀야 검증이 된다.
         // 노멀 · UV 는 `appendFlatTriangle` 이 면에서 만든다.
@@ -318,7 +341,7 @@ namespace sw
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
-            listVert.reserve( static_cast<size_t>( sliceCount ) * 12 );
+            listVert.reserve( static_cast<size_t>( sliceCount ) * kRevolvedVertexReserve );
 
             constexpr float32 kRadius = 0.5f;
             constexpr float32 kHalfY  = 0.5f;
@@ -341,7 +364,7 @@ namespace sw
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
-            listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 12 );
+            listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * kRevolvedVertexReserve );
 
             constexpr float32 kRadius = 0.5f;
             constexpr float32 kHalfY  = 0.5f;
@@ -351,7 +374,7 @@ namespace sw
             for ( uint32 slice = 0; slice < sliceCount; ++slice )
             {
                 // 원통부의 v 는 [0.25, 0.75] 를 쓴다. 위아래 반구가 나머지 절반을 나눠 갖는다.
-                appendRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, 0.25f, 0.75f );
+                appendRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, kCapsuleCapVSpan, kCapsuleLowerCapV );
 
                 for ( uint32 stack = 0; stack < stackCount; ++stack )
                 {
@@ -491,8 +514,8 @@ namespace sw
                 // 체크무늬로 칠한다. 단색이면 그림자 경계는 보여도 면이 어디까지인지가 안 보여서,
                 // 그림자가 맞는 자리에 졌는지 판단할 기준이 사라진다.
                 const bool    bDark = ( ( ix + iz ) & 1u ) != 0u;
-                const float32 tone  = bDark ? 0.52f : 0.72f;
-                const float4  color{ tone, tone, tone * 1.05f, 1.0f };
+                const float32 tone  = bDark ? kCheckerDarkTone : kCheckerLightTone;
+                const float4  color{ tone, tone, tone * kCheckerBlueTint, 1.0f };
 
                 // 위에서 내려다볼 때 앞면이 되도록 감는다(이 엔진의 앞면 규약). 노멀은 모두 +Y 다.
                 // UV 는 격자 칸이 아니라 평면 전체에 0..1 로 편다. 칸마다 0..1 을 주면
@@ -518,23 +541,23 @@ namespace sw
         shared_ptr<Mesh> createBuiltinGrassClump( const uint32 bladeCount )
         {
             // 고정 씨앗 — 포기 모양이 실행마다 같아야 스크린샷이 비교된다.
-            DeterministicRandom32 random{ 0x2545F491u };
+            DeterministicRandom32 random{ kGrassSeed };
 
             constexpr uint32   kSegmentCount = 3;
             vector<MeshVertex> listVertex;
-            listVertex.reserve( static_cast<size_t>( bladeCount ) * kSegmentCount * 12 );
+            listVertex.reserve( static_cast<size_t>( bladeCount ) * kSegmentCount * kRevolvedVertexReserve );
             for ( uint32 bladeIndex = 0; bladeIndex < bladeCount; ++bladeIndex )
             {
                 const float32 angle  = random.nextFloat() * MathUtil::kTwoPi;
-                const float32 radius = random.nextFloat() * 0.22f;
-                const float32 height = 0.5f + random.nextFloat() * 0.3f;
-                const float32 width  = 0.05f + random.nextFloat() * 0.03f;
-                const float32 lean   = 0.08f + random.nextFloat() * 0.18f;
+                const float32 radius = random.nextFloat() * kGrassRadius;
+                const float32 height = 0.5f + random.nextFloat() * kGrassHeightRange;
+                const float32 width  = kGrassWidthBase + random.nextFloat() * kGrassWidthRange;
+                const float32 lean   = kGrassLeanBase + random.nextFloat() * kGrassLeanRange;
                 const float32 facing = random.nextFloat() * MathUtil::kTwoPi;
                 const float3  root{ MathUtil::cos( angle ) * radius, 0.0f, MathUtil::sin( angle ) * radius };
                 const float3  across{ MathUtil::cos( facing ), 0.0f, MathUtil::sin( facing ) };
                 const float3  outward{ -across._z, 0.0f, across._x };
-                const float3  normal = ( outward * 0.35f + float3::Up ).normalized();
+                const float3  normal = ( outward * kGrassNormalTilt + float3::Up ).normalized();
                 // 잎은 위로 갈수록 가늘어지고 outward 쪽으로 휜다(포물선). 마디마다 (왼쪽, 오른쪽) 두 점.
                 float3 arrLeft[kSegmentCount + 1];
                 float3 arrRight[kSegmentCount + 1];

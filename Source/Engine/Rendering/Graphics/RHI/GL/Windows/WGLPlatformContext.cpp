@@ -12,6 +12,9 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kWGLColorBits = 32;
+        constexpr int32 kWGLDepthBits = 24;
+
         // WGL_ARB_create_context · WGL_ARB_create_context_profile 의 속성 토큰. Windows SDK 에는 이 확장의 헤더(wglext.h)가 없어 레지스트리 값을 직접 둔다.
         constexpr int32 kWGLContextMajorVersion   = 0x2091; ///< WGL_CONTEXT_MAJOR_VERSION_ARB
         constexpr int32 kWGLContextMinorVersion   = 0x2092; ///< WGL_CONTEXT_MINOR_VERSION_ARB
@@ -52,8 +55,8 @@ namespace sw
         pfd.nVersion              = 1;
         pfd.dwFlags               = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
         pfd.iPixelType            = PFD_TYPE_RGBA;
-        pfd.cColorBits            = 32;
-        pfd.cDepthBits            = 24;
+        pfd.cColorBits            = kWGLColorBits;
+        pfd.cDepthBits            = kWGLDepthBits;
         pfd.cStencilBits          = 8;
 
         // SetPixelFormat 은 HWND 마다 한 번뿐이다. 이미 설정돼 있으면 PFD_SUPPORT_OPENGL 인지 확인한다.

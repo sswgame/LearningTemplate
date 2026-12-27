@@ -35,6 +35,9 @@ namespace sw
     {
         struct ShooterEnemyComponentInternal
         {
+            static constexpr float32 kMaxStepTime      = 0.1f; ///< 긴 프레임을 자른다
+            static constexpr float32 kAttackReachSlack = 1.25f;
+
             static constexpr StateFormatDesc kStateFormat{ "SENM" };             ///< 적 상태 코덱(`serializeState`)
             static constexpr float32         kReplicatedHealthTolerance = 0.05f; ///< 복제 체력 간격(0.1)의 절반 — 이보다 작은 차이는 부동 소수 오차다
 
@@ -384,7 +387,7 @@ namespace sw
             return;
         if ( _bReplica == SW_TRUE )
         {
-            updateReplica( MathUtil::min( context.getDeltaTime().count(), 0.1f ) );
+            updateReplica( MathUtil::min( context.getDeltaTime().count(), ShooterEnemyComponentInternal::kMaxStepTime ) );
             return;
         }
         GameObject& owner = getOwner();
@@ -392,7 +395,7 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = context.readOther<ShooterGameModeComponent>( getGameMode() );
         if ( pGameMode == nullptr )
             return;
-        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
+        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), ShooterEnemyComponentInternal::kMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
         const float32     step = stepTime.count();
         _phaseTime += step;
 
@@ -433,7 +436,7 @@ namespace sw
                 if ( _bAttackLanded == SW_FALSE && _bAttackHitEvent == SW_TRUE )
                 {
                     _bAttackLanded = SW_TRUE;
-                    if ( pTarget != nullptr && distance < _reach * 1.25f )
+                    if ( pTarget != nullptr && distance < _reach * ShooterEnemyComponentInternal::kAttackReachSlack )
                         requestPlayerDamage( pTarget->_object );
                 }
                 if ( _phaseTime >= _attackLength.toSecondsFloat32() )

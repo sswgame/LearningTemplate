@@ -385,13 +385,13 @@ namespace sw
                 if ( sep == string_view::npos )
                     return false;
                 uint64 objectID{ 0 };
-                if ( StringUtil::parseUint64( StringUtil::trim( trimmed.substr( 0, sep ) ), objectID, 10 ) == false )
+                if ( StringUtil::parseUint64( StringUtil::trim( trimmed.substr( 0, sep ) ), objectID, StringUtil::kDecimalBase ) == false )
                     return false;
                 const string_view second = StringUtil::trim( trimmed.substr( sep + 1 ) );
                 if ( second.empty() )
                     return false;
                 uint64 componentID{ 0 };
-                if ( StringUtil::parseUint64( second, componentID, 10 ) == false )
+                if ( StringUtil::parseUint64( second, componentID, StringUtil::kDecimalBase ) == false )
                 {
                     componentID = hashComponentKey( second );
                     if ( pOutKeyTexts != nullptr && pOutKeyTexts->find( componentID ) == pOutKeyTexts->end() )

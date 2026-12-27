@@ -8,6 +8,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kChannelDispatchTableReserve = 16;
+    } // namespace
+
     EventBase::EventBase()
         : _pNext{ nullptr }
     {
@@ -227,7 +232,7 @@ namespace sw
         {
             ScopedLock<SpinLock> lock{ _busSpinLock };
             _mapChannelDispatchTable.clear();
-            _mapChannelDispatchTable.reserve( 16 );
+            _mapChannelDispatchTable.reserve( kChannelDispatchTableReserve );
         }
 
         BLOCK( "Clear Event Queues" )

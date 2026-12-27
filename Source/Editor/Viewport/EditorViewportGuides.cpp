@@ -13,7 +13,7 @@
 
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
@@ -28,6 +28,25 @@ namespace sw::editor
     {
         struct EditorViewportGuidesInternal
         {
+            static constexpr float32 kMajorLinePhaseTolerance  = 0.001f;
+            static constexpr float32 kOrientationCubeInset     = 45.0f; ///< 캔버스 오른쪽 위 모서리에서 잰 방향 큐브의 중심
+            static constexpr float32 kOrientationHandleReach   = 0.78f;
+            static constexpr float32 kFrontHandleRadius        = 6.5f;
+            static constexpr float32 kBackHandleRadius         = 4.5f;
+            static constexpr float32 kOrientationRingPadding   = 6.0f;
+            static constexpr float32 kOrientationRingThickness = 1.5f;
+            static constexpr float32 kAxisLineThickness        = 1.8f;
+            static constexpr float32 kLabelDepthLimit          = 0.2f; ///< 이보다 뒤로 돌아간 축은 글자를 그리지 않는다
+            static constexpr float32 kAxisLabelOffsetX         = 3.5f;
+            static constexpr float32 kAxisLabelOffsetY         = 6.0f;
+            static constexpr float32 kOrthoProjectionEpsilon   = 0.001f;
+            static constexpr float32 kMeasureLineThickness     = 2.5f;
+            static constexpr float32 kMeasureDotRadius         = 5.0f;
+            static constexpr float32 kMeasureLabelLift         = 16.0f;
+            static constexpr float32 kMeasureLabelPadX         = 4.0f;
+            static constexpr float32 kMeasureLabelWidth        = 160.0f;
+            static constexpr float32 kMeasureLabelHeight       = 18.0f;
+            static constexpr float32 kMeasureLabelRounding     = 4.0f;
 
             // 축 색은 테마 토큰 Viewport.Axis* 하나다 — 격자 · 방향 큐브 · 미리보기 축 표시가 같은 값을 읽는다. 음의 축 손잡이는 그 색을 어둡게 쓴다.
             static constexpr float32 kNegativeAxisBrightness = 0.55f;
@@ -91,7 +110,7 @@ namespace sw::editor
                         ++ctx._stats._majorLineCount;
                         const float32 majorPeriod = level._step * static_cast<float32>( EditorGridLevel::kMajorEvery );
                         const float32 phase       = MathUtil::abs( coordinate - MathUtil::round( coordinate / majorPeriod ) * majorPeriod );
-                        if ( phase > 0.001f * level._step )
+                        if ( phase > kMajorLinePhaseTolerance * level._step )
                             ++ctx._stats._misplacedMajorCount;
                     }
 
@@ -152,7 +171,7 @@ namespace sw::editor
     EditorViewportGuides::OrientationCubeLayout EditorViewportGuides::computeOrientationCube( const float2& canvasPosition, const float2& canvasSize, float32 topInset, const float3& cameraRotation )
     {
         OrientationCubeLayout layout{};
-        layout._center = float2{ canvasPosition._x + canvasSize._x - 45.0f, canvasPosition._y + topInset + 45.0f }; // HUD 박스 아래
+        layout._center = float2{ canvasPosition._x + canvasSize._x - EditorViewportGuidesInternal::kOrientationCubeInset, canvasPosition._y + topInset + EditorViewportGuidesInternal::kOrientationCubeInset }; // HUD 박스 아래
 
         // 깊이는 보는 사람 쪽 성분이다 — 카메라를 향한 축이 앞에 크게 그려진다.
         const float3 toViewer = -EditorViewportCamera::computeForward( cameraRotation );
@@ -169,12 +188,12 @@ namespace sw::editor
             float3{ 0.0f,  0.0f, -1.0f}
         };
         const float3 arrTarget[kOrientationAxisCount] = {
-            float3{  0.0f, -90.0f, 0.0f},
-            float3{  0.0f,  90.0f, 0.0f},
-            float3{ 89.0f,   0.0f, 0.0f},
-            float3{-89.0f,   0.0f, 0.0f},
-            float3{  0.0f, 180.0f, 0.0f},
-            float3{  0.0f,   0.0f, 0.0f}
+            {  0.0f, -90.0f, 0.0f},
+            {  0.0f,  90.0f, 0.0f},
+            { 89.0f,   0.0f, 0.0f},
+            {-89.0f,   0.0f, 0.0f},
+            {  0.0f, 180.0f, 0.0f},
+            {  0.0f,   0.0f, 0.0f}
         };
         for ( uint32 axisIndex = 0; axisIndex < kOrientationAxisCount; ++axisIndex )
         {
@@ -183,8 +202,8 @@ namespace sw::editor
             handle._axisIndex                = axisIndex;
             handle._targetRotation           = arrTarget[axisIndex];
             handle._depth                    = direction.dot( toViewer );
-            handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * 0.78f, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * 0.78f };
-            handle._radius                   = handle._depth > 0.0f ? 6.5f : 4.5f;
+            handle._position                 = float2{ layout._center._x + direction.dot( right ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach, layout._center._y - direction.dot( up ) * kOrientationCubeRadius * EditorViewportGuidesInternal::kOrientationHandleReach };
+            handle._radius                   = handle._depth > 0.0f ? EditorViewportGuidesInternal::kFrontHandleRadius : EditorViewportGuidesInternal::kBackHandleRadius;
         }
         // 깊이 오름차순 — 먼 것부터 그리고, 겹친 손잡이는 앞(나중) 것이 누름을 받는다.
         VectorUtil::sort( layout._arrHandle, []( const OrientationCubeHandle& lhs, const OrientationCubeHandle& rhs )
@@ -210,8 +229,8 @@ namespace sw::editor
             return;
         using Internal = EditorViewportGuidesInternal;
         const ImVec2 center( layout._center._x, layout._center._y );
-        pDrawList->AddCircleFilled( center, kOrientationCubeRadius + 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ) );
-        pDrawList->AddCircle( center, kOrientationCubeRadius + 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), 0, 1.5f );
+        pDrawList->AddCircleFilled( center, kOrientationCubeRadius + EditorViewportGuidesInternal::kOrientationRingPadding, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ) );
+        pDrawList->AddCircle( center, kOrientationCubeRadius + EditorViewportGuidesInternal::kOrientationRingPadding, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), 0, EditorViewportGuidesInternal::kOrientationRingThickness );
 
         const Color            arrColor[kOrientationAxisCount] = { SW_THEME_COLOR( "Viewport", "AxisX" ), SW_THEME_COLOR( "Viewport", "AxisX" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisY" ), SW_THEME_COLOR( "Viewport", "AxisY" ).scaleBrightness( Internal::kNegativeAxisBrightness ), SW_THEME_COLOR( "Viewport", "AxisZ" ), SW_THEME_COLOR( "Viewport", "AxisZ" ).scaleBrightness( Internal::kNegativeAxisBrightness ) };
         const utf8* const      arrLabel[kOrientationAxisCount] = { "X", "-X", "Y", "-Y", "Z", "-Z" };
@@ -221,11 +240,11 @@ namespace sw::editor
             const OrientationCubeHandle& handle = layout._arrHandle[handleIndex];
             const ImU32                  color  = EditorColorUtil::toImU32( arrColor[handle._axisIndex] );
             const ImVec2                 point( handle._position._x, handle._position._y );
-            pDrawList->AddLine( center, point, color, 1.8f ); // 중심에서 뻗는 축 선
+            pDrawList->AddLine( center, point, color, EditorViewportGuidesInternal::kAxisLineThickness ); // 중심에서 뻗는 축 선
             pDrawList->AddCircleFilled( point, handle._radius, hovered == optional<uint32>{ handleIndex } ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : color );
             const utf8* const pLabel = arrLabel[handle._axisIndex];
-            if ( handle._depth > -0.2f && pLabel[0] != '-' )
-                pDrawList->AddText( ImVec2( point.x - 3.5f, point.y - 6.0f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextOnFill" ) ), pLabel );
+            if ( handle._depth > -EditorViewportGuidesInternal::kLabelDepthLimit && pLabel[0] != '-' )
+                pDrawList->AddText( ImVec2( point.x - EditorViewportGuidesInternal::kAxisLabelOffsetX, point.y - EditorViewportGuidesInternal::kAxisLabelOffsetY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextOnFill" ) ), pLabel );
         }
     }
 
@@ -241,7 +260,7 @@ namespace sw::editor
 
         // 격자 평면의 두 축(u, v)과 평면까지의 거리다. 2D 는 XY 평면(직교 뷰이며 보이는 반 높이로 단계를 고른다), 3D 는 XZ 바닥이다.
         const bool    b2D        = dimension == ViewDimension::Flat2D;
-        const bool    bOrtho     = MathUtil::abs( pProj[15] - 1.0f ) < 0.001f;
+        const bool    bOrtho     = MathUtil::abs( pProj[15] - 1.0f ) < EditorViewportGuidesInternal::kOrthoProjectionEpsilon;
         const float32 centerU    = cameraPosition._x;
         const float32 centerV    = b2D ? cameraPosition._y : cameraPosition._z;
         const float32 viewHeight = bOrtho && MathUtil::abs( pProj[5] ) > MathUtil::kEpsilon ? 2.0f / MathUtil::abs( pProj[5] ) : ( b2D ? cameraPosition._z : cameraPosition._y );
@@ -302,9 +321,9 @@ namespace sw::editor
                  EditorViewportProjectionUtil::projectPoint( viewProj, _rulerEndWorld, canvasPosition, canvasSize, sEnd ) )
             {
                 // 측정선
-                pDrawList->AddLine( sStart, sEnd, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Measure" ) ), 2.5f );
-                pDrawList->AddCircleFilled( sStart, 5.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ) );
-                pDrawList->AddCircleFilled( sEnd, 5.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ) );
+                pDrawList->AddLine( sStart, sEnd, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Measure" ) ), EditorViewportGuidesInternal::kMeasureLineThickness );
+                pDrawList->AddCircleFilled( sStart, EditorViewportGuidesInternal::kMeasureDotRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ) );
+                pDrawList->AddCircleFilled( sEnd, EditorViewportGuidesInternal::kMeasureDotRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ) );
 
                 const float3  delta = _rulerEndWorld - _rulerStartWorld;
                 const float32 dist  = delta.getLength();
@@ -323,9 +342,9 @@ namespace sw::editor
                                   Fmt( deltaPlane, Format().precision( 2 ) ) );
                 }
 
-                const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - 16.0f );
-                pDrawList->AddRectFilled( ImVec2( mid.x - 4.0f, mid.y - 2.0f ), ImVec2( mid.x + 160.0f, mid.y + 18.0f ),
-                                          EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), 4.0f );
+                const ImVec2 mid( ( sStart.x + sEnd.x ) * 0.5f, ( sStart.y + sEnd.y ) * 0.5f - EditorViewportGuidesInternal::kMeasureLabelLift );
+                pDrawList->AddRectFilled( ImVec2( mid.x - EditorViewportGuidesInternal::kMeasureLabelPadX, mid.y - 2.0f ), ImVec2( mid.x + EditorViewportGuidesInternal::kMeasureLabelWidth, mid.y + EditorViewportGuidesInternal::kMeasureLabelHeight ),
+                                          EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), EditorViewportGuidesInternal::kMeasureLabelRounding );
                 pDrawList->AddText( mid, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), arrDistText.c_str() );
             }
         }

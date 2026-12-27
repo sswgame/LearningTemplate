@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Base/atomic.h"
@@ -85,6 +86,9 @@ namespace sw
         /** @brief Windows 훅의 도우미입니다. OS · CRT 가 부르는 콜백과 그 뒤의 덤프 · 보고 단계입니다(주인 타입은 크로스 플랫폼이라 Windows 형식을 들 수 없다). */
         struct WindowsCrashHandlerProcessHookInternal
         {
+            static constexpr int32 kThreadNameCapacity                  = 96;
+            static constexpr int32 kReportThreadJoinTimeoutMilliseconds = 2000;
+
             /**
              * @brief CRT 가 예외 필터를 건너뛰고 종료하는 경로를 우리 필터로 돌리는 사용자 예외 코드입니다(0xE0 은 사용자 정의 치명 오류).
              * @details abort(), 순수 가상 호출, 잘못된 CRT 인자는 CRT 가 `__fastfail` 로 프로세스를 끝낸다. `__fastfail` 은 **예외 필터를 거치지
@@ -357,7 +361,7 @@ namespace sw
              */
             static const utf8* describeAccessViolation( const EXCEPTION_RECORD& record, const utf8* pBaseReason, HANDLE hThread, DWORD threadID )
             {
-                static utf8 s_arrReason[512];
+                static utf8 s_arrReason[constant::buffer::kMax512];
                 const utf8* pAccess  = "access";
                 uint64      dataAddr = 0;
                 if ( record.NumberParameters >= 2 )
@@ -365,11 +369,11 @@ namespace sw
                     pAccess  = record.ExceptionInformation[0] == 0 ? "read" : ( record.ExceptionInformation[0] == 1 ? "write" : "execute" );
                     dataAddr = static_cast<uint64>( record.ExceptionInformation[1] );
                 }
-                utf8          arrModule[260]{};
+                utf8          arrModule[constant::file::kMaxPathSize]{};
                 const HMODULE hModule = static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( record.ExceptionAddress ) );
                 uint64        offset  = 0;
                 const utf8*   pName   = "?";
-                utf16         arrWideModule[260]{};
+                utf16         arrWideModule[constant::file::kMaxPathSize]{};
                 const bool    bModuleResolved =
                     hModule != nullptr &&
                     GetModuleFileNameW( hModule, arrWideModule, static_cast<DWORD>( sizeof( arrWideModule ) / sizeof( arrWideModule[0] ) ) ) > 0 &&
@@ -380,7 +384,7 @@ namespace sw
                     pName  = PathUtil::getFileNamePart( string_view( arrModule ) ).data(); // 널 종료 배열의 꼬리라 그대로 C 글이다
                 }
                 // 폴트가 난 스레드의 이름(`SetThreadDescription` 으로 붙인 것 — 렌더 스레드 · 워커 · 게임 스레드를 가른다). 없으면 번호만 적는다.
-                utf8       arrThreadName[96]{};
+                utf8       arrThreadName[kThreadNameCapacity]{};
                 PWSTR      pWideName  = nullptr;
                 const bool bDescribed = hThread != nullptr && SUCCEEDED( GetThreadDescription( hThread, &pWideName ) );
                 if ( bDescribed && pWideName != nullptr )
@@ -481,7 +485,7 @@ namespace sw
         {
             s_bStopReportThread.store( true );
             SetEvent( s_hReportRequested );
-            WaitForSingleObject( s_hReportThread, 2000 );
+            WaitForSingleObject( s_hReportThread, WindowsCrashHandlerProcessHookInternal::kReportThreadJoinTimeoutMilliseconds );
             ScopedWindowsHandle::closeAndClear( s_hReportThread );
             s_reportThreadID = 0;
         }

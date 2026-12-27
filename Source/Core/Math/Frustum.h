@@ -93,5 +93,5 @@ namespace sw
             return float4{ x * scale, y * scale, z * scale, w * scale };
         }
     };
-    static_assert( sizeof( Frustum ) == sizeof( float32 ) * 24, "Frustum 은 GPU 상수버퍼에 그대로 복사된다 — float4 여섯 개여야 한다" );
+    static_assert( sizeof( Frustum ) == sizeof( float4 ) * 6, "Frustum 은 GPU 상수버퍼에 그대로 복사된다 — float4 여섯 개여야 한다" );
 } // namespace sw

@@ -64,6 +64,9 @@ namespace sw
 
         struct MechArenaSimulationInternal
         {
+            static constexpr float32 kMinModifier      = 0.01f;
+            static constexpr int32   kMaxCountedSkills = 32;
+
             static constexpr float32 kTiny      = 1.0e-5f;
             static constexpr int32   kCycleLeft = -1; ///< `LockOnSelector::cycle` 의 왼쪽
 
@@ -868,9 +871,9 @@ namespace sw
             scale                              = _pMechCatalog->getClassModifier( pAttackerMech->_rangeClass ).getScale( typeName );
             scale *= computeModifier( attacker, MechArenaSimulationInternal::getAttackName() );
         }
-        const float32 finalDamage = damage * scale / MathUtil::max( 0.01f, computeModifier( victim, MechArenaSimulationInternal::getDefenseName() ) );
+        const float32 finalDamage = damage * scale / MathUtil::max( MechArenaSimulationInternal::kMinModifier, computeModifier( victim, MechArenaSimulationInternal::getDefenseName() ) );
         float32       finalDown   = downValue * _pMechCatalog->getClassModifier( pVictimMech->_rangeClass ).getScale( Internal::getDownName() ) /
-                                    MathUtil::max( 0.01f, computeModifier( victim, MechArenaSimulationInternal::getDownResistName() ) );
+                                    MathUtil::max( MechArenaSimulationInternal::kMinModifier, computeModifier( victim, MechArenaSimulationInternal::getDownResistName() ) );
         if ( bKnockdown )
             finalDown = MathUtil::max( finalDown, pVictimMech->_downMax ); // 눕히는 기술은 다운치를 한 번에 채운다
 
@@ -1008,7 +1011,7 @@ namespace sw
                 entry._magazineAmmo = pilot._listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo();
                 entry._bReloading   = pilot._listWeaponState[static_cast<size_t>( *shot )].isReloading() ? SW_TRUE : SW_FALSE;
             }
-            const int32 skillCount = MathUtil::min( countActiveSkills( pilot ), 32 );
+            const int32 skillCount = MathUtil::min( countActiveSkills( pilot ), MechArenaSimulationInternal::kMaxCountedSkills );
             for ( int32 skill = 0; skill < skillCount; ++skill )
             {
                 entry._activeSkillMask |= pilot._listSkillRemaining[static_cast<size_t>( skill )].isActive() ? ( 1u << static_cast<uint32>( skill ) ) : 0u;
@@ -1058,7 +1061,7 @@ namespace sw
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
             // 탄속 0 인 탄은 날아가지 않는 광선이라 쏠 때 탄이 되지 않는다. 사거리 없는 탄은 판 밖에 닿기 전까지 남는다 — 둘 다 이 판이 쏘지 않는 탄이다.
-            io.validate( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
+            io.validate( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && constant::invalid_index::kInt32 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
                          -1 <= projectile._target.toIndex() && projectile._target.toIndex() < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
         }
         _eventBuffer.clear();
@@ -1098,7 +1101,7 @@ namespace sw
         io.flag( bWasOverheated );
         const bool bTeamValid   = 0 <= pilot._team && pilot._team < static_cast<int32>( _listTeamName.size() );
         const bool bDeckValid   = 0 <= pilot._deckIndex && pilot._deckIndex < deckSize && 0 <= pilot._nextDeckIndex && pilot._nextDeckIndex < deckSize;
-        const bool bCountsValid = -1 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
+        const bool bCountsValid = constant::invalid_index::kInt32 <= pilot._comboStage && 0 <= pilot._kills && 0 <= pilot._deaths;
         const bool bPilotValid  = bTeamValid && bDeckValid && bCountsValid;
         if ( io.validate( bPilotValid ) == false )
             return;

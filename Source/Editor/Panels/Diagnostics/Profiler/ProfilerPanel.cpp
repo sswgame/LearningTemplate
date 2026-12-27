@@ -41,6 +41,11 @@ namespace sw::editor
     {
         struct ProfilerPanelInternal
         {
+            static constexpr float32 kScopeColorSaturation      = 0.55f;
+            static constexpr float32 kScopeColorValue           = 0.85f;
+            static constexpr uint32  kColorChannelMask          = 0x00FFFFFFu;
+            static constexpr uint32  kBackgroundSlotAlpha       = 50u;
+            static constexpr float32 kFrameGraphMaxMilliseconds = 33.3f; ///< 프레임 시간 그래프의 위 끝(30 fps)
 
             /** @brief 아는 값은 `StringUtil::formatByteSize` 로, 드라이버가 응답하지 않은 값은 "Unknown" 으로 표시합니다. */
             static string formatKnownBytes( uint64 bytes, bool bKnown )
@@ -61,7 +66,7 @@ namespace sw::editor
                 constexpr uint32 kHueStepDegrees = 47;
                 constexpr uint32 kDegreesPerTurn = 360;
                 const float32    hue             = static_cast<float32>( ( slot * kHueStepDegrees ) % kDegreesPerTurn ) / static_cast<float32>( kDegreesPerTurn );
-                return ImGui::GetColorU32( EditorColorUtil::toImVec4( Color::fromHueSaturationValue( hue, 0.55f, 0.85f ) ) );
+                return ImGui::GetColorU32( EditorColorUtil::toImVec4( Color::fromHueSaturationValue( hue, kScopeColorSaturation, kScopeColorValue ) ) );
             }
 
             /**
@@ -496,7 +501,7 @@ namespace sw::editor
                     ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
                     // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
                     if ( rect._bMatched == SW_FALSE )
-                        slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
+                        slotColor = ( slotColor & ProfilerPanelInternal::kColorChannelMask ) | ( ProfilerPanelInternal::kBackgroundSlotAlpha << IM_COL32_A_SHIFT );
                     pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
                     if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
                     {
@@ -572,7 +577,7 @@ namespace sw::editor
     void ProfilerPanel::drawFrameGraph()
     {
         // 축 상한은 모든 줄의 최댓값이라 먼저 모두 담고(계열마다 한 번) 그린다. 없는 계열은 빈 채다.
-        float32 maxMicro{ 1000.0f };
+        float32 maxMicro{ static_cast<float32>( constant::time::kMicrosecondsPerMillisecond ) };
         for ( uint32 series = 0; series < kFrameSeriesCount; ++series )
         {
             if ( _capture.getHistory().copySeries( kArrFrameSeriesName[series], _arrScratchSeries[series] ) == false )
@@ -594,7 +599,7 @@ namespace sw::editor
             }
             for ( float32& value : listSeries )
             {
-                value /= 1000.0f;
+                value /= static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
             }
             fixed_string<constant::buffer::kMax64> overlay;
             formatTruncated( overlay, "%# %# ms", pSeriesName,
@@ -718,7 +723,7 @@ namespace sw::editor
             arrFrameTime[frameTimeCount++] = value;
         }
         EditorWidgets::plotLines( "##frameTime", arrFrameTime, static_cast<int32>( frameTimeCount ), 0,
-                                  "Frame Time (ms)", 0.0f, 33.3f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
+                                  "Frame Time (ms)", 0.0f, ProfilerPanelInternal::kFrameGraphMaxMilliseconds, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
 
         ImGui::Separator();
 

@@ -36,6 +36,8 @@ namespace sw
     {
         struct SceneAudioSubsystemInternal
         {
+            static constexpr float32 kMinVelocityDeltaTime = 1e-5f;
+
             /** @brief 직교 카메라의 화면 가로세로비 가정입니다(창 크기를 모르는 자리 — 정확한 반폭은 리스너 컴포넌트로). */
             static constexpr float32 kAssumedAspect = 16.0f / 9.0f;
             /** @brief 속도의 한계(m/s)입니다 — 순간이동한 프레임이 도플러를 튀게 하지 않게. */
@@ -52,7 +54,7 @@ namespace sw
             /** @brief 지난 자리와 지금 자리로 속도를 측정합니다(한계로 묶음). 첫 프레임은 0 입니다. */
             static float3 computeVelocity( const float3& position, const optional<float3>& lastPosition, float32 deltaSeconds )
             {
-                if ( lastPosition.has_value() == false || deltaSeconds <= 1e-5f )
+                if ( lastPosition.has_value() == false || deltaSeconds <= kMinVelocityDeltaTime )
                     return float3{};
                 float3        velocity = ( position - *lastPosition ) / deltaSeconds;
                 const float32 speed    = velocity.getLength();

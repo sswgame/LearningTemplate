@@ -31,6 +31,8 @@ namespace sw::editor
     {
         struct MeshModifiersVisualizerInternal
         {
+            static constexpr float32 kHelperAxisSwitchDot = 0.9f;
+
             static constexpr float32 kMarkHalfSize = 4.0f;
 
             /** @brief 손잡이 축(0 X · 1 Y · 2 Z)의 색입니다. */
@@ -126,7 +128,7 @@ namespace sw::editor
                 if ( handle._type == MeshModifierHandleType::GizmoRotate )
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
-                    const float3 helper = MathUtil::abs( handle._direction._y ) < 0.9f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
+                    const float3 helper = MathUtil::abs( handle._direction._y ) < kHelperAxisSwitchDot ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
                     const float3 axisU  = handle._direction.cross( helper ).normalized();
                     const float3 axisV  = handle._direction.cross( axisU ).normalized();
                     drawCircle( args, handle._origin, axisU, axisV, handle._radius, color, bHighlight ? 2.5f : 1.5f );

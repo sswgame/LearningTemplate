@@ -17,6 +17,9 @@ namespace sw
     {
         struct XInputGamepadBackendInternal
         {
+            static constexpr float32 kThumbAxisMax  = 32767.0f; ///< XInput 스틱 값의 끝(int16)
+            static constexpr float32 kMotorSpeedMax = 65535.0f;
+
             using PFN_XInputGetState = DWORD( WINAPI* )( DWORD, XINPUT_STATE* );
             using PFN_XInputSetState = DWORD( WINAPI* )( DWORD, XINPUT_VIBRATION* );
 
@@ -172,10 +175,10 @@ namespace sw
 
         // 스틱 축(0 ~ 3)은 데드존 없이 그대로 둔다. 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다 — 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
         using Axis = GamepadDevice::Axis;
-        pad.setAxis( Axis::LeftX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::LeftY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::RightX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( Axis::RightY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::LeftX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::LeftY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::RightX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::RightY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / XInputGamepadBackendInternal::kThumbAxisMax, -1.0f, 1.0f ) );
         pad.setAxis( Axis::LeftTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
         pad.setAxis( Axis::RightTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
@@ -217,8 +220,8 @@ namespace sw
         XINPUT_VIBRATION vibration{};
         const float32    clampedLeft  = MathUtil::clamp( leftMotor, 0.0f, 1.0f );
         const float32    clampedRight = MathUtil::clamp( rightMotor, 0.0f, 1.0f );
-        vibration.wLeftMotorSpeed     = static_cast<WORD>( clampedLeft * 65535.0f );
-        vibration.wRightMotorSpeed    = static_cast<WORD>( clampedRight * 65535.0f );
+        vibration.wLeftMotorSpeed     = static_cast<WORD>( clampedLeft * XInputGamepadBackendInternal::kMotorSpeedMax );
+        vibration.wRightMotorSpeed    = static_cast<WORD>( clampedRight * XInputGamepadBackendInternal::kMotorSpeedMax );
         pfnSetState( *_xInputUser, &vibration );
         return true;
     }

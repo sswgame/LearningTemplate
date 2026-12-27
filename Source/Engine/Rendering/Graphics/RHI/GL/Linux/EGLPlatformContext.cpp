@@ -18,6 +18,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kEGLDepthBits = 24;
+    } // namespace
+
     EGLPlatformContext::EGLPlatformContext()
         : _pEGLDisplay{ nullptr }
         , _pEGLSurface{ nullptr }
@@ -66,7 +71,7 @@ namespace sw
 
         // 깊이 · 스텐실은 GLX 가 고르는 창 비주얼처럼 24/8 이상을 요구한다. 색은 8/8/8 을 정확히 고른다: eglChooseConfig 는 요청한 색 비트의 합이 큰
         // 설정을 앞에 두어 10 비트 설정이 먼저 온다(https://registry.khronos.org/EGL/sdk/docs/man/html/eglChooseConfig.xhtml). 알파는 요구하지 않는다 — 같은 색 비트에서는 버퍼가 작은(알파 없는) 설정이 먼저다.
-        const EGLint      arrConfigAttrib[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE };
+        const EGLint      arrConfigAttrib[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_DEPTH_SIZE, kEGLDepthBits, EGL_STENCIL_SIZE, 8, EGL_NONE };
         EGLint            configCount{ 0 };
         vector<EGLConfig> listConfig;
         if ( eglChooseConfig( display, arrConfigAttrib, nullptr, 0, &configCount ) != EGL_FALSE && configCount > 0 )

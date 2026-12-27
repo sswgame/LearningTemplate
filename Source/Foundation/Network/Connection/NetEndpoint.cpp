@@ -493,10 +493,10 @@ namespace sw
         BitWriter& writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( type ), NetEndpointInternal::kTypeBits );
-        writer.writeBits64( valueA, 64 );
+        writer.writeBits64( valueA, BitMath::kUint64Bits );
         if ( type == PacketType::Disconnect )
             return;
-        writer.writeBits64( valueB, 64 );
+        writer.writeBits64( valueB, BitMath::kUint64Bits );
     }
 
     void NetEndpoint::sendControl( const NetEndpointSlot& slot, PacketType type, uint64 valueA, uint64 valueB )
@@ -521,8 +521,8 @@ namespace sw
         BitWriter& writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( PacketType::ChallengeResponse ), NetEndpointInternal::kTypeBits );
-        writer.writeBits64( slot._clientSalt, 64 );
-        writer.writeBits64( slot._serverSalt, 64 );
+        writer.writeBits64( slot._clientSalt, BitMath::kUint64Bits );
+        writer.writeBits64( slot._serverSalt, BitMath::kUint64Bits );
         if ( isEncrypted() && slot._security != nullptr )
         {
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
@@ -546,8 +546,8 @@ namespace sw
         BitWriter&             writer = _packetWriter;
         writer.clear();
         writer.writeBits( static_cast<uint32>( PacketType::Accepted ), NetEndpointInternal::kTypeBits );
-        writer.writeBits64( static_cast<uint32>( slotIndex ), 64 ); // 위 32 비트는 0 — 제어 패킷의 valueA 자리
-        writer.writeBits64( slot._serverSalt, 64 );
+        writer.writeBits64( static_cast<uint32>( slotIndex ), BitMath::kUint64Bits ); // 위 32 비트는 0 — 제어 패킷의 valueA 자리
+        writer.writeBits64( slot._serverSalt, BitMath::kUint64Bits );
         if ( isEncrypted() && slot._security != nullptr )
         {
             writer.writeBytes( slot._security->_keyPair._arrPublicKey, NetSecurityConstant::kX25519KeySize );
@@ -685,7 +685,7 @@ namespace sw
         writer.clear();
         writer.writeBits( static_cast<uint32>( PacketType::Payload ), NetEndpointInternal::kTypeBits );
         // 연결 값(두 솔트를 섞은 값)으로 같은 주소의 옛 연결이나 위조 패킷을 걸러 낸다.
-        writer.writeBits( static_cast<uint32>( slot.getConnectionToken() ), 32 );
+        writer.writeBits( static_cast<uint32>( slot.getConnectionToken() ), BitMath::kUint32Bits );
         writer.writeBits( _bDebugHold == SW_TRUE ? 1u : 0u, 1 ); // 디버거 대기 비트.
         // 대역폭 토큰을 다 썼으면 헤더(확인과 연결 유지)만 보내고, 메시지는 다음 전송으로 미룬다.
         const int32 maxBytes = slot._sendCredit > 0.0 ? kNetMaxPacketSize - NetEndpointInternal::kHeaderSize : 0;
@@ -1109,9 +1109,9 @@ namespace sw
             return;
         }
         ControlPacket packet{ reply, now, slotIndex };
-        packet._valueA = reader.readBits64( 64 );
+        packet._valueA = reader.readBits64( BitMath::kUint64Bits );
         if ( type != PacketType::Disconnect )
-            packet._valueB = reader.readBits64( 64 );
+            packet._valueB = reader.readBits64( BitMath::kUint64Bits );
         if ( reader.hasFailed() )
         {
             ++_rejectedPacketCount;
@@ -1122,7 +1122,7 @@ namespace sw
 
     void NetEndpoint::handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32>& slotIndex, BitReader& reader )
     {
-        const uint32     token = reader.readBits( 32 );
+        const uint32     token = reader.readBits( BitMath::kUint32Bits );
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
         if ( acceptPayloadToken( now, inoutReply, PacketType::Payload, pSlot, token, false ) == false )
             return;

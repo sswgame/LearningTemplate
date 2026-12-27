@@ -372,7 +372,7 @@ namespace sw
                 break;
             outListSample.push_back( sampleAtDistance( distance ) );
         }
-        const bool bNeedsEnd = _bClosed == SW_FALSE && ( outListSample.empty() || _length - outListSample.back()._distance > spacing * 1.0e-3f );
+        const bool bNeedsEnd = _bClosed == SW_FALSE && ( outListSample.empty() || _length - outListSample.back()._distance > spacing * MathUtil::kCoarseEpsilon );
         if ( bNeedsEnd )
             outListSample.push_back( sampleAtDistance( _length ) );
     }

@@ -6,6 +6,7 @@
  *          같은 노드와 그 풀(`TaskNodePool` — 프레임이 안정되면 힙을 건드리지 않는다)을 다루므로, 셋이 공유하는 정의를 여기 둡니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -172,8 +173,8 @@ namespace sw
         TaskNode*                    _pParent{ nullptr };              ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `parallelFor` 은 null
         atomic<uint32>               _refCount{ 0 };                   ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드
         /** @brief 다음에 가져갈 청크의 시작입니다. 64비트인 이유: 티켓마다 끝을 지나서 한 번 더 더하므로 32비트는 넘칠 수 있습니다. */
-        alignas( 64 ) atomic<uint64> _nextChunkStart{ 0 };
-        alignas( 64 ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
+        alignas( constant::memory::kCacheLineBytes ) atomic<uint64> _nextChunkStart{ 0 };
+        alignas( constant::memory::kCacheLineBytes ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
     };
 
     /**

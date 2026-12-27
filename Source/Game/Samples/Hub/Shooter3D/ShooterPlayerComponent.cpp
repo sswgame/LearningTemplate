@@ -84,6 +84,12 @@ namespace sw
 
         struct ShooterPlayerComponentInternal
         {
+            static constexpr float32 kMaxStepTime          = 0.1f; ///< 긴 프레임을 자른다
+            static constexpr float32 kFirstPersonFlashSize = 0.05f;
+            static constexpr float32 kThirdPersonFlashSize = 0.12f;
+            static constexpr float32 kCoverHitHeight       = 0.05f;
+            static constexpr float32 kMeleeBladeStartRatio = 0.25f;
+
             /** @brief 맞힘 표시가 떠 있는 시간입니다. */
             static constexpr Duration kHitMarkerDuration = Duration::fromMilliseconds( 150 );
 
@@ -474,7 +480,7 @@ namespace sw
         const bool                      bMissingCameraContext = pCamera == nullptr || pGameMode == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingCameraContext )
             return;
-        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
+        const GameSeconds stepTime{ MathUtil::min( context.getDeltaTime().count(), ShooterPlayerComponentInternal::kMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
         const float32     step = stepTime.count();
 
         // 시점 카메라의 프리셋(1인칭, 3인칭, 궤도, CCTV)이 바뀌면 틱이 끝난 뒤 가시성을 맞춘다.
@@ -1544,7 +1550,7 @@ namespace sw
         {
             EffectRequest flash;
             flash._position = muzzle;
-            flash._size     = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
+            flash._size     = _bFirstPerson == SW_TRUE ? ShooterPlayerComponentInternal::kFirstPersonFlashSize : ShooterPlayerComponentInternal::kThirdPersonFlashSize;
             flash._color    = _muzzleFlashColor;
             flash._lifetime = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
             _listPendingEffect.push_back( flash );
@@ -1757,7 +1763,7 @@ namespace sw
                 if ( bHitBody == false && bPredicted == false )
                     strikeProp( manager, shot._coverBlockerID, _arrWeapon[shot._weaponIndex].getShot().computeDamage( distance, false ) );
                 if ( distance < shot._range )
-                    bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );
+                    bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > ShooterPlayerComponentInternal::kCoverHitHeight );
             }
             if ( bAnyHit )
             {
@@ -1809,7 +1815,7 @@ namespace sw
             // 칼날은 눈에서 시선 앞으로 뻗은 선이고, 창 동안 요로 호를 그린다. 시선은 서버 · 클라이언트가 같은 의도에서 온다.
             const float32 yaw     = swing._yaw + ( swing._fraction - 0.5f ) * _meleeArc.radians();
             const float3  forward = OrientationUtil::computeLookDirection( yaw, swing._pitch );
-            MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * 0.25f ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
+            MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * ShooterPlayerComponentInternal::kMeleeBladeStartRatio ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
 
             MeleeHitParams params;
             params._type          = hashed_string( Internal::kMeleeButton );

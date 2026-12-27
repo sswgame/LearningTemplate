@@ -28,6 +28,9 @@ namespace sw
      */
     struct SW_GAME_API OnlineMethodRange
     {
+        static constexpr uint32 kRangeMask  = 0xFF00u; ///< 메서드 번호의 위 바이트가 범위다
+        static constexpr uint32 kMethodMask = 0x00FFu;
+
         static constexpr uint16 kSize            = 0x0100;
         static constexpr uint16 kMethodCount     = 0x0080; ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류
         static constexpr uint16 kHost            = 0x0000; ///< Hello · 핑(호스트 자신)
@@ -46,9 +49,9 @@ namespace sw
         static constexpr uint16 kGame            = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
 
         static constexpr bool   isInRange( uint16 value, uint16 rangeBase ) { return rangeBase <= value && value < rangeBase + kSize; }
-        static constexpr uint16 getRangeBase( uint16 value ) { return static_cast<uint16>( value & 0xFF00u ); }
+        static constexpr uint16 getRangeBase( uint16 value ) { return static_cast<uint16>( value & kRangeMask ); }
         /** @brief 영역 안의 메서드 번호(0x00..0x7F)인지입니다. 아니면 알림 종류입니다. */
-        static constexpr bool isMethod( uint16 value ) { return ( value & 0x00FFu ) < kMethodCount; }
+        static constexpr bool isMethod( uint16 value ) { return ( value & kMethodMask ) < kMethodCount; }
     };
 
     /** @brief 알림을 보내지 않는 키트가 `OnlineMethodTable` 의 알림 테이블로 고르는 빈 열거형입니다. 열거자가 없으므로 이름을 찾지 않습니다. */

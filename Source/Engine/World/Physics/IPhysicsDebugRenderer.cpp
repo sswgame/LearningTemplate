@@ -16,6 +16,11 @@ namespace sw
     {
         struct IPhysicsDebugRendererInternal
         {
+            static constexpr float4 kDynamicBodyColor   = float4{ 0.2f, 0.9f, 0.3f, 1.0f };
+            static constexpr float4 kTriggerColor       = float4{ 1.0f, 0.85f, 0.1f, 1.0f };
+            static constexpr float4 kStaticBodyColor    = float4{ 0.6f, 0.6f, 0.6f, 1.0f };
+            static constexpr float4 kKinematicBodyColor = float4{ 0.3f, 0.5f, 1.0f, 1.0f };
+
             static constexpr uint32 kCircleSegmentCount = 16;
 
             static RigidTransform makeShapeFrame( const PhysicsShapeDesc3D& shape, const float3& bodyPosition, const quaternion& bodyRotation )
@@ -94,13 +99,13 @@ namespace sw
 
     float4 IPhysicsDebugRenderer::getBodyColor( uint8 bodyType, bool bSleeping, bool bTrigger )
     {
-        float4 color{ 0.2f, 0.9f, 0.3f, 1.0f };
+        float4 color = IPhysicsDebugRendererInternal::kDynamicBodyColor;
         if ( bTrigger )
-            color = float4{ 1.0f, 0.85f, 0.1f, 1.0f };
+            color = IPhysicsDebugRendererInternal::kTriggerColor;
         else if ( bodyType == static_cast<uint8>( PhysicsBodyType::Static ) )
-            color = float4{ 0.6f, 0.6f, 0.6f, 1.0f };
+            color = IPhysicsDebugRendererInternal::kStaticBodyColor;
         else if ( bodyType == static_cast<uint8>( PhysicsBodyType::Kinematic ) )
-            color = float4{ 0.3f, 0.5f, 1.0f, 1.0f };
+            color = IPhysicsDebugRendererInternal::kKinematicBodyColor;
         if ( bSleeping )
             color = float4{ color._x * 0.5f, color._y * 0.5f, color._z * 0.5f, color._w };
         return color;

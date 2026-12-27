@@ -6,7 +6,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 

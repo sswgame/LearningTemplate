@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
@@ -43,6 +44,8 @@ namespace sw
     {
         struct FarmGameModeComponentInternal
         {
+            static constexpr float32 kHoursPerDay = 24.0f;
+
             /** @brief 이 길이보다 짧은 이동 의도는 걷지 않는다(스틱 떨림) — 걸음 판정과 이동이 같은 문턱을 쓴다. */
             static constexpr float32         kMinMoveLength = MathUtil::kLooseEpsilon;
             static constexpr StateFormatDesc kStateFormat{ "FARM" };
@@ -102,7 +105,7 @@ namespace sw
         , _shopPosition{}
         , _autoPlay{}
         , _staminaCatalog{}
-        , _lastLoggedHour{ -1 }
+        , _lastLoggedHour{ constant::invalid_index::kInt32 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
         , _toolUseCount{ 0 }
@@ -201,7 +204,7 @@ namespace sw
 
     void FarmGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
-        _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
+        _lastLoggedHour = constant::invalid_index::kInt32; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
     bool FarmGameModeComponent::tryGetTargetTile( int32& outX, int32& outY ) const
@@ -382,7 +385,7 @@ namespace sw
             }
         }
         if ( wasTriggered( FarmButton::SeedPrevious ) )
-            selectSeed( -1 );
+            selectSeed( constant::invalid_index::kInt32 );
         if ( wasTriggered( FarmButton::SeedNext ) )
             selectSeed( 1 );
         if ( wasTriggered( FarmButton::Use ) )
@@ -629,7 +632,7 @@ namespace sw
         WorldClock&         clock        = pState->getClock();
         const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet(), _pGoods.get() );
         const hashed_string seasonBefore = clock.getSeasonName();
-        const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
+        const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * FarmGameModeComponentInternal::kHoursPerDay + clock.getHour();
         // 수면. 다음 날 아침이 된다. 시계를 감아 아침을 지난 채 쓰러지면 그 밤은 이미 지났다 — 하루를 더 넘기지 않는다.
         const bool bMorningPassed = bPassedOut && _stateSettings._clock._startHour <= clock.getHour();
         if ( bMorningPassed == false )
@@ -638,8 +641,8 @@ namespace sw
         _hourOfDay               = clock.getHour();
         const bool bSeasonChange = clock.getSeasonName() != seasonBefore;
         // 잠은 시계를 건너뛴다 — 판 상태 날씨도 같은 시간만큼 흘린다(틱으로는 흐르지 않은 몫). 오늘 비는 그 날씨가 정한다(계절 가중치는 카탈로그 데이터).
-        const float32 sleptHours = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour() - hoursBefore;
-        (void)pState->getWeather().update( sleptHours * FarmGameModeComponentInternal::kGameSecondsInDay / 24.0f, clock.getSeasonName() );
+        const float32 sleptHours = static_cast<float32>( clock.getDay() ) * FarmGameModeComponentInternal::kHoursPerDay + clock.getHour() - hoursBefore;
+        (void)pState->getWeather().update( sleptHours * FarmGameModeComponentInternal::kGameSecondsInDay / FarmGameModeComponentInternal::kHoursPerDay, clock.getSeasonName() );
         const bool bRaining = FarmGameModeComponentInternal::isRaining( *pState );
         _bRaining           = bRaining ? SW_TRUE : SW_FALSE;
         requireField().advanceDay( clock.getSeasonName(), bRaining );
@@ -650,7 +653,7 @@ namespace sw
         SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason(),
                         clock.getYear(), earned, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), bRaining ? "rain" : "sunny",
                         bSeasonChange ? " · a new season - out-of-season crops withered" : "" );
-        _lastLoggedHour = -1;
+        _lastLoggedHour = constant::invalid_index::kInt32;
     }
 
     void FarmGameModeComponent::selectSeed( int32 offset )

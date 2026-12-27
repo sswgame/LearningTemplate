@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Component/ParkGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -442,7 +443,7 @@ namespace sw
         for ( RidePlacement& placement : _listPlacement )
         {
             io.value( placement._rideIndex );
-            if ( io.validate( -1 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
+            if ( io.validate( constant::invalid_index::kInt32 <= placement._rideIndex && placement._rideIndex < rideCount ) == false )
                 return;
             if ( io.isReading() && placement._rideIndex >= 0 )
                 placement._ride = _simulation.getRides()[static_cast<size_t>( placement._rideIndex )];
@@ -454,7 +455,7 @@ namespace sw
         vector<unique_ptr<CoasterState>> listCoaster;
         for ( uint32 coasterIndex = 0; coasterIndex < coasterCount; ++coasterIndex )
         {
-            int32   placementIndex = io.isWriting() ? _listCoaster[coasterIndex]->_placementIndex : -1;
+            int32   placementIndex = io.isWriting() ? _listCoaster[coasterIndex]->_placementIndex : int32{ constant::invalid_index::kInt32 };
             float32 distance       = io.isWriting() ? _listCoaster[coasterIndex]->_train.getDistance() : 0.0f;
             float32 speed          = io.isWriting() ? _listCoaster[coasterIndex]->_train.getSpeed() : 0.0f;
             io.value( placementIndex );

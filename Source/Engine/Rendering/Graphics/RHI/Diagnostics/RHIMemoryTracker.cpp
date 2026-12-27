@@ -45,6 +45,8 @@ namespace sw
     {
         struct RHIMemoryTrackerInternal
         {
+            static constexpr uint64 kTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+
             /** @brief 깊이 첨부(D24S8)의 텍셀 바이트입니다. 다섯 백엔드 모두 24 비트 깊이 + 8 비트 스텐실 한 칸으로 만듭니다. */
             static constexpr uint64 kDepthStencilTexelBytes = 4;
 
@@ -52,7 +54,7 @@ namespace sw
             // 보고(`report`)만 쓰는 도우미다. 보고는 Info 로그로만 나가므로 그것이 빠지는 구성(Shipping)에는 두지 않는다.
 
             /** @brief 바이트를 MB 의 10 배로 바꿉니다(소수 한 자리를 정수로 찍기 위해). */
-            static constexpr uint64 toMegabytesX10( uint64 bytes ) { return ( bytes * 10 ) / constant::memory::kBytesPerMegabyte; }
+            static constexpr uint64 toMegabytesX10( uint64 bytes ) { return ( bytes * kTenthScale ) / constant::memory::kBytesPerMegabyte; }
 
             /** @brief 아는 값은 "12.3 MB", 모르는 값은 "unknown" 으로 적습니다. */
             static void formatMegabytes( uint64 bytes, bool bKnown, utf8* pOut, uint32 capacity )
@@ -63,7 +65,7 @@ namespace sw
                     return;
                 }
                 const uint64 megabytesX10 = toMegabytesX10( bytes );
-                formatTruncated( pOut, capacity, "%#.%# MB", megabytesX10 / 10, megabytesX10 % 10 );
+                formatTruncated( pOut, capacity, "%#.%# MB", megabytesX10 / kTenthScale, megabytesX10 % kTenthScale );
             }
 #endif
         };
@@ -316,7 +318,7 @@ namespace sw
 
         const uint64 trackedX10 = RHIMemoryTrackerInternal::toMegabytesX10( summary._trackedBytes );
         SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by kind (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
-                        getEnumName( summary._sizeBasis ), trackedX10 / 10, trackedX10 % 10, summary._liveCount, summary._unknownSizeCount );
+                        getEnumName( summary._sizeBasis ), trackedX10 / RHIMemoryTrackerInternal::kTenthScale, trackedX10 % RHIMemoryTrackerInternal::kTenthScale, summary._liveCount, summary._unknownSizeCount );
         for ( const RHIMemoryType type : makeTypeOrderByLiveBytes() )
         {
             const RHIMemoryTypeStats stats = getStats( type );
@@ -324,8 +326,8 @@ namespace sw
                 continue;
             const uint64 megabytesX10 = RHIMemoryTrackerInternal::toMegabytesX10( stats._liveBytes );
             const uint64 sharePermill = summary._trackedBytes == 0 ? 0 : (stats._liveBytes * constant::ratio::kPermille<uint64>) / summary._trackedBytes;
-            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( type ), megabytesX10 / 10, megabytesX10 % 10,
-                            sharePermill / 10, sharePermill % 10, stats._liveCount, stats._unknownSizeCount );
+            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( type ), megabytesX10 / RHIMemoryTrackerInternal::kTenthScale, megabytesX10 % RHIMemoryTrackerInternal::kTenthScale,
+                            sharePermill / RHIMemoryTrackerInternal::kTenthScale, sharePermill % RHIMemoryTrackerInternal::kTenthScale, stats._liveCount, stats._unknownSizeCount );
         }
 
         const RHIMemoryBudget& budget = summary._budget;
@@ -346,8 +348,8 @@ namespace sw
         }
         const bool   bNegative  = summary._outsideBytes < 0;
         const uint64 outsideX10 = RHIMemoryTrackerInternal::toMegabytesX10( static_cast<uint64>( bNegative ? -summary._outsideBytes : summary._outsideBytes ) );
-        SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain2", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  %#%#.%# MB", bNegative ? "-" : "", outsideX10 / 10,
-                        outsideX10 % 10 );
+        SW_LOG_INFO_ID( "RHIMemoryTracker.OutsideTrackerSwapChain2", "[Profile]   (outside the tracker - swap chain, driver internals, device resources not in the tracker)  %#%#.%# MB", bNegative ? "-" : "", outsideX10 / RHIMemoryTrackerInternal::kTenthScale,
+                        outsideX10 % RHIMemoryTrackerInternal::kTenthScale );
 #endif
     }
 

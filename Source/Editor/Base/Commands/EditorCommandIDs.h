@@ -7,15 +7,19 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-namespace sw::editor::editorcommand
+namespace sw::editor
 {
-    inline constexpr const utf8* kEditUndo            = "edit.undo";
-    inline constexpr const utf8* kEditRedo            = "edit.redo";
-    inline constexpr const utf8* kBuildCompileAll     = "build.compileAll";
-    inline constexpr const utf8* kPlayStart           = "play.start";
-    inline constexpr const utf8* kAssetBrowseTo       = "asset.browseTo";
-    inline constexpr const utf8* kAssetFindReferences = "asset.findReferences";
-    inline constexpr const utf8* kSceneNew            = "scene.new";
-    inline constexpr const utf8* kSceneOpen           = "scene.open";
-    inline constexpr const utf8* kGameObjectCreate    = "scene.object.create";
-} // namespace sw::editor::editorcommand
+    /** @brief 에디터 명령 id 상수의 주인입니다(형식 이름으로 찾는다 — `EditorCommandIDs::kEditUndo`). */
+    struct EditorCommandIDs
+    {
+        static constexpr const utf8* kEditUndo            = "edit.undo";
+        static constexpr const utf8* kEditRedo            = "edit.redo";
+        static constexpr const utf8* kBuildCompileAll     = "build.compileAll";
+        static constexpr const utf8* kPlayStart           = "play.start";
+        static constexpr const utf8* kAssetBrowseTo       = "asset.browseTo";
+        static constexpr const utf8* kAssetFindReferences = "asset.findReferences";
+        static constexpr const utf8* kSceneNew            = "scene.new";
+        static constexpr const utf8* kSceneOpen           = "scene.open";
+        static constexpr const utf8* kGameObjectCreate    = "scene.object.create";
+    };
+} // namespace sw::editor

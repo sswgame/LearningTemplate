@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
@@ -345,7 +345,7 @@ namespace sw
             }
             else
             {
-                const float32 reverseCap = -_settings._reverseMaxSpeed * MathUtil::min( 1.0f, cap / MathUtil::max( _settings._maxSpeed, 1.0e-3f ) );
+                const float32 reverseCap = -_settings._reverseMaxSpeed * MathUtil::min( 1.0f, cap / MathUtil::max( _settings._maxSpeed, MathUtil::kCoarseEpsilon ) );
                 speed                    = MathUtil::moveToward( speed, reverseCap * -throttle, acceleration * -throttle * deltaTime );
             }
         }

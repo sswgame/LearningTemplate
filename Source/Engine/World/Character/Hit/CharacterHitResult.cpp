@@ -23,6 +23,8 @@ namespace sw
     {
         struct CharacterHitResultInternal
         {
+            static constexpr float32 kMinDirectionSquared = 1.0e-12f;
+
             static PhysicsQueryFilter makeFilter( uint32 layerMask, uint64 ignoreObjectID )
             {
                 PhysicsQueryFilter filter;
@@ -234,7 +236,7 @@ namespace sw
         hit._body        = rayHit._body;
         hit._point       = rayHit._point;
         hit._normal      = rayHit._normal;
-        hit._direction   = direction.getLengthSquared() > 1.0e-12f ? direction.normalized() : float3{};
+        hit._direction   = direction.getLengthSquared() > CharacterHitResultInternal::kMinDirectionSquared ? direction.normalized() : float3{};
         hit._damage      = damage;
         hit._impulse     = impulse;
         hit._bIs2D       = rayHit._bIs2D;

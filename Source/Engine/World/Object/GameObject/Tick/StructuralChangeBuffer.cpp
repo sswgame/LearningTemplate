@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -40,7 +41,7 @@ namespace sw
         , _listTaken{}
         , _listProcessing{}
     {
-        _listProcessing.reserve( 128 );
+        _listProcessing.reserve( constant::buffer::kMax128 );
     }
 
     void DeferredDelegateQueue::push( Callback callback )

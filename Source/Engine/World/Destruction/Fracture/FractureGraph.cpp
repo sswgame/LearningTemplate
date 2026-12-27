@@ -15,6 +15,9 @@ namespace sw
     {
         struct FractureGraphInternal
         {
+            static constexpr float32 kMinNodeMass    = 1.0e-12f;
+            static constexpr float32 kMinClusterMass = 1.0e-9f;
+
             static constexpr uint32 kKMeansIterations = 4;
 
             /** @brief 만드는 동안 쓰는 노드입니다. 잎이면 `_leaf` 가 이전 잎 번호입니다. */
@@ -34,7 +37,7 @@ namespace sw
                 float32   weight = 0.0f;
                 for ( const uint32 child : listChild )
                 {
-                    const float32 mass = MathUtil::max( inoutListBuild[child]._volume, 1.0e-12f );
+                    const float32 mass = MathUtil::max( inoutListBuild[child]._volume, kMinNodeMass );
                     sum += inoutListBuild[child]._centroid * mass;
                     weight += mass;
                     cluster._volume += inoutListBuild[child]._volume;
@@ -126,7 +129,7 @@ namespace sw
                     for ( uint32 index = 0; index < count; ++index )
                     {
                         const BuildNode& build = listBuild[listCurrent[index]];
-                        const float32    mass  = MathUtil::max( build._volume, 1.0e-9f );
+                        const float32    mass  = MathUtil::max( build._volume, kMinClusterMass );
                         listSum[listAssign[index]] += build._centroid * mass;
                         listWeight[listAssign[index]] += mass;
                     }

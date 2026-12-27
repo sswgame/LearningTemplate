@@ -23,7 +23,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/BitwiseRelocatable.h"
+#include "Core/Container/is_bitwise_relocatable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"

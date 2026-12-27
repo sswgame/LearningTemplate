@@ -280,6 +280,8 @@ namespace sw
     REFLECT( Abstract, Category = "Core", DisplayName = "Component", Tooltip = "Base of every component" )
     class SW_API Component
     {
+        static constexpr uint32 kMaxSubTickCount = 64; ///< 서브 틱 활성 마스크가 uint64 다
+
         friend class GameObject;
         friend class GameObjectRegistry;      ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
         friend class ComponentPoolTable;      ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
@@ -442,7 +444,7 @@ namespace sw
         {
             if ( subTickID == 0 )
                 return false;
-            if ( subTickID < 64 )
+            if ( subTickID < kMaxSubTickCount )
                 return ( _subTickActiveMask.load( std::memory_order_relaxed ) & ( 1ULL << subTickID ) ) != 0;
             return isSubTickActiveSlow( subTickID );
         }

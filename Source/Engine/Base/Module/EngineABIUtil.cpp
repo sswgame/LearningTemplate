@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/Module/EngineABIDigestMarker.h"
+#include "Engine/Base/Module/EngineABIDigestMacros.h"
 
 #include "EngineABIDigest.gen.h"
 

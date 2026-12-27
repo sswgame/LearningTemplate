@@ -17,11 +17,13 @@
 namespace sw
 {
 #if !defined( SW_SHIPPING )
+    constexpr size_t kMemoryAllocHeaderAlignment = 16; ///< 기본 할당 정렬과 같다
+    constexpr size_t kMemoryAllocHeaderBytes     = 48;
     /**
      * @struct AllocHeader
      * @brief 사용자 데이터 바로 앞에 놓이는 할당 메타데이터 헤더입니다.
      */
-    struct alignas( 16 ) AllocHeader
+    struct alignas( kMemoryAllocHeaderAlignment ) AllocHeader
     {
         size_t    _size;        ///< 요청한 사용자 데이터 크기(바이트)
         MemoryTag _tag;         ///< 할당 시점 스레드의 용도 태그(`MemoryTag`). 해제는 이 값으로 뺀다
@@ -34,7 +36,7 @@ namespace sw
         uint64    _trackerID;   ///< 이 블록을 센 기록기의 번호(`AllocationTracker::getTrackerID`). 0 이면 아무도 세지 않았고 해제도 알리지 않는다
     };
 
-    static_assert( sizeof( AllocHeader ) == 48, "AllocHeader must stay 48 bytes (a multiple of 16)" );
+    static_assert( sizeof( AllocHeader ) == kMemoryAllocHeaderBytes, "AllocHeader must stay 48 bytes (a multiple of 16)" );
 
     /** @brief 엔진이 할당한 블록인지 식별하는 64비트 매직 상수입니다. */
     static constexpr uint64 kAllocMagic = 0x5C09B10CDA7A0000;

@@ -11,7 +11,7 @@
 
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"

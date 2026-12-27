@@ -27,6 +27,8 @@ namespace sw
     {
         struct WebGPURHIDeviceInternal
         {
+            static constexpr float32 kMaxLODClamp = 32.0f; ///< WebGPU 샘플러 기본값과 같다(밉을 막지 않는다)
+
             static constexpr uint64 kDefaultBufferBytes = 64ull * 1024ull; ///< 빈 슬롯에 거는 버퍼(셰이더가 읽는 최소 크기를 넘게 넉넉히)
             static constexpr uint64 kTimestampBytes     = static_cast<uint64>( constant::render::kMaxGPUTimestampSlot ) * sizeof( uint64 );
 
@@ -617,7 +619,7 @@ namespace sw
             samplerDesc.minFilter     = samplerDesc.magFilter;
             samplerDesc.mipmapFilter  = bPoint ? WGPUMipmapFilterMode_Nearest : WGPUMipmapFilterMode_Linear;
             samplerDesc.lodMinClamp   = 0.0f;
-            samplerDesc.lodMaxClamp   = 32.0f;
+            samplerDesc.lodMaxClamp   = WebGPURHIDeviceInternal::kMaxLODClamp;
             samplerDesc.maxAnisotropy = staticSampler._maxAnisotropy;
             _arrStaticSampler[samplerIndex].reset( wgpuDeviceCreateSampler( _device.get(), &samplerDesc ) );
             if ( _arrStaticSampler[samplerIndex] == nullptr )

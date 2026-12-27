@@ -502,7 +502,7 @@ namespace sw
 
     void Component::setSubTickRunnable( uint32 subTickID, bool bRunnable )
     {
-        if ( subTickID < 64 )
+        if ( subTickID < kMaxSubTickCount )
         {
             if ( bRunnable )
                 _subTickActiveMask.fetch_or( 1ULL << subTickID, std::memory_order_release );

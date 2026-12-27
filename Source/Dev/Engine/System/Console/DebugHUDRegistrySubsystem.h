@@ -73,7 +73,7 @@ namespace sw
         void addLine( string_view label, string_view value, DebugHUDLineStyle style = DebugHUDLineStyle::Neutral );
         /**
          * @brief 값을 printf 형식(`formatInto` — `%.1f` · `%#`)으로 적은 줄 하나를 더합니다. 128 바이트에서 자릅니다.
-         * @details 정의는 `Dev/Engine/System/Console/DebugHUDSectionFormat.h` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
+         * @details 정의는 `Dev/Engine/System/Console/DebugHUDSectionWriter.inl` 에 있다(이 헤더가 서식 헤더를 끌어오지 않게) — 부르는 .cpp 가 그것을 include 한다.
          */
         template <typename... Args>
         void addLineFormat( string_view label, string_view format, Args&&... args );

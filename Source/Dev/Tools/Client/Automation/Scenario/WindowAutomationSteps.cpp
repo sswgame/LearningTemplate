@@ -45,6 +45,9 @@ namespace sw
     {
         struct WindowAutomationStepsInternal
         {
+            static constexpr int32 kBitmapBitsPerPixel = 32;
+            static constexpr uint8 kOpaqueAlpha        = 255;
+
             static expected<void> validateCapture( const AutomationStep& step )
             {
                 const expected<AutomationFileStepParams> read = step.readProperties<AutomationFileStepParams>();
@@ -328,7 +331,7 @@ namespace sw
                 info.bmiHeader.biWidth       = width;
                 info.bmiHeader.biHeight      = -height; // 위에서 아래 방향이다
                 info.bmiHeader.biPlanes      = 1;
-                info.bmiHeader.biBitCount    = 32;
+                info.bmiHeader.biBitCount    = kBitmapBitsPerPixel;
                 info.bmiHeader.biCompression = BI_RGB;
                 vector<uint8> bytes( static_cast<size_t>( width ) * static_cast<size_t>( height ) * 4u );
                 const int32   lineCount = GetDIBits( memoryDC, bitmap, 0, static_cast<UINT>( height ), bytes.data(), &info, DIB_RGB_COLORS );
@@ -348,7 +351,7 @@ namespace sw
                     const uint8 blue  = bytes[offset];
                     bytes[offset]     = bytes[offset + 2];
                     bytes[offset + 2] = blue;
-                    bytes[offset + 3] = 255;
+                    bytes[offset + 3] = kOpaqueAlpha;
                 }
                 // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0). 사각형이 클라이언트 하나면 경계 상자와 같아 지울 픽셀이 없다(픽셀마다 목록을 도는 비용을 건너뛴다).
                 for ( int32 y = 0; context._listRect.size() > 1 && y < height; ++y )

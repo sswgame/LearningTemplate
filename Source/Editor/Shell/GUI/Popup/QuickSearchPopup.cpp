@@ -39,6 +39,8 @@ namespace sw::editor
 
         struct QuickSearchPopupInternal
         {
+            static constexpr float32 kSelectedItemRounding = 4.0f;
+
             static constexpr float32 kRowHeightScale       = 1.5f;  ///< 줄 높이 = 프레임 높이 × 이것
             static constexpr float32 kDetailColumnPosition = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
             static constexpr float32 kQuickOpenColumns     = 83.0f; ///< Quick Open 창 폭(글자 칸)
@@ -123,8 +125,8 @@ namespace sw::editor
 
                 if ( bSelected )
                 {
-                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "SelectionBg" ) ), 4.0f );
-                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 4.0f );
+                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "SelectionBg" ) ), kSelectedItemRounding );
+                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), kSelectedItemRounding );
                 }
 
                 const Color                            categoryColor = getCategoryColor( item );

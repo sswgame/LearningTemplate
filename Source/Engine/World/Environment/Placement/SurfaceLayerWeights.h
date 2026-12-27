@@ -14,6 +14,8 @@ namespace sw
     /** @brief 표면 레이어 가중치 여덟입니다. 합이 1 이어야 하는 것은 아닙니다(`computeNormalized` 가 나눈다). */
     struct SW_API SurfaceLayerWeights
     {
+        static constexpr float32 kMinTotalWeight = 1.0e-5f;
+
         static constexpr uint32 kLayerCount = 8;
         /// @brief RGBA8 스플랫 평면 수입니다 - 평면 하나가 레이어 넷을 담는다(GPU 텍스처 한 장).
         static constexpr uint32 kPlaneCount = kLayerCount / 4;
@@ -44,7 +46,7 @@ namespace sw
         SurfaceLayerWeights computeNormalized() const
         {
             const float32 total = getSum();
-            if ( total <= 1.0e-5f )
+            if ( total <= kMinTotalWeight )
                 return SurfaceLayerWeights{};
             const float32       inverse = 1.0f / total;
             SurfaceLayerWeights result{};

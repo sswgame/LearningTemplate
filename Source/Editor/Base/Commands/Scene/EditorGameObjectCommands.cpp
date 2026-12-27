@@ -350,7 +350,7 @@ namespace sw::editor
     }
 
     // 오브젝트 메뉴(계층 창의 행 · 빈 곳, 씬 뷰에서 오브젝트 위). 100 단위가 바뀌는 자리에 구분선이 들어간다.
-    SW_EDITOR_COMMAND( ObjectCreate, editorcommand::kGameObjectCreate, &EditorGameObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreate, EditorCommandIDs::kGameObjectCreate, &EditorGameObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectCreateChild, "scene.object.createChild", &EditorGameObjectCommandsInternal::runCreateChild, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectCreateFolder, "scene.object.createFolder", &EditorGameObjectCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", &EditorGameObjectCommandsInternal::runCreateFolderInside, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );

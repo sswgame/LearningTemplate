@@ -21,7 +21,7 @@ namespace sw
         struct IngredientStockInternal
         {
             /** @brief 정렬 키입니다. 상하지 않는 배치(-1)는 가장 뒤입니다. */
-            static int32 makeExpiryKey( const IngredientBatch& batch ) { return batch._daysLeft < 0 ? 0x7fffffff : batch._daysLeft; }
+            static int32 makeExpiryKey( const IngredientBatch& batch ) { return batch._daysLeft < 0 ? MathUtil::kMaxInt32 : batch._daysLeft; }
 
             /** @brief 다 쓴 배치이면 true 입니다. 쓰거나 상한 뒤 목록에서 지웁니다. */
             static bool isEmptyBatch( const IngredientBatch& batch ) { return batch._count <= 0; }

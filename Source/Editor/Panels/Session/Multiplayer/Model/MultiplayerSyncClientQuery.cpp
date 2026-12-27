@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -25,8 +26,8 @@ namespace sw::editor
         // 칸 수가 바뀌어도 모든 칸이 "기다리지 않음(-1)" 으로 시작한다.
         for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashComparer::kSourceCount; ++sourceIndex )
         {
-            _arrPendingProcess[sourceIndex]       = -1;
-            _arrObjectPendingProcess[sourceIndex] = -1;
+            _arrPendingProcess[sourceIndex]       = constant::invalid_index::kInt32;
+            _arrObjectPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
         }
     }
 

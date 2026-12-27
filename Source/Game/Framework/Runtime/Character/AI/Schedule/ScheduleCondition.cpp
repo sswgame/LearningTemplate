@@ -25,6 +25,9 @@ namespace sw
     {
         struct ScheduleConditionInternal
         {
+            static constexpr int32 kMaxDayOfSeason = 366;
+            static constexpr int32 kMaxWeek        = 53;
+
             /** @brief 조건 칸 읽기가 넘기는 이름입니다. 모르는 속성은 원소의 칸 구조체를 읽는 쪽이 알린다. */
             static bool acceptAnyName( const utf8* ) { return true; }
 
@@ -230,8 +233,8 @@ namespace sw
         // 계절의 날은 1 부터 366 까지, 주는 1 부터 53 까지다.
         vector<int32> listDayOfSeason;
         vector<int32> listWeek;
-        bValid = Internal::expandDayRanges( params._listDayOfSeason, 366, context, ownerName, "daysOfSeason", listDayOfSeason ) && bValid;
-        bValid = Internal::expandDayRanges( params._listWeek, 53, context, ownerName, "weeks", listWeek ) && bValid;
+        bValid = Internal::expandDayRanges( params._listDayOfSeason, ScheduleConditionInternal::kMaxDayOfSeason, context, ownerName, "daysOfSeason", listDayOfSeason ) && bValid;
+        bValid = Internal::expandDayRanges( params._listWeek, ScheduleConditionInternal::kMaxWeek, context, ownerName, "weeks", listWeek ) && bValid;
 
         // 계절을 넘나드는 날짜 범위. 둘 다 적으면 시작이 끝보다 늦을 때 해를 넘는 범위다(Winter 20 ~ Spring 5).
         bValid = Internal::validateDate( params._fromSeason, params._fromDay, conditionSchema._listSeason, context, ownerName, "from" ) && bValid;

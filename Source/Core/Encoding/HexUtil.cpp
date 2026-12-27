@@ -25,7 +25,7 @@ namespace sw
 
     void HexUtil::appendUint64( string& inoutText, uint64 value, uint32 digitCount, HexCase hexCase )
     {
-        SW_ASSERT( 1 <= digitCount && digitCount <= 16 );
+        SW_ASSERT( 1 <= digitCount && digitCount <= kUint64HexDigits );
         const size_t begin = inoutText.size();
         inoutText.resize( begin + digitCount );
         CharUtil::writeHexDigits( inoutText.data() + begin, value, digitCount, hexCase );
@@ -46,7 +46,7 @@ namespace sw
             ++digitCount;
         }
         if ( digitCount < minDigits )
-            digitCount = MathUtil::min( minDigits, 16u );
+            digitCount = MathUtil::min( minDigits, kUint64HexDigits );
         appendUint64( inoutText, value, digitCount, hexCase );
     }
 

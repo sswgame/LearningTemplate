@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -26,6 +27,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMaxBreakProgress = 0.99f; ///< 1 이면 단계 번호가 끝을 넘는다
+    } // namespace
+
     class GameObjectManager;
     class MaterialInstance;
 
@@ -90,7 +96,7 @@ namespace sw
         , _arrLevelLook{}
         , _outlineViews{}
         , _targetCenter{}
-        , _level{ -1 }
+        , _level{ constant::invalid_index::kInt32 }
         , _bTargeted{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -113,7 +119,7 @@ namespace sw
             if ( _arrLevelLook[level] != nullptr )
                 _arrLevelLook[level]->setLinearColorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Color ), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
-        _level = -1;
+        _level = constant::invalid_index::kInt32;
         pMesh->setVisible( false );
     }
 
@@ -151,7 +157,7 @@ namespace sw
         if ( bHasTarget == false )
             return;
         pMesh->setZeroOriginPosition( _targetCenter._value );
-        const int32 level = static_cast<int32>( MathUtil::clamp( pPlayer->getBreakProgress(), 0.0f, 0.99f ) * static_cast<float32>( kLevelCount ) );
+        const int32 level = static_cast<int32>( MathUtil::clamp( pPlayer->getBreakProgress(), 0.0f, kMaxBreakProgress ) * static_cast<float32>( kLevelCount ) );
         if ( level != _level && _arrLevelLook[level] != nullptr )
         {
             _level = level;

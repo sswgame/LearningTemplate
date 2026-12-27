@@ -12,6 +12,8 @@ namespace sw
     {
         struct NoiseInternal
         {
+            static constexpr uint32 kOctaveSeedStride = 7919u; ///< 옥타브마다 씨앗을 벌리는 소수
+
             /** @brief 해시 아래 16 비트(0..65535)를 -1..1 로 옮기는 반폭입니다. */
             static constexpr float32 kLatticeHalfRange = 32767.5f;
             /** @brief 1D 값 노이즈의 입력 한계입니다. int32 로 바꿀 때 넘치지 않게 자른다. */
@@ -89,7 +91,7 @@ namespace sw
         float32 frequency = 1.0f;
         for ( int32 octave = 0; octave < MathUtil::max( 1, octaveCount ); ++octave )
         {
-            sum += amplitude * sampleValue( x * frequency, z * frequency, seed + static_cast<uint32>( octave ) * 7919u );
+            sum += amplitude * sampleValue( x * frequency, z * frequency, seed + static_cast<uint32>( octave ) * NoiseInternal::kOctaveSeedStride );
             weight += amplitude;
             amplitude *= 0.5f;
             frequency *= 2.0f;

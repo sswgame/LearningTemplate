@@ -43,6 +43,9 @@ namespace sw
     {
         struct PlatformFileUtilInternal
         {
+            static constexpr int32 kOwnerOnlyFolderMode = 0700; ///< 소유자만 읽고 쓰고 들어가는 폴더 권한(XDG 휴지통 규격)
+            static constexpr int32 kOwnerOnlyFileMode   = 0600; ///< 소유자만 읽고 쓰는 파일 권한
+
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
@@ -93,9 +96,9 @@ namespace sw
             {
                 for ( size_t slash = folder.find( '/', 1 ); slash != string::npos; slash = folder.find( '/', slash + 1 ) )
                 {
-                    (void)::mkdir( folder.substr( 0, slash ).c_str(), 0700 ); // 이미 있으면 실패한다. 마지막 칸의 결과로 판단한다
+                    (void)::mkdir( folder.substr( 0, slash ).c_str(), kOwnerOnlyFolderMode ); // 이미 있으면 실패한다. 마지막 칸의 결과로 판단한다
                 }
-                return ::mkdir( folder.c_str(), 0700 ) == 0 || errno == EEXIST;
+                return ::mkdir( folder.c_str(), kOwnerOnlyFolderMode ) == 0 || errno == EEXIST;
             }
 
             /** @brief 휴지통 폴더의 `files` · `info` 를 만듭니다. */
@@ -163,7 +166,7 @@ namespace sw
             {
                 static constexpr int32 kMaxNameAttempt = 1000;
                 const string_view      baseName        = PathUtil::getFileNamePart( path );
-                utf8                   arrDate[32]{};
+                utf8                   arrDate[constant::buffer::kMax32]{};
                 const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};
                 (void)::localtime_r( &deletionTime, &localTime );
@@ -179,7 +182,7 @@ namespace sw
                     infoPath.appendFormat( "%#/info/%#.trashinfo", trashFolder, name.view() );
                     StringBuilder<constant::buffer::kMax1024> destinationPath;
                     destinationPath.appendFormat( "%#/files/%#", trashFolder, name.view() );
-                    const int32 file = ::open( infoPath.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600 );
+                    const int32 file = ::open( infoPath.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, kOwnerOnlyFileMode );
                     if ( file < 0 )
                     {
                         if ( errno == EEXIST )

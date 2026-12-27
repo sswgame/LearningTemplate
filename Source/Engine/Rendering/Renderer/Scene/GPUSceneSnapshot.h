@@ -214,6 +214,8 @@ namespace sw
     //                                               회수되어야 할 머티리얼이 스냅샷이 사는 동안 살아남는다(그것이 원소 테이블이 따로 있는 이유다).
     struct GPUMaterialElementKey
     {
+        static constexpr uint32 kPointerHashMultiplier = 1315423911u;
+
         Material*         _pMaterial{ nullptr };
         MaterialInstance* _pInstance{ nullptr };
         /** @brief 두 포인터가 모두 같으면 true 를 반환합니다. */
@@ -224,7 +226,7 @@ namespace sw
         /** @brief 포인터 둘을 섞은 해시입니다(`DefaultHash` 가 부른다). */
         size_t computeHash() const
         {
-            size_t hash = reinterpret_cast<size_t>( _pMaterial ) * 1315423911u;
+            size_t hash = reinterpret_cast<size_t>( _pMaterial ) * kPointerHashMultiplier;
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pInstance ) ) );
             return hash;
         }

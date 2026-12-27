@@ -137,6 +137,9 @@ namespace sw
 
         struct FrameRecorderInternal
         {
+            static constexpr float32 kFallbackTexelSize = 0.001f;
+            static constexpr float32 kOutlineThickness  = 0.02f;
+
             /** @brief 어느 패스가 멀티샘플 첨부를 @p name 에 풀면(리졸브) true 입니다. */
             static bool isResolveTarget( const RenderPipelineDesc& desc, const hashed_string& name )
             {
@@ -646,9 +649,9 @@ namespace sw
     {
         // 화면 텍셀 크기는 지금 그리는 뷰의 풀 크기다(뷰마다 해상도가 다르다).
         const TransientAttachmentPool& pool     = view._transientPool;
-        const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : 0.001f;
-        const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : 0.001f;
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineParams ), float4{ 0.02f, outlineY, outlineZ, 0.0f } );
+        const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : FrameRecorderInternal::kFallbackTexelSize;
+        const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : FrameRecorderInternal::kFallbackTexelSize;
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineParams ), float4{ FrameRecorderInternal::kOutlineThickness, outlineY, outlineZ, 0.0f } );
         // 원본 텍셀의 기본값은 프레임 텍셀이다. 원본 역할 입력을 바인딩하는 패스가 그 첨부의 실제 크기로 덮는다(registerPassTexture).
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ),
                                        float4{ outlineY, outlineZ, static_cast<float32>( pool.getWidth() ), static_cast<float32>( pool.getHeight() ) } );

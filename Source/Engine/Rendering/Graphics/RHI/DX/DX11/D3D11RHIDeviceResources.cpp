@@ -26,6 +26,8 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kD3D11ConstantBufferAlignment = 16u; ///< D3D11 상수 버퍼 크기는 16 바이트 배수다
+
         /**
          * @brief 스테이징 자원 @p pResource 를 CPU 읽기로 Map 합니다(기다리는 Map). 잠금은 이 호출 안에서만 잡고, 행 복사는 부르는 쪽이 잠금 밖에서 한다.
          * @return 성공한 Map 이 포인터를 주지 않으면 Unmap 으로 짝을 맞추고 `E_POINTER` 를 돌려준다.
@@ -96,7 +98,7 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::createConstantBufferResource( uint32 size )
     {
-        const UINT alignedSize = MathUtil::max( MathUtil::align( size, 16u ), 16u );
+        const UINT alignedSize = MathUtil::max( MathUtil::align( size, kD3D11ConstantBufferAlignment ), kD3D11ConstantBufferAlignment );
 
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage          = D3D11_USAGE_DYNAMIC;

@@ -13,6 +13,14 @@ namespace sw
     {
         struct ColorInternal
         {
+            static constexpr int32   kHexBase          = 16;
+            static constexpr float32 kSRGBDecodeCutoff = 0.04045f; ///< sRGB 전달 함수(IEC 61966-2-1)의 계수
+            static constexpr float32 kSRGBLinearSlope  = 12.92f;
+            static constexpr float32 kSRGBOffset       = 0.055f;
+            static constexpr float32 kSRGBScale        = 1.055f;
+            static constexpr float32 kSRGBGamma        = 2.4f;
+            static constexpr float32 kSRGBEncodeCutoff = 0.0031308f;
+
             /** @brief 초록 · 파랑이 가장 큰 채널일 때 색상이 시작하는 구간입니다. */
             static constexpr float32 kGreenSector = 2.0f;
             static constexpr float32 kBlueSector  = 4.0f;
@@ -133,7 +141,7 @@ namespace sw
         if ( bInvalidHexDigitCount )
             return false;
 
-        uint32       arrChannel[4]{ 0, 0, 0, 255 };
+        uint32       arrChannel[4]{ 0, 0, 0, kOpaqueByte };
         const bool   bShort       = digitCount <= 4;
         const size_t channelCount = bShort ? digitCount : digitCount / 2;
         for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
@@ -152,7 +160,7 @@ namespace sw
             }
             if ( bParsed == false )
                 return false;
-            arrChannel[channelIndex] = high * 16 + low;
+            arrChannel[channelIndex] = high * ColorInternal::kHexBase + low;
         }
         outColor = Color{ ColorInternal::fromByte( arrChannel[0] ), ColorInternal::fromByte( arrChannel[1] ), ColorInternal::fromByte( arrChannel[2] ), ColorInternal::fromByte( arrChannel[3] ) };
         return true;
@@ -192,7 +200,7 @@ namespace sw
                MathUtil::isNearlyEqual( _a, other._a, tolerance );
     }
 
-    void Color::toHex( utf8 ( &outText )[10] ) const noexcept
+    void Color::toHex( utf8 ( &outText )[kHexTextSize] ) const noexcept
     {
         outText[0] = '#';
         CharUtil::writeHexDigits( outText + 1, toRGBA(), 8, HexCase::Upper );
@@ -226,16 +234,16 @@ namespace sw
 
     float32 Color::decodeSRGB( const float32 srgb ) noexcept
     {
-        if ( srgb <= 0.04045f )
-            return srgb / 12.92f;
-        return MathUtil::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
+        if ( srgb <= ColorInternal::kSRGBDecodeCutoff )
+            return srgb / ColorInternal::kSRGBLinearSlope;
+        return MathUtil::pow( ( srgb + ColorInternal::kSRGBOffset ) / ColorInternal::kSRGBScale, ColorInternal::kSRGBGamma );
     }
 
     float32 Color::encodeSRGB( const float32 linear ) noexcept
     {
-        if ( linear <= 0.0031308f )
-            return linear * 12.92f;
-        return 1.055f * MathUtil::pow( linear, 1.0f / 2.4f ) - 0.055f;
+        if ( linear <= ColorInternal::kSRGBEncodeCutoff )
+            return linear * ColorInternal::kSRGBLinearSlope;
+        return ColorInternal::kSRGBScale * MathUtil::pow( linear, 1.0f / ColorInternal::kSRGBGamma ) - ColorInternal::kSRGBOffset;
     }
 
     float4 SRGBColor::toLinear() const noexcept

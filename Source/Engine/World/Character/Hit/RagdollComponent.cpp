@@ -12,7 +12,6 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -29,6 +28,8 @@ namespace sw
     {
         struct RagdollComponentInternal
         {
+            static constexpr float32 kMinHorizontalSquared = 1.0e-8f;
+
             static constexpr StateFormatDesc kStateFormat{ "RAGD" };
             /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
@@ -36,7 +37,7 @@ namespace sw
             /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
             static bool tryComputePlanarYaw( const float3& direction, float32& outYaw )
             {
-                if ( direction._x * direction._x + direction._z * direction._z <= 1.0e-8f )
+                if ( direction._x * direction._x + direction._z * direction._z <= kMinHorizontalSquared )
                     return false;
                 outYaw = OrientationUtil::computeYaw( direction );
                 return true;

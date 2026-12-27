@@ -30,6 +30,10 @@ namespace sw
     {
         struct CultureInfoInternal
         {
+            static constexpr int32 kMonthsPerYear     = 12;
+            static constexpr int32 kTwoDigitYearRange = 100; ///< 두 자리 연도
+            static constexpr int32 kHoursPerHalfDay   = 12;  ///< 12 시간제
+
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
 
@@ -480,20 +484,20 @@ namespace sw
             }
             position += runLength;
 
-            const uint32 monthIndex = 1 <= value._month && value._month <= 12 ? static_cast<uint32>( value._month - 1 ) : 0u;
+            const uint32 monthIndex = 1 <= value._month && value._month <= CultureInfoInternal::kMonthsPerYear ? static_cast<uint32>( value._month - 1 ) : 0u;
             switch ( character )
             {
                 case 'y':
                 {
-                    const int64 year = runLength == 2 ? value._year % 100 : value._year;
+                    const int64 year = runLength == 2 ? value._year % CultureInfoInternal::kTwoDigitYearRange : value._year;
                     appendDigits( text, CultureInfoInternal::makePadded( year, runLength == 2 ? 2u : runLength ) );
                     break;
                 }
                 case 'M':
                 {
-                    if ( runLength >= 4 && _listMonthName.size() == 12 )
+                    if ( runLength >= 4 && _listMonthName.size() == CultureInfoInternal::kMonthsPerYear )
                         text.append( _listMonthName[monthIndex] );
-                    else if ( runLength == 3 && _listMonthAbbreviation.size() == 12 )
+                    else if ( runLength == 3 && _listMonthAbbreviation.size() == CultureInfoInternal::kMonthsPerYear )
                         text.append( _listMonthAbbreviation[monthIndex] );
                     else
                         appendDigits( text, CultureInfoInternal::makePadded( value._month, runLength >= 2 ? 2u : 1u ) );
@@ -511,7 +515,7 @@ namespace sw
                 }
                 case 'h':
                 {
-                    const uint32 hour12 = value._hour % 12 == 0 ? 12u : static_cast<uint32>( value._hour % 12 );
+                    const uint32 hour12 = value._hour % CultureInfoInternal::kHoursPerHalfDay == 0 ? static_cast<uint32>( CultureInfoInternal::kHoursPerHalfDay ) : static_cast<uint32>( value._hour % CultureInfoInternal::kHoursPerHalfDay );
                     appendDigits( text, CultureInfoInternal::makePadded( hour12, runLength >= 2 ? 2u : 1u ) );
                     break;
                 }
@@ -528,7 +532,7 @@ namespace sw
                 case 'a':
                 {
                     if ( _listDayPeriod.size() == 2 )
-                        text.append( _listDayPeriod[value._hour < 12 ? 0 : 1] );
+                        text.append( _listDayPeriod[value._hour < CultureInfoInternal::kHoursPerHalfDay ? 0 : 1] );
                     break;
                 }
                 case 'z':

@@ -29,6 +29,9 @@ namespace sw
     {
         struct DetourNavCrowdInternal
         {
+            static constexpr float32 kArrivalSlack       = 0.01f;
+            static constexpr float32 kArrivalRadiusRatio = 0.25f;
+
             /** @brief 군중 밖 질의 객체의 노드 수입니다(목적지 붙이기와 위치 맞추기는 짧습니다). */
             static constexpr int32 kQueryNodeCount = 512;
             /** @brief 건너는 중이지만 어느 링크인지 모르는 표시입니다(한 갱신 안에서 모퉁이를 찾고 바로 올랐다). 모든 비트가 1 인 참조는 타일 번호가 상한(2^28 - 1)이라 Detour 가 내지 않는다(`RecastNavMesh::initialize` 가 타일 수를 그 아래로 묶는다). */
@@ -869,8 +872,8 @@ namespace sw
                     remaining = dtVdist2D( pAgent->npos, &pAgent->cornerVerts[static_cast<size_t>( pAgent->ncorners - 1 ) * 3] );
                 // 모퉁이가 하나도 없는 프레임은 경로를 다시 찾기 전(링크 착지 직후 등)일 수 있다 — 목표가 몸 반지름 안일 때만 도착이다.
                 const float32 targetDistance = dtVdist2D( pAgent->npos, pAgent->targetPos );
-                const bool    bNoCorner      = pAgent->ncorners == 0 && targetDistance <= pAgent->params.radius + 0.01f;
-                const bool    bArrived       = bNoCorner || ( bLastIsEnd && pAgent->ncorners == 1 && remaining <= pAgent->params.radius * 0.25f + 0.01f );
+                const bool    bNoCorner      = pAgent->ncorners == 0 && targetDistance <= pAgent->params.radius + DetourNavCrowdInternal::kArrivalSlack;
+                const bool    bArrived       = bNoCorner || ( bLastIsEnd && pAgent->ncorners == 1 && remaining <= pAgent->params.radius * DetourNavCrowdInternal::kArrivalRadiusRatio + DetourNavCrowdInternal::kArrivalSlack );
                 outState._moveState          = bArrived ? NavMoveStatus::Arrived : NavMoveStatus::Moving;
                 break;
             }
@@ -1043,28 +1046,28 @@ namespace sw
 
     void DetourNavCrowd::drawDebug( IPhysicsDebugRenderer& renderer, bool bPath, bool bVelocity ) const
     {
-        const float3 lift{ 0.0f, 0.15f, 0.0f };
-        const float4 pathColor{ 1.0f, 0.8f, 0.1f, 1.0f };
-        const float4 velocityColor{ 0.1f, 1.0f, 0.3f, 1.0f };
-        const float4 desiredColor{ 0.2f, 0.5f, 1.0f, 1.0f };
+        const float3 kLift{ 0.0f, 0.15f, 0.0f };
+        const float4 kPathColor{ 1.0f, 0.8f, 0.1f, 1.0f };
+        const float4 kVelocityColor{ 0.1f, 1.0f, 0.3f, 1.0f };
+        const float4 kDesiredColor{ 0.2f, 0.5f, 1.0f, 1.0f };
         forEachActiveAgent( [&]( uint32 agentIndex )
         {
             const dtCrowdAgent* pAgent   = _pCrowd->getAgent( static_cast<int32>( agentIndex ) );
-            const float3        position = float3( pAgent->npos ) + lift;
+            const float3        position = float3( pAgent->npos ) + kLift;
             if ( bPath )
             {
                 float3 from = position;
                 for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
                 {
-                    const float3 corner = float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ) + lift;
-                    renderer.drawLine( from, corner, pathColor );
+                    const float3 corner = float3( &pAgent->cornerVerts[static_cast<ptrdiff_t>( cornerIndex ) * 3] ) + kLift;
+                    renderer.drawLine( from, corner, kPathColor );
                     from = corner;
                 }
             }
             if ( bVelocity )
             {
-                renderer.drawLine( position, position + float3( pAgent->vel ), velocityColor );
-                renderer.drawLine( position + lift, position + lift + float3( pAgent->dvel ), desiredColor );
+                renderer.drawLine( position, position + float3( pAgent->vel ), kVelocityColor );
+                renderer.drawLine( position + kLift, position + kLift + float3( pAgent->dvel ), kDesiredColor );
             }
         } );
     }

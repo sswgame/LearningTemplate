@@ -31,6 +31,9 @@ namespace sw
     {
         struct AudioClipDataInternal
         {
+            static constexpr float32 kPCM8Bias   = 128.0f;        ///< 부호 없는 8 비트 표본의 가운데 값
+            static constexpr float32 kPCM32Scale = 2147483648.0f; ///< 2 의 31 제곱
+
             /** @brief 리틀 엔디언 정수 샘플 하나를 [-1, 1] float 로 읽습니다. */
             static float32 readIntegerSample( const uint8* pSample, uint32 bytesPerSample )
             {
@@ -38,7 +41,7 @@ namespace sw
                 {
                     case 1:
                     {
-                        return ( static_cast<float32>( pSample[0] ) - 128.0f ) / 128.0f;
+                        return ( static_cast<float32>( pSample[0] ) - kPCM8Bias ) / kPCM8Bias;
                     }
                     case 2:
                     {
@@ -49,13 +52,13 @@ namespace sw
                         // 24 비트를 32 비트 위쪽에 올려 부호를 살린다.
                         const int32 decodedSample = static_cast<int32>( ( static_cast<uint32>( pSample[0] ) << 8 ) | ( static_cast<uint32>( pSample[1] ) << 16 ) |
                                                                         ( static_cast<uint32>( pSample[2] ) << 24 ) );
-                        return static_cast<float32>( decodedSample ) / 2147483648.0f;
+                        return static_cast<float32>( decodedSample ) / kPCM32Scale;
                     }
                     case 4:
                     {
                         const int32 decodedSample = static_cast<int32>( static_cast<uint32>( pSample[0] ) | ( static_cast<uint32>( pSample[1] ) << 8 ) |
                                                                         ( static_cast<uint32>( pSample[2] ) << 16 ) | ( static_cast<uint32>( pSample[3] ) << 24 ) );
-                        return static_cast<float32>( decodedSample ) / 2147483648.0f;
+                        return static_cast<float32>( decodedSample ) / kPCM32Scale;
                     }
                     default:
                     {

@@ -28,6 +28,8 @@ namespace sw::editor
     {
         struct EditorViewportCameraInternal
         {
+            static constexpr float32 kOrthoZoomStep = 0.9f; ///< 휠 한 칸의 확대 비
+
             /** @brief 초점(F)이 물체 반지름에 곱해 궤도 거리를 정하는 비율입니다. 상자가 화면에 여유 있게 들어온다. */
             static constexpr float32 kFrameDistancePerRadius = 2.5f;
             /** @brief 초점이 쓰는 물체 반지름(m)의 최솟값입니다. 점 같은 물체에서 거리가 0 이 되지 않게 한다. */
@@ -308,7 +310,7 @@ namespace sw::editor
     void EditorViewportCamera::zoomOrthographic( float32 mouseWheel )
     {
         // 직교 보기에서는 휠이 확대와 축소다
-        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( 0.9f, mouseWheel ), EditorViewportCameraInternal::kOrthoHeightMin, EditorViewportCameraInternal::kOrthoHeightMax );
+        _orthoHeight = MathUtil::clamp( _orthoHeight * MathUtil::pow( EditorViewportCameraInternal::kOrthoZoomStep, mouseWheel ), EditorViewportCameraInternal::kOrthoHeightMin, EditorViewportCameraInternal::kOrthoHeightMax );
     }
 
     void EditorViewportCamera::orbitTo( const float3& rotation )

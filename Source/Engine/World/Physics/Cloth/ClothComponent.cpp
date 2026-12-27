@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kClothVertexReservePerCell = 12;
+    } // namespace
+
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
@@ -412,7 +417,7 @@ namespace sw
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 12 );
+        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothVertexReservePerCell );
         forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
             // UV 는 격자 자리에만 달렸다 — 정점마다(칸에 12) 나누지 않고 칸의 네 귀에서 한 번 구한다.

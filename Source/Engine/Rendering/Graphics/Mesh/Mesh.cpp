@@ -61,6 +61,9 @@ namespace sw
          */
         struct MeshInternal
         {
+            static constexpr float32 kTangentAxisSwitchDot = 0.99f; ///< 노멀이 X 축과 거의 나란하면 Z 축으로 탄젠트를 잡는다
+            static constexpr uint32  kMatrixElementCount   = 16;
+
             /** @brief 탄젠트 합이 이보다 짧으면 UV 기울기가 없는 정점으로 본다(합은 각도로 가중한 단위 벡터라 크기가 1 근처다). */
             static constexpr float32 kMinTangentLengthSquared = 1e-12f;
             /**
@@ -235,7 +238,7 @@ namespace sw
                 const bool bHasGradient = MathUtil::isFinite( tangent.getLengthSquared() ) && tangent.getLengthSquared() > kMinTangentLengthSquared;
                 if ( bHasGradient == false )
                 {
-                    const float3 axis = ( MathUtil::abs( normal._x ) < 0.99f ) ? float3{ 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, 1.0f };
+                    const float3 axis = ( MathUtil::abs( normal._x ) < kTangentAxisSwitchDot ) ? float3{ 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, 1.0f };
                     tangent           = axis - normal * normal.dot( axis );
                 }
                 tangent                  = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
@@ -1378,7 +1381,7 @@ namespace sw
 
     bool MeshSkinBinding::hasSameBone( const MeshSkinBinding& other, size_t boneIndex ) const
     {
-        for ( uint32 element = 0; element < 16; ++element )
+        for ( uint32 element = 0; element < MeshInternal::kMatrixElementCount; ++element )
         {
             if ( MathUtil::abs( _listInverseBind[boneIndex].data()[element] - other._listInverseBind[boneIndex].data()[element] ) > MathUtil::kCoarseEpsilon )
                 return false;

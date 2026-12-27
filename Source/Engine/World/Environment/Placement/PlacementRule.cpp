@@ -3,6 +3,7 @@
 #include "Engine/World/Environment/Placement/PlacementRule.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -19,6 +20,9 @@ namespace sw
     {
         struct PlacementRuleInternal
         {
+            static constexpr float32 kUnit24Range       = 16777216.0f; ///< 2 의 24 제곱
+            static constexpr uint32  kCandidateHashSalt = 0xA5A5A5A5u;
+
             /** @brief 후보 하나가 꺼내는 난수 슬롯입니다. 슬롯을 추가할 때는 끝에 붙입니다. 앞 슬롯의 값이 바뀌면 같은 시드의 배치가 바뀝니다. */
             ENUM()
             enum HashStream : uint32
@@ -65,7 +69,7 @@ namespace sw
                     _cellCountU             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
                     _cellCountV             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
                     _reach                  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
-                    _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), -1 );
+                    _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), int32{ constant::invalid_index::kInt32 } );
                 }
 
                 [[nodiscard]] int32 cellU( float32 x ) const { return MathUtil::floorToIntClamped<int32>( ( x - _origin._x ) / _cellSize, 0, _cellCountU - 1 ); }
@@ -194,7 +198,7 @@ namespace sw
 
     float32 PlacementScatter::toUnit( uint32 hash )
     {
-        return static_cast<float32>( hash >> 8 ) * ( 1.0f / 16777216.0f );
+        return static_cast<float32>( hash >> 8 ) * ( 1.0f / PlacementRuleInternal::kUnit24Range );
     }
 
     float32 PlacementScatter::computeSlope( const float3& normal )
@@ -303,7 +307,7 @@ namespace sw
             instance._scale         = scaleMin + toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamScale ) ) * ( scaleMax - scaleMin );
             instance._yaw           = rule._yawMin.radians() + toUnit( hashCandidate( rule._seed, candidateIndex, Internal::kStreamYaw ) ) * ( rule._yawMax - rule._yawMin ).radians();
             instance._alignToNormal = MathUtil::saturate( rule._alignToNormal );
-            instance._hash          = hashCandidate( rule._seed, candidateIndex, 0xA5A5A5A5u );
+            instance._hash          = hashCandidate( rule._seed, candidateIndex, PlacementRuleInternal::kCandidateHashSalt );
             instance._entryIndex    = *entryIndex;
             outListInstance.push_back( instance );
         }

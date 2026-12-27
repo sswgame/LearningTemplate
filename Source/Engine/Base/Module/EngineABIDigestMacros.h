@@ -1,5 +1,5 @@
 /**
- * @file EngineABIDigestMarker.h
+ * @file EngineABIDigestMacros.h
  * @brief 엔진 ABI 다이제스트 문자열의 머리(`swEngineABIDigest:`)입니다. 뒤에 생성기(`Scripts/generators/build_steps.py`)가 낸 SHA-1 16진 40 글자가 붙습니다.
  * @details 머리는 이 한 줄만이 정본이다 — Engine(`EngineABIUtil::getDigest`), 모듈 다이제스트 TU(`cmake/Modules/Build/EngineABIDigest.cmake`), 모듈 파일에서 다이제스트를 찾는
  *          쪽(`ModuleLibraryPatch::findEngineABIDigest`)이 모두 이것을 쓴다. 생성기는 지문(`SW_ENGINE_ABI_DIGEST`)만 낸다 — 예전에는 생성기가 머리까지

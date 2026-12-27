@@ -25,6 +25,8 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kHostSaltSeedBase = 0x10000u; ///< 월드 번호와 겹치지 않게 벌린 솔트 씨앗의 바탕
+
         /** @brief 시드 하나에서 엔드포인트마다 다른 시드를 만듭니다(splitmix64 한 단계). */
         uint64 mixNetSimulationSeed( uint64 seed, uint64 salt )
         {
@@ -305,7 +307,7 @@ namespace sw
     unique_ptr<NetSimulationWorld> NetSimulationHarness::createWorld( NetPeerRole role, int32 worldIndex, Link& link )
     {
         NetEndpointDesc hostSettings = _settings._hostSettings;
-        hostSettings._saltSeed       = mixNetSimulationSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
+        hostSettings._saltSeed       = mixNetSimulationSeed( _settings._seed, kHostSaltSeedBase + static_cast<uint64>( worldIndex ) ) | 1u;
         // 송신 간격이 틱의 배수일 때 틱 시각(틱 × 간격)의 반올림 오차로 한 틱 늦게 나갈 수 있다. 반 틱 앞당겨서 "k 틱마다 한 번" 이 정확히 지켜지게 한다.
         hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - _settings._tickInterval / 2 );
         Scene* pBorrowedScene      = nullptr;

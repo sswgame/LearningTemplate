@@ -26,6 +26,8 @@ namespace sw
     {
         struct FightingMatchInternal
         {
+            static constexpr float32 kMinSeparation = 1.0e-5f;
+
             static constexpr uint16  kButtonMask    = 0x0F;                     ///< 1바이트 입력에 담는 버튼 4개
             static constexpr float32 kRoundingSlack = MathUtil::kCoarseEpsilon; ///< 0.55 × 10 같은 반올림 경계가 부동소수 오차 때문에 내려가지 않게 하는 여유값
 
@@ -829,7 +831,7 @@ namespace sw
     {
         FighterInstance& fighter = _arrFighter[player];
         const float2     facing{ fighter._dirX, fighter._dirZ };
-        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizedOr( facing, 1.0e-5f );
+        const float2     direction = ( _arrFighter[1 - player].getGroundPosition() - fighter.getGroundPosition() ).normalizedOr( facing, FightingMatchInternal::kMinSeparation );
         fighter._dirX              = direction._x;
         fighter._dirZ              = direction._y;
     }
@@ -853,7 +855,7 @@ namespace sw
         if ( length < minimum )
         {
             // 한 자리에 겹쳐 서면 x 축으로 벌린다.
-            const float2 push = delta.normalizedOr( float2::UnitX, 1.0e-5f ) * ( ( minimum - length ) * 0.5f );
+            const float2 push = delta.normalizedOr( float2::UnitX, FightingMatchInternal::kMinSeparation ) * ( ( minimum - length ) * 0.5f );
             first._x -= push._x;
             first._z -= push._y;
             second._x += push._x;

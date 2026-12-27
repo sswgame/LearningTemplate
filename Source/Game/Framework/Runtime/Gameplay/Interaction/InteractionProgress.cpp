@@ -16,6 +16,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kSkillCheckIntervalMaxScale = 1.5f; ///< 스킬 체크 간격을 0.5 ~ 1.5 배로 흩는다
+    } // namespace
+
     float32 InteractionRules::computeParticipantScale( int32 participantCount ) const
     {
         if ( participantCount <= 0 )
@@ -65,7 +70,7 @@ namespace sw
 
     void InteractionProgress::scheduleSkillCheck()
     {
-        _skillCheckCountdown.start( _config._skillCheckInterval > Duration::zero() ? _config._skillCheckInterval.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
+        _skillCheckCountdown.start( _config._skillCheckInterval > Duration::zero() ? _config._skillCheckInterval.scaledBy( _random.nextRange( 0.5f, kSkillCheckIntervalMaxScale ) ) : Duration::zero() );
     }
 
     void InteractionProgress::pushEvent( InteractionEvent::Type type, uint32 participantID, float32 value )
