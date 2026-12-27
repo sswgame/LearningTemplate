@@ -140,9 +140,10 @@ namespace sw
         /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
         FUNCTION( Category = "Voxel", Exec )
         void loadIsland();
-        FUNCTION( Watch = "Voxel.IslandSaves", Tooltip = "Islands written to the local store" )
+        // 두 수는 로컬 저장소의 쓰기 · 읽기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 프레임 · 게임 초 시한으로 기다리면 시나리오 읽기 오류다. 활동 수는 없다(요청 하나가 곧 끝이다).
+        FUNCTION( Watch = "Voxel.IslandSaves", Clock = Wall, Tooltip = "Islands written to the local store" )
         int32 getIslandSaveCount() const { return _islandSaveCount; }
-        FUNCTION( Watch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
+        FUNCTION( Watch = "Voxel.IslandLoads", Clock = Wall, Tooltip = "Saved islands applied to the world" )
         int32 getIslandLoadCount() const { return _islandLoadCount; }
         /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
         int32 getIslandRejectCount() const { return _islandRejectCount; }

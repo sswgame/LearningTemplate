@@ -98,6 +98,14 @@ namespace sw
          */
         FUNCTION( Watch = "Save.Blocked", Clock = Wall, Tooltip = "1 while the running game's save gate refuses saving (scene loading, broken restore, cutscene)" )
         bool isSaveBlocked() const;
+        /**
+         * @brief 성공한 슬롯 쓰기 수 · 읽기(복원까지) 수입니다. 로컬 저장소의 완료(디스크 워커)와 씬 로드의 끝을 따라 오르므로 벽시계 감시 값이다 — 프레임 · 게임 초 시한의 대기는 시나리오 읽기 오류다.
+         * @details 필드의 `PROPERTY( Watch )` 는 시계를 적지 못해(`Clock` 은 FUNCTION 의 키다) 함수로 올린다. 활동 수는 없다(요청 하나가 곧 끝이다).
+         */
+        FUNCTION( Watch = "Save.Written", Clock = Wall, Tooltip = "Game state save slots written successfully by the running game" )
+        uint32 getWrittenSlotCount() const { return _writtenSlotCount; }
+        FUNCTION( Watch = "Save.Loaded", Clock = Wall, Tooltip = "Game state save slots read and restored successfully by the running game" )
+        uint32 getLoadedSlotCount() const { return _loadedSlotCount; }
 
     private:
         /** @brief 세이브 슬롯 이름(비면 기본 슬롯)을 정합니다. 없거나 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다. */
@@ -142,10 +150,8 @@ namespace sw
         Subscription _brokenRestoreBlock;
         float64      _playTime; ///< 이 진행의 플레이 시간(초)
         Duration     _awayTime; ///< 지금 적용한 세이브를 쓴 뒤 게임이 꺼져 있던 시간
-        // 성공한 슬롯 쓰기 · 읽기(복원까지) 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다. 세이브 찍기 시간은 프로파일러 구간으로 잰다.
-        PROPERTY( Transient, ReadOnly, Watch = "Save.Written", Tooltip = "Game state save slots written successfully by the running game" )
-        uint32 _writtenSlotCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Save.Loaded", Tooltip = "Game state save slots read and restored successfully by the running game" )
-        uint32 _loadedSlotCount{ 0 };
+        // 성공한 슬롯 쓰기 · 읽기(복원까지) 수다(`getWrittenSlotCount` · `getLoadedSlotCount`). 세이브 찍기 시간은 프로파일러 구간으로 잰다.
+        uint32 _writtenSlotCount;
+        uint32 _loadedSlotCount;
     };
 } // namespace sw

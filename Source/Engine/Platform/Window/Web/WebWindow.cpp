@@ -84,7 +84,10 @@ namespace sw
         }
         applyTextInputWanted( isTextInputWanted() );
         applyMotionSensorWanted( isMotionSensorWanted() );
-        applyPlatformFocus( true );
+        // 처음 포커스는 페이지에 묻는다 — 이미 포커스를 쥔 채 뜬 페이지에는 `focus` 이벤트가 다시 오지 않고, 포커스 없이 뜬 페이지(다른 창을 쓰는 중 · 누르지 않은 iframe)를 쥔 것으로 두면
+        // `blur` 도 오지 않아 배경 프레임 상한이 걸리지 않는다(Win32 의 전경 창 질의와 같은 규칙 — `GenericWindow::hasFocus`).
+        // 출처: https://html.spec.whatwg.org/multipage/interaction.html#dom-document-hasfocus-dev
+        applyPlatformFocus( emscripten_run_script_int( "document.hasFocus()?1:0" ) != 0 );
         return true;
     }
 
