@@ -7,18 +7,18 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick2 hub_kick2_pw_1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="hub.online.lobby join arena_room shooter3d_match"/>
-	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.lobby ready"/>
-	<WaitUntil watch="Hub.RemovedCount" equals="1" timeoutWall="150"/>
+	<WaitUntil watch="Hub.RemovedCount" equals="1" timeout="150"/>
 	<Expect watch="Hub.RemovedReason" equals="1"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
-	<WaitUntil watch="Hub.NetRole" is="Client" timeoutWall="30"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeout="60"/>
+	<WaitUntil watch="Hub.NetRole" is="Client" timeout="30"/>
 	<!-- 역할은 붙자마자 Client 다 — 서버가 들인 뒤에 끊는다(허브 로그의 입장 수를 실행기가 센다) -->
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

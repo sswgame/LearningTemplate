@@ -8,20 +8,20 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_lobby1 hub_lobby1_pw_1"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.lobby create arena_squad 3"/>
-	<WaitUntil watch="Hub.LobbyMemberCount" equals="3" timeoutWall="90"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="3" timeout="90"/>
 	<!-- ② 대상(번호 2)에게 한 표 -->
 	<DevCommand line="hub.online.lobby vote 2 Idle"/>
-	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeoutWall="60"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="2" timeout="60"/>
 	<Expect watch="Hub.LobbyResult" is="Ok"/>
 	<!-- ③ -->
 	<DevCommand line="hub.online.lobby kick 1 Abuse"/>
-	<WaitUntil watch="Hub.LobbyMemberCount" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="1" timeout="30"/>
 	<Expect watch="Hub.LobbyResult" is="Ok"/>
 	<Expect watch="Hub.LobbyRemovedReason" is="None"/>
 	<!-- 짝들의 재입장 거절을 본 실행기가 나가기를 넣는다 -->
-	<WaitUntil watch="Hub.LobbyMemberCount" equals="0" timeoutWall="90"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="0" timeout="90"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

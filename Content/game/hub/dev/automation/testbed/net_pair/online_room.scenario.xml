@@ -8,7 +8,7 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<Expect watch="ContentRules.Value" target="ShooterRoomDesk" key="difficulty" equals="1"/>
 	<!-- 일시정지 메뉴의 "게임 규칙" 으로 방 설정 화면을 열고 난이도 줄을 한 번 누른다(Normal → Hard). -->
 	<Tap slot="Key.Escape" hold="6"/>
@@ -24,12 +24,12 @@
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="ContentRulesScreen.Open" target="ShooterRoomDesk" equals="0" timeoutFrames="30"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineRoomStarted" atLeast="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="60"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineRoomStarted" atLeast="1" timeout="60"/>
+	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>
 	<DevCommand line="minigame.quit"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

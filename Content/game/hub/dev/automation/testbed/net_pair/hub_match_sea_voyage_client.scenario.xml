@@ -5,12 +5,12 @@
   이 쪽은 자동 플레이를 끄고 W 로 걷는다 — 갑판의 사람 자리는 호스트 상태에서만 오므로, 앞으로 가면 입력(`SeaInput`)이 호스트에 건너간 것이다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_sea_voyage_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="SeaVoyageNet.SnapshotTick" atLeast="1" timeoutWall="120"/>
+	<WaitUntil watch="SeaVoyageNet.SnapshotTick" atLeast="1" timeout="120"/>
 	<Expect watch="SeaVoyage.DeckForward" atMost="1.4"/>
 	<Press slot="Key.W"/>
-	<WaitUntil watch="SeaVoyage.DeckForward" atLeast="1.5" timeoutWall="60"/>
+	<WaitUntil watch="SeaVoyage.DeckForward" atLeast="1.5" timeout="60"/>
 	<Release slot="Key.W"/>
-	<WaitUntil watch="SeaVoyage.PlayerFlood" atLeast="0.001" timeoutWall="180"/>
-	<WaitUntil watch="SeaVoyageNet.SnapshotTick" atLeast="120" timeoutWall="120"/>
+	<WaitUntil watch="SeaVoyage.PlayerFlood" atLeast="0.001" timeout="180"/>
+	<WaitUntil watch="SeaVoyageNet.SnapshotTick" atLeast="120" timeout="120"/>
 	<Pass/>
 </Scenario>

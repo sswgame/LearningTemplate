@@ -9,48 +9,48 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login 2"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
-	<WaitUntil watch="Hub.Channel" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
+	<WaitUntil watch="Hub.Channel" equals="1" timeout="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.talk join world.hub"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<DevCommand line="hub.online.talk say world.hub ready"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.ChatMessageCount" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="1" timeout="90"/>
 	<Expect watch="Hub.ChatLastText" is="hello"/>
 	<DevCommand line="hub.online.talk whisper hi"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<DevCommand line="hub.online.talk report spam"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<!-- ② 실행기는 상대가 말한 것을 보고 서비스 상태를 묻게 해 이 줄을 잇는다 -->
 	<DevCommand line="hub.online.peer block"/>
-	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<DevCommand line="hub.online.peer list"/>
-	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.BlockedCount" equals="1"/>
 	<DevCommand line="hub.online.talk say world.hub blocked"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
 	<Expect watch="Hub.ChatMessageCount" equals="1"/>
 	<DevCommand line="hub.online.peer unblock"/>
-	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<DevCommand line="hub.online.peer list"/>
-	<WaitUntil watch="Hub.PeerResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.BlockedCount" equals="0"/>
 	<DevCommand line="hub.online.talk say world.hub again"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
-	<WaitUntil watch="Hub.ChatMessageCount" equals="2" timeoutWall="90"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="2" timeout="90"/>
 	<Expect watch="Hub.ChatLastText" is="welcome"/>
 	<DevCommand line="hub.online.talk history world.hub"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.ChatHistoryCount" equals="6"/>
 	<!-- ③ -->
-	<WaitUntil watch="Hub.ChatMessageCount" equals="3" timeoutWall="90"/>
+	<WaitUntil watch="Hub.ChatMessageCount" equals="3" timeout="90"/>
 	<Expect watch="Hub.ChatLastText" is="muted"/>
 	<DevCommand line="hub.online.talk say channel.0000000000000001 quiet"/>
-	<WaitUntil watch="Hub.ChatResult" is="Muted" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Muted" timeout="30"/>
 	<DevCommand line="hub.online.talk say world.hub still"/>
-	<WaitUntil watch="Hub.ChatResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

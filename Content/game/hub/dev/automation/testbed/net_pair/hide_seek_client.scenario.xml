@@ -7,12 +7,12 @@
   ③ 그 뒤 호스트가 술래를 다시 걷게 한다 — 접속해 있는 동안 걷는 남의 몸이 따라온다(보간).
 -->
 <Scenario name="game.testbed.netpair.hide_seek_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-2" timeoutWall="180"/>
+	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-2" timeout="180"/>
 	<Intent pawn="PaintHider" move="1,0" frames="90"/>
 	<WaitUntil watch="Object.X" target="PaintHider" atLeast="5" timeoutFrames="180"/>
 	<Intent pawn="PaintHider" buttons="HS.Brush" frames="4"/>
-	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeout="60"/>
 	<Expect watch="Object.X" target="PaintHider" atLeast="4"/>
-	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeoutWall="60"/>
+	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeout="60"/>
 	<Pass/>
 </Scenario>
