@@ -6,9 +6,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -31,6 +33,7 @@ namespace sw
      * @brief 출격 · 탈출 판의 클라이언트 쪽입니다. 입력을 디렉터에 내고 땅 · 기지 · 탈출구 · 벽 · 상자 · 플레이어와 시야 원뿔의 가장자리, 시야 안의 봇, 전리품이 남은 주검을 보입니다.
      * @details 시야 밖이거나 벽에 가린 산 봇은 그리지 않는다(규칙이 겨눌 수 없는 것과 같은 판정 `ExtractionRaidRun::isBotVisible`). 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둡니다.
      *          HUD 글은 현지화 메시지(`ExtractionRaid.*`, 엔진 표)다. 공용 HUD 문서 `run_hud` 의 글 위젯은 키를 풀지 않아(`_bLocalized="false"`, 다른 키트가 데이터 글을 그대로 넣는다) 여기서 지금 언어로 풀어 넣는다.
+     *          글은 글을 만드는 값(`HUDKey`)이 바뀐 프레임에만 다시 짜고 푼다(`WesternRiderViewComponent` 의 무법자 글과 같은 꼴).
      */
     REFLECT( Category = "ExtractionRaid", DisplayName = "Extraction Raid View", Tooltip = "Client side of an extraction raid: shows the base, exits, crates, the player's vision cone and the bots inside it, and sends input" )
     class ExtractionRaidViewComponent : public GameModeViewComponent
@@ -60,6 +63,41 @@ namespace sw
         void showFlat( GameObjectManager& manager, const float2& center, const float2& size, float32 height, const SRGBColor& color );
         void showConeEdge( GameObjectManager& manager, const ExtractionRaidRun& run, float32 range, float32 angle );
         void updateHUD( const ExtractionRaidGameModeComponent& director );
+
+        /** @brief HUD 글 세 줄을 만드는 값들입니다. 같으면 글도 같아서 프레임마다 현지화 메시지를 다시 짜고 풀지 않습니다. 단계에 쓰이지 않는 칸은 초기값입니다. */
+        struct HUDKey
+        {
+            uint32               _textRevision{ 0 }; ///< 언어를 바꾸거나 표를 다시 읽으면 푼 글이 달라진다
+            ExtractionRaidPhase  _phase{ ExtractionRaidPhase::Base };
+            ExtractionRaidResult _result{ ExtractionRaidResult::Ongoing };
+            hashed_string        _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
+            int32                _health{ 0 };
+            int32                _bleedCount{ 0 };
+            int32                _armorTier{ 0 };
+            int32                _bagCount{ 0 };
+            int32                _vaultCount{ 0 };
+            int32                _selectedCount{ 0 };
+            int32                _raidSeconds{ 0 };
+            int32                _roundCount{ 0 };
+            int32                _visibleCount{ 0 };
+            int32                _keptCount{ 0 };
+            int32                _lostCount{ 0 };
+            bool                 _bExtractHold{ false };
+            bool                 _bBetterArmor{ false };
+
+            bool operator==( const HUDKey& other ) const
+            {
+                const bool bSameStatus = _textRevision == other._textRevision && _phase == other._phase && _health == other._health && _bleedCount == other._bleedCount && _armorTier == other._armorTier && _bagCount == other._bagCount;
+                const bool bSameBase   = _selectedItem == other._selectedItem && _selectedCount == other._selectedCount && _vaultCount == other._vaultCount;
+                const bool bSameRaid   = _raidSeconds == other._raidSeconds && _roundCount == other._roundCount && _visibleCount == other._visibleCount && _bExtractHold == other._bExtractHold && _bBetterArmor == other._bBetterArmor;
+                const bool bSameResult = _result == other._result && _keptCount == other._keptCount && _lostCount == other._lostCount;
+                return bSameStatus && bSameBase && bSameRaid && bSameResult;
+            }
+        };
+        /** @brief 지금 판에서 HUD 글을 만드는 값을 모읍니다. */
+        HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
+        /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짜서 @p pLocalization 의 지금 언어로 풉니다. */
+        void formatHUD( const HUDKey& key, const ItemCatalog& items, const LocalizationSubsystem* pLocalization );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action" )
@@ -109,12 +147,27 @@ namespace sw
         PrefabViewPool _fighterViews;
         PROPERTY( Transient )
         PrefabViewPool _blockViews;
+        PROPERTY( Transient )
+        HUDKey _hudKey; ///< 아래 세 줄을 만든 값
+        PROPERTY( Transient )
+        string _statusLine; ///< 마지막으로 푼 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
+        PROPERTY( Transient )
+        string _choiceLine;
+        PROPERTY( Transient )
+        string _promptLine;
+        PROPERTY( Transient )
+        uint8 _bHUDCached : 1;
     };
 
     ExtractionRaidViewComponent::ExtractionRaidViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ExtractionRaidViewComponent::updateView, &ExtractionRaidViewComponent::submitInput>() )
         , _fighterViews{}
         , _blockViews{}
+        , _hudKey{}
+        , _statusLine{}
+        , _choiceLine{}
+        , _promptLine{}
+        , _bHUDCached{ SW_FALSE }
     {
     }
 
@@ -212,51 +265,102 @@ namespace sw
         showConeEdge( manager, run, rules._visionRange, -rules._visionHalfAngle.radians() );
     }
 
-    void ExtractionRaidViewComponent::updateHUD( const ExtractionRaidGameModeComponent& director )
+    ExtractionRaidViewComponent::HUDKey ExtractionRaidViewComponent::makeHUDKey( const ExtractionRaidRun& run ) const
     {
-        const ExtractionRaidRun&   run    = director.getRun();
-        const ExtractionRaidStash& stash  = run.getStash();
-        const ItemCatalog&         items  = stash.getBag().getCatalog();
-        RunHUDViewModel&           hud    = ensureHUDViewModel<RunHUDViewModel>();
-        LocalizedMessage           status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
-        status.addInteger( "health", static_cast<int32>( run.getPlayer()._health.getHealth() ) ).addInteger( "bleed", run.getPlayer()._bleedCount );
-        status.addInteger( "armor", run.computeArmorTier() ).addInteger( "bag", stash.countBagItems() );
-        string choice;
-        string prompt;
-        switch ( run.getPhase() )
+        const ExtractionRaidStash& stash = run.getStash();
+        HUDKey                     key;
+        key._phase      = run.getPhase();
+        key._health     = static_cast<int32>( run.getPlayer()._health.getHealth() );
+        key._bleedCount = run.getPlayer()._bleedCount;
+        key._armorTier  = run.computeArmorTier();
+        key._bagCount   = stash.countBagItems();
+        switch ( key._phase )
         {
             case ExtractionRaidPhase::Base:
             {
-                const InventorySlot* pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
-                const ItemDef*       pDef   = pPiece != nullptr ? items.find( pPiece->_itemID ) : nullptr;
+                const InventorySlot* const pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
+                const bool                 bKnown = pPiece != nullptr && stash.getBag().getCatalog().find( pPiece->_itemID ) != nullptr;
+                key._vaultCount                   = stash.countVaultItems();
+                if ( bKnown )
+                {
+                    key._selectedItem  = pPiece->_itemID;
+                    key._selectedCount = pPiece->_count;
+                }
+                break;
+            }
+            case ExtractionRaidPhase::Raid:
+            {
+                const ExtractionRaidAmmoDef* const pAmmo = run.findLoadedAmmo();
+                key._raidSeconds                         = static_cast<int32>( run.getRaidTimeLeft() );
+                key._roundCount                          = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0;
+                key._visibleCount                        = run.countVisibleBots();
+                key._bExtractHold                        = run.getExtractTimeLeft() > 0.0f;
+                key._bBetterArmor                        = run.findBetterArmorSlot().has_value();
+                break;
+            }
+            case ExtractionRaidPhase::Settled:
+            {
+                key._result    = run.getResult();
+                key._keptCount = run.getSettlement()._keptCount;
+                key._lostCount = run.getSettlement()._lostCount;
+                break;
+            }
+        }
+        return key;
+    }
+
+    void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ItemCatalog& items, const LocalizationSubsystem* pLocalization )
+    {
+        LocalizedMessage status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
+        status.addInteger( "health", key._health ).addInteger( "bleed", key._bleedCount ).addInteger( "armor", key._armorTier ).addInteger( "bag", key._bagCount );
+        string choice;
+        string prompt;
+        switch ( key._phase )
+        {
+            case ExtractionRaidPhase::Base:
+            {
+                const ItemDef* const pDef = key._selectedItem.empty() ? nullptr : items.find( key._selectedItem );
                 if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
-                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", stash.countVaultItems() ).addKey( "item", pDef->_name ).addInteger( "amount", pPiece->_count ).str();
+                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", key._vaultCount ).addKey( "item", pDef->_name ).addInteger( "amount", key._selectedCount ).str();
                 else
-                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", stash.countVaultItems() ).str();
+                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", key._vaultCount ).str();
                 prompt = SW_LOCKEYREF( "ExtractionRaid", "BasePrompt" );
                 break;
             }
             case ExtractionRaidPhase::Raid:
             {
-                const ExtractionRaidAmmoDef* pAmmo  = run.findLoadedAmmo();
-                LocalizedMessage             raid   = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" );
-                const int32                  rounds = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0;
-                raid.addInteger( "time", static_cast<int32>( run.getRaidTimeLeft() ) ).addInteger( "rounds", rounds ).addInteger( "visible", run.countVisibleBots() );
-                choice = raid.str();
-                if ( run.getExtractTimeLeft() > 0.0f )
+                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" ).addInteger( "time", key._raidSeconds ).addInteger( "rounds", key._roundCount ).addInteger( "visible", key._visibleCount ).str();
+                if ( key._bExtractHold )
                     prompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
-                else if ( run.findBetterArmorSlot().has_value() ) // 주운 방어구는 껴야 막는다
+                else if ( key._bBetterArmor ) // 주운 방어구는 껴야 막는다
                     prompt = SW_LOCKEYREF( "ExtractionRaid", "EquipPrompt" );
                 break;
             }
             case ExtractionRaidPhase::Settled:
             {
-                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Settled" ).addInteger( "kept", run.getSettlement()._keptCount ).addInteger( "lost", run.getSettlement()._lostCount ).str();
-                prompt = run.getResult() == ExtractionRaidResult::Extracted ? SW_LOCKEYREF( "ExtractionRaid", "Extracted" ) : SW_LOCKEYREF( "ExtractionRaid", "Lost" );
+                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Settled" ).addInteger( "kept", key._keptCount ).addInteger( "lost", key._lostCount ).str();
+                prompt = key._result == ExtractionRaidResult::Extracted ? SW_LOCKEYREF( "ExtractionRaid", "Extracted" ) : SW_LOCKEYREF( "ExtractionRaid", "Lost" );
                 break;
             }
         }
-        hud.setLines( LocalizedText::resolveNow( status.str() ), LocalizedText::resolveNow( choice ), LocalizedText::resolveNow( prompt ) );
+        _statusLine = LocalizedText::resolve( pLocalization, status.str() );
+        _choiceLine = LocalizedText::resolve( pLocalization, choice );
+        _promptLine = LocalizedText::resolve( pLocalization, prompt );
+    }
+
+    void ExtractionRaidViewComponent::updateHUD( const ExtractionRaidGameModeComponent& director )
+    {
+        const ExtractionRaidRun&           run           = director.getRun();
+        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>(); // 없으면 키 그대로 보인다(`LocalizedText::resolveNow` 와 같은 조회)
+        HUDKey                             key           = makeHUDKey( run );
+        key._textRevision                                = pLocalization != nullptr ? pLocalization->getTextRevision() : 0u;
+        if ( _bHUDCached == SW_FALSE || ( key == _hudKey ) == false )
+        {
+            formatHUD( key, run.getStash().getBag().getCatalog(), pLocalization );
+            _hudKey     = key;
+            _bHUDCached = SW_TRUE;
+        }
+        ensureHUDViewModel<RunHUDViewModel>().setLines( _statusLine, _choiceLine, _promptLine );
     }
 } // namespace sw
 
