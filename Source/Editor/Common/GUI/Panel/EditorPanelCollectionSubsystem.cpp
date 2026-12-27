@@ -574,7 +574,7 @@ namespace sw::editor
                 const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
+                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
                 return true;
             }
         };

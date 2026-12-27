@@ -168,9 +168,8 @@ namespace sw
 
     bool WesternOutlaw::serveSentence()
     {
-        using Internal                   = WesternOutlawInternal;
-        constexpr float32 kMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
-        const int32       days           = _custody.getRemainingDays( kPlayerPrisoner );
+        using Internal   = WesternOutlawInternal;
+        const int32 days = _custody.getRemainingDays( kPlayerPrisoner );
         if ( days <= 0 )
             return false;
         if ( _bClockSeen == SW_FALSE ) // 첫 `update` 전이면 여기서 시계를 잡아야 다음 `update` 가 형기를 흐른 시간으로 센다
@@ -179,7 +178,7 @@ namespace sw
             _bClockSeen     = SW_TRUE;
         }
         // 시계만 넘긴다. 사체 · 현상금 · 가게 재입고 · 흔적 · 말은 다음 `update` 가 잠과 같은 길로 흘리고, 감옥은 먹여 주므로 그 몫만 코어에서 뺀다.
-        _pClock->advanceMinutes( static_cast<float32>( days ) * kMinutesPerDay );
+        _pClock->advanceMinutes( static_cast<float32>( days ) * static_cast<float32>( constant::time::kMinutesPerDay ) );
         (void)_custody.serveDays( kPlayerPrisoner, days );
         _fedHours += static_cast<float32>( days ) * static_cast<float32>( Internal::kHoursPerDay );
         return true;

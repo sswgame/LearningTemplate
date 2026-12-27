@@ -1447,7 +1447,8 @@ namespace sw
             {
                 const int32   slot   = static_cast<int32>( index );
                 const float32 across = ( static_cast<float32>( slot % columns ) - static_cast<float32>( columns - 1 ) * 0.5f ) * spacing;
-                const float32 back   = static_cast<float32>( slot / columns ) * spacing;
+                const int32   row    = slot / columns;
+                const float32 back   = static_cast<float32>( row ) * spacing;
                 RTSUnit*      pUnit  = findUnitMutable( listMember[index] );
                 RTSOrder      order;
                 order._type      = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderKind::AttackMove : RTSOrderKind::Move;

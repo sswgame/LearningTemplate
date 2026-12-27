@@ -419,7 +419,8 @@ namespace sw
                     return false;
                 if ( champion._items.removeItem( command._id, 1 ) == false )
                     return false;
-                champion._gold += static_cast<float32>( pItem->_cost * Internal::kSellNumerator / Internal::kSellDenominator );
+                const int32 refund = pItem->_cost * Internal::kSellNumerator / Internal::kSellDenominator; // 온 금화로 돌려준다
+                champion._gold += static_cast<float32>( refund );
                 break;
             }
             case LaneCommandKind::Recall:
