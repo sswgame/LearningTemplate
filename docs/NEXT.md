@@ -4,12 +4,13 @@
 
 ## 000. 차례
 
-- 검증 · push → 시험 틀 개편(5 절, 전체 검증 20 분 — 작업은 `w-testspeed` 에서 도는 중) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
+- 검증 · push → 시험 틀 개편(5 절, 전체 검증 20 분 — 남은 몫은 5 절의 20 분 줄) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
 - GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`.
 
 ## 00. 진행 중인 물결
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
+- 커밋 본문에 남긴 일을 전 기간에서 대조해 남은 것을 고친다(`w-left1` ~ `w-left4` 에서 도는 중). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
 
 ## 00-1. 병합 대기 갈래
 
@@ -55,7 +56,12 @@
 ## 5. 렌더 · 검증 · 도구
 
 - 실행 원형이 `usesSceneEffects` 를 직접 보는 4 곳(Highlight · Fog · Sky · LensFlare)을 표의 `_viewCondition` 으로 옮긴다.
-- 전체 검증을 20 분 안으로 줄인다.
+- 전체 검증을 20 분 안으로 줄인다(창을 숨긴 전체 실행은 어림 40 ~ 49 분):
+  - 백엔드 하나에서 도는 시나리오(약 430 개)를 슬롯 하나짜리 체인으로 뗀다(실행기 인자 · CMake).
+  - `Log.Count` 만으로 백엔드 넷에 걸린 시나리오 10 개를 `Log.SimulationCount` 로 바꾼다(줄을 남기는 스레드를 먼저 본다).
+  - 감시 값 등록의 "그려야 바뀐다" 와 "백엔드마다 다르다" 를 칸 둘로 나눈다(등록 154 줄).
+  - 혼자 도는 항목(`RUN_SERIAL`, 약 5 분)과 load 단계(5 ~ 10 분)를 줄인다.
+  - 백엔드 배정을 수가 아니라 시간으로 고른다.
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오부터(`hub_portals` 가 전체의 8%, 상위 50 개가 39%).
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 실행기 배속으로 옮긴다.
 - 1 배속과 8 배속의 판정을 대조한다.
@@ -98,6 +104,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- 검증 시간을 본다: `AutomationPerBackendTest.*`(`isEvaluatedPerBackend`) · `ScenarioFilesTest.*`, `hub/minigame_theme` 시나리오, 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다.
 - 확장 지점을 목록 하나로 줄인 것을 본다: 리플렉션 생성(`AutomationExpectParams` 의 비교 칸 · 번호 칸이 사라진 컴포넌트 29 개 · `RenderPipelineFeature`), GCC · emcc · NDK 의 `RHIPlatformBackendTable`, `MaterialPackingTest.ShaderTypeFromReflection` · `CharacterPrediction` · `MountPrediction` · `MovementRewind` · `VehicleInput` · `AutomationStepArgsTest` · `PartyComponentTest` · `SubsystemSimulationStateTest` · `EditorUICommandQueueSubsystemTest`, 길들이기 · 탈것 · 상호작용 시나리오, Vulkan 골든, 부하 시나리오의 이동 스코프(걸음마다 버튼 이름을 찾는 비용).
 - 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
 - 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
