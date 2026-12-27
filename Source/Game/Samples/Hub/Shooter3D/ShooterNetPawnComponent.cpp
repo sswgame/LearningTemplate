@@ -635,9 +635,10 @@ namespace sw
             state._teleportCount = pMovement->getTeleportCount();
             if ( pPlayer != nullptr )
             {
-                state._yaw         = MathUtil::wrapAngle( pPlayer->getLookYaw() );
-                state._weaponIndex = static_cast<uint8>( pPlayer->getWeaponIndex() );
-                state._bAlive      = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
+                state._yaw           = MathUtil::wrapAngle( pPlayer->getLookYaw() );
+                state._weaponIndex   = static_cast<uint8>( pPlayer->getWeaponIndex() );
+                state._bAlive        = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
+                state._timeSinceShot = pPlayer->getTimeSinceShot(); // 복제 범위의 상한에서 잘려 실린다(`Step` 칸)
             }
             // 바닥 위의 몸은 바닥 기준으로 보낸다 — 받는 쪽은 자기가 그리는 시각의 바닥에 얹는다(절대 자리면 지연만큼 바닥에서 미끄러져 보인다).
             const ShooterGameModeComponent* pGameMode = findGameMode();
@@ -1227,6 +1228,67 @@ namespace sw
         }
     }
 
+    struct ShooterNetPawnComponent::RemotePawnSample
+    {
+        ShooterAvatarPose _pose{};
+        float3            _floorLocalPosition{}; ///< 디딘 바닥 기준 발(바닥 밖이면 0)
+        uint8             _weaponIndex{ 0 };
+        uint8             _floorNumber{ 0 }; ///< 디딘 바닥(0 이면 없다)
+    };
+
+    bool ShooterNetPawnComponent::trySampleRemotePawn( uint32 netObjectID, RemotePawnSample& outSample ) const
+    {
+        const ShooterPlayerComponent* const pSelf = findPlayer();
+        // 내 몸을 알기 전에는 남을 가리지 못한다.
+        const bool                                          bRemote = pSelf != nullptr && _session.isClient() && _pawnNetObjectID != 0 && netObjectID != _pawnNetObjectID;
+        const optional<NetStateSample<ShooterPawnNetState>> sample  = bRemote ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
+        if ( sample.has_value() == false )
+            return false;
+        const ShooterPawnNetState& from  = sample->_from;
+        const ShooterPawnNetState& to    = sample->_to;
+        NetSampleRatio             ratio = sample->_ratio;
+        ratio.breakAt( from._floorNumber, to._floorNumber ); // 바닥을 옮겨 탄 두 자리는 기준이 다르다
+        RemotePawnSample   result;
+        ShooterAvatarPose& pose = result._pose;
+        result._weaponIndex     = ratio.choose( from._weaponIndex, to._weaponIndex );
+        pose._feet              = AbsolutePosition{ ratio.interpolate( from._position, to._position ) };
+        pose._yaw               = ratio.interpolateAngle( from._yaw, to._yaw );
+        pose._bAlive            = ratio.choose( from._bAlive, to._bAlive );
+        pose._bOnGround         = ratio.choose( from._bOnGround, to._bOnGround );
+        const float3 velocity   = ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
+        pose._velocity          = float3{ velocity._x, 0.0f, velocity._z };
+        // shortcut: 남의 부착물은 복제하지 않아 두 손 여부 · 반동 크기를 이 화면의 같은 슬롯 총 정의로 읽는다, 부착물을 복제하게 되면 그 총의 정의로 바꾼다.
+        pose._bTwoHanded    = pSelf->getWeapon( result._weaponIndex ).getDef()._bTwoHanded;
+        pose._timeSinceShot = ratio.interpolateElapsed( from._timeSinceShot, to._timeSinceShot, _net._netTickInterval );
+        pose._gunKick       = pSelf->computeWeaponKick( result._weaponIndex, pose._timeSinceShot );
+        // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
+        result._floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
+        if ( result._floorNumber != 0 )
+        {
+            const optional<int64>           floorTick = findDisplayFloorTick();
+            const ShooterGameModeComponent* pArena    = findGameMode();
+            float3                          floorPosition;
+            float32                         floorYaw = 0.0f;
+            const bool                      bPosed   = pArena != nullptr && floorTick.has_value() && pArena->tryComputeFloorPose( result._floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
+            if ( bPosed == false )
+                return false;
+            pose._feet                 = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
+            pose._yaw                  = MathUtil::wrapAngle( pose._yaw + floorYaw );
+            result._floorLocalPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value );
+        }
+        outSample = result;
+        return true;
+    }
+
+    bool ShooterNetPawnComponent::tryComputeRemotePose( uint32 netObjectID, ShooterAvatarPose& outPose ) const
+    {
+        RemotePawnSample sample;
+        if ( trySampleRemotePawn( netObjectID, sample ) == false )
+            return false;
+        outPose = sample._pose;
+        return true;
+    }
+
     void ShooterNetPawnComponent::syncRemotePawnList( GameObjectManager& manager )
     {
         const ShooterPlayerComponent* pSelf = findPlayer();
@@ -1239,35 +1301,9 @@ namespace sw
         { ShooterPlayerComponent::destroyBodyObject( manager, remote._object ); } );
         for ( const uint32 netObjectID : _listNetObjectScratch )
         {
-            const optional<NetStateSample<ShooterPawnNetState>> sample = netObjectID != _pawnNetObjectID ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
-            if ( sample.has_value() == false )
-                continue;
-            const ShooterPawnNetState& from        = sample->_from;
-            const ShooterPawnNetState& to          = sample->_to;
-            const uint8                weaponIndex = sample->_ratio.choose( from._weaponIndex, to._weaponIndex );
-            NetSampleRatio             ratio       = sample->_ratio;
-            ratio.breakAt( from._floorNumber, to._floorNumber ); // 바닥을 옮겨 탄 두 자리는 기준이 다르다
-            ShooterAvatarPose pose;
-            pose._feet            = AbsolutePosition{ ratio.interpolate( from._position, to._position ) };
-            pose._yaw             = ratio.interpolateAngle( from._yaw, to._yaw );
-            pose._bAlive          = ratio.choose( from._bAlive, to._bAlive );
-            pose._bOnGround       = ratio.choose( from._bOnGround, to._bOnGround );
-            pose._bTwoHanded      = pSelf->getWeapon( weaponIndex ).getDef()._bTwoHanded;
-            const float3 velocity = ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
-            // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
-            const uint8                     floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
-            const optional<int64>           floorTick   = findDisplayFloorTick();
-            const ShooterGameModeComponent* pArena      = findGameMode();
-            float3                          floorPosition;
-            float32                         floorYaw = 0.0f;
-            if ( floorNumber != 0 )
-            {
-                const bool bPosed = pArena != nullptr && floorTick.has_value() && pArena->tryComputeFloorPose( floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
-                if ( bPosed == false )
-                    continue; // 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 이번 프레임은 자리를 옮기지 않는다(몸은 복제 id 가 있는 동안 남는다)
-                pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
-                pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
-            }
+            RemotePawnSample sample;
+            if ( trySampleRemotePawn( netObjectID, sample ) == false )
+                continue; // 몸이 아니거나, 이 씬에 없는 바닥이거나 아직 바닥 틱을 모른다 — 이번 프레임은 표를 고치지 않는다(몸은 복제 id 가 있는 동안 남는다)
             RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
             {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
@@ -1275,19 +1311,23 @@ namespace sw
                     pBody->setTransient( true ); // 받은 복제에서 다시 세운다
                 added._bArmed = SW_FALSE;
             } );
-            pose._velocity                 = float3{ velocity._x, 0.0f, velocity._z };
-            pRemote->_position             = pose._feet;
-            pRemote->_floor._number        = floorNumber;
-            pRemote->_floor._localPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
+            pRemote->_position             = sample._pose._feet;
+            pRemote->_floor._number        = sample._floorNumber;
+            pRemote->_floor._localPosition = sample._floorLocalPosition;
 
             GameObject*           pObject = manager.resolveGameObject( pRemote->_object );
             ShooterViewComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterViewComponent>() : nullptr;
-            if ( pAvatar != nullptr )
-                pAvatar->setReplicatedPose( pose );
-            const bool bWeaponChanged = pAvatar != nullptr && ( pRemote->_bArmed == SW_FALSE || pRemote->_weaponIndex != weaponIndex );
+            const bool            bNew    = pAvatar != nullptr && pRemote->_bArmed == SW_FALSE;
+            if ( bNew )
+            {
+                // 자세는 몸이 제 틱에서 읽는다 — 여기서는 원천을 한 번 잇고, 첫 틱(다음 프레임)이 오기 전의 이 프레임만 발 자리에 둔다.
+                pAvatar->setRemoteSource( getOwner(), netObjectID );
+                pAvatar->placeAtFeet( sample._pose._feet );
+            }
+            const bool bWeaponChanged = pAvatar != nullptr && ( bNew || pRemote->_weaponIndex != sample._weaponIndex );
             if ( bWeaponChanged )
-                pAvatar->setWeaponItem( pSelf->getWeaponItem( weaponIndex ) );
-            pRemote->_weaponIndex = weaponIndex;
+                pAvatar->setWeaponItem( pSelf->getWeaponItem( sample._weaponIndex ) );
+            pRemote->_weaponIndex = sample._weaponIndex;
             pRemote->_bArmed      = SW_TRUE;
         }
     }

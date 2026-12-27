@@ -29,7 +29,9 @@ namespace sw
     class GameObject;
     class SkeletalAnimatorComponent;
 
-    /** @brief 몸이 이번 프레임에 따르는 것입니다 — 플레이어에서 읽거나(자기 몸) 스냅샷에서 받는다(남의 몸). */
+    /**
+     * @brief 몸이 이번 프레임에 따르는 것입니다 — 몸이 제 틱에서 플레이어의 상태(자기 몸)나 화면 시각의 복제 표본(남의 몸, `ShooterNetPawnComponent::tryComputeRemotePose`)에서 읽는다.
+     */
     struct ShooterAvatarPose
     {
         AbsolutePosition _feet{};
@@ -37,7 +39,7 @@ namespace sw
         float32          _yaw{ 0.0f };                  ///< 보는 요(라디안)
         float32          _timeSinceShot{ MathUtil::kMaxFloat };
         uint32           _hitReactionCount{ 0 };
-        float32          _gunKick{ 0.0f }; ///< 총이 반동으로 밀린 정도(0 ~ 1, `ShooterPlayerComponent::computeGunKick`). 남의 몸은 발사 시각을 복제하지 않아 0 이다
+        float32          _gunKick{ 0.0f }; ///< 총이 반동으로 밀린 정도(0 ~ 1, `ShooterPlayerComponent::computeWeaponKick` — 자기 몸 · 남의 몸이 같은 식이다)
         uint8            _bAlive{ SW_TRUE };
         uint8            _bOnGround{ SW_TRUE };
         uint8            _bTwoHanded{ SW_FALSE };
@@ -83,9 +85,11 @@ namespace sw
          */
         void setPlayer( GameObject* pPlayer );
         /**
-         * @brief 남의 몸의 모습입니다(네트 클라이언트) — 플레이어 오브젝트 대신 이 자세를 따릅니다. 처음 부를 때 3인칭으로 세우고 몸 리그의 시선 원천을 몸 자신에게 겁니다.
+         * @brief 남의 몸으로 세웁니다(네트 클라이언트) — 플레이어의 상태 대신 @p netPawnObject 의 `ShooterNetPawnComponent` 가 화면 시각으로 보간한 복제 객체 @p netObjectID 의 자세를 따릅니다.
+         *        3인칭으로 세우고 몸 리그의 시선 원천을 몸 자신에게 겁니다.
+         * @details 자세는 자기 몸과 같은 틱(`kTickGroup`)에서 그 프레임의 표본을 읽는다. 틱 뒤에 받은 사본을 다음 프레임에 쓰면 몸이 한 프레임 늦는다.
          */
-        void setReplicatedPose( const ShooterAvatarPose& pose );
+        void setRemoteSource( const GameObject& netPawnObject, uint32 netObjectID );
         /**
          * @brief 1인칭이면 몸은 보이고 머리만 숨깁니다 — 같은 오브젝트의 리그(`PoseModifierComponent`)의 슬롯 `_firstPersonHeadSlot`(머리 `ScaleBone`)을 켜고,
          *        몸에 1인칭 시점을 알립니다(`MeshComponent::setFirstPersonViewOnObject` — 외형의 `_listFirstPersonHiddenSlot` 부품이 주 화면에서만 빠지고 그림자는 남는다). 3인칭이면 둘 다 되돌립니다.
@@ -112,6 +116,10 @@ namespace sw
         const hashed_string& getWeaponSlot() const { return _weaponSlot; }
 
     private:
+        /** @brief 이번 프레임에 따를 자세를 원천 @p source(`_player`)에서 읽습니다 — 남의 몸이면 복제 표본, 아니면 플레이어의 상태입니다. 읽을 것이 없으면(컴포넌트 없음 · 표본 없음) false 입니다. */
+        [[nodiscard]] bool tryReadPose( const GameObject& source, ShooterAvatarPose& outPose ) const;
+        /** @brief 몸 리그의 시선 원천(`_lookSourceObject` — 리그 대상의 `object`)에 @p pObject 를 겁니다. 리그가 없으면 걸지 않는다(시선 없이 몸만 따른다). */
+        void linkLookSource( GameObject* pObject );
         /** @brief 지금 상태 클립의 발 속도(m/s)입니다. 서 있거나 공중이거나 이동 클립이 아니면 0 입니다(재생 속도 · 보폭을 바꾸지 않는다). */
         float32 computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction );
         /** @brief 보폭 워핑 노드에 배율과 모델 공간 이동 방향(+Z 앞, +X 오른쪽)을 넣습니다. */
@@ -203,15 +211,13 @@ namespace sw
                   Tooltip = "How far recoil has moved the first shooter body's weapon (the hand holding it) from where it rested before the shot, in body space (m; 0 without a kick)" )
         float32 _gunKickTravel{ 0.0f };
         PROPERTY( Transient )
-        ShooterAvatarPose _replicatedPose; ///< 남의 몸이면 따르는 자세(`_bReplicated`)
+        optional<uint32> _remoteNetObjectID; ///< 남의 몸이면 따르는 복제 객체(`setRemoteSource`). 없으면 자기 몸이라 플레이어의 상태를 읽는다
         PROPERTY( Transient )
         uint8 _bYawReady : 1;
         PROPERTY( Transient )
         uint8 _bStrideErrorShown : 1; ///< 노드가 없다는 오류를 한 번만 남긴다
         PROPERTY( Transient )
-        uint8 _bReplicated : 1; ///< 플레이어 대신 `_replicatedPose` 를 따른다
-        PROPERTY( Transient )
         uint8                  _bFirstPerson : 1; ///< 마지막 `setFirstPerson` 값(틱 뒤로 미룬 알림이 읽는다)
-        [[maybe_unused]] uint8 _reserved     : 4;
+        [[maybe_unused]] uint8 _reserved     : 5;
     };
 } // namespace sw

@@ -267,7 +267,11 @@ namespace sw
         float32 getTimeSinceShot() const { return _timeSinceShot; }
         /** @brief 지금 든 총이 반동으로 밀려 있는 정도(0 ~ 1, `computeKickAmount`)입니다. 1인칭 시점 총과 몸의 총 쥔 손이 이만큼 밀립니다. */
         FUNCTION( Watch = "Shooter.GunKick", Tooltip = "How far recoil has kicked the first shooter player's gun back (0 at rest, 1 = the fullest kick); the view gun and the body's gun hand follow it" )
-        float32 computeGunKick() const;
+        float32 computeGunKick() const { return computeWeaponKick( _weaponIndex, _timeSinceShot ); }
+        /**
+         * @brief 무기 슬롯 @p weaponIndex 의 총이 쏜 뒤 @p timeSinceShot 초에 밀려 있는 정도(0 ~ 1)입니다 — 자기 몸(`computeGunKick`)과 남의 몸(복제받은 슬롯 · 발사 뒤 시간)이 이 식 하나를 씁니다.
+         */
+        float32 computeWeaponKick( int32 weaponIndex, float32 timeSinceShot ) const;
         /** @brief 맞을 때마다 하나씩 오르는 수입니다(몸이 움찔 클립을 트는 신호). */
         uint32 getHitReactionCount() const { return _hitReactionCount; }
         /** @brief 시점 카메라가 1인칭 프리셋이면 true 입니다. */
