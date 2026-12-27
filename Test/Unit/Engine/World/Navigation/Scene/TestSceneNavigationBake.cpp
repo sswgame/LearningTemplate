@@ -23,7 +23,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneSettings.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -37,13 +39,14 @@ using namespace sw;
 
 namespace
 {
-    /** @brief @p center(기본 원점)에 놓인 16 m × 16 m 바닥 상자 하나를 냅니다. */
+    /** @brief @p center(기본 원점)에 놓인 상자 하나를 냅니다. 반 크기를 주지 않으면 16 m × 16 m 바닥입니다. */
     class FloorGeometrySource final : public INavGeometrySource
     {
     public:
-        explicit FloorGeometrySource( const GameObject* pOwner, const float3& center = float3{} )
+        explicit FloorGeometrySource( const GameObject* pOwner, const float3& center = float3{}, const float3& halfExtents = float3{ 8.0f, 0.5f, 8.0f } )
             : _pOwner{ pOwner }
             , _center{ center }
+            , _halfExtents{ halfExtents }
         {
         }
 
@@ -51,12 +54,13 @@ namespace
         bool              shouldOverrideOwnerGeometry() const override { return true; }
         void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
         {
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( _center ), area ) );
+            SW_EXPECT_TRUE( outGeometry.addBox( _halfExtents, float4x4::makeTranslation( _center ), area ) );
         }
 
     private:
         const GameObject* _pOwner;
         float3            _center;
+        float3            _halfExtents;
     };
 
     struct SceneNavigationBakeTestUtil
@@ -232,6 +236,71 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
     const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     SW_EXPECT_TRUE( pNavMesh->getPolygonCount() > 0 );
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 표면은 늘 켜져 있고 기하만 끈 데이터 레이어에 있는 씬은 레이어를 켜고 꺼도 내비메시가 그대로였다(묶음이 오르내릴 때 알리는 곳이 없었다)
+ *        — 묶음이 오르면 그 기하가 닿은 타일만 다시 굽고, 내리면 다시 열린다
+ * @details 바닥(16 m × 16 m, 타일 2 × 2)을 가로지르는 벽이 `Night` 레이어에 있다. 벽은 서쪽 타일 열에만 닿는다.
+ *          변이: `refreshDataLayerGeometry` 를 부르지 않으면 레이어를 켠 뒤에도 재베이크 수가 0 이고 경로가 `Complete` 로 남는다. 타일마다 입력 해시를 견주지 않으면 네 타일을 모두 굽는다.
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTouches )
+{
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    SceneDocument         doc       = Util::makeDocument();
+    SceneDataLayerDef     night{}; // 처음 꺼져 있다
+    night._name = "Night";
+    doc._sceneSettings._listDataLayer.push_back( night );
+    SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
+    wall._listDataLayer.push_back( "Night" );
+    doc._listGameObjectNode.push_back( wall );
+
+    Scene scene{ "NavLayer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    SceneDataLayerSubsystem&  layers     = objects.getSubsystem<SceneDataLayerSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( settings );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    const uint64 tileCount = static_cast<uint64>( pNavMesh->getTileGrid().getTileCount() );
+    SW_REQUIRE_EQUAL( uint64{ 4 }, tileCount );
+    const float3 west{ -6.0f, 0.5f, 0.0f };
+    const float3 east{ 6.0f, 0.5f, 0.0f };
+    NavPath      open;
+    SW_REQUIRE_TRUE( navigation.findPath( agentName, west, east, open ) == NavPathStatus::Complete );
+    navigation.update( GameSeconds{ 0.0f } ); // 오르내린 묶음이 없다 — 굽지 않는다
+    navigation.flushTileBakes();
+    SW_EXPECT_EQUAL( uint64{ 0 }, navigation.getRebakedTileCount().get() );
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Night", true ) );
+    layers.update( GameSeconds{ 0.0f } ); // `DestroyPost` 자리 — 묶음을 짓는다
+    uint64 rebakedWithWall = 0;
+    {
+        GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Wall" } );
+        SW_REQUIRE_NOT_NULL( pWall );
+        // 벽은 x -2.5 ~ -1.5, 바닥의 z 를 끝까지 가로지른다 — 서쪽 타일 열(x -8 ~ 1.6)에만 닿는다.
+        FloorGeometrySource wallSource{ pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } };
+        const Subscription  wallSubscription = navigation.registerGeometrySource( &wallSource );
+        navigation.update( GameSeconds{ 0.0f } );
+        navigation.flushTileBakes();
+        rebakedWithWall = navigation.getRebakedTileCount().get();
+        SW_EXPECT_TRUE( rebakedWithWall > 0 );
+        SW_EXPECT_TRUE( rebakedWithWall < tileCount ); // 벽이 닿지 않은 동쪽 타일 열은 굽지 않는다
+        NavPath blocked;
+        SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
+    } // 벽 오브젝트가 내려가기 전에 소스를 뗀다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Night", false ) );
+    layers.update( GameSeconds{ 0.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    navigation.flushTileBakes();
+    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > rebakedWithWall );
+    NavPath reopened;
+    SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, reopened ) == NavPathStatus::Complete );
 }
 
 /**

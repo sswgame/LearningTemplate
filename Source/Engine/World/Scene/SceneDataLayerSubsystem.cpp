@@ -29,6 +29,7 @@ namespace sw
         , _objectGroups{}
         , _layerTags{}
         , _activeSerial{ 0 }
+        , _groupSerial{ 0 }
         , _bDirty{ SW_FALSE }
     {
     }
@@ -297,6 +298,7 @@ namespace sw
                 _pScene->unloadCell( pGroup->_listObjectID ); // 복원은 비운 매니저 위다 — 남은 오브젝트가 있으면 세이브의 상태로 갈아 끼운다
                 pGroup->_listObjectID.clear();
                 pGroup->_bBuilt = SW_FALSE;
+                ++_groupSerial;
             }
             _pScene->recordHeldFileIDs( saved._listHeldNode );
             pGroup->_listHeldNode = std::move( saved._listHeldNode );
@@ -325,6 +327,7 @@ namespace sw
             _pScene->unloadCell( group._listObjectID );
             group._listObjectID.clear();
             group._bBuilt = SW_FALSE;
+            ++_groupSerial;
         }
         for ( Group& group : _listGroup )
         {
@@ -335,6 +338,7 @@ namespace sw
             if ( _pScene->instantiateLayerNodes( group._bStateHeld ? group._listHeldNode : group._listNode, group._listObjectID ) )
             {
                 group._bBuilt = SW_TRUE;
+                ++_groupSerial;
                 for ( const uint64 objectID : group._listObjectID )
                 {
                     _objectGroups.set( objectID, static_cast<uint32>( &group - _listGroup.data() ) );

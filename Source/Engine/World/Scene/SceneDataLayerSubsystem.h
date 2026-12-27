@@ -94,6 +94,12 @@ namespace sw
         [[nodiscard]] bool isEveryLayerActive( const vector<string>& listLayer ) const;
         /** @brief 켜진 레이어 집합이 바뀔 때마다 오르는 번호입니다. 레이어에 기댄 판정을 들고 있는 쪽이 다시 볼 때를 안다. */
         uint64 getActiveSerial() const { return _activeSerial; }
+        /**
+         * @brief 묶음의 오브젝트가 오르거나 내려갈 때마다 오르는 번호입니다(`applyGroups` — 켜고 끈 다음 `DestroyPost`, 씬을 받을 때, 세이브를 얹은 뒤).
+         * @details 켜진 집합의 번호(`getActiveSerial`)는 요청한 때 오르고 오브젝트는 그 뒤에 오르내린다. 씬에 놓인 것을 따라 다시 재는 쪽(내비메시 입력 — 스트리밍 셀의
+         *          `SceneStreamingSubsystem::getChangeSerial` 자리)은 이 번호를 본다.
+         */
+        uint64 getGroupSerial() const { return _groupSerial; }
         /** @brief 켜진 레이어 이름을 정렬해 채웁니다(비우고 채웁니다). */
         void collectActiveLayers( vector<string>& outListLayer ) const;
         /** @brief 묶음 목록입니다(레이어 수 · 이름 순서). */
@@ -170,6 +176,7 @@ namespace sw
         GameObjectGroupTable<uint32> _objectGroups; ///< 지은 묶음 오브젝트 id → 묶음 번호(`isGroupObject`)
         Subscription                 _layerTags;    ///< 켜진 레이어를 에셋 태그 `layer` 축에 더한 몫(`publishActiveLayers`)
         uint64                       _activeSerial; ///< `getActiveSerial`
+        uint64                       _groupSerial;  ///< `getGroupSerial`
         uint8                        _bDirty : 1;   ///< 켜고 끄기가 있었다 — 다음 갱신이 처리한다
     };
 } // namespace sw
