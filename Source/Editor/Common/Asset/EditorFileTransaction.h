@@ -86,11 +86,11 @@ namespace sw::editor
          */
         [[nodiscard]] static string makeStemKey( string_view path );
         /**
-         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueFootprint(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
+         * @brief 결과 경로 @p path 를 덮는 자취를 @p uniqueStemKey(`makeStemKey` 글의 집합)에서 찾습니다. 옆 폴더(`Folder`)를 먼저 본다.
          *        그래서 결과 파일 일치를 일부 종류에만 받는 쪽(모델 임포터의 `.mesh`)도 폴더 안의 파일은 놓치지 않는다.
          * @details 접은 경로를 한 번만 만들고 조상 폴더와 자취는 그 뷰로 찾는다. Fill 되돌리기와 커밋 전 내리기가 폴더의 파일마다 부르는 자리다.
          */
-        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& uniqueFootprint );
+        [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& uniqueStemKey );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
         EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );

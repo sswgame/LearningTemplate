@@ -13,8 +13,8 @@
 
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
@@ -77,7 +77,7 @@ namespace sw
                 return false;
             }
 
-            [[nodiscard]] static bool activate( GameFeatureScope& scope )
+            [[nodiscard]] static bool activate( ScopedGameFeature& scope )
             {
                 if ( scope.registerCatalog<WeaponCatalog>() == false || scope.emplaceService<ShooterAutoPlayParams>() == false )
                     return false;

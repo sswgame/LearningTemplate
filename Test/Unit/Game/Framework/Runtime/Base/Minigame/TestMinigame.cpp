@@ -38,7 +38,7 @@ using namespace sw;
 
 namespace
 {
-    bool activateTestFeature( GameFeatureScope& scope )
+    bool activateTestFeature( ScopedGameFeature& scope )
     {
         (void)scope;
         return true;

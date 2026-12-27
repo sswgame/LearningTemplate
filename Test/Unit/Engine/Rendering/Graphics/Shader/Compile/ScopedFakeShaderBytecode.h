@@ -1,5 +1,5 @@
 /**
- * @file FakeShaderBytecodeScope.h
+ * @file ScopedFakeShaderBytecode.h
  * @brief 엔진 셰이더 캐시(`ShaderCacheSubsystem`)의 공급자를 범위 동안 가짜로 바꿔, PSO 앞단(`IRHIDevice::createPipelineState`)을 컴파일러 없이 지나게 합니다.
  * @details 가짜는 모든 요청에 SPIR-V 머리(5 단어, 명령 없음)를 낸다. 리플렉션은 정점에 POSITION 입력 하나, 컴퓨트에 1×1×1 스레드 그룹을 주고 나머지는 없다고 답한다.
  *          PSO 앞단은 정점 리플렉션과 컴퓨트 그룹 크기가 없으면 PSO 를 만들지 않기 때문이다. 바인딩 레이아웃은 비어 선다.
@@ -38,21 +38,21 @@ namespace sw::test
     /**
      * @brief 범위 동안 엔진 셰이더 캐시의 공급자를 가짜(SPIR-V 머리만 낸다)로 둡니다. 파일 머리말 참고.
      */
-    class FakeShaderBytecodeScope
+    class ScopedFakeShaderBytecode
     {
     public:
-        FakeShaderBytecodeScope()
-            : FakeShaderBytecodeScope( make_unique<Provider>() )
+        ScopedFakeShaderBytecode()
+            : ScopedFakeShaderBytecode( make_unique<Provider>() )
         {
         }
         /** @brief 범위 동안 공급자를 @p pProvider 로 둡니다(리플렉션 답을 테스트가 정할 때). */
-        explicit FakeShaderBytecodeScope( unique_ptr<IShaderBytecodeProvider> pProvider )
+        explicit ScopedFakeShaderBytecode( unique_ptr<IShaderBytecodeProvider> pProvider )
             : _pPrevious{ ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( pProvider ) ) }
         {
         }
-        ~FakeShaderBytecodeScope() { (void)ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( _pPrevious ) ); }
-        FakeShaderBytecodeScope( const FakeShaderBytecodeScope& )            = delete;
-        FakeShaderBytecodeScope& operator=( const FakeShaderBytecodeScope& ) = delete;
+        ~ScopedFakeShaderBytecode() { (void)ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( _pPrevious ) ); }
+        ScopedFakeShaderBytecode( const ScopedFakeShaderBytecode& )            = delete;
+        ScopedFakeShaderBytecode& operator=( const ScopedFakeShaderBytecode& ) = delete;
 
     private:
         /** @brief 모든 요청에 같은 SPIR-V 머리를 내는 공급자입니다(로드 워커가 함께 불러도 된다 — 상태가 없다). */

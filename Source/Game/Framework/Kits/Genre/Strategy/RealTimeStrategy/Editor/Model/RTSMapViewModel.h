@@ -26,7 +26,7 @@ namespace sw::editor
     enum class RTSMapTool : uint8
     {
         Place = 0, ///< 고른 유닛을 놓는다
-        Erase,     ///< 그 칸의 배치를 지운다
+        Remove,    ///< 그 칸의 배치를 지운다
         Start,     ///< 고른 주인의 시작 지점을 옮긴다
         Count,
     };

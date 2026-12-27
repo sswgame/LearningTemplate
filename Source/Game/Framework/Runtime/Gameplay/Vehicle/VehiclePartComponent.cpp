@@ -27,12 +27,12 @@ namespace sw
 
     bool VehiclePartComponent::addDamage( float32 amount )
     {
-        const VehiclePartStage previous = getStage();
+        const VehiclePartCondition previous = getStage();
         _damage += MathUtil::max( amount, 0.0f );
         if ( getStage() == previous )
             return false;
         applyStageVisuals();
-        const bool bFalls = getStage() == VehiclePartStage::Broken && _bDetachable == SW_TRUE;
+        const bool bFalls = getStage() == VehiclePartCondition::Broken && _bDetachable == SW_TRUE;
         if ( bFalls )
             detach();
         return true;
@@ -40,7 +40,7 @@ namespace sw
 
     void VehiclePartComponent::applyStageVisuals()
     {
-        if ( getStage() == VehiclePartStage::Intact )
+        if ( getStage() == VehiclePartCondition::Intact )
             return;
         MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr && _dentedMeshID.empty() == false )

@@ -862,7 +862,7 @@ namespace sw
         , _mapSettlement{}
         , _uniqueExpiringRankKeys{}
         , _deletedAccountMutex{}
-        , _uniqueCacheErasePending{}
+        , _uniqueCacheRemovePending{}
         , _uniqueCacheErased{}
         , _unlockBuffer{}
         , _completionBuffer{}
@@ -1025,7 +1025,7 @@ namespace sw
         ScopedLock<mutex> lock{ _deletedAccountMutex };
         if ( _uniqueCacheErased.erase( accountID ) != 0 )
             return ServiceStoreResult::Ok;
-        _uniqueCacheErasePending.insert( accountID );
+        _uniqueCacheRemovePending.insert( accountID );
         return ServiceStoreResult::Conflict;
     }
 
@@ -1034,10 +1034,10 @@ namespace sw
         unordered_set<AccountID> uniquePending;
         {
             ScopedLock<mutex> lock{ _deletedAccountMutex };
-            if ( _uniqueCacheErasePending.empty() )
+            if ( _uniqueCacheRemovePending.empty() )
                 return;
-            uniquePending = std::move( _uniqueCacheErasePending );
-            _uniqueCacheErasePending.clear();
+            uniquePending = std::move( _uniqueCacheRemovePending );
+            _uniqueCacheRemovePending.clear();
         }
         vector<uint64> listPeriodID;
         for ( const AccountID accountID : uniquePending )

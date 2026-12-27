@@ -342,14 +342,14 @@ namespace sw
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 
 namespace sw
 {{
     namespace
     {{
         /** @brief 카탈로그(팩 매니페스트의 `{kind}` 줄)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
-        [[nodiscard]] bool activate{name}( GameFeatureScope& scope )
+        [[nodiscard]] bool activate{name}( ScopedGameFeature& scope )
         {{
             return scope.registerCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );
         }}

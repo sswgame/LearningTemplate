@@ -221,7 +221,7 @@ namespace sw
          * @brief 올라온 청크 사전(`_mapChunk`)을 바꾸는 길은 이 셋뿐이다 — 모두 `_lastFullTarget` 을 비워 거주 계산이 다음 호출에서 다시 돈다. 사전을 직접 바꾸지 않는다.
          */
         void insertChunk( uint64 key, VoxelChunk chunk );
-        void eraseChunk( uint64 key );
+        void removeChunk( uint64 key );
         void clearChunks();
         /** @brief 생성 훅으로 @p outListBlock 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
         [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;

@@ -29,7 +29,7 @@
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -475,8 +475,8 @@ namespace sw
         // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameHostLoop::linkGameAPI` → `ModuleRegistrationUtil::registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                      hashed_string( "gameFeatures" ), GameFeatureScope::CatalogRule::PackData, vector<hashed_string>{} );
+        _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+                                                                       hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData, vector<hashed_string>{} );
         if ( _pGameFeatureScope->activateFeatures( _gamePack._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );

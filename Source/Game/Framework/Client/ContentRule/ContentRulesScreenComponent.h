@@ -75,7 +75,7 @@ namespace sw
             ResetAge,
             ExtendPlayTime,
             Digit,
-            Erase,
+            Clear,
             Confirm,
             Cancel,
         };

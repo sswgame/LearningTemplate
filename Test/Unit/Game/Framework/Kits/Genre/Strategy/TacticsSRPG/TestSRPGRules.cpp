@@ -119,7 +119,7 @@ namespace
         sw::vector<sw::unique_ptr<sw::SRPGCatalog>>     _listRuleCatalog{}; ///< `makeField` 가 규칙마다 읽는 카탈로그다(전장이 주소를 빌리므로 힙에 둔다)
         sw::optional<sw::SRPGBattlefield>               _field{};           ///< `open` 이 연다(카탈로그 없는 전장은 형식으로 없다)
         sw::SRPGRules                                   _settings{};
-        sw::ConsumerToken                               _lease{};
+        sw::ConsumerToken                               _consumerToken{};
         sw::vector<sw::SRPGEvent>                       _listEvent{};
 
         SRPGRulesTest()
@@ -134,7 +134,7 @@ namespace
         void open( int32 width = 8, int32 height = 8 )
         {
             _field = makeField( width, height, "plain", _settings, 7 );
-            SW_REQUIRE_TRUE( _field->makeEventPoller().claim( _lease ) );
+            SW_REQUIRE_TRUE( _field->makeEventPoller().claim( _consumerToken ) );
         }
 
         /** @brief 바꾼 규칙을 `<Rules>` 로 써서 읽은 카탈로그로 전장을 엽니다. 카탈로그는 전장마다 따로라 앞서 연 전장은 그대로다. */
@@ -150,7 +150,7 @@ namespace
 
         int32 countEvents( sw::SRPGEvent::Kind kind )
         {
-            _field->makeEventPoller().takeAll( _lease, _listEvent );
+            _field->makeEventPoller().takeAll( _consumerToken, _listEvent );
             int32 count = 0;
             for ( const sw::SRPGEvent& event : _listEvent )
             {

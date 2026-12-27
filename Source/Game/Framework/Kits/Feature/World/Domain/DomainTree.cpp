@@ -95,7 +95,7 @@ namespace sw
         } );
     }
 
-    void DomainTree::erase( uint32 serial )
+    void DomainTree::remove( uint32 serial )
     {
         VectorUtil::removeIf( _listDomain, [serial]( const DomainState& domain )
         { return domain._serial == serial; } );

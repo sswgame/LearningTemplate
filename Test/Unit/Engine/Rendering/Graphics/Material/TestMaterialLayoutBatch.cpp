@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialLayoutBatch )
@@ -89,7 +89,7 @@ SW_TEST_CASE( MaterialLayoutBatchTest, BatchMatchesOneByOne )
 {
     using Util = MaterialLayoutBatchTestUtil;
     test::FakeBindlessFactory        device;
-    const test::FakeShaderBytecodeScope shaders{ make_unique<Util::SchemaProvider>() };
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<Util::SchemaProvider>() };
     const MaterialRenderInputs       inputs  = MaterialRenderInputs::capture(); // 공급자를 바꾼 뒤 읽는다(바꾸기가 캐시를 비운다)
     const RHIBackend                 backend = device.getBackendType();
 

@@ -253,7 +253,7 @@ namespace sw
         friend class XMLCatalog<ExtractionRaidCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.extractionraid.xml` 을 미니게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.extractionraid.xml` 을 미니게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "extractionraid";
         /** @brief 이 에셋 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="extractionraid">` 줄이 선언한다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );

@@ -73,7 +73,7 @@ namespace sw
         _lastFullTarget.reset();
     }
 
-    void VoxelWorld::eraseChunk( uint64 key )
+    void VoxelWorld::removeChunk( uint64 key )
     {
         _mapChunk.erase( key );
         _lastFullTarget.reset();
@@ -151,7 +151,7 @@ namespace sw
             return;
         if ( chunkIt->second._bModified != SW_FALSE )
             VoxelWorldInternal::compressRuns( chunkIt->second._listBlock, _mapStoredChunk[key] );
-        eraseChunk( key );
+        removeChunk( key );
         advanceNeighborRevision( chunkX, chunkZ );
     }
 

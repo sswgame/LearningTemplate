@@ -3,8 +3,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
@@ -35,7 +35,7 @@ namespace sw
          *        받는 이름 `Combatant` 의 오브젝트(허수아비 · 부서지는 소품)는 어빌리티 시스템과 표의 `<Combatant abilitySet>`(게임의 어빌리티 카탈로그)를 받는다. 적지 않은 표로는 켜지지 않는다 —
          *        피해를 받는 것은 모두 어빌리티 시스템이 체력을 쥔다(언리얼 Lyra 의 AddComponents + AddAbilities).
          */
-        [[nodiscard]] bool activateActionCombat( GameFeatureScope& scope )
+        [[nodiscard]] bool activateActionCombat( ScopedGameFeature& scope )
         {
             return scope.registerCatalog<MonsterCatalog>() && findCombatantDef() != nullptr && scope.addComponent<AbilitySystemComponent, &grantCombatantSet>( "Combatant" );
         }

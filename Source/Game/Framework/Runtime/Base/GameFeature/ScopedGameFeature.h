@@ -1,5 +1,5 @@
 /**
- * @file GameFeatureScope.h
+ * @file ScopedGameFeature.h
  * @brief 켜진 게임 기능(`SW_GAME_FEATURE`) 묶음 하나가 게임 범위에 건 것(서비스 · 카탈로그 · 전역 변수 · 되돌릴 일)의 범위입니다 — 끄면(소멸하면) 건 역순으로 모두 거둡니다.
  * @details 범위는 둘 쓰인다. 게임 인스턴스가 gamesettings `gameFeatures` 로 `onInitialize` 뒤 · 첫 씬 전에 켜는 게임 범위 하나(인스턴스 내내), 미니게임(`MinigameSubsystem`)이
  *          정의의 `features` 로 들어갈 때 켜고 나올 때 끄는 것. 키트 23 개 이상이 한 게임 인스턴스에 등록되면 서비스 · 전역 값이 미니게임 사이로 새므로
@@ -39,11 +39,11 @@ namespace sw
     struct GamePack;
 
     /**
-     * @class GameFeatureScope
+     * @class ScopedGameFeature
      * @brief 켜진 게임 기능 묶음 하나의 범위입니다. 만들면 빈 채로 켜진 상태이고, `activateFeatures` 가 기능을 겁니다. `deactivate`(또는 소멸)가 건 것을 역순으로 거둡니다.
      *        복사 · 이동은 막혀 있습니다(되돌릴 일이 이 주소를 쥔다).
      */
-    class SW_GAME_API GameFeatureScope
+    class SW_GAME_API ScopedGameFeature
     {
     public:
         /** @brief 기능이 읽는 카탈로그(`registerCatalog`)를 선언된 것으로 보는 규칙입니다. */
@@ -64,13 +64,13 @@ namespace sw
          * @param listDeclaredCatalog `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
          * @details 만들 때 해제 검사의 "켜기 전" 사본을 찍는다 — 기능 켜기보다 먼저 만든다.
          */
-        GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
-                          vector<hashed_string> listDeclaredCatalog );
+        ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
+                           vector<hashed_string> listDeclaredCatalog );
         /** @brief 아직 켜져 있으면 `deactivate` 합니다. */
-        ~GameFeatureScope();
+        ~ScopedGameFeature();
 
-        GameFeatureScope( const GameFeatureScope& )            = delete;
-        GameFeatureScope& operator=( const GameFeatureScope& ) = delete;
+        ScopedGameFeature( const ScopedGameFeature& )            = delete;
+        ScopedGameFeature& operator=( const ScopedGameFeature& ) = delete;
 
         /** @brief 범위 이름입니다(로그용). */
         const hashed_string& getName() const { return _name; }
@@ -202,11 +202,11 @@ namespace sw
         uint32 deactivate();
 
         /**
-         * @brief 카탈로그만 거는 게임 기능의 켜기 함수입니다: `SW_GAME_FEATURE( Name, &GameFeatureScope::activateCatalogFeature<ACatalog, BCatalog> )`. 적은 차례로 걸고 첫 실패에서 멈춘다.
+         * @brief 카탈로그만 거는 게임 기능의 켜기 함수입니다: `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<ACatalog, BCatalog> )`. 적은 차례로 걸고 첫 실패에서 멈춘다.
          * @details 미니게임 정의의 catalogs 에 @p TCatalog 가 모두 있어야 한다(`CatalogRule::Declared`).
          */
         template <class... TCatalog>
-        [[nodiscard]] static bool activateCatalogFeature( GameFeatureScope& scope )
+        [[nodiscard]] static bool activateCatalogFeature( ScopedGameFeature& scope )
         {
             return ( scope.registerCatalog<TCatalog>() && ... );
         }
