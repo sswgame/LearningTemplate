@@ -38,7 +38,7 @@ _HASH_LOG_ID = "DestructionNetSession.HashLine"
 _SCENE = "dev/game/maps/simulation/destruction_net.scene.xml"
 _CLIENT_DAMAGED_LOG_ID = "SceneInspect.ObjectDamaged"   # 클라이언트 시나리오가 자기 벽만 때렸다
 _SERVER_DAMAGE_LINE = "object.damage BrickWall 1.5 1.5 0 200 0.6"   # 클라이언트가 때린 자리(시나리오)와 다른 자리라야 같은 사건 수의 해시가 갈린다
-_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초)
+_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 시뮬레이션 60 초)
 
 
 @dataclass
@@ -143,7 +143,7 @@ def _report(result: CompareResult, logs: list[Path]) -> int:
 
 
 def _run(preset: str) -> int:
-    with MultiProcessSession("destruction-session", preset, "DestructionNetPair", budget_seconds=_RUN_ITEM.session_seconds) as group:
+    with MultiProcessSession("destruction-session", preset, "DestructionNetPair", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

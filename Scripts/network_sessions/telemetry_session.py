@@ -32,7 +32,7 @@ from common.key_tables import CrashReportManifestKey, CrashReportsSentKey
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
-_RUN_ITEM = CtestItem(("telemetry-session", "run"), 400)
+_RUN_ITEM = CtestItem(("telemetry-session", "run"), 400, processes=1)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"

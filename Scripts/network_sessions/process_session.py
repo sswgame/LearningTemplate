@@ -6,7 +6,7 @@
 - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`).
 - 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
 - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
-- 포트: 빈 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
+- 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
 - 멈추기: 표준 입력 `quit` 로 정상 종료를 청하고, 시간을 넘기면 죽인다. 묶음을 나갈 때 남은 프로세스는 모두 멈춘다(`with` 블록).
 - 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
 """
@@ -257,12 +257,12 @@ class MultiProcessSession:
               scenario: str = "") -> ChildProcess:
         """
         @p command 를 `Bin` 에서 띄운다. 출력은 `<out_dir>/<name>.log`, @p environment 는 이 프로세스의 환경 위에 더한다.
-        사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Automation/UserData/<out_name>/<name>`)를 준다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
+        사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Automation/UserData/<out_name>/<name>`)를 준다. `out_name` 은 하위 폴더까지 그대로 쓴다 — 끝 이름만 쓰면 나란히 도는 `NetPairRun/room` 과 `OnlineLocalRun/room` 이 한 폴더를 지우고 쓴다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
         남긴 세이브를 읽어 결과가 앞선 실행에 달린다(online-service-session 서버가 옛 자동 저장 칸을 Corrupt 로 읽었다).
         """
         environment = dict(environment or {})
         if ENV_SW_USER_DATA_ROOT not in environment:
-            user_data_root = self.bin_dir / DIR_AUTOMATION / "UserData" / self.out_dir.name / name
+            user_data_root = self.bin_dir / DIR_AUTOMATION / "UserData" / self.out_dir.relative_to(self.bin_dir / DIR_AUTOMATION) / name
             shutil.rmtree(user_data_root, ignore_errors=True)
             user_data_root.mkdir(parents=True)
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
@@ -285,6 +285,7 @@ class MultiProcessSession:
     def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int) -> tuple[ChildProcess, ChildProcess] | None:
         """
         씬 @p scene 을 전용 서버(@p server_ticks 틱 뒤 스스로 끝난다)와 거기에 붙은 클라이언트로 띄워 끝까지 돈다. 두 로그를 맞대는 확인이 쓴다. 서지 않거나 끝나지 않으면 까닭을 찍고 None.
+        클라이언트는 시나리오 없이 떠 숨은 창이라 배경 프레임 상한에 묶인다 — 프레임 장벽에서 서버까지 그 속도로 끌려가지 않게 전속을 준다.
         """
         port = free_port(socket.SOCK_DGRAM)
         first_scene = app_run.variable("gv_firstScene", scene)
@@ -293,7 +294,7 @@ class MultiProcessSession:
             self.fail(f"the server never opened its port (log: {server.log})")
             return None
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
-        client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1),
+        client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1), app_run.variable("gv_framePacing", "FullSpeed"),
                                        app_run.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
         if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
