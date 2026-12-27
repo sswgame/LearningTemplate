@@ -208,14 +208,15 @@ namespace sw
     enum class LocalizationAssetValueKind : uint8
     {
         Text = 0, ///< 키이거나 텍스트 그대로 — 텍스트면 원문 표에 넣는다
-        Key       ///< 키 참조 — 원문 표에 있어야 한다
+        Key,      ///< 키 참조 — 원문 표에 있어야 한다
+        NotText   ///< 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 모으지 않고, 카탈로그의 글 추정 경고에서 뺀다
     };
 
     /**
      * @struct LocalizationAssetRule
      * @brief 리플렉션으로 읽지 않는 데이터(손으로 읽는 XML 카탈로그, 스키마)에서 텍스트를 모으는 규칙 한 줄입니다(프로젝트의 `assetRules`).
      * @details `<rule files=".items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
-     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다.
+     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다. 카탈로그 파일의 글로 보이는 속성에 줄이 없으면 수집이 경고한다(`LocalizationTools::gatherAssetFile`).
      */
     REFLECT()
     struct LocalizationAssetRule
