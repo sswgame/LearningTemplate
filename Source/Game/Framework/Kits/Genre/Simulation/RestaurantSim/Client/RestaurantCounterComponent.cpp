@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -117,8 +116,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        unique_ptr<RestaurantHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         int32 _row; ///< 고른 줄(재료 · 요리)
         PROPERTY( Transient )
         AxisStepEdge _rowEdge; ///< 놓아야 다음 줄을 고른다
@@ -128,7 +125,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RestaurantCounterComponent::updateCounter, &RestaurantCounterComponent::submitInput>() )
         , _bodies{}
         , _markers{}
-        , _hudViewModel{}
         , _row{ 0 }
         , _rowEdge{}
     {
@@ -192,18 +188,18 @@ namespace sw
         const RestaurantCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
             return;
-        (void)ensureHUDViewModel( _hudViewModel );
+        RestaurantHUDViewModel&     hud        = ensureHUDViewModel<RestaurantHUDViewModel>();
         const RestaurantSimulation& simulation = director.getSimulation();
-        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
-        _hudViewModel->setDay( director.getDay(), director.getDayCount() );
-        _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
-        _hudViewModel->setHouse( simulation.getReputation(), simulation.findBestCookLevel() );
-        _hudViewModel->setCustomers( simulation.getCurrentHour(), simulation.getToday()._served, simulation.countOccupiedSeats() );
+        hud.setPhase( director.getPhase(), director.getMatchResult() );
+        hud.setDay( director.getDay(), director.getDayCount() );
+        hud.setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
+        hud.setHouse( simulation.getReputation(), simulation.findBestCookLevel() );
+        hud.setCustomers( simulation.getCurrentHour(), simulation.getToday()._served, simulation.countOccupiedSeats() );
         const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
         const int32            ingredientCount = row < director.getIngredients().size() ? director.requirePantry().getItemCount( director.getIngredients()[row].key() ) : 0;
         const bool             bDishRow        = row < listDish.size();
-        _hudViewModel->setSelection( bDishRow ? string_view{ listDish[row]._name } : string_view{}, bDishRow ? static_cast<int32>( simulation.getMenuPrice( listDish[row]._id ) ) : 0, ingredientCount );
+        hud.setSelection( bDishRow ? string_view{ listDish[row]._name } : string_view{}, bDishRow ? static_cast<int32>( simulation.getMenuPrice( listDish[row]._id ) ) : 0, ingredientCount );
     }
 
     void RestaurantCounterComponent::draw( const RestaurantGameModeComponent& director, GameObjectManager& manager )

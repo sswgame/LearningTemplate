@@ -141,8 +141,6 @@ namespace sw
         AxisStepEdge _boardEdgeX;
         PROPERTY( Transient )
         AxisStepEdge _boardEdgeY;
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     BeastHuntViewComponent::BeastHuntViewComponent( GameObject& owner )
@@ -151,7 +149,6 @@ namespace sw
         , _blockViews{}
         , _boardEdgeX{}
         , _boardEdgeY{}
-        , _hudViewModel{}
     {
     }
 
@@ -161,7 +158,6 @@ namespace sw
     {
         _fighterViews.destroyAll( manager );
         _blockViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void BeastHuntViewComponent::updateView( GameObjectManager& manager, BeastHuntGameModeComponent& director )
@@ -364,7 +360,7 @@ namespace sw
     void BeastHuntViewComponent::updateHUD( const BeastHuntGameModeComponent& director )
     {
         const BeastHuntCatalog* const pCatalog = director.findCatalog();
-        RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&              hud      = ensureHUDViewModel<RunHUDViewModel>();
         if ( director.isBoardOpen() )
         {
             const BeastHuntBoard& board = director.getBoard();

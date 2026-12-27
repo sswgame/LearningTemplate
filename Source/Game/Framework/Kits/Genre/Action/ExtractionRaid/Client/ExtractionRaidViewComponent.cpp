@@ -109,15 +109,12 @@ namespace sw
         PrefabViewPool _fighterViews;
         PROPERTY( Transient )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel;
     };
 
     ExtractionRaidViewComponent::ExtractionRaidViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ExtractionRaidViewComponent::updateView, &ExtractionRaidViewComponent::submitInput>() )
         , _fighterViews{}
         , _blockViews{}
-        , _hudViewModel{}
     {
     }
 
@@ -127,7 +124,6 @@ namespace sw
     {
         _fighterViews.destroyAll( manager );
         _blockViews.destroyAll( manager );
-        _hudViewModel.reset();
     }
 
     void ExtractionRaidViewComponent::updateView( GameObjectManager& manager, ExtractionRaidGameModeComponent& director )
@@ -221,7 +217,7 @@ namespace sw
         const ExtractionRaidRun&   run    = director.getRun();
         const ExtractionRaidStash& stash  = run.getStash();
         const ItemCatalog&         items  = stash.getBag().getCatalog();
-        RunHUDViewModel&           hud    = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&           hud    = ensureHUDViewModel<RunHUDViewModel>();
         LocalizedMessage           status = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Status" );
         status.addInteger( "health", static_cast<int32>( run.getPlayer()._health.getHealth() ) ).addInteger( "bleed", run.getPlayer()._bleedCount );
         status.addInteger( "armor", run.computeArmorTier() ).addInteger( "bag", stash.countBagItems() );

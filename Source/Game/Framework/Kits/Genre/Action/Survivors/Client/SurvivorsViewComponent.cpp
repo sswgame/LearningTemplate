@@ -97,8 +97,6 @@ namespace sw
         PrefabViewPool _playerViews;
         PROPERTY( Transient )
         PrefabViewPool _choiceViews;
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
         PROPERTY( Transient )
@@ -113,7 +111,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivorsViewComponent::updateView, &SurvivorsViewComponent::submitInput>() )
         , _playerViews{}
         , _choiceViews{}
-        , _hudViewModel{}
         , _pickEdge{}
     {
     }
@@ -131,7 +128,6 @@ namespace sw
     {
         _playerViews.destroyAll( manager );
         _choiceViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void SurvivorsViewComponent::updateView( GameObjectManager& manager, SurvivorsGameModeComponent& director )
@@ -164,7 +160,7 @@ namespace sw
 
     void SurvivorsViewComponent::updateHUD( const SurvivorsGameModeComponent& director )
     {
-        RunHUDViewModel&    hud = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&    hud = ensureHUDViewModel<RunHUDViewModel>();
         const SurvivorsRun& run = director.getRun();
         StringBuilder       status;
         status.append( "HP " ).append( static_cast<int32>( run.getPlayerHP() ) ).append( '/' ).append( static_cast<int32>( run.getPlayerMaxHP() ) );

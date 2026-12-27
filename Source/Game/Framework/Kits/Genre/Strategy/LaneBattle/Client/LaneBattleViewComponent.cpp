@@ -52,14 +52,11 @@ namespace sw
         FUNCTION( Watch = "LaneBattle.Preview", Tooltip = "1 while the range preview is drawn on the preview object" )
         int32 getPreviewShown() const { return _bPreviewShown; }
         FUNCTION( Watch = "LaneBattle.HUD", Tooltip = "1 once the HUD lines are written" )
-        int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
+        int32 getHUDShown() const { return hasHUDViewModel() ? 1 : 0; }
         FUNCTION( Watch = "LaneBattle.ShopOpen", Tooltip = "1 while the shop screen is open" )
         int32 getShopOpen() const { return _bShopOpen; }
         FUNCTION( Watch = "LaneBattle.ShopItem", Tooltip = "Catalog index of the item selected on the shop screen" )
         int32 getShopItem() const { return _shopItem; }
-
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         void updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director );
@@ -136,8 +133,6 @@ namespace sw
         GameObjectHandle _previewObject{};
 
         PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel{}; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         float2 _aimPoint{}; ///< 마지막 입력의 겨눔 지점(판 좌표)
         PROPERTY( Transient )
         int32 _aimSlot{ kNoSlot };
@@ -154,11 +149,6 @@ namespace sw
     LaneBattleViewComponent::LaneBattleViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&LaneBattleViewComponent::updateView, &LaneBattleViewComponent::submitInput>() )
     {
-    }
-
-    void LaneBattleViewComponent::destroyViews( GameObjectManager& /*manager*/ )
-    {
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void LaneBattleViewComponent::updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director )
@@ -323,33 +313,34 @@ namespace sw
             {
                 choice = StringBuilder<constant::buffer::kMax512>{};
                 writeShopLines( match, player, choice, info );
-                ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), info.toString() );
-                return;
             }
-            // 상점: 아직 없는 첫 아이템과 지금 치를 값(가진 재료만큼 싸다).
-            for ( const LaneItemDef& item : catalog.getItems().getAll() )
+            else
             {
-                if ( champion._items.hasItem( item._id ) )
-                    continue;
-                info.appendFormat( "V buy %# %#g", item._id.c_str(), match.computePrice( player, item._id ) );
-                break;
-            }
-            // 지도: 팀마다 남은 포탑과 본진 체력.
-            for ( int32 team = 0; team < LaneBattleMatch::kTeamCount; ++team )
-            {
-                int32 turretCount = 0;
-                int32 nexus       = 0;
-                for ( const LaneUnit& unit : match.getUnits() )
+                // 상점: 아직 없는 첫 아이템과 지금 치를 값(가진 재료만큼 싸다).
+                for ( const LaneItemDef& item : catalog.getItems().getAll() )
                 {
-                    if ( unit._team != team || unit.isAlive() == false )
+                    if ( champion._items.hasItem( item._id ) )
                         continue;
-                    turretCount += unit._kind == LaneUnitKind::Turret ? 1 : 0;
-                    nexus += unit._kind == LaneUnitKind::Nexus ? static_cast<int32>( unit._health ) : 0;
+                    info.appendFormat( "V buy %# %#g", item._id.c_str(), match.computePrice( player, item._id ) );
+                    break;
                 }
-                info.appendFormat( "  Team %#: turrets %# nexus %#", team, turretCount, nexus );
+                // 지도: 팀마다 남은 포탑과 본진 체력.
+                for ( int32 team = 0; team < LaneBattleMatch::kTeamCount; ++team )
+                {
+                    int32 turretCount = 0;
+                    int32 nexus       = 0;
+                    for ( const LaneUnit& unit : match.getUnits() )
+                    {
+                        if ( unit._team != team || unit.isAlive() == false )
+                            continue;
+                        turretCount += unit._kind == LaneUnitKind::Turret ? 1 : 0;
+                        nexus += unit._kind == LaneUnitKind::Nexus ? static_cast<int32>( unit._health ) : 0;
+                    }
+                    info.appendFormat( "  Team %#: turrets %# nexus %#", team, turretCount, nexus );
+                }
             }
         }
-        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), info.toString() );
+        ensureHUDViewModel<RunHUDViewModel>().setLines( status.toString(), choice.toString(), info.toString() );
     }
 
     void LaneBattleViewComponent::writeShopLines( const LaneBattleMatch& match, int32 player, StringBuilder<constant::buffer::kMax512>& outList,

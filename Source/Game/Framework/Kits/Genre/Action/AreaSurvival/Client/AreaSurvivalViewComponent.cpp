@@ -35,10 +35,7 @@ namespace sw
         ~AreaSurvivalViewComponent() override = default;
 
         FUNCTION( Watch = "AreaSurvival.HUD", Tooltip = "1 once the HUD lines are written" )
-        int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
-
-    protected:
-        void destroyViews( GameObjectManager& manager ) override;
+        int32 getHUDShown() const { return hasHUDViewModel() ? 1 : 0; }
 
     private:
         void updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director );
@@ -67,19 +64,11 @@ namespace sw
         vector<GameObjectHandle> _listSurvivorMarker{};
         PROPERTY( Category = "Scene", DisplayName = "Wild Markers", Tooltip = "Objects shown as the wild animals, in data order" )
         vector<GameObjectHandle> _listWildMarker{};
-
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel{}; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     AreaSurvivalViewComponent::AreaSurvivalViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&AreaSurvivalViewComponent::updateView, &AreaSurvivalViewComponent::submitInput>() )
     {
-    }
-
-    void AreaSurvivalViewComponent::destroyViews( GameObjectManager& /*manager*/ )
-    {
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match, int32 localPlayer )
@@ -116,7 +105,7 @@ namespace sw
         {
             map.appendFormat( " %#%#%#", area == here ? ">" : "", listArea[static_cast<size_t>( area )]._id.c_str(), match.isAreaRestricted( area ) ? "!" : "" );
         }
-        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), bag.toString(), map.toString() );
+        ensureHUDViewModel<RunHUDViewModel>().setLines( status.toString(), bag.toString(), map.toString() );
     }
 
     void AreaSurvivalViewComponent::updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director )

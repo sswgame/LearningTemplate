@@ -5,7 +5,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
@@ -110,8 +109,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _noteViews;
         PROPERTY( Transient )
-        unique_ptr<RhythmHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         vector<uint8> _listLaneHeld; ///< 레인마다 지난 프레임에 눌려 있었는가
         PROPERTY( Transient )
         vector<float32> _listBarBeat; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
@@ -134,7 +131,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RhythmViewComponent::updateView, &RhythmViewComponent::submitInput>() )
         , _laneViews{}
         , _noteViews{}
-        , _hudViewModel{ nullptr }
         , _listLaneHeld{}
         , _listBarBeat{}
         , _firstBarIndex{ 0 }
@@ -167,7 +163,6 @@ namespace sw
         _musicPhase = MusicPhase::Idle;
         _laneViews.destroyAll( manager );
         _noteViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void RhythmViewComponent::updateView( GameObjectManager& manager, RhythmGameModeComponent& director )
@@ -312,14 +307,14 @@ namespace sw
 
     void RhythmViewComponent::updateHUD( const RhythmGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        RhythmHUDViewModel&      hud     = ensureHUDViewModel<RhythmHUDViewModel>();
         const RhythmPlaySession& session = director.getSession();
-        _hudViewModel->setScore( director.getScore() );
-        _hudViewModel->setCombo( session.getCombo() );
-        _hudViewModel->setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
-        _hudViewModel->setLifeRatio( session.getLife() / director.getMaxLife() );
-        _hudViewModel->setClearedShown( session.getState() == MatchResult::Win );
-        _hudViewModel->setFailedShown( session.getState() == MatchResult::Lose );
+        hud.setScore( director.getScore() );
+        hud.setCombo( session.getCombo() );
+        hud.setAccuracy( static_cast<int32>( session.computeAccuracy() ) );
+        hud.setLifeRatio( session.getLife() / director.getMaxLife() );
+        hud.setClearedShown( session.getState() == MatchResult::Win );
+        hud.setFailedShown( session.getState() == MatchResult::Lose );
     }
 } // namespace sw
 

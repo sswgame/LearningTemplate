@@ -1,7 +1,8 @@
-// GameModeViewTest — 디렉터 뷰의 공통 몫(`GameModeViewComponent`): 열린 판에서만 갱신하고, 디렉터가 없으면 플레이가 시작될 때 오류다. 커서 점 답은 기록 · 재생된다(nogpu, 에셋 없음).
+// GameModeViewTest — 디렉터 뷰의 공통 몫(`GameModeViewComponent`): 열린 판에서만 갱신하고, 디렉터가 없으면 플레이가 시작될 때 오류다. HUD 뷰모델은 플레이가 끝나면 지워진다. 커서 점 답은 기록 · 재생된다(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
@@ -10,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -19,7 +21,7 @@
 
 namespace sw
 {
-    /** @brief 갱신이 온 수와 그때의 라운드를 적는 뷰입니다. */
+    /** @brief 갱신이 온 수와 그때의 라운드를 적는 뷰입니다. 갱신마다 HUD 뷰모델에 같은 한 줄을 적는다. */
     REFLECT( HideInMenu )
     struct GameModeViewTestComponent : public GameModeViewComponent
     {
@@ -28,12 +30,14 @@ namespace sw
         uint32 _updateCount;
         int32  _seenRound;
         uint32 _destroyCount;
+        uint64 _hudSerialBeforeWrite; ///< 이번 갱신이 적기 전 HUD 뷰모델의 알림 번호(방금 만든 뷰모델이면 0)
 
         explicit GameModeViewTestComponent( GameObject& owner )
             : GameModeViewComponent( owner, GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
             , _updateCount{ 0 }
             , _seenRound{ 0 }
             , _destroyCount{ 0 }
+            , _hudSerialBeforeWrite{ 0 }
         {
         }
 
@@ -41,8 +45,13 @@ namespace sw
         {
             (void)manager;
             ++_updateCount;
-            _seenRound = gameMode._roundCount;
+            _seenRound            = gameMode._roundCount;
+            RunHUDViewModel& hud  = ensureHUDViewModel<RunHUDViewModel>();
+            _hudSerialBeforeWrite = hud.getChangeSerial();
+            hud.setLines( string( "status" ), string{}, string{} );
         }
+
+        bool isHoldingHUDViewModel() const { return hasHUDViewModel(); }
 
     protected:
         void destroyViews( GameObjectManager& manager ) override
@@ -120,6 +129,35 @@ SW_TEST_CASE( GameModeViewTest, DestroyViewsRunsOnceWhenPlayEnds )
     SW_EXPECT_EQUAL( 1u, pView->_destroyCount );
     manager.endPlay();
     SW_EXPECT_EQUAL( 1u, pView->_destroyCount );
+}
+
+/**
+ * @brief [GameModeViewTest] 플레이가 끝나면 베이스가 HUD 뷰모델을 지우고, 같은 뷰가 다시 플레이하면 새 뷰모델로 시작한다
+ * @details 뷰모델은 베이스가 소유한다(`ensureHUDViewModel<T>()`). 파생이 `destroyViews` 에서 손으로 지우던 때는 지우지 않는 뷰가 앞 플레이의 값을 든 뷰모델을 다음 플레이의 HUD 에 다시 걸었다.
+ */
+SW_TEST_CASE( GameModeViewTest, EndPlayDestroysTheHUDViewModel )
+{
+    GameObjectManager                manager;
+    GameObject*                      pObject = manager.createGameObject( hashed_string( "Director" ) );
+    const GameModeTestComponent*     pGame   = pObject->addComponent<GameModeTestComponent>();
+    const GameModeViewTestComponent* pView   = pObject->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pView->isHoldingHUDViewModel() ); // 첫 갱신이 만든다
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pView->isHoldingHUDViewModel() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, pView->_hudSerialBeforeWrite );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pView->_hudSerialBeforeWrite != 0 ); // 같은 플레이는 같은 뷰모델을 잇는다
+    manager.endPlay();
+    SW_EXPECT_FALSE( pView->isHoldingHUDViewModel() );
+
+    manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 3u, pView->_updateCount );
+    SW_EXPECT_TRUE( pView->isHoldingHUDViewModel() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, pView->_hudSerialBeforeWrite ); // 앞 플레이의 값을 든 뷰모델이 아니다
+    manager.endPlay();
 }
 
 /** @brief [GameModeViewTest] 디렉터가 없는 뷰는 플레이가 시작될 때 오류를 남기고 아무것도 하지 않는다 */

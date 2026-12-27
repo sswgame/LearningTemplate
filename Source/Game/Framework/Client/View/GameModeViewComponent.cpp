@@ -13,6 +13,7 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -27,12 +28,15 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Reflection/HasStaticType.h"
+
 namespace sw
 {
     GameModeViewComponent::GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding )
         : Component{ owner }
         , _binding{ binding }
         , _gameMode{}
+        , _hudViewModel{}
         , _bTimeRunning{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -52,6 +56,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
             destroyViews( *pManager );
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다. 다음 플레이가 앞 플레이의 값으로 시작하지 않는다
         Component::onEndPlay();
     }
 
@@ -116,9 +121,13 @@ namespace sw
         }
     }
 
-    void GameModeViewComponent::bindHUDViewModel( UIViewModel& viewModel )
+    UIViewModel& GameModeViewComponent::bindHUDViewModel( const TypeInfo* pType )
     {
-        IHUDViewModelBinder::bindIfPresent( getOwner(), &viewModel );
+        // 호출자가 돌려받은 참조를 청한 형식으로 내려 읽는다. 든 뷰모델이 그 형식이 아니면 이어 갈 수 없다(`castTo` 와 같은 판정).
+        if ( TypeCastUtil::isTypeDerivedFrom( _hudViewModel->getTypeInfo(), pType ) == false )
+            reportFatalError( "%# 은 HUD 뷰모델을 하나만 든다 - 든 것과 다른 형식으로 ensureHUDViewModel 을 불렀다", getTypeName().c_str() );
+        IHUDViewModelBinder::bindIfPresent( getOwner(), _hudViewModel.get() );
+        return *_hudViewModel;
     }
 
     namespace

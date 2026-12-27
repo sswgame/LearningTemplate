@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -126,8 +125,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
         PROPERTY( Transient, ReadOnly, Watch = "MonsterHunt.HighlightedClues", Tooltip = "Clue markers the view shows now" )
         int32 _highlightedClueCount{ 0 };
@@ -138,7 +135,6 @@ namespace sw
         , _bodies{}
         , _monsters{}
         , _markers{}
-        , _hudViewModel{}
         , _listClue{}
     {
     }
@@ -207,14 +203,14 @@ namespace sw
 
     void MonsterHuntViewComponent::updateHUD( const MonsterHuntGameModeComponent& director, bool bClueNearby )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
-        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
-        _hudViewModel->setReward( director.getReward() );
-        _hudViewModel->setHunter( director.getPlayerHP(), toDisplayValue( director.getCombat().getStamina().getValue() ) );
-        _hudViewModel->setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
-        _hudViewModel->setAlchemy( director.getOilHits(), toDisplayValue( director.getToxicity() ) );
-        _hudViewModel->setSkills( director.getSkills().getPoints(), director.getSignIntensity() );
-        _hudViewModel->setClues( director.getFoundClueCount(), bClueNearby );
+        MonsterHuntHUDViewModel& hud = ensureHUDViewModel<MonsterHuntHUDViewModel>();
+        hud.setPhase( director.getPhase(), director.getMatchResult() );
+        hud.setReward( director.getReward() );
+        hud.setHunter( director.getPlayerHP(), toDisplayValue( director.getCombat().getStamina().getValue() ) );
+        hud.setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
+        hud.setAlchemy( director.getOilHits(), toDisplayValue( director.getToxicity() ) );
+        hud.setSkills( director.getSkills().getPoints(), director.getSignIntensity() );
+        hud.setClues( director.getFoundClueCount(), bClueNearby );
     }
 
     void MonsterHuntViewComponent::draw( const MonsterHuntGameModeComponent& director, const vector<const MonsterHuntClueDef*>& listClue, GameObjectManager& manager )

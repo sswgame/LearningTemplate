@@ -4,7 +4,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -201,8 +200,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        unique_ptr<JRPGBattleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         int32 _target; ///< 고른 적
         PROPERTY( Transient )
         int32 _boost; ///< 다음 공격 · 피해 주문에 걸 부스트 점수
@@ -220,7 +217,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&JRPGViewComponent::updateAvatar, &JRPGViewComponent::submitInput>() )
         , _bodies{}
         , _markers{}
-        , _hudViewModel{}
         , _target{ 0 }
         , _boost{ 0 }
         , _targetEdge{}
@@ -454,28 +450,28 @@ namespace sw
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
             return;
-        (void)ensureHUDViewModel( _hudViewModel );
-        const JRPGParty& party = director.getParty();
-        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
-        _hudViewModel->setGold( director.getGold() );
-        _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
-        _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
-        _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
-        _hudViewModel->setMessage( director.getMessage() );
+        JRPGBattleHUDViewModel& hud   = ensureHUDViewModel<JRPGBattleHUDViewModel>();
+        const JRPGParty&        party = director.getParty();
+        hud.setPhase( director.getPhase(), director.getMatchResult() );
+        hud.setGold( director.getGold() );
+        hud.setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
+        hud.setLeaderAttack( director.getLeaderAttack() );
+        hud.setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
+        hud.setMessage( director.getMessage() );
         const JRPGPlaceDef* const   pPlace       = director.findPlace();
         const vector<JRPGPlaceDef>& listPlace    = director.getPlaceList();
         const JRPGPlaceDef* const   pDestination = static_cast<size_t>( _destination ) < listPlace.size() ? &listPlace[static_cast<size_t>( _destination )] : nullptr;
-        _hudViewModel->setPlace( pPlace != nullptr ? string_view{ pPlace->_name } : string_view{}, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{},
-                                 director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
+        hud.setPlace( pPlace != nullptr ? string_view{ pPlace->_name } : string_view{}, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{},
+                      director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
-        _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
+        hud.setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
         if ( static_cast<size_t>( _target ) < listEnemy.size() )
         {
             const JRPGEnemyState& enemy  = listEnemy[static_cast<size_t>( _target )];
             const JRPGEnemyDef*   pEnemy = pCatalog->findEnemy( enemy._enemyID );
-            _hudViewModel->setTarget( pEnemy != nullptr ? string_view{ pEnemy->_name } : string_view{}, enemy._hp );
+            hud.setTarget( pEnemy != nullptr ? string_view{ pEnemy->_name } : string_view{}, enemy._hp );
         }
     }
 

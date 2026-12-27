@@ -174,8 +174,6 @@ namespace sw
         float32 _soilTop{ 0.08f };
 
         PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
         PROPERTY( Transient )
         vector<TileView> _listTileView; ///< 칸 번호(`GridTopology::toIndex`) 차례
@@ -202,7 +200,6 @@ namespace sw
 
     FarmFieldViewComponent::FarmFieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
-        , _hudViewModel{}
         , _listTileObject{}
         , _listTileView{}
         , _tintCache{}
@@ -222,7 +219,6 @@ namespace sw
 
     void FarmFieldViewComponent::destroyViews( GameObjectManager& manager )
     {
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _listTileView.clear();
@@ -285,7 +281,7 @@ namespace sw
 
     void FarmFieldViewComponent::updateHUD( const FarmGameModeComponent& director )
     {
-        RunHUDViewModel&                hud    = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&                hud    = ensureHUDViewModel<RunHUDViewModel>();
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( director );
         StringBuilder                   status;
         if ( pState != nullptr )

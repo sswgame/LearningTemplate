@@ -4,7 +4,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -144,14 +143,11 @@ namespace sw
 
         PROPERTY( Transient )
         UIOwnedScreen _mapScreen; ///< 연 지도 화면. 판을 나가면 함께 닫힌다
-        PROPERTY( Transient )
-        unique_ptr<MetroidvaniaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
     MetroidvaniaViewComponent::MetroidvaniaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MetroidvaniaViewComponent::updateView, &MetroidvaniaViewComponent::submitInput>() )
         , _mapScreen{}
-        , _hudViewModel{}
     {
     }
 
@@ -298,16 +294,16 @@ namespace sw
 
     void MetroidvaniaViewComponent::updateHUD( const MetroidvaniaGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        MetroidvaniaHUDViewModel& hud    = ensureHUDViewModel<MetroidvaniaHUDViewModel>();
         const HealthStateMachine& health = director.getPlayer().getHealthStateMachine();
-        _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getRespawnState().getFlaskCharges() );
-        _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
-        _hudViewModel->setDeathsLeft( director.findDeathsLeft() );
+        hud.setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getRespawnState().getFlaskCharges() );
+        hud.setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
+        hud.setHints( director.getPhase() == MetroidvaniaPhase::Dead && director.isMatchEnded() == false );
+        hud.setDeathsLeft( director.findDeathsLeft() );
         const MetroidvaniaCrestDef* pCrest = director.findCurrentCrest();
-        _hudViewModel->setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
-        _hudViewModel->setNotes( director.findCompassRoom().c_str(), director.getThought() );
-        _hudViewModel->setResult( director.getMatchResult() );
+        hud.setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
+        hud.setNotes( director.findCompassRoom().c_str(), director.getThought() );
+        hud.setResult( director.getMatchResult() );
     }
 } // namespace sw
 

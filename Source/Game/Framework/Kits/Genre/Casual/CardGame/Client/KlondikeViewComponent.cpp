@@ -2,7 +2,6 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Platform/Input/Map/GameInputView.h"
@@ -43,10 +42,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-    protected:
-        /** @brief 플레이가 끝날 때 HUD 에서 뷰모델을 뗍니다. */
-        void destroyViews( GameObjectManager& manager ) override;
-
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 내고 HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, KlondikeGameModeComponent& director );
@@ -63,8 +58,6 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Undo Action", Tooltip = "InputMap action that takes back the last move" )
         hashed_string _undoAction{};
 
-        PROPERTY( Transient )
-        unique_ptr<KlondikeHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "Klondike.Selected", Tooltip = "Picked source (0 = waste, 1.. = columns left to right)" )
         int32 _selectedSource{ KlondikeGameModeComponent::kWasteSource };
         PROPERTY( Transient )
@@ -75,15 +68,11 @@ namespace sw
         int32 _shownSource{ 0 };
         PROPERTY( Transient )
         MatchResult _shownResult{ MatchResult::Ongoing };
-        PROPERTY( Transient )
-        uint8 _bBoardShown : 1; ///< 뷰모델에 판을 한 번이라도 넣었는가(뷰모델이 새로 생기면 꺼진다)
     };
 
     KlondikeViewComponent::KlondikeViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&KlondikeViewComponent::updateView, &KlondikeViewComponent::submitInput>() )
-        , _hudViewModel{ nullptr }
         , _pickEdge{}
-        , _bBoardShown{ SW_FALSE }
     {
     }
 
@@ -96,26 +85,20 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void KlondikeViewComponent::destroyViews( GameObjectManager& /*manager*/ )
-    {
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        _bBoardShown = SW_FALSE;
-    }
-
     void KlondikeViewComponent::updateView( GameObjectManager& manager, KlondikeGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        (void)ensureHUDViewModel( _hudViewModel );
-        const KlondikeGame& game   = director.getGame();
-        const MatchResult   result = director.getMatchResult();
-        const bool          bSame  = _bBoardShown == SW_TRUE && _shownRevision == game.getRevision() && _shownSource == _selectedSource && _shownResult == result;
+        const bool            bBoardShown = hasHUDViewModel(); // 이번 플레이에 새로 만든 뷰모델에는 넣은 판이 없다
+        KlondikeHUDViewModel& hud         = ensureHUDViewModel<KlondikeHUDViewModel>();
+        const KlondikeGame&   game        = director.getGame();
+        const MatchResult     result      = director.getMatchResult();
+        const bool            bSame       = bBoardShown && _shownRevision == game.getRevision() && _shownSource == _selectedSource && _shownResult == result;
         if ( bSame )
             return; // 글 아홉 줄(카드 글 수십 개)을 만들어 보내도 뷰모델 세터가 같은 값이면 버렸다
-        _hudViewModel->setBoard( game, _selectedSource, result );
+        hud.setBoard( game, _selectedSource, result );
         _shownRevision = game.getRevision();
         _shownSource   = _selectedSource;
         _shownResult   = result;
-        _bBoardShown   = SW_TRUE;
     }
 
     void KlondikeViewComponent::submitInput( const GameModeInput& input, KlondikeGameModeComponent& director )

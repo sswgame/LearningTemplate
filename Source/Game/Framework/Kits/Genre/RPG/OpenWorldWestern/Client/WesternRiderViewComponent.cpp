@@ -4,7 +4,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
@@ -105,8 +104,6 @@ namespace sw
         float32 _lowCoreWarning{ 30.0f };
 
         PROPERTY( Transient )
-        unique_ptr<WesternHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
-        PROPERTY( Transient )
         OutlawStatusKey _outlawKey; ///< `_outlawText` 를 만든 값
         PROPERTY( Transient )
         string _outlawText; ///< 마지막으로 만든 무법자 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
@@ -122,7 +119,6 @@ namespace sw
 
     WesternRiderViewComponent::WesternRiderViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
-        , _hudViewModel{}
         , _outlawKey{}
         , _outlawText{}
         , _rideKey{}
@@ -223,7 +219,7 @@ namespace sw
 
     void WesternRiderViewComponent::updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn )
     {
-        WesternHUDViewModel* const pViewModel = &ensureHUDViewModel( _hudViewModel );
+        WesternHUDViewModel* const pViewModel = &ensureHUDViewModel<WesternHUDViewModel>();
         pViewModel->setOutlawStatus( refreshOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
         const GameObject*           pHorseObject = pSeat != nullptr ? &pSeat->getOwner() : nullptr;

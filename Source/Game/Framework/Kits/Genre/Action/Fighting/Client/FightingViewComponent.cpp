@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
@@ -90,8 +89,6 @@ namespace sw
         GameObjectHandle _opponentProjectile{};
 
         PROPERTY( Transient )
-        unique_ptr<FightingHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
-        PROPERTY( Transient )
         int32 _draftChoice{ 0 }; ///< 밴픽에서 가리키는 후보
         PROPERTY( Transient )
         AxisStepEdge _draftEdge{};
@@ -99,7 +96,6 @@ namespace sw
 
     FightingViewComponent::FightingViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FightingViewComponent::updateView, &FightingViewComponent::submitInput>() )
-        , _hudViewModel{}
     {
     }
 
@@ -179,12 +175,12 @@ namespace sw
 
     void FightingViewComponent::updateHUD( const FightingGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
-        _hudViewModel->setTraining( director.getTraining() != 0 );
-        _hudViewModel->setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
-        _hudViewModel->setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
-        _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );
-        _hudViewModel->setMatchWinner( director.getMatchWinner() );
+        FightingHUDViewModel& hud = ensureHUDViewModel<FightingHUDViewModel>();
+        hud.setTraining( director.getTraining() != 0 );
+        hud.setHealth( director.computeHealthRatio( FightingGameModeComponent::kPlayer ), director.computeHealthRatio( FightingGameModeComponent::kOpponent ) );
+        hud.setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
+        hud.setSecondsRemaining( director.computeSecondsRemaining() );
+        hud.setMatchWinner( director.getMatchWinner() );
         StringBuilder<constant::buffer::kMax512> text;
         const DraftState* const                  pDraft = director.getSetup().findDraft();
         const DraftTurn* const                   pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
@@ -200,7 +196,7 @@ namespace sw
                 text.appendFormat( " %#", ban.c_str() );
             }
         }
-        _hudViewModel->setDraftText( text.toString() );
+        hud.setDraftText( text.toString() );
     }
 } // namespace sw
 

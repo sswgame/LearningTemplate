@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -151,8 +150,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        unique_ptr<ScavengerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
-        PROPERTY( Transient )
         uint32 _terminalIndex; ///< 터미널에서 고른 칸(진열한 물건, 이어서 행선지 — 화면의 상태라 싣지 않는다)
         PROPERTY( Transient )
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
@@ -171,7 +168,6 @@ namespace sw
     ScavengerViewComponent::ScavengerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ScavengerViewComponent::updateAvatar, &ScavengerViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _markers{}
-        , _hudViewModel{}
         , _terminalIndex{ 0 }
         , _terminalEdge{}
         , _turnEdge{}
@@ -197,8 +193,7 @@ namespace sw
         _viewCrew = director.getExpedition().findViewCrew( director.getLocalCrew(), _selectedCrew );
         updateCamera( manager, director );
         drawFrame( std::tie( _markers ), manager, &ScavengerViewComponent::drawGame, manager, director );
-        (void)ensureHUDViewModel( _hudViewModel );
-        fillHUD( *_hudViewModel, director );
+        fillHUD( ensureHUDViewModel<ScavengerHUDViewModel>(), director );
     }
 
     void ScavengerViewComponent::updateVoice( const ScavengerGameModeComponent& director )

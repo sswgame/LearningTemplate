@@ -142,8 +142,6 @@ namespace sw
         PrefabViewPool _enemyViews;
         PROPERTY( Transient )
         GameObjectHandle _playerObject{}; ///< 지금 보이는 플레이어 몸(발 IK 감시 값)
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     SeaVoyageViewComponent::SeaVoyageViewComponent( GameObject& owner )
@@ -152,7 +150,6 @@ namespace sw
         , _playerViews{}
         , _crewViews{}
         , _enemyViews{}
-        , _hudViewModel{}
     {
     }
 
@@ -164,7 +161,6 @@ namespace sw
         {
             pViews->destroyAll( manager );
         }
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     optional<int32> SeaVoyageViewComponent::findGroundedFeet() const
@@ -320,7 +316,7 @@ namespace sw
 
     void SeaVoyageViewComponent::updateHUD( const SeaVoyageGameModeComponent& director )
     {
-        RunHUDViewModel&           hud        = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&           hud        = ensureHUDViewModel<RunHUDViewModel>();
         const SeaVoyageSimulation& simulation = director.getSimulation();
         const SeaShip&             player     = simulation.getShip( SeaVoyageSimulation::kPlayerShip );
         const SeaShip&             enemy      = simulation.getShip( SeaVoyageSimulation::kEnemyShip );

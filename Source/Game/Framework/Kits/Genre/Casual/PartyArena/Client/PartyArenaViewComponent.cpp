@@ -4,7 +4,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -90,8 +89,6 @@ namespace sw
         PrefabViewPool _playerViews;
         PROPERTY( Transient )
         PrefabViewPool _itemViews;
-        PROPERTY( Transient )
-        unique_ptr<PartyHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     PartyArenaViewComponent::PartyArenaViewComponent( GameObject& owner )
@@ -99,7 +96,6 @@ namespace sw
         , _floorViews{}
         , _playerViews{}
         , _itemViews{}
-        , _hudViewModel{ nullptr }
     {
     }
 
@@ -110,7 +106,6 @@ namespace sw
         _floorViews.destroyAll( manager );
         _playerViews.destroyAll( manager );
         _itemViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void PartyArenaViewComponent::updateView( GameObjectManager& manager, PartyGameModeComponent& director )
@@ -164,16 +159,16 @@ namespace sw
 
     void PartyArenaViewComponent::updateHUD( const PartyGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        PartyHUDViewModel&            hud     = ensureHUDViewModel<PartyHUDViewModel>();
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
-        _hudViewModel->setRound( director.getRound() + 1 );
-        _hudViewModel->setTimeLeft( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( match.getRemaining() ) ) );
-        _hudViewModel->setRoundScore( director.getPlayerRoundScore() );
-        _hudViewModel->setTotal( director.getPlayerTotal() );
-        _hudViewModel->setWinScore( director.getSeries().getWinScore() );
-        _hudViewModel->setCombo( pPlayer != nullptr ? pPlayer->_combo : 0 );
-        _hudViewModel->setResult( director.getMatchResult() );
+        hud.setRound( director.getRound() + 1 );
+        hud.setTimeLeft( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( match.getRemaining() ) ) );
+        hud.setRoundScore( director.getPlayerRoundScore() );
+        hud.setTotal( director.getPlayerTotal() );
+        hud.setWinScore( director.getSeries().getWinScore() );
+        hud.setCombo( pPlayer != nullptr ? pPlayer->_combo : 0 );
+        hud.setResult( director.getMatchResult() );
     }
 } // namespace sw
 
