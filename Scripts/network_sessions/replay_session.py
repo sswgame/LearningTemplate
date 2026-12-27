@@ -27,7 +27,7 @@ from common.script_command import Command, ScriptContext
 from network_sessions.network_test_items import CtestItem
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_SCENARIO_SECONDS, MultiProcessSession, report
 
-_RUN_ITEM = CtestItem(("replay-session", "run"), 480)
+_RUN_ITEM = CtestItem(("replay-session", "run"), 480, processes=1)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 #: 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다. 배포 App 확인(`shipping-check`)도 쓴다.

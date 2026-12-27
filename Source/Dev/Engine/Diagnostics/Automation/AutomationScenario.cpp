@@ -374,6 +374,7 @@ namespace sw
     AutomationScenario::AutomationScenario()
         : _listStep{}
         , _listAdvanceSpan{}
+        , _listRenderedAdvanceSpan{}
         , _testParams{}
         , _name{}
         , _sourcePath{}
@@ -401,6 +402,12 @@ namespace sw
     uint32 AutomationScenario::findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const
     {
         const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listAdvanceSpan, frameIndex );
+        return pSpan != nullptr ? pSpan->_frameCount : 0;
+    }
+
+    uint32 AutomationScenario::findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const
+    {
+        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listRenderedAdvanceSpan, frameIndex );
         return pSpan != nullptr ? pSpan->_frameCount : 0;
     }
 
@@ -528,6 +535,7 @@ namespace sw
         _testParams._bRequiresEditor      = attributes._bRequiresEditor.value_or( _testParams._bRequiresEditor );
         _testParams._bPresents            = attributes._bPresents.value_or( _testParams._bPresents );
         _testParams._bKeepsPresentCapture = attributes._bKeepsPresentCapture.value_or( _testParams._bKeepsPresentCapture );
+        _testParams._bAllowsShaderCompile = attributes._bAllowsShaderCompile.value_or( _testParams._bAllowsShaderCompile );
         if ( attributes._requiredModules.has_value() )
         {
             _testParams._listRequiredModule = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
@@ -640,15 +648,15 @@ namespace sw
                 if ( advance.has_value() == false )
                     return unexpected( advance.error() );
                 // 진행 구간은 앞 단계가 돈 프레임 뒤부터 다음 단계가 도는 프레임 앞까지다 — 단계가 도는 프레임(판정 · 사진)은 늘 보통 프레임이다.
-                // 모두 그리는 진행(`render="true"`)은 구간을 두지 않는다 — 그 프레임은 보통 프레임이다.
+                // 모두 그리는 진행(`render="true"`)의 프레임은 보통 프레임이라 목록을 따로 둔다 — 재지 않는 부하 실행만 그 구간의 걸음을 묶는다.
                 const uint32           firstFrame = bCursorFrameUsed ? frameCursor + 1u : frameCursor;
                 const expected<uint32> endFrame   = Internal::advanceCursor( frameCursor, advance->_frames ); // 다음 단계의 프레임(빼고)
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
                 if ( advance->_bRender )
                     renderedAdvanceEnd = _listStep.size();
-                else if ( *endFrame > firstFrame )
-                    _listAdvanceSpan.push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
+                if ( *endFrame > firstFrame )
+                    ( advance->_bRender ? _listRenderedAdvanceSpan : _listAdvanceSpan ).push_back( AdvanceSpan{ firstFrame, *endFrame - firstFrame } );
                 frameCursor       = *endFrame;
                 bCursorFrameUsed  = false;
                 bFrameEndAtCursor = false;

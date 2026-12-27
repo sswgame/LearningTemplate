@@ -185,14 +185,18 @@ def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str
 
 
 def merge_pending(list_run: Sequence[str], list_skip: Sequence[str], list_pending: Sequence[str], list_item: Sequence[CtestItem],
-                  map_net_test: Mapping[str, Sequence[str]]) -> tuple[list[str], list[str], list[str]]:
+                  map_net_test: Mapping[str, Sequence[str]], set_passed_scenario: AbstractSet[str] = frozenset()) -> tuple[list[str], list[str], list[str]]:
     """
     (돌 항목, 체인에서 뺄 단계, 지금 없는 진 이름). 진 항목은 통째로 돈다 — 그 항목의 단계는 뺄 단계에서 지운다(앞 실행이 어느 단계에서 졌는지 모른다).
+    같은 sha 에서 changed 가 통과시킨 단계(@p set_passed_scenario)는 뺀 채로 둔다.
     """
     map_item = {item.name: item for item in list_item}
     list_known = [name for name in list_pending if name in map_item]
-    set_whole = {scenario for name in list_known for scenario in (_list_item_scenarios(map_item[name], map_net_test) or [])}
-    return list(dict.fromkeys([*list_run, *list_known])), [scenario for scenario in list_skip if scenario not in set_whole], [name for name in list_pending if name not in map_item]
+    set_whole = {scenario for name in list_known for scenario in (_list_item_scenarios(map_item[name], map_net_test) or [])} - set_passed_scenario
+    set_passed_whole = {scenario for name in list_known if read_value(map_item[name].command, "scenario")
+                        for scenario in (_list_item_scenarios(map_item[name], map_net_test) or []) if scenario in set_passed_scenario}
+    list_kept = [scenario for scenario in list_skip if scenario not in set_whole]
+    return list(dict.fromkeys([*list_run, *list_known])), list(dict.fromkeys([*list_kept, *sorted(set_passed_whole)])), [name for name in list_pending if name not in map_item]
 
 
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
@@ -212,6 +216,6 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_item = read_ctest_items(build_dir)
     list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
     if list_pending:
-        list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test)
+        list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test, set(list_passed_scenario))
         reason += f" · 앞 실행의 진 항목 {len(list_pending) - len(list_gone)} 개 더함" + (f"(없어진 {len(list_gone)} 개는 뺌)" if list_gone else "")
     return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_skip)

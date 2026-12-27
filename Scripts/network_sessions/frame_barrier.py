@@ -9,6 +9,7 @@
 - 늦은 참가: `expect` 가 그때 가장 뒤처진 시각을 시작 시각으로 정하고, 그 참가자가 붙을 때까지 나머지는 선다. 돌려준 유닉스 시각은 명령줄(`gv_frameBarrierUnixTime`)로 간다 — 모든 프로세스의 만료 · 저장 시각이 같은 시계를 읽는다.
 - 이탈 · 사망: 소켓이 닫히거나 `expect` 의 @p alive 가 거짓이면 뺀다.
 - 멈춤: 남을 세워 둔 참가자가 벽시계 @p stall_seconds 안에 보고하지 않으면 뺀다. 빼는 까닭(틀린 줄 포함)은 `problems` 에 적고 세션 출력에 찍는다. 빠진 프로세스는 끊김을 보고 죽어 세션이 실패한다.
+- 끝난 뒤: 스크립트가 끝나기를 기다리던 참가자(`hold_after`)가 나가면 나머지는 그 시각에 선다. 전속으로 풀어 두면 스크립트가 종료를 알아채기 전에 서버 혼자 수백 틱을 더 돈다.
 - 속도: 벽시계에 묶지 않는다. 바깥 스크립트가 로그를 기다리는 동안만 `advance` 로 조금씩 나아간다 — 전속으로 풀어 두면 스크립트가 줄을 읽기 전에 시뮬레이션 몇십 초가 지난다.
 """
 
@@ -42,6 +43,7 @@ class FrameBarrier:
         self._unix_start = time.time_ns() // 1_000_000   # 시뮬레이션 시각 0 의 유닉스 시각(ms)
         self._now = 0                    # 모두가 끝낸 시뮬레이션 시각(ns). 참가자가 모두 나가도 되돌아가지 않는다
         self._limit: int | None = None   # 이 시각을 끝낸 참가자는 풀지 않는다(`advance`)
+        self._awaited = ""               # 이 참가자가 나가면 그 시각을 `_limit` 으로 건다(`hold_after`)
         self._map_participant: dict[str, _Participant] = {}
         self._lock = threading.Lock()
         self._advanced = threading.Condition(self._lock)
@@ -60,6 +62,7 @@ class FrameBarrier:
     def expect(self, name: str) -> int:
         """프로세스를 띄우기 전에 예정 참가자를 적는다. 이 참가자가 붙어 보고할 때까지 나머지는 선다. 그 프로세스가 시작할 유닉스 시각(ms)을 돌려준다."""
         with self._lock:
+            self._limit = None   # 세워 둔 나머지는 새 참가자가 붙은 뒤 함께 간다
             start = min((other.time for other in self._map_participant.values()), default=self._now)
             self._map_participant[name] = _Participant(start)
             return self._unix_start + start // 1_000_000
@@ -77,7 +80,7 @@ class FrameBarrier:
             return self._now / 1e9
 
     def advance(self, seconds: float) -> None:
-        """시뮬레이션 @p seconds 만큼만 나아가고 선다. 벽시계로도 @p seconds 까지만 기다린다(참가자가 읽는 중이거나 모두 나갔다). 푸는 것은 `clear_limit` 다."""
+        """시뮬레이션 @p seconds 만큼만 나아가고 선다. 벽시계로도 @p seconds 까지만 기다린다(참가자가 읽는 중이거나 모두 나갔다). 푸는 것은 `clear_limit` · `hold_after` 다."""
         with self._lock:
             limit = self._limit = self._now + round(seconds * 1e9)
             self._release()
@@ -86,6 +89,15 @@ class FrameBarrier:
     def clear_limit(self) -> None:
         with self._lock:
             self._limit = None
+            self._awaited = ""
+            self._release()
+
+    def hold_after(self, name: str) -> None:
+        """참가자 @p name 이 나갈 때까지 전속으로 돌고, 나가면 나머지를 그 시각에 세운다. 이미 나갔으면 지금 세운다. 푸는 것은 `clear_limit` 다."""
+        with self._lock:
+            joined = name in self._map_participant
+            self._limit = None if joined else self._now
+            self._awaited = name if joined else ""
             self._release()
 
     def close(self) -> None:
@@ -162,6 +174,9 @@ class FrameBarrier:
 
     def _drop(self, name: str) -> None:
         participant = self._map_participant.pop(name, None)
+        if name == self._awaited:
+            self._limit = self._now
+            self._awaited = ""
         if participant is not None and participant.connection is not None:
             try:
                 participant.connection.shutdown(socket.SHUT_RDWR)

@@ -132,12 +132,13 @@ function(sw_add_scenario_chain_internal test_name stage_seconds)
 	# 같은 까닭으로 그래픽 API 검증 층(`-rhi-validation` — D3D12 · D3D11 디버그 레이어, Vulkan Khronos 검증 레이어, GL 디버그 출력)과 교착 탐지(`-deadlock-detection` — `sw::mutex`
 	# 잠금 순서 추적)를 켠다. 설정 기본값(`_rhi._validationLayer` = DebugBuildOnly)은 사람이 Release 로 재는 실행을 위해 그대로 두고, 자동화만 인자로 켠다(언리얼 Development 에서 Gauntlet 이
 	# `-d3ddebug` · `-vulkandebug` 를 주는 것과 같은 자리). 검증 층 오류는 로그 오류라 판정의 로그 게이트에서 진다. 배포 구성에는 검증 층 · 교착 탐지가 컴파일되지 않는다.
-	# 셰이더 요청 기록(`-shader-request-log` — 자식마다 `<체인>.<백엔드>.shaderrequests`): 다음 묶음 검증의 cpu 단계가 이 폴더의 요청만 컴파일해 셰이더 DDC 를 데운다
-	# (Scripts/verify/preflight.sh 의 shader warm — 언리얼 Shader Pipeline Cache 기록 · 유니티 ShaderVariantCollection). 셰이더를 고친 묶음도 시간을 재는 이 체인이 컴파일을 떠안지 않는다.
+	# 체인은 셰이더를 컴파일하지 않는다. 구워 두지 않은 요청은 오류이고 기록에 남아 다음 굽기(묶음 검증의 build 단계)가 네 백엔드 모두 굽는다(`ShaderRequestLog`).
+	# 목록은 응답 파일(`@파일`)로 준다. 명령줄에 두면 `Scenario.hub` 가 Windows 한도(32,767 글자)를 넘어 ctest 가 띄우지 못한다. 내용이 같으면 다시 쓰지 않는다.
+	set(scenario_list_file "${CMAKE_BINARY_DIR}/Testing/ScenarioLists/${test_name}.args")
+	file(CONFIGURE OUTPUT "${scenario_list_file}" CONTENT "-scenario=${scenario_list}\n" @ONLY)
 	sw_add_app_test(${test_name} LABEL ${list_label} TIMEOUT ${chain_timeout}
-		ARGS ${ARG_ARGS} -scenario=${scenario_list} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
+		ARGS ${ARG_ARGS} @${scenario_list_file} -scenario-keep-going -scenario-backends=all ${list_split_argument} ${list_slot_argument}
 			-gv_validateBindlessIndex=DeadIndex -rhi-validation -deadlock-detection
-			-shader-request-log=${CMAKE_BINARY_DIR}/Testing/ShaderRequests/${test_name}.shaderrequests
 		PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PROCESSORS ${slot_count})
 	sw_log(Test STATUS "Scenario: ${test_name}: ${stage_count} scenario(s)")
 endfunction()
@@ -306,7 +307,7 @@ if(active_game_target)
 	sw_glob_scenarios_internal(list_showcase_scenario ${list_showcase_glob})
 	sw_add_scenario_chain_internal(Scenario.${pack}.showcase 300 SCENARIOS ${list_showcase_scenario})
 
-	# 데스크톱 시나리오 — OS 전역 상태(커서 클립 · 전경)를 쓰거나 프로세스를 끝내므로 체인에 넣지 못하고(백엔드 넷이 동시에 돈다)
+	# 데스크톱 시나리오 — OS 전역 상태(커서 클립 · 전경)를 쓰거나, 프로세스를 끝내거나, 다시 시작해야 반영되는 설정을 보므로 체인에 넣지 못하고(백엔드 넷이 동시에 돈다)
 	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL — 다른 항목의 창이 전경을 빼앗지 않게). 언리얼 Gauntlet 이 데스크톱 테스트를 따로 도는 것과 같다.
 	list(TRANSFORM list_automation_dir APPEND "/desktop/*.scenario.xml" OUTPUT_VARIABLE list_desktop_glob)
 	sw_glob_scenarios_internal(list_desktop_scenario ${list_desktop_glob})
@@ -342,11 +343,11 @@ endif()
 
 # 부하 시나리오의 결함 판정 — 위의 측정 항목은 검증 층 없이 재기만 한다. 같은 파일을 체인 하나로 묶어 그래픽 API 검증 층 · 교착 탐지 · bindless 죽은 번호 검사
 # (`sw_add_scenario_chain_internal` 이 늘 켠다)와 함께 돈다. 언리얼도 `-d3ddebug` · `-vulkandebug` 를 성능 테스트와 따로 준다.
-# `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 `<BeginLoadWindow/>` 뒤를 그 프레임 수만큼의 보통 구간으로 돈다(측정 세션은 프로세스에 창 하나뿐이라 체인에서
-# 쓸 수 없다). 규모는 `<Load scales>` 의 첫 값이다. 장면이 무거워 백엔드를 차례로 돌고(SLOTS 1), 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
+# `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 단계만 배속으로 돈다(측정 세션은 프로세스에 창 하나뿐이라 체인에서 쓸 수 없다. 창의 남은 프레임도 채우지
+# 않는다). 규모는 `<Load scales>` 의 첫 값이다. 프레임 시간을 재지 않으므로 백엔드 넷을 함께 돌리고, 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
 # (SPLIT all — 배정이 날마다 돌아 나흘이면 넷을 다 지난다). `-memory-tracking` 은 단계가 `Memory.LiveBytes` 를 단언해서다(추적이 없으면 값이 없다). 라벨이 hostgpu 라 묶음 검증의 gpu-release · changed 가 줍는다.
-sw_add_scenario_chain_internal(Scenario.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check -memory-tracking)
-sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check -memory-tracking)
+sw_add_scenario_chain_internal(Scenario.load_check 300 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check -memory-tracking)
+sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check -memory-tracking)
 
 # 엔진 편집기 시나리오 — `automation/engine/editor/` 바로 아래 `*.scenario.xml` 을 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
 # (두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍)는 아래에서 쌍마다 항목 하나로 돈다. 게임 체인처럼 백엔드마다 자식 App 하나가

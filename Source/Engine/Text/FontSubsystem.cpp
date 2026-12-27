@@ -363,25 +363,30 @@ namespace sw
         if ( iter != _mapOpenedFile.end() )
             return iter->second;
 
-        vector<uint8> bytes;
-        const auto    memoryIter = _mapMemoryFile.find( lowerPath );
-        bool          bRead      = false;
+        FontFaceBytes source;
+        source._faceIndex     = faceIndex;
+        const auto memoryIter = _mapMemoryFile.find( lowerPath );
+        bool       bRead      = false;
         if ( memoryIter != _mapMemoryFile.end() )
         {
-            bytes = memoryIter->second;
-            bRead = true;
+            source._bytes = memoryIter->second;
+            bRead         = true;
         }
         else if ( bAssetPath )
         {
-            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes );
+            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), source._bytes );
         }
         else
         {
-            bRead = FileUtil::readFile( FileUtil::toDiskPath( path ), bytes ).has_value();
+            // 시스템 글꼴은 면이 사는 동안(프로세스 끝까지) 쥔다. CJK 하나가 13 MB 라 힙에 읽으면 굵기마다 UI 예산을 먹는다 — 비춰서 만진 쪽만 올린다.
+            expected<MappedFile> mapped = MappedFile::open( FileUtil::toDiskPath( path ) );
+            bRead                       = mapped.has_value();
+            if ( bRead )
+                source._mappedFile = std::move( *mapped );
         }
         FontFaceID face = kInvalidFontFaceID;
         if ( bRead )
-            face = _rasterizer->loadFace( std::move( bytes ), faceIndex, path );
+            face = _rasterizer->loadFace( std::move( source ), path );
         else
             SW_LOG_ERROR_ID( "FontSubsystem.FontFileCouldNot", "[Text] Font file could not be read: %#", path.c_str() );
         _mapOpenedFile.emplace( fileKey, face );

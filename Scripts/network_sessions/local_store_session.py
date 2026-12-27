@@ -27,7 +27,7 @@ _LOAD_SCENARIO = f"{_SCENARIO_FOLDER}/local_store/ghost_load.scenario.xml"
 _BROKEN_SCENARIO = f"{_SCENARIO_FOLDER}/local_store/ghost_broken.scenario.xml"
 _GHOST_PATTERN = "ghost/kart_*"  # 슬롯 `ghost/kart_<트랙>` 의 파일. 직전 세대 사본도 이 모양이라 함께 센다
 
-_GHOST_ITEM = CtestItem(("local-store-session", "ghost"), 900, (_LOAD_SCENARIO, _BROKEN_SCENARIO))
+_GHOST_ITEM = CtestItem(("local-store-session", "ghost"), 900, (_LOAD_SCENARIO, _BROKEN_SCENARIO), processes=1)
 CTEST_ITEMS = (_GHOST_ITEM,)
 
 

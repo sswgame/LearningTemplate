@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   텍스처 품질 low(gv_textureMipDrop 2) 로 시작하면 위쪽 밉 둘을 올리지 않는다 — 같은 무대의 high 는 1.02 MB(rendering/user_options), low 는 0.08 MB 다(2026-12-26 에 잰 값).
-  다시 시작해야 반영되는 값이라 시나리오마다 시작 값으로 준다.
-  실행: ctest -R Scenario.hub
+  다시 시작해야 반영되는 값이라 체인에 넣지 않고 제 프로세스로 돈다 — 체인은 한 프로세스라 앞 단계가 원본 밉으로 읽은 엔진 기본 머티리얼의 텍스처가 그대로 남는다.
+  실행: ctest -R Scenario.hub.desktop.texture_quality
 -->
-<Scenario name="game.rendering.texture_quality" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.texture_quality" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_textureMipDrop" value="2"/>

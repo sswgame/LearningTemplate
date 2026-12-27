@@ -634,9 +634,8 @@ namespace sw
 
     void GameInstance::leaveServerWorld()
     {
-        GameSceneSubsystem& sceneFlow  = getSubsystem<GameSceneSubsystem>();
-        const bool          bTraveling = sceneFlow.hasPendingSceneLoad() || sceneFlow.hasSessionTravel();
-        if ( isInServerWorld() == false || bTraveling )
+        GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
+        if ( isInServerWorld() == false || sceneFlow.isTraveling() )
             return;
         if ( _preSessionSave.empty() )
         {
@@ -648,9 +647,7 @@ namespace sw
         SW_LOG_INFO_ID( "GameInstance.LeaveServerWorld", "Leaving the server's world - returning to the place before the net session" );
         getSubsystem<SaveGameSubsystem>().applySlot( string( GameInstanceInternal::kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
         {
-            const GameSceneSubsystem& flow  = getSubsystem<GameSceneSubsystem>();
-            const bool                bIdle = flow.hasPendingSceneLoad() == false && flow.hasSessionTravel() == false;
-            if ( bRestored == false && bIdle )
+            if ( bRestored == false && getSubsystem<GameSceneSubsystem>().isTraveling() == false )
                 requestHomeScene(); // 까닭은 적용 길이 남겼다
         } ),
                                                      sceneFlow.beginSessionTravel() );

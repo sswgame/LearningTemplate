@@ -146,6 +146,13 @@ namespace sw
         static void closeNativeFile( NativeFileHandle handle );
         /** @brief 열린 핸들의 파일 크기입니다. 실패하면 `kInvalidOffset` 입니다. */
         static int64 getNativeFileSize( NativeFileHandle handle );
+        /**
+         * @brief 읽으려고 연 핸들의 앞 @p size 바이트를 읽기 전용으로 메모리에 비춥니다. 핸들은 비춘 뒤 닫아도 됩니다. @p size 가 0 이거나 OS 가 거절하면 nullptr 입니다.
+         * @details 소유 형식 `MappedFile` 이 부릅니다. 파일은 힙이 아니라 OS 파일 캐시에 있고, 만진 쪽만 물리 메모리에 올라온다.
+         */
+        [[nodiscard]] static const uint8* mapNativeFile( NativeFileHandle handle, size_t size );
+        /** @brief `mapNativeFile` 이 준 주소를 거둡니다. nullptr 이면 아무 일도 하지 않습니다. */
+        static void unmapNativeFile( const uint8* pBytes, size_t size );
         /** @brief `createNativeFileForWrite` 로 연 핸들의 내용을 비우고 쓰기 위치를 처음으로 돌립니다. 못 하면 false 입니다. */
         [[nodiscard]] static bool truncateNativeFile( NativeFileHandle handle );
         /**

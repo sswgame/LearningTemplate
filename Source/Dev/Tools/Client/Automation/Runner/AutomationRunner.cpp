@@ -109,6 +109,7 @@ namespace sw
         , _bClockHeld{ SW_FALSE }
         , _bSimulationOnlyWait{ SW_FALSE }
         , _bDrawnProbe{ SW_FALSE }
+        , _bAdvanceDrawn{ SW_FALSE }
         , _reserved{ 0 }
         , _assetStableFrameCount{ 0 }
         , _stableHoldFrame{ kNotStable }
@@ -127,7 +128,7 @@ namespace sw
         , _noDrawStartValue{}
         , _drawnProbeValue{}
         , _drawnProbeHeldFrames{ 0 }
-        , _simulationOnlyAdvanceFrames{ 0 }
+        , _packedAdvanceFrames{ 0 }
         , _heldStepTimeoutFrames{}
         , _plannedStepCount{ 1 }
         , _packedStepCount{ 0 }
@@ -185,6 +186,7 @@ namespace sw
         , _bEnded{ SW_FALSE }
         , _bHangWatchArmed{ SW_FALSE }
         , _bInputHoldsControl{ SW_FALSE }
+        , _bLoadCheckStarted{ SW_FALSE }
         , _reserved{ 0 }
         , _startedAt{}
         , _reproduceInput{}
@@ -505,7 +507,15 @@ namespace sw
             const uint32 advanceFrames = _scenario.findAdvanceSimulationFramesStartingAt( _run._frameIndex );
             if ( advanceFrames > 0 )
                 advanceSimulation( advanceFrames );
-            if ( _run._simulationOnlyAdvanceFrames > 0 && isActive() )
+            // 재지 않는 부하 실행은 모두 그리는 진행도 걸음을 묶는다. 그리기는 호스트 프레임마다 그대로 한다 — 이 실행이 보는 것이 그린 프레임의 결함(검증 층 · 교착 · bindless)이다.
+            const uint32 renderedFrames = _scenario.getTestParams()._load.has_value() && isLoadMeasured() == false ? _scenario.findRenderedAdvanceFramesStartingAt( _run._frameIndex ) : 0u;
+            if ( renderedFrames > 0 )
+            {
+                _run._packedAdvanceFrames = renderedFrames;
+                _run._bAdvanceDrawn       = SW_TRUE;
+            }
+            const bool bSkipsDrawing = _run._packedAdvanceFrames > 0 && _run._bAdvanceDrawn == SW_FALSE;
+            if ( bSkipsDrawing && isActive() )
                 skipDrawingThisFrame();
         }
         // 액션 계층 단계(레지스트리의 `_bBeforeInput`)는 그 프레임의 입력 재생과 게임 틱 전에 넣는다.
@@ -621,9 +631,9 @@ namespace sw
             else if ( bScenarioClockRuns )
             {
                 ++_run._frameIndex;
-                // 진행 구간의 그리지 않는 프레임 하나가 지났다. 배속 프레임의 앞 걸음은 걸음 처리기가 이미 셌다(`AutomationStepTimeline::recordGameStep`).
-                if ( _run._simulationOnlyAdvanceFrames > 0 )
-                    --_run._simulationOnlyAdvanceFrames;
+                // 진행 구간의 프레임 하나가 지났다. 배속 프레임의 앞 걸음은 걸음 처리기가 이미 셌다(`AutomationStepTimeline::recordGameStep`).
+                if ( _run._packedAdvanceFrames > 0 )
+                    --_run._packedAdvanceFrames;
             }
             finishIfFrameTimeoutReached();
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
@@ -649,9 +659,14 @@ namespace sw
         if ( load.has_value() == false )
             return false;
         if ( _loadRequest._bCheckOnly )
-            return _loadCheckStartFrame.has_value() && _run._seenFrameCount - *_loadCheckStartFrame >= load->_frames;
+            return _bLoadCheckStarted == SW_TRUE; // 재는 것이 없으니 창을 채우지 않는다 — 단계가 다 돌면 끝이다
         const FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         return pProfileSession != nullptr && pProfileSession->isCompleted();
+    }
+
+    bool AutomationRunner::isLoadMeasured() const
+    {
+        return _scenario.getTestParams()._load.has_value() && _loadRequest._bCheckOnly == false;
     }
 
     void AutomationRunner::startLoadWindow()
@@ -666,8 +681,8 @@ namespace sw
         engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         if ( _loadRequest._bCheckOnly )
         {
-            _loadCheckStartFrame = _run._seenFrameCount;
-            SW_LOG_INFO_ID( "Automation.LoadCheckStarted", "[Scenario] 부하 확인 %# 프레임(규모 %#, 재지 않는다)", load._frames, _scenario.getTestParams()._loadScale );
+            _bLoadCheckStarted = SW_TRUE;
+            SW_LOG_INFO_ID( "Automation.LoadCheckStarted", "[Scenario] 부하 확인(규모 %#, 재지 않는다)", _scenario.getTestParams()._loadScale );
             return;
         }
         // 창은 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창과
@@ -745,13 +760,14 @@ namespace sw
             finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
-        // 부하 시나리오는 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
-        const bool   bNeedsDrawnTail = _scenario.getTestParams()._load.has_value() || _scenario.hasDrawnResultReaderFrom( _run._nextStepIndex );
+        // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
+        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.hasDrawnResultReaderFrom( _run._nextStepIndex );
         const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다
-        _run._simulationOnlyAdvanceFrames = frameCount - drawnFrameCount;
-        _run._advanceSimulationFrameCount += _run._simulationOnlyAdvanceFrames;
+        _run._packedAdvanceFrames = frameCount - drawnFrameCount;
+        _run._bAdvanceDrawn       = SW_FALSE;
+        _run._advanceSimulationFrameCount += _run._packedAdvanceFrames;
     }
 
     void AutomationRunner::skipDrawingThisFrame()
@@ -765,10 +781,10 @@ namespace sw
 
     bool AutomationRunner::canPackGameSteps( const InputSubsystem& input ) const
     {
-        // 부하 시나리오는 그린 프레임의 시간을 재고, 에디터 UI 는 호스트 프레임마다 한 번 돈다. 프레임 장벽은 묶은 걸음도 하나씩 지나고(`App::runExtraGameSteps`) 넷 세션도 걸음마다 받아 막지 않는다.
+        // 부하 측정은 그린 프레임의 시간을 잰다. 프레임 장벽은 묶은 걸음도 하나씩 지나고(`App::runExtraGameSteps`) 넷 세션도 걸음마다 받아 막지 않는다.
+        // 에디터는 플레이하는 동안(`SceneTick::Run`)만 걸음을 더 돈다 — 씬이 선 편집 상태에서는 걸음 처리기가 불리지 않아 프레임을 하나씩 센다.
         const bool bFixedDelta = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() > Duration::zero();
-        const bool bPlainRun   = _scenario.getTestParams()._load.has_value() == false && _reproduceInput._bEditor == false;
-        if ( bFixedDelta == false || bPlainRun == false )
+        if ( bFixedDelta == false || isLoadMeasured() )
             return false;
         // 시나리오 · 게임이 배율을 바꿨거나(1 이 아니다) 게임 시간이 서 있으면 건드리지 않는다 — 그 배율이 테스트 내용이다.
         const GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
@@ -1344,8 +1360,8 @@ namespace sw
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
-        // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();
+        // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 측정은 그린 프레임의 시간을 잰다.
+        const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || isLoadMeasured();
         if ( bReadsState == false || bWallClockOrLoad )
             return false;
         return _scenario.needsDrawnFramesFrom( _run._nextStepIndex + 1 ) == false;

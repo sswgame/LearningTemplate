@@ -111,6 +111,29 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
     SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 4 ) ); // 대기 시한
 }
 
+/** @brief [ChannelLogicTest] 자동 배정이 묻는 지금 자리는 대기 중인 채널(순번까지)이 앉은 채널보다 먼저다. 채널 밖이면 비어 있어 배정이 이어진다 */
+SW_TEST_CASE( ChannelLogicTest, SeatTellsTheChannelThePlayerChose )
+{
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
+    int32 position = 0;
+    SW_EXPECT_FALSE( logic.findSeat( 5 ).has_value() );
+    SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 2, kNow, position ) == sw::ChannelResult::Ok );
+    const sw::optional<sw::ChannelReply> seated = logic.findSeat( 1 );
+    SW_REQUIRE_TRUE( seated.has_value() );
+    SW_EXPECT_EQUAL( 2u, seated->_number );
+    SW_EXPECT_TRUE( seated->_channelResult == sw::ChannelResult::Ok );
+
+    SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow, position ) == sw::ChannelResult::Queued );
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 1, kNow, position ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( logic.enter( { 4 }, 2, kNow, position ) == sw::ChannelResult::Queued );
+    const sw::optional<sw::ChannelReply> queued = logic.findSeat( 4 );
+    SW_REQUIRE_TRUE( queued.has_value() );
+    SW_EXPECT_EQUAL( 2u, queued->_number );
+    SW_EXPECT_EQUAL( 2, queued->_queuePosition );
+    SW_EXPECT_TRUE( queued->_channelResult == sw::ChannelResult::Queued );
+}
+
 /** @brief [ChannelLogicTest] 채널마다 대기열이 따로다 — 막힌 채널이 다른 채널의 대기를 막지 않고, 묶음은 함께 앉고, 떠난 사람 몫은 대기 인원에서 빠진다 */
 SW_TEST_CASE( ChannelLogicTest, QueuesAreSeparatePerChannel )
 {

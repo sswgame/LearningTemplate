@@ -39,7 +39,8 @@ namespace sw
         GPUNanCheck& operator=( const GPUNanCheck& ) = delete;
 
         /**
-         * @brief 카운터 버퍼(0 으로 채운 UAV 구조 버퍼)와 되읽기 고리를 만듭니다. 진단 정책(`RenderDiagnostics::get()._bNanCheck`)이 요구하지 않았거나 백엔드가 못 쓰면(네이티브 bindless 가 없음) 만들지 않고 true 입니다(못 쓰는 이유는 경고로 남긴다).
+         * @brief 카운터 버퍼(0 으로 채운 UAV 구조 버퍼)와 되읽기 고리를 만듭니다. 백엔드가 못 쓰면(컴퓨트가 없음) 만들지 않고 true 입니다(못 쓰는 이유는 경고로 남긴다).
+         * @details 진단 정책(`RenderDiagnostics::get()._bNanCheck`)이 꺼져 있으면 만든 것을 놓고 true 다 — 렌더러가 정책이 바뀔 때마다 다시 부르므로 실행 중에 켜고 끌 수 있다.
          * @return 요구됐고 쓸 수 있는데 만들지 못하면 false 입니다(이유는 로그).
          */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice );

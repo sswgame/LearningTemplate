@@ -208,6 +208,8 @@ namespace sw
     {
         const auto hasDefine = [pListMaterialDefine]( const string& define )
         { return pListMaterialDefine != nullptr && VectorUtil::contains( *pListMaterialDefine, define ); };
+        if ( hasDefine( kMaterialDomainPostProcessDefine ) )
+            return false; // 메시에 붙지 않는다 — 풀스크린 PSO 하나로만 그린다(`FramePostProcessMaterials`)
         if ( _excludedDefine.empty() == false && hasDefine( _excludedDefine ) )
             return false;
         return _requiredDefine.empty() || hasDefine( _requiredDefine );

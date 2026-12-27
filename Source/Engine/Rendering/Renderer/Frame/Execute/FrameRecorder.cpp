@@ -283,6 +283,11 @@ namespace sw
     void FrameRecorder::ensureResources()
     {
         _framePassRecorder.ensureResources();
+        ensureNanCheck();
+    }
+
+    void FrameRecorder::ensureNanCheck()
+    {
         if ( _pDebugChecks != nullptr && _pDebugChecks->initializeNanCheck( _pDevice ) == false )
             reportFatalError( "The NaN check is on but its counters could not be created - see the log above" );
     }

@@ -87,6 +87,7 @@ namespace sw
             OnlineServerCall<ServerDirectoryMethod::EnterChannel> _call{};
             AccountID                                             _accountID{ 0 };
             uint32                                                _number{ 0 };
+            uint8                                                 _bAutoAssign{ SW_FALSE };
         };
 
         void onPartyFound( uint64 tag, const PartyQueryResult& answer );

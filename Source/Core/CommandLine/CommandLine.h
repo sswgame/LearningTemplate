@@ -325,7 +325,7 @@ namespace sw
         /**
          * @brief `@파일` 을 읽을 함수를 겁니다. 걸지 않으면 `parse` 가 `@` 인자를 거절한다.
          * @details 명령줄(층 6)은 파일 층(`FileUtil`, 층 8)보다 아래라 직접 읽지 못한다. LLVM `cl::ExpandResponseFiles` 가 파일 시스템을 인자로 받는 것과 같은 자리다.
-         *          엔진 기동은 걸지 않는다(엔진 인자는 응답 파일로 오지 않는다). 빌드 도구(ReflectionParser)가 건다.
+         *          개발 구성의 엔진 기동(시나리오 체인의 목록은 Windows 명령줄 한도 32,767 글자를 넘는다)과 빌드 도구(ReflectionParser)가 건다. 배포 구성은 걸지 않는다.
          */
         void setResponseFileReader( ResponseFileReader pReader ) { _pResponseFileReader = pReader; }
 
@@ -489,7 +489,7 @@ namespace sw
         /** @brief 보류 중인 `gv_` 키 이름을 모두 반환합니다(오타 진단용). */
         vector<string> collectPendingGlobalNames() const;
 
-        /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
+        /** @brief `parse` 가 받은 원본 인자(프로그램 이름 제외, UTF-8, 적은 순서 그대로, `@파일` 은 그 안의 줄로 펼친 것)입니다. 재현 명령처럼 해석 전 글이 필요한 쪽이 읽습니다. */
         const vector<string>& getOriginalArguments() const { return _listOriginalArgument; }
 
         /**

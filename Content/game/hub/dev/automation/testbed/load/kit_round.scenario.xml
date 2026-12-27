@@ -17,7 +17,7 @@
 	<BeginLoadWindow/>
 	<DevCommand line="minigame.enter battleroyale"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_battleroyale.json"/>
@@ -27,7 +27,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter fighting"/>
 	<WaitUntil watch="Minigame.Active" is="fighting" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_fighting.json"/>
@@ -37,7 +37,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter kartracing"/>
 	<WaitUntil watch="Minigame.Active" is="kartracing" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_kartracing.json"/>
@@ -47,7 +47,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter partyarena"/>
 	<WaitUntil watch="Minigame.Active" is="partyarena" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_partyarena.json"/>
@@ -57,7 +57,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter mecharena"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_mecharena.json"/>
@@ -67,7 +67,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter restaurantsim"/>
 	<WaitUntil watch="Minigame.Active" is="restaurantsim" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_restaurantsim.json"/>
@@ -77,7 +77,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter abilityarena"/>
 	<WaitUntil watch="Minigame.Active" is="abilityarena" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_abilityarena.json"/>
@@ -87,7 +87,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter voxelcraft"/>
 	<WaitUntil watch="Minigame.Active" is="voxelcraft" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_voxelcraft.json"/>
@@ -97,7 +97,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter harvestvalley"/>
 	<WaitUntil watch="Minigame.Active" is="harvestvalley" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_harvestvalley.json"/>
@@ -107,7 +107,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter nilecity"/>
 	<WaitUntil watch="Minigame.Active" is="nilecity" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_nilecity.json"/>
@@ -117,7 +117,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter shooter3d"/>
 	<WaitUntil watch="Minigame.Active" is="shooter3d" timeoutWall="60"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="300" render="true"/>
 	<EndFrameStats file="kit_shooter3d.json"/>

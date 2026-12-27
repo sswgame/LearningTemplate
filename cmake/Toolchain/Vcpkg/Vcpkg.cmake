@@ -98,6 +98,8 @@ function(sw_plan_vcpkg_manifest_install_internal OUT_REMOVE OUT_BUILD)
         # 계획은 포트를 짓지 않는다. 제 폴더를 주어, 다른 빌드가 공유 buildtrees · packages 에서 포트를 짓는 동안(dawn 하나가 한 시간이다) 그 잠금에 걸려 구성이 지지 않게 한다.
         "--x-buildtrees-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/buildtrees"
         "--x-packages-root=${CMAKE_BINARY_DIR}/Intermediate/vcpkg_plan/packages"
+        # 설치 폴더의 잠금은 기다린다. 그 폴더를 나눠 쓰는 다른 프리셋(Shipping · Shipping-Server)이 까는 중이면 다 깔린 뒤에 계획해야 맞다. 실제 설치(vcpkg.cmake)도 같은 옵션을 준다.
+        "--x-wait-for-lock"
     )
 
     # 실제 설치(vcpkg 툴체인)와 같은 기능 집합으로 계획한다 — 빼면 선택 기능의 포트가 "지울 것" 으로 잡힌다.

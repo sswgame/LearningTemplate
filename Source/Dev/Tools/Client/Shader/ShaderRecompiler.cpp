@@ -119,8 +119,14 @@ namespace sw
             _listPendingReload.clear();
         }
 
-        const Stopwatch                  stopwatch;
-        ShaderCacheSubsystem&            shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const Stopwatch               stopwatch;
+        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
+        if ( pKey == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ShaderRecompiler.CompileNotAllowed", "Shader reload was requested in a scenario that does not declare compilesShaders=\"true\" - nothing was compiled" );
+            return;
+        }
         vector<string>                   listChangedPath;
         uint32                           changed  = 0;
         uint32                           failed   = 0;
@@ -140,7 +146,7 @@ namespace sw
             listLiveDesc.push_back( ShaderCacheSubsystem::makeLiveCompileDesc( desc, shaderCache.isRuntimeDebugCodegen() ) );
             listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
-        const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( listLiveDesc, ShaderRecordScope::Request );
+        const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( *pKey, listLiveDesc, ShaderRecordScope::Request );
         vector<ShaderReloadFailure>       listFailure;
         for ( size_t index = 0; index < listToCompile.size(); ++index )
         {

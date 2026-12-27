@@ -7,6 +7,7 @@
 #include "Core/Container/set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -15,6 +16,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
@@ -41,6 +43,8 @@ namespace sw
 
             /** @brief 파일 줄에서 요청 줄과 의존 키 사이의 표지입니다. define 이름은 `#` 로 시작하지 않는다. */
             static constexpr string_view kDependencyMark = "\t#";
+            /** @brief 굽기가 읽은 기록들을 하나로 합쳐 남기는 파일의 이름입니다. */
+            static constexpr const utf8* kKeptFileName = "baked.shaderrequests";
 
             /** @brief 데우기의 요청 하나의 결과입니다 — 바이트코드는 쥐지 않는다. */
             struct WarmResult
@@ -105,6 +109,13 @@ namespace sw
         return bNew;
     }
 
+    string ShaderRequestLog::makeAppendText( const ShaderCompileDesc& desc, uint64 dependencyKey )
+    {
+        ShaderRequestLog single;
+        (void)single.add( desc, dependencyKey ); // 빈 기록이라 늘 새 요청이다
+        return single.makeText();
+    }
+
     string ShaderRequestLog::makeText() const
     {
         using Internal = ShaderRequestLogInternal;
@@ -132,12 +143,16 @@ namespace sw
         expected<void> parsed      = {};
         StringUtil::forEachLine( text, [&]( string_view line )
         {
+            if ( line == string_view( kHeaderLine ) )
+            {
+                bHeaderSeen = true; // 덧붙일 때마다 다시 나온다(`makeAppendText`)
+                return true;
+            }
             if ( bHeaderSeen == false )
             {
                 bHeaderSeen = true;
-                if ( line != string_view( kHeaderLine ) )
-                    parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log starts with its header line", line } );
-                return parsed.has_value();
+                parsed      = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log starts with its header line", line } );
+                return false;
             }
             if ( line.empty() )
                 return true;
@@ -181,12 +196,18 @@ namespace sw
         return listDesc;
     }
 
-    expected<ShaderRequestLog> ShaderRequestLog::readFolder( const AbsolutePath& folder )
+    AbsolutePath ShaderRequestLog::getFolderPath()
+    {
+        return ProcessRoots::get()._cache.join( "ShaderRequests" );
+    }
+
+    expected<ShaderRequestLog> ShaderRequestLog::readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile )
     {
         ShaderRequestLog requestLog;
         if ( FileUtil::isFolder( folder ) == false )
             return requestLog; // 기록한 실행이 아직 없다
-        vector<AbsolutePath> listFile;
+        vector<AbsolutePath>  listLocalFile;
+        vector<AbsolutePath>& listFile = pOutListFile != nullptr ? *pOutListFile : listLocalFile;
         if ( FileUtil::collectFiles( folder, kFileExtension, listFile, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the shader request logs", folder.str() } );
         for ( const AbsolutePath& path : listFile )
@@ -225,7 +246,25 @@ namespace sw
         return VectorUtil::contains( it->second, currentDependencyKey ) == false;
     }
 
-    ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy ) const
+    void ShaderRequestLog::appendOtherBackends( vector<ShaderCompileDesc>& inoutList ) const
+    {
+        set<string>  uniqueLine;
+        const size_t recordedCount = inoutList.size();
+        for ( size_t index = 0; index < recordedCount; ++index )
+        {
+            for ( const RHIBackend backend : RHIAvailability::getScenarioBackends() )
+            {
+                ShaderCompileDesc desc = inoutList[index];
+                desc._targetFormat     = backend;
+                string     line        = makeLine( desc );
+                const bool bNewLine    = _mapLine.find( line ) == _mapLine.end() && uniqueLine.insert( std::move( line ) ).second;
+                if ( bNewLine )
+                    inoutList.push_back( std::move( desc ) );
+            }
+        }
+    }
+
+    ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const
     {
         using Internal = ShaderRequestLogInternal;
         ShaderWarmSummary summary{};
@@ -243,20 +282,35 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "ShaderRequestLog.SourceGone", "A recorded shader request names a source that is gone now - skipped: '%#'", source );
         }
-        summary._missingSourceCount = summary._requestCount - static_cast<uint32>( listDesc.size() );
+        const size_t recordedCount  = listDesc.size();
+        summary._missingSourceCount = summary._requestCount - static_cast<uint32>( recordedCount );
+        appendOtherBackends( listDesc );
         for ( ShaderCompileDesc& desc : listDesc )
         {
             desc._enginePolicy = enginePolicy;
         }
 
         const vector<Internal::WarmResult> listWarmResult =
-            ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
+            ShaderCompiler::compileBatch( ShaderCompileKey{}, listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
         for ( size_t index = 0; index < listWarmResult.size(); ++index )
         {
+            const ShaderCompileDesc& desc      = listDesc[index];
+            const bool               bRecorded = index < recordedCount;
             if ( listWarmResult[index]._bFailed == 0 )
+            {
+                ++summary._bakedCount;
+                if ( bRecorded )
+                    (void)outKept.add( desc, listWarmResult[index]._dependencyKey ); // 빈 기록에 더하므로 늘 새 요청이다
                 continue;
-            const ShaderCompileDesc& desc       = listDesc[index];
-            const string_view        formatName = ShaderCooker::getSubfolderForFormat( desc._targetFormat );
+            }
+            const string_view formatName = ShaderCooker::getSubfolderForFormat( desc._targetFormat );
+            if ( bRecorded == false )
+            {
+                // 그 백엔드가 실제로 쓰는 요청이면 실행이 굽지 않은 셰이더 오류로 적고, 다음 굽기에서는 기록된 요청으로 진다.
+                ++summary._otherBackendFailedCount;
+                SW_LOG_WARNING_ID( "ShaderRequestLog.OtherBackendFailed", "A shader request recorded on another backend does not compile here - skipped: '%#' %# (%#)", desc._source.str(), desc._entryPoint, formatName );
+                continue;
+            }
             if ( isStale( desc, listWarmResult[index]._dependencyKey ) )
             {
                 ++summary._staleCount;
@@ -273,7 +327,9 @@ namespace sw
 
     bool ShaderRequestLog::warmFromFolder( const AbsolutePath& folder )
     {
-        const expected<ShaderRequestLog> requestLog = readFolder( folder );
+        using Internal = ShaderRequestLogInternal;
+        vector<AbsolutePath>             listFile;
+        const expected<ShaderRequestLog> requestLog = readFolder( folder, &listFile );
         if ( requestLog.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderRequestLog.ReadFailed", "%#", requestLog.error() );
@@ -284,9 +340,26 @@ namespace sw
             SW_LOG_INFO_ID( "ShaderRequestLog.NothingToWarm", "No shader request log under '%#' yet - nothing to warm", folder.str() );
             return true;
         }
-        const ShaderWarmSummary summary = requestLog->compileAll( ShaderEnginePolicy::capture() );
-        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# skipped (source gone), %# stale (source or include changed), %# failed", folder.str(), summary._requestCount,
-                        summary._missingSourceCount, summary._staleCount, summary._failedCount );
-        return summary._failedCount == 0;
+        ShaderRequestLog        kept;
+        const ShaderWarmSummary summary = requestLog->compileAll( ShaderEnginePolicy::capture(), kept );
+        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# baked for every backend, %# skipped (source gone), %# stale (source or include changed), %# not for another backend, %# failed",
+                        folder.str(), summary._requestCount, summary._bakedCount, summary._missingSourceCount, summary._staleCount, summary._otherBackendFailedCount, summary._failedCount );
+        if ( summary._failedCount != 0 )
+            return false; // 기록을 그대로 둔다 — 고친 뒤 다시 굽는다
+
+        // shortcut: 실행이 더는 부르지 않는 요청도 컴파일되는 동안 남는다, 데우기가 1 분을 넘으면 실행이 부른 요청의 날짜를 적어 오래된 것을 뺀다.
+        const AbsolutePath keptPath = folder.join( Internal::kKeptFileName );
+        if ( FileUtil::writeFile( keptPath, kept.makeText() ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ShaderRequestLog.WriteFailed", "Could not write the merged shader request log '%#'", keptPath.str() );
+            return false;
+        }
+        for ( const AbsolutePath& path : listFile )
+        {
+            // 읽은 파일만 지운다. 굽는 동안 다른 실행이 쓴 기록은 다음 굽기가 읽는다.
+            if ( path != keptPath && FileUtil::removeFile( path ).has_value() == false )
+                SW_LOG_WARNING_ID( "ShaderRequestLog.NotRemoved", "Could not remove the merged shader request log '%#' - the next bake reads it again", path.str() );
+        }
+        return true;
     }
 } // namespace sw
