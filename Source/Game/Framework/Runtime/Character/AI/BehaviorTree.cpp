@@ -319,26 +319,16 @@ namespace sw
 
     BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeKind type )
     {
+        // 분류는 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 둘째 칸이다.
         switch ( type )
         {
-            case BehaviorNodeKind::Selector:
-            case BehaviorNodeKind::Sequence:
-                return BehaviorNodeCategory::Composite;
-            case BehaviorNodeKind::Inverter:
-            case BehaviorNodeKind::ForceSuccess:
-            case BehaviorNodeKind::Repeat:
-            case BehaviorNodeKind::Cooldown:
-            case BehaviorNodeKind::TimeLimit:
-            case BehaviorNodeKind::BlackboardCondition:
-                return BehaviorNodeCategory::Decorator;
-            case BehaviorNodeKind::Action:
-            case BehaviorNodeKind::Condition:
-            case BehaviorNodeKind::Wait:
-            case BehaviorNodeKind::MoveTo:
-            case BehaviorNodeKind::SubTree:
-                return BehaviorNodeCategory::Leaf;
+#define SW_BEHAVIOR_NODE_KIND_CATEGORY( id, category, paramsType ) \
+    case BehaviorNodeKind::id:                                     \
+        return BehaviorNodeCategory::category;
+            SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_CATEGORY )
+#undef SW_BEHAVIOR_NODE_KIND_CATEGORY
         }
-        return BehaviorNodeCategory::Leaf;
+        return BehaviorNodeCategory::Leaf; // 열거 밖 값 — 자식을 받지 않는다
     }
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )

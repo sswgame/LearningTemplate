@@ -41,35 +41,18 @@ namespace sw
                 return true;
             }
 
-            /** @brief 종류와 스키마의 짝은 이 switch 하나다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
+            /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
             static const InstancedStructOps& findPropertiesOps( BehaviorNodeKind type )
             {
                 switch ( type )
                 {
-                    case BehaviorNodeKind::Selector:
-                        return InstancedStructOps::of<BehaviorSelectorParams>();
-                    case BehaviorNodeKind::Repeat:
-                        return InstancedStructOps::of<BehaviorRepeatParams>();
-                    case BehaviorNodeKind::Cooldown:
-                    case BehaviorNodeKind::TimeLimit:
-                    case BehaviorNodeKind::Wait:
-                        return InstancedStructOps::of<BehaviorTimedParams>();
-                    case BehaviorNodeKind::BlackboardCondition:
-                        return InstancedStructOps::of<BehaviorConditionDecoratorParams>();
-                    case BehaviorNodeKind::Condition:
-                        return InstancedStructOps::of<BehaviorConditionParams>();
-                    case BehaviorNodeKind::Action:
-                        return InstancedStructOps::of<BehaviorActionParams>();
-                    case BehaviorNodeKind::MoveTo:
-                        return InstancedStructOps::of<BehaviorMoveToParams>();
-                    case BehaviorNodeKind::SubTree:
-                        return InstancedStructOps::of<BehaviorSubTreeParams>();
-                    case BehaviorNodeKind::Sequence:
-                    case BehaviorNodeKind::Inverter:
-                    case BehaviorNodeKind::ForceSuccess:
-                        break;
+#define SW_BEHAVIOR_NODE_KIND_PARAMS( id, category, paramsType ) \
+    case BehaviorNodeKind::id:                                   \
+        return InstancedStructOps::of<paramsType>();
+                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_PARAMS )
+#undef SW_BEHAVIOR_NODE_KIND_PARAMS
                 }
-                return InstancedStructOps::of<EmptyParams>();
+                return InstancedStructOps::of<EmptyParams>(); // 열거 밖 값
             }
         };
 
