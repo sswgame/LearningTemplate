@@ -410,7 +410,7 @@ namespace sw
             JPH::Ref<JPH::TwoBodyConstraint> _pConstraint;
             PhysicsBodyHandle                _bodyA{};
             PhysicsBodyHandle                _bodyB{};
-            float3                           _anchorA{}; ///< Distance 의 현재 길이를 측정하는 A 쪽 로컬 점이다.
+            float3                           _anchorA{}; ///< Distance 와 짐이 하나인 도르래 로프의 현재 길이를 측정하는 A 쪽 로컬 점이다(`computeAnchorDistance`).
             float3                           _anchorB{};
             PhysicsJointType                 _type{ PhysicsJointType::Fixed };
             bool                             _bPairFilterSet{ false }; ///< 만들 때 두 바디 쌍의 충돌을 껐다. 지울 때 되돌린다.
@@ -477,6 +477,8 @@ namespace sw
         const PhysicsCharacterState3D* findCharacterState( PhysicsCharacterHandle character ) const override;
         /** @brief @p body 의 Jolt 번호입니다. 없는 바디면 무효 번호입니다(질의의 무시할 바디 · 관절의 둘째 바디). */
         JPH::BodyID findBodyID( PhysicsBodyHandle body ) const;
+        /** @brief @p record 가 적어 둔 두 점(A 쪽은 A 의 로컬, B 쪽은 B 의 로컬이고 B 가 없으면 월드) 사이의 지금 거리입니다. */
+        float32 computeAnchorDistance( const JointRecord& record ) const;
         /** @brief 광선 닿음 하나를 엔진 결과로 옮깁니다(법선과 재질 이름은 바디를 잠그고 읽는다). */
         void makeRayHit( const JPH::RRayCast& ray, const JPH::RayCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
         /** @brief 셰이프 캐스트 닿음 하나를 엔진 결과로 옮깁니다. */
