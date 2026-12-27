@@ -122,7 +122,7 @@
 - 슈터 적 풀링: enemy_death · dismemberment · effect_pool.
 - 후처리 · HDR · screen_rotation · 렌더 텍스처 뷰를 돌린다.
 - 에디터 콘텐츠 브라우저 시나리오를 돌린다.
-- `import-assets --textures` · `--models` 산출물을 커밋한다.
+- `pixel_gallery` 타일 텍스처를 `import-assets --textures` 로 만들어 커밋한다.
 - play_reload · capture_window_minimized · `AutomationHotReloadStepsTest.*` 를 본다.
 - dev_feature_reload 와 웹 · Android 정적 링크의 `DevFeature.Attached` 를 본다.
 - 모듈 관리: configure 출력, `Fuzz.SaveHeader.Smoke`, Server 개발 콘솔, `module.reload SWGame`.
